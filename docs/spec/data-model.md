@@ -1,0 +1,94 @@
+# Data model
+
+Ported from the web prototype (`web/src/lib/model.ts`, `state.ts`) with the changes the native app needs: stable IDs that sync, several sources per song, BPM and key with a source and a confidence, tombstones for sync, and chains.
+
+## Songs
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | Stable, and the CloudKit record name (see IDs below) |
+| title, artist, album | String | |
+| durationMs | Int? | |
+| isrc | String? | The join between sources (Apple Music, djay, Spotify CSV, the shared knowledge base) |
+| appleMusicId | String? | Catalog ID |
+| artworkURL | String? | Template with {w} and {h}, as Apple returns it |
+| previewURL | String? | Apple preview. Streamed only, never downloaded or cached (see legal.md) |
+| genres | [String] | From Apple Music or the import |
+| releaseDate | Date? | |
+| explicit | Bool | |
+| refs | JSON | Other source references: spotifyURI, soundcloudURL, rekordboxTrackID, djayTitleID, fileFingerprint. File bookmarks are per device and live in a local-only table, never here |
+| bpm, key, energy | Value | Each a resolved value: the number, its source, its confidence, and up to three candidates. See bpm-key.md |
+| bpmOverride, keyOverride, energyOverride | optional | Set by the user; always wins |
+| notes, tags | String, [String] | |
+| cues | JSON | mixIn and mixOut seconds, for the DJ's own reference |
+| origin | JSON | Import kind, the raw note text, match confidence (exact or check) and up to six alternatives |
+| addedAt, updatedAt | Date | |
+| deletedAt | Date? | Tombstone for sync; purged after 30 days |
+
+**Song IDs**, chosen in this order so two devices that add the same song converge on one record:
+1. `am:<Apple Music catalog ID>` when the song is in the catalog.
+2. `isrc:<ISRC>` when there's an ISRC but no catalog match (a djay or rekordbox song not on Apple Music).
+3. `file:<fingerprint>` for a local file with neither (the fingerprint is file size plus a hash of the first and last 256 KB).
+4. `local:<UUID>` for placeholders and songs typed in by hand.
+
+When a song later gains a better ID (a placeholder gets matched, a file song turns out to be on Apple Music), it's re-keyed with the web's `replaceTrack` logic: links and set items move to the new ID, and an alias record (old ID to new ID) syncs so other devices do the same.
+
+## Transitions
+
+| Field | Type | Notes |
+|---|---|---|
+| id | String | Deterministic: `tr:` plus a hash of from, to and kind (for a mashup the pair is sorted first). One transition per ordered pair and kind |
+| from, to | String | Song IDs, stored as plain strings rather than CloudKit references, so a transition can arrive before its songs |
+| kind | transition, mashup | |
+| rating | 0 to 5 | Flames, as in the web app |
+| technique | blend, cut, echo, filter, loop, drop, acapella, spinback | Planning notes for the DJ; nothing plays them |
+| bars, outAt, inAt | optional | |
+| notes | String | |
+| status | idea, heard, tested, played | "heard" is new: captured with Shazam at a party (1.1) |
+| source | manual, notes, djayHistory, rekordboxHistory, playlistOrder, shazam | Where it came from |
+| starred | Bool | |
+| createdAt, updatedAt, deletedAt | Date | |
+
+## Sets and chains
+
+One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to four or more songs). DJs prep chains as often as whole sets.
+
+| Field | Type | Notes |
+|---|---|---|
+| id | UUID string | |
+| kind | set, chain | Both count toward the free tier's one |
+| name, notes, venue | String | |
+| date | Date? | For "Friday's set" reminders |
+| items | JSON array | {itemID, songID, note}; the whole order syncs as one field, so it can't scramble |
+| energyShape | JSON? | Optional intended energy curve, used by the mix check |
+| createdAt, updatedAt, deletedAt | Date | |
+
+## Ideas, settings, local-only data
+
+- **Ideas:** id, text, kind (artist, note, unresolved), createdAt. Lines from notes that aren't songs yet.
+- **Settings that sync:** key notation (Camelot, Open Key, musical), tempo fold range, maximum pitch for the mix check (default 6%), whether key lock is assumed (default on), learned mix-check weights, whether preview estimates are allowed.
+- **Local only, never synced:** folder bookmarks, file paths, waveform and analysis caches, the djay database snapshot, search caches, StoreKit state (StoreKit keeps its own).
+
+## Storage and sync
+
+- **Storage:** SQLite through GRDB, one table per type, with migrations from day one.
+- **Sync:** CKSyncEngine, a custom zone in the user's private database, one record type per table (Song, Transition, Set, Idea, Settings, Alias).
+- **Merges, by field:**
+  - The newer `updatedAt` wins for scalar fields.
+  - Tags union.
+  - Rating takes the higher value.
+  - Notes keep the newer text, and save the other into the song's notes history.
+  - Status never moves backwards (idea, heard, tested, played).
+  - A set conflict keeps the newer version and saves the other as "Name (conflict copy)".
+- **Schema.** CloudKit's production schema is add-only once deployed, so fields are named once, never renamed, and every record carries a `v` field.
+- **Payload.** Only changed fields are sent, so an older build keeps fields it doesn't know.
+- **No iCloud account:** everything works locally; a quiet status row says sync is off.
+- **iCloud account changes:** ask whether to keep or remove the local library.
+- **Sync is Pro.** If Pro lapses, sync pauses and each device keeps what it has.
+
+## Backups and imports
+
+- `.starhop.json` is the backup format: version 2 of the web's `.segue.json` bundle (`web/src/lib/state.ts`, `makeBundle`). It holds songs, transitions, sets and ideas.
+- The importer reads both. Version 1 (web) bundles have no song sources or confidence, so imported BPM/key values are marked with source `web`.
+- `/Users/nichris/Desktop/Starhop/DJ notes.segue.json` is Nick's starter library: his four DJ notes, 32 songs, 14 transitions and 7 ideas, matched to Apple Music. It's the M0 test data.
+- Backup and export are always free, Pro or not.

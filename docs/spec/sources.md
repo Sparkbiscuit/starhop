@@ -1,0 +1,95 @@
+# Sources
+
+Where songs, BPM/key and transitions come from. Every import ends on a review screen that lists matches marked "check" with alternatives, and adds everything in one undoable step. Re-importing never overwrites what the user changed in the app; it only fills gaps (web `state.ts` `addLink` behaviour).
+
+## Apple Music (MusicKit for Swift), all free
+
+- **Setup.** The MusicKit App Service on the App ID; the developer token is automatic. Add `NSAppleMusicUsageDescription` (required, or the app is terminated) and ask with `MusicAuthorization.request()`. Whether catalog search works before access is granted is unconfirmed: test it, and fall back to the public iTunes Search API during onboarding (`web/src/lib/itunes.ts`; about 20 requests a minute, throttled and cached).
+- **Search:** `MusicCatalogSearchRequest`. **Library playlists:** `MusicLibraryRequest` (works on iOS and macOS). **Pasted links:** music.apple.com playlist, album and song URLs (web `parseAppleMusicUrl`).
+- **Previews:** `Song.previewAssets`, streamed with AVPlayer, never stored, always beside an Apple Music link.
+- **Full songs:** `ApplicationMusicPlayer` when `MusicSubscription.canPlayCatalogContent`.
+- **Playlist export:** `MusicLibrary.shared.createPlaylist` and `add(_:to:)` work on iOS and iPadOS but not on macOS. On Mac, spike the web API's create-playlist call through `MusicDataRequest` with the user token. If it fails, the Mac shows "Send to Apple Music from your iPhone or iPad" and the set syncs there.
+- **Resolving notes text, CSV rows and djay entries:** by ISRC first (`/v1/catalog/{sf}/songs?filter[isrc]=`), then the web's matcher (`web/src/lib/match.ts`, `resolve.ts`) on title and artist, with the artist-lookup fallback for new releases.
+
+## djay library (Mac), the v1 headline
+
+Full research: `docs/research/bpm-key-program.md` section 6. Probe scripts: `Tools/analysis-eval/probes/tsaf_probe.py` and `calib.py`.
+
+- **Where:** `~/Music/djay/djay Media Library.djayMediaLibrary/MediaLibrary.db`, a YapDatabase (SQLite) open in WAL mode while djay runs. With `com.apple.security.assets.music.read-only` the sandboxed app can read `~/Music` without a picker (research/platform-facts.md section 9). Never open the live file: copy `MediaLibrary.db`, `-wal` and `-shm` to a temp folder and open the copy read-only.
+- **BPM and key need no decoding:** `secondaryIndex_mediaItemAnalyzedDataIndex(rowid, bpm, manualBPM, keySignatureIndex 0-23)`. Its rowid joins `database2.rowid` for collection `mediaItemAnalyzedData`, whose `key` is the 32-hex title ID. On Nick's Mac all 276 analyzed songs have both values.
+- **Song identity:** `database2` collection `mediaItemTitleIDs`, data is a TSAF record (magic `TSAF`, version 03 00 03 00) holding uuid, title, artist, duration and isrc (158 of 277 on Nick's Mac). `globalMediaItemLocations` holds `apple-music:catalog:track:<id>` for streaming songs, so every song resolves to the catalog. Decode TSAF with the MIT prior art (ArloL/tsaf-parser, which has a TSAF.md spec; dip-proto/djay-pro-autohotcue). Skip any record that fails, and never fail the import.
+- **Key index:** provisional mapping, needing calibration before shipping. Even indexes are major keys going up in semitones from C (0 = C, 2 = Db), and each odd index is the relative minor of the major before it (1 = Am, 13 = Ebm, 19 = F#m). It matched 11 of 17 songs with known keys; the misses look like ordinary analyzer errors. To calibrate: make 24 synthetic loops, one per key, have djay analyze them, read the indexes back, and cross-check against rekordbox.
+- **History:** `historySessions` and `historySessionItems` (15 sessions, 472 items on Nick's Mac, all Apple Music) carry startTime, deckNumber and the title ID. Suggest A then B only when:
+  - they're on different decks,
+  - A played at least 60 seconds or 30% of its length, and
+  - the gap is under A's length.
+
+  Rank by how often the pair recurs across sessions, and always present them as suggestions to confirm.
+- **Fragility.** Fingerprint the schema and `yap2` version rows. Keep the key mapping and a kill switch in a small remotely updatable config. Add a fixtures test. Fall back to other sources if the format changes. Read Algoriddim's EULA, and name it only as "Import from djay" (plus a non-affiliation line).
+- **iPhone and iPad:** djay's library isn't reachable there. It arrives through Starhop's own iCloud sync once imported on a Mac.
+
+## rekordbox collection XML
+
+From rekordbox: File, Export Collection in xml format. The web importer is the starting point (`web/src/views/ImportView.tsx`, `RekordboxImport`).
+- **Tracks:** `COLLECTION/TRACK` attributes Name, Artist, Album, Genre, TotalTime, AverageBpm, Tonality (Camelot or musical; the web `parseKey` reads both), Location, DateAdded, PlayCount. `TEMPO` (beat grid) and `POSITION_MARK` (cues) children.
+- **Playlists:** `PLAYLISTS/NODE` with Type 1 holds the playlists; folders nest.
+- **Transitions:** check whether exported histories appear as playlists. If they do, consecutive songs become suggested transitions, as with djay.
+- **Matching:** by Location for files on this device, and by ISRC or title and artist to the catalog. BPM and key are tier 1.
+
+## Files and tags
+
+**Formats:** whatever AVFoundation opens (MP3, AAC, ALAC, WAV, AIFF, FLAC).
+
+**Tags, by format:**
+
+| Format | BPM | Key | Other |
+|---|---|---|---|
+| ID3 | TBPM | TKEY ("Am", "8A", "1m"; parse all) | Serato "Serato Autotags" GEOB frame (BPM); Mixed In Key writes TKEY and a comment like "8A - 126" (detect the pattern before trusting it) |
+| MP4 | `tmpo` (whole numbers) | `----:com.apple.iTunes:initialkey` | |
+| Vorbis | BPM | INITIALKEY | |
+
+**Getting files in:**
+- **Mac:** watched folders through a picker or drag and drop, saved as security-scoped bookmarks (per device, never synced), scanned recursively, watched with FSEvents, rescanned on launch.
+- **Music.app library:** through `ITLibrary` with `com.apple.security.assets.music.read-only`. It gives title, artist, album, genre, the user's `beatsPerMinute` (tier 3), location, playlists, and the cloud and DRM flags. No key or ISRC.
+- **iPhone and iPad:** files and folders picked in Files, with bookmarks.
+
+**Analysis:** v1 reads tags; full-track analysis lands in M2 (spec/bpm-key.md).
+
+## CSV (playlists exported from Spotify and others)
+
+- **Exporters:** Exportify (exportify.app) and TuneMyMusic.
+- **Columns:** detect them by header. Expect Track Name, Artist Name(s), Album Name, ISRC and Duration (ms).
+- **Exportify extras:** may also include Spotify's Tempo, Key and Mode. If present, import them as a tier 3 source named "Spotify (exported)" (key is pitch class 0 to 11, mode 1 major and 0 minor).
+- **Wording:** "Import a playlist exported from Spotify", never a Spotify integration. No Spotify logo.
+- **Transitions:** consecutive rows can become suggested transitions if the user ticks "Save the running order as transitions".
+
+## Notes text
+
+Port `web/src/lib/notes-parser.ts` and its tests (Nick's four notes are the fixture):
+- `>` chains, and a line starting with `>` continues the line before.
+- `x`, `vs` and `/` make a mashup; a bare slash with a short side, like AC/DC, is left alone.
+- 🔥 is a rating, capped at 5, with the count kept.
+- "in Gflat" is a key note.
+- `(...)` is a note, and `(> song?)` is a tentative transition.
+- A first line with no separators is the note's title.
+- Unmatched songs inside a chain become placeholders, so the chain stays whole.
+
+## SoundCloud (v1: links only)
+
+Any song can carry a SoundCloud URL (pasted), stored as the user's own field with a backlink. No API until SoundCloud confirms in writing that storing metadata is fine. API keys need Artist Pro, and the terms allow only session caching of content, metadata included.
+
+## Spotify
+
+No sign-in: the cap for individual developers is five users, and extended access needs a registered business with 250k monthly users. CSV import covers playlists.
+
+## ShazamKit capture (1.1)
+
+- **Setup:** the ShazamKit App Service on the App ID, plus `NSMicrophoneUsageDescription` (and `com.apple.security.device.microphone` on Mac).
+- **Matching:** `SHManagedSession`. Stop recording as soon as there's a match.
+- **Flow:** "Listen" for song A, "Listen" for song B, then save A to B as status "heard". Listen outside the overlap.
+- **Data:** a match gives ISRC, Apple Music ID and `frequencySkew`. Pitched or key-locked playback and private edits often miss or match the original; say so plainly.
+- **Terms:** link every result that's on Apple Music to Apple Music. Feed the community base with the ISRC of the confirmed catalog song, never the raw match.
+
+## Backups
+
+`.starhop.json` and the web's `.segue.json` (spec/data-model.md).

@@ -1,0 +1,37 @@
+# Decisions
+
+Newest last. Nick's own words in quotes where they set the rule. If a spec disagrees with a decision here, this file wins until it's updated.
+
+## 2026-11-15
+
+- **The web prototype first.** Nick asked for a "clone" of mixtree.studio that's better and more functional. Built as Segue, a React web app, live at christoforakis.com/segue. Its logic and design are the reference for the native app.
+- **Web test songs** (Nick): Say My Name is ODESZA, I Follow Rivers is the Magician remix, 3am is Łaszewo, Batman is the 1966 theme, January is Disclosure. Lucky Chops' "Danza 2016" isn't on Apple Music, so Danza 2014 is used and flagged.
+- **Native app.** Paid, for iPhone, iPad and Mac, with iCloud sync, onboarding, then a subscription. Spotify and SoundCloud were wanted, and so was Mac local-file import like djay Pro.
+- **No mixing.** "We're not trying to make a DJ app... this is a companion to any other DJ app." No decks, beatmatching, crossfades or audio export.
+- **A smarter mix check.** "Some kind of algorithm that decides if two songs are mixable past just their Camelot number." Spec: spec/mix-check.md.
+- **BPM and key are non-negotiable on every song.** "No matter how one gets their music... it needs to be incredibly good." Spec: spec/bpm-key.md. The honest ceiling (key is about 70-85% exact even for DJ software) was reported to Nick with the plan.
+- **Name: Starhop.** "Starhop is literally stellar." App Store name "Starhop: DJ Transition Map", bundle ID `com.christoforakis.starhop`. Final clearance is in research/naming-final.md. Plain "Segue" was out (an existing app, and the SEGUE EDITOR trademark).
+- **Prices:**
+
+  | Plan | Price |
+  |---|---|
+  | Monthly | $4.99 |
+  | Yearly | $29.99, with a 14-day free trial |
+  | Lifetime | $79.99 |
+
+  The 6-month plan was dropped on both advisors' advice; Nick: "Absolutely".
+- **Free tier:** one set (or chain) and 20 transitions. "Enough to experiment with, not enough to actually use for free." Everything Apple Music stays free regardless (App Review 4.5.2).
+- **Family Sharing: on.** Apple says this can't be undone.
+- **Booth mode is Pro.** Shazam capture and booth mode: "so fantastic".
+- **Student offer:** Nick asked to weigh "1 month free plus 50% off the first year"; the outcome is in spec/monetization.md.
+- **Agreements:** the Paid Apps Agreement, tax and banking are done, and Nick is enrolled in the Small Business Program.
+- **TestFlight:** "I allow you to upload internal TestFlight builds for this app." External testing still needs his yes.
+- **Nick's by-hand steps,** once the name is settled: create the App Store Connect app record and the App ID with the real name (iCloud, MusicKit, ShazamKit). Then the native work can sign builds.
+- **Spotify and SoundCloud.** No sign-in for Spotify, because of the five-user cap for individual developers; playlists come in as CSV exports. SoundCloud gets links only until SoundCloud confirms that storing metadata is fine.
+- **Previews.** One preview at a time is fine. Preview BPM/key estimates are the last-resort fallback: free, switchable, never cached.
+- **Stack** (recommended, accepted by the plan):
+  - SwiftUI multiplatform, minimum OS 26
+  - GRDB and CKSyncEngine
+  - XcodeGen
+  - Lagoon Air's release scripts adapted
+- **Planning only.** "We're still just planning, so don't necessarily build anything yet." This package is the handoff; a new session starts the build from HANDOFF.md.
