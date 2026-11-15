@@ -1,12 +1,12 @@
 node_modules
 dist
 .DS_Store
-tools/analyzer-eval/cache
+web/tools/analyzer-eval/cache
 shots
 *.local
-src/dev-seed.json
+web/src/dev-seed.json
 *.segue.json
-tools/debug-match.ts
+web/tools/debug-match.ts
 # secrets: never commit keys or minted tokens
 *.p8
 AuthKey_*

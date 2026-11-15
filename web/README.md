@@ -1,4 +1,7 @@
-# Segue
+# Starhop web prototype (published as Segue)
+
+This folder is the web prototype that came before the native app; it is still live at christoforakis.com/segue under its old name. The native app plan is in ../docs. Run everything below from this folder.
+
 
 Plan DJ transitions and sets. Save the pairs of songs you know work, see every path they make, hear any transition beatmatched from Apple Music previews, and build, play and export sets.
 
