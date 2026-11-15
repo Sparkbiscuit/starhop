@@ -37,7 +37,7 @@ When a song later gains a better ID (a placeholder gets matched, a file song tur
 
 | Field | Type | Notes |
 |---|---|---|
-| id | String | Deterministic: `tr:` plus a hash of from, to and kind (for a mashup the pair is sorted first). One transition per ordered pair and kind |
+| id | String | Deterministic: `tr:` plus the first 16 hex characters of SHA-256 over the UTF-8 text `from|to|kind`. For a mashup the pair is sorted first. Not Swift's `Hasher`, which is seeded per launch. One transition per ordered pair and kind |
 | from, to | String | Song IDs, stored as plain strings rather than CloudKit references, so a transition can arrive before its songs |
 | kind | transition, mashup | |
 | rating | 0 to 5 | Flames, as in the web app |
@@ -73,8 +73,7 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 
 - **Storage:** SQLite through GRDB, one table per type, with migrations from day one.
 - **Sync:** CKSyncEngine, a custom zone in the user's private database, one record type per table (Song, Transition, Set, Idea, Settings, Alias).
-- **Merges, by field:**
-  - The newer `updatedAt` wins for scalar fields.
+- **Merges, by record (v1).** Fields carry no timestamps of their own, so the record with the newer `updatedAt` wins, except:
   - Tags union.
   - Rating takes the higher value.
   - Notes keep the newer text, and save the other into the song's notes history.
@@ -87,6 +86,24 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 - **Sync is Pro.** If Pro lapses, sync pauses and each device keeps what it has.
 
 ## Backups and imports
+
+### Web bundle (v1) to native fields
+| Web | Native |
+|---|---|
+| `tracks` | songs |
+| `links` | transitions |
+| `appleId` | `appleMusicId` |
+| `artwork` | `artworkURL` |
+| `previewUrl` | `previewURL` |
+| `genre` | `genres[0]` |
+| `highlighted` | `starred` |
+| `override.bpm` / `.key` / `.energy` | the override fields |
+| `imported` (rekordbox) | tier 1 values |
+| `analysis` | values with source `previewEstimate` |
+
+- **Keep as they are:** `url` (the Apple Music link), the track `rating` (kept, though not shown in v1) and the set `targetMinutes`.
+- **IDs and dates:** web link IDs (`ln:notes0`) are replaced by the deterministic transition ID. Dates are epoch milliseconds.
+- **Keys:** the web stores a key as `{tonic 0-11, mode}` (`web/src/lib/audio/types.ts`).
 
 - `.starhop.json` is the backup format: version 2 of the web's `.segue.json` bundle (`web/src/lib/state.ts`, `makeBundle`). It holds songs, transitions, sets and ideas.
 - The importer reads both. Version 1 (web) bundles have no song sources or confidence, so imported BPM/key values are marked with source `web`.

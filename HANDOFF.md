@@ -55,7 +55,9 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 - Test the step that matters, on the real thing, and report exact results: which suites ran, how many cases, what didn't run. Say what only a device or a person can check. Don't oversell.
 
 **This Mac is shared with Lagoon Air's agents**
-- At most two simulators booted. Name them `starhop-phone` and `starhop-ipad`, reuse them (no create-and-delete; Nick cares about SSD wear), and shut them down when done.
+- At most two Starhop simulators booted. The machine-wide cap is four (two with the lid closed); if four are already booted, wait.
+- They don't exist yet. Create each once, on the iOS 26 runtime: `starhop-phone` (iPhone 17 Pro, or the nearest installed type) and `starhop-ipad` (iPad Pro 11-inch). Then reuse them; no create-and-delete, because Nick cares about SSD wear.
+- Lagoon Air's foreman shuts down any booted simulator not named for one of its lanes unless a running process names its UDID. So always build and run with `-destination id=<UDID>`, and shut them down when done.
 - Never touch Lagoon Air's, Meds' or Filuma's simulators, worktrees or the `/Users/nichris/Desktop/Lagoon Air` folder (read it, never edit it).
 - Stop only processes you started, by PID. Never `pkill -f`.
 - There's no `timeout` binary: wrap xcrun calls in `perl -e 'alarm 60; exec @ARGV' <cmd>`.
@@ -83,11 +85,29 @@ Follow docs/milestones.md, M0.
 4. Enrich the seed with web-analyzer estimates.
 5. Upload to internal TestFlight.
 
+### Signing before the App ID exists
+
+Until Nick confirms both steps below:
+- never pass `-allowProvisioningUpdates`, and never archive. A signed build with automatic provisioning would register the App ID itself.
+- build simulators with `CODE_SIGNING_ALLOWED=NO`, and the Mac with `CODE_SIGN_IDENTITY=-` (sign to run locally).
+
+Once the release scripts are adapted, `Tools/release/asc.py` gets a read-only `check` command that looks the app up by bundle ID; no record means stop and tell Nick.
+
 **If the App ID and app record don't exist yet,** do everything except the upload. Build and run on simulators and on this Mac, and tell Nick the upload is waiting on his two steps:
 1. Register the App ID `com.christoforakis.starhop` with iCloud (container `iCloud.com.christoforakis.starhop`), MusicKit and ShazamKit.
 2. Create the app record "Starhop: DJ Transition Map" for iOS and macOS with that bundle ID.
 
 **Don't register the bundle ID yourself;** Nick said he'd do it once the name was settled.
+
+## Reporting back
+
+End each session with a short note in `docs/status.md` (newest at the top) and the same in chat:
+1. First lines: what only Nick can do or decide.
+2. What runs now, and the commit hash.
+3. Exact test counts per package.
+4. What only a device or a person can check.
+
+Keep it plain: names and facts, a recommendation rather than a survey.
 
 ## The web prototype
 

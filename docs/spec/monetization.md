@@ -6,7 +6,7 @@ The research is in `docs/research/monetization.md` and `platform-facts.md` secti
 
 | Product | ID | Price | Notes |
 |---|---|---|---|
-| Subscription group "Starhop Pro" | `starhop.pro` | | |
+| Subscription group, reference name "Starhop Pro" | assigned by App Store Connect when Nick creates it (the `.storekit` file's ID until then) | | `SubscriptionStoreView(groupID:)` takes that assigned ID |
 | Monthly | `com.christoforakis.starhop.pro.monthly` | $4.99 | No trial |
 | Yearly | `com.christoforakis.starhop.pro.yearly` | $29.99 | Introductory offer: 2 weeks free, new subscribers |
 | Lifetime (non-consumable) | `com.christoforakis.starhop.pro.lifetime` | $79.99 | |
@@ -114,4 +114,4 @@ Consider RevenueCat or Superwall only past about 2,000 downloads a month.
 - **The web version** with an App Store banner.
 - **College DJ clubs, through codes.**
 - **Reddit and Discord,** after asking the moderators.
-- **Launch:** external TestFlight with 20 to 50 DJs first, then launch at the start of a semester.
+- **Launch:** external TestFlight with about ten DJs first, then launch at the start of a semester.

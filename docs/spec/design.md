@@ -21,7 +21,7 @@ Native should feel like a first-class Apple app first and a port second: SF font
   | Needs a trick | amber |
   | Hard | muted rose |
 
-  "Clash" is never bright red, and once a pair is proven the chips go neutral.
+  "Unlikely" pairs are hidden, so they have no colour. Once a pair is proven, its chips go neutral.
 - **Type.** SF Pro for the interface, and SF Mono or monospaced digits for BPM, key codes and times. Large titles on iPhone; dense lists on Mac.
 - **App icon.** Three stars joined by an arcing hop line, gold on night navy, made in Icon Composer as `App/Resources/AppIcon.icon` (Lagoon Air's `Tools/export-icon.sh` shows the pipeline). It needs Nick's eye before 1.0.
 
@@ -91,7 +91,7 @@ Native should feel like a first-class Apple app first and a port second: SF font
 
 - **Register.** Plain names and facts, no explaining voice. Labels are proper nouns or short facts; caveats go in help, not on the screen.
 - **Style.** All words follow Nick's writing style (the my-writing-style skill): no em or en dashes, short, contractions, point first, no exclamation pile-ups.
-- **Approval.** Every string lives in `Localizable.xcstrings` and is marked DRAFT until Nick approves it. For a copy pass, show him every string in one table (current, proposed or CUT, and why) and wait for his approval before editing.
+- **Approval.** Every string lives in `Localizable.xcstrings` and is marked DRAFT until Nick approves it: its comment starts with `DRAFT:` and its state is `needs_review`. For a copy pass, show him every string in one table (current, proposed or CUT, and why) and wait for his approval before editing.
 - **Drafts:**
 
   | Place | Draft text |

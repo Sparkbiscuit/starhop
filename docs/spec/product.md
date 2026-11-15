@@ -33,7 +33,7 @@ Nick, 2026-11-15: "Having BPM and key/camelot is a nonnegotiable, no matter how 
 3. **Transitions:**
    - rating (flames), technique, status, cue points, notes, star
    - mashups as their own kind
-4. **Map:** the before/after tree up to four steps around any song, and paths to a request (Yen's k-shortest, proven transitions first).
+4. **Map:** the before/after tree up to four steps around any song (two in M0), and paths to a request (Yen's k-shortest, proven transitions first).
 5. **Mix check:** proven, then predicted bands with a plain reason (mix-check.md).
 6. **Sets and chains:**
    - ordered songs with the transition between each pair
@@ -56,7 +56,6 @@ Nick, 2026-11-15: "Having BPM and key/camelot is a nonnegotiable, no matter how 
 ### 1.1
 
 - **Shazam capture:** at a party, tap Listen for song A, then song B. The pair saves as "heard". Shazam can miss pitched DJ edits; say so plainly when it does.
-- **Full-track analysis** of local files on Mac, iPhone and iPad.
 - **Screenshot import** (Vision OCR) for playlists from any app.
 - **Sharing** a set or chain as a file, with the web version as a free viewer.
 - **Back-to-back listening** for subscribers and local files: the end of A, then the start of B, without overlap.
@@ -95,6 +94,7 @@ Nick, 2026-11-15: "Having BPM and key/camelot is a nonnegotiable, no matter how 
 | JSON backup and export of everything | yes | yes |
 
 - **Apple Music stays free.** Everything that touches Apple Music is free in every case, by Apple's rules (legal.md). Paywall copy never mentions Apple Music.
+- **What counts toward 20:** every saved transition, including ideas and mashups. Unconfirmed history suggestions don't count.
 - **Over the limit.** Imports bring everything in. When the library is over the free limits, everything stays visible and playable; the plans screen offers "Keep all N transitions". Free users can edit, rate and delete what they have, but can't add more until they're under the limit or on Pro.
 - **Lapsed Pro** works the same way, and never locks data away. Export always works.
 

@@ -6,6 +6,14 @@ Adapt Lagoon Air's scripts:
 
 Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Game Center parts. Don't edit anything in the Lagoon Air folder.
 
+**Drop** `check-variant.py`, `scan-bundle.sh`, `adhoc.sh`, `install-ipad.sh`, `catalog-report.py` and the Game Center code in `asc.py`, and remove `archive.sh`'s calls to them.
+
+**Settings to change:**
+- `common.sh` and `asc.py` keep sourcing `~/.appstoreconnect/lagoonair.env`: it's the same team key. Don't open, print or copy it.
+- Set `BUNDLE_ID=com.christoforakis.starhop`, `SCHEME=Starhop` and `PROJECT=Starhop.xcodeproj`.
+- `APP_ID`: Lagoon Air hard-codes its own (6822121420). Starhop's comes from a new read-only `asc.py check`, which looks the app up by bundle ID once Nick has created the record.
+- **Build number:** the plain commit count, with no variant digit.
+
 ## What the scripts do
 
 1. Refuse uncommitted changes, or a commit that isn't on origin/main.

@@ -42,7 +42,7 @@ BPM/key estimates from Apple previews:
   - `PrivacyInfo.xcprivacy` with UserDefaults `CA92.1` and file timestamps `C617.1` and `3B52.1` (plus `DDA9.1` if file dates are shown).
   - System boot time `35F9.1` if tap tempo uses `systemUptime` or `mach_absolute_time`.
   - Keep `Tools/release/privacy-uses.json` in step with them.
-- **Permission strings:** Apple Music (`NSAppleMusicUsageDescription`), the microphone for Shazam capture in 1.1, and the Music folder on Mac. Write them in plain words, as DRAFT, for Nick's approval.
+- **Permission strings:** Apple Music (`NSAppleMusicUsageDescription`) and the microphone for Shazam capture in 1.1. The Music folder on Mac has no prompt: the sandbox entitlement grants it. Write them in plain words, as DRAFT, for Nick's approval.
 - **Pages:**
   - A privacy policy, Terms of Use and a support page before external TestFlight. The App Store needs the URLs.
   - Where to host them is Nick's call. Lagoon Air's live under christoforakis.com, and starhopapp.com was open on 2026-11-15; Claude buys nothing.

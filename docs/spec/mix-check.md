@@ -61,7 +61,7 @@ Score the change against the intended slope at that spot in the set: `exp(−((�
 `0.6 × genre overlap (Jaccard over genres and tags) + 0.4 × exp(−year gap / 8)`. Cross-genre is often the point, so the weight stays low.
 
 ### Vocals and intro/outro
-Only where real data exists: tags, rekordbox cues, local-file analysis in 1.1. Otherwise leave the factor out; never guess.
+Only where real data exists: tags, rekordbox cues, local-file analysis (M2). Otherwise leave the factor out; never guess.
 
 ## Combining
 

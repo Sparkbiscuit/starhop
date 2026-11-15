@@ -8,6 +8,33 @@
 - **Team** 8G2SF9YU87 (Nick's individual membership), automatic signing.
 - **Bundle ID** `com.christoforakis.starhop` (permanent once registered). Tests are `.tests`.
 
+### project.yml specifics
+Copy Lagoon Air's shape, with:
+- `supportedDestinations: [iOS, macOS]`
+- `TARGETED_DEVICE_FAMILY: "1,2"`
+- `SUPPORTS_MACCATALYST: NO`
+- `SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO`
+- `CODE_SIGN_IDENTITY: Apple Development`
+- `MARKETING_VERSION: "0.1.0"`
+- `DEVELOPMENT_TEAM: 8G2SF9YU87`
+- the deployment targets at 26.0
+
+**Info.plist keys:**
+- `CFBundleDisplayName: Starhop`
+- `LSApplicationCategoryType: public.app-category.music`
+- `ITSAppUsesNonExemptEncryption: false`
+- `UILaunchScreen`
+- all four iPad orientations
+- From M1: `NSAppleMusicUsageDescription`. From 1.1: `NSMicrophoneUsageDescription`.
+
+### Entitlements by milestone
+| Milestone | Entitlements |
+|---|---|
+| M0 | macOS only: App Sandbox, outgoing network (`com.apple.security.network.client`), `com.apple.security.files.user-selected.read-only`, plus the hardened runtime. Follow Lagoon Air's `ENABLE_APP_SANDBOX[sdk=macosx*]` pattern. Nothing else: no iCloud, because that needs a provisioning profile and so the App ID |
+| M1 | add `com.apple.security.assets.music.read-only` (Mac; Music.app library and ~/Music/djay). MusicKit is an App Service on the App ID, not an entitlement |
+| M2 | add iCloud with CloudKit (container `iCloud.com.christoforakis.starhop`), and Remote notifications for CKSyncEngine |
+| 1.1 | add `com.apple.security.device.microphone` (Mac) for Shazam capture |
+
 ### Layout of the repo root (`/Users/nichris/Desktop/Starhop`)
 
 ```
@@ -46,14 +73,15 @@ The web's UI (`web/src/views`, `panels`, `styles/app.css`) is the visual referen
 ## Concurrency and state
 
 - **UI:** `@Observable` models on the main actor.
-- **Actors:** the database (GRDB `DatabasePool`), the sync engine and the analysis queue.
+- **Database:** one GRDB `DatabasePool`, shared directly. It's already thread-safe, so it needs no wrapping actor.
+- **Actors:** the sync engine and the analysis queue.
 - **Reads** go through GRDB `ValueObservation`, so views update when sync lands changes.
 - **Undo** follows the web's semantics: each destructive action registers a restore that puts back only what it removed. Use `UndoManager` per window on Mac.
 
 ## Persistence and iCloud sync
 
 See data-model.md.
-- **Database:** GRDB (MIT licence; the one third-party dependency, chosen over raw SQLite for migrations and observation).
+- **Database:** GRDB.swift from 7.0.0 through SwiftPM (MIT licence; the one third-party dependency, chosen over raw SQLite for migrations and observation). Commit `Package.resolved`.
 - **Sync:** CKSyncEngine in a custom zone of the private database, container `iCloud.com.christoforakis.starhop`.
 - **Schema timing:** stays in the CloudKit Development environment until the two-device soak in M2 passes, then deploys to Production. TestFlight and App Store builds use Production, and Production is add-only.
 - **Shared knowledge base:** a separate public-database record type, if approved (bpm-key.md).
@@ -67,8 +95,9 @@ See data-model.md.
 
 ## Testing
 
-- **Packages:** Swift Testing, run with `swift test` per package. Port every web test.
-- **The app:** a small XCUITest smoke test (launch, import the notes file, open a song, open a set) on one iPhone simulator.
+- **Packages:** Swift Testing, run with `swift test --package-path Packages/<name>` per package. Port every web test.
+- **Strings:** packages return values, never user-facing text. The app formats everything from `Localizable.xcstrings`.
+- **The app:** a small XCUITest smoke test (launch, import the notes file, open a song, open a set) on `starhop-phone`, starting in M1.
 - **Simulators.** This Mac is shared with Lagoon Air's crew, which runs a simulator pool and a foreman that shuts down simulators it doesn't recognize.
   - Name yours `starhop-phone` and `starhop-ipad`, boot at most two, reuse them, and shut them down when done.
   - Never create-and-delete simulators; Nick's SSD writes matter.
@@ -97,4 +126,4 @@ See data-model.md.
 - file timestamps (folder scans)
 - disk space (none expected)
 
-List them in `Tools/release/privacy-uses.json`, as Lagoon Air does, so a new use can't slip in unnoticed. The App Privacy label is in legal.md.
+List them in `Tools/release/privacy-uses.json`. Here it's a list only: Lagoon Air enforces its copy with a landing test, and nothing checks this one until such a test is ported. The App Privacy label is in legal.md.

@@ -13,3 +13,13 @@ AuthKey_*
 *.mobileprovision
 deploy.config.json
 .env*
+# native app (generated or local)
+*.starhop.json
+*.xcodeproj
+App/Supporting/Info.plist
+*.entitlements
+build/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/

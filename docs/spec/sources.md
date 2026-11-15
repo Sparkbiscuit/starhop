@@ -7,7 +7,7 @@ Where songs, BPM/key and transitions come from. Every import ends on a review sc
 - **Setup.** The MusicKit App Service on the App ID; the developer token is automatic. Add `NSAppleMusicUsageDescription` (required, or the app is terminated) and ask with `MusicAuthorization.request()`. Whether catalog search works before access is granted is unconfirmed: test it, and fall back to the public iTunes Search API during onboarding (`web/src/lib/itunes.ts`; about 20 requests a minute, throttled and cached).
 - **Search:** `MusicCatalogSearchRequest`. **Library playlists:** `MusicLibraryRequest` (works on iOS and macOS). **Pasted links:** music.apple.com playlist, album and song URLs (web `parseAppleMusicUrl`).
 - **Previews:** `Song.previewAssets`, streamed with AVPlayer, never stored, always beside an Apple Music link.
-- **Full songs:** `ApplicationMusicPlayer` when `MusicSubscription.canPlayCatalogContent`.
+- **Full songs:** `ApplicationMusicPlayer` when `MusicSubscription.current` (async) reports `canPlayCatalogContent`.
 - **Playlist export:** `MusicLibrary.shared.createPlaylist` and `add(_:to:)` work on iOS and iPadOS but not on macOS. On Mac, spike the web API's create-playlist call through `MusicDataRequest` with the user token. If it fails, the Mac shows "Send to Apple Music from your iPhone or iPad" and the set syncs there.
 - **Resolving notes text, CSV rows and djay entries:** by ISRC first (`/v1/catalog/{sf}/songs?filter[isrc]=`), then the web's matcher (`web/src/lib/match.ts`, `resolve.ts`) on title and artist, with the artist-lookup fallback for new releases.
 

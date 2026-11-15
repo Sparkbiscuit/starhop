@@ -6,7 +6,7 @@ The full research is in `docs/research/bpm-key-program.md`. This is the spec.
 
 ## The promise, stated honestly
 
-Every song has a BPM and a key, with a visible source and an honest confidence, and wrong keys that clash stay under 10%.
+Every song has a BPM and a key, with a visible source and an honest confidence, and wrong keys that clash stay at 12% or less.
 
 - **BPM** can be excellent.
 - **Key has a ceiling across the whole industry:**
@@ -42,7 +42,7 @@ Every value records its source and date.
 | 4 | GetSongBPM | Free with a required backlink; email them about paid-app use before shipping. A weak vote only |
 | 4 | An estimate from the Apple preview | Last resort, labelled "estimated", in memory only, behind a switch (legal.md) |
 
-The Serato, Traktor, Engine and iTunesLibrary field details are from memory, so check each against real files when building its reader.
+**v1 tier 1 readers:** djay, rekordbox XML, and file tags (Mixed In Key and Serato). Traktor NML and Engine are Later. The Serato, Traktor, Engine and iTunesLibrary field details are from memory, so check each against real files when building its reader.
 
 ## Combining
 
@@ -87,7 +87,7 @@ The Serato, Traktor, Engine and iTunesLibrary field details are from memory, so 
 | Clash (not exact, relative or fifth) | 12% or less | |
 
 - **Later:** 75% exact and 0.80 MIREX on full tracks.
-- **"DJ-grade"** means at least 70% exact, 0.78 MIREX and 98% folded BPM on the full-track set.
+- **"DJ-grade"** means at least 70% exact, 0.77 MIREX and 98% folded BPM on the full-track set.
 - **"Verified"** means two independent families agree.
 
 **Ground truth:**
