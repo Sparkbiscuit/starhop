@@ -1,0 +1,10 @@
+import puppeteer from 'puppeteer-core';
+import fs from 'fs';
+const [out, ...files] = process.argv.slice(2);
+const imgs = files.map(f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64'));
+const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: 'new' });
+const page = await browser.newPage();
+await page.setViewport({ width: 390 * files.length + 20 * (files.length + 1), height: 844 + 40 });
+await page.setContent('<body style="margin:0;background:#333;display:flex;gap:20px;padding:20px">' + imgs.map(s => '<img src="' + s + '" style="width:390px;height:844px">').join('') + '</body>');
+await page.screenshot({ path: out });
+await browser.close();

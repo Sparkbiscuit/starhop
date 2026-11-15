@@ -1,0 +1,4053 @@
+{
+ "about": "Ground truth for the analyzer evaluation, collected 2026-11-15 from the listed pages (or their search-result snippets; several sites block direct fetches). bpm: the value the tempo sites agree on. key: decided by vote, one vote per independent source family (tunebat/songbpm/musicstax/songdata all mirror Spotify audio features and share one vote; beatport/beatsource share one; every other site votes on its own). Ties go to the key with more human-transcription votes (wikipedia, hooktheory, musicnotes). keyDisputed = the winning key has fewer than two votes or less than twice the votes of the runner-up; disputed songs are excluded from the headline key metrics. keyVotes lists every published key with the families behind it. keySpotifyRound is the key from the first, Spotify-mirror-heavy collection round, kept for reference. split was assigned by list position (every 6th song is held out) before any analyzer run.",
+ "tracks": [
+  {
+   "artist": "Dom Dolla",
+   "title": "Saving Up",
+   "split": "tuning",
+   "bpm": 130,
+   "key": "Eb minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1709178108,
+    "artist": "Dom Dolla",
+    "name": "Saving Up",
+    "album": "Saving Up - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/eb/f3/bb/ebf3bb3c-caf7-aae1-6b3b-9a7274e0e5f5/mzaf_7114324002687306631.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Saving-Up-Dom-Dolla/787Y2idwCU2Rk60Prv4wpr",
+     "key": "D# minor",
+     "bpm": 130,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/3E9UrRN5Az15oBg0U5Yplo/Saving-Up-by-Dom-Dolla",
+     "key": "Eb minor",
+     "bpm": 130,
+     "family": "spotify"
+    }
+   ],
+   "note": "The Songdata page is for the Odd Mob Remix. Beatport lists the Odd Mob remix at 134 BPM, B major. A Rockstar Acapellas studio acapella listing gives 130 BPM, Eb minor. The Tunebat page (403 on fetch) was seen via search snippet only.",
+   "keySpotifyRound": "D# minor",
+   "keyVotes": {
+    "Eb minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Dom Dolla",
+   "title": "Rhyme Dust",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "G major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1671893661,
+    "artist": "MK & Dom Dolla",
+    "name": "Rhyme Dust",
+    "album": "Rhyme Dust - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/cd/52/a5/cd52a59b-c5e2-6f20-3e8c-8d8d623db8ac/mzaf_4162936012312040502.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Rhyme-Dust-MK-Dom-Dolla/59QDyqLww2pxyg9ijOPO7f",
+     "key": "Eb major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/rhyme-dust/17394999",
+     "key": "G major",
+     "bpm": 128,
+     "family": "beatport"
+    }
+   ],
+   "note": "Key conflict. Tunebat lists the 3:01 original as Eb major (5B). Beatsource lists the 3:01 original as G major, and Beatport lists the Extended as G major (BPM is 128 on all of these). A Rockstar Acapellas listing gives C minor 5A, and Tunebat's Extended page gives C minor 5A. I picked G major because two listings agree on it, but it is not certain. Beatsource and Beatport were seen via search snippets only.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "G major": [
+     "beatport"
+    ],
+    "Eb major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Dom Dolla",
+   "title": "San Frandisco",
+   "split": "tuning",
+   "bpm": 125,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1479872574,
+    "artist": "Dom Dolla",
+    "name": "San Frandisco",
+    "album": "San Frandisco - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/77/19/7b/77197b46-6fe7-d3cc-913b-00a60cfdbe84/mzaf_539232983612957776.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/San-Frandisco-Dom-Dolla/3T00mhdOYUuM5yiuPs3xhs",
+     "key": "A minor",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/52IxlQalwlcxvtgrKCWATx/San-Frandisco-by-Dom-Dolla",
+     "key": "A minor",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/san-frandisco/12522254",
+     "key": "A minor",
+     "bpm": 125,
+     "family": "beatport"
+    }
+   ],
+   "note": "A second Songdata page keyed to the Tunebat ID (https://songdata.io/track/3T00mhdOYUuM5yiuPs3xhs/San-Frandisco-by-Dom-Dolla) reports 88 BPM, Bb major, which looks like an error.",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "A minor": [
+     "spotify",
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "Fred again..",
+   "title": "Delilah (pull me out of this)",
+   "split": "heldout",
+   "bpm": 134,
+   "key": "Bb major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1640463908,
+    "artist": "Fred again.. & Delilah Montagu",
+    "name": "Delilah (pull me out of this)",
+    "album": "Actual Life 3 (January 1 - September 9 2022)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b7/52/49/b75249d5-f30c-15bd-b6b6-2b2592a8273f/mzaf_16220054371150220513.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Delilah-pull-me-out-of-this-Fred-again-Delilah-Montagu/5w9upngVRHNjdZcRC7Xxr2",
+     "key": "Bb major",
+     "bpm": 134,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/delilah-pull-me-out-of-this/5w9upngVRHNjdZcRC7Xxr2",
+     "key": "A# major",
+     "bpm": 134,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/delilah-pull-me-out-of-this/17028106",
+     "key": "G minor",
+     "bpm": 134,
+     "family": "beatport"
+    }
+   ],
+   "note": "BPM agrees at 134. Key splits between Bb major (Tunebat, SongBPM, Musicstax) and G minor (Beatport, Beatsource, Mixgraph 6A). These are relative keys, so they are not the same key. MixID reports 107 BPM from DJ sets, which I did not use. Songdata shows many conflicting values per release.",
+   "keySpotifyRound": "Bb major",
+   "keyVotes": {
+    "Bb major": [
+     "spotify"
+    ],
+    "G minor": [
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "Fred again..",
+   "title": "Marea (we've lost dancing)",
+   "split": "tuning",
+   "bpm": 123,
+   "key": "F minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1553064274,
+    "artist": "Fred again.. & The Blessed Madonna",
+    "name": "Marea (We’ve Lost Dancing)",
+    "album": "Marea (We’ve Lost Dancing) - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/15/ea/4e/15ea4ed2-f7fc-f87c-b44f-9ca2c628437a/mzaf_1763923556124349361.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Marea-we-ve-lost-dancing-Fred-again-The-Blessed-Madonna/5Z8Dj3LtbyCMiwE86rhg2f",
+     "key": "F minor",
+     "bpm": 123,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/5Z8Dj3LtbyCMiwE86rhg2f/Marea-weve-lost-dancing-by-Fred-again-The-Blessed-Madonna",
+     "key": "F minor",
+     "bpm": 123,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/marea-weve-lost-dancing/1t0Jmqg1pKVBbxjQFZebeR",
+     "key": "F minor",
+     "bpm": 123,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/marea-weve-lost-dancing/14957156",
+     "key": "F minor",
+     "bpm": 123,
+     "family": "beatport"
+    }
+   ],
+   "note": "SongBPM notes half-time 62 and double-time 246. Chordify gives 125 BPM, Ab major, which I treated as low-weight.",
+   "keySpotifyRound": "F minor",
+   "keyVotes": {
+    "F minor": [
+     "spotify",
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "Fred again..",
+   "title": "Jungle",
+   "split": "tuning",
+   "bpm": 134,
+   "key": "C# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1835053797,
+    "artist": "Fred again..",
+    "name": "Jungle (Extended)",
+    "album": "Jungle (Extended) - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/27/51/ad/2751ad05-3b63-8113-ec4a-74e61181846e/mzaf_6619597029920505538.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Jungle-Fred-again-/06MTABFQwW5anqpyGMAXDm",
+     "key": "C# minor",
+     "bpm": 134,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/jungle/3fSDSeR4mOGCldB3nhq7M1",
+     "key": "C# minor",
+     "bpm": 134,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@fred-again/jungle-mzb24",
+     "key": "C#/Db minor",
+     "bpm": 134,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/jungle/16618293",
+     "key": "Db minor",
+     "bpm": 134,
+     "family": "beatport"
+    }
+   ],
+   "note": "A Songdata page (https://songdata.io/track/1ctCnTFOFgL4Z9bTiGyNbC/Jungle-by-Fred-again) lists 91 BPM (182 double-time), A major, tied to a 2025 release. It looks like a mismatched entry and I ignored it.",
+   "keySpotifyRound": "C# minor",
+   "keyVotes": {
+    "C# minor": [
+     "spotify",
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "Tiësto",
+   "title": "The Business",
+   "split": "tuning",
+   "bpm": 120,
+   "key": "Ab minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1532019310,
+    "artist": "Tiësto",
+    "name": "The Business",
+    "album": "The Business - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1e/ca/ca/1ecaca66-201b-eba5-bb0c-841255770bc6/mzaf_15243505698877449639.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/The-Business-Ti-sto/6f3Slt0GbA2bPZlz0aIFXN",
+     "key": "G# minor",
+     "bpm": 120,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/6f3Slt0GbA2bPZlz0aIFXN/The-Business-by-Tisto",
+     "key": "Ab minor",
+     "bpm": 120,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/tiesto/the-business",
+     "key": "G# minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Beatport lists the Extended Mix at 120 BPM, B major (https://www.beatport.com/track/the-business-extended-mix/14278848). That is a different version and the key conflicts, so I excluded it.",
+   "keySpotifyRound": "G# minor",
+   "keyVotes": {
+    "Ab minor": [
+     "spotify",
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Tiësto",
+   "title": "Lay Low",
+   "split": "tuning",
+   "bpm": 122,
+   "key": "C# minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1657740901,
+    "artist": "Tiësto",
+    "name": "Lay Low",
+    "album": "Lay Low - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f0/74/a6/f074a6be-8132-fecd-99d1-f9a576010bfc/mzaf_12429329076361486103.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Lay-Low-Ti-sto/3IhM5Mber8KA0NaRNpK2px",
+     "key": "C# minor",
+     "bpm": 122,
+     "family": "spotify"
+    }
+   ],
+   "note": "Beatsource lists 120 and 122 BPM, both Db minor. MixID gives 122 BPM, 12A. I saw those only in search snippets, with no URL captured. The Tunebat URL is the only source URL I saw for this track.",
+   "keySpotifyRound": "C# minor",
+   "keyVotes": {
+    "C# minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Calvin Harris",
+   "title": "One Kiss",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1364709436,
+    "artist": "Calvin Harris, Dua Lipa",
+    "name": "One Kiss",
+    "album": "One Kiss - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/33/81/fc/3381fc37-e216-04f3-2e61-a5ab7b9c79c3/mzaf_11986095118390090442.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/One-Kiss-with-Dua-Lipa-Calvin-Harris-Dua-Lipa/7ef4DlsgrMEH11cDZd32M6",
+     "key": "A minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/one-kiss/7ef4DlsgrMEH11cDZd32M6",
+     "key": "A minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@calvin-harris/one-kiss-with-dua-lipa",
+     "key": "A minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/One_Kiss_(Calvin_Harris_and_Dua_Lipa_song)",
+     "key": "F major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/calvin-harris-and-dua-lipa/one-kiss",
+     "key": "A minor",
+     "raw": "A Phrygian",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Beatport also gives 124 BPM, A minor. One outlier site (12notez.in) gives F major.",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "A minor": [
+     "spotify",
+     "hooktheory"
+    ],
+    "F major": [
+     "wikipedia"
+    ]
+   }
+  },
+  {
+   "artist": "Calvin Harris",
+   "title": "Summer",
+   "split": "heldout",
+   "bpm": 128,
+   "key": "G major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 922876189,
+    "artist": "Calvin Harris",
+    "name": "Summer",
+    "album": "Motion",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/32/f1/c332f138-aa3c-52b8-c414-e85111b58bf5/mzaf_12226515580236242706.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Summer-Calvin-Harris/6YUTL4dYpB9xZO5qExPf05",
+     "key": "E minor",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/6MtdJNV6LNfH38VQ6DJc2V/Summer-by-Calvin-Harris",
+     "key": "E minor",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Summer_(Calvin_Harris_song)",
+     "key": "G major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/calvin-harris/summer",
+     "key": "G major",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Tunebat gives 128 BPM, E minor. The Songdata compilation entry gives 128, E minor. A separate Songdata entry for the original (https://songdata.io/track/6YUTL4dYpB9xZO5qExPf05/Summer-by-Calvin-Harris) gives 175 BPM, Db major. Acapellas.eu gives G major. Audiokeychain gives 128, E minor, and SFR Beats gives 129, E minor. Most sources favour 128 and E minor.",
+   "keySpotifyRound": "E minor",
+   "keyVotes": {
+    "G major": [
+     "wikipedia",
+     "hooktheory"
+    ],
+    "E minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Calvin Harris",
+   "title": "Feel So Close",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "G major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 450132719,
+    "artist": "Calvin Harris",
+    "name": "Feel So Close (Radio Edit)",
+    "album": "Feel So Close",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/85/b0/f9/85b0f9c8-c4e3-d705-c02b-5090c7f82896/mzaf_5050153803577872037.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Feel-So-Close-Radio-Edit-Calvin-Harris/1gihuPhrLraKYrJMAEONyc",
+     "key": "G major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/1gihuPhrLraKYrJMAEONyc/Feel-So-Close-Radio-Edit-by-Calvin-Harris",
+     "key": "G major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Feel-So-Close-Calvin-Harris/1oRpmxf7EeAOoYb3ORzu99",
+     "key": "C major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/calvin-harris/feel-so-close",
+     "key": "G major",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "The G major values are for the 18 Months Radio Edit (Tunebat, Songdata, and Mixgraph's Extended Mix at 9B). Tunebat's plain 'Feel So Close' page is a different listing (Encore Beach Club compilation) and gives C major. SongBPM's Extended Mix page gives C major, 128. Audiokeychain gives 129 BPM, 8B/C. SFR Beats gives 129 BPM, G. Key is uncertain between G and C major.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "G major": [
+     "spotify",
+     "hooktheory"
+    ],
+    "C major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Calvin Harris",
+   "title": "This Is What You Came For",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1108212668,
+    "artist": "Calvin Harris & Rihanna",
+    "name": "This Is What You Came For",
+    "album": "This Is What You Came For - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/22/b2/a0/22b2a00e-9734-1c46-855c-09470c9edc14/mzaf_14283555684840743291.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/This-Is-What-You-Came-For-Calvin-Harris-Rihanna/0azC730Exh71aQlOt9Zj3y",
+     "key": "A minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/this-is-what-you-came-for/0azC730Exh71aQlOt9Zj3y",
+     "key": "A minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@calvin-harris/this-is-what-you-came-for",
+     "key": "A minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/This_Is_What_You_Came_For",
+     "key": "A minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/calvin-harris/this-is-what-you-came-for-ft-rihanna",
+     "key": "A minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Edjing and Mixgraph give C major (8B) at 124 BPM. A Songdata page (https://songdata.io/track/2vlDrKpOC0eSTqTDRcbYyw/This-Is-What-You-Came-For-by-Calvin-Harris-Rihanna) gives 180 BPM, D major, tied to a 2024 release, so I ignored it. A minor and C major are relative keys.",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "A minor": [
+     "spotify",
+     "wikipedia",
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "FISHER",
+   "title": "Losing It",
+   "split": "tuning",
+   "bpm": 125,
+   "key": "D major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1408454985,
+    "artist": "FISHER",
+    "name": "Losing It",
+    "album": "Losing It - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5e/73/3e/5e733e6a-ddae-6081-dbbd-0be7e9542e60/mzaf_15726405558792372151.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Losing-It-FISHER/05LvE6ySn6hEcHdAJ7N19z",
+     "key": "D major",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/05LvE6ySn6hEcHdAJ7N19z/Losing-It-by-FISHER",
+     "key": "D major",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/losing-it/6ho0GyrWZN3mhi9zVRW7xi",
+     "key": "D major",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@fisher/losing-it",
+     "key": "D major",
+     "bpm": 125,
+     "family": "spotify"
+    }
+   ],
+   "note": "Four sources agree on D major at 125 BPM. Beatport (extended) and Mixgraph give G major, and Traxsource gives G minor at 124 BPM.",
+   "keySpotifyRound": "D major",
+   "keyVotes": {
+    "D major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Chris Lake",
+   "title": "Turn Off the Lights",
+   "split": "tuning",
+   "bpm": 125,
+   "key": "B minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1772333125,
+    "artist": "Chris Lake & Alexis Roberts",
+    "name": "Turn off the Lights",
+    "album": "Turn off the Lights - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/1d/79/651d7930-5e56-9240-9de4-ff8a4b089811/mzaf_12506928955334432124.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Turn-off-the-Lights-Chris-Lake-Alexis-Roberts/7dsImih2L25fa6qjNphBI7",
+     "key": "B minor",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/turn-off-the-lights/7dsImih2L25fa6qjNphBI7",
+     "key": "B minor",
+     "bpm": 125,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/7dsImih2L25fa6qjNphBI7/Turn-off-the-Lights-by-Chris-Lake-Alexis-Roberts",
+     "key": "Db major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/turn-off-the-lights-feat-alexis-roberts/10309833",
+     "key": "E minor",
+     "bpm": 125,
+     "family": "beatport"
+    }
+   ],
+   "note": "Tunebat and Musicstax give 125 BPM, B minor. A Rockstar Acapellas listing also gives B minor, 125. Beatport's Extended Version gives 125 BPM, E minor. Songdata gives 128 BPM, Db major, which is more than 2% off the others.",
+   "keySpotifyRound": "B minor",
+   "keyVotes": {
+    "B minor": [
+     "spotify"
+    ],
+    "C# major": [
+     "spotify"
+    ],
+    "E minor": [
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "John Summit",
+   "title": "Where You Are",
+   "split": "tuning",
+   "bpm": 126,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1673828907,
+    "artist": "John Summit & HAYLA",
+    "name": "Where You Are",
+    "album": "Where You Are - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/01/c0/ec/01c0ecc6-36cb-6a62-faf4-e2617cc2e33d/mzaf_11012603604995349193.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Where-You-Are-John-Summit-Hayla/4qDpLaFGf5ampf2DXD2TMA",
+     "key": "A minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/where-you-are/4qDpLaFGf5ampf2DXD2TMA",
+     "key": "A minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/where-you-are/17467437",
+     "key": "A minor",
+     "bpm": 126,
+     "family": "beatport"
+    }
+   ],
+   "note": "Audiostrip gives 126.04 BPM, A minor. The remix and mixed versions have different BPMs and I ignored them.",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "A minor": [
+     "spotify",
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "John Summit",
+   "title": "Shiver",
+   "split": "heldout",
+   "bpm": 127,
+   "key": "E minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1760613455,
+    "artist": "John Summit & HAYLA",
+    "name": "Shiver",
+    "album": "Shiver - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/7c/ae/50/7cae5049-276e-a8e1-6798-b91817d4e027/mzaf_4675487264119833771.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Shiver-John-Summit-HAYLA/32VIrOsJmwvqRm4rWFBCsi",
+     "key": "E minor",
+     "bpm": 127,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/shiver/32VIrOsJmwvqRm4rWFBCsi",
+     "key": "E minor",
+     "bpm": 127,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/1ls2PNiOHOxmSfHRyslgAl/Shiver-by-John-Summit-HAYLA",
+     "key": "E minor",
+     "bpm": 127,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@john-summit/shiver-lti9y",
+     "key": "E minor",
+     "bpm": 127,
+     "family": "spotify"
+    }
+   ],
+   "note": "Beatport's Extended Mix lists 127 BPM, A minor. That is a different version. Chordify gives 125, E minor.",
+   "keySpotifyRound": "E minor",
+   "keyVotes": {
+    "E minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Daft Punk",
+   "title": "One More Time",
+   "split": "tuning",
+   "bpm": 123,
+   "key": "B minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 697195462,
+    "artist": "Daft Punk",
+    "name": "One More Time",
+    "album": "Discovery",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5d/93/d8/5d93d83f-ad1e-da4d-1d79-9937bdff24ec/mzaf_14396932211949300852.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/One-More-Time-Daft-Punk/0DiWol3AO6WpXZgp0goxAV",
+     "key": "D major",
+     "bpm": 123,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/daft-punk/one-more-time",
+     "key": "B minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Tunebat gives 123 BPM, D major (10B). Audiostrip gives 122.746 BPM, D major, and MixID gives 123 BPM, 10B. Those two were seen in search snippets only, with no URL. AudioKeychain gives 123 BPM, B minor (10A). SFR Beats gives 122, D. Tunebat's combined 'One More Time / Aerodynamic' page gives 124 BPM, B minor, which is a different track.",
+   "keySpotifyRound": "D major",
+   "keyVotes": {
+    "B minor": [
+     "hooktheory"
+    ],
+    "D major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Daft Punk",
+   "title": "Around the World",
+   "split": "tuning",
+   "bpm": 121,
+   "key": "G major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 696886431,
+    "artist": "Daft Punk",
+    "name": "Around the World",
+    "album": "Homework",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4c/a5/d7/4ca5d77c-d5d9-efeb-9838-600f5b60bde8/mzaf_7271503176898847087.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Around-the-World-Daft-Punk/1pKYYY0dkg23sQQXi0Q5zN",
+     "key": "G major",
+     "bpm": 121,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Around_the_World_(Daft_Punk_song)",
+     "key": "E minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/daft-punk/around-the-world",
+     "key": "G major",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Tunebat gives 121 BPM, G major (9B). GetSongBPM gives 122, and SFR Beats gives 122, G (URLs not captured). Wikipedia cites 121.3 BPM and says E minor. Klang gives B minor. Another site gives 125. BPM is within about 3% (121 to 125), and key is contested between G major and E/B minor. The Tunebat Kenlou Mix (125, G major) and the Alive 2007 medley (126, F minor) are different versions.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "G major": [
+     "spotify",
+     "hooktheory"
+    ],
+    "E minor": [
+     "wikipedia"
+    ]
+   }
+  },
+  {
+   "artist": "Daft Punk",
+   "title": "Get Lucky",
+   "split": "tuning",
+   "bpm": 116,
+   "key": "F# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 617154366,
+    "artist": "Daft Punk, Pharrell Williams & Nile Rodgers",
+    "name": "Get Lucky",
+    "album": "Random Access Memories",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/57/a5/85/57a585aa-f1bc-7619-881b-f8a04a5541d5/mzaf_6906185026678279401.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Get-Lucky-Daft-Punk-Pharrell-Williams-Nile-Rodgers/69kOkLUCkxIZYexIgSG8rq",
+     "key": "F# minor",
+     "bpm": 116,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/get-lucky/69kOkLUCkxIZYexIgSG8rq",
+     "key": "F# minor",
+     "bpm": 116,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Get_Lucky_(Daft_Punk_song)",
+     "key": "F# minor",
+     "raw": "composed in the key of F♯ minor, in the B dorian mode (Owen Pallett: F# Aeolian)",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/daft-punk/get-lucky",
+     "key": "B minor",
+     "raw": "B Dorian",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "BPM is 116 everywhere. Key is F# minor (Tunebat, Musicstax, AudioKeychain 11A, Acapellas.eu) versus B minor (SignalKey and Mixgraph, 10A). These are not the same key.",
+   "keySpotifyRound": "F# minor",
+   "keyVotes": {
+    "F# minor": [
+     "spotify",
+     "wikipedia"
+    ],
+    "B minor": [
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Avicii",
+   "title": "Levels",
+   "split": "tuning",
+   "bpm": 126,
+   "key": "C# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440787349,
+    "artist": "Avicii",
+    "name": "Levels",
+    "album": "Levels - EP",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/66/dc/bd/66dcbd68-b557-bdfd-f2c2-a05491758783/mzaf_13654489760720011690.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Levels-Avicii/6dfXwa0dI1sBm4CIePuOYM",
+     "key": "C# minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/levels-original-version/6Xe9wT5xeZETPwtaP2ynUz",
+     "key": "C# minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/0f0bq7eLyA8FxpVKJi32zR/Levels-by-Avicii",
+     "key": "Db minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Levels_(Avicii_song)",
+     "key": "C# minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/avicii/levels",
+     "key": "C# minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "BPM is 126 everywhere. C#/Db minor (12A) is the majority key (Tunebat, Musicstax, Songdata, Audiokeychain). Mixgraph gives E major (12B), another Songdata entry gives A major (11B), and a second Musicstax snippet on the same page shows F# minor.",
+   "keySpotifyRound": "C# minor",
+   "keyVotes": {
+    "C# minor": [
+     "spotify",
+     "wikipedia",
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Avicii",
+   "title": "Wake Me Up",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "B minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440872929,
+    "artist": "Avicii",
+    "name": "Wake Me Up",
+    "album": "True",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/68/1e/60/681e601f-e1f2-4ebb-37de-adf00bdf57b6/mzaf_8266263075137964740.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Wake-Me-Up-Avicii/4h8VwCb1MTGoLKueQ1WgbD",
+     "key": "D major",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/0nrRP2bk19rLc0orkWPQk2/Wake-Me-Up-by-Avicii",
+     "key": "D major",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@avicii/wake-me-up",
+     "key": "D major",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Wake_Me_Up_(Avicii_song)",
+     "key": "B minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/avicii/wake-me-up",
+     "key": "B minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Tunebat's separate 'True: Avicii By Avicii' 7:06 entry gives 125 BPM, B minor (10A). That is a different version and is not counted as a dispute. Audiostrip gives 124.084, D major.",
+   "keySpotifyRound": "D major",
+   "keyVotes": {
+    "B minor": [
+     "wikipedia",
+     "hooktheory"
+    ],
+    "D major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "David Guetta",
+   "title": "Titanium",
+   "split": "heldout",
+   "bpm": 126,
+   "key": "C minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 693226464,
+    "artist": "David Guetta",
+    "name": "Titanium (feat. Sia)",
+    "album": "Nothing But the Beat",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/45/dd/8f/45dd8ffc-0164-1f70-c53d-bf91a1d80b1a/mzaf_3092057092144618662.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Titanium-David-Guetta-Sia/4ycYLHmksmuDEOnGXCdBs2",
+     "key": "C minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/4sjMczXfEG3MVfX55s6OYR/Titanium-by-David-Guetta",
+     "key": "C minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@david-guetta/titanium-feat-sia",
+     "key": "C minor",
+     "bpm": 126,
+     "family": "spotify"
+    }
+   ],
+   "note": "Audiostrip gives 126.06 BPM, C minor. SongBPM's plain 'Titanium' page shows 116 BPM, E, which looks like a different recording.",
+   "keySpotifyRound": "C minor",
+   "keyVotes": {
+    "C minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "David Guetta",
+   "title": "I'm Good (Blue)",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "G minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1642788728,
+    "artist": "David Guetta & Bebe Rexha",
+    "name": "I'm Good (Blue)",
+    "album": "I'm Good (Blue) - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3a/4e/bd/3a4ebd86-16fa-4804-d39b-04e62e596735/mzaf_1434980429612457583.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/I-m-Good-Blue-David-Guetta-Bebe-Rexha/4uUG5RXrOk84mYEfFvj3cK",
+     "key": "G minor",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/im-good-blue/16881415",
+     "key": "G minor",
+     "bpm": 128,
+     "family": "beatport"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/I%27m_Good_(Blue)",
+     "key": "G minor",
+     "family": "wikipedia"
+    }
+   ],
+   "note": "Acapellas.eu and SFR Beats also give 128, G minor (URLs not captured).",
+   "keySpotifyRound": "G minor",
+   "keyVotes": {
+    "G minor": [
+     "spotify",
+     "beatport",
+     "wikipedia"
+    ]
+   }
+  },
+  {
+   "artist": "Swedish House Mafia",
+   "title": "Don't You Worry Child",
+   "split": "tuning",
+   "bpm": 129,
+   "key": "D major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 6798736833,
+    "artist": "Swedish House Mafia",
+    "name": "Don't You Worry Child (feat. John Martin)",
+    "album": "Don't You Worry Child (feat. John Martin) - EP",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7c/c2/a6/7cc2a6ed-f367-c83c-77c4-3be2ca451581/mzaf_8738525352989151305.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@swedish-house-mafia/don-t-you-worry-child-074314cc-b077-49c5-8487-9b8bd0154b75",
+     "key": "D major",
+     "bpm": 129,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Don-t-You-Worry-Child-Swedish-House-Mafia-John-Martin/043bfUkTydw0xJ5JjOT91w",
+     "key": "B minor",
+     "bpm": 129,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Don%27t_You_Worry_Child",
+     "key": "D major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/swedish-house-mafia/dont-you-worry-child",
+     "key": "D major",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "I could not read the original's Tunebat page, and the search only returned a snippet that does not state its key. The B minor reading comes from Audiokeychain's radio edit (129 BPM, 10A). I did not see an Audiokeychain URL. The Tunebat URL listed above is the original's page, but the B minor value shown for it comes from karaoke cover pages, so treat it as indirect. SongBPM gives 129 BPM, D major, for the 6:43 version, and DJ Extended gives D. B minor and D major are relative keys. This entry has the weakest sourcing in the list.",
+   "keySpotifyRound": "B minor",
+   "keyVotes": {
+    "D major": [
+     "spotify",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "B minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Swedish House Mafia",
+   "title": "Save the World",
+   "split": "tuning",
+   "bpm": 127,
+   "key": "C major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 6798741949,
+    "artist": "Swedish House Mafia",
+    "name": "Save The World",
+    "album": "Save The World - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/49/b3/a549b324-2c05-ae54-55ce-80490dee4665/mzaf_18125453200132991999.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://www.beatport.com/track/save-the-world/15720433",
+     "key": "C major",
+     "bpm": 127,
+     "family": "beatport"
+    },
+    {
+     "url": "https://tunebat.com/Info/Save-The-World-Swedish-House-Mafia/65hRZOQkVjmBdusz1N7aOv",
+     "key": "C major",
+     "bpm": 127,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@swedish-house-mafia/save-the-world",
+     "key": "C major",
+     "bpm": 127,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Save_the_World_(Swedish_House_Mafia_song)",
+     "key": "C major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/swedish-house-mafia/save-the-world",
+     "key": "A minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/cd/swedish-house-mafia-save-the-world-radio-mix",
+     "key": "C major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Values read from search snippets. SongBPM also lists half-time 64 and double-time 254.",
+   "keySpotifyRound": "C major",
+   "keyVotes": {
+    "C major": [
+     "beatport",
+     "spotify",
+     "wikipedia",
+     "audiokeychain"
+    ],
+    "A minor": [
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Disclosure",
+   "title": "Latch",
+   "split": "tuning",
+   "bpm": 122,
+   "key": "F minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440862129,
+    "artist": "Disclosure & Sam Smith",
+    "name": "Latch",
+    "album": "Settle (Deluxe)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/44/94/4f4494e5-8a5e-c9ef-548e-760cabd4fd80/mzaf_644961378672752727.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Latch-Disclosure-Sam-Smith/51ODNNDZm21HU7wI7cccRr",
+     "key": "C# major",
+     "bpm": 122,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@disclosure/latch",
+     "key": "C#/Db major",
+     "bpm": 122,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/latch/51ODNNDZm21HU7wI7cccRr",
+     "key": "C# major",
+     "bpm": 122,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/2qrsxKRZtB7YxCuFX7d0wD/Latch-by-Disclosure-Sam-Smith",
+     "key": "Db major",
+     "bpm": 122,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/disclosure-ft-sam-smith/latch",
+     "key": "F minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YCr/disclosure-latch-feat-sam-smith",
+     "key": "Bb minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/sam-smith-latch",
+     "key": "Ab major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "All four sources agree apart from enharmonic spelling. A Musicnotes transcription (F minor, about 116 BPM) was also mentioned in a snippet; it is sheet music, not an analysis of the recording.",
+   "keySpotifyRound": "C# major",
+   "keyVotes": {
+    "F minor": [
+     "hooktheory"
+    ],
+    "C# major": [
+     "spotify"
+    ],
+    "Bb minor": [
+     "audiokeychain"
+    ],
+    "Ab major": [
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Disclosure",
+   "title": "When a Fire Starts to Burn",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "G major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440862124,
+    "artist": "Disclosure",
+    "name": "When A Fire Starts To Burn",
+    "album": "Settle (Deluxe)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4a/8e/98/4a8e98ca-76f6-6586-b94a-3686e816ac54/mzaf_6502937952265226963.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/When-A-Fire-Starts-To-Burn-Disclosure/6eNQBntWe7hh6N0h62tRcg",
+     "key": "G major",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/disclosure-when-a-fire-starts-to-burn",
+     "key": "D minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "The SongBPM snippet gave BPM only. Mixamigo (G major, 124 BPM) and Chordify (G major, 125 BPM) were also mentioned in the snippet, but no URLs were seen for them.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "G major": [
+     "spotify"
+    ],
+    "D minor": [
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Eric Prydz",
+   "title": "Call on Me",
+   "split": "heldout",
+   "bpm": 126,
+   "key": "Bb major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1216951257,
+    "artist": "Eric Prydz",
+    "name": "Call on Me",
+    "album": "Call On Me (Remixes) - EP",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8e/ff/fe/8efffea0-f491-c027-b0a2-63cc1700b736/mzaf_14978721916157508111.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://www.beatport.com/track/call-on-me/9116013",
+     "key": "Bb major",
+     "bpm": 126,
+     "family": "beatport"
+    },
+    {
+     "url": "https://tunebat.com/Info/Call-on-Me-Eric-Prydz/1As4KC3YYpu89aBt7EqL2m",
+     "key": "G# minor",
+     "bpm": 126,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/eric-prydz/call-on-me",
+     "key": "Bb major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YVV/eric-prydz-call-on-me-radio-edit",
+     "key": "Ab minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/eric-prydz-call-on-me",
+     "key": "Bb major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "BPM agrees at 126 (MixID snippet gave 126.3). Key conflicts. Beatport Original Mix says Bb major, and Mixgraph (no URL seen) also says Bb major (6B). Tunebat says G# minor (1A). Tunebat's Retarded Funk Mix is B major, a different version. The Radio Edit is listed at 127-128 BPM in other keys. Bb major is chosen because two sources give it, but it is not settled.",
+   "keySpotifyRound": "Bb major",
+   "keyVotes": {
+    "Bb major": [
+     "beatport",
+     "hooktheory",
+     "mixgraph"
+    ],
+    "Ab minor": [
+     "spotify",
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "Robin S.",
+   "title": "Show Me Love",
+   "split": "tuning",
+   "bpm": 120,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 301002607,
+    "artist": "Robin S.",
+    "name": "Show Me Love",
+    "album": "Show Me Love",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/df/80/2d/df802df9-5ef8-ceff-9525-d2635bdcd01c/mzaf_12123587685204224481.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Show-Me-Love-Robin-S/4t0UsYzmmmZRMTWn77jiGF",
+     "key": "F major",
+     "bpm": 120,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@robin-s/show-me-love",
+     "key": "F major",
+     "bpm": 120,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/QL/robin-s-show-me-love",
+     "key": "A minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/robin-s-show-me-love",
+     "key": "A minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Tunebat and SongBPM agree. Other sites in snippets differ: songdata.io says 124 BPM and C major, sfrbeats says 123 BPM, audiokeychain says A minor, and Musicstax shows F major in one place and C major in another.",
+   "keySpotifyRound": "F major",
+   "keyVotes": {
+    "A minor": [
+     "audiokeychain",
+     "mixgraph"
+    ],
+    "F major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Darude",
+   "title": "Sandstorm",
+   "split": "tuning",
+   "bpm": 136,
+   "key": "E minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 338349243,
+    "artist": "Darude",
+    "name": "Sandstorm",
+    "album": "Before the Storm, Special Edition",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/41/18/93/41189355-9033-e6e4-d7ce-97a7515e7aa9/mzaf_17924145138458674060.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Sandstorm-Original-Mix-Darude/2SG0RPcyWgUPqLCKWLtYc1",
+     "key": "B minor",
+     "bpm": 136,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@darude/sandstorm---original-club-mix",
+     "key": "B minor",
+     "bpm": 136,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Sandstorm-Original-Version-Darude/7a6eQfsHU4ra1H68c2A0wf",
+     "key": "E minor",
+     "bpm": 136,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PB/darude-sandstorm",
+     "key": "E minor",
+     "bpm": 136,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Sandstorm_(instrumental)",
+     "key": "E minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/darude/sandstorm",
+     "key": "E minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PB/darude-sandstorm",
+     "key": "E minor",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "BPM is 136 everywhere. Key splits between B minor (Tunebat Original Mix, SongBPM Original Club Mix) and E minor (Tunebat Original Version, Audiokeychain). These are the two 7-minute and 6-minute style listings rather than a clearly identified radio single, so it is unclear which one matches the original studio version.",
+   "keySpotifyRound": "B minor",
+   "keyVotes": {
+    "E minor": [
+     "spotify",
+     "audiokeychain",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "B minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Martin Garrix",
+   "title": "Animals",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "F minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1670593167,
+    "artist": "Martin Garrix",
+    "name": "Animals",
+    "album": "Animals - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8f/ca/53/8fca53bf-328f-4006-fb9c-eef2feee7790/mzaf_17242236602085711440.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Animals-Martin-Garrix/1TWfkGrhF7ob0nwB2M6knb",
+     "key": "C# major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/album/animals/36JFgE9XXN3x1jcMwYlR86",
+     "key": "C# major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/3UYoev0lNrP5jfcgxbxkRb/Animals-by-Martin-Garrix",
+     "key": "Db major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/animals/4993051",
+     "key": "F major",
+     "bpm": 128,
+     "family": "beatport"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YUG/martin-garrix-animals-original-mix",
+     "key": "F minor",
+     "bpm": 128,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/martin-garrix/animals",
+     "key": "F minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YUG/martin-garrix-animals-original-mix",
+     "key": "F minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/martin-garrix-animals",
+     "key": "F major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "BPM agrees at 128. Key: Tunebat, Musicstax and Songdata give C#/Db major. Beatport says F major, Audiokeychain says F minor, and MusicRadar and Mixgraph were also mentioned in snippets. The Musicstax URL is an album page and may be mistyped in my copy; treat it as the Musicstax album listing for Animals.",
+   "keySpotifyRound": "C# major",
+   "keyVotes": {
+    "F minor": [
+     "audiokeychain",
+     "hooktheory"
+    ],
+    "F major": [
+     "beatport",
+     "mixgraph"
+    ],
+    "C# major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Zedd",
+   "title": "Clarity",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "Ab major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440861976,
+    "artist": "Zedd",
+    "name": "Clarity (feat. Foxes)",
+    "album": "Clarity",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3d/19/9d/3d199db0-f98a-65c9-f5b6-b04e845d50b6/mzaf_16026405419014533897.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Clarity-Zedd-Foxes/60wwxj6Dd9NJlirf84wr2c",
+     "key": "Ab major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/clarity/60wwxj6Dd9NJlirf84wr2c",
+     "key": "G# major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/6jVWcitMLPCk8AoAqRTHRw/Clarity-by-Zedd-Foxes",
+     "key": "Ab major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Clarity_(Zedd_song)",
+     "key": "Ab major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/zedd/clarity",
+     "key": "Ab major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/rF/zedd-clarity",
+     "key": "Ab major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "G# and Ab are enharmonic. Chordify (F minor, 130 BPM) and a different Songdata listing (A minor) were mentioned as outliers.",
+   "keySpotifyRound": "Ab major",
+   "keyVotes": {
+    "Ab major": [
+     "spotify",
+     "wikipedia",
+     "hooktheory",
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "Peggy Gou",
+   "title": "(It Goes Like) Nanana",
+   "split": "tuning",
+   "bpm": 130,
+   "key": "C minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1706358880,
+    "artist": "Peggy Gou",
+    "name": "(It Goes Like) Nanana",
+    "album": "(It Goes Like) Nanana - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/11/79/40/11794000-7943-49b0-3af3-91355a147167/mzaf_6018533596191950571.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://www.beatport.com/track/it-goes-like-nanana/18190951",
+     "key": "C minor",
+     "bpm": 130,
+     "family": "beatport"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/peggy-gou-it-goes-like-nanana",
+     "key": "C minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Only the Beatport Original Mix (6:07) was found, from a snippet. Beatport's Edit and Nanadub are also 130 BPM and C minor. Tunebat's Edit page says G minor at 130 BPM, and a Tunebat page credited to Dezon & Peggy Gou says C major at 150 BPM; neither is the original, so both were excluded.",
+   "keySpotifyRound": "C minor",
+   "keyVotes": {
+    "C minor": [
+     "beatport",
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "CamelPhat",
+   "title": "Cola",
+   "split": "heldout",
+   "bpm": 122,
+   "key": "Bb major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1783998383,
+    "artist": "CamelPhat & Elderbrook",
+    "name": "Cola",
+    "album": "Cola - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/35/98/b4/3598b477-14a2-1063-ac76-14df1ea07f0e/mzaf_18428237531243601895.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Cola-CamelPhat-Elderbrook/1HrMWH5GUdK6Yi94rbANJA",
+     "key": "F# major",
+     "bpm": 122,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@camelphat/cola",
+     "key": "F# major",
+     "bpm": 122,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/cola/9382891",
+     "key": "Bb major",
+     "bpm": 122,
+     "family": "beatport"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/camelphat-cola",
+     "key": "Bb major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "BPM agrees at 122. Key: Tunebat (3:44 version) and SongBPM say F# major. Beatport's 6:55 Original Mix says Bb major, and Mixgraph (no URL seen) also says Bb major (6B). The split may reflect different versions, which I could not confirm.",
+   "keySpotifyRound": "F# major",
+   "keyVotes": {
+    "Bb major": [
+     "beatport",
+     "mixgraph"
+    ],
+    "F# major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "MEDUZA",
+   "title": "Piece of Your Heart",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "Bb minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1449911564,
+    "artist": "MEDUZA & Goodboys",
+    "name": "Piece Of Your Heart",
+    "album": "Piece Of Your Heart - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ea/0d/66/ea0d6676-fc6c-ec92-2c70-80757bbb6f04/mzaf_3503388881503089278.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Piece-Of-Your-Heart-MEDUZA-Goodboys/5p1ex0pXv6jSPJ6QbumQpD",
+     "key": "A# minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/1DFD5Fotzgn6yYXkYsKiGs/Piece-Of-Your-Heart-by-MEDUZA-Goodboys",
+     "key": "B minor",
+     "bpm": 127,
+     "family": "spotify"
+    }
+   ],
+   "note": "Tunebat (A# minor, 124), SongBPM (124, key not shown in snippet), Beatsource (Bb minor, 124) and Chordify (Bb minor, 125) agree. Songdata is the outlier at 127 BPM and B minor, which is more than 2% away on BPM and differs on key.",
+   "keySpotifyRound": "A# minor",
+   "keyVotes": {
+    "Bb minor": [
+     "spotify"
+    ],
+    "B minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Skrillex",
+   "title": "Scary Monsters and Nice Sprites",
+   "split": "tuning",
+   "bpm": 140,
+   "key": "G minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 409001935,
+    "artist": "Skrillex",
+    "name": "Scary Monsters and Nice Sprites",
+    "album": "Scary Monsters and Nice Sprites",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/82/7f/74/827f74d1-47f2-c6d6-055a-3a3954a8446a/mzaf_75818061699536254.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Scary-Monsters-and-Nice-Sprites-Skrillex/4rwpZEcnalkuhPyGkEdhu0",
+     "key": "G minor",
+     "bpm": 140,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Ql/skrillex-scary-monsters-and-nice-sprites",
+     "key": "G minor",
+     "bpm": 140,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Scary_Monsters_and_Nice_Sprites_(song)",
+     "key": "Bb major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/skrillex/scary-monsters-and-nice-sprites",
+     "key": "G minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Ql/skrillex-scary-monsters-and-nice-sprites",
+     "key": "G minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/skrillex-scary-monsters-and-nice-sprites",
+     "key": "Bb major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "BPM is 140 everywhere. Tunebat, Audiokeychain, Klang.io and Hooktheory say G minor. Wikipedia and Mixgraph say Bb major, which is the relative major of G minor.",
+   "keySpotifyRound": "G minor",
+   "keyVotes": {
+    "G minor": [
+     "spotify",
+     "audiokeychain",
+     "hooktheory"
+    ],
+    "Bb major": [
+     "wikipedia",
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "deadmau5",
+   "title": "Ghosts 'n' Stuff",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "Bb minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1824106694,
+    "artist": "deadmau5",
+    "name": "Ghosts 'n' Stuff",
+    "album": "For Lack of a Better Name",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/38/7c/2a/387c2a95-334e-3adc-b179-f66a8e5e290b/mzaf_18158437986177477266.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Ghosts-n-Stuff-deadmau5/5m4taQjTIjgEBU6mWpv5OC",
+     "key": "Ab major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FKw/deadmau5-ghosts-n-stuff",
+     "key": "Ab major",
+     "bpm": 128,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://songbpm.com/@deadmau5/ghosts-n-stuff-VwPyzyHxQ_",
+     "key": "G#/Ab major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Ghosts-n-Stuff-deadmau5-Rob-Swire/371t3n9BycHZCQkJV4ot8A",
+     "key": "F minor",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/deadmau5/ghosts-n-stuff",
+     "key": "Bb minor",
+     "raw": "B♭ Dorian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FKw/deadmau5-ghosts-n-stuff",
+     "key": "Ab major",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/deadmau5-ghosts-n-stuff",
+     "key": "Bb minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "BPM is 128 everywhere, though SongBPM's separate Original Mix listing says 130. Key: Ab major on Tunebat (non-featured, 3:15), Audiokeychain and SongBPM (feat. Rob Swire). Tunebat's Rob Swire listing says F minor (4A), and MixID says Camelot 3A. F minor is the relative minor of Ab major.",
+   "keySpotifyRound": "Ab major",
+   "keyVotes": {
+    "Bb minor": [
+     "hooktheory",
+     "mixgraph"
+    ],
+    "Ab major": [
+     "spotify",
+     "audiokeychain"
+    ],
+    "F minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Benny Benassi",
+   "title": "Satisfaction",
+   "split": "tuning",
+   "bpm": 130,
+   "key": "Bb minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1712041112,
+    "artist": "Benny Benassi & The Biz",
+    "name": "Satisfaction",
+    "album": "Hypnotica",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a9/62/37/a9623748-8068-5016-6ee8-7e18ec23e9f6/mzaf_4883073172019809194.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Satisfaction-Isak-Original-Mix-Benny-Benassi-The-Biz/6aD1slFLniOPTxnG7QmBIG",
+     "key": "A minor",
+     "bpm": 130,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Satisfaction-Benny-Benassi/2AAjkVffirRmmQkP5eCfpG",
+     "key": "A minor",
+     "bpm": null,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/tYT/benny-benassi-satisfaction",
+     "key": "A minor",
+     "bpm": 130.5,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Satisfaction_(Benny_Benassi_song)",
+     "key": "Bb minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/benny-benassi/satisfaction",
+     "key": "A# minor",
+     "raw": "A♯ Phrygian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/tYT/benny-benassi-satisfaction",
+     "key": "A minor",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "A minor (8A) at about 130 BPM on Tunebat (Isak Original Mix and album version) and Audiokeychain. Acapellas.eu says B major (1B) at 130 BPM, though no URL was seen for it. Other Tunebat listings differ: Hypnotica version B major, a Biz listing D major at 132, an Isaak Original A major. The album-version Tunebat snippet did not state BPM.",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "Bb minor": [
+     "wikipedia",
+     "hooktheory"
+    ],
+    "A minor": [
+     "spotify",
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "Dua Lipa",
+   "title": "Don't Start Now",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "B minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1484636829,
+    "artist": "Dua Lipa",
+    "name": "Don't Start Now",
+    "album": "Don't Start Now - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/24/3d/34/243d3413-a0fc-b229-f54a-1715ebd3a9ca/mzaf_11578996572221800393.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Don-t-Start-Now-Dua-Lipa/6WrI0LAC5M1Rw2MnX2ZvEg",
+     "key": "B minor",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Don't_Start_Now",
+     "key": "B minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/dua-lipa/dont-start-now",
+     "key": "B minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/dua-lipa-dont-start-now",
+     "key": "B minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Wikipedia, Vocaldeals, Audiostrip (123.95) and Sfrbeats also give B minor at about 124, but no URLs were seen. A Songdata page for a different 2024 release lists 128 BPM, which I treated as a different release rather than a real conflict.",
+   "keySpotifyRound": "B minor",
+   "keyVotes": {
+    "B minor": [
+     "spotify",
+     "wikipedia",
+     "hooktheory",
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Dua Lipa",
+   "title": "Levitating",
+   "split": "heldout",
+   "bpm": 103,
+   "key": "B minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1538003843,
+    "artist": "Dua Lipa",
+    "name": "Levitating",
+    "album": "Future Nostalgia",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/dc/4d/59dc4dda-93ff-8f1c-c536-f005f6ea6af5/mzaf_3066686759813252385.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Levitating-Dua-Lipa/39LLxExYz6ewLAcYrzQQyP",
+     "key": "F# minor",
+     "bpm": 103,
+     "family": "spotify"
+    },
+    {
+     "url": "https://musicstax.com/track/levitating/39LLxExYz6ewLAcYrzQQyP",
+     "key": "F# minor",
+     "bpm": 103,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@dua-lipa/levitating-feat-dababy",
+     "key": "F#/Gb minor",
+     "bpm": 103,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Levitating_(song)",
+     "key": "B minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/dua-lipa/levitating",
+     "key": "B minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/dua-lipa-levitating",
+     "key": "B minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Three sources agree on 103 BPM and F# minor. The SongBPM page is for the DaBaby version. Songdata (https://songdata.io/track/39LLxExYz6ewLAcYrzQQyP/Levitating-by-Dua-Lipa) reportedly lists 123 BPM and F minor for the album version, and SFR Beats gave Bm, so the key is not unanimous.",
+   "keySpotifyRound": "F# minor",
+   "keyVotes": {
+    "B minor": [
+     "wikipedia",
+     "hooktheory",
+     "mixgraph"
+    ],
+    "F# minor": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Dua Lipa",
+   "title": "Physical",
+   "split": "tuning",
+   "bpm": 147,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1538003644,
+    "artist": "Dua Lipa",
+    "name": "Physical",
+    "album": "Future Nostalgia",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/87/45/78/874578c1-d683-d1e6-00e4-08848279fa3a/mzaf_17519393520049027931.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Physical-Dua-Lipa/5px6upUHM3fhOP621Edp4V",
+     "key": "C major",
+     "bpm": 147,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@dua-lipa/physical",
+     "key": "C major",
+     "bpm": 147,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Physical_(Dua_Lipa_song)",
+     "key": "A minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/dua-lipa/physical",
+     "key": "A minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "12notez lists F major at 147, and SFR Beats lists 72 or 144 BPM in C. No URLs were seen for those, and the 72 figure is a half-time reading.",
+   "keySpotifyRound": "C major",
+   "keyVotes": {
+    "A minor": [
+     "wikipedia",
+     "hooktheory"
+    ],
+    "C major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "The Weeknd",
+   "title": "Blinding Lights",
+   "split": "tuning",
+   "bpm": 171,
+   "key": "F minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1499378607,
+    "artist": "The Weeknd",
+    "name": "Blinding Lights",
+    "album": "After Hours",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/19/d6/60/19d660ff-e3a9-8377-15a3-ce4b28e89cac/mzaf_18422426156481158187.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Blinding-Lights-The-Weeknd/0sf12qNH5qcw8qpgymFOqD",
+     "key": "C# major",
+     "bpm": 171,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/the-weeknd/blinding-lights",
+     "key": "F minor",
+     "raw": "F Dorian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/the-weeknd-blinding-lights",
+     "key": "C minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "BPM is 171 on Tunebat, SongBPM and Musicstax, with 85 or 86 half-time readings on other sites. Key: Tunebat gives C#/Db major (3B), and other sites in snippets give Db major, C minor or F minor. The SongBPM and Musicstax snippets did not show a key.",
+   "keySpotifyRound": "C# major",
+   "keyVotes": {
+    "F minor": [
+     "hooktheory"
+    ],
+    "C# major": [
+     "spotify"
+    ],
+    "C minor": [
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "The Weeknd",
+   "title": "Starboy",
+   "split": "tuning",
+   "bpm": 186,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440870375,
+    "artist": "The Weeknd",
+    "name": "Starboy (feat. Daft Punk)",
+    "album": "Starboy",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/11/71/d6/1171d6ad-3c96-e027-2af6-58028426588c/mzaf_15137631797407745471.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Starboy-The-Weeknd-Daft-Punk/5aAx2yezTd8zXrkmtKl66Z",
+     "key": "G major",
+     "bpm": 186,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/@the-weeknd/starboy",
+     "key": "G major",
+     "bpm": 186,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/7M2jYiOmQgGSmep4MEdeQX/Starboy-by-The-Weeknd-Daft-Punk",
+     "key": "G major",
+     "bpm": 186,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Starboy_(song)",
+     "key": "A minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/the-weeknd/starboy",
+     "key": "A minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "Audiostrip also reported G major at 186.003 (no URL seen). Other Songdata entries at 83 or 170 BPM in Bb minor appear to be different tracks.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "A minor": [
+     "wikipedia",
+     "hooktheory"
+    ],
+    "G major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "The Weeknd",
+   "title": "Can't Feel My Face",
+   "split": "tuning",
+   "bpm": 108,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440858500,
+    "artist": "The Weeknd",
+    "name": "Can't Feel My Face",
+    "album": "Beauty Behind the Madness",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/4d/65/e04d6546-d5ae-28bf-51fa-e4e54d737c2f/mzaf_17329746342766146939.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Can-t-Feel-My-Face-The-Weeknd/22VdIZQfgXJea34mQxlt81",
+     "key": "A minor",
+     "bpm": 108,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/cant-feel-my-face-original-mix/12189058",
+     "key": "A minor",
+     "bpm": 134,
+     "family": "beatport"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Can't_Feel_My_Face",
+     "key": "A minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/the-weeknd/cant-feel-my-face",
+     "key": "A minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/XKY/the-weeknd-cant-feel-my-face",
+     "key": "A minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/the-weeknd-cant-feel-my-face",
+     "key": "A minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key agrees on A minor. BPM differs: Tunebat says 108, and Wikipedia and Audiostrip (107.949) agree, while Beatport's Original Mix says 134 BPM. Beatport's figure may be a different edit or a re-analysis. 108 is used as the album-version tempo.",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "A minor": [
+     "spotify",
+     "beatport",
+     "wikipedia",
+     "hooktheory",
+     "audiokeychain",
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Lady Gaga",
+   "title": "Bad Romance",
+   "split": "heldout",
+   "bpm": 119,
+   "key": "A minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1476095084,
+    "artist": "Lady Gaga",
+    "name": "Bad Romance",
+    "album": "The Fame Monster (Deluxe Edition)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/61/91/8b619112-037f-cf92-6ea2-49b2c2e6da93/mzaf_15075202270114110481.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Bad-Romance-Lady-Gaga/1CZOrmHUUjeDP7N2B4Ba6S",
+     "key": "C major",
+     "bpm": 119,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/0SiywuOBRcynK0uKGWdCnn/Bad-Romance-by-Lady-Gaga",
+     "key": "C major",
+     "bpm": 119,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Bad_Romance",
+     "key": "A minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/lady-gaga/bad-romance",
+     "key": "A minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/AC/lady-gaga-bad-romance",
+     "key": "C major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Tunebat, Songdata, Acapellas.eu and Audiostrip (118.984) agree on C major at 119. 12notez and SFR Beats say A minor, the relative minor, and SFR Beats says 117 BPM. The SongBPM snippet gave BPM only.",
+   "keySpotifyRound": "C major",
+   "keyVotes": {
+    "A minor": [
+     "wikipedia",
+     "hooktheory"
+    ],
+    "C major": [
+     "spotify",
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "Lady Gaga",
+   "title": "Just Dance",
+   "split": "tuning",
+   "bpm": 119,
+   "key": "C# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440818653,
+    "artist": "Lady Gaga",
+    "name": "Just Dance (feat. Colby O'Donis)",
+    "album": "The Fame",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/39/76/53/397653c4-c269-bc9b-5844-177ed04037ee/mzaf_5639582845135387910.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Just-Dance-Lady-Gaga-Colby-O-Donis/1dzQoRqT5ucxXVaAhTcT0J",
+     "key": "C# minor",
+     "bpm": 119,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FmX/lady-gaga-just-dance",
+     "key": "Db minor",
+     "bpm": 120,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Just_Dance_(song)",
+     "key": "C# minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/lady-gaga/just-dance",
+     "key": "C# minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FmX/lady-gaga-just-dance",
+     "key": "Db minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/lady-gaga-just-dance",
+     "key": "E major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Tunebat and Audiokeychain agree on C#/Db minor (12A). BPM is 119 versus 120, which is within 2%. Mixgraph (no URL seen in snippet context) says E major (12B) and is the outlier. Wikipedia's chord progression C#m-E-B-F#m supports C# minor.",
+   "keySpotifyRound": "C# minor",
+   "keyVotes": {
+    "C# minor": [
+     "spotify",
+     "audiokeychain",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "E major": [
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Taylor Swift",
+   "title": "Shake It Off",
+   "split": "tuning",
+   "bpm": 160,
+   "key": "G major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440933651,
+    "artist": "Taylor Swift",
+    "name": "Shake It Off",
+    "album": "1989 (Deluxe Edition)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/11/d5/6d/11d56d4a-ce23-e793-8681-70dc4d35d931/mzaf_5886436202259848624.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Shake-It-Off-Taylor-Swift/5WfhXulggG0c6WoVeMPA8N",
+     "key": "G major",
+     "bpm": 160,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songbpm.com/searches/fa6580e3-40c6-4885-afa7-2aa2fc1aa37b",
+     "key": "G major",
+     "bpm": 160,
+     "family": "spotify"
+    },
+    {
+     "url": "https://songdata.io/track/0cqRj7pUJDkTCEsJkx8snD/Shake-It-Off-by-Taylor-Swift",
+     "key": "B major",
+     "bpm": 130,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Shake_It_Off",
+     "key": "G major",
+     "raw": "G mixolydian",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/MFV/taylor-swift-shake-it-off",
+     "key": "G major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Tunebat, SongBPM and Acapellas.eu (G major, 160) agree. Songdata lists the 2014 original at 130 BPM in B major, which conflicts. SFR Beats gives 81 BPM, a half-time reading of 160. Values come from search snippets because the pages would not load.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "G major": [
+     "spotify",
+     "wikipedia",
+     "audiokeychain"
+    ],
+    "B major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Billie Eilish",
+   "title": "bad guy",
+   "split": "tuning",
+   "bpm": 135,
+   "key": "G minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1450695739,
+    "artist": "Billie Eilish",
+    "name": "bad guy",
+    "album": "WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/87/1f/c3871f7e-3260-d615-1c66-5fdca2c3a48f/mzaf_10721331211699880949.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@billie-eilish/bad-guy",
+     "key": "G major",
+     "bpm": 135,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/bad-guy-Billie-Eilish/2Fxmhks0bxGSBdJ92vM42m",
+     "key": "G major",
+     "bpm": 135,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/billie-eilish-bad-guy",
+     "key": "G minor",
+     "bpm": 135,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/billie-eilish/bad-guy",
+     "key": "G minor",
+     "bpm": 136,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/billie-eilish/bad-guy",
+     "key": "G minor",
+     "raw": "G Harmonic Minor (About the Key panel: G Minor)",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/billie-eilish-bad-guy",
+     "key": "G minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key disagrees: G major (songbpm, Tunebat via search snippet) vs G minor (mixgraph, sfrbeats). BPM consistent.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "G minor": [
+     "mixgraph",
+     "sfrbeats",
+     "hooktheory"
+    ],
+    "G major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Harry Styles",
+   "title": "As It Was",
+   "split": "tuning",
+   "bpm": 174,
+   "key": "A major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1615585008,
+    "artist": "Harry Styles",
+    "name": "As It Was",
+    "album": "Harry's House",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/10/16/67101606-3869-ca44-6c03-e13d6322cb51/mzaf_1135399237022217274.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@harry-styles/as-it-was-U0f4H5kzZq",
+     "key": "F# minor",
+     "bpm": 174,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/As-It-Was-Harry-Styles/4LRPiXqCikLlN15c3yImP7",
+     "key": "F# minor",
+     "bpm": 174,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/harry-styles-as-it-was",
+     "key": "B minor",
+     "bpm": 87,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/harry-styles/as-it-was",
+     "key": "A major",
+     "bpm": 87,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://12notez.in/song/artist/harry-styles",
+     "key": "A major",
+     "bpm": 174,
+     "family": "12notez"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/harry-styles/as-it-was",
+     "key": "A major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/harry-styles-as-it-was",
+     "key": "B minor",
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.musicnotes.com/sheetmusic/harry-styles/as-it-was/MN0253558",
+     "key": "A major",
+     "family": "musicnotes"
+    }
+   ],
+   "note": "Key disputed: F# minor (songbpm, Tunebat snippet) vs B minor (mixgraph) vs A (sfrbeats, 12notez). BPM 87 is exact half of 174.",
+   "keySpotifyRound": "F# minor",
+   "keyVotes": {
+    "A major": [
+     "sfrbeats",
+     "12notez",
+     "hooktheory",
+     "musicnotes"
+    ],
+    "F# minor": [
+     "spotify"
+    ],
+    "B minor": [
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Mark Ronson",
+   "title": "Uptown Funk",
+   "split": "tuning",
+   "bpm": 115,
+   "key": "D minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 943946671,
+    "artist": "Mark Ronson",
+    "name": "Uptown Funk (feat. Bruno Mars)",
+    "album": "Uptown Special",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/91/99/1f/91991fe5-aa77-87e4-edbc-6d68c95e5f18/mzaf_10685317694850942114.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@mark-ronson/uptown-funk",
+     "key": "C major",
+     "bpm": 115,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Uptown-Funk-feat-Bruno-Mars-Mark-Ronson-Bruno-Mars/32OlwWuMpZ6b0aN2RZOeMS",
+     "key": "C major",
+     "bpm": 115,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/mark-ronson-uptown-funk",
+     "key": "D minor",
+     "bpm": 115,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/JoK/mark-ronson-uptown-funk-feat-bruno-mars",
+     "key": "D minor",
+     "bpm": 115,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Uptown_Funk",
+     "key": "D minor",
+     "raw": "D Dorian",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/bruno-mars/uptown-funk",
+     "key": "D minor",
+     "raw": "D dorian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.musicnotes.com/sheetmusic/bruno-mars/uptown-funk/MN0143957",
+     "key": "D minor",
+     "family": "musicnotes"
+    },
+    {
+     "url": "https://www.beatport.com/track/uptown-funk-original-mix/6587701",
+     "key": "D minor",
+     "family": "beatport"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/JoK/mark-ronson-uptown-funk-feat-bruno-mars",
+     "key": "D minor",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/mark-ronson-uptown-funk",
+     "key": "D minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key disagrees: C major (songbpm, Tunebat/Musicstax via snippet) vs D minor (mixgraph, audiokeychain). BPM 115 everywhere.",
+   "keySpotifyRound": "C major",
+   "keyVotes": {
+    "D minor": [
+     "mixgraph",
+     "audiokeychain",
+     "wikipedia",
+     "hooktheory",
+     "musicnotes",
+     "beatport"
+    ],
+    "C major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Adele",
+   "title": "Someone Like You",
+   "split": "heldout",
+   "bpm": 135,
+   "key": "A major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1544491998,
+    "artist": "Adele",
+    "name": "Someone Like You",
+    "album": "21",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/08/22/2e/08222e25-43f5-20e6-a442-b8127ac83368/mzaf_1689070223363740216.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://12notez.in/song/someone-like-you-adele",
+     "key": "A major",
+     "bpm": 135,
+     "family": "12notez"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Vs/adele-someone-like-you",
+     "key": "A major",
+     "bpm": 68,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/adele/someone-like-you",
+     "key": "A major",
+     "bpm": 67,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Someone_like_You_(Adele_song)",
+     "key": "A major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/adele/someone-like-you",
+     "key": "A major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Vs/adele-someone-like-you",
+     "key": "A major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Half-time readings 67/68 BPM on audiokeychain and sfrbeats (exact half of 135). songbpm shows no key. sfrbeats and audiokeychain list key 'A' (audiokeychain Camelot 11B = major).",
+   "keySpotifyRound": "A major",
+   "keyVotes": {
+    "A major": [
+     "12notez",
+     "audiokeychain",
+     "sfrbeats",
+     "wikipedia",
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Ed Sheeran",
+   "title": "Shape of You",
+   "split": "tuning",
+   "bpm": 96,
+   "key": "C# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1193701392,
+    "artist": "Ed Sheeran",
+    "name": "Shape of You",
+    "album": "÷ (Deluxe)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/c7/4f/44c74f0d-72dc-6143-d4d0-ba14d661ca0d/mzaf_9566898362556366703.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@ed-sheeran/shape-of-you",
+     "key": "C# minor",
+     "bpm": 96,
+     "family": "spotify"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/ed-sheeran/shape-of-you",
+     "key": "C# minor",
+     "bpm": 96,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://tunebat.com/Info/Shape-of-You-Ed-Sheeran/7qiZfU4dY1lWllzX7mPBI3",
+     "key": "C# minor",
+     "bpm": 96,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YmmM/ed-sheeran-shape-of-you",
+     "key": "F# minor",
+     "bpm": 96,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/ed-sheeran-shape-of-you",
+     "key": "F# minor",
+     "bpm": 72,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Shape_of_You",
+     "key": "C# minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/ed-sheeran/shape-of-you",
+     "key": "C# minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YmmM/ed-sheeran-shape-of-you",
+     "key": "F# minor",
+     "raw": "Gbm",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/ed-sheeran-shape-of-you",
+     "key": "F# minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key: C# minor (songbpm, sfrbeats, Tunebat snippet) vs F# minor (audiokeychain 11A/Gbm, mixgraph, klang). mixgraph BPM 72 differs from 96 (not exact half/double).",
+   "keySpotifyRound": "C# minor",
+   "keyVotes": {
+    "C# minor": [
+     "spotify",
+     "sfrbeats",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "F# minor": [
+     "audiokeychain",
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Katy Perry",
+   "title": "Firework",
+   "split": "tuning",
+   "bpm": 124,
+   "key": "Ab major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 716192625,
+    "artist": "Katy Perry",
+    "name": "Firework",
+    "album": "Teenage Dream",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ab/27/3b/ab273b22-1eb1-dd49-5332-5ef70c35683b/mzaf_4912325324633099647.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@katy-perry/firework",
+     "key": "Ab major",
+     "bpm": 124,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YYN/katy-perry-firework",
+     "key": "Ab major",
+     "bpm": 124,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/katy-perry/firework",
+     "key": "Ab major",
+     "bpm": 123,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Firework_(song)",
+     "key": "Ab major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/katy-perry/firework",
+     "key": "Ab major",
+     "raw": "Ab mixolydian / Ab major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YYN/katy-perry-firework",
+     "key": "Ab major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "songbpm lists G#/Ab major; sfrbeats lists 'G#' without mode; audiokeychain 4B/Ab (B = major).",
+   "keySpotifyRound": "Ab major",
+   "keyVotes": {
+    "Ab major": [
+     "spotify",
+     "audiokeychain",
+     "sfrbeats",
+     "wikipedia",
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Rihanna",
+   "title": "We Found Love",
+   "split": "tuning",
+   "bpm": 128,
+   "key": "F# major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440758945,
+    "artist": "Rihanna",
+    "name": "We Found Love (feat. Calvin Harris)",
+    "album": "Talk That Talk",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b0/4a/30/b04a30d4-edb9-a31c-2a0d-255c9c0a1b23/mzaf_6763945702626450264.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@rihanna/we-found-love",
+     "key": "Db major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/We-Found-Love-Rihanna-Calvin-Harris/5uImkHXfTLkNYwemtGH7kB",
+     "key": "Db major",
+     "bpm": 128,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Pj/rihanna-we-found-love",
+     "key": "Gb major",
+     "bpm": 129,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/We_Found_Love",
+     "key": "Gb major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/rihanna-feat-calvin-harris/we-found-love",
+     "key": "D# minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Pj/rihanna-we-found-love",
+     "key": "Gb major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "audiokeychain lists 2B/Gb (F#/Gb major) vs C#/Db major on songbpm and Tunebat (snippet). BPM 128-129 consistent.",
+   "keySpotifyRound": "Db major",
+   "keyVotes": {
+    "F# major": [
+     "audiokeychain",
+     "wikipedia"
+    ],
+    "Eb minor": [
+     "hooktheory"
+    ],
+    "C# major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Pendulum",
+   "title": "Watercolour",
+   "split": "tuning",
+   "bpm": 174,
+   "key": "F minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 369711557,
+    "artist": "Pendulum",
+    "name": "Watercolour",
+    "album": "Immersion",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/30/fd/3c/30fd3c37-2f61-3cb2-768b-d6a5df9531af/mzaf_13384109462932555732.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@pendulum/watercolour",
+     "key": "F minor",
+     "bpm": 174,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Watercolour-Full-Version-Single-Pendulum/5ami95W9OOWQPwrBb5tud5",
+     "key": "F minor",
+     "bpm": 174,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/tzH/pendulum-watercolour",
+     "key": "F minor",
+     "bpm": 175,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/pendulum/watercolour",
+     "key": "Ab major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/tzH/pendulum-watercolour",
+     "key": "F minor",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Beatport and Chordify list 87/88 BPM (exact half, via search snippet).",
+   "keySpotifyRound": "F minor",
+   "keyVotes": {
+    "F minor": [
+     "spotify",
+     "audiokeychain"
+    ],
+    "Ab major": [
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Chase & Status",
+   "title": "Baddadan",
+   "split": "tuning",
+   "bpm": 88,
+   "key": "C# major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1698551200,
+    "artist": "Chase & Status & Bou",
+    "name": "Baddadan (feat. IRah, Flowdan, Trigga & Takura)",
+    "album": "Baddadan (feat. IRah, Flowdan, Trigga & Takura) - Single",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bd/bd/ab/bdbdabe4-edc0-e6e3-caf4-78f49a3000cc/mzaf_5472373794141832670.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@chase-status/baddadan-feat--irah-flowdan-trigga-takura-xmxg0kS0LS",
+     "key": "Db major",
+     "bpm": 88,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Baddadan-feat-IRAH-Flowdan-Trigga-Takura-Chase-Status-Bou-Flowdan-IRAH-Trigga-Takura/2ZWmmrWUgDBcPSLihBMvhg",
+     "key": "Db major",
+     "bpm": 88,
+     "family": "spotify"
+    }
+   ],
+   "note": "Tunebat value from search snippet (page returned 403). Beatsource extended mix listing (174 BPM, F minor) is a different version.",
+   "keySpotifyRound": "Db major",
+   "keyVotes": {
+    "C# major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Rudimental",
+   "title": "Waiting All Night",
+   "split": "heldout",
+   "bpm": 175,
+   "key": "F# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 666989917,
+    "artist": "Rudimental",
+    "name": "Waiting All Night (feat. Ella Eyre)",
+    "album": "Home (Deluxe Edition)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c2/8a/89/c28a89a6-01ca-3177-5652-265bbbb8fc6a/mzaf_3575570325984240196.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://www.audiokeychain.com/track/i/rudimental-waiting-all-night",
+     "key": "F# minor",
+     "bpm": 175,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://tunebat.com/Info/Waiting-All-Night-Rudimental-Ella-Eyre/1uWTlK72KKpzsCHhu62OV5",
+     "key": "F# minor",
+     "bpm": 175,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.beatport.com/track/waiting-all-night-feat-ella-eyre-original-mix/4280617",
+     "key": "F# minor",
+     "bpm": 87,
+     "family": "beatport"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/i/rudimental-waiting-all-night",
+     "key": "F# minor",
+     "raw": "Gbm",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Beatport and mixgraph artist page list 87 BPM (exact half). One Tunebat page lists 121 BPM for another listing. Tunebat/Beatport values from search snippets (pages 403).",
+   "keySpotifyRound": "F# minor",
+   "keyVotes": {
+    "F# minor": [
+     "audiokeychain",
+     "spotify",
+     "beatport"
+    ]
+   }
+  },
+  {
+   "artist": "Sigma",
+   "title": "Nobody to Love",
+   "split": "tuning",
+   "bpm": 175,
+   "key": "Ab major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1443208743,
+    "artist": "Sigma",
+    "name": "Nobody to Love",
+    "album": "Life (Deluxe)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b9/1d/02/b91d02d3-9c25-2971-010c-45e4720b986e/mzaf_12145353640475029671.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://tunebat.com/Info/Nobody-To-Love-Radio-Edit-Sigma/7vGWH8cSr389jeNN4fsXYQ",
+     "key": "Ab major",
+     "bpm": 175,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PsJ/sigma-nobody-to-love-extended-mix",
+     "key": "Ab major",
+     "bpm": 176,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://songbpm.com/@sigma/nobody-to-love---radio-edit",
+     "key": "Ab major",
+     "bpm": 88,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/sigma/nobody-to-love",
+     "key": "Eb major",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "songbpm radio edit lists 88 BPM (exact half of 176). Tunebat value from search snippet (page 403).",
+   "keySpotifyRound": "Ab major",
+   "keyVotes": {
+    "Ab major": [
+     "spotify",
+     "audiokeychain"
+    ],
+    "Eb major": [
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Kendrick Lamar",
+   "title": "HUMBLE.",
+   "split": "tuning",
+   "bpm": 150,
+   "key": "C# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440882165,
+    "artist": "Kendrick Lamar",
+    "name": "HUMBLE.",
+    "album": "DAMN.",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1f/2e/37/1f2e37be-bdd0-d770-6ea4-091011a6aade/mzaf_2360827885900940865.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@kendrick-lamar/humble",
+     "key": "C# minor",
+     "bpm": 150,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/kendrick-lamar-humble",
+     "key": "Ab major",
+     "bpm": 150,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/kendrick-lamar/humble",
+     "key": "C# minor",
+     "bpm": 76,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/kendrick-lamar/humble",
+     "key": "D# minor",
+     "raw": "D# phrygian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/kendrick-lamar-humble",
+     "key": "Ab major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key: C# minor (songbpm, sfrbeats) vs Ab major (mixgraph). BPM 76 (sfrbeats) is half of 150.",
+   "keySpotifyRound": "C# minor",
+   "keyVotes": {
+    "C# minor": [
+     "spotify",
+     "sfrbeats"
+    ],
+    "Eb minor": [
+     "hooktheory"
+    ],
+    "Ab major": [
+     "mixgraph"
+    ]
+   }
+  },
+  {
+   "artist": "Drake",
+   "title": "God's Plan",
+   "split": "tuning",
+   "bpm": 77,
+   "key": "E minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1406109863,
+    "artist": "Drake",
+    "name": "God's Plan",
+    "album": "Scorpion",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/4a/be/c64abe74-adb4-cff5-005d-0fab3d72a806/mzaf_10276154697254415719.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://12notez.in/song/gods-plan-drake",
+     "key": "G major",
+     "bpm": 77,
+     "family": "12notez"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/drake-gods-plan",
+     "key": "E minor",
+     "bpm": 77,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://songs.klang.io/en/s/Drake/God's%20Plan/xpVfcZ0ZcFM",
+     "key": "E minor",
+     "bpm": 77,
+     "family": "klang"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/drake/gods-plan",
+     "key": "G major",
+     "bpm": 77,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/drake/gods-plan",
+     "key": "E minor",
+     "family": "hooktheory"
+    }
+   ],
+   "note": "G major (12notez Camelot 9B, sfrbeats 'G') vs E minor (mixgraph, klang) - relative major/minor, same notes. BPM consistent.",
+   "keySpotifyRound": "G major",
+   "keyVotes": {
+    "E minor": [
+     "mixgraph",
+     "klang",
+     "hooktheory"
+    ],
+    "G major": [
+     "12notez",
+     "sfrbeats"
+    ]
+   }
+  },
+  {
+   "artist": "Travis Scott",
+   "title": "goosebumps",
+   "split": "tuning",
+   "bpm": 130,
+   "key": "E minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1151481750,
+    "artist": "Travis Scott",
+    "name": "goosebumps",
+    "album": "Birds In The Trap Sing McKnight",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f0/60/39/f060399b-690f-2e55-7013-5530cd616d95/mzaf_6001308391779304655.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://12notez.in/song/goosebumps-travis-scott",
+     "key": "E minor",
+     "bpm": 130,
+     "family": "12notez"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/travis-scott-goosebumps",
+     "key": "E minor",
+     "bpm": 130,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://songs.klang.io/en/s/Travis%20Scott/goosebumps/Dst9gZkq1a8",
+     "key": "E minor",
+     "bpm": 130,
+     "family": "klang"
+    },
+    {
+     "url": "https://songbpm.com/@travis-scott/goosebumps",
+     "key": "G major",
+     "bpm": 130,
+     "family": "spotify"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/travis-scott/goosebumps",
+     "key": "E minor",
+     "bpm": 129,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/travis-scott-goosebumps",
+     "key": "E minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "songbpm lists G major (relative major of E minor); other sources E minor.",
+   "keySpotifyRound": "E minor",
+   "keyVotes": {
+    "E minor": [
+     "12notez",
+     "mixgraph",
+     "klang",
+     "sfrbeats"
+    ],
+    "G major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Dr. Dre",
+   "title": "Still D.R.E.",
+   "split": "tuning",
+   "bpm": 94,
+   "key": "Bb minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1444156738,
+    "artist": "Dr. Dre",
+    "name": "Still D.R.E. (feat. Snoop Dogg)",
+    "album": "2001",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/00/b8/01/00b801d0-ca58-5b96-a07c-4933b6784ca6/mzaf_17927713563224179032.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://www.mixgraph.io/tracks/dr-dre-still-dre",
+     "key": "Bb minor",
+     "bpm": 94,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.beatport.com/track/still-d-r-e-original-mix/6358905",
+     "key": "Bb minor",
+     "bpm": 93,
+     "family": "beatport"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Fib/dr-dre-still-dre",
+     "key": "A major",
+     "bpm": 93.5,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://songs.klang.io/en/s/Dr.%20Dre/Still%20D.R.E./_CL6n0FJZpk",
+     "key": "E minor",
+     "bpm": 94,
+     "family": "klang"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/dr-dre/still-dre",
+     "key": "A minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Fib/dr-dre-still-dre",
+     "key": "A major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Key disputed: Bb minor (mixgraph, Beatport snippet) vs A major (audiokeychain 11B) vs E minor (klang); Tunebat snippet also shows B major/A minor listings for other versions. BPM 93-94 consistent.",
+   "keySpotifyRound": "Bb minor",
+   "keyVotes": {
+    "Bb minor": [
+     "mixgraph",
+     "beatport"
+    ],
+    "A minor": [
+     "hooktheory"
+    ],
+    "A major": [
+     "audiokeychain"
+    ],
+    "E minor": [
+     "klang"
+    ]
+   }
+  },
+  {
+   "artist": "Eminem",
+   "title": "Lose Yourself",
+   "split": "heldout",
+   "bpm": 171,
+   "key": "D minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440903439,
+    "artist": "Eminem",
+    "name": "Lose Yourself",
+    "album": "8 Mile (Music from and Inspired By the Motion Picture)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/13/5a/61/135a6154-8ca2-0523-1fa2-f4ac0ea9e1e7/mzaf_13242749689945681184.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@eminem/lose-yourself",
+     "key": "D major",
+     "bpm": 171,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Gz/eminem-lose-yourself",
+     "key": "D major",
+     "bpm": 172,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/eminem-lose-yourself",
+     "key": "D minor",
+     "bpm": 130,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Lose_Yourself",
+     "key": "D minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/eminem/lose-yourself",
+     "key": "D minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/eminem-lose-yourself",
+     "key": "D minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "mixgraph lists 130 BPM and D minor, conflicting with songbpm/audiokeychain. audiokeychain lists 'D' with Camelot 10B (major).",
+   "keySpotifyRound": "D major",
+   "keyVotes": {
+    "D minor": [
+     "mixgraph",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "D major": [
+     "spotify",
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "JAY-Z",
+   "title": "Empire State of Mind",
+   "split": "tuning",
+   "bpm": 87,
+   "key": "F# major",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440932018,
+    "artist": "JAŸ-Z",
+    "name": "Empire State Of Mind (feat. Alicia Keys)",
+    "album": "The Blueprint 3",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/8f/e2/b8/8fe2b82b-b783-9584-3442-3f85e03db81a/mzaf_16411245635676557198.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://www.mixgraph.io/tracks/jay-z-empire-state-of-mind",
+     "key": "Eb minor",
+     "bpm": 87,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.beatport.com/track/empire-state-of-mind-original-mix/12135576",
+     "key": "Eb minor",
+     "bpm": 87,
+     "family": "beatport"
+    },
+    {
+     "url": "https://songbpm.com/@jay-z/empire-state-of-mind",
+     "key": "Ab minor",
+     "bpm": 174,
+     "family": "spotify"
+    },
+    {
+     "url": "https://tunebat.com/Info/Empire-State-Of-Mind-JAY-Z-Alicia-Keys/2igwFfvr1OAGX9SKDCPBwO",
+     "key": "B major",
+     "bpm": 174,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Empire_State_of_Mind",
+     "key": "F# major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FOD/jay-z-empire-state-of-mind-feat-alicia-keys",
+     "key": "Gb major",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/jay-z-empire-state-of-mind",
+     "key": "Eb minor",
+     "raw": "mixgraph lists a 2014 Trap / Future Bass release at 87 BPM; version uncertain",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key disputed: Eb minor (mixgraph, Beatport snippet) vs G#/Ab minor (songbpm) vs B major (Tunebat snippet). BPM 174 is exact double of 87.",
+   "keySpotifyRound": "Eb minor",
+   "keyVotes": {
+    "F# major": [
+     "wikipedia",
+     "audiokeychain"
+    ],
+    "Eb minor": [
+     "mixgraph",
+     "beatport"
+    ],
+    "Ab minor": [
+     "spotify"
+    ],
+    "B major": [
+     "spotify"
+    ]
+   }
+  },
+  {
+   "artist": "Nirvana",
+   "title": "Smells Like Teen Spirit",
+   "split": "tuning",
+   "bpm": 117,
+   "key": "F minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440783625,
+    "artist": "Nirvana",
+    "name": "Smells Like Teen Spirit",
+    "album": "Nevermind",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/49/4e/65494e02-b6d3-26d8-6b0c-9bd98dcf4d5d/mzaf_7665413316386155700.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@nirvana/smells-like-teen-spirit",
+     "key": "Db major",
+     "bpm": 117,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Fbp/nirvana-smells-like-teen-spirit",
+     "key": "Db major",
+     "bpm": 116,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://tunebat.com/Info/Smells-Like-Teen-Spirit-Nirvana/1f3yAtsJtY87CTmM8RLnxf",
+     "key": "Db major",
+     "bpm": 117,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/nirvana-smells-like-teen-spirit",
+     "key": "F minor",
+     "bpm": 117,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Smells_Like_Teen_Spirit",
+     "key": "F minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/nirvana/smells-like-teen-spirit",
+     "key": "F minor",
+     "raw": "F minor / F phrygian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/Fbp/nirvana-smells-like-teen-spirit",
+     "key": "Db major",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/nirvana-smells-like-teen-spirit",
+     "key": "F minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "mixgraph lists F minor (4A); songbpm, audiokeychain (3B), Tunebat snippet list C#/Db major.",
+   "keySpotifyRound": "Db major",
+   "keyVotes": {
+    "F minor": [
+     "mixgraph",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "C# major": [
+     "spotify",
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "Queen",
+   "title": "Another One Bites the Dust",
+   "split": "tuning",
+   "bpm": 110,
+   "key": "E minor",
+   "keyDisputed": true,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 6781076397,
+    "artist": "Queen",
+    "name": "Another One Bites The Dust",
+    "album": "The Game (Deluxe Edition)",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/75/d7/5d/75d75df3-f914-0bb4-87a8-ad98db94c7ed/mzaf_17554542485020964696.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@queen/another-one-bites-the-dust",
+     "key": "F minor",
+     "bpm": 110,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/queen-another-one-bites-the-dust-remastered-2011",
+     "key": "F minor",
+     "bpm": 110,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YLM/queen-another-one-bites-the-dust",
+     "key": "Gb major",
+     "bpm": 110.5,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/queen/another-one-bites-the-dust",
+     "key": "E minor",
+     "bpm": 112,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/queen/another-one-bites-the-dust",
+     "key": "E minor",
+     "raw": "E minor / E dorian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YLM/queen-another-one-bites-the-dust",
+     "key": "Gb major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Key: F minor (songbpm, mixgraph, Tunebat snippet) vs Gb major (audiokeychain 2B) vs E minor (sfrbeats). songbpm/mixgraph pages are for the Remastered 2011 track.",
+   "keySpotifyRound": "F minor",
+   "keyVotes": {
+    "E minor": [
+     "sfrbeats",
+     "hooktheory"
+    ],
+    "F minor": [
+     "spotify",
+     "mixgraph"
+    ],
+    "F# major": [
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "AC/DC",
+   "title": "Back In Black",
+   "split": "tuning",
+   "bpm": 94,
+   "key": "A major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 574050602,
+    "artist": "AC/DC",
+    "name": "Back In Black",
+    "album": "Back In Black",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/08/2e/ac/082eac8c-1d0e-f72f-7b37-b8e037ff1579/mzaf_7587164327744022409.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@ac-dc/back-in-black",
+     "key": "A major",
+     "bpm": 94,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YhI/acdc-back-in-black",
+     "key": "A major",
+     "bpm": 94,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://12notez.in/song/back-in-black-ac-dc",
+     "key": "A major",
+     "bpm": 188,
+     "family": "12notez"
+    },
+    {
+     "url": "https://sfrbeats.com/tools/bpm/ac-dc/back-in-black",
+     "key": "A major",
+     "bpm": 92,
+     "family": "sfrbeats"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/ac-dc/back-in-black",
+     "key": "E major",
+     "raw": "E mixolydian / B mixolydian / E dorian",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YhI/acdc-back-in-black",
+     "key": "A major",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "12notez lists 188 BPM (exact double). audiokeychain/sfrbeats list 'A' (audiokeychain Camelot 11B = major).",
+   "keySpotifyRound": "A major",
+   "keyVotes": {
+    "A major": [
+     "spotify",
+     "audiokeychain",
+     "12notez",
+     "sfrbeats"
+    ],
+    "E major": [
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "The Killers",
+   "title": "Mr. Brightside",
+   "split": "tuning",
+   "bpm": 148,
+   "key": "C# major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 1440891171,
+    "artist": "The Killers",
+    "name": "Mr. Brightside",
+    "album": "Direct Hits",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/a0/30/c3a03008-17c5-aa29-6c6a-5e757ccdbaa5/mzaf_6073120660767081787.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@the-killers/mr-brightside",
+     "key": "Db major",
+     "bpm": 148,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/the-killers-mr-brightside",
+     "key": "Db major",
+     "bpm": 148,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FWN/the-killers-mr-brightside",
+     "key": "Db major",
+     "bpm": 148,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Mr._Brightside",
+     "key": "Db major",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/the-killers/mr-brightside",
+     "key": "Db major",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/FWN/the-killers-mr-brightside",
+     "key": "Db major",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/the-killers-mr-brightside",
+     "key": "Db major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "audiokeychain lists 3B/Db (B = major). sfrbeats snippet lists 74 BPM (half).",
+   "keySpotifyRound": "Db major",
+   "keyVotes": {
+    "C# major": [
+     "spotify",
+     "mixgraph",
+     "audiokeychain",
+     "wikipedia",
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Michael Jackson",
+   "title": "Billie Jean",
+   "split": "heldout",
+   "bpm": 117,
+   "key": "F# minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 269573364,
+    "artist": "Michael Jackson",
+    "name": "Billie Jean",
+    "album": "Thriller",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/bc/8a/dcbc8a3e-4ce1-c00d-cc02-eda2212053c7/mzaf_8347559338388601510.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@michael-jackson/billie-jean",
+     "key": "B minor",
+     "bpm": 117,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/michael-jackson-billie-jean",
+     "key": "F# minor",
+     "bpm": 117,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PN/michael-jackson-billie-jean",
+     "key": "B major",
+     "bpm": 117,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Billie_Jean",
+     "key": "F# minor",
+     "raw": "F# minor overall; verses F# Dorian",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/michael-jackson/billie-jean",
+     "key": "F# minor",
+     "raw": "F# dorian / F# minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PN/michael-jackson-billie-jean",
+     "key": "B major",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/michael-jackson-billie-jean",
+     "key": "F# minor",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "Key: B minor (songbpm; audiostrip snippet) vs F# minor (mixgraph; sfrbeats snippet) vs B major (audiokeychain 1B). BPM 117 consistent.",
+   "keySpotifyRound": "B minor",
+   "keyVotes": {
+    "F# minor": [
+     "mixgraph",
+     "wikipedia",
+     "hooktheory"
+    ],
+    "B minor": [
+     "spotify"
+    ],
+    "B major": [
+     "audiokeychain"
+    ]
+   }
+  },
+  {
+   "artist": "Fleetwood Mac",
+   "title": "Dreams",
+   "split": "tuning",
+   "bpm": 120,
+   "key": "C major",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 202272624,
+    "artist": "Fleetwood Mac",
+    "name": "Dreams",
+    "album": "Greatest Hits",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b6/5a/4b/b65a4b6f-54dd-ee99-0b36-98e27d5b5dd8/mzaf_13813391014293209258.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@fleetwood-mac/dreams",
+     "key": "C major",
+     "bpm": 120,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/fleetwood-mac-dreams",
+     "key": "C major",
+     "bpm": 121,
+     "family": "mixgraph"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PWP/fleetwood-mac-dreams",
+     "key": "C major",
+     "bpm": 121,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/fleetwood-mac/dreams",
+     "key": "A minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/PWP/fleetwood-mac-dreams",
+     "key": "C major",
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://www.mixgraph.io/tracks/fleetwood-mac-dreams",
+     "key": "C major",
+     "family": "mixgraph"
+    }
+   ],
+   "note": "",
+   "keySpotifyRound": "C major",
+   "keyVotes": {
+    "C major": [
+     "spotify",
+     "mixgraph",
+     "audiokeychain"
+    ],
+    "A minor": [
+     "hooktheory"
+    ]
+   }
+  },
+  {
+   "artist": "Red Hot Chili Peppers",
+   "title": "Californication",
+   "split": "tuning",
+   "bpm": 96,
+   "key": "A minor",
+   "keyDisputed": false,
+   "bpmDisputed": false,
+   "itunes": {
+    "trackId": 947688104,
+    "artist": "Red Hot Chili Peppers",
+    "name": "Californication",
+    "album": "Californication",
+    "previewUrl": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c7/08/cc/c708ccb1-11b7-843e-8625-a8746b0ec570/mzaf_4563159194272380674.plus.aac.p.m4a"
+   },
+   "sources": [
+    {
+     "url": "https://songbpm.com/@red-hot-chili-peppers/californication",
+     "key": "A minor",
+     "bpm": 96,
+     "family": "spotify"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YbE/red-hot-chili-peppers-californication",
+     "key": "A minor",
+     "bpm": 97,
+     "family": "audiokeychain"
+    },
+    {
+     "url": "https://tunebat.com/Info/Californication-Red-Hot-Chili-Peppers/48UPSzbZjgc449aqz8bxox",
+     "key": "A minor",
+     "bpm": 96,
+     "family": "spotify"
+    },
+    {
+     "url": "https://en.wikipedia.org/wiki/Californication_(song)",
+     "key": "A minor",
+     "family": "wikipedia"
+    },
+    {
+     "url": "https://www.hooktheory.com/theorytab/view/red-hot-chili-peppers/californication",
+     "key": "A minor",
+     "raw": "A minor / F# minor",
+     "family": "hooktheory"
+    },
+    {
+     "url": "https://www.audiokeychain.com/track/YbE/red-hot-chili-peppers-californication",
+     "key": "A minor",
+     "family": "audiokeychain"
+    }
+   ],
+   "note": "Tunebat value from search snippet (page 403).",
+   "keySpotifyRound": "A minor",
+   "keyVotes": {
+    "A minor": [
+     "spotify",
+     "audiokeychain",
+     "wikipedia",
+     "hooktheory"
+    ]
+   }
+  }
+ ]
+}
