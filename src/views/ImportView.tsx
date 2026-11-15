@@ -7,7 +7,7 @@ import { resolveRefs, type Resolution } from '../lib/resolve.ts';
 import type { Candidate, TrackId } from '../lib/model.ts';
 import { parseKey } from '../lib/camelot.ts';
 import { download, pluralize } from '../lib/util.ts';
-import { amStore, authorize, libraryPlaylists, playlistSongs, catalogSearch, parseAppleMusicUrl, catalogSongs, type PlaylistRef } from '../lib/musickit.ts';
+import { amStore, authorize, libraryPlaylists, playlistSongs, catalogSearch, parseAppleMusicUrl, catalogSongs, catalogPlaylistName, type PlaylistRef } from '../lib/musickit.ts';
 import { itunesAlbumSongs, itunesLookup } from '../lib/itunes.ts';
 import { Artwork } from '../components/music.tsx';
 import { Button, Segmented, Spinner, Menu } from '../components/ui.tsx';
@@ -327,8 +327,7 @@ function LinkImport() {
       else if (p.kind === 'album') { songs = amOk ? await playlistSongs({ id: p.id, source: 'catalog', kind: 'album' }) : await itunesAlbumSongs(p.id); title = songs[0]?.album ?? 'Album'; }
       else {
         if (!amOk) throw new Error('Playlists need Apple Music connected (Settings).');
-        songs = await playlistSongs({ id: p.id, source: 'catalog', kind: 'playlist' });
-        title = 'Playlist';
+        [songs, title] = await Promise.all([playlistSongs({ id: p.id, source: 'catalog', kind: 'playlist' }), catalogPlaylistName(p.id).then(n => n ?? 'Playlist')]);
       }
       setChecked(new Set(songs.map(s => s.appleId)));
       setState({ title, songs, err: null });

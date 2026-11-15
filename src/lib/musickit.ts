@@ -163,6 +163,10 @@ export async function playlistSongs(ref: Pick<PlaylistRef, 'id' | 'source' | 'ki
   });
 }
 
+export async function catalogPlaylistName(id: string): Promise<string | null> {
+  try { const d: any = await api(`/v1/catalog/${sf()}/playlists/${id}`); return d.data?.[0]?.attributes?.name ?? null; } catch { return null; }
+}
+
 export async function catalogSongs(ids: string[]): Promise<Candidate[]> {
   const out: Candidate[] = [];
   for (let i = 0; i < ids.length; i += 250) {
