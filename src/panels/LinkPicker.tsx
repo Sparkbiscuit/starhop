@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowRight, Plus, Link2 } from 'lucide-react';
+import { Search, ArrowRight, Plus, Link2, Headphones, Play } from 'lucide-react';
+import { auditionPair, playPreview } from '../lib/audio/engine.ts';
 import { useApp, addLink, addCandidates, findLink } from '../lib/state.ts';
 import { ui, useUI, select, toast } from '../lib/ui.ts';
 import type { Candidate, Track, TrackId } from '../lib/model.ts';
@@ -62,11 +63,12 @@ function Picker({ from, dir }: { from: TrackId; dir: 'out' | 'in' }) {
         {crate.map(t => <PickRow key={t.id} t={t} base={base} dir={dir} onPick={() => pick(t.id)} linked={!!(dir === 'out' ? findLink(from, t.id) : findLink(t.id, from))} />)}
         {!!catalog.length && <div className="pal-section">Apple Music</div>}
         {catalog.map(c => (
-          <button key={c.appleId} className="pick-row" onClick={() => pickCand(c)}>
+          <div key={c.appleId} className="pick-row" role="button" tabIndex={0} onClick={() => pickCand(c)}>
+            {c.previewUrl ? <button className="pick-aud" title="Preview" onClick={e => { e.stopPropagation(); playPreview('cand:' + c.appleId, 0, { id: 'cand:' + c.appleId, previewUrl: c.previewUrl }); }}><Play size={13} /></button> : <span className="pick-aud is-off" />}
             <Artwork track={c} size={38} />
             <span className="pick-text"><span className="pick-title">{c.title}</span><span className="pick-sub">{c.artist}</span></span>
             <span className="pal-add"><Plus size={13} /> Add</span>
-          </button>
+          </div>
         ))}
         {!crate.length && !catalog.length && <div className="pal-empty">{cat.error ?? (q ? (cat.pending ? 'Searching…' : 'Nothing found') : 'Your crate is empty')}</div>}
       </div>
@@ -76,13 +78,16 @@ function Picker({ from, dir }: { from: TrackId; dir: 'out' | 'in' }) {
 
 function PickRow({ t, base, dir, onPick, linked }: { t: Track; base?: Track; dir: 'out' | 'in'; onPick: () => void; linked: boolean }) {
   return (
-    <button className="pick-row" onClick={onPick}>
+    <div className="pick-row" role="button" tabIndex={0} onClick={onPick} onKeyDown={e => { if (e.key === 'Enter') onPick(); }}>
+      {base && t.previewUrl && base.previewUrl
+        ? <button className="pick-aud" title="Hear the transition" onClick={e => { e.stopPropagation(); if (dir === 'out') auditionPair(base.id, t.id); else auditionPair(t.id, base.id); }}><Headphones size={14} /></button>
+        : <span className="pick-aud is-off" />}
       <Artwork track={t} size={38} />
       <span className="pick-text"><span className="pick-title">{t.title}</span><span className="pick-sub">{t.artist}</span></span>
       {linked && <span className="pick-linked" title="Already linked"><Link2 size={13} /></span>}
       <RelationChips a={dir === 'out' ? base : t} b={dir === 'out' ? t : base} compact />
       <TrackMeta t={t} />
       <ArrowRight size={14} className="pick-go" />
-    </button>
+    </div>
   );
 }

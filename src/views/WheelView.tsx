@@ -48,7 +48,9 @@ export function WheelView() {
 
   const segCenter = (c: Camelot) => { const a = angle(c.n); const r = c.l === 'B' ? (R_OUT + R_MID) / 2 : (R_MID + R_IN) / 2; return pt(r, a); };
   const listKeys = picked ? [picked] : focusKey ? ALL_CAMELOT.filter(c => keyRelation(focusKey, fromCamelot(c)).score >= 0.55).map(camelotString) : [];
-  const list = (focusKey ? listKeys : [...byKey.keys()]).flatMap(k => byKey.get(k) ?? []).sort((a, b) => (trackBpm(a) ?? 0) - (trackBpm(b) ?? 0));
+  const ref = trackBpm(selTrack);
+  const dist = (t: Track) => { const b = trackBpm(t); if (!b || !ref) return 999; return Math.min(Math.abs(b - ref), Math.abs(b * 2 - ref), Math.abs(b / 2 - ref)); };
+  const list = (focusKey ? listKeys : [...byKey.keys()]).flatMap(k => byKey.get(k) ?? []).sort((a, b) => (ref && !picked ? dist(a) - dist(b) : (trackBpm(a) ?? 0) - (trackBpm(b) ?? 0)));
 
   if (!all.length) return <Empty icon={<CircleDot size={28} />} title="No songs yet" />;
   return (

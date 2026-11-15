@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Plus, Play, Pause, Download, MoreHorizontal, Trash2, Copy, Link as LinkIcon, Printer, Music2, ListMusic, GripVertical, X, Headphones, ArrowDown, ArrowUp, FileText, Sheet, Waypoints, Search, ChevronLeft } from 'lucide-react';
 import { useApp, createSet, updateSet, deleteSet, removeFromSet, moveInSet, addToSet, addLink, findLink, undo, app, addCandidates } from '../lib/state.ts';
 import { ui, useUI, select, navigate, toast } from '../lib/ui.ts';
@@ -10,7 +10,7 @@ import { fmtTime, fmtDuration, download } from '../lib/util.ts';
 import { exportText, exportCsv, exportM3u, exportJson, shareLink, setRows } from '../lib/export.ts';
 import { Artwork, KeyBadge, Bpm, Energy, Flames, RelationChips } from '../components/music.tsx';
 import { Button, Menu, Empty, InlineEdit, Spinner } from '../components/ui.tsx';
-import { usePlayer, playChain, togglePlay, auditionPair, audioTime, chainIndexAt } from '../lib/audio/engine.ts';
+import { usePlayer, player, playChain, togglePlay, auditionPair, audioTime, chainIndexAt } from '../lib/audio/engine.ts';
 import { amStore, createLibraryPlaylist } from '../lib/musickit.ts';
 import { longestChain } from '../lib/graph.ts';
 import { crateMatches, useCatalogSearch } from '../panels/search.ts';
@@ -75,11 +75,11 @@ function SetEditor({ set }: { set: DJSet }) {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const playingThis = p.mode === 'chain' && p.setId === set.id;
-  const curIdx = playingThis && p.plan ? chainIndexAt(p.plan, audioTime()) : -1;
+  const curIdx = useChainRow(playingThis);
 
   const mix = () => playChain(set.items.map((it, i) => {
     const l = set.items[i + 1] ? findLink(it.trackId, set.items[i + 1].trackId) : undefined;
-    return { trackId: it.trackId, technique: l?.technique, linkId: l?.id, mashup: l?.kind === 'mashup' };
+    return { trackId: it.trackId, technique: l?.technique, bars: l?.bars, linkId: l?.id, mashup: l?.kind === 'mashup', index: i };
   }), 'set', { setId: set.id });
 
   const last = rows[rows.length - 1]?.track;
@@ -103,12 +103,12 @@ function SetEditor({ set }: { set: DJSet }) {
 
   const exportItems = () => [
     { label: 'Copy tracklist', icon: <Copy size={15} />, onSelect: () => { navigator.clipboard.writeText(exportText(set)); toast('Tracklist copied'); } },
-    { label: 'Copy share link', icon: <LinkIcon size={15} />, onSelect: async () => { const u = await shareLink(set); await navigator.clipboard.writeText(u); toast(u.length > 8000 ? 'Link copied (it is long)' : 'Share link copied'); } },
+    { label: 'Copy share link', icon: <LinkIcon size={15} />, onSelect: () => copyLater(shareLink(set), 'Share link copied') },
     { label: 'Print set sheet', icon: <Printer size={15} />, onSelect: () => printSheet(set) },
     { divider: true, label: '' },
     { label: 'Text (.txt)', icon: <FileText size={15} />, onSelect: () => download(fname(set, 'txt'), exportText(set, { times: true })) },
     { label: 'Spreadsheet (.csv)', icon: <Sheet size={15} />, onSelect: () => download(fname(set, 'csv'), exportCsv(set), 'text/csv') },
-    { label: 'Playlist (.m3u8)', icon: <ListMusic size={15} />, onSelect: () => download(fname(set, 'm3u8'), exportM3u(set), 'audio/x-mpegurl') },
+    { label: 'Playlist with Apple Music links (.m3u8)', icon: <ListMusic size={15} />, onSelect: () => download(fname(set, 'm3u8'), exportM3u(set), 'audio/x-mpegurl') },
     { label: 'Segue file (.json)', icon: <Download size={15} />, onSelect: () => download(fname(set, 'segue.json'), exportJson(set), 'application/json') },
     { divider: true, label: '' },
     { label: 'Save to Apple Music', icon: <Music2 size={15} />, disabled: am !== 'authorized', hint: am !== 'authorized' ? 'Sign in' : undefined, onSelect: async () => {
@@ -154,7 +154,7 @@ function SetEditor({ set }: { set: DJSet }) {
             const next = rows[i + 1]?.track;
             const item = set.items[r.i];
             return (
-              <li key={item.id} className={`set-item${hover === i ? ' is-hover' : ''}${curIdx === i ? ' is-current' : ''}${dropAt === i ? ' drop-before' : ''}`}
+              <li key={item.id} className={`set-item${hover === i ? ' is-hover' : ''}${curIdx === r.i ? ' is-current' : ''}${dropAt === i ? ' drop-before' : ''}`}
                 onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
                 onDragOver={e => { e.preventDefault(); const rect = e.currentTarget.getBoundingClientRect(); setDropAt(e.clientY < rect.top + rect.height / 2 ? i : i + 1); }}>
                 <div className="set-row" style={{ '--k': keyColor(trackKey(t)) } as CSSProperties} onClick={() => select({ type: 'track', id: t.id })}
@@ -199,6 +199,36 @@ function SetEditor({ set }: { set: DJSet }) {
   );
 }
 
+/** Row index of the song carrying a playing set mix, ticking while it plays. */
+function useChainRow(on: boolean): number {
+  const [idx, setIdx] = useState(-1);
+  useEffect(() => {
+    if (!on) { setIdx(-1); return; }
+    let raf = 0;
+    const tick = () => {
+      const pl = player.get().plan;
+      if (pl) { const t = pl.tracks[chainIndexAt(pl, audioTime())]; setIdx(t?.index ?? -1); }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [on]);
+  return idx;
+}
+
+/** Copies text that's still being made, keeping Safari's click permission. */
+function copyLater(text: Promise<string>, done: string) {
+  const fallback = (t: string) => { window.prompt('Copy this link', t); };
+  try {
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })])
+        .then(() => toast(done)).catch(() => text.then(fallback));
+      return;
+    }
+  } catch { /* fall through */ }
+  text.then(t => navigator.clipboard.writeText(t).then(() => toast(done)).catch(() => fallback(t)));
+}
+
 function ContinueCard({ t, from, rating, onAdd, unsaved }: { t: Track; from: Track; rating?: number; onAdd: () => void; unsaved?: boolean }) {
   return (
     <button className={`cont-card${unsaved ? ' is-unsaved' : ''}`} onClick={onAdd} title={unsaved ? 'Fits by key and tempo' : 'Saved transition'}>
@@ -215,10 +245,12 @@ function TransitionRow({ a, b }: { a: Track; b: Track }) {
   const kr = keyRelation(trackKey(a), trackKey(b));
   const tr = tempoRelation(trackBpm(a), trackBpm(b));
   const score = Math.min(kr.score, tr?.score ?? 1);
+  const proven = !!link && (link.rating > 0 || link.status !== 'idea');
   return (
     <div className={`trans trans-${score >= 0.85 ? 'good' : score >= 0.5 ? 'ok' : 'bad'}${link ? ' is-saved' : ''}`}>
       <span className="trans-line" style={{ '--a': keyColor(trackKey(a)), '--b': keyColor(trackKey(b)) } as CSSProperties} />
-      <RelationChips a={a} b={b} compact />
+      <button className="trans-aud" title="Audition this transition" onClick={() => auditionPair(a.id, b.id, { technique: link?.technique, bars: link?.bars, linkId: link?.id, mashup: link?.kind === 'mashup' })}><Headphones size={13} /></button>
+      <RelationChips a={a} b={b} compact neutral={proven} />
       {link ? (
         <button className="trans-link" onClick={() => select({ type: 'link', id: link.id })}>
           {link.kind === 'mashup' && <b>×</b>}
@@ -229,7 +261,6 @@ function TransitionRow({ a, b }: { a: Track; b: Track }) {
       ) : (
         <button className="trans-save" onClick={() => { const id = addLink(a.id, b.id); select({ type: 'link', id }); }}>Save transition</button>
       )}
-      <button className="icon-btn trans-aud" title="Audition" onClick={() => auditionPair(a.id, b.id, { technique: link?.technique, bars: link?.bars, linkId: link?.id, mashup: link?.kind === 'mashup' })}><Headphones size={14} /></button>
     </div>
   );
 }
@@ -256,7 +287,7 @@ function AddSongs({ set }: { set: DJSet }) {
 }
 
 function FlowChart({ rows, hover, onHover, current }: { rows: Track[]; hover: number | null; onHover: (i: number | null) => void; current: number }) {
-  const W = 1000, H = 150, padX = 26, top = 18, bottom = 38;
+  const W = 1000, H = 150, padX = 44, top = 18, bottom = 38;
   const n = rows.length;
   const x = (i: number) => padX + (n === 1 ? (W - 2 * padX) / 2 : (i * (W - 2 * padX)) / (n - 1));
   const energies = rows.map(t => trackEnergy(t));
@@ -306,7 +337,7 @@ function printSheet(set: DJSet) {
   const html = `<div class="sheet"><header><h1>${esc(set.name)}</h1><p>${rows.length} songs${set.date ? ' · ' + esc(set.date) : ''}</p></header><table>${rows.map(r => {
     const k = trackKey(r.track), b = trackBpm(r.track);
     const l = r.link;
-    return `<tr><td class="n">${r.i + 1}</td><td class="k" style="--k:${keyColor(k)}">${k ? formatKey(k) : ''}</td><td class="b">${b ? Math.round(b) : ''}</td><td><b>${esc(r.track.title)}</b><br><span>${esc(r.track.artist)}</span></td><td class="t">${fmtTime(r.start)}</td></tr>${l ? `<tr class="tr"><td></td><td colspan="4">↳ ${esc([l.technique ? TECHNIQUES.find(x => x.id === l.technique)?.label ?? '' : '', l.rating ? '★'.repeat(l.rating) : '', l.notes ?? ''].filter(Boolean).join(' · '))}</td></tr>` : ''}`;
+    return `<tr><td class="n">${r.i + 1}</td><td class="k" style="--k:${keyColor(k)}">${k ? formatKey(k) : ''}</td><td class="b">${b ? Math.round(b) : ''}</td><td><b>${esc(r.track.title)}</b><br><span>${esc(r.track.artist)}</span></td><td class="t">${fmtTime(r.start)}</td></tr>${l ? `<tr class="tr"><td></td><td colspan="4">↳ ${esc([l.technique ? TECHNIQUES.find(x => x.id === l.technique)?.label ?? '' : '', l.rating ? '🔥'.repeat(l.rating) : '', l.notes ?? ''].filter(Boolean).join(' · '))}</td></tr>` : ''}`;
   }).join('')}</table></div>`;
   let el = document.getElementById('print-root');
   if (!el) { el = document.createElement('div'); el.id = 'print-root'; document.body.appendChild(el); }

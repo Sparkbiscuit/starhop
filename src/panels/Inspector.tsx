@@ -129,15 +129,10 @@ function TrackInspector({ t }: { t: Track }) {
         <h3>Notes</h3>
         <InlineEdit multiline value={t.notes ?? ''} placeholder="Where the vocal comes in, the drop, what it works with…" onSave={v => updateTrack(t.id, { notes: v })} />
         <CuePoints value={t.cues} onChange={cues => updateTrack(t.id, { cues })} labels={['Mix in', 'Mix out']} keys={['mixIn', 'mixOut']} />
-        <div className="rating-row"><span className="muted small">Rating</span><Stars value={t.rating ?? 0} onChange={r => updateTrack(t.id, { rating: r })} /></div>
       </section>
       {t.origin?.raw && <p className="muted small insp-origin">From your notes: “{t.origin.raw}”</p>}
     </div>
   );
-}
-
-function Stars({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return <span className="stars">{[1, 2, 3, 4, 5].map(i => <button key={i} className={i <= value ? 'on' : ''} onClick={() => onChange(value === i ? 0 : i)} aria-label={`${i} stars`}><Star size={14} /></button>)}</span>;
 }
 
 function MatchCheck({ t }: { t: Track }) {
@@ -174,7 +169,7 @@ function LinkList({ title, empty, edges, self, dir, onAdd }: { title: string; em
                 <Artwork track={o} size={30} />
                 <span className="mini-text"><span>{link.kind === 'mashup' && <b className="x">× </b>}{o.title}</span><span className="muted">{o.artist}</span></span>
                 <Flames value={link.rating} readOnly size={11} />
-                <RelationChips a={a} b={b} compact />
+                <RelationChips a={a} b={b} compact neutral={link.rating > 0 || link.status !== 'idea'} />
                 <button className="mini-act" title="Audition" onClick={e => { e.stopPropagation(); auditionPair(a.id, b.id, { technique: link.technique, bars: link.bars, linkId: link.id, mashup: link.kind === 'mashup' }); }}><Headphones size={14} /></button>
               </div>
             );

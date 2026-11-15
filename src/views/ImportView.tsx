@@ -103,7 +103,7 @@ function NotesReview({ parsed, res, setRes, onBack }: { parsed: ParsedNotes; res
         const [id] = addCandidates([r.choice], { kind: 'notes', raw: ref.raw, confidence: r.confidence === 'exact' ? 'exact' : 'check', alternatives: r.alternatives.slice(0, 6) });
         idMap.set(ref.id, id);
       } else if (r.action === 'track') {
-        const id = addCustomTrack({ title: ref.titleHint ?? ref.raw, artist: ref.artistHint ?? 'Find on Apple Music', origin: { kind: 'notes', raw: ref.raw, confidence: 'check', alternatives: r.alternatives.slice(0, 6) } });
+        const id = addCustomTrack({ title: ref.titleHint ?? ref.raw, artist: ref.artistHint ?? '', origin: { kind: 'notes', raw: ref.raw, confidence: 'check', alternatives: r.alternatives.slice(0, 6) } });
         idMap.set(ref.id, id);
       } else if (r.action === 'idea') {
         addIdeas([{ text: r.artist ?? ref.raw, kind: r.artist ? 'artist' : 'unresolved', source: 'notes' }]);
@@ -132,7 +132,7 @@ function NotesReview({ parsed, res, setRes, onBack }: { parsed: ParsedNotes; res
         <div className="review-stats">
           {done < total ? <span><Spinner size={12} /> Matching {done} of {total}</span> : <span>{pluralize(songs, 'song')} · {pluralize(linkable.length, 'transition')}{ideas ? ` · ${pluralize(ideas, 'idea')}` : ''}</span>}
         </div>
-        <Button variant="primary" icon={<Check size={15} />} disabled={!songs} onClick={doImport}>Import</Button>
+        <Button variant="primary" icon={<Check size={15} />} disabled={!songs || done < total} onClick={doImport}>Import</Button>
       </header>
       <div className="review-progress"><i style={{ width: `${(done / Math.max(1, total)) * 100}%` }} /></div>
       <ul className="review-list">

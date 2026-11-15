@@ -1,7 +1,7 @@
 /* Decoded preview audio, shared by the analyzer and the player. */
 import type { Track, TrackId } from '../model.ts';
 
-const MAX = 24;
+const MAX = 14;
 const cache = new Map<TrackId, AudioBuffer>();
 const inflight = new Map<TrackId, Promise<AudioBuffer>>();
 let decoder: OfflineAudioContext | null = null;

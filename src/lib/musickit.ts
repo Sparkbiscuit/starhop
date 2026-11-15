@@ -44,12 +44,19 @@ export async function configureMusicKit(token: string | undefined | null): Promi
       amStore.set(s => ({ ...s, status: inst.isAuthorized ? 'authorized' : 'ready', storefront: inst.storefrontId || inst.storefrontCountryCode || 'us' }));
       // validate the token with a cheap catalog call
       try { await inst.api.music('/v1/catalog/us/songs/1479872574'); }
-      catch (e: any) { amStore.set(s => ({ ...s, status: 'error', error: 'Apple Music rejected the developer token. Make a new one in Settings.' })); }
+      catch (e: any) {
+        const code = e?.errorCode ?? e?.status ?? e?.response?.status;
+        const rejected = code === 401 || code === 403 || /unauthor|forbidden|token/i.test(String(e?.message ?? e?.name ?? ''));
+        amStore.set(s => ({ ...s, status: 'error', error: rejected ? 'Apple Music rejected the developer token. Make a new one in Settings.' : 'Couldn’t reach Apple Music. Check the connection and reload.' }));
+      }
       return inst;
     } catch (e: any) {
       mk = null;
+      currentToken = null;
       amStore.set(s => ({ ...s, status: 'error', error: e?.message || String(e) }));
       return null;
+    } finally {
+      loading = null;
     }
   })();
   return loading;

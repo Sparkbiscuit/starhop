@@ -14,7 +14,7 @@ import { amStore } from '../lib/musickit.ts';
 import { artworkUrl } from '../lib/util.ts';
 import { Onboarding } from './Onboarding.tsx';
 
-const NODE_W = 236, NODE_H = 62, VGAP = 12, COL_GAP = 92, FOCUS_W = 272, FOCUS_H = 420, MORE_H = 30;
+const NODE_W = 248, NODE_H = 64, VGAP = 12, COL_GAP = 84, FOCUS_W = 250, FOCUS_H = 388, MORE_H = 30;
 
 interface Placed { key: string; trackId: TrackId; x: number; y: number; w: number; h: number; depth: number; side: 'out' | 'in' | 'root'; edge?: Edge; parentKey?: string; hidden: number; hiddenIds: TrackId[]; node?: TreeNode }
 interface EdgeDraw { key: string; x1: number; y1: number; x2: number; y2: number; edge: Edge; from: TrackId; to: TrackId }
@@ -286,7 +286,7 @@ function MapCanvas({ focusId, depth, dir, target, expanded }: { focusId: TrackId
             return (
               <div key={'pill' + e.key} className="edge-pill" style={{ left: mx, top: my }} onPointerEnter={() => setHoverEdge(e.key)} onPointerLeave={() => setHoverEdge(null)}>
                 {l.kind === 'mashup' && <span className="edge-x">×</span>}
-                <RelationChips a={tracks[e.from]} b={tracks[e.to]} compact />
+                <RelationChips a={tracks[e.from]} b={tracks[e.to]} compact neutral={l.rating > 0 || l.status !== 'idea'} />
                 {l.rating > 0 && <Flames value={l.rating} readOnly size={11} />}
                 <button className="edge-play" title="Audition this transition" onClick={ev => { ev.stopPropagation(); auditionPair(e.from, e.to, { technique: l.technique, bars: l.bars, linkId: l.id, mashup: l.kind === 'mashup' }); }}><Headphones size={13} /></button>
               </div>
@@ -330,13 +330,13 @@ function MapCanvas({ focusId, depth, dir, target, expanded }: { focusId: TrackId
           {dir !== 'in' && (
             <button className="map-ghost side-out" style={{ left: FOCUS_W / 2 + COL_GAP, top: layout.outCount ? lowestY(layout.placed, 'out', layout.more) + VGAP : -NODE_H / 2, width: NODE_W, height: layout.outCount ? 40 : NODE_H }}
               onClick={() => ui.set(s => ({ ...s, linkPicker: { from: focusId, dir: 'out' } }))}>
-              <Plus size={15} /> {layout.outCount ? 'Add another' : 'What comes next?'}
+              <Plus size={15} /> {layout.outCount ? 'Add another' : 'Add what comes next'}
             </button>
           )}
           {dir !== 'out' && (
             <button className="map-ghost side-in" style={{ left: -FOCUS_W / 2 - COL_GAP - NODE_W, top: layout.inCount ? lowestY(layout.placed, 'in', layout.more) + VGAP : -NODE_H / 2, width: NODE_W, height: layout.inCount ? 40 : NODE_H }}
               onClick={() => ui.set(s => ({ ...s, linkPicker: { from: focusId, dir: 'in' } }))}>
-              <Plus size={15} /> {layout.inCount ? 'Add another' : 'What leads in?'}
+              <Plus size={15} /> {layout.inCount ? 'Add another' : 'Add what leads in'}
             </button>
           )}
         </div>
@@ -401,7 +401,7 @@ function FocusCard({ track: t, outCount, inCount, dir, hop, isTarget }: { track:
         <Energy value={trackEnergy(t)} />
       </div>
       <div className="focus-actions" onClick={e => e.stopPropagation()}>
-        <Button size="sm" icon={<Plus size={14} />} onClick={() => ui.set(s => ({ ...s, linkPicker: { from: t.id, dir: 'out' } }))}>Next</Button>
+        <Button size="sm" icon={<Plus size={14} />} onClick={() => ui.set(s => ({ ...s, linkPicker: { from: t.id, dir: 'out' } }))}>Add next</Button>
         <Button size="sm" icon={<ListPlus size={14} />} onClick={() => ui.set(s => ({ ...s, addToSet: [t.id] }))}>Set</Button>
         <Button size="sm" variant="ghost" icon={<Crosshair size={14} />} title="Make this the target" onClick={() => ui.set(s => ({ ...s, target: s.target === t.id ? null : t.id }))} />
         <Menu trigger={(open) => <Button size="sm" variant="ghost" icon={<MoreHorizontal size={15} />} onClick={open} aria-label="More" />} items={() => [
@@ -437,10 +437,11 @@ function MapToolbar({ focus, depth, dir, target, onFit }: { focus?: Track; depth
       </button>
       <div className="map-tools">
         <Segmented size="sm" value={dir} onChange={v => ui.set(s => ({ ...s, mapDir: v }))} options={[
-          { value: 'in', label: 'Back', title: 'What leads into this song' },
+          { value: 'in', label: 'Before', title: 'What leads into this song' },
           { value: 'both', label: 'Both' },
-          { value: 'out', label: 'Ahead', title: 'What this song leads to' },
+          { value: 'out', label: 'After', title: 'What this song leads to' },
         ]} />
+        <span className="tools-label">Steps</span>
         <Segmented size="sm" value={depth} onChange={v => ui.set(s => ({ ...s, mapDepth: v }))} options={[1, 2, 3, 4].map(n => ({ value: n, label: String(n), title: `${n} ${n === 1 ? 'step' : 'steps'}` }))} />
         {tt ? (
           <span className="target-chip"><Target size={13} /><span>{tt.title}</span><button onClick={() => ui.set(s => ({ ...s, target: null }))} aria-label="Clear target"><X size={12} /></button></span>

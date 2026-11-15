@@ -101,10 +101,13 @@ export function tempoRelation(a?: number | null, b?: number | null): TempoRelati
   return best;
 }
 
+/** Tempo first (within about 8%, allowing double/half time), then key. */
 export function compatScore(ka?: MusicalKey | null, kb?: MusicalKey | null, ba?: number | null, bb?: number | null): number {
   const k = ka && kb ? keyRelation(ka, kb).score : 0.25;
-  const t = tempoRelation(ba, bb)?.score ?? 0.25;
-  return 0.6 * k + 0.4 * t;
+  const tr = tempoRelation(ba, bb);
+  if (!tr) return 0.45 * k;
+  if (Math.abs(tr.pct) > 8) return 0.25 * k * Math.max(0.2, 1 - (Math.abs(tr.pct) - 8) / 20);
+  return 0.62 * k + 0.38 * tr.score;
 }
 
 const LETTERS: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };

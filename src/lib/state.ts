@@ -20,42 +20,62 @@ export const app = createStore<State>(emptyState());
 export const useApp = app.use;
 
 let loaded = false;
-const persist = debounce(() => { if (loaded) kvSet('state', app.get()).catch(e => console.error('save failed', e)); }, 350);
+/** 'failed' means the library couldn't be read, so nothing is saved over it. */
+export const storageStore = createStore<{ status: 'ok' | 'failed' | 'save-error'; message?: string }>({ status: 'ok' });
+const save = () => kvSet('state', app.get())
+  .then(() => { if (storageStore.get().status === 'save-error') storageStore.set({ status: 'ok' }); })
+  .catch(e => storageStore.set({ status: 'save-error', message: e?.message || String(e) }));
+const persist = debounce(() => { if (loaded) save(); }, 350);
 app.subscribe(persist);
+let askedPersist = false;
+app.subscribe(() => {
+  if (askedPersist || !loaded) return;
+  askedPersist = true;
+  try { navigator.storage?.persist?.(); } catch { /* not supported */ }
+});
 if (typeof window !== 'undefined') {
-  const flush = () => { persist.flush(); if (loaded) kvSet('state', app.get()).catch(() => {}); };
+  const flush = () => { persist.flush(); if (loaded) save(); };
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 }
 
 export async function loadState(): Promise<boolean> {
-  try {
-    const s = await kvGet<State>('state');
-    if (s && s.tracks) {
-      app.set({ ...emptyState(), ...s, settings: { ...DEFAULT_SETTINGS, ...s.settings } });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const s = await kvGet<State>('state');
+      if (s && s.tracks) app.set({ ...emptyState(), ...s, settings: { ...DEFAULT_SETTINGS, ...s.settings } });
       loaded = true;
-      return true;
+      return !!(s && s.tracks);
+    } catch (e: any) {
+      await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
+      if (attempt === 2) storageStore.set({ status: 'failed', message: e?.message || String(e) });
     }
-  } catch (e) { console.error('load failed', e); }
-  loaded = true;
+  }
   return false;
 }
 
-/* ---------- undo ---------- */
-const undoStack: { label: string; state: State }[] = [];
+/* ---------- undo ----------
+   Each entry puts back only what its action removed or changed, so work done after it survives. */
+const undoStack: { label: string; restore: (s: State) => State }[] = [];
 export const undoStore = createStore<{ label: string | null; n: number }>({ label: null, n: 0 });
-function remember(label: string) {
-  undoStack.push({ label, state: app.get() });
+function remember(label: string, restore: (s: State) => State) {
+  undoStack.push({ label, restore });
   if (undoStack.length > 40) undoStack.shift();
   undoStore.set({ label, n: undoStack.length });
 }
 export function undo(): string | null {
   const u = undoStack.pop();
   if (!u) return null;
-  app.set(u.state);
+  app.set(u.restore);
   undoStore.set({ label: undoStack[undoStack.length - 1]?.label ?? null, n: undoStack.length });
   return u.label;
 }
+/** Restore helper: puts records back where they're missing, never over newer ones. */
+const putBack = <T extends { id: string }>(cur: Record<string, T>, old: T[]) => {
+  const out = { ...cur };
+  for (const o of old) if (!out[o.id]) out[o.id] = o;
+  return out;
+};
 
 const now = () => Date.now();
 
@@ -99,14 +119,29 @@ export function updateTrack(id: TrackId, patch: Partial<Track> | ((t: Track) => 
 export function replaceTrack(oldId: TrackId, c: Candidate) {
   const newId = 'am:' + c.appleId;
   if (newId === oldId) return newId;
-  remember('Change match');
+  const before = app.get();
+  const old = before.tracks[oldId];
+  if (!old) return oldId;
+  const existed = before.tracks[newId];
+  const movedLinks = Object.values(before.links).filter(l => l.from === oldId || l.to === oldId);
+  const movedItems = new Set(Object.values(before.sets).flatMap(st => st.items.filter(i => i.trackId === oldId).map(i => i.id)));
+  remember('Change match', s => {
+    const tracks = { ...s.tracks, [oldId]: old };
+    if (!existed) delete tracks[newId];
+    const links = { ...s.links };
+    for (const l of movedLinks) if (links[l.id]) links[l.id] = { ...links[l.id], from: l.from, to: l.to };
+    const sets = Object.fromEntries(Object.entries(s.sets).map(([k, st]) => [k, { ...st, items: st.items.map(i => (movedItems.has(i.id) ? { ...i, trackId: oldId } : i)) }]));
+    return { ...s, tracks, links, sets };
+  });
   app.set(s => {
-    const old = s.tracks[oldId];
-    if (!old) return s;
     const tracks = { ...s.tracks };
     delete tracks[oldId];
     const fresh = candidateToTrack(c, old.origin ? { ...old.origin, confidence: 'exact' } : undefined);
-    tracks[newId] = { ...fresh, ...(tracks[newId] ?? {}), tags: old.tags, notes: old.notes, rating: old.rating, cues: old.cues, addedAt: old.addedAt };
+    const target = tracks[newId];
+    // a song already in the crate keeps its own notes; otherwise the old entry's notes carry over
+    tracks[newId] = target
+      ? { ...target, notes: target.notes || old.notes, tags: [...new Set([...target.tags, ...old.tags])], rating: target.rating || old.rating, cues: target.cues ?? old.cues }
+      : { ...fresh, tags: old.tags, notes: old.notes, rating: old.rating, cues: old.cues, addedAt: old.addedAt };
     const links: Record<string, Link> = {};
     for (const l of Object.values(s.links)) {
       const nl = { ...l, from: l.from === oldId ? newId : l.from, to: l.to === oldId ? newId : l.to };
@@ -123,8 +158,22 @@ export function replaceTrack(oldId: TrackId, c: Candidate) {
 export function deleteTracks(ids: TrackId[]) {
   if (!ids.length) return;
   const st = app.get();
-  remember(ids.length === 1 ? `Delete “${st.tracks[ids[0]]?.title ?? 'song'}”` : `Delete ${ids.length} songs`);
   const del = new Set(ids);
+  const gone = ids.map(id => st.tracks[id]).filter(Boolean);
+  const goneLinks = Object.values(st.links).filter(l => del.has(l.from) || del.has(l.to));
+  const setsBefore = Object.values(st.sets).filter(d => d.items.some(i => del.has(i.trackId)));
+  remember(ids.length === 1 ? `Delete “${gone[0]?.title ?? 'song'}”` : `Delete ${ids.length} songs`, s => {
+    const sets = { ...s.sets };
+    for (const d of setsBefore) {
+      const cur = sets[d.id];
+      if (!cur) continue;
+      // put the removed slots back in their old places, keeping anything added since
+      const items = [...cur.items];
+      d.items.forEach((it, idx) => { if (del.has(it.trackId) && !items.some(x => x.id === it.id)) items.splice(Math.min(idx, items.length), 0, it); });
+      sets[d.id] = { ...cur, items };
+    }
+    return { ...s, tracks: putBack(s.tracks, gone), links: putBack(s.links, goneLinks), sets };
+  });
   app.set(s => {
     const tracks = { ...s.tracks };
     ids.forEach(id => delete tracks[id]);
@@ -145,7 +194,14 @@ export function addLink(from: TrackId, to: TrackId, init: Partial<Link> = {}): s
   const kind = init.kind ?? 'transition';
   const existing = findLink(from, to, kind);
   if (existing) {
-    if (Object.keys(init).length) updateLink(existing.id, init);
+    // never overwrite what was set in the app; only fill gaps and never demote the status
+    const rank = { idea: 0, tested: 1, played: 2 } as const;
+    const patch: Partial<Link> = {};
+    if (!existing.rating && init.rating) patch.rating = init.rating;
+    if (!existing.notes && init.notes) patch.notes = init.notes;
+    if (!existing.technique && init.technique) patch.technique = init.technique;
+    if (init.status && rank[init.status] > rank[existing.status]) patch.status = init.status;
+    if (Object.keys(patch).length) updateLink(existing.id, patch);
     return existing.id;
   }
   const id = 'ln:' + uid();
@@ -166,7 +222,7 @@ export function deleteLink(id: string) {
   const l = app.get().links[id];
   if (!l) return;
   const st = app.get();
-  remember(`Delete ${st.tracks[l.from]?.title ?? '?'} → ${st.tracks[l.to]?.title ?? '?'}`);
+  remember(`Delete ${st.tracks[l.from]?.title ?? '?'} → ${st.tracks[l.to]?.title ?? '?'}`, s => (s.tracks[l.from] && s.tracks[l.to] ? { ...s, links: putBack(s.links, [l]) } : s));
   app.set(s => { const links = { ...s.links }; delete links[id]; return { ...s, links }; });
 }
 
@@ -200,7 +256,17 @@ export function addToSet(id: string, trackIds: TrackId[], index?: number) {
   });
 }
 export function removeFromSet(id: string, itemId: string) {
-  remember('Remove from set');
+  const d0 = app.get().sets[id];
+  const idx = d0?.items.findIndex(i => i.id === itemId) ?? -1;
+  if (!d0 || idx < 0) return;
+  const item = d0.items[idx];
+  remember('Remove from set', s => {
+    const d = s.sets[id];
+    if (!d || d.items.some(i => i.id === itemId) || !s.tracks[item.trackId]) return s;
+    const items = [...d.items];
+    items.splice(Math.min(idx, items.length), 0, item);
+    return { ...s, sets: { ...s.sets, [id]: { ...d, items } } };
+  });
   updateSet(id, d => ({ items: d.items.filter(i => i.id !== itemId) }));
 }
 export function moveInSet(id: string, from: number, to: number) {
@@ -212,7 +278,9 @@ export function moveInSet(id: string, from: number, to: number) {
   });
 }
 export function deleteSet(id: string) {
-  remember(`Delete set “${app.get().sets[id]?.name ?? ''}”`);
+  const d = app.get().sets[id];
+  if (!d) return;
+  remember(`Delete set “${d.name}”`, s => ({ ...s, sets: putBack(s.sets, [{ ...d, items: d.items.filter(i => s.tracks[i.trackId]) }]) }));
   app.set(s => { const sets = { ...s.sets }; delete sets[id]; return { ...s, sets }; });
 }
 
@@ -258,7 +326,7 @@ export function makeBundle(opts?: { setIds?: string[] }): Bundle {
 /** Merges a bundle in. Existing songs keep their own notes and ratings; new links and sets are added. */
 export function mergeBundle(b: Bundle, mode: 'merge' | 'replace' = 'merge'): { tracks: number; links: number; sets: number } {
   const counts = { tracks: 0, links: 0, sets: 0 };
-  if (mode === 'replace') remember('Replace library');
+  if (mode === 'replace') { const old = app.get(); remember('Replace library', s => ({ ...s, tracks: putBack(s.tracks, Object.values(old.tracks)), links: putBack(s.links, Object.values(old.links)), sets: putBack(s.sets, Object.values(old.sets)), ideas: putBack(s.ideas, Object.values(old.ideas)) })); }
   app.set(s0 => {
     const s = mode === 'replace' ? { ...emptyState(), settings: s0.settings } : s0;
     const tracks = { ...s.tracks };
@@ -279,6 +347,7 @@ export function mergeBundle(b: Bundle, mode: 'merge' | 'replace' = 'merge'): { t
 }
 
 export function resetLibrary() {
-  remember('Clear library');
+  const old = app.get();
+  remember('Clear library', s => ({ ...s, tracks: putBack(s.tracks, Object.values(old.tracks)), links: putBack(s.links, Object.values(old.links)), sets: putBack(s.sets, Object.values(old.sets)), ideas: putBack(s.ideas, Object.values(old.ideas)) }));
   app.set(s => ({ ...emptyState(), settings: s.settings }));
 }

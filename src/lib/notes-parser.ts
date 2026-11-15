@@ -91,7 +91,10 @@ export function parseNotes(input: string | string[]): ParsedNotes {
         if (/^mix\s+/i.test(seg)) { notesHere.push('Mix'); seg = seg.replace(/^mix\s+/i, ''); }
         if (!seg) return;
 
-        const parts = seg.split(MASHUP).map(s => s.trim()).filter(Boolean);
+        let parts = seg.split(MASHUP).map(s => s.trim()).filter(Boolean);
+        // "AC/DC" is a name, not a mashup: only split when both sides are real phrases
+        const bareSlash = /\S\/\S/.test(seg) && !/\s(?:x|vs\.?|versus|×)\s|\s\+\s/i.test(seg);
+        if (bareSlash && parts.length > 1 && parts.some(p => p.length < 4 && !/\s/.test(p))) parts = [seg];
         const partIds = parts.map(p => {
           const ref = makeRef(p, ni, li, 'r' + rid++);
           refs.push(ref);

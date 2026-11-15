@@ -5,12 +5,13 @@ import { app } from '../state.ts';
 import { loadBuffer } from './buffers.ts';
 import { tempoRelation } from '../camelot.ts';
 import { amPlay, amPause, amResume, amSeek, amStop, amSetVolume, amStore } from '../musickit.ts';
+import { toast } from '../ui.ts';
 
 /* Web Audio player for 30-second previews: single-song preview, plus scheduled chains that beatmatch and
    crossfade previews (a two-song audition of a transition, or a whole set as a short megamix). */
 
-export interface ChainItem { trackId: TrackId; technique?: Technique; bars?: number; linkId?: string; mashup?: boolean }
-export interface PlanTrack { trackId: TrackId; start: number; end: number; offset: number; rate: number; synced: boolean; semis: number; gain: number; bpm?: number }
+export interface ChainItem { trackId: TrackId; technique?: Technique; bars?: number; linkId?: string; mashup?: boolean; index?: number }
+export interface PlanTrack { trackId: TrackId; start: number; end: number; offset: number; rate: number; synced: boolean; semis: number; gain: number; bpm?: number; index?: number }
 export interface PlanTransition { from: number; to: number; tb: number; te: number; technique: Technique | 'mashup'; synced: boolean; bars: number; linkId?: string }
 export interface Plan { t0: number; end: number; tracks: PlanTrack[]; transitions: PlanTransition[]; kind: 'audition' | 'set' }
 
@@ -21,6 +22,9 @@ export interface PlayerState {
   loading: boolean;
   plan: Plan | null;
   chainItems: ChainItem[] | null;
+  /** the whole list a set mix came from, so skipping can go back past where it started */
+  chainAll?: ChainItem[] | null;
+  chainKind?: 'audition' | 'set';
   chainSetId?: string;
   error?: string;
   volume: number;
@@ -35,6 +39,7 @@ const DB = (db: number) => Math.pow(10, db / 20);
 
 function ensureCtx(): AudioContext {
   if (!ctx) {
+    try { const as = (navigator as any).audioSession; if (as) as.type = 'playback'; } catch { /* older Safari */ }
     ctx = new AudioContext({ latencyHint: 'interactive' });
     master = ctx.createGain();
     master.gain.value = player.get().volume;
@@ -116,22 +121,25 @@ export function stopAll() {
   killVoices();
   if (player.get().mode === 'apple') amStop();
   if (ctx && ctx.state === 'suspended') ctx.resume();
-  player.set(s => ({ ...s, mode: 'idle', playing: false, loading: false, plan: null, chainItems: null, chainSetId: undefined }));
+  previewVoice = null;
+  player.set(s => ({ ...s, mode: 'idle', playing: false, loading: false, plan: null, chainItems: null, chainAll: null, chainSetId: undefined }));
 }
 
 /* ---------------- preview ---------------- */
 let previewVoice: Voice | null = null;
 let previewDur = 30;
 
-export async function playPreview(id: TrackId, at = 0) {
+export async function playPreview(id: TrackId, at = 0, loose?: Pick<Track, 'id' | 'previewUrl'>) {
+  pausedAt = null;
   const c = ensureCtx();
   if (c.state === 'suspended') await c.resume();
   if (player.get().mode === 'apple') await amStop();
   killVoices();
   player.set(s => ({ ...s, mode: 'preview', trackId: id, loading: true, playing: false, plan: null, chainItems: null, error: undefined }));
-  const t = app.get().tracks[id];
+  const t = app.get().tracks[id] ?? (loose as Track | undefined);
   try {
-    const buf = await loadBuffer(t!);
+    if (!t) throw new Error('Song not found');
+    const buf = await loadBuffer(t);
     const st = player.get();
     if (st.trackId !== id || st.mode !== 'preview') return;
     killVoices();
@@ -161,10 +169,13 @@ export async function togglePlay(id?: TrackId) {
   if (s.mode === 'apple') { if (s.playing) { await amPause(); player.set(x => ({ ...x, playing: false })); } else { await amResume(); player.set(x => ({ ...x, playing: true })); } return; }
   if (s.mode === 'chain') {
     if (!ctx) return;
+    const ended = !s.plan || ctx.currentTime >= s.plan.end - 0.05 || !voices.length;
+    if (ended && !s.playing && s.chainItems) { if (ctx.state === 'suspended') await ctx.resume(); return playChain(s.chainItems, s.chainKind ?? 'set', { setId: s.chainSetId, all: s.chainAll ?? undefined }); }
     if (s.playing) { await ctx.suspend(); player.set(x => ({ ...x, playing: false })); }
     else { await ctx.resume(); player.set(x => ({ ...x, playing: true })); }
     return;
   }
+  if (s.mode === 'idle' && s.trackId) return playPreview(s.trackId);
   if (s.mode === 'preview' && s.trackId) {
     if (s.playing) { pausedAt = previewPosition().pos; killVoices(); previewVoice = null; player.set(x => ({ ...x, playing: false })); }
     else { const at = pausedAt ?? 0; pausedAt = null; await playPreview(s.trackId, at >= previewDur - 0.2 ? 0 : at); }
@@ -184,14 +195,17 @@ export function setVolume(v: number) {
 }
 
 /* ---------------- full length (Apple Music) ---------------- */
+let fullToken = 0;
 export async function playFull(id: TrackId, at = 0) {
   const t = app.get().tracks[id];
   if (!t?.appleId) return;
+  const my = ++fullToken;
   killVoices();
   if (ctx && ctx.state === 'suspended') await ctx.resume();
   player.set(s => ({ ...s, mode: 'apple', trackId: id, loading: true, playing: false, plan: null, chainItems: null, error: undefined }));
   try {
     await amPlay(t.appleId, at);
+    if (my !== fullToken || player.get().mode !== 'apple') { await amStop(); return; }
     amSetVolume(player.get().volume);
     player.set(s => ({ ...s, loading: false, playing: true }));
   } catch (e: any) {
@@ -225,11 +239,13 @@ export function buildPlan(items: ChainItem[], tracks: Track[], bufs: AudioBuffer
     const playBpm = (bpm ?? 120) * rate;
     const bar = (4 * 60) / playBpm;
     const start = i === 0 ? t0 : T[i - 1].tb;
-    const inDur = i === 0 ? 0 : T[i - 1].te - T[i - 1].tb;
+    // the blend-in is counted in this song's own bars so its next phrase lands on its grid
+    const inDur = i === 0 ? 0 : Math.ceil((T[i - 1].te - T[i - 1].tb) / bar - 1e-3) * bar;
     const last = i === n - 1;
-    let solo = i === 0 ? 4 : last ? 4 : kind === 'audition' ? 4 : 2;
+    let solo = 4;
     const tech: Technique | 'mashup' = items[i].mashup ? 'mashup' : (items[i].technique ?? 'blend');
     let outBars = last ? 2 : kind === 'audition' ? Math.min(items[i].bars ?? 8, 16) : Math.min(items[i].bars ?? 4, 8);
+    if (kind === 'set' && !last && outBars > 4) solo = 2;
     if (!last && (tech === 'cut' || tech === 'drop' || tech === 'spinback')) outBars = kind === 'audition' ? 2 : 1;
     if (!last && tech === 'echo') outBars = 2;
     // fit inside the clip: shrink solo, then the blend, then start earlier on the grid
@@ -244,7 +260,7 @@ export function buildPlan(items: ChainItem[], tracks: Track[], bufs: AudioBuffer
     }
     const tb = start + inDur + solo * bar;
     const te = tb + outBars * bar;
-    P.push({ trackId: t.id, start, end: te, offset, rate, synced, semis: 12 * Math.log2(rate), gain: gainFor(t), bpm });
+    P.push({ trackId: t.id, start, end: te, offset, rate, synced, semis: 12 * Math.log2(rate), gain: gainFor(t), bpm, index: items[i].index });
     if (!last) T.push({ from: i, to: i + 1, tb, te, technique: tech, synced: false, bars: outBars, linkId: items[i].linkId });
     if (i > 0) T[i - 1].synced = synced;
     prevPlayBpm = bpm ? playBpm : null;
@@ -355,17 +371,25 @@ function schedule(plan: Plan, bufs: AudioBuffer[]) {
   return vs;
 }
 
-export async function playChain(items: ChainItem[], kind: 'audition' | 'set', opts: { setId?: string } = {}) {
+const MIX_MAX = 12;
+export async function playChain(itemsIn: ChainItem[], kind: 'audition' | 'set', opts: { setId?: string; all?: ChainItem[] } = {}) {
   const c = ensureCtx();
   if (c.state === 'suspended') await c.resume();
   if (player.get().mode === 'apple') await amStop();
   killVoices();
-  player.set(s => ({ ...s, mode: 'chain', trackId: items[0]?.trackId ?? null, loading: true, playing: false, plan: null, chainItems: items, chainSetId: opts.setId, error: undefined }));
+  previewVoice = null;
+  const all = opts.all ?? itemsIn;
+  const st0 = app.get();
+  const withPreview = itemsIn.filter(i => st0.tracks[i.trackId]?.previewUrl);
+  // decoded previews are about 10 MB each; mix a window of the set at a time
+  const items = kind === 'set' && withPreview.length > MIX_MAX ? withPreview.slice(0, MIX_MAX) : itemsIn;
+  if (kind === 'set' && withPreview.length > MIX_MAX) toast(`Mixing ${MIX_MAX} songs at a time; skip ahead for the rest`);
+  player.set(s => ({ ...s, mode: 'chain', trackId: items[0]?.trackId ?? null, loading: true, playing: false, plan: null, chainItems: itemsIn, chainAll: all, chainKind: kind, chainSetId: opts.setId, error: undefined }));
   const st = app.get();
   const usable = items.filter(i => st.tracks[i.trackId]?.previewUrl);
   const bufs = await Promise.all(usable.map(i => loadBuffer(st.tracks[i.trackId]!).catch(() => null)));
   const ok = usable.map((it, i) => ({ it, buf: bufs[i] })).filter(x => x.buf) as { it: ChainItem; buf: AudioBuffer }[];
-  if (player.get().chainItems !== items) return;
+  if (player.get().chainItems !== itemsIn) return;
   if (ok.length < (kind === 'audition' ? 2 : 1)) {
     player.set(s => ({ ...s, mode: 'idle', loading: false, error: 'No previews to play for these songs' }));
     return;

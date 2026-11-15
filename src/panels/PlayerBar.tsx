@@ -40,9 +40,9 @@ export function PlayerBar() {
         {cur ? <Artwork track={cur} size={44} /> : <span className="art pl-empty-art" style={{ width: 44, height: 44 }}><Headphones size={18} /></span>}
         <div className="pl-text">
           <span className="pl-title">{cur?.title ?? 'Nothing playing'}</span>
-          <span className="pl-sub">{cur ? cur.artist : 'Previews play here. Auditions mix two songs.'}</span>
+          <span className="pl-sub">{cur ? cur.artist : ''}</span>
         </div>
-        {cur && <span className={`pl-src src-${s.mode}`}>{s.mode === 'apple' ? <><Music2 size={11} /> Apple Music</> : s.mode === 'chain' ? (plan?.kind === 'set' ? 'Set mix' : 'Audition') : 'Preview'}</span>}
+        {cur && s.mode !== 'idle' && <span className={`pl-src src-${s.mode}`}>{s.mode === 'apple' ? <><Music2 size={11} /> Apple Music</> : s.mode === 'chain' ? (plan?.kind === 'set' ? 'Set mix' : 'Audition') : 'Preview'}</span>}
       </div>
 
       <div className="pl-center">
@@ -81,12 +81,15 @@ export function PlayerBar() {
   );
 }
 
+/** Restarts the mix one transition later or earlier, measured against the whole set. */
 function skip(d: number) {
   const st = player.get();
-  if (!st.plan || !st.chainItems) return;
-  const i = chainIndexAt(st.plan, audioTime());
-  const start = Math.max(0, Math.min(st.chainItems.length - 2, i + (d > 0 ? 0 : -1)));
-  playChain(st.chainItems.slice(start + (d > 0 ? 1 : 0)), 'set', { setId: st.chainSetId });
+  const all = st.chainAll ?? st.chainItems;
+  if (!st.plan || !all) return;
+  const cur = st.plan.tracks[chainIndexAt(st.plan, audioTime())];
+  const at = Math.max(0, all.findIndex(x => x.index === cur?.index && x.trackId === cur?.trackId));
+  const start = Math.max(0, Math.min(all.length - 2, at + d));
+  playChain(all.slice(start), 'set', { setId: st.chainSetId, all });
 }
 
 function ChainTimeline({ plan, now }: { plan: Plan; now: number }) {

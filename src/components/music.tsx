@@ -66,10 +66,11 @@ export function Flames({ value, onChange, size = 15, readOnly }: { value: number
   );
 }
 
-export function RelationChips({ a, b, compact }: { a?: Track; b?: Track; compact?: boolean }) {
+export function RelationChips({ a, b, compact, neutral }: { a?: Track; b?: Track; compact?: boolean; neutral?: boolean }) {
   const kr = keyRelation(trackKey(a), trackKey(b));
   const tr = tempoRelation(trackBpm(a), trackBpm(b));
-  const tone = (s: number) => (s >= 0.85 ? 'good' : s >= 0.5 ? 'ok' : 'bad');
+  // a transition already proven on the decks isn't graded by the wheel
+  const tone = (s: number) => (neutral ? 'neutral' : s >= 0.85 ? 'good' : s >= 0.5 ? 'ok' : 'bad');
   return (
     <span className={`rel${compact ? ' is-compact' : ''}`}>
       {kr.kind !== 'unknown' && <span className={`rel-chip tone-${tone(kr.score)}`} title={kr.detail}>{kr.label}</span>}

@@ -33,7 +33,7 @@ const T = {
   friends: ['1861618683', 'Friends now former hero', 'exact'],
 };
 const PLACEHOLDERS = {
-  january: { title: 'January', artist: 'Find on Apple Music', raw: 'January' },
+  january: { title: 'January', artist: '', raw: 'January' },
   luckychops: { title: 'Danza Kuduro', artist: 'Lucky Chops', raw: 'Danza lucky chops' },
 };
 const LINKS = [

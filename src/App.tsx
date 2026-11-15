@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Map as MapIcon, Waypoints, Disc3, ListMusic, CircleDot, Download, Settings2, Search, Music2, Plus, Lightbulb, X } from 'lucide-react';
-import { useApp, undo, createSet, mergeBundle, app, deleteIdea, updateLink, type Bundle } from './lib/state.ts';
+import { useApp, undo, createSet, mergeBundle, app, deleteIdea, updateLink, storageStore, type Bundle } from './lib/state.ts';
 import { ui, useUI, navigate, toast, select, type View } from './lib/ui.ts';
 import { useAutoAnalyze, analysisStore } from './lib/audio/analysis.ts';
-import { togglePlay, auditionPair } from './lib/audio/engine.ts';
+import { togglePlay, auditionPair, player } from './lib/audio/engine.ts';
 import { amStore } from './lib/musickit.ts';
 import { readShare } from './lib/export.ts';
 import { MapView } from './views/MapView.tsx';
@@ -22,7 +22,8 @@ import { EditTrackModal } from './panels/EditTrack.tsx';
 import { Toasts } from './panels/Toasts.tsx';
 import { Logo } from './components/Logo.tsx';
 import { Artwork } from './components/music.tsx';
-import { Modal, Button, Spinner } from './components/ui.tsx';
+import { Modal, Button, Spinner, Menu } from './components/ui.tsx';
+import { AlertTriangle, MoreHorizontal } from 'lucide-react';
 
 const NAV: { view: View; label: string; icon: ReactNode; key?: string }[] = [
   { view: 'map', label: 'Map', icon: <MapIcon size={18} />, key: 'M' },
@@ -40,9 +41,18 @@ export function App() {
   useShortcuts();
   const dragging = useFileDrop();
   useShareLink();
+  usePlayerErrors();
+  const storage = storageStore.use(s => s);
 
   return (
     <div className={`app${inspector ? ' has-inspector' : ''}`}>
+      {storage.status !== 'ok' && (
+        <div className="storage-banner" role="alert">
+          <AlertTriangle size={15} />
+          <span>{storage.status === 'failed' ? 'Couldn’t open your library in this browser, so changes aren’t being saved.' : 'Changes aren’t saving: ' + (storage.message ?? 'storage error') + '.'}</span>
+          <button onClick={() => location.reload()}>Reload</button>
+        </div>
+      )}
       <Sidebar />
       <main className="main" key={route.view}>
         {route.view === 'map' && <MapView />}
@@ -128,8 +138,8 @@ function TabBar() {
     { view: 'crate', label: 'Crate', icon: <Disc3 size={20} /> },
     { view: 'search', label: 'Search', icon: <Search size={20} /> },
     { view: 'sets', label: 'Sets', icon: <ListMusic size={20} /> },
-    { view: 'settings', label: 'More', icon: <Settings2 size={20} /> },
   ];
+  const more: View[] = ['network', 'wheel', 'import', 'settings'];
   return (
     <nav className="tabbar">
       {items.map(i => (
@@ -137,8 +147,27 @@ function TabBar() {
           {i.icon}<span>{i.label}</span>
         </button>
       ))}
+      <Menu width={200} align="end" trigger={open => (
+        <button className={more.includes(route.view) ? 'is-on' : ''} onClick={open}><MoreHorizontal size={20} /><span>More</span></button>
+      )} items={[
+        { label: 'Network', icon: <Waypoints size={15} />, onSelect: () => navigate({ view: 'network' }) },
+        { label: 'Key wheel', icon: <CircleDot size={15} />, onSelect: () => navigate({ view: 'wheel' }) },
+        { label: 'Import', icon: <Download size={15} />, onSelect: () => navigate({ view: 'import' }) },
+        { label: 'Settings', icon: <Settings2 size={15} />, onSelect: () => navigate({ view: 'settings' }) },
+      ]} />
     </nav>
   );
+}
+
+function usePlayerErrors() {
+  useEffect(() => {
+    let last: string | undefined;
+    return player.subscribe(() => {
+      const e = player.get().error;
+      if (e && e !== last) toast(e, undefined, 'error');
+      last = e;
+    });
+  }, []);
 }
 
 function useShortcuts() {
@@ -149,6 +178,8 @@ function useShortcuts() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); ui.set(s => ({ ...s, palette: !s.palette, paletteMode: 'go' })); return; }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); const l = undo(); if (l) toast('Undid: ' + l); return; }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      // a focused button already answers Space and Enter itself
+      if ((e.key === ' ' || e.key === 'Enter') && el?.closest('button, a, [role=button], [role=radio], [role=menuitem]')) return;
       const st = ui.get();
       if (st.palette || st.linkPicker || st.addToSet || st.editTrack) return;
       const sel = st.selection;

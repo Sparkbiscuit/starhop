@@ -54,6 +54,10 @@ describe('parseNotes edge cases', () => {
     const p = parseNotes(['A -> B → C', 'D vs. E']);
     expect(pairs(p)).toEqual(['A > B', 'B > C', 'D x E']);
   });
+  it('keeps names with a slash', () => {
+    const p = parseNotes(['Back in black AC/DC > Thunderstruck']);
+    expect(pairs(p)).toEqual(['Back in black AC/DC > Thunderstruck']);
+  });
   it('a lone first line is kept when the note has one line', () => {
     const p = parseNotes(['Levels avicii']);
     expect(p.refs.map(r => r.query)).toEqual(['Levels avicii']);

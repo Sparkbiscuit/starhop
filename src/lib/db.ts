@@ -11,15 +11,22 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       if (!db.objectStoreNames.contains('waveforms')) db.createObjectStore('waveforms');
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => { db.close(); dbp = null; };
+      db.onclose = () => { dbp = null; };
+      resolve(db);
+    };
+    req.onerror = () => { dbp = null; reject(req.error); };
+    req.onblocked = () => { dbp = null; reject(new Error('Storage is blocked by another tab')); };
   });
   return dbp;
 }
 
 function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return open().then(db => new Promise<T>((resolve, reject) => {
-    const t = db.transaction(store, mode);
+    let t: IDBTransaction;
+    try { t = db.transaction(store, mode); } catch (e) { dbp = null; reject(e); return; }
     const r = fn(t.objectStore(store));
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
