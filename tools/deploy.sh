@@ -15,6 +15,8 @@ mkdir -p "$WORK/site/segue"
 if [ -f "$WORK/site/segue/config.json" ]; then cp "$WORK/site/segue/config.json" "$WORK/config.json"; fi
 rsync -a --delete dist/ "$WORK/site/segue/"
 if [ -f "$WORK/config.json" ]; then cp "$WORK/config.json" "$WORK/site/segue/config.json"; fi
+# a local deploy.config.json (gitignored) replaces it, e.g. with a new Apple Music developer token
+if [ -f deploy.config.json ]; then cp deploy.config.json "$WORK/site/segue/config.json"; fi
 cd "$WORK/site"
 git add segue
 git status --short

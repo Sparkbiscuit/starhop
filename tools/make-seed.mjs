@@ -5,17 +5,19 @@ const T = {
   wasted: ['1440823576', 'Wasted tiesto', 'exact'],
   ritual: ['1464080245', 'ritual tiesto', 'exact'],
   saving: ['1709178108', 'saving up', 'exact'],
-  saymyname: ['266809802', 'Say my name', 'check', ['1705899443', '897564278', '296334764']],
+  saymyname: ['897564278', 'Say my name', 'exact'],
   getlucky: ['617154366', 'get lucky', 'exact'],
-  rivers: ['471141801', 'I follow rivers', 'check', ['421468395', '1790512113']],
+  rivers: ['471141801', 'I follow rivers', 'exact'],
   makeyoumine: ['1729494488', 'Make you mine Madison beer', 'exact'],
   sanfran: ['1479872574', 'San frandisco', 'exact'],
-  threeam: ['1819048276', '3am', 'check', ['1771105924', '929825618', '580695852']],
+  threeam: ['1819048276', '3am', 'exact'],
   messy: ['1746042186', 'messy', 'exact'],
   judas: ['1440857433', 'judas', 'exact'],
   spring: ['6766620248', 'Spring -ski aggu', 'exact'],
   tank: ['1521453384', 'Tank', 'exact'],
-  batman: ['296670964', 'batman theme', 'check', ['41229142']],
+  batman: ['296670964', 'batman theme', 'exact'],
+  january: ['1440862222', 'January', 'exact'],
+  luckychops: ['1531814619', 'Danza lucky chops', 'check', ['1551386141']],
   danza: ['1440636498', 'Danza kuduuro', 'exact'],
   openhearts: ['1793654358', 'open hearts', 'exact'],
   whatthehell: ['532458095', 'What the hell', 'exact'],
@@ -32,10 +34,7 @@ const T = {
   dummo: ['1534651014', 'dummo loop wavedash', 'exact'],
   friends: ['1861618683', 'Friends now former hero', 'exact'],
 };
-const PLACEHOLDERS = {
-  january: { title: 'January', artist: '', raw: 'January' },
-  luckychops: { title: 'Danza Kuduro', artist: 'Lucky Chops', raw: 'Danza lucky chops' },
-};
+const PLACEHOLDERS = {};
 const LINKS = [
   ['chanel', 'wasted', { rating: 3, notes: 'In G♭', status: 'tested' }],
   ['wasted', 'ritual', {}],

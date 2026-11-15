@@ -7,3 +7,9 @@ shots
 src/dev-seed.json
 *.segue.json
 tools/debug-match.ts
+# secrets: never commit keys or minted tokens
+*.p8
+AuthKey_*
+*.mobileprovision
+deploy.config.json
+.env*
