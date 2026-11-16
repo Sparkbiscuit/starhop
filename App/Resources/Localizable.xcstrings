@@ -716,12 +716,12 @@
       }
     },
     "library.count.filtered" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Library subtitle while a search is on: how many songs match, of how many in the library (\"2 of 32 songs\").",
+      "comment" : "Library subtitle while a search is on: how many songs match, of how many in the library (\"2 of 32 songs\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$lld of %#@total@"
           },
           "substitutions" : {
@@ -732,13 +732,13 @@
                 "plural" : {
                   "one" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "%arg song"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "%arg songs"
                     }
                   }
@@ -1722,12 +1722,12 @@
       }
     },
     "stat.length.unknown" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the stat strip's length when the song has none (it shows \"?\"), like \"BPM unknown\" and \"Key unknown\".",
+      "comment" : "VoiceOver for the stat strip's length when the song has none (it shows \"?\"), like \"BPM unknown\" and \"Key unknown\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Length unknown"
           }
         }

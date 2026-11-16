@@ -148,3 +148,7 @@ tempo.spoken.up
 transition.kind.mashup
 transition.status.heard
 transition.status.idea
+
+# Approved by Nick, 2026-11-16 ("Yeah I approve both strings"): the Library's search count and the length's VoiceOver.
+library.count.filtered
+stat.length.unknown

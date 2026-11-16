@@ -119,11 +119,10 @@ Keep it plain: names and facts, a recommendation rather than a survey.
 **Nick:**
 1. Test build 65 on his devices, Show on Map while a preview plays first.
 2. The Mac hand check in docs/status.md, or leave the Mac unlocked for a session to do it.
-3. Approve two new strings (docs/status.md).
-4. Turn on Push Notifications for the App ID before M2.
-5. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
-6. About ten DJs for external TestFlight.
-7. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
+3. Turn on Push Notifications for the App ID before M2.
+4. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
+5. About ten DJs for external TestFlight.
+6. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
 
 Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer. Settled 2026-11-16: testers, the ten departures from the spec, the importer rules, the copy pass, and the Network view in M1.
 

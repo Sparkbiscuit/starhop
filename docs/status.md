@@ -13,9 +13,8 @@ Newest at the top.
    3. Map: ⌘K, type "spring", press Down then Up, then Return. It lands on the highlighted song.
    4. VoiceOver (⌘F5): the Show picker says "Show, Before and After"; a Library row's art says "Play Preview" and the song's title.
    5. Open the same backup twice and press Return on "Already in your library". The gold Done closes it.
-3. **Two new strings to approve.** "2 of 32 songs" under the Library title while a search is on ("0 of 32 songs" when nothing matches), and "Length unknown", which VoiceOver reads for a song with no length.
-4. **The iPad focus card's artists now fit on one line, about 5% smaller,** on a song like Spring. The iPad gate passed them on two lines. Say if you want two lines back.
-5. **Before M2:** turn on Push Notifications for the App ID (CKSyncEngine needs it). Still open from planning: domains and handles, and about ten DJs for external TestFlight.
+3. **The iPad focus card's artists now fit on one line, about 5% smaller,** on a song like Spring. The iPad gate passed them on two lines. Say if you want two lines back.
+4. **Before M2:** turn on Push Notifications for the App ID (CKSyncEngine needs it). Still open from planning: domains and handles, and about ten DJs for external TestFlight.
 
 ### What was wrong
 
@@ -33,7 +32,7 @@ When the map moved to a song, a preview's player bar (or the iPhone tab bar shri
 - StarhopCore: 288 tests in 41 suites, pass.
 - StarhopStore: 54 tests in 7 suites, pass.
 - StarhopSources and StarhopAnalysis: 1 test each, pass (stubs until M1).
-- Strings: 148, 146 approved, 2 DRAFT, no dashes (`Tools/strings/check.py`).
+- Strings: 148, all approved, no dashes (`Tools/strings/check.py`). Nick approved the last two ("2 of 32 songs" and "Length unknown") after build 65 went up; the words in build 65 are the same.
 - Release scripts: 64 tests, pass.
 - UI tests, iPhone 17 Pro simulator: 48 run, 34 pass, 13 skipped (iPad-only), 1 known issue (the import sheet's fitted detent), 0 unexpected failures. All 12 Show on Map tests that run on the phone pass.
 - UI tests, iPad Pro 11-inch simulator, landscape: 48 run, 28 pass, 11 skipped (iPhone-only), 9 known issues (the sidebar's "Map" and "Library" predicted clipped at AX5, and the Library table's partial Dynamic Type), 0 unexpected failures.
