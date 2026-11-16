@@ -108,6 +108,27 @@ struct MapCameraTests {
         #expect(ritual.frame.maxX <= fit.center.x + (visible.width / 2) / fit.zoom)
     }
 
+    @Test("Wasted beside the Mac's inspector: 0.8, the focus centred, both step-1 cards whole")
+    func macBesideInspector() throws {
+        // A 1280-wide window less the sidebar (221) and the inspector (361), under the toolbar (52).
+        let visible = MapSize(width: 698, height: 748)
+        let layout = MapLayout.compute(tree: MapFixtures.nickTree("wasted"), axis: .horizontal, metrics: .mac)
+        let fit = MapCamera.fit(layout, visible: visible, margin: 20)
+        #expect(fit.zoom == MapCamera.fitMinimumZoom)
+        // Step 1 needs 832 × 0.8 = 666: more than the 658 inside the margins, less than the 698 there is.
+        let near = layout.bounds(throughStep: 1)
+        #expect(near.width * fit.zoom > visible.width - 40)
+        #expect(near.width * fit.zoom <= visible.width)
+        // So the focus is in the middle (not at 42%), and both its neighbours show whole.
+        let focus = try #require(layout.focus)
+        #expect(abs(fit.center.x - focus.frame.midX) < 1e-9)
+        let half = (visible.width / 2) / fit.zoom
+        for id in ["chanel", "ritual"] {
+            let card = try #require(layout.cards.first { $0.songID == id })
+            #expect(card.frame.minX >= fit.center.x - half && card.frame.maxX <= fit.center.x + half, "\(id)")
+        }
+    }
+
     @Test("After an import, the first focus stays framed as the bars settle and the player comes up")
     func importThenDefaultFocus() {
         // The library's chain start, brand new chanel$, is the first focus. The visible area changes three
@@ -143,10 +164,14 @@ struct MapCameraTests {
         let layout = MapLayout.compute(
             tree: MapTree(graph: busy.graph, focusID: "f", titles: busy.titles), axis: .horizontal, metrics: .pad
         )
-        let visible = MapSize(width: 900, height: 700)
+        // Step 1 is 864 wide: it doesn't fit in 820 at all.
+        let visible = MapSize(width: 820, height: 700)
         let center = MapCamera.center(for: layout, zoom: 1, visible: visible, margin: 20)
         // The focus (x 0) sits at 42% of the width: the camera centre is 8% of the width to its right.
-        #expect(abs(center.x - 0.08 * 900) < 1e-9)
+        #expect(abs(center.x - 0.08 * 820) < 1e-9)
+        // In 900 it fits, though not inside the margins: then it's centred, both sides whole.
+        let wider = MapCamera.center(for: layout, zoom: 1, visible: MapSize(width: 900, height: 700), margin: 20)
+        #expect(abs(wider.x) < 1e-9)
     }
 
     @Test("Zoom stays within 0.6 to 1.6")

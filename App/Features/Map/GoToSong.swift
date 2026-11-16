@@ -2,8 +2,13 @@ import StarhopCore
 import SwiftUI
 
 /// Go to Song (⌘K; docs/design/m0-screens.md, Map): a sheet on iPhone with the search field focused and a
-/// "Recent" section, a 360×440 popover on iPad and the Mac. It matches title and artist, ignoring accents;
-/// a key ("8A", "Am") or a tempo puts those songs first. Return picks the first result.
+/// "Recent" section, a 360×440 popover on iPad and the Mac. It matches title and artist, ignoring accents,
+/// the title that is the query first (`GoToSongSearch`); a key ("8A", "Am") or a tempo puts those songs
+/// first.
+///
+/// Return picks the highlighted row: the first result as you type, drawn in `surface3`, which Up and Down
+/// move (Mac gate: nothing showed which song Return would take). On Recent and the library, Down starts
+/// at the top.
 struct GoToSongView: View {
     enum Style {
         case sheet
@@ -18,7 +23,13 @@ struct GoToSongView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var isSearchPresented = true
+    /// The row Return picks, as an index into `rows`: nil until Down on Recent and the library.
+    @State private var highlight: Int?
     @FocusState private var isFieldFocused: Bool
+
+    private var isSearching: Bool {
+        !query.trimmingCharacters(in: .whitespaces).isEmpty
+    }
 
     private var results: [Song] {
         MapText.search(library.songs, query: query)
@@ -35,12 +46,20 @@ struct GoToSongView: View {
         return songs
     }
 
+    /// Every row the list shows, top to bottom: the results, or Recent then the library.
+    private var rows: [Song] {
+        isSearching ? results : recent + library.songs
+    }
+
     var body: some View {
         Group {
             switch style {
             case .sheet: sheet
             case .popover: popover
             }
+        }
+        .onChange(of: query, initial: true) {
+            highlight = isSearching ? 0 : nil
         }
         .onAppear {
             app.isEditingText = true
@@ -63,14 +82,16 @@ struct GoToSongView: View {
                     text: $query, isPresented: $isSearchPresented,
                     placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.mapGoToPrompt)
                 )
+                .modifier(NamesField())
                 #endif
-                .onSubmit(of: .search) { pickFirst() }
+                .onSubmit(of: .search) { pickHighlighted() }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(role: .close) { dismiss() }
                     }
                 }
         }
+        .modifier(HighlightKeys(move: moveHighlight))
     }
 
     // MARK: - iPad and Mac
@@ -85,8 +106,10 @@ struct GoToSongView: View {
                     text: $query, isPresented: $isSearchPresented,
                     placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.mapGoToPrompt)
                 )
-                .onSubmit(of: .search) { pickFirst() }
+                .modifier(NamesField())
+                .onSubmit(of: .search) { pickHighlighted() }
         }
+        .modifier(HighlightKeys(move: moveHighlight))
         .frame(width: 360, height: 440)
         #else
         VStack(spacing: 0) {
@@ -95,8 +118,10 @@ struct GoToSongView: View {
             }
             .textFieldStyle(.roundedBorder)
             .controlSize(.large)
+            .modifier(NamesField())
             .focused($isFieldFocused)
-            .onSubmit { pickFirst() }
+            .onSubmit { pickHighlighted() }
+            .modifier(HighlightKeys(move: moveHighlight))
             .padding(12)
             Divider()
             list
@@ -110,36 +135,49 @@ struct GoToSongView: View {
 
     @ViewBuilder
     private var list: some View {
-        let results = results
-        List {
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                let recent = recent
-                if !recent.isEmpty {
+        let results = isSearching ? results : []
+        let recent = isSearching ? [] : recent
+        ScrollViewReader { proxy in
+            List {
+                if isSearching {
+                    ForEach(Array(results.enumerated()), id: \.element.id) { index, song in
+                        row(song, index: index)
+                    }
+                } else {
+                    if !recent.isEmpty {
+                        Section {
+                            ForEach(Array(recent.enumerated()), id: \.element.id) { index, song in
+                                row(song, index: index)
+                            }
+                        } header: {
+                            Text(.mapGoToRecent)
+                        }
+                    }
                     Section {
-                        ForEach(recent) { row($0) }
+                        ForEach(Array(library.songs.enumerated()), id: \.element.id) { index, song in
+                            row(song, index: recent.count + index)
+                        }
                     } header: {
-                        Text(.mapGoToRecent)
+                        Text(.sectionLibrary)
                     }
                 }
-                Section {
-                    ForEach(library.songs) { row($0) }
-                } header: {
-                    Text(.sectionLibrary)
-                }
-            } else {
-                ForEach(results) { row($0) }
+            }
+            .listStyle(.plain)
+            .onChange(of: highlight) { _, index in
+                // Up and Down keep the highlighted row in view.
+                if let index { proxy.scrollTo(index) }
             }
         }
-        .listStyle(.plain)
         .overlay {
-            if !query.trimmingCharacters(in: .whitespaces).isEmpty && results.isEmpty {
+            if isSearching && results.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }
     }
 
-    private func row(_ song: Song) -> some View {
-        Button {
+    private func row(_ song: Song, index: Int) -> some View {
+        let isHighlighted = highlight == index
+        return Button {
             pick(song.id)
         } label: {
             HStack(spacing: 12) {
@@ -164,16 +202,85 @@ struct GoToSongView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .listRowBackground(HighlightFill(isOn: isHighlighted))
         .accessibilityElement(children: .combine)
+        // VoiceOver and the UI tests hear which row Return takes.
+        .accessibilityAddTraits(isHighlighted ? .isSelected : [])
+        .id(index)
     }
 
-    private func pickFirst() {
-        if let first = results.first { pick(first.id) }
+    /// Up and Down: the highlight moves one row, and stops at the ends. With nothing highlighted, either
+    /// starts at the top.
+    private func moveHighlight(by step: Int) -> KeyPress.Result {
+        let count = rows.count
+        guard count > 0 else { return .ignored }
+        guard let current = highlight else {
+            highlight = 0
+            return .handled
+        }
+        highlight = min(max(current + step, 0), count - 1)
+        return .handled
+    }
+
+    /// Return: the highlighted row, or else the first result.
+    private func pickHighlighted() {
+        let rows = rows
+        if let highlight, rows.indices.contains(highlight) {
+            pick(rows[highlight].id)
+        } else if isSearching, let first = rows.first {
+            pick(first.id)
+        }
     }
 
     private func pick(_ id: String) {
         dismiss()
         app.isGoToSongPresented = false
         onPick(id)
+    }
+}
+
+/// The search field takes names as typed: no autocorrection or capitals. With them, on iPad the first
+/// Return after "spring" only turned it into "Spring", and picked nothing.
+private struct NamesField: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+        #else
+        content
+            .autocorrectionDisabled()
+        #endif
+    }
+}
+
+/// Up and Down for Go to Song's highlight, on the search field (the Mac) or round the whole sheet or
+/// popover (iPhone and iPad, where the system's search field has the keys and passes these two on).
+private struct HighlightKeys: ViewModifier {
+    let move: (Int) -> KeyPress.Result
+
+    func body(content: Content) -> some View {
+        content
+            .onKeyPress(.downArrow) { move(1) }
+            .onKeyPress(.upArrow) { move(-1) }
+    }
+}
+
+/// The highlighted row's fill, `surface3`: inset with rounded corners on the Mac, as its own lists draw a
+/// selection, and edge to edge on iPhone and iPad. Nothing on the other rows.
+private struct HighlightFill: View {
+    let isOn: Bool
+
+    var body: some View {
+        if isOn {
+            #if os(macOS)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.surface3)
+                .padding(.horizontal, 6)
+            #else
+            Rectangle()
+                .fill(Color.surface3)
+            #endif
+        }
     }
 }

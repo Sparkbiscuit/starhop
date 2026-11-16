@@ -96,6 +96,7 @@ struct MapEmptyState: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.nightNavy)
         .environment(\.colorScheme, .dark)
+        .mapWindowToolbar()
     }
 }
 

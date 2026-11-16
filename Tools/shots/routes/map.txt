@@ -25,9 +25,19 @@ phone|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Sa
 mac|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
 # Ritual in focus on iPhone: the compact focus card shows its artists whole, on two lines.
 phone|ritual|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Ritual
-# Go to Song: the sheet on iPhone, the popover on the Mac (searched).
+# Go to Song: the sheet on iPhone, the popover on iPad and the Mac (searched). "spring" lists Spring before
+# The Offspring's song, and the first row is highlighted: it's the one Return takes.
 phone|go-to-song|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES
+phone|go-to-song-spring|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES -StarhopGoToQuery spring
+ipad|go-to-song-spring|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES -StarhopGoToQuery spring
 mac|go-to-song|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES -StarhopGoToQuery tiesto
+mac|go-to-song-spring|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES -StarhopGoToQuery spring
+# A hero title that wraps only when the map is drawn smaller: "Pretty Fly (For a White Guy)" takes one line
+# at zoom 1 and two at 0.8 on the Mac, and only just overflows at 0.6 on iPad. The card is as tall as the
+# lines it draws: two at 0.8, one after a jump from Wasted (about 0.9), and on iPad at 0.6 one, a hair smaller.
+mac|pretty-fly|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Pretty -StarhopMapZoom 0.8
+mac|pretty-fly-jump|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopHop Pretty
+ipad|pretty-fly|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Pretty -StarhopMapZoom 0.6
 # A preview playing on the map (silent): Ritual's card gets the gold ring and the waveform badge.
 phone|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPlay Ritual -StarhopMute YES
 mac|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPlay Ritual -StarhopMute YES

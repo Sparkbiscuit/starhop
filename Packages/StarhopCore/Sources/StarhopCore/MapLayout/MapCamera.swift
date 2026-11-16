@@ -63,23 +63,35 @@ public enum MapCamera {
         let shiftX = alongX ? (0.5 - overflowFocusFraction) * visible.width / zoom : 0
         let shiftY = alongX ? 0 : (0.5 - overflowFocusFraction) * visible.height / zoom
         let x = place(
-            desired: focus.x + shiftX, whole: (whole.minX, whole.maxX), near: (near.minX, near.maxX), half: halfWidth
+            desired: focus.x + shiftX, whole: (whole.minX, whole.maxX), near: (near.minX, near.maxX), half: halfWidth,
+            edge: (visible.width / 2) / zoom
         )
         let y = place(
-            desired: focus.y + shiftY, whole: (whole.minY, whole.maxY), near: (near.minY, near.maxY), half: halfHeight
+            desired: focus.y + shiftY, whole: (whole.minY, whole.maxY), near: (near.minY, near.maxY), half: halfHeight,
+            edge: (visible.height / 2) / zoom
         )
         return MapPoint(x: x, y: y)
     }
 
     /// One dimension: centre the tree if it fits; otherwise start from `desired`, keep the view inside the
-    /// tree, and keep `near` (the focus and step 1) in view when it fits.
-    private static func place(desired: Double, whole: (Double, Double), near: (Double, Double), half: Double) -> Double {
+    /// tree, and keep `near` (the focus and step 1) in view when it fits. `half` is half the visible length
+    /// less the margin, `edge` half of all of it.
+    ///
+    /// When `near` fits only into the margins, it's centred, so both sides of step 1 show whole with what's
+    /// left split evenly, rather than the focus going to 42% and the step before it losing its art past the
+    /// edge (Mac gate: Wasted beside the inspector cut brand new chanel$ at the sidebar). When it doesn't fit
+    /// at all, the focus stays at 42% so the step after shows whole.
+    private static func place(
+        desired: Double, whole: (Double, Double), near: (Double, Double), half: Double, edge: Double
+    ) -> Double {
         if whole.1 - whole.0 <= 2 * half {
             return (whole.0 + whole.1) / 2
         }
         var c = min(max(desired, whole.0 + half), whole.1 - half)
         if near.1 - near.0 <= 2 * half {
             c = min(max(c, near.1 - half), near.0 + half)
+        } else if near.1 - near.0 <= 2 * edge {
+            c = (near.0 + near.1) / 2
         }
         return c
     }

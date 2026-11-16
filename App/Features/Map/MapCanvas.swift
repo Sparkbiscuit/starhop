@@ -39,6 +39,11 @@ struct MapCanvas: View {
             .accessibilityLabel(Text(.mapSpokenAround(library.song(layout.focus?.songID ?? "")?.display.title ?? "")))
         }
         .scrollIndicators(.hidden)
+        #if os(macOS)
+        // Under the toolbar the sky blurs softly, as on the iPad, rather than stopping at the Mac's hard
+        // band and rule (Mac gate).
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        #endif
         .defaultScrollAnchor(model.startAnchor(in: layout), for: .initialOffset)
         .scrollPosition($model.position)
         .onScrollGeometryChange(for: CGPoint.self) { geometry in
@@ -219,7 +224,9 @@ struct MapLayers: View {
             let isHeld = held.contains(card.id)
             SongCard(
                 card: card, song: song, metrics: model.baseMetrics, axis: layout.axis,
-                nodeDetailSize: model.nodeDetailSize, heroArtistLines: model.heroArtistLines(song.id),
+                nodeDetailSize: model.nodeDetailSize,
+                heroTitleLines: model.heroTitleLines(song.id, zoom: layout.metrics.zoom),
+                heroArtistLines: model.heroArtistLines(song.id, zoom: layout.metrics.zoom),
                 zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
                 size: CGSize(width: card.frame.width, height: card.frame.height), focusAmount: card.isFocus ? 1 : 0,
                 isPlaying: playing, isRinged: ring == card.id

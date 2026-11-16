@@ -171,12 +171,12 @@ Siblings sort by rating, then status (played, tested, heard, idea), then title. 
 - **Canvas.**
   - `ScrollView([.horizontal, .vertical])`, indicators hidden, with `ScrollPosition`. Content is the layout bounds × zoom plus half a viewport of padding all round, so the focus can always centre.
   - Zoom 0.6 to 1.6: a simultaneous `MagnifyGesture` anchored at the fingers, ⌘+ and ⌘−. A pinch uses `.scaleEffect`; when it ends, the zoom goes into the layout metrics so type stays sharp.
-  - Fit (toolbar, ⌘0, double tap on the sky, launch): the whole tree if that needs zoom 0.8 or more, capped at 1.0; otherwise the focus plus step 1. Fit never goes below 0.8, so on a busy song the outer cards run off the edge. An overflowing horizontal tree puts the focus at 42% of the width, so "after" gets the room.
+  - Fit (toolbar, ⌘0, double tap on the sky, launch): the whole tree if that needs zoom 0.8 or more, capped at 1.0; otherwise the focus plus step 1. Fit never goes below 0.8, so on a busy song the outer cards run off the edge. An overflowing horizontal tree puts the focus at 42% of the width, so "after" gets the room; when the focus and step 1 fit only by eating into the 20pt margins (the Mac beside the inspector), they're centred instead, so both neighbours show whole.
 - **Layers,** back to front: `nightNavy`; the focus artwork (a 60px copy, blur 90, 18% on iPhone and 24% on iPad and Mac, its brightness capped so a light cover lands no lighter than `surface2`; off with Reduce Transparency); `StarField` (one star per 4,000pt², radius 0.5 to 1.2, white 10 to 35%, seeded, static, scrolling with the map); edges; cards.
 - **Toolbar** (system glass, `.toolbarColorScheme(.dark)` over the canvas).
   - iPhone: principal is the focus picker, a capsule with art 22, the title and `chevron.down`, which opens Go to Song. Leading: `chevron.backward` once there's history. Trailing: an `ellipsis` Menu with a "Show" Picker (Before and After, Before, After) and Fit.
   - iPad and Mac: back and forward, title (song) and subtitle (artists), then Show, Fit, Go to Song, Open Backup and the inspector toggle.
-- **Go to Song** (⌘K): a sheet on iPhone with `.searchable` focused and a "Recent" section; a 360×440 popover elsewhere. Return picks the first result.
+- **Go to Song** (⌘K): a sheet on iPhone with `.searchable` focused and a "Recent" section; a 360×440 popover elsewhere. Titles rank above artists: the exact title, then titles that start with the query, then a word start, then anywhere, then artists. The first result is highlighted in `surface3`, Up and Down move the highlight, and Return picks it.
 - **First focus:** the last one used, else the start of the longest chain.
 
 **What makes it magical,** and nothing else:
