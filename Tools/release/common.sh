@@ -54,7 +54,7 @@ build_number() {  # build_number [commit], HEAD by default
 }
 
 git_commit()     { git -C "$ROOT" rev-parse --short=10 HEAD; }
-tree_is_clean()  { [[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]]; }
+tree_is_clean()  { local state; state="$(tree_state)" || return 1; [[ -z "$state" ]]; }   # see tree_state
 
 # --- One run, one set of values -----------------------------------------------------------------
 #
@@ -65,14 +65,22 @@ tree_is_clean()  { [[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=
 # The folder is build/release/<version>-<build>. A tree with uncommitted changes at the start gets its
 # own "-dirty" folder, so it never mixes with a clean build of the same commit.
 #
-# The run also records HEAD and a fingerprint of the uncommitted changes to tracked files. Before and
-# after each archive, and before each validate and upload, check_run compares them with now. If HEAD
-# moved or a tracked file changed, the build may not match its commit, so the run stops. With
-# --allow-branch a moved HEAD only warns, and with --allow-dirty a changed file only warns.
+# Uncommitted changes means two things here. One is changes to tracked files, staged or not. The other
+# is untracked files under App/ or Packages/ that git doesn't ignore. The app target and the local
+# packages compile every file in those folders, committed or not, so a new file there is part of the
+# build. Untracked files anywhere else don't count, and neither do ignored ones (build outputs, the
+# generated Info.plist and project). See untracked_sources.
+#
+# The run also records HEAD and a fingerprint of the uncommitted changes. Before and after each
+# archive, and before each validate and upload, check_run compares them with now. If HEAD moved or a
+# file changed, the build may not match its commit, so the run stops. With --allow-branch a moved HEAD
+# only warns, and with --allow-dirty a changed file only warns.
 #
 # start_run [--allow-dirty] [--allow-branch]   decides the values now and exports them
-# start_run --join   keeps the values of the run that started this script, or decides its own
-# Both set version, build, commit (short) and dir for the script.
+# start_run --join [...]   keeps the values of the run that started this script (with its flags), or
+#                          decides its own with the flags given here
+# Both set version, build, commit (short) and dir for the script, and RUN_JOINED (1 when it joined).
+RUN_JOINED=0
 start_run() {
   local join=0 allow_dirty=0 allow_branch=0 head sha='^[0-9a-f]{40}([0-9a-f]{24})?$'
   while [[ $# -gt 0 ]]; do
@@ -95,6 +103,7 @@ start_run() {
     else
       [[ "${STARHOP_RUN_CLEAN:-}" == 0 ]] || die "the run's values (STARHOP_RUN_*) don't agree"
     fi
+    RUN_JOINED=1
   else
     if [[ $join -eq 1 && -n "$(compgen -e STARHOP_RUN_ || true)" ]]; then
       note "ignoring the STARHOP_RUN_* values in the environment: they aren't from the run that started this script"
@@ -103,7 +112,7 @@ start_run() {
     STARHOP_RUN_VERSION="$(marketing_version)"
     STARHOP_RUN_BUILD="$(build_number "$head")"
     STARHOP_RUN_TREE="$(tree_state)"
-    STARHOP_RUN_CHANGES="$(tracked_changes)"
+    STARHOP_RUN_CHANGES="$(uncommitted_changes)"
     # The build number and the fingerprint above must both be about this commit.
     [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$head" ]] || die "HEAD moved while the run was starting; run it again"
     STARHOP_RUN_COMMIT="$head"
@@ -139,35 +148,58 @@ from_parent_run() {
 # Whether the tree was clean when the run started (not whether it's clean now).
 run_was_clean() { [[ "$STARHOP_RUN_CLEAN" == 1 ]]; }
 
-# tree_state: a fingerprint of the uncommitted changes to tracked files, staged or not, against HEAD.
-# It's empty for a clean tree.
+# tree_state: a fingerprint of the uncommitted changes: tracked files, staged or not, against HEAD, and
+# the untracked sources with their content (untracked_sources). It's empty for a clean tree.
 tree_state() {
-  local status
+  local status untracked
   status="$(git -C "$ROOT" status --porcelain --untracked-files=no)" || return 1
-  [[ -n "$status" ]] || return 0
-  { printf '%s\n' "$status"; git -C "$ROOT" diff --no-ext-diff --no-textconv --no-color --binary HEAD; } \
+  untracked="$(untracked_sources)" || return 1
+  [[ -n "$status$untracked" ]] || return 0
+  { printf '%s\n' "$status"
+    git -C "$ROOT" diff --no-ext-diff --no-textconv --no-color --binary HEAD
+    printf '%s\n' "$untracked"; } \
     | git -C "$ROOT" hash-object --stdin
 }
 
-# tracked_changes: one line per tracked path with uncommitted changes: its status (2 characters), a
-# 12 character hash of its diff against HEAD, and the path. It only names what changed; tree_state
-# decides whether anything did.
-tracked_changes() {
-  local status line hash
-  status="$(git -C "$ROOT" -c core.quotePath=false status --porcelain --untracked-files=no --no-renames)" || return 1
-  [[ -n "$status" ]] || return 0
-  while IFS= read -r line; do
-    hash="$(git -C "$ROOT" --literal-pathspecs diff --no-ext-diff --no-textconv --no-color --binary HEAD -- "${line:3}" \
-      | git -C "$ROOT" hash-object --stdin)" || return 1
-    printf '%s %s %s\n' "${line:0:2}" "${hash:0:12}" "${line:3}"
-  done <<< "$status"
+# untracked_sources: one line per untracked file under App/ or Packages/ that git doesn't ignore: the
+# hash of its content, a space, and its path. git's own ignore rules decide what's ignored, so build
+# outputs (.build/, .swiftpm/, build/, the generated project and Info.plist) never count. A file that
+# can't be read (it went away, or it's a folder such as a nested repo) gets "unreadable" for a hash.
+untracked_sources() {
+  local path hash
+  git -C "$ROOT" ls-files -z --others --exclude-standard -- App Packages \
+    | while IFS= read -r -d '' path; do
+        hash="$(git -C "$ROOT" hash-object --no-filters -- "$path" 2>/dev/null)" || hash=unreadable
+        printf '%s %s\n' "$hash" "${path//$'\n'/?}"
+      done
 }
 
-# changed_paths: the paths whose uncommitted changes differ from the start's, as "a, b" (5 at most).
-changed_paths() {
-  local now list line names="" count=0
-  now="$(tracked_changes)" || return 1
-  list="$(printf '%s\n%s\n' "$STARHOP_RUN_CHANGES" "$now" | sed '/^$/d' | sort | uniq -u | cut -c17- | sort -u)" || return 1
+# uncommitted_changes: one line per path with uncommitted changes: its status (2 characters, "??" for
+# an untracked source), a 12 character hash of its diff against HEAD or of its content, and the path.
+# It only names what changed; tree_state decides whether anything did.
+uncommitted_changes() {
+  local status untracked line hash
+  status="$(git -C "$ROOT" -c core.quotePath=false status --porcelain --untracked-files=no --no-renames)" || return 1
+  untracked="$(untracked_sources)" || return 1
+  if [[ -n "$status" ]]; then
+    while IFS= read -r line; do
+      hash="$(git -C "$ROOT" --literal-pathspecs diff --no-ext-diff --no-textconv --no-color --binary HEAD -- "${line:3}" \
+        | git -C "$ROOT" hash-object --stdin)" || return 1
+      printf '%s %s %s\n' "${line:0:2}" "${hash:0:12}" "${line:3}"
+    done <<< "$status"
+  fi
+  if [[ -n "$untracked" ]]; then
+    while IFS= read -r line; do
+      hash="${line%% *}"
+      printf '?? %s %s\n' "$(printf '%-12.12s' "$hash")" "${line#* }"
+    done <<< "$untracked"
+  fi
+}
+
+# path_names <lines>: the paths in uncommitted_changes lines, as "a, b" (5 at most, then "and 2 more").
+path_names() {
+  local list line names="" count=0
+  list="$(printf '%s\n' "$1" | sed '/^$/d' | cut -c17- | sort -u)" || return 1
   [[ -n "$list" ]] || return 0
   while IFS= read -r line; do
     count=$((count + 1))
@@ -177,12 +209,19 @@ changed_paths() {
   printf '%s\n' "$names"
 }
 
-# check_run <platform> <when> <outcome> [marker]: compares HEAD and the tracked files with the run's
-# start. A change stops the run with a message that names it, says <outcome> (what was and wasn't
-# uploaded), and asks for no edits or commits during a release. --allow-branch (for HEAD) and
-# --allow-dirty (for tracked files) make it a warning instead. With a marker path (a fresh archive's
-# tainted.txt), any change this script has seen is written there first, so that archive is never
-# reused.
+# changed_paths: the paths whose uncommitted changes differ from the start's, named by path_names.
+changed_paths() {
+  local now
+  now="$(uncommitted_changes)" || return 1
+  path_names "$(printf '%s\n%s\n' "$STARHOP_RUN_CHANGES" "$now" | sed '/^$/d' | sort | uniq -u)"
+}
+
+# check_run <platform> <when> <outcome> [marker]: compares HEAD and the uncommitted changes with the
+# run's start. A change stops the run with a message that names it, says <outcome> (what was and
+# wasn't uploaded or archived), asks for no edits or commits during a release, and says what to run
+# next (next_step). --allow-branch (for HEAD) and --allow-dirty (for files) make it a warning instead.
+# With a marker path (a fresh archive's tainted.txt), any change this script has seen is written there
+# first, so that archive is never reused.
 RUN_SEEN_CHANGE=""
 RUN_WARNED=""
 check_run() {
@@ -196,7 +235,7 @@ check_run() {
   fi
   if [[ "$tree" != "$STARHOP_RUN_TREE" ]]; then
     paths="$(changed_paths)"
-    change="${change:+$change and }tracked files changed${paths:+ ($paths)}"
+    change="${change:+$change and }files changed${paths:+ ($paths)}"
     if [[ "$STARHOP_RUN_ALLOW_DIRTY" == 1 ]]; then allowed="${allowed:+$allowed and }--allow-dirty"; else stop=1; fi
   fi
   [[ -z "$change" ]] || RUN_SEEN_CHANGE="$change"
@@ -212,7 +251,7 @@ check_run() {
     return 0
   fi
   if [[ $stop -eq 1 ]]; then
-    die "$who: $change $when. $outcome Don't edit or commit in this checkout while a release runs. Run it again."
+    die "$who: $change $when. $outcome Don't edit or commit in this checkout while a release runs. $(next_step "$after")"
   fi
   if [[ -n "$marker" ]]; then
     note "$who: warning: $change $when. Going on because of $allowed. This archive won't be reused."
@@ -220,6 +259,27 @@ check_run() {
     note "$who: warning: $change $when. Going on because of $allowed."
   fi
   RUN_WARNED="$change"
+}
+
+# RUN_RESUME: the command that uploads the platforms still left, once upload-testflight.sh has
+# uploaded one. Running the whole release again would send that platform the same build number again,
+# which App Store Connect refuses. Empty while nothing is uploaded.
+RUN_RESUME=""
+
+# next_step <HEAD now>: what to do after a stop. With nothing uploaded yet, run it again. With some
+# platforms uploaded, the command for the rest, last so it can be copied. If HEAD moved, the rest is
+# a new commit, so it also says the build number that gets.
+next_step() {
+  local number
+  if [[ -z "$RUN_RESUME" ]]; then
+    printf 'Run it again.\n'
+    return 0
+  fi
+  if [[ "$1" != "$STARHOP_RUN_COMMIT" ]]; then
+    number="$(build_number "$1")" || return 1
+    printf 'HEAD is now %s, a new commit, so the rest goes up as build %s. ' "${1:0:10}" "$number"
+  fi
+  printf 'Then run: %s\n' "$RUN_RESUME"
 }
 
 # --- App Store Connect API key ---------------------------------------------------------------

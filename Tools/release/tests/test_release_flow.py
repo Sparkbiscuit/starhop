@@ -4,10 +4,11 @@ What these hold: nothing is built before the app record is found; every export i
 read back before it can be validated or uploaded; the export signs through the Apple Account first and the
 key second; the guards refuse uncommitted changes and commits that aren't on origin/main; a dry run touches
 nothing; a run keeps the version, build number, commit and folder it started with, and stops if HEAD or a
-tracked file changes under it (only a warning with --allow-branch or --allow-dirty); an archive is reused only
-if it's of this exact clean commit and nothing changed while it was made; archive.sh only takes the values of
-the run that started it. The stubs record what they were asked, so the commands that really reached them are
-read here."""
+file changes under it (only a warning with --allow-branch or --allow-dirty); untracked files under App/ and
+Packages/ that git doesn't ignore count as changes, and other untracked or ignored files don't; a stop after
+one platform went up gives the command for the rest; an archive is reused only if it's of this exact clean
+commit and nothing changed while it was made; archive.sh only takes the values of the run that started it.
+The stubs record what they were asked, so the commands that really reached them are read here."""
 import os
 import plistlib
 import shutil
@@ -240,6 +241,8 @@ class FlowTests(unittest.TestCase):
         self.assertFalse((self.build_dir() / "ios/archive-commit.txt").exists())
 
     def test_a_commit_during_an_upload_stops_before_the_next_platform(self):
+        # iOS already has build 1, so the stop gives the command for the Mac, and since HEAD moved, the build
+        # number that gets.
         result = self.box.script("upload-testflight.sh",
                                  STUB_DURING_UPLOAD=f"echo edited >> HANDOFF.md && {COMMIT_ALL} mid-run")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
@@ -249,24 +252,27 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(len(self.calls_with("--validate-app")), 1)   # the Mac was never validated
         self.assertEqual(self.calls_with("--platform macos"), [])
         self.assertIn("macos: HEAD moved from", result.stderr)
-        self.assertIn(f"before validating. Nothing was uploaded for macos. Already uploaded: ios. {self.STOP}",
-                      result.stderr)
+        now = self.box.git("rev-parse", "HEAD")
+        self.assertIn("before validating. Nothing was uploaded for macos. Already uploaded: ios. Don't edit or commit "
+                      f"in this checkout while a release runs. HEAD is now {now[:10]}, a new commit, so the rest goes up "
+                      "as build 2. Then run: Tools/release/upload-testflight.sh macos\n", result.stderr)
+        self.assertNotIn("Run it again.", result.stderr)
 
     def test_an_edit_while_archiving_stops_the_run(self):
         result = self.box.script("upload-testflight.sh", "ios", STUB_DURING_ARCHIVE="echo edited >> HANDOFF.md")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn("ios: tracked files changed (HANDOFF.md) while archiving. This archive won't be reused. "
+        self.assertIn("ios: files changed (HANDOFF.md) while archiving. This archive won't be reused. "
                       f"Nothing was uploaded. {self.STOP}", result.stderr)
         self.assertEqual(self.calls_with("-exportArchive"), [])
         self.assertEqual(self.calls_with("altool"), [])
-        self.assertIn("tracked files changed (HANDOFF.md)", (self.build_dir() / "ios/tainted.txt").read_text())
+        self.assertIn("files changed (HANDOFF.md)", (self.build_dir() / "ios/tainted.txt").read_text())
 
     def test_an_edit_before_the_upload_stops_it(self):
         result = self.box.script("upload-testflight.sh", "ios", STUB_DURING_VALIDATE="echo edited >> HANDOFF.md")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual(len(self.calls_with("--validate-app")), 1)
         self.assertEqual(self.calls_with("--upload-app"), [])
-        self.assertIn(f"ios: tracked files changed (HANDOFF.md) before uploading. Nothing was uploaded. {self.STOP}",
+        self.assertIn(f"ios: files changed (HANDOFF.md) before uploading. Nothing was uploaded. {self.STOP}",
                       result.stderr)
 
     def test_validate_only_stops_on_a_change_too(self):
@@ -278,7 +284,7 @@ class FlowTests(unittest.TestCase):
         result = self.box.script("upload-testflight.sh", "--validate-only", "ios",
                                  STUB_DURING_ARCHIVE="echo more >> HANDOFF.md")
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-        self.assertIn(f"ios: tracked files changed (HANDOFF.md) while archiving.", result.stderr)
+        self.assertIn(f"ios: files changed (HANDOFF.md) while archiving.", result.stderr)
         self.assertEqual(self.calls_with("altool"), [])
         self.assertTrue((self.box.root / "build/release/0.1.0-1-dirty/ios/tainted.txt").is_file())
 
@@ -296,9 +302,9 @@ class FlowTests(unittest.TestCase):
         self.assertIn("build/release/0.1.0-1/ios/app-store/Starhop.ipa -t ios", uploads[0])
         self.assertTrue((self.build_dir() / "ios/tainted.txt").is_file())
         self.assertFalse((self.build_dir() / "ios/archive-commit.txt").exists())
-        self.assertIn("ios: warning: tracked files changed (HANDOFF.md) while archiving. Going on because of "
+        self.assertIn("ios: warning: files changed (HANDOFF.md) while archiving. Going on because of "
                       "--allow-dirty. This archive won't be reused.", result.stdout)
-        self.assertIn("ios: warning: tracked files changed (HANDOFF.md) before validating.", result.stdout)
+        self.assertIn("ios: warning: files changed (HANDOFF.md) before validating.", result.stdout)
 
     def test_a_commit_while_archiving_with_allow_branch_only_warns(self):
         # Each archive commits an edit, so HEAD is at 2 commits after the iOS archive and 3 after the Mac's.
@@ -333,7 +339,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(self.box.release_dirs(), [dirty])
         self.assertIn("build/release/0.1.0-1-dirty/ios/app-store/Starhop.ipa", self.calls_with("--upload-app")[0])
         self.assertIn("uncommitted changes: yes", (dirty / "build-info.txt").read_text())
-        self.assertIn("and tracked files changed (HANDOFF.md) while archiving. Going on because of --allow-branch "
+        self.assertIn("and files changed (HANDOFF.md) while archiving. Going on because of --allow-branch "
                       "and --allow-dirty.", result.stdout)
 
     def test_the_upload_reuses_an_archive_of_the_same_clean_commit(self):
@@ -353,7 +359,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(len(self.calls_with("xcodebuild archive ")), 1)
         self.assertNotIn("reusing the archive of this build", result.stdout)
-        self.assertIn("ios: not reusing the archive there: HEAD or a tracked file changed while it was made",
+        self.assertIn("ios: not reusing the archive there: HEAD or a file changed while it was made",
                       result.stdout)
         self.assertEqual(first.returncode, 1, first.stdout + first.stderr)
         self.assertFalse((self.build_dir() / "ios/tainted.txt").exists())   # the new archive is clean
@@ -399,6 +405,132 @@ class FlowTests(unittest.TestCase):
                 self.assertEqual(self.box.release_dirs(), [self.build_dir()])
                 self.assertIn(f"commit {head}\n", (self.build_dir() / "build-info.txt").read_text())
                 self.assertIn("ignoring the STARHOP_RUN_* values in the environment", result.stdout)
+    # --- Untracked files under App/ and Packages/ ---------------------------------------------------
+
+    def test_an_untracked_source_under_app_makes_the_upload_refuse(self):
+        # The app target compiles every file in App/, committed or not, so this build wouldn't match its commit.
+        (self.box.root / "App/New.swift").write_text("struct New {}\n")
+        result = self.box.script("upload-testflight.sh", "ios")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("there are uncommitted changes (App/New.swift); commit them, or pass --allow-dirty",
+                      result.stderr)
+        self.assertEqual(self.box.calls(), [])
+
+    def test_an_untracked_source_at_the_start_makes_archive_use_the_dirty_folder(self):
+        (self.box.root / "App/New.swift").write_text("struct New {}\n")
+        result = self.box.script("archive.sh", "ios")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        dirty = self.box.root / "build/release/0.1.0-1-dirty"
+        self.assertEqual(self.box.release_dirs(), [dirty])
+        self.assertIn("warning: uncommitted changes (App/New.swift)", result.stdout)
+        self.assertFalse((dirty / "ios/archive-commit.txt").exists())   # never reused as a clean commit
+        self.assertIn("with uncommitted changes", self.box.script("version.sh").stdout)
+
+    def test_a_new_package_source_while_archiving_stops_and_taints(self):
+        new = "Packages/StarhopCore/Sources/StarhopCore/New.swift"
+        result = self.box.script("upload-testflight.sh", "ios", STUB_DURING_ARCHIVE=f"echo 'struct New {{}}' > {new}")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"ios: files changed ({new}) while archiving. This archive won't be reused. Nothing was "
+                      f"uploaded. {self.STOP}", result.stderr)
+        self.assertIn(f"files changed ({new})", (self.build_dir() / "ios/tainted.txt").read_text())
+        self.assertFalse((self.build_dir() / "ios/archive-commit.txt").exists())
+        self.assertEqual(self.calls_with("-exportArchive"), [])
+        self.assertEqual(self.calls_with("altool"), [])
+
+    def test_untracked_files_elsewhere_and_ignored_outputs_do_not_stop_the_run(self):
+        # Drafts outside App/ and Packages/ aren't built, and git ignores the generated project, Info.plist,
+        # .build/ and .swiftpm/ that the tools leave inside them.
+        result = self.box.script("upload-testflight.sh",
+                                 STUB_DURING_ARCHIVE="echo draft > notes.md && mkdir -p docs && echo draft > docs/plan.md",
+                                 STUB_DURING_UPLOAD="echo more >> notes.md")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("warning", result.stdout)
+        self.assertEqual(len(self.calls_with("--upload-app")), 2)
+        self.assertEqual(self.box.release_dirs(), [self.build_dir()])
+        head = self.box.git("rev-parse", "HEAD")
+        for platform in ("ios", "macos"):
+            self.assertFalse((self.build_dir() / platform / "tainted.txt").exists())
+            self.assertEqual((self.build_dir() / platform / "archive-commit.txt").read_text().strip(), head)
+        for made in ("notes.md", "App/Supporting/Info.plist", "Starhop.xcodeproj/project.pbxproj",
+                     "Packages/StarhopCore/.build", "Packages/StarhopCore/.swiftpm"):
+            self.assertTrue((self.box.root / made).exists(), made)
+        self.assertEqual(self.box.untracked("App", "Packages"), [])
+        self.assertEqual(self.box.untracked(), ["docs/plan.md", "notes.md"])
+
+    def test_an_untracked_source_whose_content_changes_stops_the_run(self):
+        # A dirty start is fine for --validate-only. The file keeps its name; only what's in it changes.
+        (self.box.root / "App/Draft.swift").write_text("struct Draft {}\n")
+        result = self.box.script("upload-testflight.sh", "--validate-only", "ios",
+                                 STUB_DURING_ARCHIVE="echo '// more' >> App/Draft.swift")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(f"ios: files changed (App/Draft.swift) while archiving. This archive won't be reused. Nothing "
+                      f"was uploaded. {self.STOP}", result.stderr)
+        self.assertTrue((self.box.root / "build/release/0.1.0-1-dirty/ios/tainted.txt").is_file())
+        self.assertEqual(self.calls_with("altool"), [])
+
+    # --- A stop after a platform went up ------------------------------------------------------------
+
+    def test_a_stop_after_one_upload_gives_the_command_for_the_rest(self):
+        # iOS already has build 1, and App Store Connect would refuse it again, so "run it again" is wrong.
+        result = self.box.script("upload-testflight.sh", STUB_DURING_UPLOAD="echo edited >> HANDOFF.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(len(self.calls_with("--upload-app")), 1)
+        self.assertIn("macos: files changed (HANDOFF.md) before validating. Nothing was uploaded for macos. Already "
+                      "uploaded: ios. Don't edit or commit in this checkout while a release runs. Then run: "
+                      "Tools/release/upload-testflight.sh macos\n", result.stderr)
+        self.assertNotIn("Run it again.", result.stderr)
+        self.assertNotIn("HEAD is now", result.stderr)   # the same commit, so the same build number
+
+    def test_the_command_for_the_rest_keeps_the_run_options(self):
+        result = self.box.script("upload-testflight.sh", "macos", "--no-wait", "--group", "QA team", "ios",
+                                 "--notes", "It's new.", BUILD_NUMBER="7",
+                                 STUB_DURING_UPLOAD="echo edited >> HANDOFF.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Starhop.pkg -t macos", self.calls_with("--upload-app")[0])
+        self.assertIn("ios: files changed (HANDOFF.md) before validating. Nothing was uploaded for ios. Already "
+                      "uploaded: macos.", result.stderr)
+        self.assertIn("Then run: BUILD_NUMBER=7 Tools/release/upload-testflight.sh --no-wait --group 'QA team' "
+                      "--notes 'It'\\''s new.' ios\n", result.stderr)
+
+    # --- archive.sh on its own ----------------------------------------------------------------------
+
+    def test_archive_on_its_own_stops_without_mentioning_uploads(self):
+        # It never uploads, so a stop says what happened to the archives instead.
+        result = self.box.script("archive.sh", "ios", STUB_DURING_ARCHIVE="echo edited >> HANDOFF.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("ios: files changed (HANDOFF.md) while archiving. The ios archive is marked tainted and won't "
+                      f"be reused; it wasn't exported. {self.STOP}", result.stderr)
+        self.assertNotIn("upload", (result.stdout + result.stderr).lower())
+        self.assertTrue((self.build_dir() / "ios/tainted.txt").is_file())
+
+        self.box.git("checkout", "--", "HANDOFF.md")
+        shutil.rmtree(self.box.root / "build")
+        self.box.reset_calls()
+        result = self.box.script("archive.sh", STUB_DURING_EXPORT="echo edited >> HANDOFF.md")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("macos: files changed (HANDOFF.md) before archiving. No macos archive was made in this run. "
+                      f"Archived and exported: ios. {self.STOP}", result.stderr)
+        self.assertNotIn("upload", (result.stdout + result.stderr).lower())
+        self.assertEqual(len(self.calls_with("xcodebuild archive ")), 1)
+        self.assertTrue((self.build_dir() / "ios/archive-commit.txt").is_file())   # made before the edit
+
+    def test_archive_on_its_own_with_allow_dirty_or_allow_branch_only_warns(self):
+        cases = {"--allow-dirty": ("echo edited >> HANDOFF.md", "files changed (HANDOFF.md)"),
+                 "--allow-branch": (f"echo edited >> HANDOFF.md && {COMMIT_ALL} mid-run", "HEAD moved from ")}
+        for flag, (edit, change) in cases.items():
+            with self.subTest(flag):
+                self.box.git("checkout", "--", "HANDOFF.md")   # a clean start each time
+                shutil.rmtree(self.box.root / "build", ignore_errors=True)
+                result = self.box.script("archive.sh", "ios", flag, STUB_DURING_ARCHIVE=edit)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(f"ios: warning: {change}", result.stdout)
+                self.assertIn(f"while archiving. Going on because of {flag}. This archive won't be reused.",
+                              result.stdout)
+                self.assertTrue((self.build_dir() / "ios/tainted.txt").is_file())
+                self.assertFalse((self.build_dir() / "ios/archive-commit.txt").exists())
+                self.assertTrue((self.build_dir() / "ios/app-store/Starhop.ipa").is_file())
+                self.assertNotIn("upload", (result.stdout + result.stderr).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,16 +20,21 @@
 #   --allow-dirty      allow uncommitted changes, also ones made during the run (a warning). The build
 #                      number is still the commit count
 #
+# Uncommitted changes are edits to tracked files, and untracked files under App/ or Packages/ that git
+# doesn't ignore: the build compiles those too. Untracked files anywhere else don't count.
+#
 # In order: refuse uncommitted changes or a commit that isn't on origin/main; look the app record up by
 # bundle ID (asc.py check; no record means stop and tell Nick); archive and export (archive.sh); read
 # each package back, which must be internal testing only; validate; upload; wait for processing; then
 # the group and What to Test.
 # The version, build number, commit and folder are decided once, at the start, and passed to archive.sh.
 # The folder is build/release/<version>-<build>, or <version>-<build>-dirty when the tree had
-# uncommitted changes. HEAD and the tracked files are checked against the start before and after each
-# archive, and before each validate and each upload. If either changed, the build may not match its
-# commit, so the run stops there and says what was already uploaded. Don't edit or commit in this
+# uncommitted changes. HEAD and the uncommitted changes are checked against the start before and after
+# each archive, and before each validate and each upload. If either changed, the build may not match
+# its commit, so the run stops there and says what was already uploaded. Don't edit or commit in this
 # checkout while a release runs. --allow-branch and --allow-dirty make that change a warning instead.
+# A stop before any upload says to run it again. A stop after one platform went up gives the command
+# for the platforms left, because that platform would refuse the same build number again.
 # App Store Connect takes each build number once per version. To upload the same commit again, give it
 # a higher number: BUILD_NUMBER=58 Tools/release/upload-testflight.sh
 # The upload uses the App Store Connect API key in ~/.appstoreconnect/ (never printed).
@@ -46,17 +51,18 @@ all_users=0
 allow_branch=0
 allow_dirty=0
 names=()
+options=()   # the options that change an upload, as given, for the command that finishes a stopped run
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) dry=1; shift ;;
     --validate-only) validate_only=1; shift ;;
-    --notes) notes="${2:-}"; [[ -n "$notes" ]] || die "--notes needs the text"; shift 2 ;;
-    --notes-file) notes_file="${2:-}"; [[ -n "$notes_file" ]] || die "--notes-file needs a file"; shift 2 ;;
-    --group) group="${2:-}"; [[ -n "$group" ]] || die "--group needs a name"; shift 2 ;;
-    --all-users) all_users=1; shift ;;
-    --no-wait) wait=0; shift ;;
-    --allow-branch) allow_branch=1; shift ;;
-    --allow-dirty) allow_dirty=1; shift ;;
+    --notes) notes="${2:-}"; [[ -n "$notes" ]] || die "--notes needs the text"; options+=("$1" "$2"); shift 2 ;;
+    --notes-file) notes_file="${2:-}"; [[ -n "$notes_file" ]] || die "--notes-file needs a file"; options+=("$1" "$2"); shift 2 ;;
+    --group) group="${2:-}"; [[ -n "$group" ]] || die "--group needs a name"; options+=("$1" "$2"); shift 2 ;;
+    --all-users) all_users=1; options+=("$1"); shift ;;
+    --no-wait) wait=0; options+=("$1"); shift ;;
+    --allow-branch) allow_branch=1; options+=("$1"); shift ;;
+    --allow-dirty) allow_dirty=1; options+=("$1"); shift ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) names+=("$1"); shift ;;
@@ -69,7 +75,7 @@ if [[ -z "$notes" ]]; then
 fi
 
 # Decided once, here, and exported with this script's PID: archive.sh joins this run, and every step
-# below uses these same values. check_run stops the run if HEAD or a tracked file changes.
+# below uses these same values. check_run stops the run if HEAD moves or a file changes (common.sh).
 run_args=()
 [[ $allow_dirty -eq 0 ]] || run_args+=(--allow-dirty)
 [[ $allow_branch -eq 0 ]] || run_args+=(--allow-branch)
@@ -78,7 +84,8 @@ start_run ${run_args[@]+"${run_args[@]}"}
 # Only commits that are on main get uploaded, so a TestFlight build is always something that landed.
 if [[ $validate_only -eq 0 && $dry -eq 0 ]]; then
   if ! run_was_clean && [[ $allow_dirty -eq 0 ]]; then
-    die "there are uncommitted changes; commit them, or pass --allow-dirty"
+    changes="$(path_names "$STARHOP_RUN_CHANGES")"
+    die "there are uncommitted changes${changes:+ ($changes)}; commit them, or pass --allow-dirty"
   fi
   if [[ $allow_branch -eq 0 ]]; then
     git -C "$ROOT" fetch --quiet origin main \
@@ -121,6 +128,29 @@ upload_outcome() {  # upload_outcome <platform>: what was and wasn't uploaded, f
   if [[ -z "$uploaded" ]]; then echo "Nothing was uploaded."
   else echo "Nothing was uploaded for $1. Already uploaded: $uploaded."; fi
 }
+
+# shell_word <word>: the word as it would be typed in a shell, quoted only when it has to be.
+shell_word() {
+  local plain='^[A-Za-z0-9_./:=@%+,-]+$'
+  if [[ "$1" =~ $plain ]]; then printf '%s' "$1"
+  else printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; fi
+}
+
+# resume_command: the command that uploads the platforms not uploaded yet, with this run's options and
+# its BUILD_NUMBER override, if any. Empty when every platform is uploaded. check_run gives it after a
+# stop (RUN_RESUME in common.sh).
+resume_command() {
+  local p words=() left=""
+  for p in "${PLATFORMS[@]}"; do
+    case ", $uploaded, " in *", $p, "*) ;; *) left="$left $p" ;; esac
+  done
+  [[ -n "$left" ]] || return 0
+  [[ -z "${BUILD_NUMBER:-}" ]] || words+=("BUILD_NUMBER=$BUILD_NUMBER")
+  words+=(Tools/release/upload-testflight.sh)
+  for p in ${options[@]+"${options[@]}"}; do words+=("$(shell_word "$p")"); done
+  printf '%s%s\n' "${words[*]}" "$left"
+}
+
 for p in "${PLATFORMS[@]}"; do
   check_run "$p" "before validating" "$(upload_outcome "$p")"
   ext="$(package_ext "$p")"
@@ -153,6 +183,7 @@ for p in "${PLATFORMS[@]}"; do
   fi
   note "$p: uploaded"
   uploaded="${uploaded:+$uploaded, }$p"
+  RUN_RESUME="$(resume_command)"
   printf '%s uploaded %s build %s (%s, commit %s)\n' "$(date -u +%FT%TZ)" "$version" "$build" "$p" "$commit" >> "$dir/uploads.txt"
 
   # From here on the build is uploaded, so a problem is noted and the next platform still goes up.

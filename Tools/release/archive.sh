@@ -6,6 +6,8 @@
 #   Tools/release/archive.sh macos            the Mac only
 #   Tools/release/archive.sh --fresh all      archive again even if this build's archive exists
 #   Tools/release/archive.sh --dry-run        print the plan; builds nothing, reads no key, asks Apple nothing
+#   Tools/release/archive.sh --allow-dirty    a file changing during the run only warns (see below)
+#   Tools/release/archive.sh --allow-branch   HEAD moving during the run only warns
 #
 # Before anything is built it looks the app record up by bundle ID (asc.py check, read only). No record
 # means Nick hasn't made it yet, so it stops there: an archive with -allowProvisioningUpdates would
@@ -21,10 +23,11 @@
 # testing needs Nick's yes and a reviewed change to this script.
 #
 # Output, in build/release/<version>-<build>/<platform>/ (<version>-<build>-dirty/ when the tree had
-# uncommitted changes as the run started):
+# uncommitted changes as the run started: edits to tracked files, or untracked files under App/ or
+# Packages/ that git doesn't ignore, since the build compiles those too):
 #   Starhop.xcarchive        the archive
 #   archive-commit.txt       the clean commit it was made from
-#   tainted.txt              only if HEAD or a tracked file changed while it was made
+#   tainted.txt              only if HEAD or a file changed while it was made
 #   app-store/               the exported .ipa (iOS) or .pkg (macOS)
 #   Starhop-<platform>-<version>-<build>-dSYMs.zip
 # Logs are in that folder's logs/. Nothing is uploaded.
@@ -34,19 +37,22 @@
 #
 # The version, build number, commit and folder are decided once, at the start. Run by
 # upload-testflight.sh, it uses the values that script decided (start_run in common.sh). Before and
-# after each archive it checks that HEAD and the tracked files are as they were at the start. If not,
-# it stops, and an archive made meanwhile gets tainted.txt. Don't edit or commit in this checkout while
-# it runs. When upload-testflight.sh runs it with --allow-dirty or --allow-branch, that change only warns.
+# after each archive it checks that HEAD and the uncommitted changes are as they were at the start. If
+# not, it stops, and an archive made meanwhile gets tainted.txt. Don't edit or commit in this checkout
+# while it runs. With --allow-dirty a changed file only warns, and with --allow-branch a moved HEAD only
+# warns, as in upload-testflight.sh. Run by upload-testflight.sh, that script's flags apply instead.
 
 source "$(dirname "$0")/common.sh"
 
 fresh=0
 dry=0
 names=()
+allow=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --fresh) fresh=1; shift ;;
     --dry-run) dry=1; shift ;;
+    --allow-dirty|--allow-branch) allow+=("$1"); shift ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) names+=("$1"); shift ;;
@@ -54,7 +60,7 @@ while [[ $# -gt 0 ]]; do
 done
 expand_platforms ${names[@]+"${names[@]}"}
 
-start_run --join   # the values upload-testflight.sh decided, when it runs this script
+start_run --join ${allow[@]+"${allow[@]}"}   # the values upload-testflight.sh decided, when it runs this script
 
 if [[ $dry -eq 1 ]]; then   # a dry run never touches the key, the project, Xcode, Apple or the disk
   XCODE_AUTH=(-allowProvisioningUpdates "<signing auth: the App Store Connect key, which a dry run doesn't read>")
@@ -64,7 +70,10 @@ else
   load_api_key
   resolve_app_id
   mkdir -p "$dir/logs"
-  run_was_clean || note "warning: uncommitted changes; this build isn't from a commit (folder $(basename "$dir"))"
+  if ! run_was_clean; then
+    changes="$(path_names "$STARHOP_RUN_CHANGES")"
+    note "warning: uncommitted changes${changes:+ ($changes)}; this build isn't from a commit (folder $(basename "$dir"))"
+  fi
   {
     printf 'version %s\nbuild %s\ncommit %s\napp record %s\n' "$version" "$build" "$STARHOP_RUN_COMMIT" "$APP_ID"
     run_was_clean || printf 'uncommitted changes: yes\n'
@@ -112,6 +121,21 @@ check_app() {  # check_app <platform> <archive>
     || die "$1: this archive isn't $BUNDLE_ID $version ($build); nothing was exported (build folder: ${dir#"$ROOT"/})"
 }
 
+# stop_outcome <platform> <before|while>: what a stop before or after archiving leaves, for check_run.
+# Run by upload-testflight.sh, nothing has gone up yet. Run on its own, this script never uploads, so it
+# says what happened to the archives instead.
+archived=""   # the platforms archived and exported so far
+stop_outcome() {
+  if [[ $RUN_JOINED -eq 1 ]]; then
+    if [[ "$2" == before ]]; then echo "Nothing was uploaded."
+    else echo "This archive won't be reused. Nothing was uploaded."; fi
+  elif [[ "$2" == before ]]; then
+    echo "No $1 archive was made in this run.${archived:+ Archived and exported: $archived.}"
+  else
+    echo "The $1 archive is marked tainted and won't be reused; it wasn't exported."
+  fi
+}
+
 archive_platform() {  # archive_platform <platform>
   local p="$1" archive log
   archive="$(archive_of "$p")"
@@ -123,7 +147,7 @@ archive_platform() {  # archive_platform <platform>
     note "$p: then read back: check-build.py app (bundle ID $BUNDLE_ID, version $version, build $build)"
     return
   fi
-  check_run "$p" "before archiving" "Nothing was uploaded."
+  check_run "$p" "before archiving" "$(stop_outcome "$p" before)"
   if reusable "$p"; then
     note "$p: reusing the archive of this build"
     check_app "$p" "$archive"
@@ -138,9 +162,9 @@ archive_platform() {  # archive_platform <platform>
     { grep -a 'error:' "$log" | sort -u | tail -n 6 | cut -c1-300 | sed 's/^/    /'; } || true
     die "$p: the archive failed; the full log is $log"
   fi
-  # xcodebuild read the files while it ran. If HEAD or a tracked file changed, this archive may not
-  # match the commit: it's marked tainted, and the run stops unless that change is allowed.
-  check_run "$p" "while archiving" "This archive won't be reused. Nothing was uploaded." "$(taint_of "$p")"
+  # xcodebuild read the files while it ran. If HEAD or a file changed, this archive may not match the
+  # commit: it's marked tainted, and the run stops unless that change is allowed.
+  check_run "$p" "while archiving" "$(stop_outcome "$p" while)" "$(taint_of "$p")"
   check_app "$p" "$archive"
   archive_dsyms "$p"
   if run_was_clean && [[ ! -f "$(taint_of "$p")" ]]; then
@@ -154,7 +178,7 @@ reusable() {
   local p="$1" recorded=""
   [[ $fresh -eq 0 && -d "$(archive_of "$p")" ]] && run_was_clean || return 1
   if [[ -f "$(taint_of "$p")" ]]; then
-    note "$p: not reusing the archive there: HEAD or a tracked file changed while it was made"
+    note "$p: not reusing the archive there: HEAD or a file changed while it was made"
     return 1
   fi
   if [[ -f "$(record_of "$p")" ]]; then recorded="$(cat "$(record_of "$p")")"; fi
@@ -235,6 +259,7 @@ export_platform() {  # export_platform <platform>
 for p in "${PLATFORMS[@]}"; do
   archive_platform "$p"
   export_platform "$p"
+  archived="${archived:+$archived, }$p"
 done
 
 if [[ $dry -eq 1 ]]; then
