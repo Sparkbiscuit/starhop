@@ -10,6 +10,10 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
   wait-build --version V --build B --platform ios|macos [--timeout SECONDS]
   users                                   the team's App Store Connect users and pending invitations
                                           (names and roles only, never emails)
+  feedback                                TestFlight feedback, newest first: kind, date, build, device,
+                                          OS, app uptime and the tester's comment. Saves each crash log
+                                          to build/feedback/<date>-<id>.ips (or .crash). Never asks for,
+                                          prints or saves a tester's email or name
   group [--group Internal] [--all-users]  make sure the internal group exists with the account holder
                                           on it (and every team user, with --all-users); needs no build
   testflight --version V --build B --platform ios|macos (--notes TEXT | --notes-file FILE)
@@ -19,7 +23,8 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
 
 Every command finds the app the way check does, by bundle ID, so no app ID is written down anywhere,
 and each stops with the same message and exit 2 when there's no record. (argparse also exits 2 on bad
-usage; the release scripts check the message too.) check, builds, wait-build and users only read.
+usage; the release scripts check the message too.) check, builds, wait-build, users and feedback
+only read.
 
 The key ID and issuer ID come from ASC_KEY_ID and ASC_ISSUER_ID, or from
 ~/.appstoreconnect/lagoonair.env (the same team key as Lagoon Air). Tokens are made with
@@ -30,6 +35,7 @@ external TestFlight groups, App Store versions or metadata.
 import argparse
 import base64
 import binascii
+import datetime
 import json
 import math
 import os
@@ -408,12 +414,135 @@ def cmd_testflight(args):
         sys.exit(1)
 
 
+# --- TestFlight feedback ------------------------------------------------------------------------
+
+FEEDBACK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                            "build", "feedback")
+# (what we call it, App Store Connect's type, the field only that type has)
+FEEDBACK_KINDS = (("crash", "betaFeedbackCrashSubmissions", "crashLog"),
+                  ("screenshot", "betaFeedbackScreenshotSubmissions", "screenshots"))
+# The only submission fields asked for, and the only ones read. A submission also has the tester's
+# email, and its tester relationship has their name. Neither is asked for, included or read.
+FEEDBACK_FIELDS = ("createdDate", "comment", "deviceModel", "osVersion", "appUptimeInMilliseconds",
+                   "devicePlatform", "build")
+OS_NAMES = {"IOS": "iOS", "MAC_OS": "macOS", "VISION_OS": "visionOS", "TV_OS": "tvOS"}
+EMAIL_SHAPE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+
+
+def scrub(text):
+    """Belt and braces for text a tester or a device wrote: anything shaped like an email goes."""
+    return EMAIL_SHAPE.sub("[email removed]", text if isinstance(text, str) else "")
+
+
+def when(date):
+    """"2026-11-16T14:16:05.123-08:00" as "2026-11-16 14:16 -08:00", and Z as UTC."""
+    m = re.match(r"(\d{4}-\d\d-\d\d)T(\d\d:\d\d)(?::\d\d(?:\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$", date)
+    if not m:
+        return date or "undated"
+    return f"{m.group(1)} {m.group(2)} {'UTC' if m.group(3) == 'Z' else m.group(3) or ''}".rstrip()
+
+
+def instant(date):
+    """For sorting: seconds since 1970, or 0 for a date that doesn't parse."""
+    try:
+        return datetime.datetime.fromisoformat(date).timestamp()
+    except ValueError:
+        return 0
+
+
+def uptime(ms):
+    if isinstance(ms, bool) or not isinstance(ms, (int, float)) or not math.isfinite(ms) or ms < 0:
+        return "?"
+    hours, rest = divmod(int(ms // 1000), 3600)
+    minutes, seconds = divmod(rest, 60)
+    return f"{hours}h {minutes:02d}m {seconds:02d}s" if hours else f"{minutes}m {seconds:02d}s"
+
+
+def build_names(build_ids):
+    """Build id to "0.1.0 (40)", in one read."""
+    if not build_ids:
+        return {}
+    resp = call("GET", "/v1/builds", query={"filter[id]": ",".join(sorted(build_ids)),
+                                           "include": "preReleaseVersion", "limit": 200})
+    pre = {i["id"]: i.get("attributes") or {} for i in resp.get("included", [])
+           if i.get("type") == "preReleaseVersions"}
+    names = {}
+    for b in resp.get("data", []):
+        p = ((b.get("relationships") or {}).get("preReleaseVersion") or {}).get("data") or {}
+        version = pre.get(p.get("id"), {}).get("version", "?")
+        names[b["id"]] = f"{version} ({(b.get('attributes') or {}).get('version', '?')})"
+    return names
+
+
+def save_crash_log(submission_id, day):
+    """Saves the submission's crash log and returns where, or why there's none."""
+    try:
+        resp = call("GET", f"/v1/betaFeedbackCrashSubmissions/{submission_id}/crashLog")
+    except ApiError as err:
+        return f"not available ({err.status})"
+    attributes = (resp.get("data") or {}).get("attributes") or {}
+    text = attributes.get("logText")
+    if not isinstance(text, str) or not text.strip():
+        # Field names only, so a change in Apple's shape shows without printing anything in it.
+        return f"no log text (fields: {', '.join(sorted(attributes)) or 'none'})"
+    # A .ips log is JSON (a header line, then the body); the older .crash format is plain text.
+    ext = ".ips" if text.lstrip().startswith("{") else ".crash"
+    name = f"{day}-{re.sub(r'[^A-Za-z0-9_-]', '_', submission_id)}{ext}"
+    os.makedirs(FEEDBACK_DIR, exist_ok=True)
+    path = os.path.join(FEEDBACK_DIR, name)
+    with open(path, "w") as f:
+        f.write(scrub(text))
+    root = os.path.dirname(os.path.dirname(FEEDBACK_DIR))
+    return os.path.relpath(path, root) if path.startswith(root + os.sep) else path
+
+
+def cmd_feedback(_):
+    submissions = []
+    for kind, api_type, own_field in FEEDBACK_KINDS:
+        query = {"sort": "-createdDate", "include": "build", "fields[builds]": "version",
+                 f"fields[{api_type}]": ",".join(FEEDBACK_FIELDS + (own_field,))}
+        for item in get_all(f"/v1/apps/{app_id()}/{api_type}", query):
+            a = item.get("attributes") or {}
+            build = (((item.get("relationships") or {}).get("build") or {}).get("data") or {}).get("id")
+            # Copy only the fields read below, so nothing else in the response can be printed or saved.
+            submissions.append({
+                "kind": kind, "id": str(item.get("id", "")), "build": build,
+                "date": str(a.get("createdDate") or ""), "comment": a.get("comment"),
+                "device": a.get("deviceModel") or "?",
+                "os": f"{OS_NAMES.get(a.get('devicePlatform'), a.get('devicePlatform') or '?')} "
+                      f"{a.get('osVersion') or '?'}",
+                "uptime": uptime(a.get("appUptimeInMilliseconds")),
+                "screenshots": len(a.get("screenshots") or []),
+            })
+    if not submissions:
+        print("no TestFlight feedback yet")
+        return
+    names = build_names({s["build"] for s in submissions if s["build"]})
+    submissions.sort(key=lambda s: instant(s["date"]), reverse=True)
+    crashes = sum(s["kind"] == "crash" for s in submissions)
+    print(f"{len(submissions)} TestFlight feedback submission{'s' if len(submissions) != 1 else ''} "
+          f"({crashes} crash, {len(submissions) - crashes} screenshot), newest first")
+    for s in submissions:
+        print()
+        print(f"{s['kind']:10}  {when(s['date'])}  build {names.get(s['build'], '?')}  "
+              f"{s['device']}  {s['os']}  app up {s['uptime']}  id {s['id']}")
+        lines = scrub(s["comment"]).strip().splitlines() or ["(none)"]
+        print(f"  comment: {lines[0]}")
+        for line in lines[1:]:
+            print(f"           {line}")
+        if s["kind"] == "crash":
+            print(f"  crash log: {save_crash_log(s['id'], s['date'][:10] or 'undated')}")
+        else:
+            print(f"  screenshots: {s['screenshots']} (App Store Connect, {APP_NAME}, TestFlight, Feedback)")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("check").set_defaults(fn=cmd_check)
     sub.add_parser("builds").set_defaults(fn=cmd_builds)
     sub.add_parser("users").set_defaults(fn=cmd_users)
+    sub.add_parser("feedback").set_defaults(fn=cmd_feedback)
 
     w = sub.add_parser("wait-build")
     w.add_argument("--version", required=True)

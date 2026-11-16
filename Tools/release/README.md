@@ -26,12 +26,27 @@ If the app record is ever missing, `archive.sh` and `upload-testflight.sh` stop 
 | 5. Upload to internal TestFlight | `Tools/release/upload-testflight.sh` | everything in step 4, plus no uncommitted changes and HEAD on origin/main |
 | 6. Make sure `Internal` exists with Nick on it | `python3 -I Tools/release/asc.py group` | the app record and the key. No build needed |
 | 7. See builds and their state | `python3 -I Tools/release/asc.py builds` | the key |
+| 8. Read TestFlight feedback | `python3 -I Tools/release/asc.py feedback` | the key. Read only |
 
 `check` prints the app ID. With no record it prints `no app record for com.christoforakis.starhop` and exits 2.
 
 Platforms are `ios` (iPhone and iPad), `macos` or `all`, the default. `archive.sh` on its own archives and exports without uploading. Every script has `--help`.
 
 While `archive.sh` or `upload-testflight.sh` runs, nobody edits or commits in this checkout. The run stops if HEAD moves, if a tracked file changes, or if an untracked file under `App/` or `Packages/` that git doesn't ignore appears, changes or goes away. Those are what the build compiles. The run doesn't check untracked files anywhere else, files git ignores, or anything outside this checkout, such as Xcode or downloaded packages. It checks before and after each archive and before each validate and upload, not in between, so an edit made and undone between two checks goes unseen.
+
+## TestFlight feedback
+
+`python3 -I Tools/release/asc.py feedback` lists what testers sent from TestFlight, newest first. It only reads.
+
+Each entry gives the kind (crash or screenshot), the date, the build, the device model, the OS, how long the app had been open, and the tester's comment.
+
+It saves each crash log to `build/feedback/<date>-<id>.ips`, or `.crash` for the older plain text format. To read one, symbolicate it with the dSYMs in that build's `build/release/<version>-<build>/` folder.
+
+It doesn't download screenshots. See them in App Store Connect, Starhop, TestFlight, Feedback.
+
+It never asks App Store Connect for a tester's email or name, so it can't print or save them. Anything shaped like an email in a comment or a log becomes `[email removed]`.
+
+A freeze may come in as a screenshot and a comment only, with no crash log.
 
 ## How it works
 
