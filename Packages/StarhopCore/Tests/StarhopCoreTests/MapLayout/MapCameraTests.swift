@@ -8,6 +8,8 @@ struct MapCameraTests {
     /// tab bar (83).
     private let phone = MapSize(width: 402, height: 675)
     private let mac = MapSize(width: 1040, height: 748)
+    /// An iPad Pro 11-inch in landscape (1210×834), right of the sidebar (230) and under the toolbar (86).
+    private let pad = MapSize(width: 980, height: 728)
 
     @Test("Wasted fits whole on an iPhone 17 Pro at zoom 1, centred")
     func wastedOnPhone() {
@@ -27,7 +29,7 @@ struct MapCameraTests {
         #expect(MapCamera.fit(layout, visible: mac, margin: 20, maximumZoom: 1.25).zoom == 1.25)
     }
 
-    @Test("A busy map that needs under 0.8 to fit fits the focus and step 1 instead")
+    @Test("A busy map that needs under 0.8 to fit fits the focus and step 1, but never below 0.8")
     func busyFitsNear() {
         let busy = MapFixtures.busy(after: 3, before: 3, fanout: 0)
         let layout = MapLayout.compute(
@@ -35,13 +37,88 @@ struct MapCameraTests {
         )
         let fit = MapCamera.fit(layout, visible: phone, margin: 16)
         let near = layout.bounds(throughStep: 1)
-        // Three step-1 cards across: 3 × 176 + 2 × 12 = 552.
+        // Three step-1 cards across: 3 × 176 + 2 × 12 = 552, which would need 0.67.
         #expect(near.width == 552)
-        #expect(abs(fit.zoom - 370.0 / 552) < 1e-9)
-        #expect(fit.zoom >= MapCamera.zoomRange.lowerBound)
-        // The focus and step 1 are all on screen.
+        #expect(fit.zoom == MapCamera.fitMinimumZoom)
+        // The focus sits in the middle across; the outer cards run off the edges, to pan to.
+        #expect(abs(fit.center.x - layout.focus!.frame.midX) < 1e-9)
+        // The focus card and the middle card of each row are whole on screen.
+        let halfWidth = (phone.width / 2) / fit.zoom
+        for card in layout.cards where abs(card.frame.midX) < 1 {
+            #expect(card.frame.minX >= fit.center.x - halfWidth && card.frame.maxX <= fit.center.x + halfWidth)
+        }
+    }
+
+    @Test("The debug map around Spring on an iPhone: 0.8, the focus in the middle, both 'N more' on screen")
+    func busySpringOnPhone() throws {
+        // Five after Spring and four before it, with a few one step further (DebugLaunch's made-up links).
+        let links = [
+            MapFixtures.link("f", "a0", rating: 4, status: .played), MapFixtures.link("f", "a1", rating: 3, status: .tested),
+            MapFixtures.link("f", "a2", status: .idea), MapFixtures.link("f", "a3", status: .heard),
+            MapFixtures.link("f", "a4", rating: 2, status: .tested),
+            MapFixtures.link("b0", "f", rating: 5, status: .tested), MapFixtures.link("b1", "f", status: .idea),
+            MapFixtures.link("b2", "f", rating: 2, status: .heard), MapFixtures.link("b3", "f", status: .tested),
+            MapFixtures.link("a0", "c0", rating: 3, status: .tested), MapFixtures.link("a0", "c1", status: .idea),
+            MapFixtures.link("a1", "c2", kind: .mashup, status: .idea), MapFixtures.link("c0", "b0", rating: 1, status: .tested),
+        ]
+        let layout = MapLayout.compute(tree: MapTree(graph: TransitionGraph(links), focusID: "f"), axis: .vertical, metrics: .phonePortrait)
+        let fit = MapCamera.fit(layout, visible: phone, margin: 16)
+        #expect(fit.zoom == 0.8)
         let halfWidth = (phone.width / 2 - 16) / fit.zoom
-        #expect(near.minX >= fit.center.x - halfWidth - 1e-9 && near.maxX <= fit.center.x + halfWidth + 1e-9)
+        let halfHeight = (phone.height / 2 - 16) / fit.zoom
+        #expect(layout.more.count == 2)
+        for more in layout.more {
+            #expect(more.frame.minX >= fit.center.x - halfWidth && more.frame.maxX <= fit.center.x + halfWidth, "\(more.id)")
+            #expect(more.frame.minY >= fit.center.y - halfHeight && more.frame.maxY <= fit.center.y + halfHeight, "\(more.id)")
+        }
+    }
+
+    @Test("Wasted fits whole on an 11-inch iPad in landscape, Saving Up included, at 0.8 or more")
+    func wastedOnPad() {
+        let layout = MapLayout.compute(tree: MapFixtures.nickTree("wasted"), axis: .horizontal, metrics: .pad)
+        let fit = MapCamera.fit(layout, visible: pad, margin: 20)
+        #expect(fit.zoom >= MapCamera.wholeTreeMinimumZoom)
+        #expect(layout.bounds.width * fit.zoom <= pad.width - 40)
+        #expect(fit.center == layout.bounds.center)
+    }
+
+    @Test("The map beside the inspector on an 11-inch iPad: 0.8, focus at 42%, step 1 after on screen")
+    func padBesideInspector() throws {
+        let layout = MapLayout.compute(tree: MapFixtures.nickTree("wasted"), axis: .horizontal, metrics: .pad)
+        let visible = MapSize(width: pad.width - 360, height: pad.height)
+        let fit = MapCamera.fit(layout, visible: visible, margin: 20)
+        #expect(fit.zoom == 0.8)
+        let ritual = try #require(layout.cards.first { $0.songID == "ritual" })
+        #expect(ritual.frame.maxX <= fit.center.x + (visible.width / 2) / fit.zoom)
+    }
+
+    @Test("After an import, the first focus stays framed as the bars settle and the player comes up")
+    func importThenDefaultFocus() {
+        // The library's chain start, brand new chanel$, is the first focus. The visible area changes three
+        // times at launch: the status bar alone, then the navigation bar, then the player over the tab bar.
+        let layout = MapLayout.compute(tree: MapFixtures.nickTree("chanel"), axis: .vertical, metrics: .phonePortrait)
+        let areas = [MapSize(width: 402, height: 874 - 62 - 83), phone, MapSize(width: 402, height: 874 - 116 - 139)]
+        var placement = MapCamera.fit(layout, visible: areas[0], margin: 16)
+        for area in areas.dropFirst() {
+            placement = MapCamera.reframe(
+                .fitted, layout: layout, zoom: placement.zoom, center: placement.center, visible: area, margin: 16
+            )
+            // The whole tree is inside the visible area, centred in it.
+            #expect(placement.center == layout.bounds.center)
+            #expect(layout.bounds.height * placement.zoom <= area.height - 32)
+        }
+        #expect(placement.zoom == 1)
+    }
+
+    @Test("Moved by hand, the camera keeps its middle; after a hop, it puts the focus back")
+    func reframeKeeps() {
+        let layout = MapLayout.compute(tree: MapFixtures.nickTree("wasted"), axis: .vertical, metrics: .phonePortrait)
+        let point = MapPoint(x: 40, y: -120)
+        let moved = MapCamera.reframe(.moved, layout: layout, zoom: 1.3, center: point, visible: phone, margin: 16)
+        #expect(moved == MapCamera.Placement(zoom: 1.3, center: point))
+        let focused = MapCamera.reframe(.focused, layout: layout, zoom: 1.3, center: point, visible: phone, margin: 16)
+        #expect(focused.zoom == 1.3)
+        #expect(focused.center == MapCamera.center(for: layout, zoom: 1.3, visible: phone, margin: 16))
     }
 
     @Test("An overflowing horizontal tree puts the focus at 42% of the width")

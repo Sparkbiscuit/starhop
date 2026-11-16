@@ -34,6 +34,10 @@ final class AppModel {
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
     var isGoToSongPresented = false
 
+    /// A file is being dragged over the window: the drop overlay shows (over the detail column on iPad
+    /// and the Mac, over the whole window on iPhone).
+    var isDropTargeted = false
+
     /// A one-off request for the map, such as Fit (⌘0); the map handles it and clears it.
     var mapRequest: MapRequest?
 

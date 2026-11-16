@@ -2,8 +2,9 @@ import StarhopStore
 import SwiftUI
 
 /// The import sheet (docs/design/m0-screens.md, Import): reading, then done (with the counts and facts),
-/// nothing new, or failed. `.medium` on iPhone, a 440pt form sheet on iPad, 440×340 on the Mac. Errors live
-/// here too, never in alerts.
+/// nothing new, or failed. On iPhone a sheet as tall as what it says (the spec's `.medium` left 130pt of
+/// nothing above the buttons); a 440pt form sheet on iPad; 440×340 on the Mac. Errors live here too, never
+/// in alerts.
 struct ImportSheet: View {
     let state: ImportModel.State
     var onShowMap: () -> Void
@@ -26,7 +27,6 @@ struct ImportSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .modifier(ImportSheetSizing())
     }
 
@@ -94,7 +94,18 @@ struct ImportSheet: View {
                     .multilineTextAlignment(.center)
             }
             Spacer(minLength: 0)
+            #if os(macOS)
             buttons(primary: Text(.importChooseAnother), primaryAction: onChooseAnother)
+            #else
+            // At iOS sizes "Choose Another File…" is too long to sit beside Done at half the width, so
+            // these stack; the Mac's smaller buttons keep the row.
+            VStack(spacing: 10) {
+                primaryButton(Text(.importChooseAnother), action: onChooseAnother)
+                doneButton
+            }
+            .controlSize(.large)
+            .padding(.top, 6)
+            #endif
         }
     }
 
@@ -146,24 +157,33 @@ struct ImportSheet: View {
     /// Done and the gold action. The sheet is already glass on iOS, so these are solid, not glass on glass.
     private func buttons(primary: Text, primaryAction: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
-            Button(action: onDone) {
-                Text(.actionDone)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(.primary)
-            .keyboardShortcut(.cancelAction)
-            Button(action: primaryAction) {
-                primary
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.goldInk)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.starGold)
-            .keyboardShortcut(.defaultAction)
+            doneButton
+            primaryButton(primary, action: primaryAction)
         }
         .controlSize(.large)
+    }
+
+    private var doneButton: some View {
+        Button(action: onDone) {
+            Text(.actionDone)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(.primary)
+        .keyboardShortcut(.cancelAction)
+    }
+
+    private func primaryButton(_ title: Text, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            title
+                .fontWeight(.semibold)
+                .foregroundStyle(.goldInk)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.starGold)
+        .keyboardShortcut(.defaultAction)
     }
 
     private func failureTitle(_ failure: BackupOpeningFailure) -> LocalizedStringResource {
@@ -209,10 +229,13 @@ private struct CountTile: View {
     }
 }
 
-/// `.medium` on iPhone, a 440pt form sheet on iPad, 440×340 on the Mac.
+/// iPhone: a detent as tall as the content (never under 200pt, the reading spinner's). iPad: a 440pt
+/// form sheet as tall as its content (iPadOS 26.5 still places it below the middle; see the gate notes).
+/// The Mac: 440×340.
 private struct ImportSheetSizing: ViewModifier {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var height: CGFloat = 340
     #endif
 
     func body(content: Content) -> some View {
@@ -220,15 +243,20 @@ private struct ImportSheetSizing: ViewModifier {
         // The Mac's sheet is an opaque window of its own: the night background, as the app's.
         content
             .frame(width: 440, height: 340)
+            .frame(maxHeight: .infinity, alignment: .top)
             .background(Color.nightNavy)
         #else
         if sizeClass == .compact {
-            content.presentationDetents([.medium])
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = max(200, $0) }
+                .frame(maxHeight: .infinity, alignment: .top)
+                .presentationDetents([.height(height)])
         } else {
             content
                 .frame(width: 440)
                 .fixedSize(horizontal: false, vertical: true)
-                .presentationSizing(.fitted)
+                .presentationSizing(.form.fitted(horizontal: true, vertical: true))
         }
         #endif
     }

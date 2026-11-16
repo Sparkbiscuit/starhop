@@ -39,24 +39,11 @@ struct RegularRoot: View {
                         }
                     }
                     .animation(Motion.standard, value: player.isLoaded)
-                    .toolbar {
-                        // The Map puts these two after its own Show, Fit and Go to Song.
-                        if !library.isEmpty && app.section != .map {
-                            ToolbarItem(placement: .primaryAction) {
-                                OpenBackupToolbarButton()
-                            }
-                            ToolbarItem(placement: .primaryAction) {
-                                Button {
-                                    app.toggleInspector()
-                                } label: {
-                                    Label {
-                                        Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector)
-                                    } icon: {
-                                        Image(systemName: "sidebar.trailing")
-                                    }
-                                }
-                                .help(Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector))
-                            }
+                    // While a file is dragged over the window, the overlay sits over this column, under
+                    // the toolbar and beside the sidebar.
+                    .overlay {
+                        if app.isDropTargeted {
+                            DropOverlay()
                         }
                     }
             }

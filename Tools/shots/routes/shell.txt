@@ -3,16 +3,29 @@
 phone|first-launch|dark|-StarhopReset YES
 ipad|first-launch|dark|-StarhopReset YES
 mac|first-launch|dark|-StarhopReset YES
+phone|first-launch-light|light|-StarhopReset YES
 phone|first-launch-library-light|light|-StarhopReset YES -StarhopSection library
 mac|first-launch-library-light|light|-StarhopReset YES -StarhopSection library
 phone|import-done|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES
 ipad|import-done|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES
 mac|import-done|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES
+# The same file a second time ("Already in your library"), and a JSON file that isn't a backup.
+phone|import-again|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportAgain YES
+ipad|import-again|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportAgain YES
+mac|import-again|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportAgain YES
+phone|import-wrong|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportWrong YES
+ipad|import-wrong|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportWrong YES
+mac|import-wrong|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportWrong YES
 ipad|drop-overlay|dark|-StarhopReset YES -StarhopImport @seed -StarhopDrop YES
+ipad|drop-overlay-library-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopDrop YES
 mac|drop-overlay|dark|-StarhopReset YES -StarhopImport @seed -StarhopDrop YES
 # The player (silent) and the Song inspector host, with the Song stub inside.
+# The player on the map's first focus (the chain start, brand new chanel$), as after an import.
 phone|player|dark|-StarhopReset YES -StarhopImport @seed -StarhopPlay Wasted -StarhopMute YES
 ipad|player|dark|-StarhopReset YES -StarhopImport @seed -StarhopPlay Wasted -StarhopMute YES
 mac|player|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopPlay Wasted -StarhopMute YES
+# A second preview stops the first: Wasted, then Ritual two seconds later; only Ritual is ringed.
+phone|player-second|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPlay Wasted -StarhopPlayThen Ritual -StarhopMute YES
+ipad|player-second|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPlay Wasted -StarhopPlayThen Ritual -StarhopMute YES
 ipad|inspector|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopSong Wasted
 mac|inspector|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopSong Wasted

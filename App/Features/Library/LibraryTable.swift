@@ -6,10 +6,12 @@ import SwiftUI
 /// iPad and 40 on the Mac. A header sorts by its column and keeps `AppModel.sort` in step with the Sort
 /// menu. Selecting a song opens the inspector; on the Mac a double click or Return shows it on the map.
 ///
-/// On iPad, when the inspector leaves too little room for six columns, Links and Added step aside, then
-/// Energy, so the table never scrolls sideways; the inspector shows them all. A compact table (portrait,
-/// beside the inspector) shows its first column alone, so that column carries the key and BPM. The Mac
-/// keeps all six and lets the table's own column sizing handle a narrow window.
+/// On iPad the columns after Title have fixed widths (BPM 64, Key 64, Energy 120, Links 56, Added 80), and
+/// Key and Links are centred so no two headers run together ("BPM Key"). When the inspector leaves too
+/// little room for six, Energy steps aside first, then Added, then Links, so the table never scrolls
+/// sideways; the inspector shows them all. A compact table (portrait, beside the inspector) shows its
+/// first column alone, so that column carries the key and BPM. The Mac keeps all six and lets the table's
+/// own column sizing handle a narrow window.
 struct LibraryTable: View {
     let songs: [Song]
 
@@ -29,22 +31,31 @@ struct LibraryTable: View {
     private let artSize: CGFloat = 32
     private let rowHeight: CGFloat = 52
     private let keySize: KeyBadge.Size = .regular
-    /// The widths below which Links and Added, then Energy, step aside.
-    private let fullWidth: CGFloat = 690
-    private let midWidth: CGFloat = 540
+    /// The widths below which Energy, then Added, then Links step aside.
+    private let energyWidth: CGFloat = 700
+    private let addedWidth: CGFloat = 570
+    private let linksWidth: CGFloat = 480
     #endif
 
     private var showsEnergy: Bool {
         #if os(iOS)
-        width >= midWidth
+        width >= energyWidth
         #else
         true
         #endif
     }
 
-    private var showsLinksAndAdded: Bool {
+    private var showsAdded: Bool {
         #if os(iOS)
-        width >= fullWidth
+        width >= addedWidth
+        #else
+        true
+        #endif
+    }
+
+    private var showsLinks: Bool {
+        #if os(iOS)
+        width >= linksWidth
         #else
         true
         #endif
@@ -107,55 +118,70 @@ struct LibraryTable: View {
 
     @TableColumnBuilder<Song, SongComparator>
     private var columns: some TableColumnContent<Song, SongComparator> {
-        TableColumn(header(.title, .librarySortTitle), sortUsing: SongComparator(.title)) { song in
+        TableColumn(header(.title, .librarySortTitle), sortUsing: SongComparator(.title, order: .forward)) { song in
             titleCell(song)
         }
         .width(min: 180, ideal: 300)
 
-        TableColumn(header(.bpm, .librarySortBpm), sortUsing: SongComparator(.bpm)) { song in
+        TableColumn(header(.bpm, .librarySortBpm), sortUsing: SongComparator(.bpm, order: .forward)) { song in
             BPMText(song.effectiveBPM)
                 .cellText()
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .ownCellColors()
         }
-        .width(min: 48, ideal: 60, max: 80)
+        .tableWidth(ios: 64, mac: (48, 60, 80))
         .alignment(.trailing)
 
-        TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key)) { song in
+        TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key, order: .forward)) { song in
             KeyBadge(song.effectiveKey, size: keySize)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
                 .ownCellColors()
         }
-        .width(min: 44, ideal: 56, max: 72)
+        .tableWidth(ios: 64, mac: (44, 56, 72))
+        .alignment(Self.keyColumnAlignment)
 
         if showsEnergy {
-            TableColumn(header(.energy, .librarySortEnergy), sortUsing: SongComparator(.energy)) { song in
+            TableColumn(header(.energy, .librarySortEnergy), sortUsing: SongComparator(.energy, order: .forward)) { song in
                 EnergyCell(value: song.effectiveEnergy)
                     .ownCellColors()
             }
-            .width(min: 72, ideal: 84, max: 110)
+            .tableWidth(ios: 120, mac: (72, 84, 110))
         }
 
-        if showsLinksAndAdded {
-            TableColumn(header(.links, .librarySortLinks), sortUsing: SongComparator(.links)) { song in
-                LinksCell(degree: library.graph.degree(of: song.id))
+        if showsLinks {
+            TableColumn(header(.links, .librarySortLinks), sortUsing: SongComparator(.links, order: .forward)) { song in
+                LinksCell(degree: library.graph.degree(of: song.id), alignment: Self.linksAlignment)
                     .ownCellColors()
             }
-            .width(min: 44, ideal: 52, max: 72)
-            .alignment(.trailing)
+            .tableWidth(ios: 56, mac: (44, 52, 72))
+            .alignment(Self.linksColumnAlignment)
         }
 
-        if showsLinksAndAdded {
-            TableColumn(header(.dateAdded, .libraryColumnAdded), sortUsing: SongComparator(.dateAdded)) { song in
+        if showsAdded {
+            TableColumn(header(.dateAdded, .libraryColumnAdded), sortUsing: SongComparator(.dateAdded, order: .forward)) { song in
                 Text(verbatim: Self.addedText(song.addedAt))
                     .monospacedDigit()
                     .cellText(.secondary)
                     .lineLimit(1)
                     .ownCellColors()
             }
-            .width(min: 60, ideal: 76, max: 110)
+            .tableWidth(ios: 80, mac: (60, 76, 110))
         }
     }
+
+    // Key and Links are centred on iPad, where the table draws no column dividers; the Mac's dividers
+    // already keep its headers apart.
+    #if os(iOS)
+    private static let keyAlignment: Alignment = .center
+    private static let keyColumnAlignment: TableColumnAlignment = .center
+    private static let linksAlignment: Alignment = .center
+    private static let linksColumnAlignment: TableColumnAlignment = .center
+    #else
+    private static let keyAlignment: Alignment = .leading
+    private static let keyColumnAlignment: TableColumnAlignment = .leading
+    private static let linksAlignment: Alignment = .trailing
+    private static let linksColumnAlignment: TableColumnAlignment = .trailing
+    #endif
 
     @ViewBuilder
     private func menu(_ ids: Set<String>) -> some View {
@@ -215,11 +241,20 @@ struct LibraryTable: View {
         #endif
     }
 
+    /// The columns' comparators all run forward, so iPadOS draws the header's chevron the way the Mac does
+    /// (it draws it against the column's own comparator, and showed "Added" newest first pointing up). A
+    /// header picked fresh starts the way its key reads best, as the Sort menu does: newest, most links and
+    /// highest energy first; a second click turns it round.
     private var sortOrder: Binding<[SongComparator]> {
         Binding(
             get: { [SongComparator(app.sort)] },
             set: { comparators in
-                if let first = comparators.first { app.sort = first.sort }
+                guard let first = comparators.first else { return }
+                if first.key != app.sort.key {
+                    app.sort = SongSort(key: first.key, ascending: first.key.field.ascendsByDefault)
+                } else {
+                    app.sort = first.sort
+                }
             }
         )
     }
@@ -301,15 +336,27 @@ private struct EnergyCell: View {
 /// A song's transitions, in and out: the total, with "2 in, 1 out" as its tooltip.
 private struct LinksCell: View {
     let degree: TransitionGraph.Degree
+    let alignment: Alignment
 
     var body: some View {
         let total = degree.incoming + degree.outgoing
         Text(verbatim: total.formatted())
             .monospacedDigit()
             .cellText(total == 0 ? .secondary : .primary)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            .frame(maxWidth: .infinity, alignment: alignment)
             .help(Text(.libraryLinksDetail(degree.incoming, degree.outgoing)))
             .accessibilityLabel(Text(.libraryLinksSpoken(total)))
             .accessibilityValue(Text(.libraryLinksDetail(degree.incoming, degree.outgoing)))
+    }
+}
+
+private extension TableColumn {
+    /// A fixed width on iPad; on the Mac a range the user can drag within.
+    func tableWidth(ios: CGFloat, mac: (min: CGFloat, ideal: CGFloat, max: CGFloat)) -> TableColumn<RowValue, Sort, Content, Label> {
+        #if os(iOS)
+        width(ios)
+        #else
+        width(min: mac.min, ideal: mac.ideal, max: mac.max)
+        #endif
     }
 }

@@ -8,8 +8,11 @@
 /// relative to the focus.
 ///
 /// Siblings sort by rating, then status, then title, and each parent shows up to its step's limit; the
-/// rest go into one "N more" slot after the shown ones, unless that parent is expanded. A side with
-/// nothing on it gets an empty slot at step 1, for its "Nothing after this yet" text.
+/// rest go into one "N more" slot, unless that parent is expanded. Left to right, the slot follows the
+/// shown ones down their column. Top to bottom, where a row across the screen is the narrow way, it sits
+/// in a lane of its own just past the row, under the shown ones and clear of the lines leaving the row,
+/// and the next step moves out to make room. A side with nothing on it gets an empty slot at step 1, for
+/// its "Nothing after this yet" text.
 public struct MapLayout: Sendable, Hashable {
     /// Where a card sits relative to the focus.
     public enum Side: String, Sendable, Hashable {
@@ -279,14 +282,30 @@ private struct Geometry {
     let axis: MapAxis
     let metrics: MapMetrics
     let side: MapLayout.Side
+    /// The steps followed by a lane for their "N more" slots (top to bottom only).
+    var lanes: Set<Int> = []
 
     var nodeAlong: Double { axis == .horizontal ? metrics.nodeSize.width : metrics.nodeSize.height }
     var nodeAcross: Double { axis == .horizontal ? metrics.nodeSize.height : metrics.nodeSize.width }
     var focusAlong: Double { axis == .horizontal ? metrics.focusSize.width : metrics.focusSize.height }
+    var laneAlong: Double { metrics.moreGap + metrics.moreThickness }
 
     /// The distance from the focus centre to the near edge of a card at `step`.
     func near(_ step: Int) -> Double {
-        focusAlong / 2 + metrics.stepGap + Double(step - 1) * (nodeAlong + metrics.stepGap)
+        let lanesBefore = lanes.filter { $0 < step }.count
+        return focusAlong / 2 + metrics.stepGap + Double(step - 1) * (nodeAlong + metrics.stepGap)
+            + Double(lanesBefore) * laneAlong
+    }
+
+    /// The "N more" slot in the lane past the row at `step`, centred on `breadthCenter`.
+    func laneFrame(step: Int, breadthCenter: Double, across: Double) -> MapRect {
+        let start = near(step) + nodeAlong + metrics.moreGap
+        let along0 = side == .after ? start : -start - metrics.moreThickness
+        let across0 = breadthCenter - across / 2
+        switch axis {
+        case .horizontal: return MapRect(x: along0, y: across0, width: metrics.moreThickness, height: across)
+        case .vertical: return MapRect(x: across0, y: along0, width: across, height: metrics.moreThickness)
+        }
     }
 
     /// A slot at `step`, centred on `breadthCenter` across the axis, `across` wide.
@@ -324,11 +343,16 @@ private struct SideLayout {
         let step: Int
         let count: Int
         let hiddenIDs: [String]
+        /// Across the axis: where the slot starts in its column (left to right), or the breadth centres of
+        /// the first and last shown siblings it sits under (top to bottom).
         let start: Double
+        var first = 0.0
+        var last = 0.0
     }
 
     func run(_ root: TransitionGraph.TreeNode) -> Result {
-        let geometry = Geometry(axis: axis, metrics: metrics, side: side)
+        let inLane = axis == .vertical
+        var geometry = Geometry(axis: axis, metrics: metrics, side: side)
         let across = geometry.nodeAcross
         let moreAcross = metrics.moreBreadth(axis)
         let gap = metrics.siblingGap
@@ -351,9 +375,10 @@ private struct SideLayout {
                 let centers = shown.map { place($0, parentKey: node.depth == 0 ? nil : node.key) }
                 if !hidden.isEmpty {
                     mores.append(RawMore(
-                        parentKey: node.key, step: step, count: hidden.count, hiddenIDs: hidden.map(\.songID), start: cursor
+                        parentKey: node.key, step: step, count: hidden.count, hiddenIDs: hidden.map(\.songID),
+                        start: cursor, first: centers[0], last: centers[centers.count - 1]
                     ))
-                    cursor += moreAcross + gap
+                    if !inLane { cursor += moreAcross + gap }
                 }
                 center = (centers[0] + centers[centers.count - 1]) / 2
             }
@@ -371,11 +396,15 @@ private struct SideLayout {
         let hidden = Array(sorted.dropFirst(shown.count))
         let centers = shown.map { place($0, parentKey: nil) }
         if !hidden.isEmpty {
-            mores.append(RawMore(parentKey: root.key, step: 1, count: hidden.count, hiddenIDs: hidden.map(\.songID), start: cursor))
-            cursor += moreAcross + gap
+            mores.append(RawMore(
+                parentKey: root.key, step: 1, count: hidden.count, hiddenIDs: hidden.map(\.songID), start: cursor,
+                first: centers[0], last: centers[centers.count - 1]
+            ))
+            if !inLane { cursor += moreAcross + gap }
         }
         // Centre the side on its step-1 cards.
         let mid = (centers[0] + centers[centers.count - 1]) / 2
+        if inLane { geometry.lanes = Set(mores.map(\.step)) }
 
         var result = Result()
         for raw in cards {
@@ -388,14 +417,51 @@ private struct SideLayout {
                 continues: raw.node.children.isEmpty ? raw.node.hidden : 0
             ))
         }
+        let lines = inLane ? lineSpans(cards) : [:]
         for raw in mores {
-            let b = raw.start - mid + moreAcross / 2
+            let frame: MapRect
+            if inLane {
+                let b = Self.laneCenter(
+                    under: (raw.first - across / 2, raw.last + across / 2), width: moreAcross, clearOf: lines[raw.step] ?? []
+                ) - mid
+                frame = geometry.laneFrame(step: raw.step, breadthCenter: b, across: moreAcross)
+            } else {
+                frame = geometry.frame(step: raw.step, breadthCenter: raw.start - mid + moreAcross / 2, across: moreAcross)
+            }
             result.more.append(MapLayout.More(
                 id: raw.parentKey + "#more", parentKey: raw.parentKey, side: side, step: raw.step,
-                count: raw.count, hiddenIDs: raw.hiddenIDs,
-                frame: geometry.frame(step: raw.step, breadthCenter: b, across: moreAcross)
+                count: raw.count, hiddenIDs: raw.hiddenIDs, frame: frame
             ))
         }
         return result
+    }
+
+    /// The breadth each card's lines to its children cover as they cross the lane past its row, by the
+    /// card's step.
+    private func lineSpans(_ cards: [RawCard]) -> [Int: [(Double, Double)]] {
+        let byKey = Dictionary(cards.map { ($0.node.key, $0) }, uniquingKeysWith: { first, _ in first })
+        var spans: [Int: [(Double, Double)]] = [:]
+        for child in cards {
+            guard let key = child.parentKey, let parent = byKey[key] else { continue }
+            let span = (min(parent.breadth, child.breadth), max(parent.breadth, child.breadth))
+            spans[parent.node.depth, default: []].append(span)
+        }
+        return spans
+    }
+
+    /// Where a lane's "N more" goes: under the middle of the siblings it follows (`row`, edge to edge),
+    /// or as near it as it can sit without covering a line, and never past the row's ends.
+    static func laneCenter(under row: (Double, Double), width: Double, clearOf lines: [(Double, Double)]) -> Double {
+        let ideal = (row.0 + row.1) / 2
+        let half = width / 2, pad = 6.0
+        let low = row.0 + half, high = row.1 - half
+        guard low <= high else { return ideal }
+        func isClear(_ c: Double) -> Bool {
+            lines.allSatisfy { c + half + pad <= $0.0 || c - half - pad >= $0.1 }
+        }
+        let candidates = [ideal] + lines.flatMap { [$0.0 - half - pad, $0.1 + half + pad] }
+        return candidates
+            .filter { $0 >= low - 1e-9 && $0 <= high + 1e-9 && isClear($0) }
+            .min { abs($0 - ideal) < abs($1 - ideal) } ?? ideal
     }
 }

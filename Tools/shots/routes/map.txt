@@ -12,11 +12,15 @@ mac|wasted|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
 phone|wasted-light|light|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
 ipad|wasted-light|light|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
 mac|wasted-light|light|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+# Increase Contrast (iOS): hairlines 30%, badge strokes 70%, edges 2pt and opaque.
+phone|wasted-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+ipad|wasted-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
 # A focus with many neighbours: made-up links around Spring (debug flag), past the limits, with "N more".
 phone|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring
 ipad|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring
 mac|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring
 # Saving Up has nothing after it: the empty side's plain text.
+ipad|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
 phone|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
 mac|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
 # Go to Song: the sheet on iPhone, the popover on the Mac (searched).

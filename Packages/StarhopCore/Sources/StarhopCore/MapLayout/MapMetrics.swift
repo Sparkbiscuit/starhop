@@ -47,6 +47,10 @@ public struct MapMetrics: Sendable, Hashable {
     /// The "N more" slot's size across the axis, when the map runs left to right and top to bottom.
     public var moreBreadthHorizontal: Double
     public var moreBreadthVertical: Double
+    /// On a map that runs top to bottom, "N more" sits in a lane of its own past its row (the row is the
+    /// narrow way there, so it never runs off the side): the capsule's height, and its gap from the row.
+    public var moreThickness: Double
+    public var moreGap: Double
     /// The least control offset for a connector's curve, along the axis.
     public var minimumControlOffset: Double
     /// The zoom these lengths are scaled by (1 for the table's values).
@@ -55,7 +59,8 @@ public struct MapMetrics: Sendable, Hashable {
     public init(
         focusStyle: FocusStyle, focusSize: MapSize, focusArt: Double, nodeSize: MapSize, nodeArt: Double,
         stepGap: Double, siblingGap: Double, limits: [Int], steps: Int = 2,
-        moreBreadthHorizontal: Double = 32, moreBreadthVertical: Double = 88, minimumControlOffset: Double = 40
+        moreBreadthHorizontal: Double = 32, moreBreadthVertical: Double = 88, moreThickness: Double = 28,
+        moreGap: Double = 8, minimumControlOffset: Double = 40
     ) {
         self.focusStyle = focusStyle
         self.focusSize = focusSize
@@ -68,6 +73,8 @@ public struct MapMetrics: Sendable, Hashable {
         self.steps = steps
         self.moreBreadthHorizontal = moreBreadthHorizontal
         self.moreBreadthVertical = moreBreadthVertical
+        self.moreThickness = moreThickness
+        self.moreGap = moreGap
         self.minimumControlOffset = minimumControlOffset
         self.zoom = 1
     }
@@ -84,10 +91,11 @@ public struct MapMetrics: Sendable, Hashable {
         nodeSize: MapSize(width: 208, height: 56), nodeArt: 40, stepGap: 56, siblingGap: 10, limits: [3, 2]
     )
 
-    /// iPad: the hero focus card, 256 wide with art 240; nodes 240×64 with art 48.
+    /// iPad: the hero focus card, 256 wide with art 240; nodes 240×64 with art 48. The step gap is 64, not
+    /// the table's 80, so Wasted's four cards fit an 11-inch iPad in landscape at zoom 0.8 (gate round 1).
     public static let pad = MapMetrics(
         focusStyle: .hero, focusSize: MapSize(width: 256, height: heroHeight(art: 240)), focusArt: 240,
-        nodeSize: MapSize(width: 240, height: 64), nodeArt: 48, stepGap: 80, siblingGap: 12, limits: [6, 3]
+        nodeSize: MapSize(width: 240, height: 64), nodeArt: 48, stepGap: 64, siblingGap: 12, limits: [6, 3]
     )
 
     /// Mac: the hero focus card, 240 wide with art 224; nodes 224×56 with art 40.
@@ -124,6 +132,8 @@ public struct MapMetrics: Sendable, Hashable {
         m.siblingGap = siblingGap * factor
         m.moreBreadthHorizontal = moreBreadthHorizontal * factor
         m.moreBreadthVertical = moreBreadthVertical * factor
+        m.moreThickness = moreThickness * factor
+        m.moreGap = moreGap * factor
         m.minimumControlOffset = minimumControlOffset * factor
         m.zoom = zoom * factor
         return m

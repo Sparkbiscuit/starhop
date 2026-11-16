@@ -48,14 +48,24 @@ struct LibraryScreen: View {
         .onDisappear {
             app.isEditingText = false
         }
+        #if os(iOS)
+        // iPad keeps the title in the bar, inline, whatever the content (an empty search once made it large).
+        .navigationBarTitleDisplayMode(app.isCompact ? .large : .inline)
+        #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                LibrarySortMenu()
-            }
-            // iPad and the Mac get Open Backup from the shell's toolbar.
             if app.isCompact {
                 ToolbarItem(placement: .primaryAction) {
+                    LibrarySortMenu()
+                }
+                ToolbarItem(placement: .primaryAction) {
                     OpenBackupToolbarButton()
+                }
+            } else {
+                // Open Backup, Sort, then the inspector toggle last, as on the Map.
+                ToolbarItemGroup(placement: .primaryAction) {
+                    OpenBackupToolbarButton()
+                    LibrarySortMenu()
+                    InspectorToolbarButton()
                 }
             }
         }

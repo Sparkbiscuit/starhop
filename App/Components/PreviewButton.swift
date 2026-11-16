@@ -22,12 +22,16 @@ struct PreviewButton: View {
     var artSize: CGFloat = 48
     /// The art's corner radius, for `.artwork`; 18% of the size by default.
     var artCornerRadius: CGFloat?
+    /// The glass circle's size, for `.overlay`: 44, or down to 32 on a zoomed-out map card. It still takes
+    /// a 44pt touch.
+    var overlayDiameter: CGFloat = 44
 
-    init(song: Song, style: Style, artSize: CGFloat = 48, artCornerRadius: CGFloat? = nil) {
+    init(song: Song, style: Style, artSize: CGFloat = 48, artCornerRadius: CGFloat? = nil, overlayDiameter: CGFloat = 44) {
         self.song = song
         self.style = style
         self.artSize = artSize
         self.artCornerRadius = artCornerRadius
+        self.overlayDiameter = overlayDiameter
     }
 
     @Environment(PreviewPlayer.self) private var player
@@ -107,10 +111,12 @@ struct PreviewButton: View {
     }
 
     private var overlayLabel: some View {
-        PreviewGlyph(phase: phase, size: 16)
+        let d = overlayDiameter
+        return PreviewGlyph(phase: phase, size: 16 * d / 44)
             .foregroundStyle(phase == .playing ? Color.goldInk : Color.primary)
-            .frame(width: 44, height: 44)
+            .frame(width: d, height: d)
             .glassEffect(phase == .playing ? .regular.tint(.starGold).interactive() : .regular.interactive(), in: .circle)
+            .contentShape(Circle().inset(by: min(0, (d - 44) / 2)))
     }
 
     private var prominentLabel: some View {

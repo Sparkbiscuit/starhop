@@ -80,12 +80,25 @@ final class MapModel {
     /// The focus's place in the sky, in zoom-1 points: the stars are fixed there, so a hop moves through
     /// them.
     private(set) var world: CGPoint = .zero
-    /// Bumped for a Reduce Motion refocus, which crossfades the whole canvas.
-    private(set) var generation = 0
+    /// The canvas's opacity: a Reduce Motion refocus fades it out, swaps the focus and the camera while
+    /// it's hidden, and fades it back in.
+    private(set) var canvasOpacity: Double = 1
     var position = ScrollPosition()
     /// The scroll offset as the scroll view reports it.
-    var liveOffset: CGPoint = .zero
+    private(set) var liveOffset: CGPoint = .zero
     private(set) var isPlaced = false
+    /// What the camera keeps when the visible area changes (`MapCamera.Framing`): fitted until the map is
+    /// moved by hand or refocused.
+    private(set) var framing: MapCamera.Framing = .fitted
+
+    /// A placement made without animation, until the scroll view reports it has got there. A scroll view
+    /// that has only just appeared can drop part of the first position it's given (it did on iPhone,
+    /// leaving the default focus low on the screen), so it's given again.
+    @ObservationIgnored private var placementTarget: CGPoint?
+    @ObservationIgnored private var placementTries = 0
+    /// Where a scroll view made now should start: the last placement, or the camera a Reduce Motion
+    /// refocus asked for (`startAnchor(in:)`).
+    @ObservationIgnored private var startOffset: CGPoint = .zero
 
     /// A tapped card, waiting for the focus to follow it.
     @ObservationIgnored private var pendingTap: MapLayout.Card?
@@ -172,39 +185,101 @@ final class MapModel {
         let placement = fitPlacement(focus: focus)
         zoom = placement.zoom
         let layout = layout(focus: focus, zoom: zoom, expanded: [], claim: nil)
-        position.scrollTo(point: scrollOffset(centering: placement.center.scaled(zoom), in: layout))
+        framing = .fitted
+        settle(at: scrollOffset(centering: placement.center.scaled(zoom), in: layout))
         isPlaced = true
     }
 
-    /// The canvas changed size: refit if the axis turned, else keep what's in the middle in the middle.
+    /// The canvas changed size or its bars moved (they settle just after launch; the player comes and
+    /// goes; the inspector opens): place it all again if the axis turned; otherwise fit again if nothing
+    /// has moved the map since it was fitted, put the focus back after a hop, or keep the middle where
+    /// it was once it's been moved by hand.
     func viewportChanged(from old: MapViewport, focus: String?) {
         guard !viewport.isEmpty else { return }
         guard isPlaced, !old.isEmpty, MapAxis.forCanvasWidth(old.size.width) == axis else {
             place(focus: focus ?? focusID)
             return
         }
-        guard let layout = current else { return }
-        // The layout point that was in the middle, from the old viewport's geometry.
-        let oldOrigin = CGPoint(x: old.safeCenter.x - layout.bounds.minX, y: old.safeCenter.y - layout.bounds.minY)
-        let center = MapPoint(
-            x: liveOffset.x + old.safeCenter.x - oldOrigin.x,
-            y: liveOffset.y + old.safeCenter.y - oldOrigin.y
-        )
-        withoutAnimation { position.scrollTo(point: scrollOffset(centering: center, in: layout)) }
+        guard let focus = focusID, let layout = current else { return }
+        // The zoom-1 layout point that was in the middle, from the old viewport's geometry.
+        let center = MapPoint(x: (liveOffset.x + layout.bounds.minX) / zoom, y: (liveOffset.y + layout.bounds.minY) / zoom)
+        reframe(focus: focus, center: center)
     }
 
     /// The library's transitions or titles, from the screen. When they change under a placed map (an
-    /// import, an edit), the focus keeps its place on screen.
+    /// import, an edit), a fitted map fits again; otherwise the focus keeps its place on screen.
     func setLibrary(graph: TransitionGraph, titles: [String: String]) {
         let oldOrigin = current.map { content(for: $0).origin }
         self.graph = graph
         self.titles = titles
-        guard isPlaced, let oldOrigin, let new = current else { return }
+        guard isPlaced, let oldOrigin, let focus = focusID, let new = current else { return }
+        guard framing == .moved else {
+            reframe(focus: focus, center: .zero)
+            return
+        }
         let newOrigin = content(for: new).origin
         let offset = clampedOffset(
             CGPoint(x: liveOffset.x + newOrigin.x - oldOrigin.x, y: liveOffset.y + newOrigin.y - oldOrigin.y), in: new
         )
         withoutAnimation { position.scrollTo(point: offset) }
+    }
+
+    /// The camera for the current framing in the current viewport, without animation.
+    private func reframe(focus: String, center: MapPoint) {
+        let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: claim)
+        let placement = MapCamera.reframe(
+            framing, layout: one, zoom: zoom, center: center, visible: mapSize(viewport.safeSize), margin: margin,
+            maximumZoom: maximumFitZoom
+        )
+        let new = layout(focus: focus, zoom: placement.zoom, expanded: expanded, claim: claim)
+        let offset = scrollOffset(centering: placement.center.scaled(placement.zoom), in: new)
+        withoutAnimation { zoom = placement.zoom }
+        settle(at: framing == .moved ? clampedOffset(offset, in: new) : offset)
+    }
+
+    /// Scrolls there at once, and again if the scroll view doesn't get there (`placementTarget`).
+    private func settle(at offset: CGPoint) {
+        startOffset = offset
+        placementTarget = offset
+        placementTries = 0
+        withoutAnimation { position.scrollTo(point: offset) }
+    }
+
+    /// The scroll view's offset, as it reports it.
+    func scrollReported(_ offset: CGPoint) {
+        liveOffset = offset
+        guard let target = placementTarget else { return }
+        if abs(offset.x - target.x) <= 1 && abs(offset.y - target.y) <= 1 {
+            placementTarget = nil
+            return
+        }
+        guard placementTries < 3 else {
+            placementTarget = nil
+            return
+        }
+        placementTries += 1
+        DispatchQueue.main.async { [self] in
+            guard let target = placementTarget else { return }
+            withoutAnimation { position.scrollTo(point: target) }
+        }
+    }
+
+    /// Where a scroll view that's made now starts, as a point of its scrollable range (the content is
+    /// the layout's bounds plus one viewport, so the range is the bounds), so a fresh canvas fades in where
+    /// it should be rather than at the top left.
+    func startAnchor(in layout: MapLayout) -> UnitPoint {
+        let b = layout.bounds
+        return UnitPoint(
+            x: b.width > 0 ? min(max(startOffset.x / b.width, 0), 1) : 0.5,
+            y: b.height > 0 ? min(max(startOffset.y / b.height, 0), 1) : 0.5
+        )
+    }
+
+    /// A finger or the trackpad has started moving the map: from now on the camera keeps what's in the
+    /// middle.
+    func userMoved() {
+        placementTarget = nil
+        framing = .moved
     }
 
     // MARK: - Refocus: the hop
@@ -242,12 +317,21 @@ final class MapModel {
         let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margin: margin)
         let offset = scrollOffset(centering: camera.scaled(zoom), in: new)
 
+        placementTarget = nil
+        framing = .focused
         if reduceMotion {
-            withAnimation(Motion.refocus.animation(reduceMotion: true)) {
-                generation += 1
-                setFocus(id)
-                undrawn = []
-                position.scrollTo(point: offset)
+            // A fade through the sky: the cards and lines fade out, the focus and the camera change while
+            // nothing shows (no card moves, nothing is matched across), and the new map fades in.
+            withAnimation(.easeIn(duration: 0.12)) {
+                canvasOpacity = 0
+            } completion: { [self] in
+                guard focusID == oldFocus else { return }
+                withoutAnimation {
+                    setFocus(id)
+                    undrawn = []
+                }
+                settle(at: offset)
+                withAnimation(Motion.refocus.animation(reduceMotion: true)) { canvasOpacity = 1 }
             }
             return
         }
@@ -315,6 +399,7 @@ final class MapModel {
         guard let focus = focusID, !viewport.isEmpty else { return }
         let placement = fitPlacement(focus: focus)
         apply(zoom: placement.zoom, center: placement.center, animation: animated ? Motion.standard.current : nil)
+        framing = .fitted
     }
 
     /// "Show Map" after an import: fit, then draw every line on.
@@ -334,17 +419,17 @@ final class MapModel {
         let target = MapCamera.clampedZoom(zoom * factor)
         guard target != zoom else { return }
         apply(zoom: target, center: center, animation: Motion.standard.current)
+        framing = .moved
     }
 
     private func apply(zoom target: Double, center: MapPoint, animation: Animation?) {
         guard let focus = focusID else { return }
         let new = layout(focus: focus, zoom: target, expanded: expanded, claim: nil)
         let offset = clampedOffset(scrollOffset(centering: center.scaled(target), in: new), in: new)
+        placementTarget = nil
         guard let animation else {
-            withoutAnimation {
-                zoom = target
-                position.scrollTo(point: offset)
-            }
+            withoutAnimation { zoom = target }
+            settle(at: offset)
             return
         }
         withoutAnimation {
@@ -379,6 +464,7 @@ final class MapModel {
         let offset = clampedOffset(
             CGPoint(x: moved.x - anchor.x + liveOffset.x, y: moved.y - anchor.y + liveOffset.y), in: new
         )
+        userMoved()
         withoutAnimation {
             zoom = target
             liveScale = 1
@@ -391,6 +477,7 @@ final class MapModel {
         guard let focus = focusID else { return }
         let next = expanded.union([parentKey])
         let new = layout(focus: focus, zoom: zoom, expanded: next, claim: nil)
+        userMoved()
         keepFocusOnScreen(in: new, animation: Motion.standard.current) {
             self.expanded = next
         }
@@ -410,6 +497,8 @@ final class MapModel {
         withoutAnimation {
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
         }
+        placementTarget = nil
+        framing = .fitted
         withAnimation(Motion.standard.current) {
             show = newValue
             zoom = placement.zoom
@@ -507,6 +596,7 @@ final class MapModel {
         if frame.maxX > visible.maxX { offset.x += frame.maxX - visible.maxX }
         if frame.minY < visible.minY { offset.y -= visible.minY - frame.minY }
         if frame.maxY > visible.maxY { offset.y += frame.maxY - visible.maxY }
+        userMoved()
         withAnimation(Motion.standard.current) { position.scrollTo(point: offset) }
     }
 

@@ -6,6 +6,10 @@ public enum MapCamera {
     public static let zoomRange: ClosedRange<Double> = 0.6...1.6
     /// Fit shows the whole tree only if that needs at least this zoom...
     public static let wholeTreeMinimumZoom: Double = 0.8
+    /// ...and otherwise never goes below this either, so a card's title stays at 12pt or more. A busy tree
+    /// that needs less runs off the edges as whole cards to pan to, with the focus in the middle; a pinch can
+    /// still go down to 0.6.
+    public static let fitMinimumZoom: Double = 0.8
     /// ...and never zooms in past this.
     public static let fitMaximumZoom: Double = 1.0
     /// At accessibility text sizes the map opens at this zoom.
@@ -25,9 +29,9 @@ public enum MapCamera {
     }
 
     /// Fit: the whole tree if that needs zoom 0.8 or more, capped at `maximumZoom` (1.0, or 1.25 at
-    /// accessibility sizes); otherwise the focus plus step 1, at whatever zoom that needs, within
-    /// `zoomRange`. `layout` is computed at zoom 1; `visible` is the area the map can be seen in (the canvas
-    /// minus the bars), and `margin` stays clear round the edge.
+    /// accessibility sizes); otherwise the focus plus step 1, at the zoom that needs but never below
+    /// `fitMinimumZoom` (0.8). `layout` is computed at zoom 1; `visible` is the area the map can be seen in
+    /// (the canvas minus the bars and the player), and `margin` stays clear round the edge.
     public static func fit(
         _ layout: MapLayout, visible: MapSize, margin: Double, maximumZoom: Double = fitMaximumZoom
     ) -> Placement {
@@ -40,7 +44,7 @@ public enum MapCamera {
         } else {
             let near = layout.bounds(throughStep: 1)
             let nearZoom = min(room.width / max(near.width, 1), room.height / max(near.height, 1))
-            zoom = clamp(min(nearZoom, maximumZoom), zoomRange)
+            zoom = min(max(nearZoom, fitMinimumZoom), maximumZoom)
         }
         return Placement(zoom: zoom, center: center(for: layout, zoom: zoom, visible: visible, margin: margin))
     }
@@ -78,6 +82,34 @@ public enum MapCamera {
             c = min(max(c, near.1 - half), near.0 + half)
         }
         return c
+    }
+
+    /// What the camera keeps when the area the map is seen in changes: the bars settling at launch, the
+    /// player coming or going, the inspector opening, the window resizing.
+    public enum Framing: String, Sendable, Hashable {
+        /// Placed by Fit (the first look, an import, ⌘0, the Show menu) and not moved since: fit again.
+        case fitted
+        /// Placed by a refocus at the zoom the map had: put the focus where `center(for:)` says again.
+        case focused
+        /// Moved by hand (a pan, a pinch, a zoom command, the keyboard ring): keep the same point in the
+        /// middle.
+        case moved
+    }
+
+    /// The camera for `framing` in a new visible area. `layout` is at zoom 1; `zoom` and `center` are where
+    /// the camera is now (`center` in zoom-1 layout points).
+    public static func reframe(
+        _ framing: Framing, layout: MapLayout, zoom: Double, center current: MapPoint, visible: MapSize,
+        margin: Double, maximumZoom: Double = fitMaximumZoom
+    ) -> Placement {
+        switch framing {
+        case .fitted:
+            return fit(layout, visible: visible, margin: margin, maximumZoom: maximumZoom)
+        case .focused:
+            return Placement(zoom: zoom, center: center(for: layout, zoom: zoom, visible: visible, margin: margin))
+        case .moved:
+            return Placement(zoom: zoom, center: current)
+        }
     }
 
     /// The zoom after a pinch or a zoom command, kept in range.

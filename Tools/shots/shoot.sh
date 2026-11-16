@@ -7,11 +7,14 @@
 #
 #   device|name|appearance|launch arguments
 #
-# device is phone, ipad or mac; appearance dark or light. In the arguments, @seed stands for the seed's
+# device is phone, ipad or mac; appearance dark or light, and "+contrast" (dark+contrast) turns on
+# Increase Contrast for that shot (iOS only; the Mac's is a system setting, left alone). In the arguments,
+# @seed stands for the seed's
 # file name (copied into the app's tmp folder first, so `-StarhopImport @seed` imports it). The seed is
 # Nick's enriched library, "DJ notes.enriched.segue.json", from this checkout or the main one (SEED=path
-# overrides). Shots land in shots/<route file name>/<device>-<name>.png (gitignored). WAIT=seconds sets
-# how long an iOS shot waits after launch (default 6); MAC_DELAY the Mac's (default 4).
+# overrides). Shots land in shots/<route file name>/<device>-<name>.png (gitignored), or under OUT=dir
+# instead of shots/. WAIT=seconds sets how long an iOS shot waits after launch (default 6); MAC_DELAY the
+# Mac's (default 4).
 #
 # It builds Debug for the iOS Simulator and the Mac from the checkout it lives in, boots the simulators
 # its routes need by UDID, holds each with a process naming its UDID (Lagoon Air's foreman shuts down
@@ -35,6 +38,7 @@ mac_app="$derived/Build/Products/Debug/Starhop.app"
 mac_container="$HOME/Library/Containers/$bundle/Data"
 wait_ios=${WAIT:-6}
 mac_delay=${MAC_DELAY:-4}
+out_root=${OUT:-$root/shots}
 
 tmo() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 log() { printf '%s\n' "$*" >&2; }
@@ -46,7 +50,7 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --no-build) build=0; shift ;;
     --only) only=",$2,"; shift 2 ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) files+=("$1"); shift ;;
   esac
 done
@@ -151,9 +155,12 @@ boot() {   # boot <udid>: hold it, boot it, clean status bar, install
   tmo 300 xcrun simctl install "$udid" "$ios_app"
 }
 
-shoot_ios() {   # shoot_ios <udid> <out png> <appearance> <args...>
-  local udid=$1 png=$2 appearance=$3; shift 3
+shoot_ios() {   # shoot_ios <udid> <out png> <appearance[+contrast]> <args...>
+  local udid=$1 png=$2 appearance=${3%+contrast} contrast=disabled
+  [[ $3 == *+contrast ]] && contrast=enabled
+  shift 3
   tmo 60 xcrun simctl ui "$udid" appearance "$appearance" || true
+  tmo 60 xcrun simctl ui "$udid" increase_contrast "$contrast" >/dev/null 2>&1 || true
   tmo 30 xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
   if [[ -n $seed ]]; then
     local container
@@ -165,10 +172,12 @@ shoot_ios() {   # shoot_ios <udid> <out png> <appearance> <args...>
   sleep "$wait_ios"
   tmo 60 xcrun simctl io "$udid" screenshot "$png" >/dev/null 2>&1
   tmo 30 xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
+  [[ $contrast == enabled ]] && { tmo 60 xcrun simctl ui "$udid" increase_contrast disabled >/dev/null 2>&1 || true; }
+  return 0
 }
 
 shoot_mac() {   # shoot_mac <out png> <appearance> <args...>
-  local png=$1 appearance=$2; shift 2
+  local png=$1 appearance=${2%+contrast}; shift 2
   local binary="$mac_app/Contents/MacOS/Starhop"
   if [[ ! -d $mac_container ]]; then
     # The first launch makes the sandbox container.
@@ -206,7 +215,7 @@ failures=0
 seed_name=$(basename "${seed:-none}")
 for route in "${routes[@]}"; do
   IFS='|' read -r group device name appearance args <<<"$route"
-  out="$root/shots/$group"
+  out="$out_root/$group"
   mkdir -p "$out"
   png="$out/$device-$name.png"
   read -r -a words <<<"$args"

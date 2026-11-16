@@ -50,14 +50,17 @@ struct MapCanvas: View {
             .accessibilityLabel(Text(.mapSpokenAround(library.song(layout.focus?.songID ?? "")?.display.title ?? "")))
         }
         .scrollIndicators(.hidden)
+        .defaultScrollAnchor(model.startAnchor(in: layout), for: .initialOffset)
         .scrollPosition($model.position)
         .onScrollGeometryChange(for: CGPoint.self) { geometry in
             geometry.contentOffset
         } action: { _, offset in
-            model.liveOffset = offset
+            model.scrollReported(offset)
         }
-        .id(model.generation)
-        .transition(.opacity)
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting { model.userMoved() }
+        }
+        .opacity(model.canvasOpacity)
         .focusable()
         .focused($keyboardFocused)
         .focusEffectDisabled()

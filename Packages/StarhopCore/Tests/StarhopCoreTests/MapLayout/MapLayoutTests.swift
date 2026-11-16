@@ -116,7 +116,7 @@ struct MapLayoutLimitTests {
         #expect(order == ["idea5", "played2", "tested2", "heard2", "apple", "eclair", "zebra"])
     }
 
-    @Test("iPhone shows 3 at step 1 and 2 at step 2; the rest go in an 'N more' slot after them")
+    @Test("iPhone shows 3 at step 1 and 2 at step 2; the rest go in an 'N more' slot under the row")
     func phoneLimits() throws {
         let busy = MapFixtures.busy(after: 8, before: 0, fanout: 4)
         let tree = MapTree(graph: busy.graph, focusID: "f", show: .after, titles: busy.titles)
@@ -129,11 +129,52 @@ struct MapLayoutLimitTests {
         #expect(rootMore.count == 5 && rootMore.step == 1 && rootMore.hiddenIDs.count == 5)
         // Each step-1 card hides two of its four.
         #expect(layout.more.filter { $0.step == 2 }.map(\.count) == [2, 2, 2])
-        // The slot sits after the last shown sibling, across the axis.
-        let last = try #require(step1.max { $0.frame.midX < $1.frame.midX })
-        #expect(rootMore.frame.minX >= last.frame.maxX)
-        #expect(rootMore.frame.width == 88 && rootMore.frame.height == 72)
-        #expect(rootMore.frame.minY == step1[0].frame.minY)
+        // Top to bottom, the slot sits in a lane 8pt under the row, within the row's ends, never beside it.
+        let row = step1.reduce(step1[0].frame) { $0.union($1.frame) }
+        #expect(rootMore.frame.width == 88 && rootMore.frame.height == 28)
+        #expect(rootMore.frame.minY == row.maxY + 8)
+        #expect(rootMore.frame.minX >= row.minX && rootMore.frame.maxX <= row.maxX)
+        // Step 2 moves out by the lane, so the slot and its row never meet.
+        #expect(step2.allSatisfy { $0.frame.minY == rootMore.frame.maxY + 40 })
+    }
+
+    @Test("Top to bottom, a lane's 'N more' keeps off the lines crossing it, nearest the middle of its row")
+    func laneMoreClearOfLines() throws {
+        // Three after the focus (and two more): the first leads on to two songs, the middle one to one, the
+        // last to none, as on the debug map around Spring.
+        var links = [
+            MapFixtures.link("f", "a", rating: 5), MapFixtures.link("f", "b", rating: 4), MapFixtures.link("f", "c", rating: 3),
+            MapFixtures.link("f", "d", rating: 1), MapFixtures.link("f", "e", rating: 0),
+            MapFixtures.link("a", "a1", rating: 2), MapFixtures.link("a", "a2", rating: 1), MapFixtures.link("b", "b1", rating: 1),
+        ]
+        links.append(MapFixtures.link("z", "f", rating: 1))
+        let tree = MapTree(graph: TransitionGraph(links), focusID: "f")
+        let layout = MapLayout.compute(tree: tree, axis: .vertical, metrics: .phonePortrait)
+        let more = try #require(layout.more.first { $0.parentKey == "out" })
+        #expect(more.count == 2)
+        let lane = more.frame
+        for edge in layout.edges where edge.step == 2 {
+            // Sample the line where it crosses the lane: it never passes through the slot.
+            for i in 0...100 {
+                let p = edge.point(at: Double(i) / 100)
+                #expect(!(p.y > lane.minY && p.y < lane.maxY && p.x > lane.minX && p.x < lane.maxX), "\(edge.id) at \(p)")
+            }
+        }
+        // The middle card's line runs straight down the middle, so the slot sits just beside it.
+        let middle = try #require(layout.cards.first { $0.songID == "b" })
+        #expect(abs(lane.midX - middle.frame.midX) <= 50 + 6)
+    }
+
+    @Test("Left to right, 'N more' still follows the shown ones down their column")
+    func horizontalMoreFollows() throws {
+        let busy = MapFixtures.busy(after: 8, before: 0, fanout: 0)
+        let tree = MapTree(graph: busy.graph, focusID: "f", show: .after, titles: busy.titles)
+        let layout = MapLayout.compute(tree: tree, axis: .horizontal, metrics: .pad)
+        let more = try #require(layout.more.first { $0.parentKey == "out" })
+        let step1 = layout.cards.filter { $0.step == 1 }
+        let last = try #require(step1.max { $0.frame.midY < $1.frame.midY })
+        #expect(more.frame.minY >= last.frame.maxY)
+        #expect(more.frame.minX == last.frame.minX && more.frame.width == 240 && more.frame.height == 32)
     }
 
     @Test("iPad and Mac show 6 and 3")

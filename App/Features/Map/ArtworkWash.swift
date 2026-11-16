@@ -2,7 +2,8 @@ import StarhopCore
 import SwiftUI
 
 /// The sky takes the song's colour (docs/design/m0-screens.md, Layers and "What makes it magical"): the
-/// focus song's artwork, a 60px copy blurred by 90 at 18%, behind the stars. It crossfades on a refocus
+/// focus song's artwork, a 60px copy blurred by 90 at 18% on iPhone and 24% on iPad and the Mac, where the
+/// wider sky read near black at 18% (gate round 1). Behind the stars. It crossfades on a refocus
 /// (`Motion.wash`) and is off with Reduce Transparency. Fixed to the window, not the map.
 struct ArtworkWash: View {
     let song: Song?
@@ -45,7 +46,7 @@ private struct WashImage: View {
                         .frame(width: Self.side, height: Self.side)
                         .blur(radius: 90 / factor, opaque: true)
                         .scaleEffect(factor)
-                        .opacity(0.18)
+                        .opacity(MapDevice.current == .phone ? 0.18 : 0.24)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)

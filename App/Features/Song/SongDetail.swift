@@ -128,6 +128,10 @@ private struct SongScroll: View {
                 .padding(.bottom, 24)
             }
             .background(Color.nightNavy)
+            #if os(iOS)
+            // A hard edge under the bar, so the inline title never sits on the actions scrolling beneath.
+            .scrollEdgeEffectStyle(layout == .page ? .hard : .automatic, for: .top)
+            #endif
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
             } action: { _, offset in

@@ -10,7 +10,6 @@ struct RootView: View {
     @Environment(PreviewPlayer.self) private var player
     @State private var app = AppModel()
     @State private var importer: ImportModel
-    @State private var isDropTargeted = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -52,12 +51,16 @@ struct RootView: View {
         .dropDestination(for: URL.self) { urls, _ in
             importer.importDropped(urls)
         } isTargeted: { targeted in
-            withAnimation(Motion.standard.current) { isDropTargeted = targeted }
+            withAnimation(Motion.standard.current) { app.isDropTargeted = targeted || debugDropOverlay }
         }
+        // iPhone: over the whole window. iPad and the Mac put it over the detail column (RegularRoot).
         .overlay {
-            if isDropTargeted || debugDropOverlay {
+            if isCompact && app.isDropTargeted {
                 DropOverlay()
             }
+        }
+        .onAppear {
+            if debugDropOverlay { app.isDropTargeted = true }
         }
         .onOpenURL { url in
             guard url.isFileURL else { return }
@@ -71,6 +74,9 @@ struct RootView: View {
         }
         .focusedSceneValue(app)
         .focusedSceneValue(importer)
+        // The map is always night, so while it shows, the window is too: the status bar, the tab bar, the
+        // sidebar and the toolbar go dark with it rather than drawing dark text on the night sky.
+        .preferredColorScheme(windowScheme)
         .onChange(of: isCompact, initial: true) { _, compact in
             app.isCompact = compact
         }
@@ -84,8 +90,16 @@ struct RootView: View {
             await DebugLaunch.run(app: app, library: library, importer: importer, player: player)
             #endif
         }
+    }
+
+    /// Dark while the Map shows (on iPhone, the Map tab with nothing pushed on it); otherwise the system's,
+    /// or the debug harness's `-StarhopAppearance`.
+    private var windowScheme: ColorScheme? {
+        if app.section == .map && (!isCompact || app.mapPath.isEmpty) { return .dark }
         #if DEBUG
-        .preferredColorScheme(DebugLaunch.appearance)
+        return DebugLaunch.appearance
+        #else
+        return nil
         #endif
     }
 

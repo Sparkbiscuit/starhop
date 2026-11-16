@@ -129,7 +129,9 @@ private struct FocusCardBody: View {
             match: MapArtwork.Match(id: "art-" + card.id, namespace: namespace)
         )
             .overlay(alignment: .bottomTrailing) {
-                PreviewButton(song: song, style: .overlay)
+                // 44pt at zoom 1, smaller with the card when zoomed out (never under 32), so at low zoom it
+                // doesn't cover a quarter of the art; the touch stays 44.
+                PreviewButton(song: song, style: .overlay, overlayDiameter: min(44, max(32, 44 * s)))
                     .padding(8 * s)
             }
     }
@@ -178,18 +180,17 @@ private struct FocusCardBody: View {
         .padding(.bottom, 2 * s)
     }
 
+    /// iPhone: the art at the leading edge, the names and the stats beside it as one block centred against
+    /// the art (until M1's action row fills the card's foot).
     private var compact: some View {
         let s = scale
-        return HStack(alignment: .top, spacing: 12 * s) {
+        return HStack(alignment: .center, spacing: 12 * s) {
             art
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 14 * s) {
                 titleBlock
-                    .padding(.top, 4 * s)
-                Spacer(minLength: 4 * s)
                 stats
-                    .padding(.bottom, 2 * s)
             }
-            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .opacity(textShown ? 1 : 0)
         }
         .padding(8 * s)
@@ -283,12 +284,14 @@ private struct NodeCardBody: View {
         }
     }
 
+    /// Step 2's art is dimmed to 80% as well as the card's 85%, so one step further reads further away.
     private var art: some View {
         let s = scale
         return MapPreviewArt(
             song: song, size: metrics.nodeArt * s, requestSize: metrics.nodeArt * zoom, cornerRadius: 10 * s, scale: s,
             match: MapArtwork.Match(id: "art-" + card.id, namespace: namespace)
         )
+        .opacity(card.step >= 2 ? 0.8 : 1)
     }
 
     private var names: some View {

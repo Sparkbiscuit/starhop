@@ -10,7 +10,7 @@ import UIKit
 /// It follows the window's `AppModel.focusID` (a tapped card, back and forward, Go to Song, Show on Map)
 /// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker, back once there's
 /// history, and a menu with Show and Fit; on iPad and the Mac, back and forward, the song as title and
-/// subtitle, Show, Fit and Go to Song (the shell adds Open Backup and the inspector toggle).
+/// subtitle, then Show in a capsule of its own, and Fit, Go to Song, Open Backup and the inspector toggle.
 struct MapScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -52,6 +52,12 @@ struct MapScreen: View {
                     ArtworkWash(song: focusSong)
                     if model.isPlaced, let layout = model.current {
                         MapCanvas(model: model, layout: layout)
+                            // Under a floating sidebar (iPad) the stars, lines and cards fade out at the
+                            // detail column's edge, so no sliver of a card shows between the sidebar and
+                            // the screen's edge; the sky itself runs on underneath.
+                            .mask(alignment: .leading) {
+                                LeadingFade(inset: model.viewport.insets.leading)
+                            }
                     }
                 }
                 .ignoresSafeArea()
@@ -182,6 +188,7 @@ struct MapScreen: View {
                     } label: {
                         Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
                     }
+                    .goldToolbarTint()
                 }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -191,59 +198,86 @@ struct MapScreen: View {
                 } label: {
                     Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }
                 }
+                .goldToolbarTint()
             }
         } else {
             ToolbarItemGroup(placement: .navigation) {
-                Button {
-                    app.goBack()
-                } label: {
-                    Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
+                Group {
+                    Button {
+                        app.goBack()
+                    } label: {
+                        Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
+                    }
+                    .disabled(!app.canGoBack)
+                    .help(Text(.commandBack))
+                    Button {
+                        app.goForward()
+                    } label: {
+                        Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
+                    }
+                    .disabled(!app.canGoForward)
+                    .help(Text(.commandForward))
                 }
-                .disabled(!app.canGoBack)
-                .help(Text(.commandBack))
-                Button {
-                    app.goForward()
-                } label: {
-                    Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
-                }
-                .disabled(!app.canGoForward)
-                .help(Text(.commandForward))
+                .goldToolbarTint()
             }
+            // Show in a capsule of its own, reading what it shows, apart from the icons.
             ToolbarItem(placement: .primaryAction) {
-                showPicker
+                showMenu
                     .help(Text(.mapShow))
             }
-            ToolbarItem(placement: .primaryAction) {
-                fitButton
-                    .help(Text(.mapFit))
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    app.isGoToSongPresented = true
-                } label: {
-                    Label { Text(.mapGoToTitle) } icon: { Image(systemName: "magnifyingglass") }
-                }
-                .help(Text(.mapGoToTitle))
-                .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
-                    GoToSongView(style: .popover, onPick: goTo)
-                }
-            }
-            // The shell's two, after the Map's own (the shell leaves them out while the Map shows).
-            ToolbarItem(placement: .primaryAction) {
-                OpenBackupToolbarButton()
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    app.toggleInspector()
-                } label: {
-                    Label {
-                        Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector)
-                    } icon: {
-                        Image(systemName: "sidebar.trailing")
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItemGroup(placement: .primaryAction) {
+                Group {
+                    fitButton
+                        .help(Text(.mapFit))
+                    Button {
+                        app.isGoToSongPresented = true
+                    } label: {
+                        Label { Text(.mapGoToTitle) } icon: { Image(systemName: "magnifyingglass") }
                     }
+                    .help(Text(.mapGoToTitle))
+                    .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
+                        GoToSongView(style: .popover, onPick: goTo)
+                    }
+                    // The shell's two, after the Map's own; the inspector toggle last, as everywhere.
+                    OpenBackupToolbarButton()
+                    InspectorToolbarButton()
                 }
-                .help(Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector))
+                .goldToolbarTint()
             }
+        }
+    }
+
+    /// iPad and the Mac: Show as a menu reading the current choice, with the up and down chevrons of a
+    /// pop-up button. The Mac's own pop-up button is already that.
+    @ViewBuilder
+    private var showMenu: some View {
+        #if os(macOS)
+        showPicker
+            .fixedSize()
+        #else
+        Menu {
+            showPicker
+                .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 6) {
+                Text(showTitle)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+            }
+            .fixedSize()
+        }
+        .goldToolbarTint()
+        .accessibilityLabel(Text(.mapShow))
+        .accessibilityValue(Text(showTitle))
+        #endif
+    }
+
+    private var showTitle: LocalizedStringResource {
+        switch MapTree.Show(rawValue: showStorage) ?? .both {
+        case .both: .mapShowBoth
+        case .before: .mapShowBefore
+        case .after: .mapShowAfter
         }
     }
 
@@ -294,6 +328,54 @@ struct MapScreen: View {
             .accessibilityLabel(Text(verbatim: song.display.title))
             .accessibilityHint(Text(.mapGoToTitle))
         }
+    }
+}
+
+/// The stars, lines and cards fade out over the 24pt before the detail column's leading edge, where a
+/// floating sidebar covers the map; with nothing there, nothing fades.
+private struct LeadingFade: View {
+    let inset: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if inset > 0 {
+                Color.clear
+                    .frame(width: max(0, inset - 24))
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: min(24, inset))
+            }
+            Color.black
+        }
+    }
+}
+
+/// The inspector toggle, last in the toolbar on iPad and the Mac.
+struct InspectorToolbarButton: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button {
+            app.toggleInspector()
+        } label: {
+            Label {
+                Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector)
+            } icon: {
+                Image(systemName: "sidebar.trailing")
+            }
+        }
+        .help(Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector))
+    }
+}
+
+extension View {
+    /// Toolbar glyphs in `goldText` on iPhone and iPad, whatever path built the bar (the root's tint didn't
+    /// always reach the Map's items). The Mac keeps the system's.
+    func goldToolbarTint() -> some View {
+        #if os(iOS)
+        tint(Color.goldText)
+        #else
+        self
+        #endif
     }
 }
 

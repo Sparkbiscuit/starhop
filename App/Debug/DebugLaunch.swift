@@ -10,11 +10,16 @@ import SwiftUI
 /// - `-StarhopReset YES`: start from an empty database, with the default Library sort.
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
+/// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
+///   library").
+/// - `-StarhopImportWrong YES`: import a JSON file that isn't a backup, with the sheet ("That's not a
+///   Starhop backup").
 /// - `-StarhopSection map|library`
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
+/// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes into and Comes from sections
 ///   (read by `SongDetail`).
 /// - `-StarhopDrop YES`: show the drop overlay.
@@ -60,8 +65,9 @@ enum DebugLaunch {
 
     /// The flags that act on a window, in the order they need: import first, then where to look.
     static let windowFlags = [
-        "StarhopImport", "StarhopDemoLinks", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch",
-        "StarhopSong", "StarhopPlay", "StarhopGoToSong", "StarhopHop",
+        "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopSection",
+        "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopPlay", "StarhopPlayThen",
+        "StarhopGoToSong", "StarhopHop",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -80,12 +86,19 @@ enum DebugLaunch {
     ) async {
         switch flag {
         case "StarhopImport":
-            let url = value.hasPrefix("/")
-                ? URL(fileURLWithPath: value)
-                : FileManager.default.temporaryDirectory.appending(path: value, directoryHint: .notDirectory)
-            let report = await importer.run(url, showSheet: DebugFlags.bool("StarhopShowImportSheet"))
+            let report = await importer.run(fileURL(value), showSheet: DebugFlags.bool("StarhopShowImportSheet"))
             await waitForLibrary(library, songs: 1)
             if let start = report?.chainStartID { app.resetFocus(to: start) }
+        case "StarhopImportAgain":
+            guard DebugFlags.bool(flag), let first = DebugFlags.string("StarhopImport") else { break }
+            try? await Task.sleep(for: .milliseconds(500))
+            _ = await importer.run(fileURL(first), showSheet: true)
+        case "StarhopImportWrong":
+            guard DebugFlags.bool(flag) else { break }
+            // A JSON file that isn't a backup, written fresh into the app's tmp folder.
+            let url = FileManager.default.temporaryDirectory.appending(path: "Playlist export.json", directoryHint: .notDirectory)
+            try? Data(#"{"playlist": "Friday", "tracks": [1, 2, 3]}"#.utf8).write(to: url)
+            _ = await importer.run(url, showSheet: true)
         case "StarhopSection":
             if let section = AppSection(rawValue: value.lowercased()) { app.section = section }
         case "StarhopFocus":
@@ -105,6 +118,13 @@ enum DebugLaunch {
             if let song = library.song(titleContaining: value) { app.showSong(song.id) }
         case "StarhopPlay":
             if let song = library.song(titleContaining: value) { player.play(song) }
+        case "StarhopPlayThen":
+            if let song = library.song(titleContaining: value) {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2))
+                    player.play(song)
+                }
+            }
         case "StarhopDemoLinks":
             await addDemoLinks(around: value, library: library)
         case "StarhopGoToSong":
@@ -157,6 +177,13 @@ enum DebugLaunch {
         for _ in 0..<50 where library.transitions.count < count + links.count {
             try? await Task.sleep(for: .milliseconds(40))
         }
+    }
+
+    /// A path, or a file name in the app's tmp folder.
+    private static func fileURL(_ value: String) -> URL {
+        value.hasPrefix("/")
+            ? URL(fileURLWithPath: value)
+            : FileManager.default.temporaryDirectory.appending(path: value, directoryHint: .notDirectory)
     }
 
     /// The observation delivers an import a moment after it commits.

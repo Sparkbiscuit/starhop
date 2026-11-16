@@ -177,6 +177,26 @@ private struct ActionTile<Icon: View>: View {
     @ScaledMetric(relativeTo: .caption) private var tileHeight: CGFloat = 58
 
     var body: some View {
+        #if os(macOS)
+        // The Mac's glass button style draws a small fixed radius whatever the border shape says; drawn
+        // here instead, the tiles get the continuous 12 that sits beside the strip's 16.
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        Button(action: action) {
+            label
+                .foregroundStyle(prominent && isEnabled ? AnyShapeStyle(Color.goldInk) : isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.ink2))
+                .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(prominent && isEnabled ? .regular.tint(.starGold).interactive() : .regular.interactive(), in: shape)
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(iOS)
+    @ViewBuilder
+    private var iosBody: some View {
         let button = Button(action: action) {
             label
                 .foregroundStyle(prominent && isEnabled ? AnyShapeStyle(Color.goldInk) : isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.ink2))
@@ -194,6 +214,7 @@ private struct ActionTile<Icon: View>: View {
                 .buttonStyle(.glass)
         }
     }
+    #endif
 
     @ViewBuilder
     private var label: some View {
