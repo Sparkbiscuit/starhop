@@ -41,7 +41,40 @@ packages:
   StarhopAnalysis:
     path: Packages/StarhopAnalysis
 
+schemes:
+  # The accessibility UI tests (UITests/README.md), on starhop-phone and starhop-ipad. Their own scheme, so
+  # the Starhop scheme, its builds and the release archives never build them.
+  StarhopUITests:
+    build:
+      targets:
+        Starhop: all
+        StarhopUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - StarhopUITests
+
 targets:
+  # iOS Simulator only. It launches the Debug app with the -Starhop* flags (App/Debug/DebugLaunch.swift),
+  # runs Apple's accessibility audit on each screen, and checks VoiceOver labels, hit targets, the largest
+  # text size and the iPad keyboard shortcuts.
+  StarhopUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+        excludes:
+          - README.md
+    dependencies:
+      - target: Starhop
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.christoforakis.starhop.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Starhop
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_IDENTITY: Apple Development
+
   Starhop:
     type: application
     platform: auto

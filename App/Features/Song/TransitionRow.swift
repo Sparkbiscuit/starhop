@@ -56,6 +56,8 @@ struct TransitionRow: View {
             // The row keeps its own colours rather than the button's tint.
             .foregroundStyle(Color.primary)
         }
+        // Read as the map reads a card: who first, then the key, tempo and the line's facts.
+        .accessibilityLabel(Text(verbatim: spokenLabel))
         .overlay(alignment: .topLeading) {
             PreviewButton(song: other, style: .artwork, artSize: 44)
                 .padding(.top, 6)
@@ -119,6 +121,27 @@ struct TransitionRow: View {
             case .from: RelationChips(from: other, to: this, proven: isProven)
             }
         }
+    }
+
+    /// "Ritual, Tiësto, Jonas Blue & Rita Ora. 2B, F sharp major. 115 BPM. Idea. Clash, up 2.7 percent."
+    private var spokenLabel: String {
+        var parts = [
+            other.display.title + ", " + other.display.artists,
+            KeyName.accessibilityLabel(other.effectiveKey),
+            BPMText.accessibilityLabel(other.effectiveBPM),
+        ]
+        if transition.kind == .mashup { parts.append(String(localized: .transitionKindMashup)) }
+        parts.append(MapText.status(transition))
+        if transition.rating.value > 0 { parts.append(String(localized: .ratingSpoken(transition.rating.value))) }
+        if let this {
+            let (from, to) = direction == .into ? (this, other) : (other, this)
+            let relation = RelationChips.accessibilityLabel(
+                key: Camelot.keyRelation(from.effectiveKey, to.effectiveKey),
+                tempo: Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
+            )
+            if !relation.isEmpty { parts.append(relation.prefix(1).uppercased() + relation.dropFirst()) }
+        }
+        return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
     }
 
     /// Idea, heard and mashup, as shapes with words for VoiceOver (colour never works alone).

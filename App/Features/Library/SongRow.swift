@@ -27,7 +27,8 @@ struct SongRow: View {
                     columns
                     stacked
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // The row's full 60pt height opens the song, not just the two lines of text.
+                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
                 .contentShape(Rectangle())
                 // The row keeps its own colours rather than the button's tint.
                 .foregroundStyle(Color.primary)

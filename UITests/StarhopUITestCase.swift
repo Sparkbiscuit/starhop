@@ -1,0 +1,224 @@
+import UIKit
+import XCTest
+
+/// What every Starhop UI test shares: launching the Debug app with its `-Starhop*` flags
+/// (App/Debug/DebugLaunch.swift) and a library, waiting for a screen, and reading the screen in one
+/// snapshot. Each test is one launch and one screen, on starhop-phone and starhop-ipad alike
+/// (UITests/README.md).
+class StarhopUITestCase: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+}
+
+/// The library a launch starts with. Every launch resets the database first.
+enum TestLibrary {
+    /// None: first launch.
+    case empty
+    /// Nick's library, "DJ notes.enriched.segue.json": personal and gitignored, so a test that needs it
+    /// skips on a checkout without it.
+    case nicks
+    /// UITests/Fixtures/made-up-library.json: Night Drive into Low Tide into Warehouse Edit, which has no
+    /// key and no tempo.
+    case madeUp
+}
+
+/// One element on screen, read from a single snapshot of the app.
+struct ScreenElement {
+    /// Its place in the snapshot's walk, outermost first.
+    let index: Int
+    let type: XCUIElement.ElementType
+    let label: String
+    let identifier: String
+    let frame: CGRect
+    /// The indices of the elements it sits in, outermost first.
+    let ancestors: [Int]
+    let ancestorTypes: [XCUIElement.ElementType]
+
+    func isInside(_ container: ScreenElement) -> Bool {
+        ancestors.contains(container.index)
+    }
+
+    /// Inside a navigation bar, tab bar, toolbar, search field or the keyboard: the system's own chrome.
+    var isSystemChrome: Bool {
+        !Set(ancestorTypes + [type]).isDisjoint(with: Self.chrome)
+    }
+
+    private static let chrome: Set<XCUIElement.ElementType> = [.navigationBar, .tabBar, .toolbar, .keyboard, .searchField, .statusBar]
+}
+
+/// The parts of a screen the checks need to tell apart, found in one snapshot.
+struct Screen {
+    let elements: [ScreenElement]
+    let window: CGRect
+
+    /// The map's canvas ("Map around …") and its cards' texts.
+    var map: ScreenElement? {
+        elements.first { $0.label.hasPrefix("Map around ") }
+    }
+
+    /// The iPad Library's table: the collection view whose header reads "Title".
+    var table: ScreenElement? {
+        guard let title = elements.first(where: { $0.type == .button && $0.label == "Title" && $0.ancestorTypes.contains(.collectionView) }) else {
+            return nil
+        }
+        return title.ancestors.reversed().map { elements[$0] }.first { $0.type == .collectionView }
+    }
+
+    /// The table's column headers, which the system draws (iPad).
+    var tableHeaders: [ScreenElement] {
+        guard let table, let title = elements.first(where: { $0.type == .button && $0.label == "Title" && $0.isInside(table) }) else {
+            return []
+        }
+        let row = title.frame.minY...title.frame.maxY
+        return elements.filter { $0.type == .button && $0.isInside(table) && row.contains($0.frame.midY) }
+    }
+
+    /// The iPad and Mac sidebar.
+    var sidebar: ScreenElement? {
+        elements.first { $0.type == .collectionView && $0.label == "Sidebar" }
+    }
+
+    var bars: [CGRect] {
+        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) }.map(\.frame)
+    }
+
+    /// Some text of the app's own sits under a bar: a row scrolled beneath the tab bar's glass.
+    var hasTextUnderBars: Bool {
+        let bars = bars
+        return elements.contains { element in
+            element.type == .staticText && !element.isSystemChrome && bars.contains { $0.intersects(element.frame) }
+        }
+    }
+
+    /// The keyboard, with the shortcut bar (undo, redo, paste) iPadOS puts beside its keys. In landscape
+    /// the keyboard reports a portrait frame, so the margin goes both ways.
+    var keyboard: CGRect? {
+        elements.first { $0.type == .keyboard }.map { $0.frame.insetBy(dx: -60, dy: -60) }
+    }
+
+    /// Where the iPad inspector starts: the leading edge of Song's row of actions.
+    var inspectorMinX: CGFloat? {
+        guard let showOnMap = elements.first(where: { $0.type == .button && $0.label == "Show on Map" && !$0.isSystemChrome }) else {
+            return nil
+        }
+        let row = showOnMap.frame.minY...showOnMap.frame.maxY
+        return elements.filter { $0.type == .button && !$0.isSystemChrome && row.contains($0.frame.midY) }.map(\.frame.minX).min()
+    }
+
+    func inside(_ container: ScreenElement?, _ frame: CGRect) -> Bool {
+        guard let container else { return false }
+        return container.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    }
+}
+
+@MainActor
+extension StarhopUITestCase {
+    var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Launches the app on a fresh database with `library`, muted, plus `arguments`. With `largestText`,
+    /// the text size is the largest accessibility size (AX5).
+    @discardableResult
+    func launch(_ library: TestLibrary, _ arguments: String..., largestText: Bool = false, appearance: String = "dark") throws -> XCUIApplication {
+        try launch(library, arguments: arguments, largestText: largestText, appearance: appearance)
+    }
+
+    @discardableResult
+    func launch(_ library: TestLibrary, arguments: [String], largestText: Bool = false, appearance: String = "dark") throws -> XCUIApplication {
+        var launchArguments = ["-StarhopReset", "YES", "-StarhopAppearance", appearance, "-StarhopMute", "YES"]
+        switch library {
+        case .empty: break
+        case .nicks: launchArguments += ["-StarhopImport", try Self.nicksLibrary()]
+        case .madeUp: launchArguments += ["-StarhopImport", try Self.madeUpLibrary()]
+        }
+        launchArguments += arguments
+        if largestText {
+            launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
+        let app = XCUIApplication()
+        app.launchArguments = launchArguments
+        app.launch()
+        return app
+    }
+
+    // MARK: - Libraries
+
+    /// Nick's library: `STARHOP_SEED` (Tools/uitests/run.sh passes it), else this checkout's root, else the
+    /// main checkout's when this is a worktree under .claude/worktrees. The app on the simulator reads it
+    /// from the Mac's disk by its path.
+    private static func nicksLibrary() throws -> String {
+        let name = "DJ notes.enriched.segue.json"
+        var candidates: [String] = []
+        if let seed = ProcessInfo.processInfo.environment["STARHOP_SEED"], !seed.isEmpty { candidates.append(seed) }
+        var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for _ in 0..<4 {
+            candidates.append(folder.appending(path: name).path)
+            folder = folder.deletingLastPathComponent()
+        }
+        guard let path = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
+            throw XCTSkip("Nick's library (\(name)) isn't on this Mac; set STARHOP_SEED to its path.")
+        }
+        return path
+    }
+
+    private static func madeUpLibrary() throws -> String {
+        guard let path = Bundle(for: StarhopUITestCase.self).path(forResource: "made-up-library", ofType: "json") else {
+            throw XCTSkip("made-up-library.json isn't in the test bundle")
+        }
+        return path
+    }
+
+    // MARK: - Waiting
+
+    /// The first element of any kind whose label is `label`.
+    func element(_ app: XCUIApplication, label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    /// Waits for `element`, then for animations to settle, so the checks never see a screen mid-move.
+    func waitFor(_ element: XCUIElement, _ what: String, settle: TimeInterval = 1.5, timeout: TimeInterval = 20,
+                 file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(what) never showed", file: file, line: line)
+        pause(settle)
+    }
+
+    func pause(_ seconds: TimeInterval) {
+        _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: seconds)
+    }
+
+    /// The Map, with the focus song's title.
+    func waitForMap(_ app: XCUIApplication, around title: String, file: StaticString = #filePath, line: UInt = #line) {
+        // The focus flag hops to the song and fits 900ms later; the camera then settles.
+        waitFor(element(app, label: "Map around \(title)"), "the map around \(title)", settle: 2.5, file: file, line: line)
+    }
+
+    /// The Library, once its search field and first rows are in.
+    func waitForLibrary(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "the Library's search field", file: file, line: line)
+    }
+
+    /// Song, on the iPhone page or in the iPad inspector.
+    func waitForSong(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(app.buttons["Show on Map"].firstMatch, "Song's actions", file: file, line: line)
+    }
+
+    // MARK: - Snapshot
+
+    /// Every element on screen, outermost first, from one snapshot.
+    func screen(_ app: XCUIApplication) throws -> Screen {
+        let root = try app.snapshot()
+        var result: [ScreenElement] = []
+        func visit(_ node: any XCUIElementSnapshot, ancestors: [Int], types: [XCUIElement.ElementType]) {
+            let index = result.count
+            result.append(ScreenElement(
+                index: index, type: node.elementType, label: node.label, identifier: node.identifier,
+                frame: node.frame, ancestors: ancestors, ancestorTypes: types
+            ))
+            for child in node.children {
+                visit(child, ancestors: ancestors + [index], types: types + [node.elementType])
+            }
+        }
+        visit(root, ancestors: [], types: [])
+        return Screen(elements: result, window: app.windows.firstMatch.frame)
+    }
+}
