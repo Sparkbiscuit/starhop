@@ -1,0 +1,314 @@
+/// Turns DJ notes like "Brand new Chanel slayyyter > Wasted tiesto in Gflat🔥🔥🔥" into song references
+/// and links, ported from the web's `parseNotes` (`web/src/lib/notes-parser.ts`) with its tests.
+///
+/// The rules, as on the web:
+/// - ">" (or "->", "=>", "→", "»") chains songs into transitions; a line starting with one carries on
+///   from the line before, until a blank line.
+/// - "x", "vs", "versus", "×", "+" and "/" pair songs as a mashup, except a bare slash in a short name
+///   ("AC/DC").
+/// - Each 🔥 rates the transition it follows, up to 5 (the count is kept).
+/// - "in Gflat" at the end of a song becomes a key note, "(...)" a note, "(> song?)" a tentative
+///   transition, a trailing "?" a tentative one, and "mix " or "/mix" a mix note.
+/// - A first line with no separators, in a note of several lines, is the note's title and is skipped.
+/// - Repeats merge: the same text, or a short form that's a word-prefix of a longer form in the same note
+///   ("ritual" and "ritual tiesto").
+public enum NotesParser {
+    typealias Scalars = JSText.Scalars
+
+    /// Parses a paste of one or more notes, split by `splitNotes(_:)`.
+    public static func parse(_ text: String) -> ParsedNotes {
+        parse(notes: splitNotes(text))
+    }
+
+    /// Splits a paste of several notes on lines of === or --- (three or more), or on two or more blank
+    /// lines. Each note is trimmed, and empty ones are dropped.
+    public static func splitNotes(_ text: String) -> [String] {
+        let scalars = text.scalars
+        return JSText.split(scalars) { NotePatterns.noteSeparatorEnd(scalars, at: $0) }
+            .map(JSText.trim)
+            .filter { !$0.isEmpty }
+            .map(\.string)
+    }
+
+    /// Parses notes that are already separate, one string per note.
+    public static func parse(notes: [String]) -> ParsedNotes {
+        var refs: [ParsedNotes.Reference] = []
+        var links: [ParsedNotes.Link] = []
+        var skipped: [ParsedNotes.SkippedLine] = []
+        var refCount = 0
+        var linkCount = 0
+
+        func makeRef(_ text: Scalars, note: Int, line: Int) -> ParsedNotes.Reference {
+            let raw = JSText.trim(text)
+            let hints = NotePatterns.dashHints(raw)
+            let ref = ParsedNotes.Reference(
+                id: "r\(refCount)",
+                raw: raw.string,
+                query: NotePatterns.query(raw).string,
+                titleHint: hints.map { JSText.trim($0.title).string },
+                artistHint: hints.map { JSText.trim($0.artist).string },
+                note: note,
+                line: line
+            )
+            refCount += 1
+            refs.append(ref)
+            return ref
+        }
+        func addLink(from: String, to: String, kind: TransitionKind, fires: Int, notes: [ParsedNotes.Note], tentative: Bool) {
+            links.append(ParsedNotes.Link(
+                id: "l\(linkCount)", from: from, to: to, kind: kind,
+                rating: min(5, fires), fires: fires, notes: notes, tentative: tentative
+            ))
+            linkCount += 1
+        }
+
+        for (noteIndex, text) in notes.enumerated() {
+            let lines = NotePatterns.splitLines(text.scalars).map { line -> Scalars in
+                let unbulleted = NotePatterns.bulletEnd(line).map { Array(line[$0...]) } ?? line
+                return JSText.trim(unbulleted)
+            }
+            let nonEmpty = lines.indices.filter { !lines[$0].isEmpty }
+            var previousExit: String?
+            // A note's first line with no separators, in a note with more lines, is its title.
+            let titleLine = nonEmpty.count > 1 && !hasSeparators(lines[nonEmpty[0]]) ? nonEmpty[0] : -1
+            // Notes repeat the title as the first body line; drop exact repeats.
+            var seenLines: Set<String> = []
+
+            for (lineIndex, line) in lines.enumerated() {
+                if line.isEmpty {
+                    previousExit = nil
+                    continue
+                }
+                if lineIndex == titleLine {
+                    skipped.append(.init(note: noteIndex, line: lineIndex, text: line.string, reason: .title))
+                    continue
+                }
+                let lineKey = TextNormalizer.normalize(line.string)
+                if seenLines.contains(lineKey), lineIndex <= 1 { continue }
+                seenLines.insert(lineKey)
+
+                var parens: [Scalars] = []
+                let protectedLine = NotePatterns.protectParentheses(line, into: &parens)
+                let segments = JSText.split(protectedLine) { NotePatterns.arrowSeparatorEnd(protectedLine, at: $0) }
+                let continues = NotePatterns.startsWithArrow(line)
+                var previous: String? = continues ? previousExit : nil
+
+                for (segmentIndex, segmentRaw) in segments.enumerated() {
+                    var segment = JSText.trim(segmentRaw)
+                    if segment.isEmpty { continue }
+                    let fires = segment.filter { $0 == NotePatterns.fire }.count
+                    var notesHere: [ParsedNotes.Note] = []
+                    var tentative = false
+
+                    // Parentheticals: "(> song?)" is a tentative transition, anything else a note.
+                    var tentativeTargets: [Scalars] = []
+                    segment = NotePatterns.replacePlaceholders(segment) { index in
+                        // The web would throw on a placeholder typed into the notes that has no stored
+                        // parenthetical; here it's just empty.
+                        let inner = index.flatMap { parens.indices.contains($0) ? parens[$0] : nil } ?? []
+                        let t = JSText.trim(inner)
+                        if let arrow = NotePatterns.arrowLength(t, at: 0) {
+                            // .replace(/^(?:->|=>|→|»|>)\s*/, '').replace(/\?+$/, '').trim()
+                            var target = Array(t[JSText.skipWhitespace(t, from: arrow)...])
+                            while target.last == "?" {
+                                target.removeLast()
+                            }
+                            tentativeTargets.append(JSText.trim(target))
+                        } else if !t.isEmpty {
+                            notesHere.append(.text(stripLeadingQuestionMarks(t).string))
+                        }
+                    }
+                    segment = segment.map { $0 == NotePatterns.fire || isEmojiPart($0) ? " " : $0 }
+                    segment = JSText.trim(JSText.collapseWhitespace(segment))
+
+                    if let hint = NotePatterns.keyHint(segment) {
+                        notesHere.append(.key(NotePatterns.prettyKeyText(Array(segment[hint.key]))))
+                        segment = JSText.trim(Array(segment[..<hint.start]))
+                    }
+                    if endsWithQuestionMark(segment) {
+                        tentative = true
+                        segment = JSText.trim(removingTrailingQuestionMarks(segment))
+                    }
+                    if segment.first == "/" {
+                        segment = Array(segment[JSText.skipWhitespace(segment, from: 1)...])
+                    }
+                    if JSText.hasToken("mix", in: segment, at: 0), segment.count > 3, JSText.isWhitespace(segment[3]) {
+                        notesHere.append(.mix)
+                        segment = Array(segment[JSText.skipWhitespace(segment, from: 3)...])
+                    }
+                    if segment.isEmpty { continue }
+
+                    var parts = JSText.split(segment) { NotePatterns.mashupSeparatorEnd(segment, at: $0) }
+                        .map(JSText.trim)
+                        .filter { !$0.isEmpty }
+                    // "AC/DC" is a name, not a mashup: only split when both sides are real phrases.
+                    let bareSlash = NotePatterns.containsBareSlash(segment) && !NotePatterns.containsSpacedMashupWord(segment)
+                    if bareSlash, parts.count > 1,
+                       parts.contains(where: { JSText.utf16Length($0) < 4 && !JSText.containsWhitespace($0) }) {
+                        parts = [segment]
+                    }
+                    let partIDs = parts.map { makeRef($0, note: noteIndex, line: lineIndex).id }
+                    for i in partIDs.indices.dropFirst() {
+                        addLink(
+                            from: partIDs[i - 1], to: partIDs[i], kind: .mashup, fires: 0,
+                            notes: i == partIDs.count - 1 ? notesHere : [], tentative: tentative
+                        )
+                    }
+                    let entry = partIDs.first
+                    let exit = partIDs.last
+                    if let previous, let entry {
+                        addLink(
+                            from: previous, to: entry, kind: .transition, fires: fires,
+                            notes: partIDs.count > 1 ? [] : notesHere, tentative: tentative
+                        )
+                    } else if fires > 0, partIDs.count > 1, !links.isEmpty {
+                        // A rated mashup with nothing before it: the 🔥 go on the mashup.
+                        links[links.count - 1].rating = min(5, fires)
+                        links[links.count - 1].fires = fires
+                    }
+                    for target in tentativeTargets where !target.isEmpty {
+                        let ref = makeRef(target, note: noteIndex, line: lineIndex)
+                        // The web links from `undefined` when every part was empty; there's nothing to link.
+                        if let exit {
+                            addLink(from: exit, to: ref.id, kind: .transition, fires: 0, notes: [], tentative: true)
+                        }
+                    }
+                    previous = exit
+                    let restIsEmpty = segments[(segmentIndex + 1)...].allSatisfy { JSText.trim($0).isEmpty }
+                    if segmentIndex == segments.count - 1 || restIsEmpty {
+                        previousExit = exit
+                    }
+                }
+                if !continues, segments.count == 1, JSText.trim(segments[0]).isEmpty {
+                    previousExit = nil
+                }
+            }
+        }
+
+        return merged(refs: refs, links: links, skipped: skipped)
+    }
+
+    /// Merges repeats: the same normalized text, or a short form that's a word-prefix of a longer form in
+    /// the same note ("ritual" and "ritual tiesto"). Links follow their merged references; self-links and
+    /// repeated links go. Order is kept throughout, and each pass sees the merges made before it, as on the web.
+    private static func merged(
+        refs: [ParsedNotes.Reference], links: [ParsedNotes.Link], skipped: [ParsedNotes.SkippedLine]
+    ) -> ParsedNotes {
+        // Each query is normalized once, up front. The web normalizes inside the pairwise loop below, which
+        // on a note of a couple of thousand lines is millions of NFKD passes: 16 seconds in a release build.
+        let queries = refs.map { TextNormalizer.normalize($0.query) }
+        var canonical: [String: String] = [:]
+        // `isMerged[i]` is `canonical[refs[i].id] != nil`, without hashing an ID in the pairwise loop.
+        var isMerged = [Bool](repeating: false, count: refs.count)
+        var byNormalized: [String: String] = [:]
+        for i in refs.indices {
+            if let hit = byNormalized[queries[i]] {
+                canonical[refs[i].id] = hit
+                isMerged[i] = true
+            } else {
+                byNormalized[queries[i]] = refs[i].id
+            }
+        }
+        // Normalized text is plain ASCII, so a UTF-8 count is JavaScript's length and `hasPrefix` its startsWith.
+        let lengths = queries.map(\.utf8.count)
+        // Only references in the same note can merge this way; each list keeps the references' order.
+        var sameNote: [Int: [Int]] = [:]
+        for i in refs.indices {
+            sameNote[refs[i].note, default: []].append(i)
+        }
+        for i in refs.indices where !isMerged[i] {
+            let short = refs[i].titleHint.map(TextNormalizer.normalize) ?? queries[i]
+            let shortLength = short.utf8.count
+            let prefix = short + " "
+            for j in sameNote[refs[i].note, default: []] where j != i && !isMerged[j] {
+                // on.length > n.length && on.startsWith(n + ' ')
+                if lengths[j] > shortLength, queries[j].hasPrefix(prefix) {
+                    canonical[refs[i].id] = refs[j].id
+                    isMerged[i] = true
+                    break
+                }
+            }
+        }
+        func resolve(_ id: String) -> String {
+            var current = id
+            // Merges never form a cycle (a merged reference is never a target); the bound is a guard.
+            for _ in 0...refs.count {
+                guard let next = canonical[current] else { break }
+                current = next
+            }
+            return current
+        }
+
+        struct LinkKey: Hashable {
+            let kind: TransitionKind
+            let from: String
+            let to: String
+        }
+        var seenLinks: Set<LinkKey> = []
+        var outLinks: [ParsedNotes.Link] = []
+        for link in links {
+            let from = resolve(link.from)
+            let to = resolve(link.to)
+            if from == to { continue }
+            guard seenLinks.insert(LinkKey(kind: link.kind, from: from, to: to)).inserted else { continue }
+            var resolved = link
+            resolved.from = from
+            resolved.to = to
+            outLinks.append(resolved)
+        }
+        return ParsedNotes(refs: refs.filter { canonical[$0.id] == nil }, links: outLinks, skipped: skipped)
+    }
+
+    // MARK: - Small patterns
+
+    /// `hasSeparators`: arrows, a mashup separator or a 🔥.
+    private static func hasSeparators(_ line: Scalars) -> Bool {
+        NotePatterns.containsArrow(line) || NotePatterns.containsMashup(line) || line.contains(NotePatterns.fire)
+    }
+
+    /// `EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu`.
+    private static func isEmojiPart(_ scalar: Unicode.Scalar) -> Bool {
+        scalar == "\u{FE0F}" || scalar == "\u{200D}" || JSText.isExtendedPictographic(scalar)
+    }
+
+    /// `/\?\s*$/.test(text)`.
+    private static func endsWithQuestionMark(_ text: Scalars) -> Bool {
+        var end = text.count
+        while end > 0, JSText.isWhitespace(text[end - 1]) {
+            end -= 1
+        }
+        return end > 0 && text[end - 1] == "?"
+    }
+
+    /// `text.replace(/\?+\s*$/, '')`: the last run of question marks and any whitespace after it.
+    private static func removingTrailingQuestionMarks(_ text: Scalars) -> Scalars {
+        var end = text.count
+        while end > 0, JSText.isWhitespace(text[end - 1]) {
+            end -= 1
+        }
+        var start = end
+        while start > 0, text[start - 1] == "?" {
+            start -= 1
+        }
+        return start < end ? Array(text[..<start]) : text
+    }
+
+    /// `text.replace(/^\s*\?+|\s+$/g, '')`: leading question marks (with any whitespace before them) and
+    /// trailing whitespace. Whitespace after the question marks stays, as on the web.
+    private static func stripLeadingQuestionMarks(_ text: Scalars) -> Scalars {
+        var start = 0
+        let firstMark = JSText.skipWhitespace(text, from: 0)
+        var afterMarks = firstMark
+        while afterMarks < text.count, text[afterMarks] == "?" {
+            afterMarks += 1
+        }
+        if afterMarks > firstMark {
+            start = afterMarks
+        }
+        var end = text.count
+        while end > start, JSText.isWhitespace(text[end - 1]) {
+            end -= 1
+        }
+        return Array(text[start..<end])
+    }
+}
