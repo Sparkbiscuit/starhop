@@ -117,18 +117,21 @@ public struct MapMetrics: Sendable, Hashable {
         nodeSize: MapSize(width: 224, height: 56), nodeArt: 40, stepGap: 72, siblingGap: 10, limits: [6, 3]
     )
 
-    /// The hero card's height for its art and its title's lines (1 or 2): padding 8, the art, 10, the 17pt
-    /// title (21 a line), 2, the 14pt artists (18), 10, the stats row (the large key badge, 30) and 10 at
-    /// the bottom. Sized to the text, so a one-line title leaves no gap above the stats (gate round 2).
-    public static func heroHeight(art: Double, titleLines: Int = 1) -> Double {
-        8 + art + 10 + 21 * Double(min(max(titleLines, 1), 2)) + 2 + 18 + 10 + 30 + 10
+    /// The hero card's height for its art, its title's lines and its artists' lines (1 or 2 each): padding
+    /// 8, the art, 10, the 17pt title (21 a line), 2, the 14pt artists (18 a line), 10, the stats row (the
+    /// large key badge, 30) and 10 at the bottom. Sized to the text, so a one-line title leaves no gap above
+    /// the stats (gate round 2), and a long list of artists shows whole, as on the iPhone's focus card.
+    public static func heroHeight(art: Double, titleLines: Int = 1, artistLines: Int = 1) -> Double {
+        8 + art + 10 + 21 * Double(min(max(titleLines, 1), 2)) + 2 + 18 * Double(min(max(artistLines, 1), 2))
+            + 10 + 30 + 10
     }
 
-    /// The hero card sized for a focus whose title takes `lines` lines; the compact card is unchanged.
-    public func withHeroTitle(lines: Int) -> MapMetrics {
+    /// The hero card sized for a focus whose title takes `lines` lines and whose artists take
+    /// `artistLines`; the compact card is unchanged.
+    public func withHeroTitle(lines: Int, artistLines: Int = 1) -> MapMetrics {
         guard focusStyle == .hero else { return self }
         var m = self
-        m.focusSize.height = Self.heroHeight(art: focusArt / zoom, titleLines: lines) * zoom
+        m.focusSize.height = Self.heroHeight(art: focusArt / zoom, titleLines: lines, artistLines: artistLines) * zoom
         return m
     }
 

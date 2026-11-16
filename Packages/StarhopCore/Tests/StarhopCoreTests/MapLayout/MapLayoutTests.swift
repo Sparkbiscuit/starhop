@@ -95,11 +95,19 @@ struct MapLayoutNickTests {
         #expect(back?.edge.reversed == true && back?.id.hasSuffix("r") == true)
     }
 
-    @Test("The hero card is as tall as its title: 21pt a line, so a one-line title leaves no gap")
+    @Test("The hero card is as tall as its text: 21pt a title line, 18 an artists line, so one line leaves no gap")
     func heroFitsItsTitle() {
         #expect(MapMetrics.heroHeight(art: 240) == 349)
         #expect(MapMetrics.heroHeight(art: 240, titleLines: 2) == 370)
         #expect(MapMetrics.heroHeight(art: 240, titleLines: 5) == 370)
+        // Artists that need a second line get 18 more, as many as two.
+        #expect(MapMetrics.heroHeight(art: 240, artistLines: 2) == 367)
+        #expect(MapMetrics.heroHeight(art: 240, titleLines: 2, artistLines: 2) == 388)
+        #expect(MapMetrics.heroHeight(art: 240, artistLines: 4) == 367)
+        #expect(MapMetrics.pad.withHeroTitle(lines: 1, artistLines: 2).focusSize == MapSize(width: 256, height: 367))
+        #expect(abs(MapMetrics.mac.scaled(0.9).withHeroTitle(lines: 2, artistLines: 2).focusSize.height
+            - MapMetrics.heroHeight(art: 224, titleLines: 2, artistLines: 2) * 0.9) < 1e-9)
+        #expect(MapMetrics.phonePortrait.withHeroTitle(lines: 2, artistLines: 2) == .phonePortrait)
         #expect(MapMetrics.pad.withHeroTitle(lines: 2).focusSize == MapSize(width: 256, height: 370))
         #expect(abs(MapMetrics.pad.scaled(0.8).withHeroTitle(lines: 2).focusSize.height - 370 * 0.8) < 1e-9)
         // The compact card doesn't change.

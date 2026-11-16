@@ -26,10 +26,10 @@ struct MapCanvas: View {
             ZStack(alignment: .topLeading) {
                 sky(content)
                 MapLayers(
-                    model: model, layout: layout, content: content, undrawn: model.undrawn,
+                    model: model, layout: layout, content: content, undrawn: model.undrawn, held: model.held,
                     ring: keyboardFocused ? model.ring : nil, isLive: true
                 )
-                .opacity(model.treeOpacity)
+                .modifier(TreeOpacity(model: model))
                 hoverPill(content)
             }
             .frame(width: content.size.width, height: content.size.height, alignment: .topLeading)
@@ -140,6 +140,17 @@ struct MapCanvas: View {
     }
 }
 
+/// The tree's opacity (`MapModel.treeOpacity`), read here rather than in the canvas's body: a change then
+/// redraws only this, not every card (on the simulator that was about 40ms a change, which held a jump's
+/// first frames still and stalled its fade-in).
+private struct TreeOpacity: ViewModifier {
+    let model: MapModel
+
+    func body(content: Content) -> some View {
+        content.opacity(model.treeOpacity)
+    }
+}
+
 /// The map's tree, back to front: the lines, the cards, the "N more" capsules and the empty sides, each
 /// placed in the scroll content's coordinates. Its pieces are the canvas's own children (no stack of their
 /// own), so VoiceOver reads the cards in play order inside the canvas.
@@ -152,6 +163,9 @@ struct MapLayers: View {
     let content: MapContent
     /// Lines not drawn on yet.
     let undrawn: Set<String>
+    /// Cards, "N more" slots and empty sides a two-step hop holds back (`MapModel.held`): drawn at 0 in
+    /// place, then faded in.
+    let held: Set<String>
     /// The card the keyboard ring is on, while the map has the keyboard.
     let ring: String?
     let isLive: Bool
@@ -173,8 +187,10 @@ struct MapLayers: View {
             moreView(slot)
         }
         ForEach(layout.empties) { slot in
+            let isHeld = held.contains(MapModel.heldKey(empty: slot))
             emptyView(slot)
-                .transition(.opacity)
+                .opacity(isHeld ? 0 : 1)
+                .transition(isHeld ? .identity : .opacity)
         }
     }
 
@@ -200,9 +216,11 @@ struct MapLayers: View {
     private func cardView(_ card: MapLayout.Card) -> some View {
         if let song = library.song(card.songID) {
             let playing = player.isPlaying(song.id)
+            let isHeld = held.contains(card.id)
             SongCard(
                 card: card, song: song, metrics: model.baseMetrics, axis: layout.axis,
-                nodeDetailSize: model.nodeDetailSize, zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
+                nodeDetailSize: model.nodeDetailSize, heroArtistLines: model.heroArtistLines(song.id),
+                zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
                 size: CGSize(width: card.frame.width, height: card.frame.height), focusAmount: card.isFocus ? 1 : 0,
                 isPlaying: playing, isRinged: ring == card.id
             )
@@ -218,9 +236,10 @@ struct MapLayers: View {
             .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
             .accessibilitySortPriority(priority(side: card.side, step: card.step, frame: card.frame))
             .animation(Motion.standard, value: playing)
-            .allowsHitTesting(isLive)
+            .opacity(isHeld ? 0 : 1)
+            .allowsHitTesting(isLive && !isHeld)
             // Before the position, so a leaver shrinks about its own centre.
-            .transition(arriving)
+            .transition(isHeld ? heldArrival(arriving) : arriving)
             .position(x: card.frame.midX + content.origin.x, y: card.frame.midY + content.origin.y)
         }
     }
@@ -253,6 +272,7 @@ struct MapLayers: View {
 
     private func moreView(_ slot: MapLayout.More) -> some View {
         let z = layout.metrics.zoom
+        let isHeld = held.contains(slot.id)
         let alignment: Alignment = layout.axis == .vertical ? .center : (slot.side == .before ? .trailing : .leading)
         return Button {
             model.expand(slot.parentKey)
@@ -271,8 +291,9 @@ struct MapLayers: View {
         .buttonStyle(PressableButtonStyle())
         .frame(width: slot.frame.width, height: slot.frame.height, alignment: alignment)
         .accessibilitySortPriority(priority(side: slot.side, step: slot.step, frame: slot.frame))
-        .allowsHitTesting(isLive)
-        .transition(arriving)
+        .opacity(isHeld ? 0 : 1)
+        .allowsHitTesting(isLive && !isHeld)
+        .transition(isHeld ? heldArrival(arriving) : arriving)
         .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
     }
 
@@ -306,6 +327,12 @@ struct MapLayers: View {
         )
     }
 
+    /// A held arrival comes in where it'll be, at 0, with no travel (its opacity fades in once it's let
+    /// go); it leaves as `arriving` does.
+    private func heldArrival(_ arriving: AnyTransition) -> AnyTransition {
+        .asymmetric(insertion: .identity, removal: arriving)
+    }
+
     /// Lines that leave fade with the sky; new ones are drawn on afterwards.
     private var leaving: AnyTransition {
         .asymmetric(insertion: .identity, removal: .opacity.combined(with: .offset(model.hopShift)))
@@ -337,8 +364,9 @@ struct MapLayers: View {
 }
 
 /// The old tree, frozen where it was on screen, fading out over the canvas (`MapModel.jump`). It fades
-/// itself over `ghost.fade`, starting the moment after it's first drawn, so it's seen whole first however
-/// long that frame took. It never takes a touch and VoiceOver never meets it.
+/// itself over `ghost.fade` from `ghost.startOpacity`, starting the moment after it's first drawn, so it's
+/// seen as it was first however long that frame took, then tells the model it can go (`ghostFaded`). It
+/// never takes a touch and VoiceOver never meets it.
 struct MapGhostView: View {
     let model: MapModel
     let ghost: MapGhost
@@ -352,18 +380,23 @@ struct MapGhostView: View {
                 ZStack(alignment: .topLeading) {
                     MapLayers(
                         model: model, layout: ghost.layout, content: ghost.content, undrawn: ghost.undrawn,
-                        ring: nil, isLive: false
+                        held: ghost.held, ring: nil, isLive: false
                     )
                 }
                 .frame(width: ghost.content.size.width, height: ghost.content.size.height, alignment: .topLeading)
                 .offset(x: -ghost.offset.x, y: -ghost.offset.y)
             }
             .clipped()
-            .opacity(isFading ? 0 : 1)
+            .opacity(isFading ? 0 : ghost.startOpacity)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .task {
-                withAnimation(.easeIn(duration: ghost.fade)) { isFading = true }
+                let id = ghost.id
+                withAnimation(ghost.isJump ? .easeInOut(duration: ghost.fade) : .easeIn(duration: ghost.fade)) {
+                    isFading = true
+                } completion: { [model] in
+                    model.ghostFaded(id)
+                }
             }
     }
 }

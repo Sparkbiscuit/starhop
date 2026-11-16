@@ -46,8 +46,16 @@ struct MapGhost: Identifiable {
     /// The scroll offset it was seen at.
     let offset: CGPoint
     let undrawn: Set<String>
+    /// What was held back from it (`MapModel.held`), so a card still waiting to fade in stays hidden.
+    let held: Set<String>
+    /// The opacity it's drawn at first: what the live tree had dimmed to before the swap (a jump's lead).
+    let startOpacity: Double
     /// How long it takes to fade out, from when it's first drawn.
     let fade: Double
+    /// A jump's ghost (after the lead): it eases in and out, which keeps the two trees on screen together
+    /// for the shortest time; a Reduce Motion crossfade's eases in. A jump's ghost also tells the model when
+    /// it has gone.
+    let isJump: Bool
 }
 
 /// One window's map: what's in focus, the zoom, and every change that moves the map, each made in one
@@ -64,6 +72,8 @@ final class MapModel {
     var graph = TransitionGraph([])
     /// Display titles, the siblings' sort key.
     var titles: [String: String] = [:]
+    /// Display artists, by song: the hero card is as tall as they need (`MapTextFit`).
+    var artists: [String: String] = [:]
     var show: MapTree.Show = .both
     let device: MapDevice
     var viewport = MapViewport()
@@ -85,6 +95,9 @@ final class MapModel {
     private(set) var claim: String?
     /// Lines waiting to draw on after a hop.
     private(set) var undrawn: Set<String> = []
+    /// What a two-step hop holds back until its movers have landed: the new cards, "N more" slots and
+    /// empty sides (`heldKeys`), drawn at 0 where they'll be, then faded in as the lines trace on.
+    private(set) var held: Set<String> = []
     /// The card the keyboard ring is on.
     var ring: String?
     /// The line under the pointer.
@@ -124,8 +137,9 @@ final class MapModel {
     /// Counts refocuses, so a step scheduled for one (a trace, a reveal, a ghost leaving) is dropped once
     /// another has started.
     @ObservationIgnored private var hopSerial = 0
-    /// Lines a hero title takes, by title (`MapTextFit`).
+    /// Lines a hero title takes, by title, and its artists, by their text (`MapTextFit`).
     @ObservationIgnored private var heroLines: [String: Int] = [:]
+    @ObservationIgnored private var heroArtistLineCache: [String: Int] = [:]
     /// The empty side's text, measured once (`MapTextFit`).
     @ObservationIgnored private lazy var emptyTextLength: Double = MapTextFit.emptySideLength()
 
@@ -141,8 +155,8 @@ final class MapModel {
     /// on a mostly empty sky (gate round 2); 12 elsewhere.
     var nodeDetailSize: CGFloat { device == .pad && axis == .horizontal ? 13 : 12 }
 
-    /// The table's sizes for a map around `focus`: the hero card as tall as the focus's title needs, and
-    /// left to right, an empty side's slot only as long as its text, so a small tree fits bigger.
+    /// The table's sizes for a map around `focus`: the hero card as tall as the focus's title and artists
+    /// need, and left to right, an empty side's slot only as long as its text, so a small tree fits bigger.
     private func metrics(focus: String) -> MapMetrics {
         var m = baseMetrics
         if m.focusStyle == .hero {
@@ -152,10 +166,22 @@ final class MapModel {
                 heroLines[title] = n
                 return n
             }()
-            m = m.withHeroTitle(lines: lines)
+            m = m.withHeroTitle(lines: lines, artistLines: heroArtistLines(focus))
         }
         if axis == .horizontal { m.emptyLength = emptyTextLength }
         return m
+    }
+
+    /// Lines (1 or 2) the hero card gives `songID`'s artists: as many as they take at the hero's width, so
+    /// it says as much as the iPhone's focus card (gate final check: "Mr. Polska, Ski Aggu & Natte
+    /// Vissti…"). Always 1 for the compact card, which wraps its own.
+    func heroArtistLines(_ songID: String) -> Int {
+        let base = baseMetrics
+        guard base.focusStyle == .hero, let text = artists[songID], !text.isEmpty else { return 1 }
+        if let n = heroArtistLineCache[text] { return n }
+        let n = MapTextFit.heroArtistLines(text, width: base.focusSize.width - 20)
+        heroArtistLineCache[text] = n
+        return n
     }
     /// 16 on iPhone, 20 on iPad and the Mac.
     var margin: Double { device == .phone ? 16 : 20 }
@@ -225,6 +251,7 @@ final class MapModel {
         expanded = []
         claim = nil
         undrawn = []
+        held = []
         hopShift = .zero
         extraContent = .zero
         hopSerial += 1
@@ -254,12 +281,13 @@ final class MapModel {
         reframe(focus: focus, center: center)
     }
 
-    /// The library's transitions or titles, from the screen. When they change under a placed map (an
-    /// import, an edit), a fitted map fits again; otherwise the focus keeps its place on screen.
-    func setLibrary(graph: TransitionGraph, titles: [String: String]) {
+    /// The library's transitions, titles or artists, from the screen. When they change under a placed map
+    /// (an import, an edit), a fitted map fits again; otherwise the focus keeps its place on screen.
+    func setLibrary(graph: TransitionGraph, titles: [String: String], artists: [String: String]) {
         let oldOrigin = current.map { content(for: $0).origin }
         self.graph = graph
         self.titles = titles
+        self.artists = artists
         guard isPlaced, let oldOrigin, let focus = focusID, let new = current else { return }
         guard framing == .moved else {
             reframe(focus: focus, center: .zero)
@@ -340,15 +368,21 @@ final class MapModel {
 
     /// When a neighbour hop's new lines start to draw on, after the tap: as the cards land (gate round 3:
     /// from the spring's completion they started at about 850ms, with the new map sitting lineless for
-    /// almost half a second).
+    /// almost half a second). A two-step hop's held-back arrivals fade in then too, over `arrivalFade`.
     private static let traceDelay: Double = 0.38
-    /// A jump: how long the old tree takes to fade out, when the new one starts to fade in (so the two
-    /// overlap briefly at low opacity, and the sky is never empty), and how long that takes.
+    private static let arrivalFade: Double = 0.25
+    /// A jump's lead: the old tree dims to 80% over the first 40ms after the focus moves, before the frame
+    /// that builds the new tree (about 100ms of work on the simulator, during which nothing on screen can
+    /// move), so the map answers in the first frame or two.
+    private static let jumpLead: Double = 0.04
+    private static let jumpLeadOpacity: Double = 0.8
+    /// A jump: how long the old tree takes to fade out from there, when the new one starts to fade in (so
+    /// the two overlap briefly at low opacity, and the sky is never empty), and how long that takes.
     private static let jumpFadeOut: Double = 0.12
-    private static let jumpFadeInStart: Double = 0.06
+    private static let jumpFadeInStart: Double = 0.02
     private static let jumpFadeIn: Double = 0.24
-    /// From the new tree starting in to its first lines drawing on.
-    private static let jumpTraceDelay: Double = 0.14
+    /// From the new tree starting in to its first lines drawing on (200ms after the swap, as before).
+    private static let jumpTraceDelay: Double = 0.18
     /// Reduce Motion: the old tree out, the new one in, overlapping by 60ms.
     private static let fadeOut: Double = 0.15
     private static let fadeInStart: Double = 0.09
@@ -362,6 +396,11 @@ final class MapModel {
     /// card and its art grow into the focus card, the old focus shrinks into its slot, cards that stay
     /// glide, leavers fade and shrink to 96%, new cards fade in. As they land, 0.4s after the tap, the new
     /// lines draw on, step 1 then step 2.
+    ///
+    /// A hop to a card two steps out moves the cards twice as far, right through the places new cards take
+    /// (gate final check: "Batman Theme" faded in under the gliding "brand new chanel$"), so there the new
+    /// cards, "N more" slots and empty sides are held back (`held`): drawn at 0 where they'll be, with no
+    /// travel, and faded in with the lines once the movers have landed.
     ///
     /// To a song that isn't on the map (a jump: Go to Song, back or forward), see `jump`. With Reduce Motion
     /// every refocus is a crossfade, the same way.
@@ -386,10 +425,28 @@ final class MapModel {
         let serial = hopSerial
         guard let hopCard, !reduceMotion else {
             // A moment later, as for a hop: changed inside the update that saw the focus move, the scroll
-            // view and its position fed each other without end.
-            DispatchQueue.main.async { [self] in
-                guard hopSerial == serial else { return }
-                jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: reduceMotion)
+            // view and its position fed each other without end. At full motion the old tree dims first
+            // (`jumpLead`), so something moves before the heavy frame.
+            if reduceMotion {
+                DispatchQueue.main.async { [self] in
+                    guard hopSerial == serial else { return }
+                    jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: true)
+                }
+            } else {
+                // The swap waits for the dim to be drawn: on a timer, its heavy frame could start before the
+                // dim's first frame was made, and the map sat still for 90ms after all. The timer here only
+                // stands in if the dim never finishes (a map that isn't being drawn); whichever comes first
+                // swaps, and the other finds the focus already moved.
+                withAnimation(.easeOut(duration: Self.jumpLead)) {
+                    treeOpacity = Self.jumpLeadOpacity
+                } completion: { [self] in
+                    guard hopSerial == serial, focusID != id else { return }
+                    jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: false)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + Self.jumpLead + 0.25) { [self] in
+                    guard hopSerial == serial, focusID != id else { return }
+                    jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: false)
+                }
             }
             return
         }
@@ -409,6 +466,12 @@ final class MapModel {
             treeOpacity = 1
             ghost = nil
         }
+        // What's on screen now, with the claim, against what's coming. Anything a hop before this one still
+        // holds stays held while it's on the map, so it never pops in mid-flight.
+        let shown = Self.heldKeys(current ?? old, withFocus: true)
+        let coming = Self.heldKeys(new, withFocus: false)
+        let arrivals = hopCard.step >= 2 ? coming.subtracting(shown) : []
+        withoutAnimation { held = arrivals.union(held.intersection(coming)) }
         DispatchQueue.main.async { [self] in
             guard hopSerial == serial else { return }
             withAnimation(Motion.refocus.animation(reduceMotion: false)) {
@@ -426,20 +489,45 @@ final class MapModel {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.traceDelay) { [self] in
                 guard hopSerial == serial else { return }
+                if !held.isEmpty {
+                    withAnimation(.easeOut(duration: Self.arrivalFade)) { held = [] }
+                }
                 trace(newEdges, in: new)
             }
         }
     }
 
+    /// The keys `held` uses for what's in `layout`: each card's identity, each "N more" slot's, and each
+    /// empty side's. The new focus is never held (it's the tapped card growing); the old one is a mover.
+    private static func heldKeys(_ layout: MapLayout, withFocus: Bool) -> Set<String> {
+        var keys = Set(layout.cards.lazy.filter { withFocus || !$0.isFocus }.map(\.id))
+        keys.formUnion(layout.more.map(\.id))
+        keys.formUnion(layout.empties.map(heldKey(empty:)))
+        return keys
+    }
+
+    /// An empty side's key in `held`.
+    static func heldKey(empty slot: MapLayout.EmptySlot) -> String {
+        "empty:" + slot.id
+    }
+
     /// A refocus that doesn't morph. Cards the two trees share would fly across the screen over the
     /// arriving ones (gate round 3: a jump across the library was a pile-up), so nothing travels.
     ///
-    /// At once and without animation, a ghost of the old tree takes its place on screen (`MapGhost`), and
-    /// under it the focus and the camera change, with the stars moved so they keep their place on screen,
-    /// and the new tree is drawn at 0 (so the work of drawing it is done while the old map still shows).
-    /// Then the ghost fades out in 120ms while the new tree fades in over 240ms, starting 60ms in; then its
-    /// lines draw on, step 1 then step 2, so the map opens outward from the focus. (The tree fades in as one
-    /// layer: fading each step's cards in on its own made every card draw itself again for each step.)
+    /// First the old tree dims to 80% over 40ms, easing out (`jumpLead`, from `refocus`), and this waits for
+    /// that to be drawn: the swap below is one heavy frame (it draws both trees; about 100ms of work on the
+    /// simulator) and nothing moves while it's made, so without the lead the map looked untouched for 150ms
+    /// after the tap (gate final check).
+    ///
+    /// Then, at once and without animation, a ghost of the old tree takes its place on screen (`MapGhost`),
+    /// at the lead's 80%, and under it the focus and the camera change, with the stars moved so they keep
+    /// their place on screen, and the new tree is drawn at 0 (so the work of drawing it is done while the
+    /// old map still shows). From the frame after the swap the ghost fades out over 120ms, easing in and out,
+    /// while the new tree fades in over 240ms, starting 20ms in (at once, after a slow swap): the two trees
+    /// show together for the shortest time, the brightest text stays near 40%, and the sky is never empty.
+    /// Then, 200ms in as before, its lines draw on, step 1 then step 2, so the map opens outward from the
+    /// focus. (The tree fades in as one layer: fading each step's cards in on its own made every card draw
+    /// itself again for each step.)
     ///
     /// With Reduce Motion: a crossfade, the ghost out in 0.15s and the whole new tree in over 0.2s,
     /// overlapping by 60ms, so the sky never shows empty (gate round 3: a fade through it blinked). No card
@@ -455,8 +543,9 @@ final class MapModel {
         let edges = Set(new.edges.map(\.id))
         withoutAnimation {
             ghost = MapGhost(
-                id: serial, layout: old, content: oldContent, offset: liveOffset, undrawn: undrawn,
-                fade: reduceMotion ? Self.fadeOut : Self.jumpFadeOut
+                id: serial, layout: old, content: oldContent, offset: liveOffset, undrawn: undrawn, held: held,
+                startOpacity: reduceMotion ? 1 : Self.jumpLeadOpacity,
+                fade: reduceMotion ? Self.fadeOut : Self.jumpFadeOut, isJump: !reduceMotion
             )
             setFocus(id)
             world.x += starShift.x
@@ -465,6 +554,7 @@ final class MapModel {
             extraContent = .zero
             treeOpacity = 0
             undrawn = reduceMotion ? [] : edges
+            held = []
         }
         settle(at: offset)
         // The ghost fades itself from when it's first drawn (MapGhostView), and goes once it has.
@@ -473,12 +563,14 @@ final class MapModel {
         }
     }
 
-    /// A jump's second half, from the frame after the swap: the new tree fades in (and, at full motion, its
-    /// lines then draw on), and the ghost goes once it has faded.
+    /// A jump's second half: the new tree fades in (and, at full motion, its lines then draw on). This runs
+    /// before the swap's frame is made, so the delays here count from then.
     private func open(_ serial: Int, reduceMotion: Bool, new: MapLayout, edges: Set<String>) {
         guard let ghost, ghost.id == serial else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + ghost.fade + 0.05) { [self] in
-            if self.ghost?.id == serial { self.ghost = nil }
+        // A jump's ghost goes once it has faded (`ghostFaded`), or after this in case it never does; a
+        // Reduce Motion ghost goes on this clock, as it always has.
+        DispatchQueue.main.asyncAfter(deadline: .now() + ghost.fade + (reduceMotion ? 0.05 : 0.5)) { [self] in
+            ghostFaded(serial)
         }
         guard hopSerial == serial else { return }
         let start = reduceMotion ? Self.fadeInStart : Self.jumpFadeInStart
@@ -491,6 +583,12 @@ final class MapModel {
                 trace(edges, in: new)
             }
         }
+    }
+
+    /// The ghost `id` has faded out (MapGhostView): it goes. Once its fade is done rather than on a clock
+    /// from `open`, which runs before the swap's frame and so came too soon after a slow one.
+    func ghostFaded(_ id: Int) {
+        if ghost?.id == id { ghost = nil }
     }
 
     private func setFocus(_ id: String) {
@@ -739,10 +837,18 @@ final class MapModel {
 enum MapTextFit {
     /// Lines (1 or 2) the hero card's 17pt semibold title takes in `width`.
     static func heroTitleLines(_ title: String, width: Double) -> Int {
-        guard !title.isEmpty else { return 1 }
-        let font = PlatformFont.systemFont(ofSize: 17, weight: .semibold)
+        lines(title, font: PlatformFont.systemFont(ofSize: 17, weight: .semibold), width: width)
+    }
+
+    /// Lines (1 or 2) the hero card's 14pt artists take in `width`.
+    static func heroArtistLines(_ artists: String, width: Double) -> Int {
+        lines(artists, font: PlatformFont.systemFont(ofSize: 14, weight: .regular), width: width)
+    }
+
+    private static func lines(_ text: String, font: PlatformFont, width: Double) -> Int {
+        guard !text.isEmpty else { return 1 }
         let one = height("A", font: font, width: .greatestFiniteMagnitude)
-        let all = height(title, font: font, width: width)
+        let all = height(text, font: font, width: width)
         return all > one * 1.5 ? 2 : 1
     }
 
