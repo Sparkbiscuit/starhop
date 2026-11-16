@@ -24,7 +24,7 @@ If the app record is ever missing, `archive.sh` and `upload-testflight.sh` stop 
 | 3. Check the app record | `python3 -I Tools/release/asc.py check` | the key and the network. Read only |
 | 4. Validate with Apple, upload nothing | `Tools/release/upload-testflight.sh --validate-only` | the app record, the key, Xcode signed in to Nick's Apple Account, XcodeGen |
 | 5. Upload to internal TestFlight | `Tools/release/upload-testflight.sh` | everything in step 4, plus no uncommitted changes and HEAD on origin/main |
-| 6. Put every App Store Connect user in `Internal` | `python3 -I Tools/release/asc.py group --all-users` | the app record and the key. No build needed |
+| 6. Make sure `Internal` exists with Nick on it | `python3 -I Tools/release/asc.py group` | the app record and the key. No build needed |
 | 7. See builds and their state | `python3 -I Tools/release/asc.py builds` | the key |
 
 `check` prints the app ID. With no record it prints `no app record for com.christoforakis.starhop` and exits 2.
@@ -41,7 +41,7 @@ Platforms are `ios` (iPhone and iPad), `macos` or `all`, the default. `archive.s
 - **Guards:** the upload refuses uncommitted changes or a commit that isn't on origin/main. `--allow-dirty` and `--allow-branch` override them; `--validate-only` and `--dry-run` skip them.
 - **After the upload:** the script waits for processing, makes sure `Internal` exists (internal, every build, no public link) with Nick on it, and sets What to Test. If that fails for one platform, the next one still uploads, and the script exits 1 at the end naming what needs a look.
 - **The key:** `~/.appstoreconnect/lagoonair.env` and its .p8, the same team key as Lagoon Air. Only these scripts read it, and they never print it.
-- **Testers:** `--all-users` adds every App Store Connect user, so nobody types a tester's email. There's no `--tester` option.
+- **Testers:** the scripts add only the Account Holder (Nick), so nobody types a tester's email. Don't pass `--all-users` unless Nick asks: it would invite everyone on his App Store Connect team, who aren't Starhop testers. On 2026-11-16 the API refused every tester with a 409 ("Tester(s) cannot be assigned"), so Nick adds himself by hand once. There's no `--tester` option.
 
 ## Files
 

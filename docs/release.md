@@ -46,4 +46,4 @@ Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Ga
 
 ## Testers
 
-Internal testers must be App Store Connect users. Never put a tester's email in the repo, a commit message, a brief or chat; use `asc.py group --all-users` instead, as Lagoon Air does. External testers (about ten DJs) come through a public link or email invites that Nick sends.
+Internal testers must be App Store Connect users. Never put a tester's email in the repo, a commit message, a brief or chat; the scripts add only the Account Holder. Don't pass `--all-users` unless Nick asks: his App Store Connect team includes people who aren't Starhop testers. The API refused the tester step on the first upload (409), so Nick adds himself to `Internal` by hand once. External testers (about ten DJs) come through a public link or email invites that Nick sends.
