@@ -18,6 +18,7 @@ struct RepositoryTests {
         var song = Song(id: "am:1440857781", title: "Say My Name", artist: "ODESZA", addedAt: day)
         song.album = "Remixes"
         song.durationMs = 262_000
+        song.durationSource = .appleMusic
         song.isrc = "USRC17607839"
         song.appleMusicId = "1440857781"
         song.artworkURL = "https://example.com/{w}x{h}.jpg"

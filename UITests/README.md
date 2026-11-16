@@ -14,7 +14,7 @@ Each test is one launch with the `-Starhop*` debug flags and one screen.
 | Suite | Checks |
 |---|---|
 | AuditTests | Apple's accessibility audit on first launch, the map around Wasted, the Library (dark and light), Song for Wasted (dark and light), the import done sheet and Go to Song |
-| VoiceOverTests | The map reads before, focus, after, each card with its line's facts; sharps as words; "Key unknown"; Song's transition rows read the same way; each Library row's art names the song it plays |
+| VoiceOverTests | The map reads before, focus, after, each card with its line's facts; sharps as words; "Key unknown" and "Length unknown"; Song's transition rows read the same way, and its length credits Apple Music; each Library row's art names the song it plays |
 | HitTargetTests | Every button on those screens, and the player, is 44pt or more |
 | DynamicTypeTests | The Library and Song at AX5: the audit, plus no two pieces of text overlap |
 | KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F (map and Library), ⌘O (and ⌘O with the cursor in search), Space on a selected row, Down and Up from a tapped row (one row a press, the last row holding), a space typed in search |

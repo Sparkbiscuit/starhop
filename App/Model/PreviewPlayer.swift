@@ -15,7 +15,7 @@ final class PreviewPlayer {
     enum Failure: Sendable, Hashable {
         /// The preview didn't load: "Preview didn't load."
         case unavailable
-        /// No connection: "You're offline. Previews need a connection."
+        /// No connection: "You're offline."
         case offline
     }
 

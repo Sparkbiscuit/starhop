@@ -6,7 +6,7 @@ final class HitTargetTests: StarhopUITestCase {
     @MainActor
     func testFirstLaunch() throws {
         let app = try launch(.empty)
-        waitFor(app.buttons["Open Backup"].firstMatch, "Open Backup")
+        waitFor(app.buttons["Open Backup…"].firstMatch, "Open Backup…")
         try assertHitTargets(app, "first launch")
     }
 
@@ -41,7 +41,7 @@ final class HitTargetTests: StarhopUITestCase {
     @MainActor
     func testGoToSong() throws {
         let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopGoToSong", "YES")
-        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song")
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "Go to Song")
         try assertHitTargets(app, "Go to Song")
     }
 

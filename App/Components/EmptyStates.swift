@@ -14,7 +14,7 @@ extension Font {
     }
 }
 
-/// Open Backup: the gold button in empty states (goldInk on starGold, never white on gold).
+/// Open Backup…: the gold button in empty states (goldInk on starGold, never white on gold).
 struct OpenBackupProminentButton: View {
     @Environment(ImportModel.self) private var importer
 
@@ -37,7 +37,7 @@ struct OpenBackupProminentButton: View {
     }
 }
 
-/// Open Backup as a toolbar button.
+/// Open Backup… as a toolbar button: the icon, with the words as its label and tooltip.
 struct OpenBackupToolbarButton: View {
     @Environment(ImportModel.self) private var importer
 

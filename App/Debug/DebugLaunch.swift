@@ -20,7 +20,7 @@ import SwiftUI
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
-/// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes into and Comes from sections
+/// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
 ///   (read by `SongDetail`).
 /// - `-StarhopDrop YES`: show the drop overlay.
 /// - `-StarhopAppearance dark|light`

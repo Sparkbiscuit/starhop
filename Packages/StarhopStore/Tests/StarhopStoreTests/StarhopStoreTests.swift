@@ -8,8 +8,8 @@ import Testing
 struct SchemaTests {
     let tables = ["song", "transition", "setlist", "idea", "syncedSettings", "songAlias"]
 
-    @Test("Migrating creates schema v1 with one table per type")
-    func createsV1() throws {
+    @Test("Migrating creates the schema, v1 then v2, with one table per type")
+    func createsSchema() throws {
         let database = try StarhopDatabase.inMemory()
         let (applied, completed, existing) = try database.reader.read { db in
             (
@@ -18,10 +18,10 @@ struct SchemaTests {
                 try tables.filter { try db.tableExists($0) }
             )
         }
-        #expect(applied == ["v1"])
+        #expect(applied == ["v1", "v2"])
         #expect(completed)
         #expect(existing == tables)
-        #expect(StarhopSchema.migrationIDs == ["v1"])
+        #expect(StarhopSchema.migrationIDs == ["v1", "v2"])
     }
 
     @Test("Every table carries a tombstone and a record version")
@@ -44,7 +44,7 @@ struct SchemaTests {
         let columns = try database.reader.read { db in try db.columns(in: "song") }
         let types = Dictionary(uniqueKeysWithValues: columns.map { ($0.name, $0.type) })
         #expect(Set(types.keys) == [
-            "id", "title", "artist", "album", "durationMs", "isrc", "appleMusicId", "artworkURL", "previewURL", "url",
+            "id", "title", "artist", "album", "durationMs", "durationSource", "isrc", "appleMusicId", "artworkURL", "previewURL", "url",
             "genres", "releaseDate", "explicit", "refs", "bpm", "key", "energy", "bpmOverride", "keyOverride",
             "energyOverride", "rating", "notes", "tags", "cues", "origin", "addedAt", "updatedAt", "deletedAt", "v",
         ])
@@ -54,6 +54,7 @@ struct SchemaTests {
         for date in ["releaseDate", "addedAt", "updatedAt", "deletedAt"] {
             #expect(types[date] == "INTEGER", "\(date)")
         }
+        #expect(types["durationSource"] == "TEXT", "an enum's raw value")
     }
 
     @Test("Transitions index both ends and have no foreign keys")
@@ -72,7 +73,7 @@ struct SchemaTests {
         let queue = try DatabaseQueue()
         _ = try StarhopDatabase(queue)
         let database = try StarhopDatabase(queue)
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2"])
     }
 
     @Test("The app's pool opens on disk in WAL mode, migrated")

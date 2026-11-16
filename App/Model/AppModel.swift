@@ -38,7 +38,7 @@ final class AppModel {
     /// and the Mac, over the whole window on iPhone).
     var isDropTargeted = false
 
-    /// A one-off request for the map, such as Fit (⌘0); the map handles it and clears it.
+    /// A one-off request for the map, such as Fit Map (⌘0); the map handles it and clears it.
     var mapRequest: MapRequest?
 
     /// True while a text field has focus, so the Song menu's Space shortcut stands aside and the field gets
@@ -156,7 +156,7 @@ final class AppModel {
         section = .map
     }
 
-    /// Find (⌘F): the Library's search, or Go to Song on the map.
+    /// Find… (⌘F): the Library's search, or Go to Song on the map.
     func find() {
         switch section {
         case .library: searchFocusRequest += 1

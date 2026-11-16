@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Song's numbers (docs/design/m0-screens.md, Song, 3): one `surface1` tile, four columns with hairline
 /// dividers. Key (the large badge over "D major"), BPM, Energy (the number and the meter) and Length
-/// (m:ss), each with where it came from beneath ("Estimate", "From your backup"). Two by two at
-/// accessibility sizes. Never glass: it's content, not a control.
+/// (m:ss), each with where it came from beneath ("Estimate" or "From your backup", or "Apple Music" under a
+/// length recorded as Apple's). Two by two at accessibility sizes. Never glass: it's content, not a control.
 struct StatStrip: View {
     let song: Song
 
@@ -98,9 +98,9 @@ struct StatStrip: View {
         let duration = song.durationMs.flatMap { $0 > 0 ? Duration.seconds($0 / 1000) : nil }
         return StatColumn(
             caption: Text(.statLength),
-            source: duration == nil || song.appleMusicId == nil ? nil : .statSourceAppleMusic,
+            source: LengthCredit(song).map(StatSource.resource),
             spoken: duration.map { String(localized: .statSpokenLength($0.formatted(.units(allowed: [.minutes, .seconds], width: .wide)))) }
-                ?? String(localized: .statLength),
+                ?? String(localized: .statLengthUnknown),
             valueHeight: valueHeight
         ) {
             Text(verbatim: duration?.formatted(.time(pattern: .minuteSecond)) ?? "?")
@@ -223,11 +223,20 @@ private struct VerticalHairline: View {
     }
 }
 
-/// Where a stat came from, as the strip words it (docs/design/m0-screens.md, States: "Estimate" and
-/// "From your backup"; the rest follow docs/spec/bpm-key.md's ladder).
+/// Where a stat came from, as the strip words it (docs/design/m0-screens.md, Stat sources: "Estimate",
+/// "From your backup" and "Apple Music"; the rest follow docs/spec/bpm-key.md's ladder).
 enum StatSource {
     static func of(_ source: ValueSource?) -> LocalizedStringResource? {
         source.map(resource)
+    }
+
+    /// The length's credit: "Apple Music" only when the song's length is recorded as Apple's
+    /// (`Song.durationSource`), never because the song has an Apple Music ID.
+    static func resource(_ credit: LengthCredit) -> LocalizedStringResource {
+        switch credit {
+        case .appleMusic: .statSourceAppleMusic
+        case .backup: .statSourceBackup
+        }
     }
 
     static func resource(_ source: ValueSource) -> LocalizedStringResource {

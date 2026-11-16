@@ -4,6 +4,12 @@ Drafted 2026-11-16 for Nick's approval. Every string the app shows, from `App/Re
 
 **146 strings: 132 kept, 13 changed, 1 cut.**
 
+**Approved by Nick, 2026-11-16:** "I approve all... although if we can reasonably identify Apple Music as the source then we shouldn't just remove it. Otherwise go for it." So:
+- The 13 changes are in the catalog as worded here, and all 146 keys are listed in `Tools/strings/approved.txt`.
+- Row 130 isn't cut. The app now records where a length came from (`Song.durationSource`, docs/spec/data-model.md), so Length says Apple Music only for a length recorded as Apple's, and From your backup for any other. It can tell: in a web backup, a length on a song with an Apple Music ID only ever came from Apple's catalog.
+- With no length, VoiceOver says "Length unknown", a new string and still a DRAFT, as is the Library's filtered count, which came after this pass.
+- Not done: the iPhone focus picker's "Opens Go to Song." hint (its own key, in the map's code).
+
 ## The changes
 
 | # | Where | Now | Proposed | Why |

@@ -80,7 +80,7 @@ Only where real data exists: tags, rekordbox cues, local-file analysis (M2). Oth
 
 ## Where it shows
 
-- The song page: "Mixes into" (proven), then "Could work next" (predicted, top 10).
+- The song page: "Mixes Into" (proven), then "Could Work Next" (predicted, top 10).
 - The transition picker, sorted best first.
 - Between rows in a set.
 - Booth mode: proven first, then predicted.

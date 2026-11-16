@@ -127,7 +127,8 @@ public enum SongRekey {
 }
 
 extension Song {
-    /// A new song from a catalog match (the web's `candidateToTrack`), under its `am:` ID.
+    /// A new song from a catalog match (the web's `candidateToTrack`), under its `am:` ID. A candidate is an
+    /// Apple Music search result, so its length is Apple's.
     public init(candidate: CatalogCandidate, origin: SongOrigin? = nil, addedAt: Date) {
         self.init(
             id: SongID.appleMusic(candidate.appleMusicId),
@@ -135,6 +136,7 @@ extension Song {
             artist: candidate.artist,
             album: candidate.album ?? "",
             durationMs: candidate.durationMs,
+            durationSource: .appleMusic,
             isrc: candidate.isrc,
             appleMusicId: candidate.appleMusicId,
             artworkURL: candidate.artworkURL,
