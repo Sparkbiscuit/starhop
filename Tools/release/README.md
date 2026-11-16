@@ -49,7 +49,7 @@ Platforms are `ios` (iPhone and iPad), `macos` or `all`, the default. `archive.s
 - `asc.py`: App Store Connect calls (standard library only)
 - `check-build.py`: reads an archive or export back (no key, no network)
 - `whats-to-test.txt`: the default What to Test text (a draft)
-- `privacy-uses.json`: required-reason API uses. Empty for now because there's no app code yet. Each use gets an entry with `file`, `category`, `symbol`, `count`, `reason` and `purpose`, the same shape as Lagoon Air's, so its privacy manifest test can be ported. Expect UserDefaults and file timestamps (folder scans), and no disk space (docs/spec/architecture.md). Nothing checks it until that test is ported.
+- `privacy-uses.json`: required-reason API uses, matching `App/Resources/PrivacyInfo.xcprivacy` (UserDefaults only, reason CA92.1). Each use gets an entry with `file`, `category`, `symbol`, `count`, `reason` and `purpose`, the same shape as Lagoon Air's, so its privacy manifest test can be ported. Expect UserDefaults and file timestamps (folder scans), and no disk space (docs/spec/architecture.md). Nothing checks it until that test is ported.
 - `tests/`: the tests below
 
 ## Tests

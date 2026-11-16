@@ -1,1 +1,18 @@
-[]
+[
+  {
+    "file": "App/Model/AppModel.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 4,
+    "reason": "CA92.1",
+    "purpose": "Save the Library's sort order and the last song in focus on the map, in this app only."
+  },
+  {
+    "file": "App/Features/Map/MapScreen.swift",
+    "category": "UserDefaults",
+    "symbol": "AppStorage",
+    "count": 1,
+    "reason": "CA92.1",
+    "purpose": "Save the map's Before and After setting, in this app only."
+  }
+]
