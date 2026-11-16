@@ -56,6 +56,9 @@ struct PreviewButton: View {
         .buttonStyle(PressableButtonStyle())
         .disabled(!song.hasPreview)
         .accessibilityLabel(accessibilityLabel)
+        // A row's art says whose preview it plays ("Play Preview, Wasted"), where every row's once read
+        // just "Play Preview". The focus card and Song's Preview button sit with the song's name already.
+        .accessibilityValue(style == .artwork ? Text(verbatim: song.display.title) : Text(verbatim: ""))
         .help(Text(accessibilityLabel))
     }
 

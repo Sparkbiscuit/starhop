@@ -22,6 +22,11 @@ struct KeyBadge: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
+    /// Increased on a selected row in the accent colour (the Mac's table with the keyboard), where the key
+    /// colours all but vanished (a light-mode 10B was dark blue on blue), so the badge goes white there.
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var onAccent: Bool { prominence == .increased }
 
     @ScaledMetric(relativeTo: .caption2) private var smallHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .caption2) private var smallWidth: CGFloat = 30
@@ -60,16 +65,19 @@ struct KeyBadge: View {
     }
 
     private var textStyle: Color {
+        if onAccent { return key == nil ? .white.opacity(0.75) : .white }
         guard let key else { return .ink2 }
         return KeyPalette.color(key, scheme: colorScheme)
     }
 
     private var fill: Color {
         guard let key else { return .clear }
+        if onAccent { return .white.opacity(0.18) }
         return KeyPalette.base(key).opacity(KeyPalette.fillOpacity(colorScheme))
     }
 
     private var stroke: Color {
+        if onAccent { return .white.opacity(contrast == .increased ? 0.8 : 0.5) }
         guard let key else { return .hairline }
         return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
     }

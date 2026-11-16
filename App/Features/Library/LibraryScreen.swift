@@ -7,8 +7,11 @@ import SwiftUI
 /// The order is `AppModel.sort` (kept in UserDefaults, so it lasts between launches and across size
 /// changes), set from the Sort menu or the table's column headers. Search matches title and artist without
 /// accents, a key ("8A", "Am") and a tempo within 3 BPM (`LibraryQuery`). ⌘F focuses the search field,
-/// and while it has focus Space types a space instead of playing. The shell shows the empty state itself,
-/// so this only ever runs with songs.
+/// and while it has focus Space types a space instead of playing. While a search is on, the subtitle says
+/// how many of the songs it shows ("2 of 32 songs"). A search that hides the selected song leaves it
+/// selected, with the inspector still on it, as Mail and Music do: it's still the song the Song menu and
+/// Space act on, and clearing the search brings its row back selected. The shell shows the empty state
+/// itself, so this only ever runs with songs.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -36,7 +39,7 @@ struct LibraryScreen: View {
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(Text(.libraryCount(library.songs.count)))
+        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty))
         .modifier(LibrarySearch(text: $app.searchText, isCompact: app.isCompact))
         .searchFocused($isSearchFocused)
         .onChange(of: app.searchFocusRequest) {
@@ -61,7 +64,7 @@ struct LibraryScreen: View {
                     OpenBackupToolbarButton()
                 }
             } else {
-                // Open Backup, Sort, then the inspector toggle last, as on the Map.
+                // Open Backup, Sort, then the inspector toggle last, as on the Map, in one capsule.
                 ToolbarItemGroup(placement: .primaryAction) {
                     OpenBackupToolbarButton()
                     LibrarySortMenu()
@@ -69,6 +72,13 @@ struct LibraryScreen: View {
                 }
             }
         }
+    }
+
+    /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".
+    private func subtitle(showing shown: Int, searching: Bool) -> Text {
+        searching
+            ? Text(.libraryCountFiltered(shown, total: library.songs.count))
+            : Text(.libraryCount(library.songs.count))
     }
 }
 

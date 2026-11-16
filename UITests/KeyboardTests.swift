@@ -2,8 +2,9 @@ import XCTest
 
 /// iPad with a hardware keyboard (docs/design/m0-screens.md, Keyboard and menus), as far as XCUITest's
 /// key events go: ⌘1 and ⌘2 switch sections, ⌘K opens Go to Song, ⌘F the Library's search (Go to Song on
-/// the map), ⌘O the file picker, Space plays the selected row, a space typed in search stays a space, and
-/// in Go to Song Up and Down move the highlight and Return picks it.
+/// the map), ⌘O the file picker, Space plays the selected row, Down and Up move the Library's selection,
+/// a space typed in search stays a space, and in Go to Song Up and Down move the highlight and Return
+/// picks it.
 /// iPhone skips these. The Mac's are left for a person while its screen is locked (UITests/README.md).
 final class KeyboardTests: StarhopUITestCase {
     @MainActor
@@ -125,6 +126,54 @@ final class KeyboardTests: StarhopUITestCase {
         XCTAssertFalse(app.buttons["Pause Preview"].exists, "nothing plays before Space")
         app.typeKey(" ", modifierFlags: [])
         waitFor(app.buttons["Pause Preview"].firstMatch, "a preview playing after Space", settle: 0.5, timeout: 10)
+    }
+
+    /// Down and Up move the Library's selection from the row that was tapped, and the inspector goes with
+    /// it. (They did nothing, here and on the Mac: the table never had the keyboard. Mac gate, KEYS.md.)
+    @MainActor
+    func testArrowKeysMoveTheLibrarySelection() throws {
+        let app = try launchOnPad("-StarhopSection", "library", "-StarhopSearch", "tiesto")
+        waitForLibrary(app)
+        let ritual = app.buttons["Ritual, Tiësto, Jonas Blue & Rita Ora"].firstMatch
+        let wasted = app.buttons["Wasted, Tiësto, Matthew Koma"].firstMatch
+        let wastedInInspector = app.staticTexts["Wasted (feat. Matthew Koma)"].firstMatch
+        connectKeyboard(app)
+        ritual.tap()
+        waitForSong(app)
+        XCTAssertFalse(wastedInInspector.exists, "the inspector should show Ritual, the row tapped")
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        waitFor(wastedInInspector, "Wasted in the inspector after Down", settle: 0.5, timeout: 5)
+        XCTAssertTrue(wasted.isSelected, "Wasted's row selected after Down")
+        app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
+        pause(1)
+        XCTAssertTrue(ritual.isSelected, "Ritual's row selected again after Up")
+        XCTAssertFalse(wastedInInspector.exists, "the inspector back on Ritual after Up")
+    }
+
+    /// One row a press, and the last row holds: the songs in 8B are Danza Kuduro, Tank! and 3am, in that
+    /// order, so Down from the first lands on the second, never past it (two rows, as in the test above,
+    /// can't tell one step from two).
+    @MainActor
+    func testArrowKeysMoveOneRowAtATime() throws {
+        let app = try launchOnPad("-StarhopSection", "library", "-StarhopSearch", "8B")
+        waitForLibrary(app)
+        let rows = ["Danza Kuduro, Don Omar, Lucenzo", "Tank!, SEAT BELTS", "3am, Łaszewo"]
+            .map { app.buttons[$0].firstMatch }
+        connectKeyboard(app)
+        rows[0].tap()
+        waitForSong(app)
+        let steps: [(key: XCUIKeyboardKey, selected: Int, what: String)] = [
+            (.downArrow, 1, "Down from the first row"),
+            (.downArrow, 2, "Down again"),
+            (.downArrow, 2, "Down on the last row"),
+            (.upArrow, 1, "Up"),
+        ]
+        for step in steps {
+            app.typeKey(step.key.rawValue, modifierFlags: [])
+            pause(1)
+            let selected = rows.indices.map { rows[$0].isSelected }
+            XCTAssertEqual(selected, rows.indices.map { $0 == step.selected }, "\(step.what): only row \(step.selected + 1) of 3 selected")
+        }
     }
 
     @MainActor

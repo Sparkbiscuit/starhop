@@ -52,6 +52,18 @@ final class VoiceOverTests: StarhopUITestCase {
         // The key badge in the stat strip.
         XCTAssertTrue(element(app, label: "10B, D major").exists, "Wasted's key badge")
     }
+
+    /// Each Library row's art says whose preview it plays: "Play Preview", then the song. (Every row's art
+    /// read "Play Preview" and nothing more: Mac gate.)
+    @MainActor
+    func testLibraryArtSaysWhosePreviewItPlays() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "tiesto")
+        waitForLibrary(app)
+        let art = app.buttons.matching(NSPredicate(format: "label == %@", "Play Preview"))
+        waitFor(art.firstMatch, "the rows' art", settle: 0.5)
+        let values = art.allElementsBoundByIndex.compactMap { $0.value as? String }
+        XCTAssertEqual(values.sorted(), ["Ritual", "Wasted"], "each row's art names its song")
+    }
 }
 
 @MainActor

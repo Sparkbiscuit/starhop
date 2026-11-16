@@ -691,6 +691,40 @@
         }
       }
     },
+    "library.count.filtered" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Library subtitle while a search is on: how many songs match, of how many in the library (\"2 of 32 songs\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld of %#@total@"
+          },
+          "substitutions" : {
+            "total" : {
+              "argNum" : 2,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "needs_review",
+                      "value" : "%arg song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "needs_review",
+                      "value" : "%arg songs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "library.empty.message" : {
       "comment" : "DRAFT: awaiting Nick's approval. The Library with no songs, under the title.",
       "extractionState" : "manual",

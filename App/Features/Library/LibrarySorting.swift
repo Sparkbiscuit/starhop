@@ -111,6 +111,11 @@ struct LibrarySortMenu: View {
                 Image(systemName: "arrow.up.arrow.down")
             }
         }
+        #if os(macOS)
+        // With its chevron the Mac draws a menu in a capsule of its own, which split Open Backup, Sort
+        // and the inspector toggle into three circles; without it the three share one, as on the Map.
+        .menuIndicator(.hidden)
+        #endif
         .help(Text(.librarySort))
     }
 
