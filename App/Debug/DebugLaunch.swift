@@ -17,6 +17,7 @@ import SwiftUI
 /// - `-StarhopSection map|library`
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
+///   `-StarhopSongDelay <seconds>` opens it that long after launch instead, so the map shows first.
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
@@ -116,7 +117,16 @@ enum DebugLaunch {
         case "StarhopSearch":
             app.searchText = value
         case "StarhopSong":
-            if let song = library.song(titleContaining: value) { app.showSong(song.id) }
+            if let song = library.song(titleContaining: value) {
+                if let delay = DebugFlags.double("StarhopSongDelay") {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(delay))
+                        app.showSong(song.id)
+                    }
+                } else {
+                    app.showSong(song.id)
+                }
+            }
         case "StarhopPlay":
             if let song = library.song(titleContaining: value) { player.play(song) }
         case "StarhopPlayThen":

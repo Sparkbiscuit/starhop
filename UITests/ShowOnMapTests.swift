@@ -1,12 +1,14 @@
 import UIKit
 import XCTest
 
-/// Show on Map while a preview plays: the regression tests for TestFlight build 40, where Show on Map on
-/// Wayside while it played froze the whole iOS app, which then crashed. Wayside has nothing before it and
-/// mixes into Dummo Loop; at launch the map is on the chain start, so Wayside isn't on it and Show on Map
-/// jumps. Each test plays Wayside's preview (muted), takes one path to Show on Map, and expects the app to
-/// go idle after the tap, the map around Wayside within 5 seconds with its focus card drawn, whole on
-/// screen and in the middle of the map, and the app still answering.
+/// Show on Map, and the map coming back after its focus moved off screen: the regression tests for
+/// TestFlight build 40, where Show on Map on Wayside while it played froze the whole iOS app, which then
+/// crashed. Wayside has nothing before it and mixes into Dummo Loop; at launch the map is on the chain
+/// start, brand new chanel$, so Wayside isn't on it and Show on Map jumps, while Wasted is (after it), so
+/// Show on Map on Wasted hops. Each test takes one path to the map, most with Wayside's preview playing
+/// (muted), and expects the app to go idle after the tap, the map around the song within 5 seconds with its
+/// focus card drawn, whole on screen and where the camera puts it (in the middle of the map, or the tree
+/// centred around it), and the app still answering.
 ///
 /// What they hold (UITests/README.md):
 /// - The freeze: the map's bottom inset changed (the player bar came, went inline or folded away) while
@@ -20,6 +22,9 @@ import XCTest
 ///   left the new tree at opacity 0.
 /// - The camera: the iPad's map placed beside the inspector took its position as it appeared and stayed at
 ///   the top of its range, with nothing to report, so the card sat 140pt low.
+/// - Off screen (iPhone): a jump made under the Library tab or a pushed Song page reaches a scroll view that
+///   can't act. The camera holds it and asks again when the map is back (`MapScrollRequests`), and these
+///   check the map is right when it is.
 final class ShowOnMapTests: StarhopUITestCase {
     /// The map opened on Wayside while it plays, no Show on Map. On iPhone it's the control: the focus
     /// card is drawn, so the checks can tell a drawn card from an empty sky. On iPad it froze: the player's
@@ -28,7 +33,7 @@ final class ShowOnMapTests: StarhopUITestCase {
     @MainActor
     func testMapOpenedOnWaysideWhilePlaying() throws {
         let app = try launch(.nicks, "-StarhopFocus", "Wayside", "-StarhopPlay", "Wayside")
-        expectMap(app, path: "the map opened on Wayside") {
+        expectMap(app, after: "the map opened on Wayside while it plays") {
             // Nothing to tap: the map hops to Wayside as its preview starts, and fits 900ms later.
             pause(4)
         }
@@ -41,7 +46,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launchOnPhone("-StarhopSection", "library", "-StarhopSong", "Wayside", "-StarhopPlay", "Wayside")
         waitForSong(app)
         waitForPlayer(app)
-        expectMap(app, path: "the Song page's tile") {
+        expectMap(app, after: "Show on Map from the Song page's tile while Wayside plays") {
             app.buttons["Show on Map"].firstMatch.tap()
         }
     }
@@ -54,7 +59,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForPlayer(app)
         let row = waysideRow(app)
         waitFor(row, "Wayside's row", settle: 0.5)
-        expectMap(app, path: "the row's context menu") {
+        expectMap(app, after: "Show on Map from the row's context menu while Wayside plays") {
             showOnMapFromMenu(app, row: row)
         }
     }
@@ -67,7 +72,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForPlayer(app)
         let row = waysideRow(app)
         waitFor(row, "Wayside's row", settle: 0.5)
-        expectMap(app, path: "the row's leading swipe") {
+        expectMap(app, after: "Show on Map from the row's leading swipe while Wayside plays") {
             showOnMapFromSwipe(app, row: row)
         }
     }
@@ -84,7 +89,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
         pause(1)
         logTabBar(app, "after scrolling the Song page")
-        expectMap(app, path: "the Song page's tile, scrolled a little") {
+        expectMap(app, after: "Show on Map from the Song page's tile, scrolled a little, while Wayside plays") {
             tile.tap()
         }
     }
@@ -95,8 +100,8 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launchOnPhone("-StarhopSection", "library", "-StarhopSort", "title", "-StarhopPlay", "Wayside")
         waitForLibrary(app)
         waitForPlayer(app)
-        let row = scrollToWaysideRow(app)
-        expectMap(app, path: "the scrolled Library's context menu") {
+        let row = scrollToRow(app, waysideRow(app))
+        expectMap(app, after: "Show on Map from the scrolled Library's context menu while Wayside plays") {
             showOnMapFromMenu(app, row: row)
         }
     }
@@ -107,9 +112,80 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launchOnPhone("-StarhopSection", "library", "-StarhopSort", "title", "-StarhopPlay", "Wayside")
         waitForLibrary(app)
         waitForPlayer(app)
-        let row = scrollToWaysideRow(app)
-        expectMap(app, path: "the scrolled Library's leading swipe") {
+        let row = scrollToRow(app, waysideRow(app))
+        expectMap(app, after: "Show on Map from the scrolled Library's leading swipe while Wayside plays") {
             showOnMapFromSwipe(app, row: row)
+        }
+    }
+
+    /// iPhone, the build 40 freeze as a hop: a Library scrolled down until the tab bar has minimized, while
+    /// Wayside plays, and Show on Map on Wasted, which is on the map already, from its leading swipe. The map
+    /// was seen first, so the focus moves under the Library and the map morphs to Wasted as it comes back.
+    @MainActor
+    func testHopFromScrolledLibraryWhilePlaying() throws {
+        let app = try launchOnPhone("-StarhopSort", "title", "-StarhopPlay", "Wayside")
+        waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 1)
+        waitForPlayer(app)
+        app.buttons["Library"].firstMatch.tap()
+        waitForLibrary(app)
+        let row = scrollToRow(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wasted, Tiësto, Matthew Koma, ")).firstMatch)
+        XCTAssertFalse(isTabBarExpanded(app), "the tab bar should have minimized as the Library scrolled down")
+        expectMap(app, around: .wasted, after: "a hop to Wasted from the scrolled Library's leading swipe while Wayside plays") {
+            showOnMapFromSwipe(app, row: row)
+        }
+    }
+
+    /// iPhone, the tile on a Song page pushed over the map (the Map tab), once the map has been placed: the
+    /// focus moves while the page still covers the map, and the jump to Wayside is made as it pops.
+    @MainActor
+    func testSongPushedOnMapTab() throws {
+        let app = try launchOnPhone("-StarhopSong", "Wayside", "-StarhopSongDelay", "3")
+        waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 0)
+        waitForSong(app)
+        expectMap(app, after: "Show on Map from a Song page pushed on the Map tab") {
+            app.buttons["Show on Map"].firstMatch.tap()
+        }
+    }
+
+    /// The same while Wayside plays: the player sits under the page and stays as the map comes back.
+    @MainActor
+    func testSongPushedOnMapTabWhilePlaying() throws {
+        let app = try launchOnPhone("-StarhopSong", "Wayside", "-StarhopSongDelay", "3", "-StarhopPlay", "Wayside")
+        waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 0)
+        waitForSong(app)
+        waitForPlayer(app)
+        expectMap(app, after: "Show on Map from a Song page pushed on the Map tab while Wayside plays") {
+            app.buttons["Show on Map"].firstMatch.tap()
+        }
+    }
+
+    /// iPhone, the focus moved while the Library tab was showing: the jump to Wayside reached a scroll view
+    /// that wasn't on screen, and the map has to be right when its tab comes back.
+    @MainActor
+    func testBackToMapTabAfterFocusMovedUnderLibrary() throws {
+        let app = try launchOnPhone("-StarhopHop", "Wayside", "-StarhopHopDelay", "\(Self.offScreenHop)")
+        let shown = waitForFirstMap(app)
+        pause(1)
+        app.buttons["Library"].firstMatch.tap()
+        waitForLibrary(app)
+        waitPastOffScreenHop(since: shown)
+        expectMap(app, after: "the Map tab again, after the focus moved under the Library") {
+            app.buttons["Map"].firstMatch.tap()
+        }
+    }
+
+    /// iPhone, the focus moved under a Song page pushed over the map: the map has to be right when the page
+    /// pops.
+    @MainActor
+    func testBackFromSongAfterFocusMovedUnderIt() throws {
+        let app = try launchOnPhone(
+            "-StarhopSong", "Dummo", "-StarhopSongDelay", "2", "-StarhopHop", "Wayside", "-StarhopHopDelay", "\(Self.offScreenHop)"
+        )
+        let shown = waitForFirstMap(app)
+        waitForSong(app)
+        waitPastOffScreenHop(since: shown)
+        expectMap(app, after: "back from a Song page, after the focus moved under it") {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
         }
     }
 
@@ -122,17 +198,50 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wayside", "-StarhopPlay", "Wayside")
         waitForSong(app)
         waitForPlayer(app)
-        expectMap(app, path: "the iPad inspector") {
+        expectMap(app, after: "Show on Map from the iPad inspector while Wayside plays") {
             app.buttons["Show on Map"].firstMatch.tap()
         }
     }
 }
 
+/// A song the map should end up around: the map's label reads "Map around <title>", and its focus card's
+/// starts with `card`.
+struct MapTarget {
+    let title: String
+    let card: String
+    /// Where the camera puts the focus card: in the middle of the map (Wayside's tree is centred on its
+    /// focus: nothing before it, one song after), or where the tree, centred, has it.
+    let isCentred: Bool
+
+    static let wayside = MapTarget(title: "Wayside", card: "Wayside, Ninajirachi. ", isCentred: true)
+    /// brand new chanel$ before it, Ritual and then Saving Up after: the tree's middle is below the card.
+    static let wasted = MapTarget(title: "Wasted", card: "Wasted, Tiësto, Matthew Koma. ", isCentred: false)
+}
+
 @MainActor
 private extension ShowOnMapTests {
+    /// How long after launch the off-screen tests move the focus (`-StarhopHopDelay`): time to see the map
+    /// and leave it first.
+    static let offScreenHop: TimeInterval = 8
+
     func launchOnPhone(_ arguments: String...) throws -> XCUIApplication {
         try XCTSkipIf(isPad, "these paths are iPhone's")
         return try launch(.nicks, arguments: arguments)
+    }
+
+    /// The map at launch, around the chain start: when it showed, which is about when the launch flags'
+    /// clocks started (they run once the library is in).
+    func waitForFirstMap(_ app: XCUIApplication) -> Date {
+        waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 0)
+        return Date()
+    }
+
+    /// Waits until the off-screen focus change, `offScreenHop` seconds after `shown`, has been made and the
+    /// camera has had time to give up on it (it once did, about 0.8 seconds in).
+    func waitPastOffScreenHop(since shown: Date) {
+        let left = Self.offScreenHop + 2.5 - Date().timeIntervalSince(shown)
+        print("OFF SCREEN: waiting \(Self.seconds(max(left, 0))) for the focus to move")
+        if left > 0 { pause(left) }
     }
 
     /// Wayside's row in the Library: its button reads the title, artists, key and tempo (the player bar's
@@ -141,23 +250,25 @@ private extension ShowOnMapTests {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wayside, Ninajirachi, ")).firstMatch
     }
 
-    /// Scrolls the Library (sorted by title) down until Wayside's row is on screen. The tab bar minimizes
-    /// on the way, and the player goes inline beside it.
-    func scrollToWaysideRow(_ app: XCUIApplication) -> XCUIElement {
-        let row = waysideRow(app)
+    /// Scrolls the Library (sorted by title) down until `row` is on screen. The tab bar minimizes on the
+    /// way, and the player goes inline beside it.
+    func scrollToRow(_ app: XCUIApplication, _ row: XCUIElement) -> XCUIElement {
         for _ in 0..<8 where !(row.exists && row.isHittable) {
             app.collectionViews.firstMatch.swipeUp(velocity: .slow)
             pause(0.5)
         }
-        waitFor(row, "Wayside's row after scrolling", settle: 0.5, timeout: 3)
+        waitFor(row, "the row after scrolling", settle: 0.5, timeout: 3)
         logTabBar(app, "after scrolling the Library")
         return row
     }
 
     /// Minimized, the tab bar shows only the selected tab, so the other one's button is gone.
+    func isTabBarExpanded(_ app: XCUIApplication) -> Bool {
+        app.buttons["Map"].firstMatch.exists && app.buttons["Library"].firstMatch.exists
+    }
+
     func logTabBar(_ app: XCUIApplication, _ when: String) {
-        let expanded = app.buttons["Map"].firstMatch.exists && app.buttons["Library"].firstMatch.exists
-        print("TAB BAR: \(expanded ? "expanded" : "minimized") \(when)")
+        print("TAB BAR: \(isTabBarExpanded(app) ? "expanded" : "minimized") \(when)")
     }
 
     func showOnMapFromMenu(_ app: XCUIApplication, row: XCUIElement) {
@@ -176,21 +287,26 @@ private extension ShowOnMapTests {
         action.tap()
     }
 
+    /// The player bar with Wayside in it (every test that plays, plays Wayside).
+    func playerBar(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons["Wayside, Ninajirachi"].firstMatch
+    }
+
     /// The player bar, with Wayside in it and its preview playing (or, if it can't stream here, loaded).
     func waitForPlayer(_ app: XCUIApplication) {
-        waitFor(app.buttons["Wayside, Ninajirachi"].firstMatch, "the player bar with Wayside", settle: 0.5)
+        waitFor(playerBar(app), "the player bar with Wayside", settle: 0.5)
         let playing = app.buttons["Pause Preview"].firstMatch.waitForExistence(timeout: 10)
         print("PLAYER: Wayside \(playing ? "playing" : "loaded but not playing")")
     }
 
-    /// Runs `action`, a Show on Map, and expects: the app idle again soon after the tap (a frozen app never
-    /// is, and XCUITest gives up waiting after 60 seconds) and answering a snapshot within 10 seconds (on a
-    /// frozen app a query fails the test outright, so this comes first); the map around Wayside within 5
-    /// seconds; its focus card drawn (the card is in the accessibility tree even at opacity 0, so this
-    /// reads its pixels), whole on screen and within 30pt of the middle between the bars; and the app
-    /// answering a snapshot within 2 seconds, three times over three seconds.
-    func expectMap(_ app: XCUIApplication, path: String, file: StaticString = #filePath, line: UInt = #line,
-                   _ action: () -> Void) {
+    /// Runs `action` (a Show on Map, a tab or a back button) and expects: the app idle again soon after the
+    /// tap (a frozen app never is, and XCUITest gives up waiting after 60 seconds) and answering a snapshot
+    /// within 10 seconds (on a frozen app a query fails the test outright, so this comes first); the map
+    /// around `target` within 5 seconds; its focus card drawn (the card is in the accessibility tree even at
+    /// opacity 0, so this reads its pixels), whole on screen and where the camera puts it, within 30pt; and
+    /// the app answering a snapshot within 2 seconds, three times over three seconds.
+    func expectMap(_ app: XCUIApplication, around target: MapTarget = .wayside, after what: String,
+                   file: StaticString = #filePath, line: UInt = #line, _ action: () -> Void) {
         var problems: [String] = []
         let started = Date()
         action()
@@ -203,19 +319,19 @@ private extension ShowOnMapTests {
             // only throws.
             problems.append("the app froze: \(frozen)")
         } else {
-            problems += mapProblems(app, started: started)
+            problems += mapProblems(app, around: target, started: started)
         }
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "after Show on Map from \(path)"
+        shot.name = "the map after \(what)"
         shot.lifetime = .keepAlways
         add(shot)
         guard !problems.isEmpty else {
-            print("SHOW ON MAP OK [\(path)]")
+            print("SHOW ON MAP OK [\(what)]")
             return
         }
         if app.state != .notRunning { app.terminate() }
-        print("SHOW ON MAP FAILED [\(path)] " + problems.joined(separator: "; "))
-        XCTFail("Show on Map from \(path) while Wayside plays: " + problems.joined(separator: "; "), file: file, line: line)
+        print("SHOW ON MAP FAILED [\(what)] " + problems.joined(separator: "; "))
+        XCTFail("The map after \(what): " + problems.joined(separator: "; "), file: file, line: line)
     }
 
     /// Why the app counts as frozen, or nil: it stopped running, or a snapshot of it failed or took over
@@ -232,17 +348,17 @@ private extension ShowOnMapTests {
         return nil
     }
 
-    func mapProblems(_ app: XCUIApplication, started: Date) -> [String] {
-        let map = element(app, label: "Map around Wayside")
+    func mapProblems(_ app: XCUIApplication, around target: MapTarget, started: Date) -> [String] {
+        let map = element(app, label: "Map around \(target.title)")
         guard map.waitForExistence(timeout: 5) else {
-            return ["no map around Wayside \(Self.seconds(Date().timeIntervalSince(started))) after the tap"]
+            return ["no map around \(target.title) \(Self.seconds(Date().timeIntervalSince(started))) after the tap"]
         }
-        // A jump's fade-in is over in under half a second.
+        // A jump's fade-in is over in under half a second, a hop's lines in under one.
         pause(1.5)
         var problems: [String] = []
-        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wayside, Ninajirachi. ")).firstMatch
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", target.card)).firstMatch
         if !card.exists {
-            problems.append("no Wayside focus card on the map")
+            problems.append("no \(target.title) focus card on the map")
         } else {
             let frame = card.frame
             // The card's own screenshot: in landscape the screen's comes back in portrait pixels, so its
@@ -250,27 +366,18 @@ private extension ShowOnMapTests {
             let image = card.screenshot().image
             let drawn = drawnShare(of: image)
             let attachment = XCTAttachment(image: image)
-            attachment.name = "Wayside's focus card"
+            attachment.name = "\(target.title)'s focus card"
             attachment.lifetime = .keepAlways
             add(attachment)
             print("SHOW ON MAP: focus card \(NSCoder.string(for: frame)), image \(NSCoder.string(for: image.size)), \(Int(drawn * 100))% of it brighter than the sky")
-            if drawn < 0.08 {
+            if drawn < 0.05 {
                 problems.append("the map is blank: the focus card isn't drawn (\(Int(drawn * 100))% of its pixels brighter than the sky)")
             }
             let window = app.windows.firstMatch.frame
             if !window.contains(frame) {
                 problems.append("the focus card \(NSCoder.string(for: frame)) isn't whole on screen \(NSCoder.string(for: window))")
             }
-            // The camera: Wayside's tree is centred on its focus card (nothing before it, one song after),
-            // so the card sits in the middle of what the bars leave, between the navigation bar and the
-            // player. The iPad's map beside the inspector once stayed 140pt low, at the top of its range.
-            let bar = app.navigationBars.firstMatch.frame
-            let player = app.buttons["Wayside, Ninajirachi"].firstMatch.frame
-            let middle = (bar.maxY + player.minY) / 2
-            print("SHOW ON MAP: navigation bar \(NSCoder.string(for: bar)), player \(NSCoder.string(for: player)), card's middle \(frame.midY) against \(middle)")
-            if bar.maxY > 0, player.minY > bar.maxY, player.maxY <= window.maxY, abs(frame.midY - middle) > 30 {
-                problems.append("the camera is off: the focus card's middle is at \(frame.midY), the map's at \(middle)")
-            }
+            if let off = cameraProblem(app, target: target, card: frame, window: window) { problems.append(off) }
         }
         for check in 1...3 {
             pause(1)
@@ -290,8 +397,47 @@ private extension ShowOnMapTests {
         return problems
     }
 
-    /// The share of `image`'s pixels brighter than the night sky: under 1% where only stars show, far more
-    /// where a card's art and text are drawn.
+    /// The camera: the focus card where it should be in what the bars leave, between the navigation bar and
+    /// the player (or, with nothing loaded, the tab bar). The iPad's map beside the inspector once stayed
+    /// 140pt low, at the top of its range; off screen, a jump once had nothing to make it right but luck.
+    func cameraProblem(_ app: XCUIApplication, target: MapTarget, card: CGRect, window: CGRect) -> String? {
+        let bar = app.navigationBars.firstMatch.frame
+        let player = playerBar(app)
+        let tabBar = app.tabBars.firstMatch
+        let bottom: CGFloat
+        if player.exists, player.frame.maxY <= window.maxY {
+            bottom = player.frame.minY
+        } else if tabBar.exists {
+            bottom = tabBar.frame.minY
+        } else {
+            bottom = 0
+        }
+        let middle = (bar.maxY + bottom) / 2
+        let expected = target.isCentred ? middle : middle + treeOffset(app, around: target, card: card)
+        print("SHOW ON MAP: navigation bar \(NSCoder.string(for: bar)), player \(player.exists ? NSCoder.string(for: player.frame) : "none"), tab bar \(tabBar.exists ? NSCoder.string(for: tabBar.frame) : "none"), card's middle \(card.midY) against \(expected) (the map's middle \(middle))")
+        guard bar.maxY > 0, bottom > bar.maxY else {
+            return "the camera wasn't checked: no bars to measure the map's middle from (navigation bar \(NSCoder.string(for: bar)), bottom \(bottom))"
+        }
+        guard abs(card.midY - expected) <= 30 else {
+            return "the camera is off: the focus card's middle is at \(card.midY), it should be at \(expected)"
+        }
+        return nil
+    }
+
+    /// How far the focus card sits from the middle of its tree, centred: the tree is every card on the map.
+    func treeOffset(_ app: XCUIApplication, around target: MapTarget, card: CGRect) -> CGFloat {
+        guard let screen = try? screen(app), let map = screen.map else { return 0 }
+        let cards = screen.elements.filter { $0.type == .button && $0.isInside(map) }
+        let tree = cards.map(\.frame).reduce(card) { $0.union($1) }
+        for element in cards {
+            print("SHOW ON MAP: card \(NSCoder.string(for: element.frame)) \(element.label.prefix(40))")
+        }
+        print("SHOW ON MAP: the tree \(NSCoder.string(for: tree)), \(cards.count) cards")
+        return card.midY - tree.midY
+    }
+
+    /// The share of `image`'s pixels brighter than the night sky: under 1% where only stars show, 10% or
+    /// more where a card's art and text are drawn (Wasted's dark cover gives about 10%, Wayside's 35%).
     func drawnShare(of image: UIImage) -> Double {
         guard let crop = image.cgImage, crop.width > 0, crop.height > 0 else { return 0 }
         let width = crop.width, height = crop.height

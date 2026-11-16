@@ -379,10 +379,42 @@ final class MapModel {
         }
     }
 
-    /// A request sent now, inside the caller's transaction (a hop, a zoom, a pinch's end), so the camera
-    /// moves with the rest of the change.
+    /// A request sent now, inside the caller's transaction (a pinch's end), so the camera moves with the
+    /// rest of the change. Animated ones go through `animate(to:with:_:completion:)`.
     private func request(_ offset: CGPoint) {
         scroll.sent(MapPoint(offset))
+        post(offset)
+    }
+
+    /// `change` and a request for `offset` in one transaction animated by `animation`, so the camera moves
+    /// with the rest of the change (a hop, a zoom, the Show picker, "N more", the keyboard ring). The scroll
+    /// view reports every step, so the request isn't re-sent; once the animation is done, it expires if the
+    /// scroll view never got there (`animationEnded(_:)`), then `completion` runs.
+    private func animate(
+        to offset: CGPoint, with animation: Animation, _ change: () -> Void = {},
+        completion: @escaping () -> Void = {}
+    ) {
+        let id = scroll.sent(MapPoint(offset))
+        withAnimation(animation) {
+            change()
+            post(offset)
+        } completion: { [self] in
+            animationEnded(id)
+            completion()
+        }
+    }
+
+    /// The animation that carried request `id` is done: nothing is owed for it now, even if the scroll view
+    /// never got there, so a later placement for that point is sent rather than taken as on its way.
+    private func animationEnded(_ id: Int) {
+        guard let missed = scroll.animationEnded(id, live: MapPoint(liveOffset)) else { return }
+        Self.log.debug(
+            "Map camera: an animated scroll ended short of \(missed.x), \(missed.y), at \(self.liveOffset.x), \(self.liveOffset.y)"
+        )
+    }
+
+    /// The camera's request, into the binding the scroll view reads.
+    private func post(_ offset: CGPoint) {
         requestSerial += 1
         withMutation(keyPath: \.position) { requested.scrollTo(point: offset) }
     }
@@ -469,6 +501,25 @@ final class MapModel {
     func userMoved() {
         scroll.userMoved()
         framing = .moved
+    }
+
+    /// The map has gone off screen (iPhone: the Library tab, or a Song page pushed over it). Its scroll view
+    /// acts on nothing and reports nothing there, so what the camera is owed is held, not re-sent or given
+    /// up on: the backstop logged a false "never reached" about 0.8s after every jump made off screen.
+    func disappeared() {
+        scroll.hide()
+    }
+
+    /// The map is on screen again: whatever the camera is still owed is asked for again, on the next turn,
+    /// unless the scroll view reports getting there first. Traced on the off-screen tests' jumps to Wayside:
+    /// the scroll view takes the binding's latest request as it comes back and reports it, before this runs
+    /// (a Song page popped) or about 10ms after (the Map tab again), ahead of the turn, so nothing more goes
+    /// out. Before, that was all there was: the backstop had given up on the point by then, and the only
+    /// send of our own came from `setLibrary`'s reframe on appearing, which sent again only because it had.
+    func appeared() {
+        guard scroll.show(live: MapPoint(liveOffset)) == .nextTurn, let owed = scroll.pending else { return }
+        Self.log.debug("Map camera: back on screen, asking again for \(owed.x), \(owed.y)")
+        scheduleFlush()
     }
 
     // MARK: - Refocus: the hop
@@ -594,12 +645,11 @@ final class MapModel {
         withoutAnimation { held = arrivals.union(held.intersection(coming)) }
         DispatchQueue.main.async { [self] in
             guard hopSerial == serial else { return }
-            withAnimation(Motion.refocus.animation(reduceMotion: false)) {
+            animate(to: offset, with: Motion.refocus.animation(reduceMotion: false)) {
                 setFocus(id)
                 world.x += p.x / zoom
                 world.y += p.y / zoom
                 undrawn = newEdges
-                request(offset)
             } completion: { [self] in
                 guard hopSerial == serial else { return }
                 withoutAnimation {
@@ -781,9 +831,8 @@ final class MapModel {
         withoutAnimation {
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
         }
-        withAnimation(animation) {
+        animate(to: offset, with: animation) {
             zoom = target
-            request(offset)
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
@@ -844,10 +893,9 @@ final class MapModel {
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
         }
         framing = .fitted
-        withAnimation(Motion.standard.current) {
+        animate(to: offset, with: Motion.standard.current) {
             show = newValue
             zoom = placement.zoom
-            request(offset)
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
@@ -871,12 +919,9 @@ final class MapModel {
         withoutAnimation {
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
         }
-        withAnimation(animation) {
-            change()
-            request(offset)
-        } completion: { [self] in
+        animate(to: offset, with: animation, change, completion: { [self] in
             withoutAnimation { extraContent = .zero }
-        }
+        })
     }
 
     private func clampedOffset(_ offset: CGPoint, in layout: MapLayout) -> CGPoint {
@@ -925,7 +970,7 @@ final class MapModel {
         return best?.0
     }
 
-    /// Scrolls just enough to bring a ringed card into view.
+    /// Scrolls just enough to bring a ringed card into view, as far as the map scrolls.
     private func reveal(_ card: MapLayout.Card, in layout: MapLayout) {
         let origin = content(for: layout).origin
         let frame = CGRect(x: card.frame.minX + origin.x, y: card.frame.minY + origin.y, width: card.frame.width, height: card.frame.height)
@@ -942,7 +987,9 @@ final class MapModel {
         if frame.minY < visible.minY { offset.y -= visible.minY - frame.minY }
         if frame.maxY > visible.maxY { offset.y += frame.maxY - visible.maxY }
         userMoved()
-        withAnimation(Motion.standard.current) { request(offset) }
+        // In the scrollable range: a card at the tree's edge asks for more than the scroll view can give,
+        // which it would never report reaching.
+        animate(to: clampedOffset(offset, in: layout), with: Motion.standard.current)
     }
 
     private func withoutAnimation(_ change: () -> Void) {

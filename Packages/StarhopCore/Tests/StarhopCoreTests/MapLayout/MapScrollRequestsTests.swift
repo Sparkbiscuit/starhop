@@ -123,6 +123,143 @@ struct MapScrollRequestsTests {
         #expect(requests.isFirstWriteBackThisTurn)
     }
 
+    // MARK: Off screen (the Library tab, a Song page pushed over the map)
+
+    @Test("Off screen, a placement isn't re-sent or given up on, however often it's looked at")
+    func offScreenHeld() {
+        var requests = MapScrollRequests()
+        #expect(requests.ask(wayside, live: live) == .now)
+        requests.hide()
+        // The second look 0.2s after the send, and any report, while the scroll view can't act: before, the
+        // fourth gave up and logged that the point was never reached.
+        for _ in 0...(2 * MapScrollRequests.resendLimit) {
+            #expect(requests.reported(live) == .waiting)
+        }
+        #expect(requests.pending == wayside)
+        #expect(requests.resends == 0)
+        #expect(requests.flush() == nil)
+    }
+
+    @Test("Back on screen, what's owed is asked for again on the next turn, with its re-sends counted afresh")
+    func backOnScreenAsksAgain() {
+        var requests = MapScrollRequests()
+        #expect(requests.ask(wayside, live: live) == .now)
+        requests.hide()
+        #expect(requests.reported(live) == .waiting)
+        #expect(requests.show(live: live) == .nextTurn)
+        // The reframe the map makes as it appears asks for the same point: it's on its way.
+        #expect(requests.ask(wayside, live: live) == .none)
+        #expect(requests.flush() == wayside)
+        // On screen the backstop counts again, from nothing.
+        for _ in 0..<MapScrollRequests.resendLimit {
+            #expect(requests.reported(live) == .resend)
+            #expect(requests.flush() == wayside)
+        }
+        #expect(requests.reported(live) == .gaveUp(wayside))
+    }
+
+    @Test("Back on screen where it was asked, nothing is sent")
+    func backOnScreenAlreadyThere() {
+        // A Song page popped: the scroll view took the binding's request as it came back, and reported it
+        // before the map's onAppear.
+        var requests = MapScrollRequests()
+        #expect(requests.ask(wayside, live: live) == .now)
+        requests.hide()
+        #expect(requests.reported(wayside) == .reached)
+        #expect(requests.show(live: wayside) == .none)
+        #expect(requests.flush() == nil)
+        // The report after onAppear, before the turn: the send is called off.
+        var later = MapScrollRequests()
+        #expect(later.ask(wayside, live: live) == .now)
+        later.hide()
+        #expect(later.show(live: live) == .nextTurn)
+        #expect(later.reported(wayside) == .reached)
+        #expect(later.flush() == nil)
+    }
+
+    @Test("Nothing owed, or the map on screen already: showing it sends nothing")
+    func showWithNothingOwed() {
+        var requests = MapScrollRequests()
+        requests.hide()
+        #expect(requests.show(live: live) == .none)
+        // A second onAppear with no onDisappear between, while an animation is under way: left to it.
+        requests.sent(wayside)
+        #expect(requests.show(live: live) == .none)
+        #expect(requests.flush() == nil)
+        #expect(requests.reported(MapPoint(x: 169, y: 220)) == .waiting)
+    }
+
+    @Test("An animated request sent off screen is held like a placement and asked for again on return")
+    func animatedOffScreen() {
+        var requests = MapScrollRequests()
+        requests.hide()
+        let id = requests.sent(wayside)
+        // Off screen the animation ends at once, with nothing reported.
+        #expect(requests.animationEnded(id, live: live) == nil)
+        #expect(requests.reported(live) == .waiting)
+        #expect(requests.show(live: live) == .nextTurn)
+        #expect(requests.flush() == wayside)
+    }
+
+    @Test("An animated request under way when the map goes off screen is held too")
+    func animatedThenHidden() {
+        var requests = MapScrollRequests()
+        let partWay = MapPoint(x: 169, y: 220)
+        let id = requests.sent(wayside)
+        #expect(requests.reported(partWay) == .waiting)
+        requests.hide()
+        #expect(requests.animationEnded(id, live: partWay) == nil)
+        #expect(requests.pending == wayside)
+        #expect(requests.show(live: partWay) == .nextTurn)
+        #expect(requests.flush() == wayside)
+    }
+
+    // MARK: Animated requests
+
+    @Test("An animated request never reached expires when its animation ends, so a later placement there is sent")
+    func animatedExpires() {
+        var requests = MapScrollRequests()
+        let short = MapPoint(x: 169, y: 200)
+        let id = requests.sent(wayside)
+        #expect(requests.reported(short) == .waiting)
+        // While it's under way, a placement for its point is taken as on its way.
+        #expect(requests.ask(wayside, live: short) == .none)
+        #expect(requests.animationEnded(id, live: short) == wayside)
+        #expect(requests.pending == nil)
+        // Before, this sent nothing, for good.
+        #expect(requests.ask(wayside, live: short) == .now)
+    }
+
+    @Test("An animation to where the scroll view already was is done with when it ends, with nothing missed")
+    func animatedToWhereItWas() {
+        // The hop to Wasted: the new tree's camera has the same offset as the old one's, so the scroll view
+        // has nothing to report.
+        var requests = MapScrollRequests()
+        let id = requests.sent(live)
+        #expect(requests.animationEnded(id, live: live) == nil)
+        #expect(requests.pending == nil)
+        #expect(requests.ask(wayside, live: live) == .now)
+    }
+
+    @Test("An animation's end leaves alone a request it didn't carry, and one that was reached")
+    func animationEndLeavesOthers() {
+        var requests = MapScrollRequests()
+        let first = requests.sent(wayside)
+        let second = requests.sent(elsewhere)
+        #expect(requests.animationEnded(first, live: live) == nil)
+        #expect(requests.pending == elsewhere)
+        // A placement asked for since isn't the animation's to expire.
+        let placement = MapPoint(x: 10, y: 10)
+        #expect(requests.ask(placement, live: live) == .nextTurn)
+        #expect(requests.animationEnded(second, live: live) == nil)
+        #expect(requests.pending == placement)
+        // Reached before the animation ended: nothing to expire.
+        var reached = MapScrollRequests()
+        let id = reached.sent(wayside)
+        #expect(reached.reported(wayside) == .reached)
+        #expect(reached.animationEnded(id, live: wayside) == nil)
+    }
+
     @Test("The freeze's loop ends: two answers owed for one point no longer flip the binding")
     func loopEnds() {
         // Without the ledger every write-back was stored, and the loop never ended.

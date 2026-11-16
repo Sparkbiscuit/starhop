@@ -14,6 +14,12 @@
 ///   and one of an older request is stale, so neither is stored: the binding never flips between seeds.
 /// - Backstops: a request is re-sent at most `resendLimit` times, and at most `writeBackLimit` write-backs
 ///   are looked at in one turn; past either, the model says so in the log and stops.
+/// - Off screen (another tab, a page pushed over the map) the scroll view acts on nothing and reports
+///   nothing, so what's owed is held there, not re-sent or given up on, and asked for again, afresh, once
+///   the map is back (`hide()`, `show(live:)`).
+/// - A request sent inside an animation is owed until the scroll view reports it got there or the
+///   animation ends (`animationEnded(_:live:)`), so one it never reached doesn't stop a later placement
+///   there.
 ///
 /// Pure bookkeeping, in the scroll content's points; `MapModel` does the sending.
 public struct MapScrollRequests: Sendable {
@@ -39,7 +45,8 @@ public struct MapScrollRequests: Sendable {
     public enum Report: Sendable, Equatable {
         /// It's where it was asked to be, or nothing was asked.
         case reached
-        /// Not there yet, and nothing to do now: a send is scheduled, or a scroll is under way.
+        /// Not there yet, and nothing to do now: a send is scheduled, a scroll is under way, or the map is
+        /// off screen.
         case waiting
         /// Schedule one `flush()` on the next turn of the main queue: it re-sends.
         case resend
@@ -60,9 +67,14 @@ public struct MapScrollRequests: Sendable {
     /// The offset last asked for and not yet seen reached.
     public private(set) var pending: MapPoint?
     /// Whether `pending` is re-sent until it's reached: a placement is; a scroll the model animates (a hop,
-    /// a zoom) isn't, since the scroll view reports every step of the way.
+    /// a zoom) isn't, since the scroll view reports every step of the way, unless the map is off screen.
     public private(set) var resendsPending = false
     public private(set) var resends = 0
+    /// Counts what's been asked for, so an animation's end can tell whether its request is still the one
+    /// pending (`sent(_:)`, `animationEnded(_:live:)`).
+    public private(set) var requestID = 0
+    /// Whether the map is on screen, where its scroll view acts on requests and reports.
+    public private(set) var isShown = true
     /// `pending` is still to be sent, by the scheduled `flush()`.
     public private(set) var needsSend = false
     /// A `flush()` is scheduled.
@@ -86,11 +98,27 @@ public struct MapScrollRequests: Sendable {
     }
 
     /// The model sent a request now itself, inside a transaction with the rest of a change (a hop, a zoom,
-    /// a pinch's end). It's what the camera is waiting for; it isn't re-sent, and a scheduled send of an
-    /// older one is called off.
-    public mutating func sent(_ offset: MapPoint) {
-        set(offset, resend: false)
+    /// a pinch's end). It's what the camera is waiting for, and a scheduled send of an older one is called
+    /// off. It isn't re-sent, unless the map is off screen, where nothing animates: then it's held like a
+    /// placement and asked for again on return. Returns its ID, for `animationEnded(_:live:)`.
+    @discardableResult
+    public mutating func sent(_ offset: MapPoint) -> Int {
+        set(offset, resend: !isShown)
         needsSend = false
+        return requestID
+    }
+
+    /// The animation that carried request `id` has ended; the scroll view last reported `live`. The request
+    /// is done with: reached, if `live` is there (a hop whose camera stays put has nothing to report), or
+    /// else expired, since the scroll view never reported getting there (it can't when the target is out of
+    /// its range). Nothing is owed either way, so a later placement for that point is sent. Returns the point
+    /// that expired, if one did. A request held while the map is off screen doesn't expire; a newer one is
+    /// left alone.
+    @discardableResult
+    public mutating func animationEnded(_ id: Int, live: MapPoint) -> MapPoint? {
+        guard id == requestID, let pending, !resendsPending else { return nil }
+        self.pending = nil
+        return Self.close(live, pending) ? nil : pending
     }
 
     /// The scroll view reported `live`.
@@ -101,7 +129,8 @@ public struct MapScrollRequests: Sendable {
             needsSend = false
             return .reached
         }
-        guard resendsPending, !needsSend else { return .waiting }
+        // Off screen the scroll view hasn't had its chance: nothing's counted until it's back.
+        guard resendsPending, !needsSend, isShown else { return .waiting }
         guard resends < Self.resendLimit else {
             self.pending = nil
             return .gaveUp(pending)
@@ -116,6 +145,30 @@ public struct MapScrollRequests: Sendable {
         guard needsSend, let pending else { return nil }
         needsSend = false
         return pending
+    }
+
+    /// The map has gone off screen. Whatever is owed is held until it's back, an animated request included:
+    /// its animation runs nowhere.
+    public mutating func hide() {
+        isShown = false
+        if pending != nil { resendsPending = true }
+    }
+
+    /// The map is back on screen; the scroll view last reported `live`. What's still owed is asked for again,
+    /// on the next turn of the main queue (the update that brought the map back may be moving its insets
+    /// too), with its re-sends counted afresh. Nothing, if the map was on screen already.
+    public mutating func show(live: MapPoint) -> Send {
+        guard !isShown else { return .none }
+        isShown = true
+        guard let pending else { return .none }
+        if Self.close(live, pending) {
+            self.pending = nil
+            needsSend = false
+            return .none
+        }
+        resendsPending = true
+        resends = 0
+        return scheduleSend()
     }
 
     /// A finger, the trackpad or the keyboard moved the map: nothing the model asked for is owed now.
@@ -148,6 +201,7 @@ public struct MapScrollRequests: Sendable {
         pending = offset
         resendsPending = resend
         resends = 0
+        requestID += 1
     }
 
     private mutating func scheduleSend() -> Send {

@@ -102,6 +102,10 @@ struct MapScreen: View {
             } action: { frame in
                 safeFrame = frame
             }
+            // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
+            // it's owed, and asks again once the map is back.
+            .onAppear { model.appeared() }
+            .onDisappear { model.disappeared() }
             .onChange(of: viewport) { old, new in
                 model.viewport = new
                 model.viewportChanged(from: old, focus: app.focusID)
