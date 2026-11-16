@@ -1,0 +1,27 @@
+# The Map (docs/design/m0-screens.md, Map), with Nick's library. Dark unless noted.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh). Arguments split on spaces, so a
+# title is given by a word in it ("Saving" for Saving Up).
+#
+# Wasted in focus: brand new chanel$ before, Ritual then Saving Up after, "(feat. Matthew Koma)" on the
+# artist line. iPhone top to bottom, iPad and the Mac left to right. The iPad lines want landscape: turn
+# starhop-ipad first (shoot.sh can't, and the app can't turn itself on iPad), or they come out portrait.
+phone|wasted|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+ipad|wasted|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+mac|wasted|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+# The same in light mode: the map is still night.
+phone|wasted-light|light|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+ipad|wasted-light|light|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+mac|wasted-light|light|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted
+# A focus with many neighbours: made-up links around Spring (debug flag), past the limits, with "N more".
+phone|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring
+ipad|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring
+mac|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring
+# Saving Up has nothing after it: the empty side's plain text.
+phone|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
+mac|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
+# Go to Song: the sheet on iPhone, the popover on the Mac (searched).
+phone|go-to-song|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES
+mac|go-to-song|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES -StarhopGoToQuery tiesto
+# A preview playing on the map (silent): Ritual's card gets the gold ring and the waveform badge.
+phone|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPlay Ritual -StarhopMute YES
+mac|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPlay Ritual -StarhopMute YES

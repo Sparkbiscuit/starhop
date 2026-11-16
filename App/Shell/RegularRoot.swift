@@ -40,7 +40,8 @@ struct RegularRoot: View {
                     }
                     .animation(Motion.standard, value: player.isLoaded)
                     .toolbar {
-                        if !library.isEmpty {
+                        // The Map puts these two after its own Show, Fit and Go to Song.
+                        if !library.isEmpty && app.section != .map {
                             ToolbarItem(placement: .primaryAction) {
                                 OpenBackupToolbarButton()
                             }
@@ -59,8 +60,8 @@ struct RegularRoot: View {
                         }
                     }
             }
-            // On the stack, not inside it: inside, iPadOS keeps the screen's title, subtitle, search field
-            // and toolbar items out of the navigation bar.
+            // On the stack, not inside it: inside, iPadOS keeps the screens' titles, search fields and
+            // toolbar items out of the navigation bar.
             .inspector(isPresented: $app.isInspectorPresented) {
                 SongInspector()
                     .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
