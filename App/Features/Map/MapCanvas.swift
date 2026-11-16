@@ -16,7 +16,6 @@ struct MapCanvas: View {
     @Environment(AppModel.self) private var app
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.openURL) private var openURL
-    @Namespace private var namespace
     @FocusState private var keyboardFocused: Bool
 
     /// The sky's seed: the same stars for everyone, every launch.
@@ -131,8 +130,9 @@ struct MapCanvas: View {
             let playing = player.isPlaying(song.id)
             SongCard(
                 card: card, song: song, metrics: model.baseMetrics, axis: layout.axis,
-                zoom: layout.metrics.zoom, scale: layout.metrics.zoom, namespace: namespace,
-                isPlaying: playing, isRinged: keyboardFocused && model.ring == card.id, isHopping: model.isHopping
+                nodeDetailSize: model.nodeDetailSize, zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
+                size: CGSize(width: card.frame.width, height: card.frame.height), focusAmount: card.isFocus ? 1 : 0,
+                isPlaying: playing, isRinged: keyboardFocused && model.ring == card.id
             )
             .contentShape(RoundedRectangle(cornerRadius: (card.isFocus ? 24 : 16) * layout.metrics.zoom, style: .continuous))
             .onTapGesture { model.tap(card, app: app) }
@@ -208,10 +208,13 @@ struct MapCanvas: View {
         case (_, .before): .mapSideNothingBefore
         default: .mapSideNothingAfter
         }
+        // Left to right the slot is as long as its text (MapModel measures it), so keep it on one line.
         return Text(text)
             .font(.system(size: 14 * z))
             .foregroundStyle(Color.ink2)
             .multilineTextAlignment(.center)
+            .lineLimit(layout.axis == .horizontal ? 1 : nil)
+            .fixedSize(horizontal: layout.axis == .horizontal, vertical: false)
             .frame(width: slot.frame.width, height: slot.frame.height)
             .accessibilitySortPriority(priority(side: slot.side, step: 1, frame: slot.frame))
             .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)

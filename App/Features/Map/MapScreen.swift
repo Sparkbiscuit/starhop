@@ -21,6 +21,9 @@ struct MapScreen: View {
     @State private var model = MapModel(device: .current)
     @State private var safeFrame: CGRect = .zero
     @State private var fullFrame: CGRect = .zero
+    /// The canvas in its window, from UIKit or AppKit: in a split view `.global` is the column's own space,
+    /// so it can't say whether the map starts at the screen's edge or beside the sidebar.
+    @State private var placement = WindowPlacement()
 
     /// The full-bleed canvas and the bars' insets, from the two frames.
     private var viewport: MapViewport {
@@ -38,6 +41,22 @@ struct MapScreen: View {
         model.focusID.flatMap { library.song($0) }
     }
 
+    /// How far in from the canvas's leading edge a panel (the sidebar) ends, when one is there: the sidebar
+    /// floats over the canvas (an inset) or sits beside it (the canvas starts right of the window's edge).
+    /// Nil on iPhone and with nothing there.
+    private var leadingPanelEdge: CGFloat? {
+        guard model.device != .phone else { return nil }
+        let inset = model.viewport.insets.leading
+        return inset > 0 || placement.beginsInside ? inset : nil
+    }
+
+    /// How far in from the canvas's trailing edge a panel (the inspector) starts, when one is there.
+    private var trailingPanelEdge: CGFloat? {
+        guard model.device != .phone else { return nil }
+        let inset = model.viewport.insets.trailing
+        return inset > 0 || placement.endsInside ? inset : nil
+    }
+
     var body: some View {
         // The screen's own frame is the part the bars leave uncovered; the map draws full bleed under them.
         Color.clear
@@ -49,14 +68,21 @@ struct MapScreen: View {
                         } action: { frame in
                             fullFrame = frame
                         }
+                        .background {
+                            if model.device != .phone {
+                                WindowPlacementReader { placement = $0 }
+                            }
+                        }
                     ArtworkWash(song: focusSong)
                     if model.isPlaced, let layout = model.current {
                         MapCanvas(model: model, layout: layout)
-                            // Under a floating sidebar (iPad) the stars, lines and cards fade out at the
-                            // detail column's edge, so no sliver of a card shows between the sidebar and
-                            // the screen's edge; the sky itself runs on underneath.
-                            .mask(alignment: .leading) {
-                                LeadingFade(inset: model.viewport.insets.leading)
+                            // Where the map meets the sidebar or the inspector (iPad and the Mac), the stars,
+                            // lines and cards fade over 24pt rather than being cut by the panel's edge, and
+                            // nothing shows under the panel, so no sliver of a card peeks past a floating
+                            // sidebar. The sky itself runs on underneath. The screen's own edges stay sharp:
+                            // cards run off them to be panned to.
+                            .mask {
+                                EdgeFade(leading: leadingPanelEdge, trailing: trailingPanelEdge)
                             }
                     }
                 }
@@ -331,23 +357,131 @@ struct MapScreen: View {
     }
 }
 
-/// The stars, lines and cards fade out over the 24pt before the detail column's leading edge, where a
-/// floating sidebar covers the map; with nothing there, nothing fades.
-private struct LeadingFade: View {
-    let inset: CGFloat
+/// The canvas's mask at a panel's edge (`leading` and `trailing`: how far in from the canvas's edges the
+/// panels reach; nil where there's none): nothing under the panel, then a 24pt fade that starts 4pt under
+/// the panel and ends 20pt into the map, the Fit margin, so a fitted map is never faded.
+private struct EdgeFade: View {
+    let leading: CGFloat?
+    let trailing: CGFloat?
+
+    private static let width: CGFloat = 24
+    private static let under: CGFloat = 4
 
     var body: some View {
         HStack(spacing: 0) {
-            if inset > 0 {
+            if let leading {
                 Color.clear
-                    .frame(width: max(0, inset - 24))
+                    .frame(width: max(0, leading - Self.under))
                 LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: min(24, inset))
+                    .frame(width: Self.width)
             }
             Color.black
+            if let trailing {
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: Self.width)
+                Color.clear
+                    .frame(width: max(0, trailing - Self.under))
+            }
         }
     }
 }
+
+/// Where the canvas sits across its window: whether a panel (the sidebar, the inspector) is beside it
+/// rather than the window's edge.
+struct WindowPlacement: Equatable {
+    var beginsInside = false
+    var endsInside = false
+}
+
+/// Reports `WindowPlacement` from the platform view under the canvas, whenever its frame in the window or
+/// the window's width changes.
+private struct WindowPlacementReader {
+    let onChange: @MainActor @Sendable (WindowPlacement) -> Void
+}
+
+#if os(iOS)
+extension WindowPlacementReader: UIViewRepresentable {
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.isUserInteractionEnabled = false
+        view.onChange = onChange
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.onChange = onChange
+        view.report()
+    }
+
+    final class ProbeView: UIView {
+        var onChange: (@MainActor @Sendable (WindowPlacement) -> Void)?
+        private var last: WindowPlacement?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+
+        func report() {
+            guard let window else { return }
+            let frame = convert(bounds, to: window)
+            let placement = WindowPlacement(
+                beginsInside: frame.minX > 0.5, endsInside: frame.maxX < window.bounds.width - 0.5
+            )
+            guard placement != last, let onChange else { return }
+            last = placement
+            // After this layout pass, not inside it.
+            Task { @MainActor in onChange(placement) }
+        }
+    }
+}
+#else
+extension WindowPlacementReader: NSViewRepresentable {
+    func makeNSView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.onChange = onChange
+        return view
+    }
+
+    func updateNSView(_ view: ProbeView, context: Context) {
+        view.onChange = onChange
+        view.report()
+    }
+
+    final class ProbeView: NSView {
+        var onChange: (@MainActor @Sendable (WindowPlacement) -> Void)?
+        private var last: WindowPlacement?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func layout() {
+            super.layout()
+            report()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            report()
+        }
+
+        func report() {
+            guard let window, let content = window.contentView else { return }
+            let frame = convert(bounds, to: nil)
+            let placement = WindowPlacement(
+                beginsInside: frame.minX > 0.5, endsInside: frame.maxX < content.bounds.width - 0.5
+            )
+            guard placement != last, let onChange else { return }
+            last = placement
+            Task { @MainActor in onChange(placement) }
+        }
+    }
+}
+#endif
 
 /// The inspector toggle, last in the toolbar on iPad and the Mac.
 struct InspectorToolbarButton: View {

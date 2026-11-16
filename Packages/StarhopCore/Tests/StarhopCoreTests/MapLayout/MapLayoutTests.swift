@@ -10,9 +10,10 @@ struct MapLayoutNickTests {
         #expect(layout.cards.map(\.songID) == ["chanel", "wasted", "ritual", "saving"])
         let byID = Dictionary(uniqueKeysWithValues: layout.cards.map { ($0.songID, $0) })
         #expect(try #require(byID["wasted"]).frame == MapRect(x: -169, y: -74, width: 338, height: 148))
-        #expect(try #require(byID["ritual"]).frame == MapRect(x: -88, y: 114, width: 176, height: 72))
-        #expect(try #require(byID["saving"]).frame == MapRect(x: -88, y: 226, width: 176, height: 72))
-        #expect(try #require(byID["chanel"]).frame == MapRect(x: -88, y: -186, width: 176, height: 72))
+        // Each is alone in its row, so 260 wide rather than 176, about the same middle.
+        #expect(try #require(byID["ritual"]).frame == MapRect(x: -130, y: 114, width: 260, height: 72))
+        #expect(try #require(byID["saving"]).frame == MapRect(x: -130, y: 226, width: 260, height: 72))
+        #expect(try #require(byID["chanel"]).frame == MapRect(x: -130, y: -186, width: 260, height: 72))
         #expect(layout.bounds == MapRect(x: -169, y: -186, width: 338, height: 484))
         #expect(layout.more.isEmpty)
         #expect(layout.empties.isEmpty)
@@ -43,8 +44,8 @@ struct MapLayoutNickTests {
         let layout = MapLayout.compute(tree: MapFixtures.nickTree("wasted"), axis: .horizontal, metrics: .mac)
         let byID = Dictionary(uniqueKeysWithValues: layout.cards.map { ($0.songID, $0) })
         let height = MapMetrics.heroHeight(art: 224)
-        #expect(height == 354)
-        #expect(try #require(byID["wasted"]).frame == MapRect(x: -120, y: -177, width: 240, height: 354))
+        #expect(height == 333)
+        #expect(try #require(byID["wasted"]).frame == MapRect(x: -120, y: -166.5, width: 240, height: 333))
         #expect(try #require(byID["ritual"]).frame == MapRect(x: 192, y: -28, width: 224, height: 56))
         #expect(try #require(byID["saving"]).frame == MapRect(x: 488, y: -28, width: 224, height: 56))
         #expect(try #require(byID["chanel"]).frame == MapRect(x: -416, y: -28, width: 224, height: 56))
@@ -92,6 +93,67 @@ struct MapLayoutNickTests {
         #expect(layout.empties.map(\.side) == [.before])
         let back = layout.edges.first { $0.toSongID == "danza2014" }
         #expect(back?.edge.reversed == true && back?.id.hasSuffix("r") == true)
+    }
+
+    @Test("The hero card is as tall as its title: 21pt a line, so a one-line title leaves no gap")
+    func heroFitsItsTitle() {
+        #expect(MapMetrics.heroHeight(art: 240) == 349)
+        #expect(MapMetrics.heroHeight(art: 240, titleLines: 2) == 370)
+        #expect(MapMetrics.heroHeight(art: 240, titleLines: 5) == 370)
+        #expect(MapMetrics.pad.withHeroTitle(lines: 2).focusSize == MapSize(width: 256, height: 370))
+        #expect(abs(MapMetrics.pad.scaled(0.8).withHeroTitle(lines: 2).focusSize.height - 370 * 0.8) < 1e-9)
+        // The compact card doesn't change.
+        #expect(MapMetrics.phonePortrait.withHeroTitle(lines: 2) == .phonePortrait)
+        // A taller hero stays centred on the focus, so its lines still meet it in the middle.
+        let tall = MapLayout.compute(
+            tree: MapFixtures.nickTree("wasted"), axis: .horizontal, metrics: MapMetrics.pad.withHeroTitle(lines: 2)
+        )
+        #expect(tall.focus?.frame == MapRect(x: -128, y: -185, width: 256, height: 370))
+        #expect(tall.edges.allSatisfy { $0.start.y == 0 && $0.end.y == 0 })
+    }
+
+    @Test("An empty side's slot is as long as its text when the app measures it, a step gap from the focus")
+    func emptySlotFitsItsText() throws {
+        var metrics = MapMetrics.pad
+        metrics.emptyLength = 150
+        let layout = MapLayout.compute(tree: MapFixtures.nickTree("saving"), axis: .horizontal, metrics: metrics)
+        let empty = try #require(layout.empties.first)
+        // Saving Up's hero is 256 wide: 128 + 64 to the slot, 150 long, a node card's height across.
+        #expect(empty.frame == MapRect(x: 192, y: -32, width: 150, height: 64))
+        #expect(layout.bounds.maxX == 342)
+        // Before the focus it ends a step gap short of it.
+        let before = MapLayout.compute(tree: MapFixtures.nickTree("chanel"), axis: .horizontal, metrics: metrics)
+        #expect(try #require(before.empties.first).frame == MapRect(x: -342, y: -32, width: 150, height: 64))
+        // Zoom scales it with everything else.
+        let zoomed = MapLayout.compute(tree: MapFixtures.nickTree("saving"), axis: .horizontal, metrics: metrics.scaled(0.8))
+        #expect(zoomed.empties.first?.frame == empty.frame.scaled(0.8))
+        // Without a measured length it's a node card's.
+        let plain = MapLayout.compute(tree: MapFixtures.nickTree("saving"), axis: .horizontal, metrics: .pad)
+        #expect(plain.empties.first?.frame.width == 240)
+    }
+
+    @Test("iPhone: a card alone in its row is 260 wide; rows with siblings keep 176")
+    func loneCardsAreWider() {
+        let links = [
+            MapFixtures.link("f", "a0", rating: 3), MapFixtures.link("f", "a1", rating: 2), MapFixtures.link("f", "a2", rating: 1),
+            MapFixtures.link("b0", "f", rating: 1),
+            // One song after the first after card: alone at after step 2.
+            MapFixtures.link("a0", "solo", rating: 1),
+        ]
+        let tree = MapTree(graph: TransitionGraph(links), focusID: "f")
+        let layout = MapLayout.compute(tree: tree, axis: .vertical, metrics: .phonePortrait)
+        for card in layout.cards where !card.isFocus {
+            let row = layout.cards.filter { $0.side == card.side && $0.step == card.step }
+            #expect(card.frame.width == (row.count == 1 ? 260 : 176), "\(card.songID)")
+        }
+        #expect(layout.cards.filter { $0.frame.width == 260 }.map(\.songID).sorted() == ["b0", "solo"])
+        // The lone step-2 card keeps its middle under its parent, so its line still meets both.
+        let solo = layout.cards.first { $0.songID == "solo" }
+        let parent = layout.cards.first { $0.songID == "a0" }
+        #expect(solo?.frame.midX == parent?.frame.midX)
+        // Left to right the table's sizes hold: there a row is a column.
+        let wide = MapLayout.compute(tree: tree, axis: .horizontal, metrics: .pad)
+        #expect(wide.cards.filter { !$0.isFocus }.allSatisfy { $0.frame.height == 64 && $0.frame.width == 240 })
     }
 }
 
@@ -366,7 +428,7 @@ struct MapLayoutGeometryTests {
         #expect(MapMetrics.standard(device: .pad, axis: .horizontal) == .pad)
         #expect(MapMetrics.standard(device: .pad, axis: .vertical) == .phonePortrait)
         #expect(MapMetrics.standard(device: .mac, axis: .horizontal) == .mac)
-        #expect(MapMetrics.pad.focusSize == MapSize(width: 256, height: 370))
+        #expect(MapMetrics.pad.focusSize == MapSize(width: 256, height: 349))
         #expect(MapMetrics.phoneLandscape.nodeSize == MapSize(width: 208, height: 56))
     }
 
