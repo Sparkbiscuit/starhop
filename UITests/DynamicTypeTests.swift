@@ -1,0 +1,74 @@
+import XCTest
+
+/// The Library and Song at the largest accessibility text size (AX5): the audit finds no clipped text,
+/// and no two pieces of text cover each other. Song opens from the map here, so on iPad the inspector
+/// sits beside the map rather than the Library's table (the audit times out on both at AX5).
+final class DynamicTypeTests: StarhopUITestCase {
+    @MainActor
+    func testLibraryAtLargestText() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", largestText: true)
+        waitForLibrary(app)
+        try assertReadable(app, "the library at AX5", known: isPad ? [.libraryTable, .sidebar] : [])
+    }
+
+    @MainActor
+    func testSongAtLargestText() throws {
+        let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopSong", "Wasted", largestText: true)
+        waitForSong(app)
+        try assertReadable(app, "Song at AX5", known: isPad ? [.sidebar, .inspectorHeader] : [])
+    }
+
+    /// Scrolled down to the transitions.
+    @MainActor
+    func testSongSectionsAtLargestText() throws {
+        let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopSong", "Wasted", "-StarhopSongScroll", "sections", largestText: true)
+        waitForSong(app)
+        try assertReadable(app, "Song's sections at AX5", known: isPad ? [.sidebar, .inspectorHeader] : [])
+    }
+}
+
+@MainActor
+private extension DynamicTypeTests {
+    func assertReadable(_ app: XCUIApplication, _ name: String, known: [KnownIssue], file: StaticString = #filePath, line: UInt = #line) throws {
+        try audit(app, name, known: known, file: file, line: line)
+        try assertNoOverlappingText(app, name, file: file, line: line)
+    }
+
+    /// No two pieces of text on screen cover each other, outside the system's bars and the map's cards
+    /// (fixed type, scaled by zoom). Overlaps in the iPad table or sidebar are their known issues.
+    func assertNoOverlappingText(_ app: XCUIApplication, _ name: String, file: StaticString, line: UInt) throws {
+        let screen = try screen(app)
+        let map = screen.map
+        let texts = screen.elements.filter { element in
+            element.type == .staticText && !element.label.isEmpty && !element.isSystemChrome
+                && screen.window.contains(element.frame) && !screen.bars.contains { $0.intersects(element.frame) }
+                && !(map.map { element.isInside($0) } ?? false)
+        }
+        var overlaps: [String: [String]] = [:]
+        for (i, a) in texts.enumerated() {
+            for b in texts[(i + 1)...] {
+                let shared = a.frame.intersection(b.frame)
+                guard !shared.isNull, shared.width > 1, shared.height > 1 else { continue }
+                let place = [a, b].contains { screen.inside(screen.table, $0.frame) } ? "table"
+                    : [a, b].contains { screen.inside(screen.sidebar, $0.frame) } ? "sidebar" : "screen"
+                overlaps[place, default: []].append("'\(a.label)' and '\(b.label)'")
+            }
+        }
+        print("TEXTS [\(name)] \(texts.count) checked; overlaps: \(overlaps.mapValues(\.count))")
+        for (place, pairs) in overlaps {
+            let message = "\(name): text overlaps in the \(place): " + pairs.prefix(6).joined(separator: "; ")
+            switch place {
+            case "table":
+                XCTExpectFailure("Known issue, left for its owner: \(KnownIssue.libraryTable.name)") {
+                    XCTFail(message, file: file, line: line)
+                }
+            case "sidebar":
+                XCTExpectFailure("Known issue, left for its owner: \(KnownIssue.sidebar.name)") {
+                    XCTFail(message, file: file, line: line)
+                }
+            default:
+                XCTFail(message, file: file, line: line)
+            }
+        }
+    }
+}

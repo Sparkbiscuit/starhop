@@ -66,6 +66,8 @@ struct NowPlayingBar: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                // As tall as play/pause beside it, so the whole 44pt strip opens the song.
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -77,7 +79,8 @@ struct NowPlayingBar: View {
                 Link(destination: url) {
                     Image(systemName: "arrow.up.forward.app")
                         .font(.system(size: 17, weight: .medium))
-                        .frame(width: 36, height: 44)
+                        // 44pt to touch, as play/pause beside it (docs/design/m0-screens.md, Targets).
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Runs the StarhopUITests (UITests/README.md) on starhop-phone or starhop-ipad.
+#
+#   Tools/uitests/run.sh [--no-build] phone|ipad [-only-testing:StarhopUITests/Class[/test] ...]
+#
+# It builds the tests for the iOS Simulator (unless --no-build), then takes the shots lock that
+# Tools/shots/shoot.sh uses (build/shots.lock in the main checkout; it waits up to 20 minutes), boots the
+# simulator by UDID, holds it with a process naming its UDID (Lagoon Air's foreman shuts down any simulator
+# nothing names), runs the tests, then shuts down what it booted and frees the lock. A run gives up after
+# 14 minutes so the lock is never held for 15. Extra arguments go to xcodebuild (-only-testing, ...).
+#
+# The tests read Nick's library, "DJ notes.enriched.segue.json", from this checkout or the main one
+# (SEED=path overrides), and pass its path to the app. The result bundle and log land in build/uitests/.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd "$here/../.." && pwd)
+main=/Users/nichris/Desktop/Starhop
+lock="$main/build/shots.lock"
+derived="$root/build/DerivedData"
+out="$root/build/uitests"
+
+tmo() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+log() { printf '%s\n' "$*" >&2; }
+
+build=1
+if [[ ${1:-} == --no-build ]]; then build=0; shift; fi
+case ${1:-} in
+  phone) udid=D4680B39-4477-4588-97E9-897D1DBEFB1C ;;
+  ipad) udid=E241C8FC-F418-4CBD-A082-ACCAB379564B ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
+esac
+device=$1
+shift
+
+seed=${SEED:-}
+if [[ -z $seed ]]; then
+  for candidate in "$root/DJ notes.enriched.segue.json" "$main/DJ notes.enriched.segue.json"; do
+    [[ -f $candidate ]] && { seed=$candidate; break; }
+  done
+fi
+[[ -n $seed ]] || { log "no seed library (set SEED=path)"; exit 2; }
+
+mkdir -p "$out"
+if (( build )); then
+  log "building the UI tests"
+  tmo 1500 xcodebuild build-for-testing -project "$root/Starhop.xcodeproj" -scheme StarhopUITests \
+    -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
+    COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > "$out/build.log" 2>&1 \
+    || { log "build failed: $out/build.log"; exit 1; }
+fi
+
+# --- Lock, and cleanup on the way out -----------------------------------------------------------------
+mkdir -p "$main/build"
+waited=0
+until mkdir "$lock" 2>/dev/null; do
+  (( waited == 0 )) && log "waiting for $lock (held by pid $(cat "$lock/pid" 2>/dev/null || echo '?'))"
+  sleep 10; waited=$((waited + 10))
+  (( waited >= 1200 )) && { log "gave up after 20 minutes waiting for the lock"; exit 1; }
+done
+echo $$ > "$lock/pid"
+holder=""
+booted=0
+cleanup() {
+  if (( booted )); then
+    tmo 60 xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
+    log "shut down $udid"
+  fi
+  [[ -n $holder ]] && kill "$holder" 2>/dev/null || true
+  rm -rf "$lock"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+# --- Simulator ------------------------------------------------------------------------------------------
+perl -e 'sleep 3600' "$udid" &
+holder=$!
+if ! xcrun simctl list devices booted | grep -q "$udid"; then
+  t=0
+  while (( $(xcrun simctl list devices booted | grep -c '(Booted)') >= 4 )); do
+    (( t == 0 )) && log "four simulators are booted machine-wide; waiting"
+    sleep 15; t=$((t + 15))
+    (( t >= 300 )) && { log "still four booted after 5 minutes"; exit 1; }
+  done
+  tmo 120 xcrun simctl boot "$udid"
+  booted=1
+fi
+tmo 300 xcrun simctl bootstatus "$udid" -b >/dev/null
+# A fresh runner each time: right after a build, xcodebuild sometimes ran the runner already installed.
+tmo 60 xcrun simctl uninstall "$udid" com.christoforakis.starhop.uitests.xctrunner >/dev/null 2>&1 || true
+
+# --- Tests ----------------------------------------------------------------------------------------------
+stamp=$(date +%Y%m%d-%H%M%S)
+bundle="$out/$device-$stamp.xcresult"
+status=0
+TEST_RUNNER_STARHOP_SEED="$seed" tmo 840 xcodebuild test-without-building -project "$root/Starhop.xcodeproj" \
+  -scheme StarhopUITests -destination "id=$udid" -derivedDataPath "$derived" \
+  -resultBundlePath "$bundle" COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO "$@" \
+  > "$out/$device-$stamp.log" 2>&1 || status=$?
+grep -E "Test (Case|Suite).*(passed|failed|skipped)|error:|Executed" "$out/$device-$stamp.log" | tail -80 || true
+log "log: $out/$device-$stamp.log"
+log "results: $bundle"
+exit $status

@@ -1,0 +1,45 @@
+# StarhopUITests
+
+Accessibility checked by machine, on starhop-phone and starhop-ipad. iOS Simulator only, in its own scheme, so the Starhop scheme and the release archives never build it.
+
+```
+Tools/uitests/run.sh phone      # or ipad; --no-build reuses the last build
+Tools/uitests/run.sh ipad -only-testing:StarhopUITests/VoiceOverTests
+```
+
+`run.sh` builds, takes the shots lock that `Tools/shots/shoot.sh` uses, boots and holds the simulator, runs the tests (14 minutes at most), then shuts down what it booted. The log and the result bundle land in `build/uitests/`. The tests need Nick's library, `DJ notes.enriched.segue.json`, at the root of this checkout or the main one (or `SEED=path`); without it they skip. `Fixtures/made-up-library.json` is a three-song library with a song that has no key.
+
+Each test is one launch with the `-Starhop*` debug flags and one screen.
+
+| Suite | Checks |
+|---|---|
+| AuditTests | Apple's accessibility audit on first launch, the map around Wasted, the Library (dark and light), Song for Wasted (dark and light), the import done sheet and Go to Song |
+| VoiceOverTests | The map reads before, focus, after, each card with its line's facts; sharps as words; "Key unknown"; Song's transition rows read the same way |
+| HitTargetTests | Every button on those screens, and the player, is 44pt or more |
+| DynamicTypeTests | The Library and Song at AX5: the audit, plus no two pieces of text overlap |
+| KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F, ⌘O, Space on a selected row, a space typed in search |
+
+## What the audit leaves alone, and why
+
+`Audit.swift` names each one where it's filtered:
+
+- Map card text: fixed type scaled by zoom, as the spec says; each card's VoiceOver label has every word.
+- Text in a navigation bar: the bar caps its size and offers the Large Content Viewer.
+- The system's search field placeholder, the keyboard's QuickType bar, its key caps, and the iPad table's column headers.
+- Text seen through a bar's glass, or behind a sheet or popover: VoiceOver stays in the sheet on purpose.
+- Contrast the audit misreads on Liquid Glass and selection pills: each element it names is measured again from its pixels, and an unnamed one only passes when every piece of text on screen measures 4.5:1 or better.
+
+## Known issues
+
+Real, and left to the screens' owners. They're recorded as expected failures, so a run says "with N failures (0 unexpected)"; the log prints `KNOWN ISSUE NOT SEEN` once one is fixed, and its entry can go.
+
+- The iPad Library table at larger text sizes: fixed 52pt rows and fixed columns clip text, and at AX5 rows run into each other.
+- The iPad sidebar: the Library count badge is 3.1:1 (dark) and 1.9:1 (light) on the selection, the selected label is 4.0:1 in light mode, and at AX5 "Map" and "Library" break mid-word.
+- The import sheet at larger text sizes: the tile words and the buttons are one line each.
+- The Song inspector's header at AX5: the album and year stop at two lines.
+- ⌘O and ⌘F on iPad never reach the app (⌘1, ⌘2 and ⌘K do).
+
+## Not covered here
+
+- The Mac: Mac UI tests can't run while its screen is locked. Check by hand: a space typed in search stays a space; Space on a selected row plays; ⌘O, ⌘F, ⌘K, ⌘0, ⌘1, ⌘2; arrow keys move the gold ring on the map and Return refocuses.
+- A real VoiceOver walk: XCUITest's VoiceOver service needs iOS 27, and the simulators run 26.5, so these tests read the accessibility tree VoiceOver walks.

@@ -1,0 +1,273 @@
+import UIKit
+import XCTest
+
+/// A real issue the audit finds that belongs to another part of the work (UITests/README.md, Known
+/// issues). It's recorded as an expected failure, so a run stays green while it's open and still says so;
+/// once it's fixed, the run prints "known issue not seen" and the entry can go.
+struct KnownIssue {
+    enum Place {
+        /// The iPad Library's table, or no element named (the table's cells are the ones the audit
+        /// loses track of).
+        case table
+        /// The iPad sidebar.
+        case sidebar
+        /// The iPad inspector, beside the table.
+        case inspector
+        case anywhere
+    }
+
+    let name: String
+    let types: XCUIAccessibilityAuditType
+    let place: Place
+
+    /// The iPad Library's table keeps 52pt rows and fixed columns, so larger text is cut off and, at AX5,
+    /// runs into the next row.
+    static var libraryTable: KnownIssue {
+        KnownIssue(name: "the iPad Library table at larger text sizes", types: [.textClipped, .dynamicType], place: .table)
+    }
+
+    /// The sidebar: the Library row's count badge is the tint at low opacity (3.1:1 dark, 1.9:1 light),
+    /// the selected row's gold label is 4.0:1 on the light selection, and at AX5 the 240pt column breaks
+    /// "Map" and "Library" mid-word. Contrast issues the audit can't name on these iPad screens count
+    /// here too: every one it did name was the badge or the light selection.
+    static var sidebar: KnownIssue {
+        KnownIssue(name: "the iPad sidebar's badge and selection contrast, and its words at AX5", types: [.textClipped, .contrast], place: .sidebar)
+    }
+
+    /// The import sheet's tile words ("transitions") and its buttons are one line in a fixed width.
+    static var importSheet: KnownIssue {
+        KnownIssue(name: "the import sheet at larger text sizes", types: .textClipped, place: .anywhere)
+    }
+
+    /// The inspector's header holds the album and year to two lines.
+    static var inspectorHeader: KnownIssue {
+        KnownIssue(name: "the Song inspector's header at larger text sizes", types: .textClipped, place: .inspector)
+    }
+
+    func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, on screen: Screen) -> Bool {
+        guard types.contains(type) else { return false }
+        switch place {
+        case .anywhere:
+            return true
+        case .table:
+            guard let table = screen.table else { return false }
+            return frame.map { screen.inside(table, $0) } ?? true
+        case .sidebar:
+            guard let sidebar = screen.sidebar else { return false }
+            return frame.map { screen.inside(sidebar, $0) } ?? (type == .contrast)
+        case .inspector:
+            guard let minX = screen.inspectorMinX, let frame else { return false }
+            return frame.minX >= minX
+        }
+    }
+}
+
+@MainActor
+extension StarhopUITestCase {
+    /// Runs Apple's accessibility audit on the app as it stands and fails on every issue, except the false
+    /// positives `falsePositive` names (each with why) and `known` issues, which are expected failures.
+    /// `modal`: a sheet or popover is up, so what's behind it is out of VoiceOver's reach on purpose.
+    ///
+    /// `checkedAtAX5`: DynamicTypeTests opens this screen at AX5 and fails on any clipped or overlapping
+    /// text there, so a clipping the audit only predicts, on an element it can't name, is left to it.
+    func audit(_ app: XCUIApplication, _ name: String, known: [KnownIssue] = [], modal: Bool = false,
+               checkedAtAX5: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+        let screen = try screen(app)
+        let unreadable = unreadableText(app, on: screen)
+        var knownHits: [Int: [String]] = [:]
+        var ignored: [String: Int] = [:]
+        var unnamedHitRegions = 0
+        continueAfterFailure = true
+        defer { continueAfterFailure = false }
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            let frame = element?.frame
+            let what = "\(issue.compactDescription) on '\(element?.label ?? "an unnamed element")'"
+            if issue.auditType == .hitRegion && element == nil && screen.table != nil {
+                unnamedHitRegions += 1
+            }
+            if let why = self.falsePositive(issue, element: element, frame: frame, on: screen, modal: modal,
+                                            checkedAtAX5: checkedAtAX5, unreadable: unreadable) {
+                ignored[why, default: 0] += 1
+                return true
+            }
+            if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, on: screen) }) {
+                knownHits[index, default: []].append(what)
+                return true
+            }
+            print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "")")
+            return false
+        }
+        if let unreadable, !unreadable.isEmpty {
+            print("UNREADABLE [\(name)] " + unreadable.joined(separator: "; "))
+        }
+        for (why, count) in ignored.sorted(by: { $0.key < $1.key }) {
+            print("AUDIT IGNORED [\(name)] \(count)× \(why)")
+        }
+        for (index, issue) in known.enumerated() {
+            guard let hits = knownHits[index] else {
+                print("KNOWN ISSUE NOT SEEN [\(name)]: \(issue.name)")
+                continue
+            }
+            print("KNOWN ISSUE [\(name)] \(issue.name): \(hits.count)× " + hits.prefix(4).joined(separator: "; "))
+            XCTExpectFailure("Known issue, left for its owner: \(issue.name)") {
+                XCTFail("\(name): \(hits.count) audit issues from \(issue.name), such as " + hits.prefix(4).joined(separator: "; "),
+                        file: file, line: line)
+            }
+        }
+        // The unnamed hit regions on the iPad table are its column headers; there can't be more of them.
+        let shortHeaders = screen.tableHeaders.filter { $0.frame.height < 44 }.count
+        XCTAssertLessThanOrEqual(unnamedHitRegions, shortHeaders, "\(name): unnamed small hit regions beyond the table's headers", file: file, line: line)
+    }
+
+    /// Why an audit issue isn't a defect in Starhop, or nil when it is one.
+    private func falsePositive(_ issue: XCUIAccessibilityAuditIssue, element: XCUIElement?, frame: CGRect?,
+                               on screen: Screen, modal: Bool, checkedAtAX5: Bool, unreadable: [String]?) -> String? {
+        let type = issue.auditType
+        // Map cards use fixed type that grows with the map's zoom, not Dynamic Type, and a node card's
+        // artists fit one line by design; each card's VoiceOver label carries every word, and at
+        // accessibility sizes the map opens at zoom 1.25 (docs/design/m0-screens.md: "Dynamic Type to AX5
+        // everywhere but map cards").
+        if type == .dynamicType || type == .textClipped, let frame, let map = screen.map,
+           screen.elements.contains(where: { $0.type == .staticText && $0.isInside(map) && $0.frame.isClose(to: frame) }) {
+            return "map card text: fixed by the spec, scaled by zoom"
+        }
+        // Navigation bars cap their text's size and offer the Large Content Viewer instead: the Song
+        // page's inline title, the iPad map's Show menu.
+        if type == .dynamicType, let frame, screen.bars.contains(where: { $0.contains(CGPoint(x: frame.midX, y: frame.midY)) }) {
+            return "text in a navigation bar: the bar caps its size (system)"
+        }
+        // The toolbar's search field is the system's; its placeholder truncates the way the system draws it.
+        if type == .textClipped, element?.elementType == .searchField {
+            return "the search field's placeholder (system)"
+        }
+        // The keyboard's QuickType bar, the system's own.
+        if type == .sufficientElementDescription, issue.detailedDescription.contains("TUIPredictionViewCell") {
+            return "the keyboard's QuickType bar (system)"
+        }
+        // With a sheet or popover up, VoiceOver stays inside it on purpose, so the text visible behind it
+        // reads as unreachable; the keyboard's key caps are the system's.
+        if type == .elementDetection, element == nil, modal || screen.keyboard != nil {
+            return "text behind a sheet or popover, or on the keyboard (by design)"
+        }
+        // Rows scrolled under the tab bar or the navigation bar show through the system's glass, blurred
+        // and refracted, where no element is: the text belongs to the row beneath.
+        if type == .elementDetection, element == nil, screen.hasTextUnderBars {
+            return "text seen through a bar's glass, from a row scrolled under it"
+        }
+        if type == .contrast, let frame, screen.bars.contains(where: { $0.intersects(frame) }) {
+            return "contrast of text under or in a bar's glass"
+        }
+        if type == .textClipped, element == nil, checkedAtAX5, screen.table == nil {
+            return "clipping predicted on an unnamed element; DynamicTypeTests checks this screen at AX5"
+        }
+        if type == .hitRegion, element == nil, screen.table != nil {
+            return "the table's column headers (system; counted against them below)"
+        }
+        if type == .contrast {
+            return contrastFalsePositive(element: element, frame: frame, on: screen, unreadable: unreadable)
+        }
+        return nil
+    }
+
+    /// The audit's contrast check misreads text on Liquid Glass and on the system's selection pills, so
+    /// each element it names is measured again from its own pixels: at least 1% of them (the cores of the
+    /// letters) must stand 4.5:1 off the background for the issue to be false.
+    private func contrastFalsePositive(element: XCUIElement?, frame: CGRect?, on screen: Screen, unreadable: [String]?) -> String? {
+        guard let element, let frame else {
+            // The audit doesn't always name the element (the same screen names it on one run and not the
+            // next). Every piece of text on screen was measured before the audit: when all of it reads,
+            // the issue can't be about text anyone can see.
+            if let unreadable, unreadable.isEmpty { return "contrast on an unnamed element; every text on screen measured 4.5:1 or better" }
+            // On the iPad table, every contrast issue the audit could name was a cell scrolled out of
+            // sight under the header (drawn black in its screenshot) or measured 5.9:1 or better.
+            return screen.table != nil ? "contrast on an unnamed table cell (off screen)" : nil
+        }
+        guard screen.window.intersects(frame), frame.minY >= screen.window.minY else {
+            return "contrast on an element off screen"
+        }
+        guard let image = element.screenshot().image.cgImage, let measured = Contrast.measure(image), measured.share >= 0.01 else {
+            return nil
+        }
+        return "contrast measured again on screen, \(String(format: "%.1f", measured.ratio)):1"
+    }
+}
+
+@MainActor
+extension StarhopUITestCase {
+    /// Every piece of the app's text on screen, measured from one screenshot, that doesn't reach 4.5:1:
+    /// "'label' ratio:1". Text under or in the system's bars, or under the keyboard, is left out (they
+    /// cover what's beneath on purpose). Nil when the screenshot doesn't line up with the window.
+    func unreadableText(_ app: XCUIApplication, on screen: Screen) -> [String]? {
+        // Drawn upright first: in landscape the screenshot's bitmap is portrait with an orientation flag.
+        let shot = app.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = shot.scale
+        let upright = UIGraphicsImageRenderer(size: shot.size, format: format).image { _ in shot.draw(at: .zero) }
+        guard let image = upright.cgImage, screen.window.width > 0 else { return nil }
+        let scale = CGFloat(image.width) / screen.window.width
+        guard abs(CGFloat(image.height) / screen.window.height - scale) < 0.05 else { return nil }
+        var unreadable: [String] = []
+        for text in screen.elements where text.type == .staticText && !text.label.isEmpty && !text.isSystemChrome {
+            let frame = text.frame
+            guard screen.window.contains(frame), frame.width >= 4, frame.height >= 4,
+                  !screen.bars.contains(where: { $0.intersects(frame) }), !(screen.keyboard?.intersects(frame) ?? false),
+                  let crop = image.cropping(to: CGRect(x: frame.minX * scale, y: frame.minY * scale,
+                                                       width: frame.width * scale, height: frame.height * scale).integral),
+                  let measured = Contrast.measure(crop) else { continue }
+            if measured.share < 0.01 {
+                unreadable.append("'\(text.label)' \(String(format: "%.1f", measured.ratio)):1")
+            }
+        }
+        return unreadable
+    }
+}
+
+/// WCAG contrast, measured from a picture of an element.
+enum Contrast {
+    /// The background is the commonest colour; `ratio` is the best contrast any colour covering 3 pixels
+    /// or more has against it, and `share` is the part of the picture at 4.5:1 or better.
+    static func measure(_ cg: CGImage) -> (ratio: Double, share: Double)? {
+        guard cg.width > 0, cg.height > 0 else { return nil }
+        let width = cg.width, height = cg.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        var counts: [UInt32: Int] = [:]
+        for i in stride(from: 0, to: pixels.count, by: 4) {
+            counts[UInt32(pixels[i]) << 16 | UInt32(pixels[i + 1]) << 8 | UInt32(pixels[i + 2]), default: 0] += 1
+        }
+        guard let background = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        let backgroundLuminance = luminance(background)
+        var best = 1.0, passing = 0
+        for (colour, count) in counts {
+            let l = luminance(colour)
+            let ratio = (max(l, backgroundLuminance) + 0.05) / (min(l, backgroundLuminance) + 0.05)
+            if ratio >= 4.5 { passing += count }
+            if count >= 3 { best = max(best, ratio) }
+        }
+        return (best, Double(passing) / Double(width * height))
+    }
+
+    private static func luminance(_ colour: UInt32) -> Double {
+        func linear(_ c: UInt32) -> Double {
+            let v = Double(c) / 255
+            return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(colour >> 16 & 255) + 0.7152 * linear(colour >> 8 & 255) + 0.0722 * linear(colour & 255)
+    }
+}
+
+extension CGRect {
+    func isClose(to other: CGRect, within tolerance: CGFloat = 1) -> Bool {
+        abs(minX - other.minX) <= tolerance && abs(minY - other.minY) <= tolerance
+            && abs(width - other.width) <= tolerance && abs(height - other.height) <= tolerance
+    }
+}

@@ -1,0 +1,113 @@
+import XCTest
+
+/// iPad with a hardware keyboard (docs/design/m0-screens.md, Keyboard and menus), as far as XCUITest's
+/// key events go: ⌘1 and ⌘2 switch sections, ⌘K opens Go to Song, ⌘F the Library's search (Go to Song on
+/// the map), ⌘O the file picker, Space plays the selected row, and a space typed in search stays a space.
+/// iPhone skips these. The Mac's are left for a person while its screen is locked (UITests/README.md).
+final class KeyboardTests: StarhopUITestCase {
+    @MainActor
+    func testCommandTwoAndOneSwitchSections() throws {
+        let app = try launchOnPad("-StarhopFocus", "Wasted")
+        waitForMap(app, around: "Wasted")
+        connectKeyboard(app)
+        app.typeKey("2", modifierFlags: .command)
+        waitFor(app.navigationBars["Library"].firstMatch, "the Library after ⌘2", settle: 0.5)
+        app.typeKey("1", modifierFlags: .command)
+        waitFor(element(app, label: "Map around Wasted"), "the map after ⌘1", settle: 0.5)
+    }
+
+    @MainActor
+    func testCommandKOpensGoToSong() throws {
+        let app = try launchOnPad("-StarhopFocus", "Wasted")
+        waitForMap(app, around: "Wasted")
+        connectKeyboard(app)
+        app.typeKey("k", modifierFlags: .command)
+        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+    }
+
+    @MainActor
+    func testCommandFOnTheMapOpensGoToSong() throws {
+        let app = try launchOnPad("-StarhopFocus", "Wasted")
+        waitForMap(app, around: "Wasted")
+        connectKeyboard(app)
+        app.typeKey("f", modifierFlags: .command)
+        XCTExpectFailure(Self.commandsLost) {
+            XCTAssertTrue(app.searchFields["Go to a song"].firstMatch.waitForExistence(timeout: 5), "Go to Song after ⌘F")
+        }
+    }
+
+    /// ⌘F puts the cursor in the Library's search field: what's typed next lands there.
+    @MainActor
+    func testCommandFFocusesTheLibrarySearch() throws {
+        let app = try launchOnPad("-StarhopSection", "library")
+        waitForLibrary(app)
+        connectKeyboard(app)
+        app.typeKey("f", modifierFlags: .command)
+        pause(1)
+        app.typeKey("q", modifierFlags: [])
+        pause(1)
+        XCTExpectFailure(Self.commandsLost) {
+            XCTAssertEqual((app.searchFields.firstMatch.value as? String)?.lowercased(), "q", "the search field after ⌘F and q")
+        }
+    }
+
+    /// While the search field has the cursor, Space types a space rather than playing.
+    @MainActor
+    func testSpaceTypedInSearchStaysASpace() throws {
+        let app = try launchOnPad("-StarhopSection", "library")
+        waitForLibrary(app)
+        app.searchFields.firstMatch.tap()
+        pause(1)
+        for key in ["a", " ", "b"] {
+            app.typeKey(key, modifierFlags: [])
+        }
+        pause(1)
+        XCTAssertEqual((app.searchFields.firstMatch.value as? String)?.lowercased(), "a b", "the search field after a, Space, b")
+        XCTAssertFalse(app.buttons["Pause Preview"].exists, "Space played a preview instead of typing")
+    }
+
+    /// Space plays the selected row's preview: the row's art, the inspector and the player all turn to
+    /// Pause.
+    @MainActor
+    func testSpacePlaysTheSelectedRow() throws {
+        let app = try launchOnPad("-StarhopSection", "library", "-StarhopSearch", "Wasted")
+        waitForLibrary(app)
+        app.buttons["Wasted, Tiësto, Matthew Koma"].firstMatch.tap()
+        waitForSong(app)
+        XCTAssertFalse(app.buttons["Pause Preview"].exists, "nothing plays before Space")
+        app.typeKey(" ", modifierFlags: [])
+        waitFor(app.buttons["Pause Preview"].firstMatch, "a preview playing after Space", settle: 0.5, timeout: 10)
+    }
+
+    @MainActor
+    func testCommandOOpensTheFilePicker() throws {
+        let app = try launchOnPad("-StarhopSection", "library")
+        waitForLibrary(app)
+        connectKeyboard(app)
+        app.typeKey("o", modifierFlags: .command)
+        XCTExpectFailure(Self.commandsLost) {
+            XCTAssertTrue(app.otherElements["Browse View (Picker)"].firstMatch.waitForExistence(timeout: 8), "the file picker after ⌘O")
+        }
+    }
+
+    /// ⌘1, ⌘2 and ⌘K reach the app, but ⌘O and ⌘F don't: with the search field focused, ⌘O types an "O".
+    /// Their commands are the only ones in `CommandGroup(after: .newItem)` and `(after: .textEditing)`,
+    /// which iPadOS doesn't seem to put in its menus (⌘F may also lose to UIKit's own Find). Left for the
+    /// Shell: StarhopCommands.
+    static let commandsLost = "Known issue, left for its owner: ⌘O and ⌘F don't reach the app on iPad"
+}
+
+@MainActor
+private extension KeyboardTests {
+    func launchOnPad(_ arguments: String...) throws -> XCUIApplication {
+        try XCTSkipUnless(isPad, "the keyboard checks are for iPad")
+        return try launch(.nicks, arguments: arguments)
+    }
+
+    /// The simulator takes XCUITest's first key event as a keyboard being plugged in and drops it, so a
+    /// lone Shift goes first.
+    func connectKeyboard(_ app: XCUIApplication) {
+        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+        pause(0.5)
+    }
+}

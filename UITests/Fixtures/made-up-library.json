@@ -1,0 +1,46 @@
+{
+  "app": "segue",
+  "version": 1,
+  "exportedAt": "2026-11-16T09:00:00.000Z",
+  "tracks": [
+    {
+      "id": "local:night-drive",
+      "title": "Night Drive",
+      "artist": "Glass Harbor",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 9, "mode": "minor" }, "energy": 6 },
+      "addedAt": 1794819600000
+    },
+    {
+      "id": "local:low-tide",
+      "title": "Low Tide",
+      "artist": "Glass Harbor",
+      "analysis": { "version": 1, "bpm": 126, "key": { "tonic": 6, "mode": "major" }, "energy": 7 },
+      "addedAt": 1794819601000
+    },
+    {
+      "id": "local:warehouse-edit",
+      "title": "Warehouse Edit",
+      "artist": "Pier Nine",
+      "addedAt": 1794819602000
+    }
+  ],
+  "links": [
+    {
+      "id": "ln:1",
+      "from": "local:night-drive",
+      "to": "local:low-tide",
+      "kind": "transition",
+      "rating": 3,
+      "status": "tested",
+      "createdAt": 1794819610000
+    },
+    {
+      "id": "ln:2",
+      "from": "local:low-tide",
+      "to": "local:warehouse-edit",
+      "kind": "transition",
+      "status": "idea",
+      "createdAt": 1794819611000
+    }
+  ]
+}
