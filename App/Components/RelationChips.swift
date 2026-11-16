@@ -9,26 +9,42 @@ struct RelationChips: View {
     let from: Song
     let to: Song
     var proven: Bool
+    /// Where the two don't fit side by side (Song's transitions at accessibility sizes), the tempo goes
+    /// under the key rather than past the row's edge.
+    var wraps: Bool
 
-    init(from: Song, to: Song, proven: Bool) {
+    init(from: Song, to: Song, proven: Bool, wraps: Bool = false) {
         self.from = from
         self.to = to
         self.proven = proven
+        self.wraps = wraps
     }
 
     var body: some View {
         let key = Camelot.keyRelation(from.effectiveKey, to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
-        HStack(spacing: 4) {
-            if key.kind != .unknown {
-                chip(Self.keyLabel(key), score: key.score)
-            }
-            if let tempo {
-                chip(Self.tempoLabel(tempo), score: tempo.score)
+        Group {
+            if wraps {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) { chips(key: key, tempo: tempo) }
+                    VStack(alignment: .leading, spacing: 4) { chips(key: key, tempo: tempo) }
+                }
+            } else {
+                HStack(spacing: 4) { chips(key: key, tempo: tempo) }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: Self.accessibilityLabel(key: key, tempo: tempo)))
+    }
+
+    @ViewBuilder
+    private func chips(key: KeyRelation, tempo: TempoRelation?) -> some View {
+        if key.kind != .unknown {
+            chip(Self.keyLabel(key), score: key.score)
+        }
+        if let tempo {
+            chip(Self.tempoLabel(tempo), score: tempo.score)
+        }
     }
 
     private func chip(_ text: String, score: Double) -> some View {

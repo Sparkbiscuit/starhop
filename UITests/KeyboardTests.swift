@@ -31,9 +31,7 @@ final class KeyboardTests: StarhopUITestCase {
         waitForMap(app, around: "Wasted")
         connectKeyboard(app)
         app.typeKey("f", modifierFlags: .command)
-        XCTExpectFailure(Self.commandsLost) {
-            XCTAssertTrue(app.searchFields["Go to a song"].firstMatch.waitForExistence(timeout: 5), "Go to Song after ⌘F")
-        }
+        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘F", settle: 0.5, timeout: 5)
     }
 
     /// ⌘F puts the cursor in the Library's search field: what's typed next lands there.
@@ -46,9 +44,7 @@ final class KeyboardTests: StarhopUITestCase {
         pause(1)
         app.typeKey("q", modifierFlags: [])
         pause(1)
-        XCTExpectFailure(Self.commandsLost) {
-            XCTAssertEqual((app.searchFields.firstMatch.value as? String)?.lowercased(), "q", "the search field after ⌘F and q")
-        }
+        XCTAssertEqual((app.searchFields.firstMatch.value as? String)?.lowercased(), "q", "the search field after ⌘F and q")
     }
 
     /// While the search field has the cursor, Space types a space rather than playing.
@@ -85,16 +81,24 @@ final class KeyboardTests: StarhopUITestCase {
         waitForLibrary(app)
         connectKeyboard(app)
         app.typeKey("o", modifierFlags: .command)
-        XCTExpectFailure(Self.commandsLost) {
-            XCTAssertTrue(app.otherElements["Browse View (Picker)"].firstMatch.waitForExistence(timeout: 8), "the file picker after ⌘O")
-        }
+        XCTAssertTrue(app.otherElements["Browse View (Picker)"].firstMatch.waitForExistence(timeout: 8), "the file picker after ⌘O")
     }
 
-    /// ⌘1, ⌘2 and ⌘K reach the app, but ⌘O and ⌘F don't: with the search field focused, ⌘O types an "O".
-    /// Their commands are the only ones in `CommandGroup(after: .newItem)` and `(after: .textEditing)`,
-    /// which iPadOS doesn't seem to put in its menus (⌘F may also lose to UIKit's own Find). Left for the
-    /// Shell: StarhopCommands.
-    static let commandsLost = "Known issue, left for its owner: ⌘O and ⌘F don't reach the app on iPad"
+    /// With the cursor in search, ⌘O still opens the picker and types nothing. (While UIKit's own Open... held
+    /// ⌘O on iPad, it typed an "o" here; StarhopAppDelegate swaps that group for Open Backup….)
+    @MainActor
+    func testCommandOFromSearchOpensTheFilePicker() throws {
+        let app = try launchOnPad("-StarhopSection", "library")
+        waitForLibrary(app)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        pause(1)
+        app.typeKey("a", modifierFlags: [])
+        pause(0.5)
+        app.typeKey("o", modifierFlags: .command)
+        XCTAssertEqual((search.value as? String)?.lowercased(), "a", "⌘O typed into the search field")
+        XCTAssertTrue(app.otherElements["Browse View (Picker)"].firstMatch.waitForExistence(timeout: 8), "the file picker after ⌘O in search")
+    }
 }
 
 @MainActor

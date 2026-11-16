@@ -4,6 +4,9 @@ import SwiftUI
 struct StarhopApp: App {
     @State private var library: LibraryModel
     @State private var player = PreviewPlayer()
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
+    #endif
 
     init() {
         #if DEBUG

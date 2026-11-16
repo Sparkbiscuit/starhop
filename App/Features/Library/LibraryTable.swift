@@ -61,7 +61,10 @@ struct LibraryTable: View {
     /// The Mac table's own column header, which the drop overlay's dashed rect starts below.
     private let headerHeight: CGFloat = 28
     #else
-    private let artSize: CGFloat = 32
+    /// 32pt at the default text size, growing with the names beside it to 64 at the largest sizes, where
+    /// a 32pt cover sat small beside 60pt titles (gate round 3).
+    @ScaledMetric(relativeTo: .body) private var scaledArtSize: CGFloat = 32
+    private var artSize: CGFloat { min(scaledArtSize, 64) }
     /// 52pt at the default text size, growing with it.
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 52
     private let keySize: KeyBadge.Size = .regular

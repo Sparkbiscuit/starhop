@@ -41,6 +41,14 @@ struct RootView: View {
         .environment(importer)
         #if os(iOS)
         .tint(.goldText)
+        // Where the iPad menu's Open Backup… and Find land (StarhopAppDelegate).
+        .background {
+            MenuCommandTargetView(
+                openBackup: { importer.presentImporter() },
+                find: { if !library.isEmpty { app.find() } }
+            )
+            .accessibilityHidden(true)
+        }
         #endif
         .fileImporter(isPresented: $importer.isImporterPresented, allowedContentTypes: [.json]) { result in
             importer.handlePicked(result)

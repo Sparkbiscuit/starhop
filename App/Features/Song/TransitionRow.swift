@@ -104,21 +104,34 @@ struct TransitionRow: View {
                 BPMText(other.effectiveBPM)
                     .font(.subheadline)
             }
-            chips
-            HStack(spacing: 12) {
-                marks
-                Flames(transition.rating.value)
+            // The chips, marks and flames don't shrink, so where a row is too narrow for them side by side
+            // (the 360pt inspector at AX5) they go one under the other rather than pushing the whole
+            // inspector past its edges.
+            chips(wrapping: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    marks
+                    Flames(transition.rating.value)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    marks
+                    Flames(transition.rating.value)
+                }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder
     private var chips: some View {
+        chips(wrapping: false)
+    }
+
+    @ViewBuilder
+    private func chips(wrapping: Bool) -> some View {
         if let this {
             switch direction {
-            case .into: RelationChips(from: this, to: other, proven: isProven)
-            case .from: RelationChips(from: other, to: this, proven: isProven)
+            case .into: RelationChips(from: this, to: other, proven: isProven, wraps: wrapping)
+            case .from: RelationChips(from: other, to: this, proven: isProven, wraps: wrapping)
             }
         }
     }

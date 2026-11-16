@@ -8,7 +8,8 @@ import UIKit
 
 /// The menu bar (docs/design/m0-screens.md, Keyboard and menus), on the Mac and on iPad with a keyboard.
 /// Each command acts on the key window's `AppModel`. The Map and Library screens fill in what's theirs
-/// (zoom, fit, find) through `AppModel`.
+/// (zoom, fit, find) through `AppModel`. On iPad and iPhone, Open Backup… and Find come from
+/// `StarhopAppDelegate` instead: UIKit's own Open... and Find hold ⌘O and ⌘F there, and throw these out.
 struct StarhopCommands: Commands {
     let library: LibraryModel
     let player: PreviewPlayer
@@ -26,6 +27,7 @@ struct StarhopCommands: Commands {
     }
 
     var body: some Commands {
+        #if os(macOS)
         CommandGroup(after: .newItem) {
             Button {
                 importer?.presentImporter()
@@ -45,6 +47,7 @@ struct StarhopCommands: Commands {
             .keyboardShortcut("f")
             .disabled(app == nil || !hasLibrary)
         }
+        #endif
 
         CommandGroup(before: .sidebar) {
             ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
