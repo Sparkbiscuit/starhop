@@ -47,3 +47,19 @@ Newest last. Nick's own words in quotes where they set the rule. If a spec disag
 - **Subtitle:** "Plan sets from mixes that work". Nick: "Your call, and you can feel free to write a different one if it'd work better." It says the payoff, and the keyword field can carry the search terms (harmonic, Camelot, BPM, key, set planner). Saved in App Information.
 - **Student offer:** two weeks free, then $14.99 for the first year, then $29.99 (Nick picked the recommended option). Everyone else keeps the 14-day trial.
 - **Push Notifications** isn't on the App ID yet. CKSyncEngine needs it in M2; turn it on then.
+
+## 2026-11-16, M0 review
+
+- **The ten changes from the spec stay.** The design gates made them against the shots, and Nick kept all of them: "Whatever you'd like, go for it." docs/design/m0-screens.md now describes them:
+  - While the Map shows, the whole window is night, sidebar and inspector too. Library and Song still follow the system.
+  - The iPad map's step gap is 64pt, not 80, so all four cards fit.
+  - Fit never zooms out past 0.8, so text stays readable; a busy song's outer cards run off the edge.
+  - "N more" sits in its own lane under its row.
+  - The artwork wash is 24% on iPad and Mac (18% on iPhone), with its brightness capped so a white cover doesn't grey the night.
+  - Dropping a file dims the window to the night at 70%, with the arrow and words on a small panel.
+  - The iPhone import sheet fits its content instead of the `.medium` detent.
+  - The iPad Library table caps Title at 400pt (scaled) and gives Energy the rest.
+  - Far jumps and Reduce Motion share one crossfade (old tree out, new one in); a far jump first dims the old map so the tap shows at once.
+  - The iPad and Mac focus card shows the artists on up to two lines.
+- **Importer rules kept,** under the same answer: re-importing a backup fills gaps on songs already in the library and never overwrites them; re-importing a set ignores the file's version number; values in a file named `.enriched.` count as preview estimates (M0 only, removed before external TestFlight).
+- **Testers.** Nick added himself to the Internal TestFlight group by hand.

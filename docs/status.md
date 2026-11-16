@@ -18,7 +18,7 @@ Newest at the top.
    - Dropping a file dims the window to 70% night behind a panel (spec 30%), so the drop target reads over a busy map.
    - The iPhone import sheet fits its content instead of half the screen.
    - The iPad Library table caps Title at 400pt and gives Energy the rest.
-   - Far jumps and Reduce Motion use the same move: dim, swap, fade in.
+   - Far jumps and Reduce Motion use the same crossfade; a far jump first dims the old map.
    - The iPad focus card shows the artist on two lines.
 5. **Three importer rules to confirm.** Re-importing a backup fills gaps on songs you already have and never overwrites them. Re-importing a set ignores the file's version number. Values in a file named `.enriched.` count as preview estimates.
 6. **Copy.** All 146 strings are DRAFT. Three need your call before the copy pass:

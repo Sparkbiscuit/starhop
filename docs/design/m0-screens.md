@@ -7,7 +7,7 @@ Quiet system chrome around one owned thing, the map. Liquid Glass on controls on
 ## Calls for Nick
 
 1. **iPhone has two tabs in M0: Map and Library.** Sets and Booth arrive with M1.
-2. **The map is always night,** in light mode too. Library and Song follow the system.
+2. **The map is always night,** in light mode too. Library and Song follow the system. While the Map shows, the whole window is night, sidebar and inspector included (decided 2026-11-16).
 3. **On iPhone the map runs top to bottom:** before above, focus in the middle, after below. Wider screens run left to right.
 4. **No "Nothing playing" bar.** The player shows only while a preview is loaded.
 5. **Import is an action in M0** (toolbar, ⌘O, drop, Open In), not a sidebar row.
@@ -149,13 +149,13 @@ DisplayTitle.split(_ song: Song) -> (title: String, artists: String)
 |---|---|---|---|---|---|---|
 | iPhone portrait | vertical | compact, 338×148 | 176×72, art 56 | 40 | 12 | 3, 2 |
 | iPhone landscape | horizontal | compact, 338×148 | 208×56, art 40 | 56 | 10 | 3, 2 |
-| iPad | horizontal | hero, 256 wide, art 240 | 240×64, art 48 | 80 | 12 | 6, 3 |
+| iPad | horizontal | hero, 256 wide, art 240 | 240×64, art 48 | 64 | 12 | 6, 3 |
 | Mac | horizontal | hero, 240 wide, art 224 | 224×56, art 40 | 72 | 10 | 6, 3 |
 
-Siblings sort by rating, then status (played, tested, heard, idea), then title. Extra ones become a "3 more" capsule that expands in place.
+Siblings sort by rating, then status (played, tested, heard, idea), then title. Extra ones become a "3 more" capsule that expands in place, in its own lane under its row.
 
 - **Focus card.** `surface2`, radius 24, padding 8, hairline, shadow black 50% radius 30 y 16.
-  - Hero: art on top with PreviewButton(.overlay) at bottom trailing; title 17 semibold (two lines), artists 14 `ink2`; then KeyBadge(.large), BPMText(.prominent) and EnergyMeter in one row.
+  - Hero: art on top with PreviewButton(.overlay) at bottom trailing; title 17 semibold (two lines), artists 14 `ink2` (up to two lines); then KeyBadge(.large), BPMText(.prominent) and EnergyMeter in one row.
   - Compact: art 132 at the leading edge, the same text beside it.
   - Tap opens Song on iPhone and the inspector on iPad and Mac.
   - M1's action row ("Add next", "Set") goes below the stats; the card grows 40pt and nothing else moves.
@@ -171,8 +171,8 @@ Siblings sort by rating, then status (played, tested, heard, idea), then title. 
 - **Canvas.**
   - `ScrollView([.horizontal, .vertical])`, indicators hidden, with `ScrollPosition`. Content is the layout bounds × zoom plus half a viewport of padding all round, so the focus can always centre.
   - Zoom 0.6 to 1.6: a simultaneous `MagnifyGesture` anchored at the fingers, ⌘+ and ⌘−. A pinch uses `.scaleEffect`; when it ends, the zoom goes into the layout metrics so type stays sharp.
-  - Fit (toolbar, ⌘0, double tap on the sky, launch): the whole tree if that needs zoom 0.8 or more, capped at 1.0; otherwise the focus plus step 1. An overflowing horizontal tree puts the focus at 42% of the width, so "after" gets the room.
-- **Layers,** back to front: `nightNavy`; the focus artwork (a 60px copy, blur 90, 18%; off with Reduce Transparency); `StarField` (one star per 4,000pt², radius 0.5 to 1.2, white 10 to 35%, seeded, static, scrolling with the map); edges; cards.
+  - Fit (toolbar, ⌘0, double tap on the sky, launch): the whole tree if that needs zoom 0.8 or more, capped at 1.0; otherwise the focus plus step 1. Fit never goes below 0.8, so on a busy song the outer cards run off the edge. An overflowing horizontal tree puts the focus at 42% of the width, so "after" gets the room.
+- **Layers,** back to front: `nightNavy`; the focus artwork (a 60px copy, blur 90, 18% on iPhone and 24% on iPad and Mac, its brightness capped so a light cover lands no lighter than `surface2`; off with Reduce Transparency); `StarField` (one star per 4,000pt², radius 0.5 to 1.2, white 10 to 35%, seeded, static, scrolling with the map); edges; cards.
 - **Toolbar** (system glass, `.toolbarColorScheme(.dark)` over the canvas).
   - iPhone: principal is the focus picker, a capsule with art 22, the title and `chevron.down`, which opens Go to Song. Leading: `chevron.backward` once there's history. Trailing: an `ellipsis` Menu with a "Show" Picker (Before and After, Before, After) and Fit.
   - iPad and Mac: back and forward, title (song) and subtitle (artists), then Show, Fit, Go to Song, Open Backup and the inspector toggle.
@@ -192,7 +192,7 @@ No particles, parallax, twinkle, glows or idle motion.
 
 - **iPhone.** `List`, `.plain`, `.scrollContentBackground(.hidden)` over `nightNavy`. Large title "Library", `.navigationSubtitle("32 songs")`. Toolbar: a sort `Menu` (Date Added, Title, Artist, BPM, Key, Links, and the order; kept in `@AppStorage`) and Open Backup.
 - **SongRow.** Art 48 (PreviewButton(.artwork)), title `.body`, artists `.subheadline` `ink2`, then KeyBadge(.regular) and BPMText in fixed columns (40 and 48 wide, right-aligned). Min height 60. Tap pushes Song. Context menu and leading swipe: Show on Map. At accessibility sizes the badges drop under the artist (`ViewThatFits`).
-- **iPad and Mac.** `Table(selection:sortOrder:)`, `.alternatingRowBackgrounds(.disabled)`. Columns: Title (art 32 on iPad, 24 on Mac, with artists beneath), BPM, Key, Energy, Links (total, `.help("2 in, 1 out")`), Added ("Nov 15"). Rows 52pt on iPad, 40 on Mac. Selection opens the inspector. `contextMenu(forSelectionType:menu:primaryAction:)`: double click or Return shows the song on the map.
+- **iPad and Mac.** `Table(selection:sortOrder:)`, `.alternatingRowBackgrounds(.disabled)`. Columns: Title (art 32 on iPad, 24 on Mac, with artists beneath; on iPad up to 400pt, scaled), BPM, Key, Energy (takes the rest on iPad), Links (total, `.help("2 in, 1 out")`), Added ("Nov 15"). Rows 52pt on iPad, 40 on Mac. Selection opens the inspector. `contextMenu(forSelectionType:menu:primaryAction:)`: double click or Return shows the song on the map.
 - **Sorting.** Keys sort 1A, 1B, 2A, so neighbours sit together. Missing values go last.
 - **Search.** `.searchable(prompt:)` with `.searchFocused` (⌘F). It matches title and artist, ignoring accents. A query that parses as a key ("8A", "Am") filters to that key; a number, to BPM within 3.
 
@@ -223,8 +223,8 @@ Three ways in, one `ImportModel`. Importing a file twice merges and never duplic
 
 Read inside security-scoped access, check the `app` key, import off the main actor.
 
-- **DropOverlay.** A 30% black scrim and a rounded rect (radius 24, inset 16) with a 2pt dashed gold stroke [8, 6], `square.and.arrow.down` at 40pt and "Drop to import".
-- **ImportSheet.** `.medium` detent on iPhone, a 440pt form sheet on iPad, 440×340 on Mac.
+- **DropOverlay.** A `nightNavy` scrim at 70% in both appearances, over the bars and sidebar too, and a rounded rect (radius 24, inset 16) round the content with a 2pt dashed gold stroke [8, 6]; `square.and.arrow.down` at 40pt and "Drop to import" sit on a small panel of their own.
+- **ImportSheet.** A detent fitted to its content on iPhone, a 440pt form sheet as tall as its content on iPad, 440×340 on Mac.
   - Reading: a `ProgressView` and "Opening backup…".
   - Done: the headline and file name, then three tiles with `.title.monospacedDigit()` numbers over "songs", "transitions" and "ideas". Below, `.footnote` facts (with BPM and key, already here, skipped and why). Buttons: "Show Map" (gold, `.defaultAction`) and "Done" (`.cancelAction`).
   - Failed: the same sheet with `exclamationmark.triangle`, the message and "Choose Another File…". No alerts.
@@ -278,7 +278,7 @@ Every string goes in `Localizable.xcstrings`, comment starting `DRAFT:`, state `
 - **Dynamic Type** to AX5 everywhere but map cards; at accessibility sizes the map opens at zoom 1.25.
 - **Colour** never works alone: every cue has text or a shape.
 - **Increase Contrast:** hairlines 30%, badge strokes 70%, edges 2pt and opaque.
-- **Reduce Motion:** refocus is a crossfade, no trace, the camera jumps, `waveform` holds still.
+- **Reduce Motion:** refocus is the same crossfade as a far jump (the old tree out, the new one in, overlapping by 60ms, without the jump's first dim), no trace, the camera jumps, `waveform` holds still.
 - **Targets** are 44pt on touch.
 
 ## HIG pitfalls
