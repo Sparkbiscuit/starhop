@@ -98,6 +98,32 @@ final class KeyboardTests: StarhopUITestCase {
         XCTAssertFalse(wastedInInspector.exists, "the inspector back on Ritual after Up")
     }
 
+    /// One row a press, and the last row holds: the songs in 8B are Danza Kuduro, Tank! and 3am, in that
+    /// order, so Down from the first lands on the second, never past it (two rows, as in the test above,
+    /// can't tell one step from two).
+    @MainActor
+    func testArrowKeysMoveOneRowAtATime() throws {
+        let app = try launchOnPad("-StarhopSection", "library", "-StarhopSearch", "8B")
+        waitForLibrary(app)
+        let rows = ["Danza Kuduro, Don Omar, Lucenzo", "Tank!, SEAT BELTS", "3am, Łaszewo"]
+            .map { app.buttons[$0].firstMatch }
+        connectKeyboard(app)
+        rows[0].tap()
+        waitForSong(app)
+        let steps: [(key: XCUIKeyboardKey, selected: Int, what: String)] = [
+            (.downArrow, 1, "Down from the first row"),
+            (.downArrow, 2, "Down again"),
+            (.downArrow, 2, "Down on the last row"),
+            (.upArrow, 1, "Up"),
+        ]
+        for step in steps {
+            app.typeKey(step.key.rawValue, modifierFlags: [])
+            pause(1)
+            let selected = rows.indices.map { rows[$0].isSelected }
+            XCTAssertEqual(selected, rows.indices.map { $0 == step.selected }, "\(step.what): only row \(step.selected + 1) of 3 selected")
+        }
+    }
+
     @MainActor
     func testCommandOOpensTheFilePicker() throws {
         let app = try launchOnPad("-StarhopSection", "library")

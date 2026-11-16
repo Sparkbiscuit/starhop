@@ -17,7 +17,7 @@ Each test is one launch with the `-Starhop*` debug flags and one screen.
 | VoiceOverTests | The map reads before, focus, after, each card with its line's facts; sharps as words; "Key unknown"; Song's transition rows read the same way; each Library row's art names the song it plays |
 | HitTargetTests | Every button on those screens, and the player, is 44pt or more |
 | DynamicTypeTests | The Library and Song at AX5: the audit, plus no two pieces of text overlap |
-| KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F (map and Library), ⌘O (and ⌘O with the cursor in search), Space on a selected row, Down and Up from a tapped row, a space typed in search |
+| KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F (map and Library), ⌘O (and ⌘O with the cursor in search), Space on a selected row, Down and Up from a tapped row (one row a press, the last row holding), a space typed in search |
 
 ## What the audit leaves alone, and why
 
