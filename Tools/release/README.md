@@ -1,0 +1,68 @@
+# Release
+
+Archive Starhop and upload it to internal TestFlight, for iPhone and iPad (one iOS build) and the Mac. Adapted from Lagoon Air's scripts. Everything they make goes to `build/release/<version>-<build>/`, which is gitignored.
+
+## What only Nick can do
+
+The App ID, the iCloud container and the app record exist (made 2026-11-15 at Nick's go, App Store Connect Apple ID 6835251078), so `asc.py check` should print 6835251078. What's still his:
+
+1. Capabilities on the App ID, subscription products, App Store metadata and submissions, unless he asks a session to do one in chat.
+2. Stay signed in to Xcode with his Apple Account (Xcode, Settings, Accounts). The export signs through it.
+3. After the first upload, add himself to the `Internal` group once: App Store Connect, Starhop, TestFlight, Internal Testing, `Internal`, add testers. The API refused this one step for Lagoon Air, so expect the same here.
+4. Install TestFlight on his iPhone, iPad and Mac.
+5. Approve the What to Test text in `whats-to-test.txt`. It's a draft.
+6. Say yes before external TestFlight or App Review. Nothing here can do either.
+
+If the app record is ever missing, `archive.sh` and `upload-testflight.sh` stop at the check and build nothing.
+
+## The commands, in order
+
+| Step | Command | Needs |
+|---|---|---|
+| 1. See the version and build number | `Tools/release/version.sh` | project.yml. No key, no network |
+| 2. See the plan | `Tools/release/upload-testflight.sh --dry-run` | project.yml. Reads no key, builds and sends nothing |
+| 3. Check the app record | `python3 -I Tools/release/asc.py check` | the key and the network. Read only |
+| 4. Validate with Apple, upload nothing | `Tools/release/upload-testflight.sh --validate-only` | the app record, the key, Xcode signed in to Nick's Apple Account, XcodeGen |
+| 5. Upload to internal TestFlight | `Tools/release/upload-testflight.sh` | everything in step 4, plus no uncommitted changes and HEAD on origin/main |
+| 6. Put every App Store Connect user in `Internal` | `python3 -I Tools/release/asc.py group --all-users` | the app record and the key. No build needed |
+| 7. See builds and their state | `python3 -I Tools/release/asc.py builds` | the key |
+
+`check` prints the app ID. With no record it prints `no app record for com.christoforakis.starhop` and exits 2.
+
+Platforms are `ios` (iPhone and iPad), `macos` or `all`, the default. `archive.sh` on its own archives and exports without uploading. Every script has `--help`.
+
+## How it works
+
+- **Build number:** the number of commits on HEAD, so the same commit always gets the same number. To upload a commit again, give it a higher one: `BUILD_NUMBER=58 Tools/release/upload-testflight.sh`.
+- **Marketing version:** `MARKETING_VERSION` in project.yml. Change it with `Tools/release/version.sh set 0.2.0`, then commit.
+- **App record:** no app ID is written down. The scripts and every `asc.py` command look the app up by bundle ID, and the scripts do it before any archive. Archiving with `-allowProvisioningUpdates` would register the bundle ID itself, and that's Nick's step.
+- **Signing:** the archive signs through the API key. The export signs through the Apple Account in Xcode first, then the key. The key has the App Manager role, and only Admin keys can use cloud-managed distribution certificates.
+- **Internal only:** every export sets `testFlightInternalTestingOnly`, and `check-build.py` reads each export back for the `TFInternalTestingOnly` marker before anything is validated. There's no switch to turn it off.
+- **Guards:** the upload refuses uncommitted changes or a commit that isn't on origin/main. `--allow-dirty` and `--allow-branch` override them; `--validate-only` and `--dry-run` skip them.
+- **After the upload:** the script waits for processing, makes sure `Internal` exists (internal, every build, no public link) with Nick on it, and sets What to Test. If that fails for one platform, the next one still uploads, and the script exits 1 at the end naming what needs a look.
+- **The key:** `~/.appstoreconnect/lagoonair.env` and its .p8, the same team key as Lagoon Air. Only these scripts read it, and they never print it.
+- **Testers:** `--all-users` adds every App Store Connect user, so nobody types a tester's email. There's no `--tester` option.
+
+## Files
+
+- `archive.sh`, `upload-testflight.sh`, `version.sh`, with `common.sh` shared by all three
+- `asc.py`: App Store Connect calls (standard library only)
+- `check-build.py`: reads an archive or export back (no key, no network)
+- `whats-to-test.txt`: the default What to Test text (a draft)
+- `privacy-uses.json`: required-reason API uses. Empty for now because there's no app code yet. Each use gets an entry with `file`, `category`, `symbol`, `count`, `reason` and `purpose`, the same shape as Lagoon Air's, so its privacy manifest test can be ported. Expect UserDefaults and file timestamps (folder scans), and no disk space (docs/spec/architecture.md). Nothing checks it until that test is ported.
+- `tests/`: the tests below
+
+## Tests
+
+```bash
+python3 -I -B -m unittest discover -s Tools/release/tests -t Tools/release/tests
+```
+
+They run the real scripts in a throwaway repo with stub `xcodebuild`, `xcrun`, `xcodegen` and `asc`, a fake HOME and its own origin. Nothing contacts Apple or reads the key.
+
+## Changed from Lagoon Air
+
+- No variants, tvOS, ad hoc, device registration or Game Center. `check-variant.py`, `scan-bundle.sh`, `adhoc.sh`, `install-ipad.sh`, `catalog-report.py` and `check-data.py` aren't here.
+- `check-build.py` keeps the export read-back from `check-variant.py`, without the variant parts.
+- The app ID is looked up by bundle ID, not hard-coded.
+- Both platforms by default, for archive and upload.

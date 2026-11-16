@@ -1,0 +1,146 @@
+"""A sandbox repo that runs the real Tools/release scripts against stub xcodebuild, xcodegen, xcrun and asc.
+
+Nothing here builds, signs, uploads, reaches Apple or reads a real key: the sandbox has its own HOME with
+dummy key files, its own origin (a bare repo beside it), and a PATH that starts with stubs that record what
+they were asked to do. asc.py is swapped for a stub that answers `check` with a made-up app ID."""
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+from pathlib import Path
+
+RELEASE = Path(__file__).resolve().parents[1]
+BUNDLE_ID = "com.christoforakis.starhop"
+APP_ID = "6800000001"   # made up; the stub's answer to `asc check`
+
+STUB_XCODEBUILD = r'''#!/usr/bin/env python3
+"""Stands in for xcodebuild: archive makes a fake archive, -exportArchive makes a fake export.
+Env: STUB_LOG (where each call is recorded), STUB_BUILD (force the archived CFBundleVersion),
+STUB_DROP_TF (an .ipa export leaves the marker out), STUB_DROP_OPTIONS (no ExportOptions.plist),
+STUB_ACCOUNT_FAILS (an export without the API key fails, as when Xcode's account session is gone)."""
+import os, plistlib, shutil, sys, zipfile
+from pathlib import Path
+
+args = sys.argv[1:]
+with open(os.environ["STUB_LOG"], "a") as f:
+    f.write("xcodebuild " + " ".join(args) + "\n")
+settings = dict(a.split("=", 1) for a in args if "=" in a and not a.startswith("-"))
+flag = lambda name: args[args.index(name) + 1]
+if args[0] == "archive":
+    archive = Path(flag("-archivePath"))
+    app = archive / "Products/Applications/Starhop.app"
+    root = app / "Contents" if flag("-destination") == "generic/platform=macOS" else app
+    root.mkdir(parents=True)
+    info = {"CFBundleIdentifier": "com.christoforakis.starhop",
+            "CFBundleShortVersionString": settings["MARKETING_VERSION"],
+            "CFBundleVersion": os.environ.get("STUB_BUILD", settings["CURRENT_PROJECT_VERSION"])}
+    (root / "Info.plist").write_bytes(plistlib.dumps(info))
+    (archive / "dSYMs/Starhop.app.dSYM").mkdir(parents=True)
+elif args[0] == "-exportArchive":
+    if os.environ.get("STUB_ACCOUNT_FAILS") and "-authenticationKeyPath" not in args:
+        print("error: no signed-in account")
+        sys.exit(70)
+    archive, out, options = Path(flag("-archivePath")), Path(flag("-exportPath")), Path(flag("-exportOptionsPlist"))
+    out.mkdir(parents=True)
+    if not os.environ.get("STUB_DROP_OPTIONS"):
+        shutil.copy(options, out / "ExportOptions.plist")
+    app = archive / "Products/Applications/Starhop.app"
+    if (app / "Contents").is_dir():
+        (out / "Starhop.pkg").write_bytes(b"xar!")
+    else:
+        info = plistlib.loads((app / "Info.plist").read_bytes())
+        if plistlib.loads(options.read_bytes()).get("testFlightInternalTestingOnly") is True and not os.environ.get("STUB_DROP_TF"):
+            info["TFInternalTestingOnly"] = True
+        with zipfile.ZipFile(out / "Starhop.ipa", "w") as z:
+            z.writestr("Payload/Starhop.app/Info.plist", plistlib.dumps(info))
+    print("** EXPORT SUCCEEDED **")
+'''
+
+STUB_XCRUN = '''#!/bin/bash
+echo "xcrun $*" >> "$STUB_LOG"
+'''
+
+STUB_QUIET = '''#!/bin/bash
+echo "$(basename "$0") $*" >> "$STUB_LOG"
+'''
+
+STUB_ASC = f'''import os, sys
+open(os.environ["STUB_LOG"], "a").write("asc " + " ".join(sys.argv[1:]) + "\\n")
+if sys.argv[1:2] == ["check"]:
+    if os.environ.get("STUB_NO_APP"):
+        print("no app record for {BUNDLE_ID}")
+        sys.exit(2)
+    if os.environ.get("STUB_CHECK_FAILS"):
+        print("error: cannot reach App Store Connect", file=sys.stderr)
+        sys.exit(1)
+    print("{APP_ID}")
+if sys.argv[1:2] == ["testflight"] and os.environ.get("STUB_GROUP_FAILS"):
+    print("WARNING: could not put the tester in the group")
+    sys.exit(1)
+'''
+
+
+class Sandbox:
+    """A temporary repo holding a copy of Tools/release, pushed to its own bare origin, with stub tools
+    first on PATH."""
+
+    def __init__(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="starhop-release-sandbox-")
+        self.base = Path(self._tmp.name).resolve()
+        self.root = self.base / "repo"
+        self.home = self.base / "home"
+        self.bin = self.base / "bin"
+        self.log = self.base / "calls.log"
+        self.log.write_text("")
+        shutil.copytree(RELEASE, self.root / "Tools/release",
+                        ignore=shutil.ignore_patterns("tests", "__pycache__", "README.md"))
+        (self.root / "Tools/release/asc.py").write_text(STUB_ASC)
+        (self.root / "project.yml").write_text('name: Starhop\nsettings:\n  base:\n    MARKETING_VERSION: "0.1.0"\n')
+        # A dummy key setup: the scripts only check that these files exist.
+        (self.home / ".appstoreconnect/private_keys").mkdir(parents=True)
+        (self.home / ".appstoreconnect/lagoonair.env").write_text("ASC_KEY_ID=DUMMY\nASC_ISSUER_ID=DUMMY\n")
+        (self.home / ".appstoreconnect/private_keys/AuthKey_DUMMY.p8").write_text("not a key\n")
+        self.bin.mkdir()
+        for name, text in (("xcodebuild", STUB_XCODEBUILD), ("xcrun", STUB_XCRUN), ("xcodegen", STUB_QUIET)):
+            path = self.bin / name
+            path.write_text(text)
+            path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        self.git("init", "-q", "-b", "main")
+        self.commit("one")
+        self.git("init", "-q", "--bare", "-b", "main", str(self.base / "origin.git"), cwd=self.base)
+        self.git("remote", "add", "origin", str(self.base / "origin.git"))
+        self.git("push", "-q", "origin", "main")
+
+    def env(self, **extra) -> dict[str, str]:
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("STARHOP_", "BUILD_NUMBER", "ASC_", "GIT_", "STUB_"))}
+        env.update(HOME=str(self.home), STUB_LOG=str(self.log), PATH=f"{self.bin}:{os.environ['PATH']}")
+        env.update(extra)
+        return env
+
+    def git(self, *args, cwd=None):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false", *args],
+                       cwd=cwd or self.root, env=self.env(), check=True, capture_output=True)
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+
+    def script(self, name: str, *args, **env) -> subprocess.CompletedProcess:
+        return subprocess.run([str(self.root / "Tools/release" / name), *args], text=True,
+                              capture_output=True, env=self.env(**env), cwd=self.root)
+
+    def calls(self) -> list[str]:
+        return self.log.read_text().splitlines()
+
+    def reset_calls(self):
+        self.log.write_text("")
+
+    def release_dirs(self) -> list[Path]:
+        folder = self.root / "build/release"
+        return sorted(folder.iterdir()) if folder.is_dir() else []
+
+    def cleanup(self):
+        self._tmp.cleanup()

@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""App Store Connect API helper for Tools/release (standard library only).
+
+Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it as `asc <command>`.
+
+  check                                   look the app record up by bundle ID (read only) and print its
+                                          App Store Connect app ID. With no record, print
+                                          "no app record for com.christoforakis.starhop" and exit 2
+  builds                                  recent uploaded builds and their processing state
+  wait-build --version V --build B --platform ios|macos [--timeout SECONDS]
+  users                                   the team's App Store Connect users and pending invitations
+                                          (names and roles only, never emails)
+  group [--group Internal] [--all-users]  make sure the internal group exists with the account holder
+                                          on it (and every team user, with --all-users); needs no build
+  testflight --version V --build B --platform ios|macos (--notes TEXT | --notes-file FILE)
+             [--group Internal] [--all-users]
+                                          the group as above, then set "What to Test" on the build and
+                                          make the build available to the group
+
+Every command finds the app the way check does, by bundle ID, so no app ID is written down anywhere,
+and each stops with the same message and exit 2 when there's no record. (argparse also exits 2 on bad
+usage; the release scripts check the message too.) check, builds, wait-build and users only read.
+
+The key ID and issuer ID come from ASC_KEY_ID and ASC_ISSUER_ID, or from
+~/.appstoreconnect/lagoonair.env (the same team key as Lagoon Air). Tokens are made with
+`altool --generate-jwt` (the .p8 stays where it is) and are never printed. Nothing here touches
+external TestFlight groups, App Store versions or metadata.
+"""
+
+import argparse
+import base64
+import binascii
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+API = "https://api.appstoreconnect.apple.com"
+BUNDLE_ID = "com.christoforakis.starhop"
+APP_NAME = "Starhop"
+PLATFORMS = {"ios": "IOS", "macos": "MAC_OS"}
+NO_APP_RECORD = 2   # the exit status of every command when App Store Connect has no record for BUNDLE_ID
+
+
+def die(message):
+    print(f"error: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+# --- Authentication -----------------------------------------------------------------------------
+
+def key_ids():
+    key, issuer = os.environ.get("ASC_KEY_ID"), os.environ.get("ASC_ISSUER_ID")
+    if not (key and issuer):
+        path = os.path.expanduser("~/.appstoreconnect/lagoonair.env")
+        try:
+            for line in open(path):
+                m = re.match(r"\s*(?:export\s+)?(ASC_KEY_ID|ASC_ISSUER_ID)=[\"']?([^\"'\s#]+)", line)
+                if m:
+                    if m.group(1) == "ASC_KEY_ID":
+                        key = key or m.group(2)
+                    else:
+                        issuer = issuer or m.group(2)
+        except OSError:
+            pass
+    if not (key and issuer):
+        die("no API key: set ASC_KEY_ID and ASC_ISSUER_ID in ~/.appstoreconnect/lagoonair.env")
+    return key, issuer
+
+
+_token = {"value": None}
+TOKEN_REFRESH_MARGIN = 60
+
+
+def jwt_times(jwt):
+    """Read scheduling claims only; altool supplies the signed token, unchanged."""
+    try:
+        _, payload, _ = jwt.split(".")
+        claims = json.loads(base64.b64decode(
+            payload + "=" * (-len(payload) % 4), altchars=b"-_", validate=True))
+        # altool's tokens carry exp (a float) and no iat, so iat is optional.
+        exp = claims["exp"]
+        iat = claims.get("iat")
+        times = (exp,) if iat is None else (iat, exp)
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+               for v in times) or (iat is not None and exp <= iat):
+            raise ValueError("invalid token times")
+        return iat, exp
+    except (ValueError, KeyError, TypeError, OverflowError, binascii.Error):
+        # Never include the token or decoded payload in an error.
+        die("altool returned a token without a valid exp claim")
+
+
+def mint_token():
+    """Ask altool for a JWT without exposing its output or key material."""
+    key, issuer = key_ids()
+    out = subprocess.run(
+        ["xcrun", "altool", "--generate-jwt", "--apiKey", key, "--apiIssuer", issuer],
+        capture_output=True, text=True,
+    )
+    jwt = ""
+    for line in (out.stdout + "\n" + out.stderr).splitlines():
+        if line.startswith("eyJ"):
+            jwt = line.strip()
+    if not jwt:
+        die("could not make a token from the API key (is the .p8 in ~/.appstoreconnect/private_keys/?)")
+    return jwt
+
+
+def token(force=False, mint=None):
+    """Refresh against the JWT's expiry, including tokens returned by a new process."""
+    had_cached_token = bool(_token["value"])
+    if had_cached_token and not force:
+        _, exp = jwt_times(_token["value"])
+        if exp - time.time() >= TOKEN_REFRESH_MARGIN:
+            return _token["value"]
+    jwt = (mint or mint_token)()
+    iat, exp = jwt_times(jwt)
+    remaining = exp - time.time()
+    # The installed altool(1) documents no force-generation or token-cache clearing option.
+    # force bypasses our cache; if altool still returns an old JWT, call() retries one 401.
+    warning = "; altool returned a near-expired token" if remaining < TOKEN_REFRESH_MARGIN else ""
+    reason = "forced after HTTP 401" if force else (
+        "expiry within a minute" if had_cached_token else "initial request")
+    if had_cached_token or warning:
+        print(f"App Store Connect token remint ({reason}): iat={iat}, exp={exp}, "
+              f"remaining={remaining:.0f}s{warning}", file=sys.stderr)
+    _token["value"] = jwt
+    return jwt
+
+
+# --- HTTP ---------------------------------------------------------------------------------------
+
+class ApiError(Exception):
+    def __init__(self, status, errors):
+        self.status = status
+        self.errors = errors
+        super().__init__("; ".join(f"{e.get('title')}: {e.get('detail')}" for e in errors) or f"HTTP {status}")
+
+
+def call(method, path, body=None, query=None, retries=3):
+    url = API + path
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    data = json.dumps(body).encode() if body is not None else None
+    attempt, auth_retried, force_token = 0, False, False
+    while True:
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("Authorization", "Bearer " + token(force=force_token))
+        force_token = False
+        if data is not None:
+            req.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                raw = resp.read()
+                return json.loads(raw) if raw else {}
+        except urllib.error.HTTPError as err:
+            raw = err.read()
+            err.close()
+            try:
+                errors = json.loads(raw).get("errors", [])
+            except ValueError:
+                errors = []
+            if err.code == 401 and not auth_retried:
+                auth_retried, force_token = True, True
+                continue
+            if err.code in (429, 500, 502, 503) and attempt < retries:
+                time.sleep(2 * (attempt + 1))
+                attempt += 1
+                continue
+            raise ApiError(err.code, errors)
+        except urllib.error.URLError as err:
+            if attempt < retries:
+                time.sleep(2 * (attempt + 1))
+                attempt += 1
+                continue
+            die(f"cannot reach App Store Connect: {err.reason}")
+
+
+def get_all(path, query=None):
+    items, q = [], dict(query or {})
+    q.setdefault("limit", 200)
+    page = call("GET", path, query=q)
+    items += page.get("data", [])
+    while page.get("links", {}).get("next"):
+        nxt = page["links"]["next"]
+        page = call("GET", nxt[len(API):])
+        items += page.get("data", [])
+    return items
+
+
+# --- The app record -----------------------------------------------------------------------------
+
+def find_app():
+    """The app record for BUNDLE_ID as (id, attributes), or None when there isn't one. One GET, read
+    only. The bundle ID is compared again here, so a record whose bundle ID only starts the same (an
+    extension, say) never counts."""
+    apps = get_all("/v1/apps", {"filter[bundleId]": BUNDLE_ID})
+    exact = [a for a in apps if (a.get("attributes") or {}).get("bundleId") == BUNDLE_ID]
+    if len(exact) > 1:
+        die(f"{len(exact)} app records have the bundle ID {BUNDLE_ID}; expected one")
+    if not exact:
+        return None
+    if not re.fullmatch(r"[0-9]+", str(exact[0].get("id", ""))):
+        die(f"App Store Connect returned an app record for {BUNDLE_ID} without a numeric id")
+    return str(exact[0]["id"]), exact[0]["attributes"]
+
+
+_app = {"id": None}
+
+
+def app_id():
+    """The app record's id, looked up once per run. No record: the message, and exit 2."""
+    if _app["id"] is None:
+        found = find_app()
+        if found is None:
+            print(f"no app record for {BUNDLE_ID}")
+            sys.exit(NO_APP_RECORD)
+        _app["id"] = found[0]
+    return _app["id"]
+
+
+# --- Commands -----------------------------------------------------------------------------------
+
+def cmd_check(_):
+    print(app_id())
+
+
+def find_builds(version, build, platform):
+    q = {"filter[app]": app_id(), "include": "preReleaseVersion",
+         "filter[version]": str(build), "filter[preReleaseVersion.version]": version,
+         "filter[preReleaseVersion.platform]": PLATFORMS[platform], "limit": 10}
+    return call("GET", "/v1/builds", query=q).get("data", [])
+
+
+def cmd_builds(_):
+    q = {"filter[app]": app_id(), "include": "preReleaseVersion", "sort": "-uploadedDate", "limit": 15}
+    resp = call("GET", "/v1/builds", query=q)
+    pre = {i["id"]: i["attributes"] for i in resp.get("included", []) if i["type"] == "preReleaseVersions"}
+    for b in resp.get("data", []):
+        a = b["attributes"]
+        p = pre.get(b["relationships"]["preReleaseVersion"]["data"]["id"], {}) if b["relationships"].get(
+            "preReleaseVersion", {}).get("data") else {}
+        print(f"{p.get('version', '?'):8} ({a.get('version')})  {p.get('platform', '?'):7} "
+              f"{a.get('processingState'):11} uploaded {a.get('uploadedDate', '')[:19]}"
+              f"{'  expired' if a.get('expired') else ''}")
+
+
+def cmd_wait_build(args):
+    deadline = time.time() + args.timeout
+    last = None
+    while True:
+        builds = find_builds(args.version, args.build, args.platform)
+        state = builds[0]["attributes"]["processingState"] if builds else "NOT_FOUND_YET"
+        if state != last:
+            print(f"Build {args.version} ({args.build}) {args.platform}: {state}", flush=True)
+            last = state
+        if state == "VALID":
+            return
+        if state in ("INVALID", "FAILED"):
+            die("App Store Connect rejected the build while processing it; see the email to the "
+                "account holder or the build in App Store Connect")
+        if time.time() > deadline:
+            die(f"still {state} after {args.timeout // 60} minutes; run the command again later")
+        time.sleep(30)
+
+
+def ensure_group(name):
+    groups = get_all(f"/v1/apps/{app_id()}/betaGroups")
+    for g in groups:
+        if g["attributes"]["name"] == name:
+            if not g["attributes"].get("isInternalGroup"):
+                die(f"a group called '{name}' exists but it isn't an internal group; pick another name")
+            print(f"Group '{name}': exists")
+            return g["id"]
+    body = {"data": {"type": "betaGroups",
+                     "attributes": {"name": name, "isInternalGroup": True, "hasAccessToAllBuilds": True,
+                                    "publicLinkEnabled": False, "feedbackEnabled": True},
+                     "relationships": {"app": {"data": {"type": "apps", "id": app_id()}}}}}
+    gid = call("POST", "/v1/betaGroups", body)["data"]["id"]
+    print(f"Group '{name}': created (internal, gets every build, no public link)")
+    return gid
+
+
+def person(user):
+    a = user["attributes"]
+    return a["username"], a.get("firstName", ""), a.get("lastName", "")
+
+
+def ensure_tester(group_id, email, first, last):
+    """Puts the person in the group. Returns False, with a message, if App Store Connect refuses.
+    Messages name the person and never print their email."""
+    who = f"{first} {last}".strip() or "the tester"
+    members = get_all(f"/v1/betaGroups/{group_id}/betaTesters")
+    if any(m["attributes"].get("email", "").lower() == email.lower() for m in members):
+        print(f"Tester {who}: already in the group")
+        return True
+    existing = get_all("/v1/betaTesters", {"filter[email]": email})
+    group = {"type": "betaGroups", "id": group_id}
+    try:
+        if existing:
+            call("POST", f"/v1/betaTesters/{existing[0]['id']}/relationships/betaGroups", {"data": [group]})
+        else:
+            body = {"data": {"type": "betaTesters",
+                             "attributes": {"email": email, "firstName": first, "lastName": last},
+                             "relationships": {"betaGroups": {"data": [group]}}}}
+            call("POST", "/v1/betaTesters", body)
+    except ApiError as err:
+        print(f"WARNING: could not put {who} in the group ({err.status}: {err}). Add them by hand: "
+              f"App Store Connect, {APP_NAME}, TestFlight, Internal Testing.")
+        return False
+    print(f"Tester {who}: added to the group")
+    return True
+
+
+def set_whats_new(build_id, text):
+    locs = call("GET", f"/v1/builds/{build_id}/betaBuildLocalizations").get("data", [])
+    for loc in locs:
+        if loc["attributes"]["locale"] == "en-US":
+            call("PATCH", f"/v1/betaBuildLocalizations/{loc['id']}",
+                 {"data": {"type": "betaBuildLocalizations", "id": loc["id"], "attributes": {"whatsNew": text}}})
+            print("What to Test: updated")
+            return
+    call("POST", "/v1/betaBuildLocalizations", {"data": {
+        "type": "betaBuildLocalizations", "attributes": {"locale": "en-US", "whatsNew": text},
+        "relationships": {"build": {"data": {"type": "builds", "id": build_id}}}}})
+    print("What to Test: set")
+
+
+def cmd_users(_):
+    for u in get_all("/v1/users"):
+        a = u["attributes"]
+        print(f"user        {a.get('firstName', '')} {a.get('lastName', '')}".rstrip()
+              + f" | {', '.join(a.get('roles', []))} | all apps: {a.get('allAppsVisible')}")
+    try:
+        invitations = get_all("/v1/userInvitations")
+    except ApiError as err:
+        print(f"invitations: not readable ({err.status})")
+        invitations = []
+    for i in invitations:
+        a = i["attributes"]
+        print(f"invited     {a.get('firstName', '')} {a.get('lastName', '')}".rstrip()
+              + f" | {', '.join(a.get('roles', []))} | expires {a.get('expirationDate', '')[:10]}")
+    if not invitations:
+        print("no pending invitations")
+
+
+def setup_group(name, all_users=False):
+    """Makes sure the internal group exists with the account holder on it, and with --all-users every
+    App Store Connect user of the team, so nobody types a tester's email. Returns the group id and
+    whether everyone is in it."""
+    gid = ensure_group(name)
+    users = get_all("/v1/users")
+    holders = [person(u) for u in users if "ACCOUNT_HOLDER" in u["attributes"].get("roles", [])]
+    if not holders:
+        die("could not find the account holder among the App Store Connect users")
+    people = holders[:1] + ([person(u) for u in users] if all_users else [])
+    ok, seen = True, set()
+    for email, first, last in people:
+        if email.lower() in seen:
+            continue
+        seen.add(email.lower())
+        ok = ensure_tester(gid, email, first, last) and ok
+    return gid, ok
+
+
+def cmd_group(args):
+    _, ok = setup_group(args.group, args.all_users)
+    if not ok:
+        sys.exit(1)
+
+
+def cmd_testflight(args):
+    if args.notes is not None:
+        text = args.notes
+    else:
+        with open(args.notes_file) as f:
+            text = f.read()
+    text = text.strip()
+    if not text:
+        die("the What to Test text is empty")
+    if len(text) > 4000:
+        die("What to Test is limited to 4000 characters")
+    builds = find_builds(args.version, args.build, args.platform)
+    if not builds:
+        die(f"build {args.version} ({args.build}) for {args.platform} isn't in App Store Connect yet")
+    if builds[0]["attributes"]["processingState"] != "VALID":
+        die(f"build is {builds[0]['attributes']['processingState']}; wait for it to finish processing")
+    build_id = builds[0]["id"]
+
+    gid, testers_ok = setup_group(args.group, args.all_users)
+    set_whats_new(build_id, text)
+    try:
+        call("POST", f"/v1/betaGroups/{gid}/relationships/builds",
+             {"data": [{"type": "builds", "id": build_id}]})
+        print(f"Build {args.version} ({args.build}): added to '{args.group}'")
+    except ApiError:
+        # A group that gets every build already has it, and App Store Connect says so with a 4xx.
+        print(f"Build {args.version} ({args.build}): in '{args.group}' (the group gets every build)")
+    if not testers_ok:
+        print("WARNING: the group is missing someone; see above. The build is uploaded and processed.")
+        sys.exit(1)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    sub.add_parser("check").set_defaults(fn=cmd_check)
+    sub.add_parser("builds").set_defaults(fn=cmd_builds)
+    sub.add_parser("users").set_defaults(fn=cmd_users)
+
+    w = sub.add_parser("wait-build")
+    w.add_argument("--version", required=True)
+    w.add_argument("--build", required=True)
+    w.add_argument("--platform", choices=PLATFORMS, default="ios")
+    w.add_argument("--timeout", type=int, default=1800)
+    w.set_defaults(fn=cmd_wait_build)
+
+    gp = sub.add_parser("group")
+    gp.add_argument("--group", default="Internal")
+    gp.add_argument("--all-users", action="store_true")
+    gp.set_defaults(fn=cmd_group)
+
+    t = sub.add_parser("testflight")
+    t.add_argument("--version", required=True)
+    t.add_argument("--build", required=True)
+    t.add_argument("--platform", choices=PLATFORMS, default="ios")
+    t.add_argument("--group", default="Internal")
+    t.add_argument("--all-users", action="store_true")
+    g = t.add_mutually_exclusive_group(required=True)
+    g.add_argument("--notes")
+    g.add_argument("--notes-file")
+    t.set_defaults(fn=cmd_testflight)
+
+    args = p.parse_args(argv)
+    try:
+        args.fn(args)
+    except ApiError as err:
+        die(f"App Store Connect said {err.status}: {err}")
+
+
+if __name__ == "__main__":
+    main()

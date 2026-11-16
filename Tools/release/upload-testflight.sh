@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Archives, validates and uploads Starhop to App Store Connect for INTERNAL TestFlight testing, waits
+# for processing, then makes sure the Internal group exists with Nick on it and sets "What to Test".
+#
+#   Tools/release/upload-testflight.sh                    iPhone and iPad, then the Mac, from this commit
+#   Tools/release/upload-testflight.sh ios                iPhone and iPad only (or: macos, all)
+#   Tools/release/upload-testflight.sh --validate-only    archive, export and validate; upload nothing
+#   Tools/release/upload-testflight.sh --dry-run          print the plan; builds and sends nothing, reads no key
+#   Tools/release/upload-testflight.sh --notes "Import your notes and open the map."
+#
+# Options:
+#   --dry-run          print what would run and stop: no archive, no key, no network, no files
+#   --validate-only    archive, export and validate with Apple; stop before the upload
+#   --notes TEXT       What to Test, plain and short
+#   --notes-file FILE  the same, from a file (default: Tools/release/whats-to-test.txt)
+#   --group NAME       the internal group (default: Internal)
+#   --all-users        put every user on the App Store Connect team in the group
+#   --no-wait          upload and stop; skips the group and What to Test steps
+#   --allow-branch     allow a commit that isn't on origin/main
+#   --allow-dirty      allow uncommitted changes (the build number is still the commit count)
+#
+# In order: refuse uncommitted changes or a commit that isn't on origin/main; look the app record up by
+# bundle ID (asc.py check; no record means stop and tell Nick); archive and export (archive.sh); read
+# each package back, which must be internal testing only; validate; upload; wait for processing; then
+# the group and What to Test.
+# App Store Connect takes each build number once per version. To upload the same commit again, give it
+# a higher number: BUILD_NUMBER=58 Tools/release/upload-testflight.sh
+# The upload uses the App Store Connect API key in ~/.appstoreconnect/ (never printed).
+
+source "$(dirname "$0")/common.sh"
+
+validate_only=0
+dry=0
+wait=1
+notes=""
+notes_file="$RELEASE_TOOLS/whats-to-test.txt"
+group=Internal
+all_users=0
+allow_branch=0
+allow_dirty=0
+names=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --dry-run) dry=1; shift ;;
+    --validate-only) validate_only=1; shift ;;
+    --notes) notes="${2:-}"; [[ -n "$notes" ]] || die "--notes needs the text"; shift 2 ;;
+    --notes-file) notes_file="${2:-}"; [[ -n "$notes_file" ]] || die "--notes-file needs a file"; shift 2 ;;
+    --group) group="${2:-}"; [[ -n "$group" ]] || die "--group needs a name"; shift 2 ;;
+    --all-users) all_users=1; shift ;;
+    --no-wait) wait=0; shift ;;
+    --allow-branch) allow_branch=1; shift ;;
+    --allow-dirty) allow_dirty=1; shift ;;
+    -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) die "unknown option $1" ;;
+    *) names+=("$1"); shift ;;
+  esac
+done
+expand_platforms ${names[@]+"${names[@]}"}
+if [[ -z "$notes" ]]; then
+  [[ -f "$notes_file" ]] || die "no What to Test text: $notes_file doesn't exist"
+  notes="$(cat "$notes_file")"
+fi
+
+version="$(marketing_version)"
+build="$(build_number)"
+commit="$(git_commit)"
+
+# Only commits that are on main get uploaded, so a TestFlight build is always something that landed.
+if [[ $validate_only -eq 0 && $dry -eq 0 ]]; then
+  if ! tree_is_clean && [[ $allow_dirty -eq 0 ]]; then
+    die "there are uncommitted changes; commit them, or pass --allow-dirty"
+  fi
+  if [[ $allow_branch -eq 0 ]]; then
+    git -C "$ROOT" fetch --quiet origin main \
+      || die "could not fetch origin/main to check this commit is on it (or pass --allow-branch)"
+    git -C "$ROOT" merge-base --is-ancestor HEAD origin/main \
+      || die "HEAD $commit is not on origin/main; land it first (or pass --allow-branch)"
+  fi
+fi
+
+if [[ $dry -eq 0 ]]; then
+  load_api_key
+  resolve_app_id
+fi
+
+say "Starhop $version ($build), commit $commit, internal TestFlight: ${PLATFORMS[*]}$([[ $dry -eq 0 ]] || echo ' (DRY RUN)')"
+
+# Archive and export (reuses an archive of this exact clean commit).
+archive_args=()
+[[ $dry -eq 0 ]] || archive_args+=(--dry-run)
+"$RELEASE_TOOLS/archive.sh" ${archive_args[@]+"${archive_args[@]}"} "${PLATFORMS[@]}"
+dir="$(release_dir)"
+
+if [[ $dry -eq 1 ]]; then
+  for p in "${PLATFORMS[@]}"; do
+    package="$dir/$p/app-store/$APP_NAME.$(package_ext "$p")"
+    note "$p: would read the package back (check-build.py export: it must be internal testing only), then:"
+    note "$p:   xcrun altool --validate-app -f ${package#"$ROOT"/} -t $(altool_platform "$p") <api key args>"
+    [[ $validate_only -eq 1 ]] && continue
+    note "$p:   xcrun altool --upload-app -f ${package#"$ROOT"/} -t $(altool_platform "$p") <api key args>"
+    [[ $wait -eq 0 ]] && continue
+    note "$p:   asc wait-build --version $version --build $build --platform $p"
+    note "$p:   asc testflight --version $version --build $build --platform $p --group $group$([[ $all_users -eq 0 ]] || echo ' --all-users') --notes <${#notes} characters>"
+  done
+  say "Dry run done: nothing was built, validated or uploaded."
+  exit 0
+fi
+
+later=()
+for p in "${PLATFORMS[@]}"; do
+  ext="$(package_ext "$p")"
+  package="$(first_package "$dir/$p/app-store")" || die "$p: no .$ext in $dir/$p/app-store"
+  [[ "$package" == *."$ext" ]] || die "$p: expected a .$ext in $dir/$p/app-store, found $(basename "$package")"
+
+  # Internal TestFlight only: never send a package that Apple would let reach external testers or the store.
+  python3 -I "$RELEASE_TOOLS/check-build.py" export "$package" --bundle-id "$BUNDLE_ID" --build "$build" \
+    || die "$p: $package isn't an internal-testing-only export of this build; not validating or uploading it"
+
+  validate_log="$dir/logs/validate-$p.log"
+  say "$p: validating with Apple"
+  printf 'Starhop %s (%s), commit %s: validate %s\n' "$version" "$build" "$commit" "$p" > "$validate_log"
+  if ! xcrun altool --validate-app -f "$package" -t "$(altool_platform "$p")" "${ALTOOL_AUTH[@]}" \
+         >>"$validate_log" 2>&1; then
+    { grep -a -E 'ERROR|error|description :' "$validate_log" | grep -v 'NSUnderlyingError' | cut -c1-400 | sed 's/^/    /' | head -n 20; } || true
+    die "$p: validation failed; the full log is $validate_log"
+  fi
+  note "$p: validation passed"
+  [[ $validate_only -eq 0 ]] || continue
+
+  upload_log="$dir/logs/upload-$p.log"
+  say "$p: uploading $(basename "$package") ($(du -h "$package" | cut -f1 | tr -d ' '))"
+  printf 'Starhop %s (%s), commit %s: upload %s\n' "$version" "$build" "$commit" "$p" > "$upload_log"
+  if ! xcrun altool --upload-app -f "$package" -t "$(altool_platform "$p")" "${ALTOOL_AUTH[@]}" \
+         >>"$upload_log" 2>&1; then
+    tail -n 12 "$upload_log" | sed 's/^/    /'
+    die "$p: the upload failed; the full log is $upload_log"
+  fi
+  note "$p: uploaded"
+  printf '%s uploaded %s build %s (%s, commit %s)\n' "$(date -u +%FT%TZ)" "$version" "$build" "$p" "$commit" >> "$dir/uploads.txt"
+
+  # From here on the build is uploaded, so a problem is noted and the next platform still goes up.
+  # (asc testflight exits 1 while the API refuses to put Nick in the group; he adds himself once.)
+  [[ $wait -eq 1 ]] || continue
+  say "$p: waiting for App Store Connect to process the build"
+  if ! asc wait-build --version "$version" --build "$build" --platform "$p"; then
+    later+=("$p: processing")
+    continue
+  fi
+  group_args=(--group "$group")
+  [[ $all_users -eq 0 ]] || group_args+=(--all-users)
+  asc testflight --version "$version" --build "$build" --platform "$p" "${group_args[@]}" --notes "$notes" \
+    || later+=("$p: the group or What to Test")
+done
+
+if [[ $validate_only -eq 1 ]]; then
+  say "Validated only; nothing was uploaded."
+elif [[ ${#later[@]} -gt 0 ]]; then
+  summary="$(printf '%s; ' "${later[@]}")"
+  die "uploaded, but these steps need a look (see above): ${summary%; }"
+else
+  say "Done. Open TestFlight on a device signed in with an internal tester's Apple Account to install."
+fi

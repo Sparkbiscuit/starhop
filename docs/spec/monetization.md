@@ -67,11 +67,10 @@ Paywall copy never mentions Apple Music, SoundCloud or Spotify.
 
 ## Offers
 
-**Student offer.** Nick asked for "1 month free plus 50% off the first year". One code can't do both. Recommended:
+**Student offer** (decided 2026-11-15; Nick picked this over a one-month trial for everyone). Nick had asked for "1 month free plus 50% off the first year", which one code can't do:
 - A custom offer code on yearly, **pay up front $14.99 for one year**, with "stacks with the introductory offer" set to Yes.
 - Students get two weeks free, then $14.99 for their first year, then $29.99.
 - Pitch: "Two weeks free, then $14.99 for your first year."
-- An exact one-month free period would mean changing everyone's trial to a month. Nick can choose that; it's option B in research/platform-facts.md.
 
 **Clubs, schools and creators:** custom codes (for example `CLUBNAME`), up to 25,000 redemptions per batch. Redemptions are counted per code, which shows where people came from without tracking.
 

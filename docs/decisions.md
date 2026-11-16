@@ -35,3 +35,15 @@ Newest last. Nick's own words in quotes where they set the rule. If a spec disag
   - XcodeGen
   - Lagoon Air's release scripts adapted
 - **Planning only.** "We're still just planning, so don't necessarily build anything yet." This package is the handoff; a new session starts the build from HANDOFF.md.
+
+## 2026-11-15, build start
+
+- **Build.** "Go nuts. Let's get this thing built." The first build session started M0.
+- **Claude did the account setup.** Nick asked the build session to do the App Store Connect steps, then confirmed the specifics: "Yes, do all three." Done the same day and checked after a reload:
+  - iCloud container `iCloud.com.christoforakis.starhop` (description "Starhop")
+  - App ID `com.christoforakis.starhop` (description "Starhop", explicit): iCloud with CloudKit and that container, MusicKit, ShazamKit. In-App Purchase is on by default
+  - App Store Connect record "Starhop: DJ Transition Map" for iOS and macOS, English (U.S.), SKU `starhop`, Full Access, Apple ID 6835251078
+  - Primary category Music
+- **Subtitle:** "Plan sets from mixes that work". Nick: "Your call, and you can feel free to write a different one if it'd work better." It says the payoff, and the keyword field can carry the search terms (harmonic, Camelot, BPM, key, set planner). Saved in App Information.
+- **Student offer:** two weeks free, then $14.99 for the first year, then $29.99 (Nick picked the recommended option). Everyone else keeps the 14-day trial.
+- **Push Notifications** isn't on the App ID yet. CKSyncEngine needs it in M2; turn it on then.

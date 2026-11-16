@@ -1,0 +1,2 @@
+An early test build of Starhop.
+Import your notes file, open a song and follow its map. Tell Nick what looks wrong, what feels slow and what you like.

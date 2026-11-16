@@ -2,14 +2,12 @@
 
 Each milestone ends with an internal TestFlight build Nick installs on iPhone, iPad and Mac. Agent-day estimates are rough and include tests.
 
-## Before M0: Nick (blocks the upload only)
+## Before M0 (done 2026-11-15)
 
-1. **Register the App ID** `com.christoforakis.starhop` with:
-   - iCloud, using the CloudKit container `iCloud.com.christoforakis.starhop`
-   - App Services: MusicKit and ShazamKit
-2. **Create the App Store Connect app record** "Starhop: DJ Transition Map" for iOS and macOS, with that bundle ID.
+1. **The App ID** `com.christoforakis.starhop` is registered with iCloud (CloudKit container `iCloud.com.christoforakis.starhop`), MusicKit and ShazamKit.
+2. **The App Store Connect record** "Starhop: DJ Transition Map" exists for iOS and macOS, Apple ID 6835251078.
 
-Until Nick confirms both, build and run locally without provisioning (HANDOFF.md, "Signing before the App ID exists"). Internal testers are App Store Connect users, so the Internal group covers Nick.
+The build session did both at Nick's go (decisions.md). Internal testers are App Store Connect users, so the Internal group covers Nick.
 
 ## M0: first build (about 3 agent-days)
 

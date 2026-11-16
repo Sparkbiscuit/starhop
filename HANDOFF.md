@@ -39,7 +39,7 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 **Keys and accounts**
 - Never read, print or commit `~/.appstoreconnect` or `~/.anthropic`. Only the release scripts touch the App Store Connect key.
 - `AuthKey_3X68H7UJ89.p8` in this folder is a temporary MusicKit key for the web version. It's gitignored; never print or commit it. Its only use is minting the web's developer token.
-- Nick does every sign-in and every App Store Connect and developer-portal action himself: the App ID and capabilities, the iCloud container, the app record, subscription products, metadata and submissions. Never type his passwords, keys or payment details.
+- Nick does every sign-in himself. App Store Connect and developer-portal actions (capabilities, subscription products, metadata, submissions) are his unless he asks a session to do one in chat; then confirm the exact fields in one question first, as the build session did for the App ID and the app record on 2026-11-15. Never type his passwords, keys or payment details.
 - Claude may archive and upload **internal** TestFlight builds of Starhop ("I allow you to upload internal TestFlight builds for this app", 2026-11-15). External TestFlight, App Review and anything public need his yes first.
 - Claude buys nothing: domains, handles, memberships and trademark filings are his.
 - Never put a tester's email address in the repo, a commit message, a brief or chat.
@@ -56,7 +56,9 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 
 **This Mac is shared with Lagoon Air's agents**
 - At most two Starhop simulators booted. The machine-wide cap is four (two with the lid closed); if four are already booted, wait.
-- They don't exist yet. Create each once, on the iOS 26 runtime: `starhop-phone` (iPhone 17 Pro, or the nearest installed type) and `starhop-ipad` (iPad Pro 11-inch). Then reuse them; no create-and-delete, because Nick cares about SSD wear.
+- They exist (created 2026-11-15 on iOS 26.5); reuse them, never create-and-delete, because Nick cares about SSD wear:
+  - `starhop-phone`, iPhone 17 Pro, `D4680B39-4477-4588-97E9-897D1DBEFB1C`
+  - `starhop-ipad`, iPad Pro 11-inch (M5), `E241C8FC-F418-4CBD-A082-ACCAB379564B`
 - Lagoon Air's foreman shuts down any booted simulator not named for one of its lanes unless a running process names its UDID. So always build and run with `-destination id=<UDID>`, and shut them down when done.
 - Never touch Lagoon Air's, Meds' or Filuma's simulators, worktrees or the `/Users/nichris/Desktop/Lagoon Air` folder (read it, never edit it).
 - Stop only processes you started, by PID. Never `pkill -f`.
@@ -71,7 +73,8 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 - **Identifiers:**
   - bundle ID `com.christoforakis.starhop`
   - iCloud container `iCloud.com.christoforakis.starhop`
-  - App Store name "Starhop: DJ Transition Map"
+  - App Store name "Starhop: DJ Transition Map", subtitle "Plan sets from mixes that work"
+  - App Store Connect Apple ID 6835251078 (SKU `starhop`)
 - **The App Store Connect key** has the App Manager role. Exports sign through the Apple Account Xcode is signed in to, as in Lagoon Air (docs/release.md).
 - **djay Pro is installed,** with its library at `~/Music/djay/djay Media Library.djayMediaLibrary/` (spec/sources.md). Never open the live database; copy it first.
 - **Test data:** `DJ notes.segue.json` here is Nick's real starter library: 32 songs, 14 transitions, 7 ideas, from his four DJ notes. It's gitignored and personal; don't publish it.
@@ -85,17 +88,12 @@ Follow docs/milestones.md, M0.
 4. Enrich the seed with web-analyzer estimates.
 5. Upload to internal TestFlight.
 
-### Signing before the App ID exists
+### Signing
 
-Until Nick confirms both steps below:
-- never pass `-allowProvisioningUpdates`, and never archive. A signed build with automatic provisioning would register the App ID itself.
-- build simulators with `CODE_SIGNING_ALLOWED=NO`, and the Mac with `CODE_SIGN_IDENTITY=-` (sign to run locally).
-
-Once the release scripts are adapted, `Tools/release/asc.py` gets a read-only `check` command that looks the app up by bundle ID; no record means stop and tell Nick.
-
-**If the App ID and app record don't exist yet,** do everything except the upload. Build and run on simulators and on this Mac, and tell Nick the upload is waiting on his two steps:
-1. Register the App ID `com.christoforakis.starhop` with iCloud (container `iCloud.com.christoforakis.starhop`), MusicKit and ShazamKit.
-2. Create the app record "Starhop: DJ Transition Map" for iOS and macOS with that bundle ID.
+The App ID and the app record exist (2026-11-15, Apple ID 6835251078).
+- Day to day, build simulators with `CODE_SIGNING_ALLOWED=NO` and the Mac with `CODE_SIGN_IDENTITY=-` (sign to run locally).
+- Only the release scripts archive, and only they pass `-allowProvisioningUpdates`.
+- `Tools/release/asc.py check` looks the app up by bundle ID (read-only); no record means stop and tell Nick.
 
 **Don't register the bundle ID yourself;** Nick said he'd do it once the name was settled.
 

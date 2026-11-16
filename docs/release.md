@@ -39,7 +39,8 @@ Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Ga
 
 | Step | Who |
 |---|---|
-| App ID, capabilities, iCloud container, app record, subscription products, App Store metadata, submitting for review | Nick |
+| App ID, iCloud container, app record | Done 2026-11-15 by Claude at Nick's go (Apple ID 6835251078) |
+| Capabilities, subscription products, App Store metadata, submitting for review | Nick, or Claude when he asks in chat |
 | Archive, validate, upload internal TestFlight builds, set What to Test | Claude (Nick's yes, 2026-11-15) |
 | External TestFlight, App Review | Claude prepares; Nick says yes first |
 
