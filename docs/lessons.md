@@ -19,5 +19,8 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 2026-11-16 | The Mac screen was locked for both gate shoots; screencapture failed by rect and by window id, 20 of 20 routes (screens) | Check CGSSessionScreenIsLocked before a Mac shoot; the in-app cacheDisplay snapshot leaves out glass, so it can't pass a design gate | anyone shooting the Mac | words
 2026-11-16 | xcodebuild clean for macOS into a shared -derivedDataPath deleted the iOS simulator app too (screens) | Build iOS after any Mac clean, or don't clean | anyone building both platforms | words (workflow rules)
 2026-11-16 | The map's ScrollView dropped a scrollTo sent as it appeared (reported y=0 when sent 242) (screens) | Re-send a scroll position until onScrollGeometryChange confirms it | map code | words
+2026-11-16 | On iPad, ⌘O and ⌘F did nothing: UIKit's MenuBuilder rejected SwiftUI's commands as duplicates of its own File > Open and Edit > Find, and no CommandGroupPlacement reaches those groups (last polish) | For a shortcut UIKit already owns on iPad, swap the group in a UIApplicationDelegateAdaptor's buildMenu(with:), and watch `simctl spawn <udid> log stream` for MenuBuilder conflicts | Shell and keyboard code | test (KeyboardTests)
+2026-11-16 | Card rails with .transaction { $0.animation = nil } jumped to the landing spot while the card flew, crossing titles mid-hop (last polish) | Draw a decoration on the view that moves, as a Shape its size, and turn off only its opacity's animation | map code | words
+2026-11-16 | A picker title faded to opacity 0 but left in the tree failed the accessibility audit as clipped text (last polish) | Remove a view once it has faded out, not just hide it | anyone animating views out | test (AuditTests)
 
 ## Archive
