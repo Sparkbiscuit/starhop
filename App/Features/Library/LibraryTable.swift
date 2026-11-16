@@ -6,12 +6,19 @@ import SwiftUI
 /// iPad and 40 on the Mac. A header sorts by its column and keeps `AppModel.sort` in step with the Sort
 /// menu. Selecting a song opens the inspector; on the Mac a double click or Return shows it on the map.
 ///
-/// On iPad the columns after Title have fixed widths (BPM 64, Key 64, Energy 120, Links 56, Added 80), and
-/// Key and Links are centred so no two headers run together ("BPM Key"). When the inspector leaves too
-/// little room for six, Energy steps aside first, then Added, then Links, so the table never scrolls
+/// On iPad the table draws its own column header (`ColumnHeader`) above the rows rather than the
+/// system's: each name lines up with its cells as measured, the sort chevron is gold like its name, and
+/// the header is opaque night, so no row ever shows behind it or behind the toolbar above it. BPM, Key,
+/// Links and Added have fixed widths (64, 64, 56, 80), Key and Links centred so no two names run together.
+/// Title takes the room it needs up to 400pt (scaled), enough for the longest titles, and Energy takes
+/// what's left past that, so the mixing facts (BPM, key, energy) sit by the title and the bookkeeping
+/// (links, date added) at the far edge, rather than 300pt of nothing between a title and its tempo. (Given
+/// two flexible columns iPadOS splits the room evenly, so Title's width is worked out here, from the
+/// table's width less what its insets and gaps take, measured from the cells.) When the inspector leaves
+/// too little room for six, Energy steps aside first, then Added, then Links, so the table never scrolls
 /// sideways; the inspector shows them all. A compact table (portrait, beside the inspector) shows its
-/// first column alone, so that column carries the key and BPM. The Mac keeps all six and lets the table's
-/// own column sizing handle a narrow window.
+/// first column alone, so that column carries the key and BPM. The Mac keeps all six, its own header,
+/// and lets the table's own column sizing handle a narrow window.
 struct LibraryTable: View {
     let songs: [Song]
 
@@ -21,12 +28,23 @@ struct LibraryTable: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var width: CGFloat = 1000
+    /// Each column's cells across the table, in global x, for the header to line up with. Title's is
+    /// its names; `titleCellEdges` is the whole cell, art and all.
+    @State private var columnEdges: [SongSort.Key: ClosedRange<CGFloat>] = [:]
+    @State private var titleCellEdges: ClosedRange<CGFloat>?
+    @State private var headerHeight: CGFloat = 0
     #endif
+    /// How wide Title grows on iPad before Energy takes the rest.
+    @ScaledMetric(relativeTo: .body) private var titleMaxWidth: CGFloat = 400
+    private let titleMinWidth: CGFloat = 180
+    private let energyMinWidth: CGFloat = 120
 
     #if os(macOS)
     private let artSize: CGFloat = 24
     private let rowHeight: CGFloat = 40
     private let keySize: KeyBadge.Size = .small
+    /// The Mac table's own column header, which the drop overlay's dashed rect starts below.
+    private let headerHeight: CGFloat = 28
     #else
     private let artSize: CGFloat = 32
     private let rowHeight: CGFloat = 52
@@ -61,25 +79,53 @@ struct LibraryTable: View {
         #endif
     }
 
+    /// iPad draws the header itself, except on a compact table, which shows its first column alone and
+    /// no header.
+    private var showsOwnHeader: Bool {
+        #if os(iOS)
+        sizeClass != .compact
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
-            table
+            VStack(spacing: 0) {
                 #if os(iOS)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                if showsOwnHeader {
+                    ColumnHeader(columns: headerColumns, edges: columnEdges)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
+                }
                 #endif
-                // Selecting a song opens the inspector; one selected from elsewhere (a transition in the
-                // inspector, Show Song) scrolls into view.
-                .onChange(of: app.selection) { _, selection in
-                    guard selection.count == 1, let id = selection.first else { return }
-                    app.isInspectorPresented = true
-                    withAnimation(Motion.standard.current) { proxy.scrollTo(id) }
-                }
-                .task {
-                    guard app.selection.count == 1, let id = app.selection.first else { return }
-                    try? await Task.sleep(for: .milliseconds(300))
-                    proxy.scrollTo(id, anchor: .center)
-                }
+                table
+                    #if os(iOS)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                    #endif
+            }
+            .preference(key: DropOverlay.TopInsetKey.self, value: dropTopInset)
+            // Selecting a song opens the inspector; one selected from elsewhere (a transition in the
+            // inspector, Show Song) scrolls into view.
+            .onChange(of: app.selection) { _, selection in
+                guard selection.count == 1, let id = selection.first else { return }
+                app.isInspectorPresented = true
+                withAnimation(Motion.standard.current) { proxy.scrollTo(id) }
+            }
+            .task {
+                guard app.selection.count == 1, let id = app.selection.first else { return }
+                try? await Task.sleep(for: .milliseconds(300))
+                proxy.scrollTo(id, anchor: .center)
+            }
         }
+    }
+
+    /// The drop overlay's dashed rect starts below the column header.
+    private var dropTopInset: CGFloat {
+        #if os(iOS)
+        showsOwnHeader ? headerHeight : 0
+        #else
+        headerHeight
+        #endif
     }
 
     @ViewBuilder
@@ -103,16 +149,16 @@ struct LibraryTable: View {
         Table(songs, selection: singleSelection, sortOrder: sortOrder) {
             columns
         }
+        .tableColumnHeaders(.hidden)
         .contextMenu(forSelectionType: String.self) { ids in
             menu(ids)
         }
         .environment(\.defaultMinListRowHeight, rowHeight)
         // iPadOS fills the selected row with the tint: `surface3`, not gold (docs/design/m0-screens.md, Shell).
+        // The system header drew its sort chevron in the tint too, nearly invisible, hence ColumnHeader.
         .tint(Color.surface3)
         .scrollContentBackground(.hidden)
         .background(Color.nightNavy)
-        // The hard edge backs the pinned column header too, so rows don't show through it as they scroll.
-        .scrollEdgeEffectStyle(.hard, for: .top)
         #endif
     }
 
@@ -121,13 +167,14 @@ struct LibraryTable: View {
         TableColumn(header(.title, .librarySortTitle), sortUsing: SongComparator(.title, order: .forward)) { song in
             titleCell(song)
         }
-        .width(min: 180, ideal: 300)
+        .titleWidth(fixed: titleWidth, min: titleMinWidth)
 
         TableColumn(header(.bpm, .librarySortBpm), sortUsing: SongComparator(.bpm, order: .forward)) { song in
             BPMText(song.effectiveBPM)
                 .cellText()
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .ownCellColors()
+                .columnProbe(.bpm, report: reportEdges)
         }
         .tableWidth(ios: 64, mac: (48, 60, 80))
         .alignment(.trailing)
@@ -136,6 +183,7 @@ struct LibraryTable: View {
             KeyBadge(song.effectiveKey, size: keySize)
                 .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
                 .ownCellColors()
+                .columnProbe(.key, report: reportEdges)
         }
         .tableWidth(ios: 64, mac: (44, 56, 72))
         .alignment(Self.keyColumnAlignment)
@@ -144,14 +192,16 @@ struct LibraryTable: View {
             TableColumn(header(.energy, .librarySortEnergy), sortUsing: SongComparator(.energy, order: .forward)) { song in
                 EnergyCell(value: song.effectiveEnergy)
                     .ownCellColors()
+                    .columnProbe(.energy, report: reportEdges)
             }
-            .tableWidth(ios: 120, mac: (72, 84, 110))
+            .energyWidth(min: energyMinWidth)
         }
 
         if showsLinks {
             TableColumn(header(.links, .librarySortLinks), sortUsing: SongComparator(.links, order: .forward)) { song in
                 LinksCell(degree: library.graph.degree(of: song.id), alignment: Self.linksAlignment)
                     .ownCellColors()
+                    .columnProbe(.links, report: reportEdges)
             }
             .tableWidth(ios: 56, mac: (44, 52, 72))
             .alignment(Self.linksColumnAlignment)
@@ -163,7 +213,9 @@ struct LibraryTable: View {
                     .monospacedDigit()
                     .cellText(.secondary)
                     .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .ownCellColors()
+                    .columnProbe(.dateAdded, report: reportEdges)
             }
             .tableWidth(ios: 80, mac: (60, 76, 110))
         }
@@ -182,6 +234,61 @@ struct LibraryTable: View {
     private static let linksAlignment: Alignment = .trailing
     private static let linksColumnAlignment: TableColumnAlignment = .trailing
     #endif
+
+    #if os(iOS)
+    /// iPad's header, in the table's column order, with each name aligned as its cells are.
+    private var headerColumns: [ColumnHeader.Column] {
+        var columns: [ColumnHeader.Column] = [
+            .init(key: .title, title: .librarySortTitle, alignment: .leading),
+            .init(key: .bpm, title: .librarySortBpm, alignment: .trailing),
+            .init(key: .key, title: .librarySortKey, alignment: .center),
+        ]
+        if showsEnergy { columns.append(.init(key: .energy, title: .librarySortEnergy, alignment: .leading)) }
+        if showsLinks { columns.append(.init(key: .links, title: .librarySortLinks, alignment: .center)) }
+        if showsAdded { columns.append(.init(key: .dateAdded, title: .libraryColumnAdded, alignment: .leading)) }
+        return columns
+    }
+    #endif
+
+    /// A cell reporting where its column runs. Every row reports the same edges, so only a change is kept.
+    private func reportEdges(_ key: SongSort.Key, _ edges: ClosedRange<CGFloat>) {
+        #if os(iOS)
+        if columnEdges[key] != edges { columnEdges[key] = edges }
+        #endif
+    }
+
+    private func reportTitleCell(_ key: SongSort.Key, _ edges: ClosedRange<CGFloat>) {
+        #if os(iOS)
+        if titleCellEdges != edges { titleCellEdges = edges }
+        #endif
+    }
+
+    /// Title's width on iPad while Energy shows: what it needs up to `titleMaxWidth`, leaving Energy at
+    /// least `energyMinWidth`. The room is the table's width less its insets and the gaps between
+    /// columns, which is the width less what the shown columns' cells measure. Nil (Title flexible)
+    /// until every shown column has been measured, and whenever Energy has stepped aside.
+    private var titleWidth: CGFloat? {
+        #if os(iOS)
+        guard showsEnergy, let title = titleCellEdges else { return nil }
+        var keys: [SongSort.Key] = [.bpm, .key, .energy]
+        if showsLinks { keys.append(.links) }
+        if showsAdded { keys.append(.dateAdded) }
+        var measured = title.upperBound - title.lowerBound
+        var fixed: CGFloat = 0
+        for key in keys {
+            guard let edges = columnEdges[key] else { return nil }
+            let cell = edges.upperBound - edges.lowerBound
+            measured += cell
+            if key != .energy { fixed += cell }
+        }
+        // Whole points, with one to spare, so a cell's sub-point rounding never moves Title back and forth.
+        let overhead = max(0, width - measured).rounded(.up) + 1
+        let room = width - overhead - fixed - energyMinWidth
+        return min(titleMaxWidth, max(titleMinWidth, room)).rounded(.down)
+        #else
+        nil
+        #endif
+    }
 
     @ViewBuilder
     private func menu(_ ids: Set<String>) -> some View {
@@ -207,6 +314,8 @@ struct LibraryTable: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // "Title" sits over the names, not the art, as the rows' separators do.
+            .columnProbe(.title, report: reportEdges)
             #if os(iOS)
             // A compact table (iPad portrait with the inspector open) shows this column alone, so it
             // carries the key and BPM itself, in the iPhone row's columns.
@@ -220,6 +329,7 @@ struct LibraryTable: View {
             }
             #endif
         }
+        .columnProbe(.title, report: reportTitleCell)
         #if os(iOS)
         // The selected row is `surface3` (the table's tint) under the row's own colours, never white text.
         .environment(\.backgroundProminence, .standard)
@@ -232,17 +342,13 @@ struct LibraryTable: View {
         #endif
     }
 
-    /// A column's title: on iPad `ink2`, with the sorted column in gold. The Mac keeps its own header style.
+    /// A column's title for the Mac's own header. (iPad hides the table's header and draws ColumnHeader.)
     private func header(_ key: SongSort.Key, _ title: LocalizedStringResource) -> Text {
-        #if os(iOS)
-        Text(title).foregroundStyle(app.sort.key == key ? Color.goldText : Color.ink2)
-        #else
         Text(title)
-        #endif
     }
 
-    /// The columns' comparators all run forward, so iPadOS draws the header's chevron the way the Mac does
-    /// (it draws it against the column's own comparator, and showed "Added" newest first pointing up). A
+    /// The columns' comparators all run forward, so the Mac draws the header's chevron the right way round
+    /// (against the column's own comparator, a reverse one showed "Added" newest first pointing up). A
     /// header picked fresh starts the way its key reads best, as the Sort menu does: newest, most links and
     /// highest energy first; a second click turns it round.
     private var sortOrder: Binding<[SongComparator]> {
@@ -275,6 +381,95 @@ struct LibraryTable: View {
             : date.formatted(.dateTime.month(.abbreviated).day().year())
     }
 }
+
+#if os(iOS)
+/// iPad's column header: the names over their cells, `ink2`, and the sorted one in gold with a gold chevron
+/// after it (up for ascending, down for descending). A name sits where its cells sit, measured from the
+/// rows: Title over the names (not the art), BPM flush with the numbers' trailing edge, Key and Links
+/// centred, Energy and Added at their leading edge; a chevron hangs past the name so it never pushes it
+/// out of line. Tapping a name sorts by it, the way its key reads best first, and tapping it again turns it
+/// round, as the Sort menu does. Opaque night with a hairline under it, so rows pass under it cleanly.
+private struct ColumnHeader: View {
+    struct Column: Identifiable {
+        let key: SongSort.Key
+        let title: LocalizedStringResource
+        let alignment: Alignment
+
+        var id: SongSort.Key { key }
+    }
+
+    let columns: [Column]
+    let edges: [SongSort.Key: ClosedRange<CGFloat>]
+
+    @Environment(AppModel.self) private var app
+    @State private var originX: CGFloat = 0
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            ForEach(columns) { column in
+                if let range = edges[column.key] {
+                    name(column)
+                        .frame(width: max(0, range.upperBound - range.lowerBound))
+                        .offset(x: range.lowerBound - originX)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { originX = $0 }
+        .overlay(alignment: .bottomLeading) {
+            if let start = edges[.title]?.lowerBound,
+               let end = columns.compactMap({ edges[$0.key]?.upperBound }).max(), end > start {
+                Rectangle()
+                    .fill(Color.hairline)
+                    .frame(width: end - start, height: 1)
+                    .offset(x: start - originX)
+            }
+        }
+        .background(Color.nightNavy)
+    }
+
+    private func name(_ column: Column) -> some View {
+        let isSorted = app.sort.key == column.key
+        return Button {
+            sort(by: column.key)
+        } label: {
+            Text(column.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isSorted ? Color.goldText : Color.ink2)
+                .lineLimit(1)
+                .fixedSize()
+                .overlay(alignment: .trailing) {
+                    if isSorted {
+                        // A zero-wide frame at the name's trailing edge, the chevron spilling out of it.
+                        Image(systemName: app.sort.ascending ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.goldText)
+                            .contentTransition(.symbolEffect(.replace))
+                            .fixedSize()
+                            .padding(.leading, 5)
+                            .frame(width: 0, alignment: .leading)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: column.alignment)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityLabel(Text(column.title))
+        .accessibilityValue(isSorted ? Text(column.key.orderTitle(ascending: app.sort.ascending)) : Text(verbatim: ""))
+        .accessibilityAddTraits(isSorted ? [.isHeader, .isSelected] : .isHeader)
+    }
+
+    private func sort(by key: SongSort.Key) {
+        if app.sort.key == key {
+            app.sort.ascending.toggle()
+        } else {
+            app.sort = SongSort(key: key, ascending: key.field.ascendsByDefault)
+        }
+    }
+}
+#endif
 
 /// Text in a table cell. iPad: the label colour or `ink2`, also on a selected row's `surface3`, and the
 /// label colour even in the later columns, which iPadOS would grey. Mac: primary or `ink2`, turning to
@@ -314,18 +509,44 @@ private extension View {
         self
         #endif
     }
+
+    /// iPad: reports where this cell runs across the table (global x), for the column header.
+    func columnProbe(_ key: SongSort.Key, report: @escaping (SongSort.Key, ClosedRange<CGFloat>) -> Void) -> some View {
+        #if os(iOS)
+        onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+            let frame = proxy.frame(in: .global)
+            return frame.minX...max(frame.minX, frame.maxX)
+        } action: { edges in
+            report(key, edges)
+        }
+        #else
+        self
+        #endif
+    }
 }
 
-/// Energy in a table cell: the number, then the meter.
+/// Energy in a table cell: the number, then the meter. On iPad the number's box is one digit wide, right
+/// aligned, so a single digit starts at the cell's leading edge (where the header's "Energy" starts) and a
+/// 10 hangs a digit to the left, keeping every meter in line. The Mac's box fits two.
 private struct EnergyCell: View {
     let value: Int?
+
+    #if os(iOS)
+    /// One body-size digit: SF Pro's tabular figures are 0.605em, 10.28pt at 17.
+    @ScaledMetric(relativeTo: .body) private var digitWidth: CGFloat = 10.28
+    #endif
 
     var body: some View {
         HStack(spacing: 6) {
             Text(verbatim: value.map(String.init) ?? "?")
                 .monospacedDigit()
                 .cellText(value == nil ? .secondary : .primary)
+                #if os(iOS)
+                .fixedSize()
+                .frame(width: digitWidth, alignment: .trailing)
+                #else
                 .frame(minWidth: 14, alignment: .trailing)
+                #endif
                 .accessibilityHidden(true)
             EnergyMeter(value)
         }
@@ -357,6 +578,29 @@ private extension TableColumn {
         width(ios)
         #else
         width(min: mac.min, ideal: mac.ideal, max: mac.max)
+        #endif
+    }
+
+    /// Title: on iPad the width worked out for it, once there is one, else all the room the fixed columns
+    /// leave; the Mac's grows freely.
+    func titleWidth(fixed: CGFloat?, min: CGFloat) -> TableColumn<RowValue, Sort, Content, Label> {
+        #if os(iOS)
+        if let fixed {
+            width(fixed)
+        } else {
+            width(min: min, ideal: 300)
+        }
+        #else
+        width(min: min, ideal: 300)
+        #endif
+    }
+
+    /// Energy: on iPad `min` at least, and whatever Title leaves; on the Mac a range.
+    func energyWidth(min: CGFloat) -> TableColumn<RowValue, Sort, Content, Label> {
+        #if os(iOS)
+        width(min: min, ideal: min)
+        #else
+        width(min: 72, ideal: 84, max: 110)
         #endif
     }
 }

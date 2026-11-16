@@ -4,9 +4,15 @@ import SwiftUI
 /// (the Library with its count), the section in the detail, the player as a glass capsule along the
 /// detail's bottom, and Song in the inspector, which never opens at launch.
 struct RegularRoot: View {
+    /// Where a dropped file lands: the detail column below the toolbar (and below the Library's column
+    /// header), in global coordinates. RootView draws the drop overlay over the whole window with it.
+    @Binding var dropTarget: CGRect?
+
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
+    @State private var detailFrame: CGRect = .zero
+    @State private var dropTopInset: CGFloat = 0
 
     var body: some View {
         @Bindable var app = app
@@ -39,12 +45,14 @@ struct RegularRoot: View {
                         }
                     }
                     .animation(Motion.standard, value: player.isLoaded)
-                    // While a file is dragged over the window, the overlay sits over this column, under
-                    // the toolbar and beside the sidebar.
-                    .overlay {
-                        if app.isDropTargeted {
-                            DropOverlay()
-                        }
+                    // The column inside its toolbar, for the drop overlay's dashed rect.
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        detailFrame = frame
+                        updateDropTarget()
+                    }
+                    .onPreferenceChange(DropOverlay.TopInsetKey.self) { inset in
+                        dropTopInset = inset
+                        updateDropTarget()
                     }
             }
             // On the stack, not inside it: inside, iPadOS keeps the screens' titles, search fields and
@@ -57,6 +65,13 @@ struct RegularRoot: View {
         .navigationSplitViewStyle(.balanced)
     }
 
+    private func updateDropTarget() {
+        var frame = detailFrame
+        frame.origin.y += dropTopInset
+        frame.size.height = max(0, frame.height - dropTopInset)
+        if dropTarget != frame { dropTarget = frame }
+    }
+
     private var sidebarSelection: Binding<AppSection?> {
         Binding(
             get: { app.section },
@@ -65,16 +80,29 @@ struct RegularRoot: View {
     }
 }
 
-/// The inspector's content: Song for the selected or inspected song.
+/// The inspector's content: Song for the selected or inspected song. On iPad a hairline runs down its
+/// leading edge, so the map's washed sky (or the table) meets it at an edge rather than stopping dead
+/// against the flat night. The Mac's split view draws its own divider there.
 private struct SongInspector: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let id = app.inspectorSongID {
-            SongDetail(id: id, layout: .inspector)
-                .id(id)
-        } else {
-            Color.clear
+        Group {
+            if let id = app.inspectorSongID {
+                SongDetail(id: id, layout: .inspector)
+                    .id(id)
+            } else {
+                Color.clear
+            }
         }
+        #if os(iOS)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(Color.hairline)
+                .frame(width: 1)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
+        #endif
     }
 }

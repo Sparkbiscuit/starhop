@@ -86,6 +86,7 @@ private struct SongScroll: View {
     @State private var scrolled: CGFloat = 0
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #endif
 
     private static let stripID = "stat-strip"
@@ -129,8 +130,10 @@ private struct SongScroll: View {
             }
             .background(Color.nightNavy)
             #if os(iOS)
-            // A hard edge under the bar, so the inline title never sits on the actions scrolling beneath.
-            .scrollEdgeEffectStyle(layout == .page ? .hard : .automatic, for: .top)
+            // At accessibility sizes a hard edge under the bar, so the big inline title never sits on the
+            // actions scrolling beneath; otherwise the system's soft edge, which fades the art under the
+            // back button rather than slicing it.
+            .scrollEdgeEffectStyle(layout == .page && dynamicTypeSize.isAccessibilitySize ? .hard : .automatic, for: .top)
             #endif
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top

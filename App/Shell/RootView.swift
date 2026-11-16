@@ -10,6 +10,9 @@ struct RootView: View {
     @Environment(PreviewPlayer.self) private var player
     @State private var app = AppModel()
     @State private var importer: ImportModel
+    /// Where a dropped file lands, in global coordinates: the tab's content on iPhone, the detail column on
+    /// iPad and the Mac.
+    @State private var dropTarget: CGRect?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -29,9 +32,9 @@ struct RootView: View {
     var body: some View {
         Group {
             if isCompact {
-                CompactRoot()
+                CompactRoot(dropTarget: $dropTarget)
             } else {
-                RegularRoot()
+                RegularRoot(dropTarget: $dropTarget)
             }
         }
         .environment(app)
@@ -44,8 +47,11 @@ struct RootView: View {
         }
         .sheet(isPresented: sheetBinding) {
             if let state = importer.state {
-                ImportSheet(state: state, onShowMap: showMap, onDone: importer.dismiss, onChooseAnother: chooseAnother)
-                    .environment(app)
+                ImportSheet(
+                    state: state, isCompact: isCompact,
+                    onShowMap: showMap, onDone: importer.dismiss, onChooseAnother: chooseAnother
+                )
+                .environment(app)
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
@@ -53,10 +59,11 @@ struct RootView: View {
         } isTargeted: { targeted in
             withAnimation(Motion.standard.current) { app.isDropTargeted = targeted || debugDropOverlay }
         }
-        // iPhone: over the whole window. iPad and the Mac put it over the detail column (RegularRoot).
+        // The scrim covers the whole window, the sidebar and bars too; the dashed rect marks the content
+        // between the bars (iPhone) or the detail column (iPad and the Mac), which the roots measure.
         .overlay {
-            if isCompact && app.isDropTargeted {
-                DropOverlay()
+            if app.isDropTargeted {
+                DropOverlay(target: dropTarget)
             }
         }
         .onAppear {
