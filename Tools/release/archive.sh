@@ -22,14 +22,21 @@
 #
 # Output, in build/release/<version>-<build>/<platform>/ (<version>-<build>-dirty/ when the tree had
 # uncommitted changes as the run started):
-#   Starhop.xcarchive        the archive (reused by later exports of the same clean commit)
+#   Starhop.xcarchive        the archive
+#   archive-commit.txt       the clean commit it was made from
+#   tainted.txt              only if HEAD or a tracked file changed while it was made
 #   app-store/               the exported .ipa (iOS) or .pkg (macOS)
 #   Starhop-<platform>-<version>-<build>-dSYMs.zip
 # Logs are in that folder's logs/. Nothing is uploaded.
 #
-# The version, build number, commit and folder are decided once, at the start. An edit or a commit that
-# lands while it runs changes none of them. It's noted, since xcodebuild may have read the new files.
-# Run by upload-testflight.sh, it uses the values that script decided (start_run in common.sh).
+# An archive is reused only when the tree is clean, archive-commit.txt names this exact commit, and
+# there's no tainted.txt. Otherwise it archives again.
+#
+# The version, build number, commit and folder are decided once, at the start. Run by
+# upload-testflight.sh, it uses the values that script decided (start_run in common.sh). Before and
+# after each archive it checks that HEAD and the tracked files are as they were at the start. If not,
+# it stops, and an archive made meanwhile gets tainted.txt. Don't edit or commit in this checkout while
+# it runs. When upload-testflight.sh runs it with --allow-dirty or --allow-branch, that change only warns.
 
 source "$(dirname "$0")/common.sh"
 
@@ -67,6 +74,8 @@ else
 fi
 
 archive_of()   { printf '%s/%s/%s.xcarchive\n' "$dir" "$1" "$APP_NAME"; }
+record_of()    { printf '%s/%s/archive-commit.txt\n' "$dir" "$1"; }   # the clean commit the archive is of
+taint_of()     { printf '%s/%s/tainted.txt\n' "$dir" "$1"; }          # the tree changed while it was made
 app_of()       { printf '%s/Products/Applications/%s.app\n' "$1" "$APP_NAME"; }
 log_of()       { printf '%s/logs/%s-%s.log\n' "$dir" "$1" "$2"; }   # log_of <what> <platform>
 start_log()    { printf 'Starhop %s (%s), commit %s: %s\n' "$version" "$build" "$commit" "$2" > "$1"; }
@@ -114,12 +123,13 @@ archive_platform() {  # archive_platform <platform>
     note "$p: then read back: check-build.py app (bundle ID $BUNDLE_ID, version $version, build $build)"
     return
   fi
-  if [[ -d "$archive" && $fresh -eq 0 ]] && run_was_clean; then
+  check_run "$p" "before archiving" "Nothing was uploaded."
+  if reusable "$p"; then
     note "$p: reusing the archive of this build"
     check_app "$p" "$archive"
     return
   fi
-  rm -rf "$archive"
+  rm -rf "$archive" "$(record_of "$p")" "$(taint_of "$p")"
   mkdir -p "$dir/$p"
   note "$p: archiving"
   archive_command "$p" "$archive" "${XCODE_AUTH[@]}"
@@ -128,13 +138,29 @@ archive_platform() {  # archive_platform <platform>
     { grep -a 'error:' "$log" | sort -u | tail -n 6 | cut -c1-300 | sed 's/^/    /'; } || true
     die "$p: the archive failed; the full log is $log"
   fi
+  # xcodebuild read the files while it ran. If HEAD or a tracked file changed, this archive may not
+  # match the commit: it's marked tainted, and the run stops unless that change is allowed.
+  check_run "$p" "while archiving" "This archive won't be reused. Nothing was uploaded." "$(taint_of "$p")"
   check_app "$p" "$archive"
   archive_dsyms "$p"
-  # The run keeps its values, but xcodebuild may have read files that changed while it ran.
-  local changed
-  changed="$(changed_since_start)"
-  if [[ -n "$changed" ]]; then
-    note "$p: warning: $changed while archiving. This run stays $version ($build), commit $commit, folder $(basename "$dir"), but the archive may hold the changes"
+  if run_was_clean && [[ ! -f "$(taint_of "$p")" ]]; then
+    printf '%s\n' "$STARHOP_RUN_COMMIT" > "$(record_of "$p")"
+  fi
+}
+
+# reusable <platform>: whether the archive there can be exported again for this run. Only an archive
+# of this exact clean commit (archive-commit.txt) that nothing changed under (no tainted.txt) can.
+reusable() {
+  local p="$1" recorded=""
+  [[ $fresh -eq 0 && -d "$(archive_of "$p")" ]] && run_was_clean || return 1
+  if [[ -f "$(taint_of "$p")" ]]; then
+    note "$p: not reusing the archive there: HEAD or a tracked file changed while it was made"
+    return 1
+  fi
+  if [[ -f "$(record_of "$p")" ]]; then recorded="$(cat "$(record_of "$p")")"; fi
+  if [[ "$recorded" != "$STARHOP_RUN_COMMIT" ]]; then
+    note "$p: not reusing the archive there: it isn't recorded as commit $commit"
+    return 1
   fi
 }
 

@@ -59,33 +59,62 @@ tree_is_clean()  { [[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=
 # --- One run, one set of values -----------------------------------------------------------------
 #
 # A run decides its version, build number, commit and folder once, when it starts, and every step
-# uses those. An edit or a commit that lands during the run changes none of them, so the upload looks
-# in the folder the archive wrote. upload-testflight.sh exports them (STARHOP_RUN_*) before it runs
-# archive.sh, and archive.sh keeps them; archive.sh on its own decides its own.
+# uses those. upload-testflight.sh exports them (STARHOP_RUN_*) before it runs archive.sh, and
+# archive.sh keeps them. archive.sh run any other way decides its own.
 #
 # The folder is build/release/<version>-<build>. A tree with uncommitted changes at the start gets its
 # own "-dirty" folder, so it never mixes with a clean build of the same commit.
 #
-# start_run          decides the values now and exports them
-# start_run --join   keeps the values the calling script exported, or decides them if there are none
+# The run also records HEAD and a fingerprint of the uncommitted changes to tracked files. Before and
+# after each archive, and before each validate and upload, check_run compares them with now. If HEAD
+# moved or a tracked file changed, the build may not match its commit, so the run stops. With
+# --allow-branch a moved HEAD only warns, and with --allow-dirty a changed file only warns.
+#
+# start_run [--allow-dirty] [--allow-branch]   decides the values now and exports them
+# start_run --join   keeps the values of the run that started this script, or decides its own
 # Both set version, build, commit (short) and dir for the script.
 start_run() {
-  if [[ "${1:-}" == --join && -n "${STARHOP_RUN_DIR:-}" ]]; then
-    [[ -n "${STARHOP_RUN_VERSION:-}" && -n "${STARHOP_RUN_BUILD:-}" && -n "${STARHOP_RUN_COMMIT:-}" && -n "${STARHOP_RUN_CLEAN:-}" ]] \
-      || die "STARHOP_RUN_DIR is set without the rest of the run's values"
+  local join=0 allow_dirty=0 allow_branch=0 head sha='^[0-9a-f]{40}([0-9a-f]{24})?$'
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --join) join=1 ;;
+      --allow-dirty) allow_dirty=1 ;;
+      --allow-branch) allow_branch=1 ;;
+      *) die "start_run: unknown option $1" ;;
+    esac
+    shift
+  done
+  if [[ $join -eq 1 ]] && from_parent_run; then
+    [[ "${STARHOP_RUN_BUILD:-}" =~ ^[0-9]+$ && "${STARHOP_RUN_COMMIT:-}" =~ $sha \
+       && -n "${STARHOP_RUN_TREE+set}" && -n "${STARHOP_RUN_CHANGES+set}" \
+       && "${STARHOP_RUN_ALLOW_DIRTY:-}" =~ ^[01]$ && "${STARHOP_RUN_ALLOW_BRANCH:-}" =~ ^[01]$ ]] \
+      || die "the run's values (STARHOP_RUN_*) are incomplete"
+    # The fingerprint is empty exactly when the start was clean.
+    if [[ -z "$STARHOP_RUN_TREE" ]]; then
+      [[ "${STARHOP_RUN_CLEAN:-}" == 1 ]] || die "the run's values (STARHOP_RUN_*) don't agree"
+    else
+      [[ "${STARHOP_RUN_CLEAN:-}" == 0 ]] || die "the run's values (STARHOP_RUN_*) don't agree"
+    fi
   else
-    local head
+    if [[ $join -eq 1 && -n "$(compgen -e STARHOP_RUN_ || true)" ]]; then
+      note "ignoring the STARHOP_RUN_* values in the environment: they aren't from the run that started this script"
+    fi
     head="$(git -C "$ROOT" rev-parse HEAD)"
     STARHOP_RUN_VERSION="$(marketing_version)"
     STARHOP_RUN_BUILD="$(build_number "$head")"
-    STARHOP_RUN_CLEAN=1
-    tree_is_clean || STARHOP_RUN_CLEAN=0
-    # The build number and the clean check above must both be about this commit.
+    STARHOP_RUN_TREE="$(tree_state)"
+    STARHOP_RUN_CHANGES="$(tracked_changes)"
+    # The build number and the fingerprint above must both be about this commit.
     [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$head" ]] || die "HEAD moved while the run was starting; run it again"
     STARHOP_RUN_COMMIT="$head"
-    STARHOP_RUN_DIR="$RELEASE_ROOT/$STARHOP_RUN_VERSION-$STARHOP_RUN_BUILD"
-    [[ "$STARHOP_RUN_CLEAN" == 1 ]] || STARHOP_RUN_DIR="$STARHOP_RUN_DIR-dirty"
-    export STARHOP_RUN_VERSION STARHOP_RUN_BUILD STARHOP_RUN_COMMIT STARHOP_RUN_CLEAN STARHOP_RUN_DIR
+    STARHOP_RUN_CLEAN=1
+    [[ -z "$STARHOP_RUN_TREE" ]] || STARHOP_RUN_CLEAN=0
+    STARHOP_RUN_DIR="$(run_folder "$STARHOP_RUN_VERSION" "$STARHOP_RUN_BUILD" "$STARHOP_RUN_CLEAN")"
+    STARHOP_RUN_ALLOW_DIRTY=$allow_dirty
+    STARHOP_RUN_ALLOW_BRANCH=$allow_branch
+    STARHOP_RUN_OWNER=$$
+    export STARHOP_RUN_VERSION STARHOP_RUN_BUILD STARHOP_RUN_COMMIT STARHOP_RUN_CLEAN STARHOP_RUN_DIR \
+      STARHOP_RUN_TREE STARHOP_RUN_CHANGES STARHOP_RUN_ALLOW_DIRTY STARHOP_RUN_ALLOW_BRANCH STARHOP_RUN_OWNER
   fi
   version="$STARHOP_RUN_VERSION"
   build="$STARHOP_RUN_BUILD"
@@ -93,19 +122,104 @@ start_run() {
   dir="$STARHOP_RUN_DIR"
 }
 
+run_folder() {  # run_folder <version> <build> <clean: 1 or 0>
+  if [[ "$3" == 1 ]]; then printf '%s/%s-%s\n' "$RELEASE_ROOT" "$1" "$2"
+  else printf '%s/%s-%s-dirty\n' "$RELEASE_ROOT" "$1" "$2"; fi
+}
+
+# Whether the STARHOP_RUN_* values in the environment belong to the run that started this script: the
+# parent process exported them (STARHOP_RUN_OWNER is its PID), and the folder fits the version, build
+# number and clean flag. Values left over from another run, or set by hand, don't.
+from_parent_run() {
+  [[ -n "${STARHOP_RUN_OWNER:-}" && "$STARHOP_RUN_OWNER" == "$PPID" ]] || return 1
+  [[ -n "${STARHOP_RUN_VERSION:-}" && -n "${STARHOP_RUN_BUILD:-}" && -n "${STARHOP_RUN_DIR:-}" ]] || return 1
+  [[ "$STARHOP_RUN_DIR" == "$(run_folder "$STARHOP_RUN_VERSION" "$STARHOP_RUN_BUILD" "${STARHOP_RUN_CLEAN:-}")" ]]
+}
+
 # Whether the tree was clean when the run started (not whether it's clean now).
 run_was_clean() { [[ "$STARHOP_RUN_CLEAN" == 1 ]]; }
 
-# changed_since_start: prints what moved since the run started (HEAD, or a tracked file in a tree that
-# was clean), or nothing. The run's values stay as they were either way.
-changed_since_start() {
-  local head
+# tree_state: a fingerprint of the uncommitted changes to tracked files, staged or not, against HEAD.
+# It's empty for a clean tree.
+tree_state() {
+  local status
+  status="$(git -C "$ROOT" status --porcelain --untracked-files=no)" || return 1
+  [[ -n "$status" ]] || return 0
+  { printf '%s\n' "$status"; git -C "$ROOT" diff --no-ext-diff --no-textconv --no-color --binary HEAD; } \
+    | git -C "$ROOT" hash-object --stdin
+}
+
+# tracked_changes: one line per tracked path with uncommitted changes: its status (2 characters), a
+# 12 character hash of its diff against HEAD, and the path. It only names what changed; tree_state
+# decides whether anything did.
+tracked_changes() {
+  local status line hash
+  status="$(git -C "$ROOT" -c core.quotePath=false status --porcelain --untracked-files=no --no-renames)" || return 1
+  [[ -n "$status" ]] || return 0
+  while IFS= read -r line; do
+    hash="$(git -C "$ROOT" --literal-pathspecs diff --no-ext-diff --no-textconv --no-color --binary HEAD -- "${line:3}" \
+      | git -C "$ROOT" hash-object --stdin)" || return 1
+    printf '%s %s %s\n' "${line:0:2}" "${hash:0:12}" "${line:3}"
+  done <<< "$status"
+}
+
+# changed_paths: the paths whose uncommitted changes differ from the start's, as "a, b" (5 at most).
+changed_paths() {
+  local now list line names="" count=0
+  now="$(tracked_changes)" || return 1
+  list="$(printf '%s\n%s\n' "$STARHOP_RUN_CHANGES" "$now" | sed '/^$/d' | sort | uniq -u | cut -c17- | sort -u)" || return 1
+  [[ -n "$list" ]] || return 0
+  while IFS= read -r line; do
+    count=$((count + 1))
+    if [[ $count -le 5 ]]; then names="${names:+$names, }$line"; fi
+  done <<< "$list"
+  if [[ $count -gt 5 ]]; then names="$names and $((count - 5)) more"; fi
+  printf '%s\n' "$names"
+}
+
+# check_run <platform> <when> <outcome> [marker]: compares HEAD and the tracked files with the run's
+# start. A change stops the run with a message that names it, says <outcome> (what was and wasn't
+# uploaded), and asks for no edits or commits during a release. --allow-branch (for HEAD) and
+# --allow-dirty (for tracked files) make it a warning instead. With a marker path (a fresh archive's
+# tainted.txt), any change this script has seen is written there first, so that archive is never
+# reused.
+RUN_SEEN_CHANGE=""
+RUN_WARNED=""
+check_run() {
+  local who="$1" when="$2" outcome="$3" marker="${4:-}" head tree after paths change="" allowed="" stop=0
   head="$(git -C "$ROOT" rev-parse HEAD)"
-  if [[ "$head" != "$STARHOP_RUN_COMMIT" ]]; then
-    printf 'HEAD moved to %s\n' "${head:0:10}"
-  elif run_was_clean && ! tree_is_clean; then
-    printf 'tracked files changed\n'
+  tree="$(tree_state)"
+  after="$(git -C "$ROOT" rev-parse HEAD)"   # a commit between the two reads must not hide either change
+  if [[ "$head" != "$STARHOP_RUN_COMMIT" || "$after" != "$STARHOP_RUN_COMMIT" ]]; then
+    change="HEAD moved from $commit to ${after:0:10}"
+    if [[ "$STARHOP_RUN_ALLOW_BRANCH" == 1 ]]; then allowed="--allow-branch"; else stop=1; fi
   fi
+  if [[ "$tree" != "$STARHOP_RUN_TREE" ]]; then
+    paths="$(changed_paths)"
+    change="${change:+$change and }tracked files changed${paths:+ ($paths)}"
+    if [[ "$STARHOP_RUN_ALLOW_DIRTY" == 1 ]]; then allowed="${allowed:+$allowed and }--allow-dirty"; else stop=1; fi
+  fi
+  [[ -z "$change" ]] || RUN_SEEN_CHANGE="$change"
+  if [[ -n "$marker" && -n "$RUN_SEEN_CHANGE" ]]; then
+    printf 'This archive may not match commit %s: %s during the run (%s).\nIt is never reused. The next run archives again.\n' \
+      "$STARHOP_RUN_COMMIT" "$RUN_SEEN_CHANGE" "$(date -u +%FT%TZ)" > "$marker"
+  fi
+  if [[ -z "$change" ]]; then
+    # Changed earlier in this run and back as it was now: the archive may still hold the change.
+    if [[ -n "$marker" && -n "$RUN_SEEN_CHANGE" ]]; then
+      note "$who: warning: $RUN_SEEN_CHANGE earlier in this run. This archive won't be reused."
+    fi
+    return 0
+  fi
+  if [[ $stop -eq 1 ]]; then
+    die "$who: $change $when. $outcome Don't edit or commit in this checkout while a release runs. Run it again."
+  fi
+  if [[ -n "$marker" ]]; then
+    note "$who: warning: $change $when. Going on because of $allowed. This archive won't be reused."
+  elif [[ "$change" != "$RUN_WARNED" ]]; then
+    note "$who: warning: $change $when. Going on because of $allowed."
+  fi
+  RUN_WARNED="$change"
 }
 
 # --- App Store Connect API key ---------------------------------------------------------------

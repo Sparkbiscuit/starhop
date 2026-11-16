@@ -14,7 +14,7 @@ RELEASE = Path(__file__).resolve().parents[1]
 BUNDLE_ID = "com.christoforakis.starhop"
 APP_ID = "6800000001"   # made up; the stub's answer to `asc check`
 GIT_IDENTITY = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
-COMMIT_ALL = "git " + " ".join(GIT_IDENTITY) + " commit -q -am"   # + a message, for STUB_DURING_ARCHIVE
+COMMIT_ALL = "git " + " ".join(GIT_IDENTITY) + " commit -q -am"   # + a message, for the STUB_DURING_* hooks
 
 STUB_XCODEBUILD = r'''#!/usr/bin/env python3
 """Stands in for xcodebuild: archive makes a fake archive, -exportArchive makes a fake export.
@@ -62,8 +62,16 @@ elif args[0] == "-exportArchive":
     print("** EXPORT SUCCEEDED **")
 '''
 
+# Env: STUB_DURING_VALIDATE and STUB_DURING_UPLOAD (a shell command run in the repo during that altool
+# step, to edit or commit as a person might).
 STUB_XCRUN = '''#!/bin/bash
 echo "xcrun $*" >> "$STUB_LOG"
+case " $* " in
+  *" --validate-app "*) hook="${STUB_DURING_VALIDATE:-}" ;;
+  *" --upload-app "*) hook="${STUB_DURING_UPLOAD:-}" ;;
+  *) hook="" ;;
+esac
+if [[ -n "$hook" ]]; then (cd "$STUB_REPO" && eval "$hook") || exit 1; fi
 '''
 
 STUB_QUIET = '''#!/bin/bash
@@ -121,7 +129,8 @@ class Sandbox:
     def env(self, **extra) -> dict[str, str]:
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("STARHOP_", "BUILD_NUMBER", "ASC_", "GIT_", "STUB_"))}
-        env.update(HOME=str(self.home), STUB_LOG=str(self.log), PATH=f"{self.bin}:{os.environ['PATH']}")
+        env.update(HOME=str(self.home), STUB_LOG=str(self.log), STUB_REPO=str(self.root),
+                   PATH=f"{self.bin}:{os.environ['PATH']}")
         env.update(extra)
         return env
 

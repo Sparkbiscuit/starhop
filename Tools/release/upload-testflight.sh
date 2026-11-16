@@ -16,16 +16,20 @@
 #   --group NAME       the internal group (default: Internal)
 #   --all-users        put every user on the App Store Connect team in the group
 #   --no-wait          upload and stop; skips the group and What to Test steps
-#   --allow-branch     allow a commit that isn't on origin/main
-#   --allow-dirty      allow uncommitted changes (the build number is still the commit count)
+#   --allow-branch     allow a commit that isn't on origin/main, and HEAD moving during the run (a warning)
+#   --allow-dirty      allow uncommitted changes, also ones made during the run (a warning). The build
+#                      number is still the commit count
 #
 # In order: refuse uncommitted changes or a commit that isn't on origin/main; look the app record up by
 # bundle ID (asc.py check; no record means stop and tell Nick); archive and export (archive.sh); read
 # each package back, which must be internal testing only; validate; upload; wait for processing; then
 # the group and What to Test.
-# The version, build number, commit and folder are decided once, at the start, and passed to archive.sh,
-# so an edit or a commit that lands during the run never sends the upload to another folder. The folder
-# is build/release/<version>-<build>, or <version>-<build>-dirty when the tree had uncommitted changes.
+# The version, build number, commit and folder are decided once, at the start, and passed to archive.sh.
+# The folder is build/release/<version>-<build>, or <version>-<build>-dirty when the tree had
+# uncommitted changes. HEAD and the tracked files are checked against the start before and after each
+# archive, and before each validate and each upload. If either changed, the build may not match its
+# commit, so the run stops there and says what was already uploaded. Don't edit or commit in this
+# checkout while a release runs. --allow-branch and --allow-dirty make that change a warning instead.
 # App Store Connect takes each build number once per version. To upload the same commit again, give it
 # a higher number: BUILD_NUMBER=58 Tools/release/upload-testflight.sh
 # The upload uses the App Store Connect API key in ~/.appstoreconnect/ (never printed).
@@ -64,9 +68,12 @@ if [[ -z "$notes" ]]; then
   notes="$(cat "$notes_file")"
 fi
 
-# Decided once, here, and exported: archive.sh and every step below use these same values, even if
-# an edit or a commit lands during the run.
-start_run
+# Decided once, here, and exported with this script's PID: archive.sh joins this run, and every step
+# below uses these same values. check_run stops the run if HEAD or a tracked file changes.
+run_args=()
+[[ $allow_dirty -eq 0 ]] || run_args+=(--allow-dirty)
+[[ $allow_branch -eq 0 ]] || run_args+=(--allow-branch)
+start_run ${run_args[@]+"${run_args[@]}"}
 
 # Only commits that are on main get uploaded, so a TestFlight build is always something that landed.
 if [[ $validate_only -eq 0 && $dry -eq 0 ]]; then
@@ -88,7 +95,7 @@ fi
 
 say "Starhop $version ($build), commit $commit, internal TestFlight: ${PLATFORMS[*]}$([[ $dry -eq 0 ]] || echo ' (DRY RUN)')"
 
-# Archive and export (reuses an archive of this exact clean commit), into $dir.
+# Archive and export into $dir (reuses an untainted archive of this exact clean commit).
 archive_args=()
 [[ $dry -eq 0 ]] || archive_args+=(--dry-run)
 "$RELEASE_TOOLS/archive.sh" ${archive_args[@]+"${archive_args[@]}"} "${PLATFORMS[@]}"
@@ -109,7 +116,13 @@ if [[ $dry -eq 1 ]]; then
 fi
 
 later=()
+uploaded=""
+upload_outcome() {  # upload_outcome <platform>: what was and wasn't uploaded, for check_run
+  if [[ -z "$uploaded" ]]; then echo "Nothing was uploaded."
+  else echo "Nothing was uploaded for $1. Already uploaded: $uploaded."; fi
+}
 for p in "${PLATFORMS[@]}"; do
+  check_run "$p" "before validating" "$(upload_outcome "$p")"
   ext="$(package_ext "$p")"
   package="$(first_package "$dir/$p/app-store")" || die "$p: no .$ext in $dir/$p/app-store"
   [[ "$package" == *."$ext" ]] || die "$p: expected a .$ext in $dir/$p/app-store, found $(basename "$package")"
@@ -129,6 +142,7 @@ for p in "${PLATFORMS[@]}"; do
   note "$p: validation passed"
   [[ $validate_only -eq 0 ]] || continue
 
+  check_run "$p" "before uploading" "$(upload_outcome "$p")"
   upload_log="$dir/logs/upload-$p.log"
   say "$p: uploading $(basename "$package") ($(du -h "$package" | cut -f1 | tr -d ' '))"
   printf 'Starhop %s (%s), commit %s: upload %s\n' "$version" "$build" "$commit" "$p" > "$upload_log"
@@ -138,6 +152,7 @@ for p in "${PLATFORMS[@]}"; do
     die "$p: the upload failed; the full log is $upload_log"
   fi
   note "$p: uploaded"
+  uploaded="${uploaded:+$uploaded, }$p"
   printf '%s uploaded %s build %s (%s, commit %s)\n' "$(date -u +%FT%TZ)" "$version" "$build" "$p" "$commit" >> "$dir/uploads.txt"
 
   # From here on the build is uploaded, so a problem is noted and the next platform still goes up.
