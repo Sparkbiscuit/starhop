@@ -13,5 +13,11 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 2026-11-15 | A bogus audio-ssl.itunes.apple.com preview path returns HTTP 400, not 403 or 404 (seed-enrich) | Retry a preview on any non-200, as web/tools/analyzer-eval/fetch.ts does | anyone fetching previews | words
 2026-11-15 | The seed is written as JSON.stringify(b, null, 1) plus a newline (make-seed.mjs), not the web backup's compact JSON (seed-enrich) | Match the file's own layout when rewriting a seed, so diffs stay readable | tools that write bundles | words
 2026-11-15 | Node 26 imports web/src/lib/state.ts directly; db.ts only touches IndexedDB when called (seed-enrich) | Reuse web constants (DEFAULT_SETTINGS) in tools rather than copying them | web tools | words
+2026-11-15 | Core review: the longest-chain search recursed per song and crashed at a few hundred songs; the notes parser took 16s on a long file (0.1s after) (core port) | Walk graphs with an explicit stack, and time parsers on a file 10x Nick's | anyone porting graph or parser code | words
+2026-11-15 | Store review: synthesized Codable skipped a type's validating init, so bad values got in (store port) | When a type validates in init, write init(from:) by hand and test a bad value | model types | words
+2026-11-15 | Any xcodebuild without -derivedDataPath, even -list, wrote into ~/Library/Developer (store port) | Pass -derivedDataPath <checkout>/build/DerivedData on every xcodebuild call | every session | words (workflow rules)
+2026-11-16 | The Mac screen was locked for both gate shoots; screencapture failed by rect and by window id, 20 of 20 routes (screens) | Check CGSSessionScreenIsLocked before a Mac shoot; the in-app cacheDisplay snapshot leaves out glass, so it can't pass a design gate | anyone shooting the Mac | words
+2026-11-16 | xcodebuild clean for macOS into a shared -derivedDataPath deleted the iOS simulator app too (screens) | Build iOS after any Mac clean, or don't clean | anyone building both platforms | words (workflow rules)
+2026-11-16 | The map's ScrollView dropped a scrollTo sent as it appeared (reported y=0 when sent 242) (screens) | Re-send a scroll position until onScrollGeometryChange confirms it | map code | words
 
 ## Archive
