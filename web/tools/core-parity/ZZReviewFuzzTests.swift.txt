@@ -1,0 +1,267 @@
+// TEMPORARY review harness: replays build/review/cases.json (the web's outputs) through the port.
+// Not for commit.
+import Foundation
+import Testing
+@testable import StarhopCore
+
+@Suite("ZZ review fuzz")
+struct ZZReviewFuzzTests {
+    @Test("Replay")
+    func replay() throws {
+        guard let path = ProcessInfo.processInfo.environment["REVIEW_FUZZ"] else { return }
+        let data = try Data(contentsOf: URL(fileURLWithPath: path))
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        var report: [String] = []
+        var counts: [String: (Int, Int)] = [:]
+        func record(_ category: String, _ ok: Bool, _ detail: @autoclosure () -> String) {
+            var c = counts[category] ?? (0, 0)
+            c.0 += 1
+            if !ok {
+                c.1 += 1
+                if c.1 <= 15 { report.append("[\(category)] " + detail()) }
+            }
+            counts[category] = c
+        }
+        func exact(_ a: [String], _ b: [String]) -> Bool {
+            a.map { Array($0.unicodeScalars) } == b.map { Array($0.unicodeScalars) }
+        }
+        func dbg(_ x: Any) -> String { String(reflecting: x) }
+
+        // Notes
+        for c in root["notesCases"] as! [[String: Any]] {
+            let expected = c["expected"] as! [String: Any]
+            if expected["error"] != nil { continue }
+            let parsed: ParsedNotes
+            let input: String
+            if let notes = c["notes"] as? [String] {
+                parsed = NotesParser.parse(notes: notes)
+                input = dbg(notes)
+            } else {
+                let text = c["text"] as! String
+                parsed = NotesParser.parse(text)
+                input = dbg(text)
+                let split = c["split"] as! [String]
+                let mine = NotesParser.splitNotes(text)
+                record("splitNotes", exact(mine, split), "\(input)\n  web:  \(dbg(split))\n  port: \(dbg(mine))")
+            }
+            func noteText(_ n: ParsedNotes.Note) -> String {
+                switch n {
+                case .text(let t): t
+                case .key(let k): "In " + k
+                case .mix: "Mix"
+                }
+            }
+            let refs = parsed.refs.map { r in
+                "\(r.id)|\(r.raw)|\(r.query)|\(r.titleHint ?? "∅")|\(r.artistHint ?? "∅")|\(r.note)|\(r.line)"
+            }
+            let links = parsed.links.map { l in
+                "\(l.id)|\(l.from)|\(l.to)|\(l.kind.rawValue)|\(l.rating)|\(l.fires)|\(l.tentative)|\(l.notes.map(noteText).joined(separator: "·"))"
+            }
+            let skipped = parsed.skipped.map { "\($0.note)|\($0.line)|\($0.text)|\($0.reason.rawValue)" }
+            let eRefs = expected["refs"] as! [String]
+            let eLinks = expected["links"] as! [String]
+            let eSkipped = expected["skipped"] as! [String]
+            let undefinedFrom = eLinks.contains { $0.contains("|undefined|") }
+            let category = undefinedFrom ? "notes(undefined-from)" : "notes"
+            record("\(category).refs", exact(refs, eRefs), "\(input)\n  web:  \(dbg(eRefs))\n  port: \(dbg(refs))")
+            record("\(category).links", exact(links, eLinks), "\(input)\n  web:  \(dbg(eLinks))\n  port: \(dbg(links))")
+            record("\(category).skipped", exact(skipped, eSkipped), "\(input)\n  web:  \(dbg(eSkipped))\n  port: \(dbg(skipped))")
+        }
+
+        // parseKey
+        for pair in root["keyCases"] as! [[String]] {
+            let k = Camelot.parseKey(pair[0])
+            let text = k.map { "\($0.tonic):\($0.mode.rawValue)" } ?? "nil"
+            record("parseKey", text == pair[1], "\(dbg(pair[0])) web \(pair[1]) port \(text)")
+        }
+
+        // normalize
+        for pair in root["normCases"] as! [[String]] {
+            let n = TextNormalizer.normalize(pair[0])
+            record("normalize", Array(n.unicodeScalars) == Array(pair[1].unicodeScalars), "\(dbg(pair[0])) \(pair[0].unicodeScalars.map { String($0.value, radix: 16) }) web \(dbg(pair[1])) port \(dbg(n))")
+        }
+
+        // Graph
+        func jsText(_ x: Double) -> String {
+            x == x.rounded() && abs(x) < 1e15 ? String(Int(x)) : "\(x)"
+        }
+        for (gi, c) in (root["graphCases"] as! [[String: Any]]).enumerated() {
+            let rawLinks = c["links"] as! [[String: Any]]
+            var idToL: [String: String] = [:]
+            var lToID: [String: String] = [:]
+            let transitions: [Transition] = rawLinks.map { l in
+                let t = Transition(
+                    from: l["from"] as! String, to: l["to"] as! String,
+                    kind: TransitionKind(rawValue: l["kind"] as! String)!,
+                    rating: Rating(l["rating"] as! Int),
+                    status: TransitionStatus(rawValue: l["status"] as! String)!,
+                    starred: l["highlighted"] as! Bool,
+                    createdAt: Date(timeIntervalSince1970: Double(l["createdAt"] as! Int))
+                )
+                idToL[t.id] = l["id"] as? String
+                lToID[l["id"] as! String] = t.id
+                return t
+            }
+            let g = TransitionGraph(transitions)
+            func edgeText(_ e: TransitionGraph.Edge) -> String { idToL[e.transition.id]! + (e.reversed ? "r" : "") }
+            func keyText(_ key: String) -> String {
+                key.split(separator: "/").enumerated().map { i, part in
+                    if i == 0 { return String(part) }
+                    let reversed = part.hasSuffix("r")
+                    let id = reversed ? String(part.dropLast()) : String(part)
+                    return idToL[id]! + (reversed ? "r" : "")
+                }.joined(separator: "/")
+            }
+            func fromKeyText(_ key: String) -> String {
+                key.split(separator: "/").enumerated().map { i, part in
+                    if i == 0 { return String(part) }
+                    let reversed = part.hasSuffix("r")
+                    let l = reversed ? String(part.dropLast()) : String(part)
+                    return lToID[l]! + (reversed ? "r" : "")
+                }.joined(separator: "/")
+            }
+            func treeText(_ t: TransitionGraph.TreeNode) -> String {
+                var s = "\(keyText(t.key)):\(t.songID)"
+                if t.hidden > 0 { s += "[+\(t.hidden):\(t.hiddenIDs.joined(separator: ","))]" }
+                if !t.children.isEmpty { s += "(" + t.children.map(treeText).joined(separator: ",") + ")" }
+                return s
+            }
+            func pathText(_ p: TransitionGraph.Path) -> String {
+                "\(p.nodes.joined(separator: ">"))=\(p.edges.map(edgeText).joined(separator: ","))=\(jsText(p.cost))"
+            }
+            let edges = g.nodes.map { n in [n, g.outEdges(n).map(edgeText).joined(separator: " "), g.inEdges(n).map(edgeText).joined(separator: " ")] }
+            let eEdges = c["edges"] as! [[String]]
+            record("graph.edges", edges == eEdges, "g\(gi) web \(eEdges) port \(edges)")
+            for t in c["trees"] as! [[String: Any]] {
+                let expanded = Set((t["expanded"] as! [String]).map(fromKeyText))
+                let tree = g.buildTree(
+                    root: t["root"] as! String,
+                    direction: TransitionGraph.Direction(rawValue: t["dir"] as! String)!,
+                    depth: t["depth"] as! Int, limits: t["limits"] as! [Int], expanded: expanded
+                )
+                let e = t["expected"] as! String
+                record("graph.tree", treeText(tree) == e, "g\(gi) \(t)\n  web:  \(e)\n  port: \(treeText(tree))")
+            }
+            for p in c["paths"] as! [[Any]] {
+                let paths = g.bestPaths(from: p[0] as! String, to: p[1] as! String, k: p[2] as! Int).map(pathText).joined(separator: " ")
+                record("graph.bestPaths", paths == p[3] as! String, "g\(gi) \(p[0])->\(p[1]) k\(p[2])\n  web:  \(p[3])\n  port: \(paths)")
+            }
+            for h in c["hops"] as! [[String]] {
+                let text = g.hopsTo(h[0]).map { "\($0.key):\($0.value)" }.sorted().joined(separator: " ")
+                record("graph.hops", text == h[1], "g\(gi) \(h[0]) web \(h[1]) port \(text)")
+            }
+            for ch in c["chains"] as! [[Any]] {
+                let chain = g.longestChain(from: ch[0] as! String, budget: .seconds(60), avoid: Set(ch[1] as! [String]))
+                record("graph.chain", pathText(chain) == ch[2] as! String, "g\(gi) \(ch[0]) avoid \(ch[1]) web \(ch[2]) port \(pathText(chain))")
+            }
+            let comps = g.components().map { $0.joined(separator: " ") }
+            record("graph.components", comps == c["comps"] as! [String], "g\(gi) web \(c["comps"]!) port \(comps)")
+        }
+
+        var summary = counts.keys.sorted().map { "\($0): \(counts[$0]!.0) cases, \(counts[$0]!.1) mismatches" }
+        summary.append("")
+        let outPath = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("mismatches.txt")
+        try (summary + report).joined(separator: "\n").write(to: outPath, atomically: true, encoding: .utf8)
+    }
+}
+
+@Suite("ZZ review probes")
+struct ZZReviewProbes {
+    @Test("longestChain depth on a 512 KB thread")
+    func chainDepth() throws {
+        guard let n = ProcessInfo.processInfo.environment["REVIEW_CHAIN"].flatMap(Int.init) else { return }
+        let transitions = (0..<n).map { Transition(from: "s\($0)", to: "s\($0 + 1)", status: .tested) }
+        let graph = TransitionGraph(transitions)
+        let done = DispatchSemaphore(value: 0)
+        nonisolated(unsafe) var count = 0
+        let thread = Thread {
+            count = graph.longestChain(from: "s0", budget: .seconds(30)).nodes.count
+            done.signal()
+        }
+        thread.stackSize = 512 * 1024
+        thread.start()
+        done.wait()
+        print("REVIEW chain nodes \(count) for n=\(n)")
+    }
+
+    @Test("Parser speed on long lines")
+    func parserLong() throws {
+        guard let n = ProcessInfo.processInfo.environment["REVIEW_LONG"].flatMap(Int.init) else { return }
+        let words = "Tiësto and the extended club mix of a very long song title with featured artists remixed again"
+        let note = (0..<n).map { "\(words) \($0) > \(words) part two \($0)" }.joined(separator: "\n")
+        let clock = ContinuousClock()
+        let start = clock.now
+        let parsed = NotesParser.parse(notes: [note])
+        print("REVIEW long \(n) lines: \(parsed.refs.count) refs, \(parsed.links.count) links in \(clock.now - start)")
+    }
+
+    @Test("One long line")
+    func oneLongLine() throws {
+        guard let n = ProcessInfo.processInfo.environment["REVIEW_LINE"].flatMap(Int.init) else { return }
+        let clock = ContinuousClock()
+        for (label, unit) in [("words", "club mix "), ("dashes", "a - b "), ("mashup", "a x b "), ("arrows", "a > b "), ("parens", "(a) "), ("ws", "a  \t ")] {
+            let line = String(repeating: unit, count: n / unit.count)
+            let start = clock.now
+            let parsed = NotesParser.parse(notes: [line])
+            print("REVIEW line \(label) \(line.count) chars: \(parsed.refs.count) refs in \(clock.now - start)")
+        }
+    }
+
+    @Test("Parser speed on one big note")
+    func parserSpeed() throws {
+        guard let n = ProcessInfo.processInfo.environment["REVIEW_PARSE"].flatMap(Int.init) else { return }
+        let note = (0..<n).map { "Song number \($0) artist\($0 % 7) > Other tune \($0) - dj\($0)" }.joined(separator: "\n")
+        let clock = ContinuousClock()
+        let start = clock.now
+        let parsed = NotesParser.parse(notes: [note])
+        print("REVIEW parse \(n) lines: \(parsed.refs.count) refs, \(parsed.links.count) links in \(clock.now - start)")
+        let lines = note.split(separator: "\n").map(String.init)
+        let start2 = clock.now
+        let separate = NotesParser.parse(notes: lines)
+        print("REVIEW parse \(n) separate notes: \(separate.refs.count) refs in \(clock.now - start2)")
+        let start3 = clock.now
+        for line in lines { _ = TextNormalizer.normalize(line) }
+        print("REVIEW normalize \(n) lines in \(clock.now - start3)")
+    }
+}
+
+@Suite("ZZ review numbers")
+struct ZZReviewNumbers {
+    @Test("Numeric replay")
+    func numbers() throws {
+        guard let path = ProcessInfo.processInfo.environment["REVIEW_NUM"] else { return }
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as! [String: [[String]]]
+        func n(_ s: String) -> Double? { s == "null" ? nil : s == "-0" ? -0.0 : jsNumber(s) }
+        func same(_ a: Double, _ s: String) -> Bool { let b = n(s)!; return a.isNaN ? b.isNaN : (a == b && a.sign == b.sign) }
+        func key(_ s: String) -> MusicalKey? {
+            if s == "null" { return nil }
+            let p = s.split(separator: ":"); return MusicalKey(tonic: Int(p[0])!, mode: .init(rawValue: String(p[1]))!)
+        }
+        var lines: [String] = []
+        var bad = [String: Int]()
+        for c in root["tempo"]! {
+            let r = Camelot.tempoRelation(n(c[0]), n(c[1]))
+            if c[2] == "nil" { if r != nil { bad["tempo", default: 0] += 1; lines.append("tempo \(c)") }; continue }
+            let p = c[2].split(separator: "|").map(String.init)
+            guard let r, same(r.ratio, p[0]), same(r.pct, p[1]), r.multiplier.rawValue == n(p[2])!, same(r.score, p[3]) else {
+                bad["tempo", default: 0] += 1; lines.append("tempo \(c) port \(String(describing: r))"); continue
+            }
+            let dir = r.direction == .up ? "+" : r.direction == .down ? "\u{2212}" : "±"
+            if !p[4].hasPrefix(dir) { bad["tempo.dir", default: 0] += 1; lines.append("dir \(c)") }
+        }
+        for c in root["compat"]! {
+            let v = Camelot.compatScore(key(c[0]), key(c[1]), n(c[2]), n(c[3]))
+            if !same(v, c[4]) { bad["compat", default: 0] += 1; lines.append("compat \(c) port \(v)") }
+        }
+        for c in root["transpose"]! {
+            let t = Camelot.transpose(key(c[0])!, semitones: n(c[1])!)
+            if "\(t.tonic):\(t.mode.rawValue)" != c[2] { bad["transpose", default: 0] += 1; lines.append("transpose \(c) port \(t)") }
+        }
+        for c in root["hue"]! {
+            let h = Camelot.camelotHue(Int(c[0])!)
+            if !same(h, c[1]) { bad["hue", default: 0] += 1; if bad["hue"]! < 10 { lines.append("hue \(c) port \(h)") } }
+        }
+        let summary = "tempo \(root["tempo"]!.count) compat \(root["compat"]!.count) transpose \(root["transpose"]!.count) hue \(root["hue"]!.count) bad \(bad)"
+        try ([summary] + lines.prefix(40)).joined(separator: "\n").write(toFile: path + ".out", atomically: true, encoding: .utf8)
+    }
+}
