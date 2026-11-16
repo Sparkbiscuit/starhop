@@ -2,7 +2,59 @@
 
 Newest at the top.
 
-## 2026-11-16: M0 built, on internal TestFlight
+## 2026-11-16, afternoon: the Show on Map freeze is fixed, build 65
+
+### Only Nick can do these
+
+1. **Install build 65 and try Show on Map while a preview plays.** Play Wayside, then Show on Map from its Song page, from the Library, and again after scrolling the Library until the tab bar shrinks. Build 40 froze on these. If anything freezes, send TestFlight feedback; a screenshot is enough.
+2. **A five-minute hand check on the Mac** (or leave it unlocked and a session will do it):
+   1. Library: click a row, press Down twice, then Up once. The blue row moves one row per press.
+   2. On that row, Space plays and pauses; Return shows the song on the map.
+   3. Map: ⌘K, type "spring", press Down then Up, then Return. It lands on the highlighted song.
+   4. VoiceOver (⌘F5): the Show picker says "Show, Before and After"; a Library row's art says "Play Preview" and the song's title.
+   5. Open the same backup twice and press Return on "Already in your library". The gold Done closes it.
+3. **Two new strings to approve.** "2 of 32 songs" under the Library title while a search is on ("0 of 32 songs" when nothing matches), and "Length unknown", which VoiceOver reads for a song with no length.
+4. **The iPad focus card's artists now fit on one line, about 5% smaller,** on a song like Spring. The iPad gate passed them on two lines. Say if you want two lines back.
+5. **Before M2:** turn on Push Notifications for the App ID (CKSyncEngine needs it). Still open from planning: domains and handles, and about ten DJs for external TestFlight.
+
+### What was wrong
+
+When the map moved to a song, a preview's player bar (or the iPhone tab bar shrinking) changed how much of the map shows. If the map hadn't finished moving yet, it asked to move again, and SwiftUI's scroll view answered the two requests in turn, forever, at full CPU. The same path sometimes left the map blank after a jump. Now the map keeps one list of where it still has to go: it never asks twice for the same place, ignores the scroll view's echoes of its own moves, and waits while it's off screen.
+
+### What runs
+
+- Built from the commit that adds this note (the freeze merge c7632e3 plus docs and one comment), pushed to main. Starhop 0.1.0 build 65 is on internal TestFlight for iPhone, iPad and the Mac.
+- New since build 40: the freeze fix, your approved copy, Length crediting Apple Music only for songs with an Apple Music ID, and the Mac gate's fixes (arrow keys in the Library, Go to Song ranking titles first, two-line titles on the focus card, the toolbar band, the import sheet's Done buttons, the Show picker's VoiceOver label).
+- Design gate (Fable 5.2): **iPhone pass, iPad pass, Mac pass** in a real window (`shots/m0-mac2/CONFIRM.md`, gitignored). The Mac hand check above covers what a screenshot can't show.
+- Fable checked the freeze fix twice and said ship. Against build 40's map code, the new tests catch its freeze (one test) and its blank map (three).
+
+### Tests
+
+- StarhopCore: 288 tests in 41 suites, pass.
+- StarhopStore: 54 tests in 7 suites, pass.
+- StarhopSources and StarhopAnalysis: 1 test each, pass (stubs until M1).
+- Strings: 148, 146 approved, 2 DRAFT, no dashes (`Tools/strings/check.py`).
+- Release scripts: 64 tests, pass.
+- UI tests, iPhone 17 Pro simulator: 48 run, 34 pass, 13 skipped (iPad-only), 1 known issue (the import sheet's fitted detent), 0 unexpected failures. All 12 Show on Map tests that run on the phone pass.
+- UI tests, iPad Pro 11-inch simulator, landscape: 48 run, 28 pass, 11 skipped (iPhone-only), 9 known issues (the sidebar's "Map" and "Library" predicted clipped at AX5, and the Library table's partial Dynamic Type), 0 unexpected failures.
+- Debug builds for the iOS Simulator and the Mac: 0 warnings in our code.
+
+### Only a device or a person can check
+
+- **Show on Map while playing** on a real iPhone and iPad (item 1).
+- **Mac:** the hand check above, dragging a backup onto the window, and a far jump.
+- **iPhone and iPad:** the largest text size on import and on a song's Mixes Into, hopping with the phone sideways, and VoiceOver across the map.
+- The far jump holds one ~100ms frame on the simulator's Debug build. A phone at 120Hz will say whether that reads as a pause.
+
+### Notes for the next session
+
+- iPad Go to Song with the on-screen keyboard: the search field scrolls out of view. It predates this work and wants its own fix.
+- Fable's notes on the freeze fix, none blocking: the keyboard ring's scroll expiry never ran on a device, and the two off-screen tests depend on an 8-second timer (if the runner is slow they stop testing; they can't fail falsely).
+- Six recorded known issues in the UI tests no longer show and could be pruned.
+- `Tools/shots/shoot.sh` can't pass multi-word arguments or turn the iPad to landscape. A working copy is `build/merge-mac2/shoot-copy.sh` (gitignored); fold it in.
+- Next: M1 (docs/milestones.md), starting with editing everywhere.
+
+## 2026-11-16, morning: M0 built, on internal TestFlight
 
 ### Only Nick can do these
 

@@ -10,8 +10,8 @@ Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop an
 
 ## Status on 2026-11-16
 
-- **M0 is built** and on internal TestFlight (0.1.0 build 40, iPhone, iPad and Mac). It passed the design gate on iPhone and iPad; the Mac still needs real-window shots, because its screen was locked. [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
-- **Next:** Nick's device checks and calls (docs/status.md), the Mac shoot once he unlocks it, then M1 (docs/milestones.md).
+- **M0 is built** and on internal TestFlight (0.1.0 build 65, iPhone, iPad and Mac), with Nick's approved copy and the fix for build 40's Show on Map freeze. It passed the design gate on all three; the Mac still needs a five-minute hand check of keys and VoiceOver. [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
+- **Next:** Nick's device checks (docs/status.md), then M1 (docs/milestones.md), which now includes the Network view.
 - **The web prototype** (`web/`) works and is live at https://christoforakis.com/segue (still named Segue there). It is the reference for logic and feel; port its tested logic rather than re-deriving it.
 - **The repo** is https://github.com/Sparkbiscuit/starhop (private), branch main. Commit often, with messages ending in a Co-Authored-By line naming your model, and push to main.
 
@@ -117,15 +117,15 @@ Keep it plain: names and facts, a recommendation rather than a survey.
 ## Open items
 
 **Nick:**
-1. Add himself to the Internal TestFlight group by hand (the API refused it with a 409), then test M0 on his devices.
-2. Unlock the Mac for the Mac shoot and gate.
-3. The calls in docs/status.md: ten places the build departs from the spec, three importer rules, three copy questions, then the copy pass over 146 DRAFT strings.
+1. Test build 65 on his devices, Show on Map while a preview plays first.
+2. The Mac hand check in docs/status.md, or leave the Mac unlocked for a session to do it.
+3. Approve two new strings (docs/status.md).
 4. Turn on Push Notifications for the App ID before M2.
 5. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
 6. About ten DJs for external TestFlight.
 7. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
 
-Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer.
+Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer. Settled 2026-11-16: testers, the ten departures from the spec, the importer rules, the copy pass, and the Network view in M1.
 
 **Agents, before App Store submission:**
 1. Calibrate djay's key mapping.

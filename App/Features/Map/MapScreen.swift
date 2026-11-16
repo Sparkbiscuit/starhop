@@ -9,8 +9,8 @@ import UIKit
 ///
 /// It follows the window's `AppModel.focusID` (a tapped card, back and forward, Go to Song, Show on Map)
 /// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker, back once there's
-/// history, and a menu with Show and Fit; on iPad and the Mac, back and forward, the song as title and
-/// subtitle, then Show in a capsule of its own, and Fit, Go to Song, Open Backup and the inspector toggle.
+/// history, and a menu with Show and Fit Map; on iPad and the Mac, back and forward, the song as title and
+/// subtitle, then Show in a capsule of its own, and Fit Map, Go to Song, Open Backup and the inspector toggle.
 struct MapScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
