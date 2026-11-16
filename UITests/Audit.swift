@@ -50,8 +50,9 @@ struct KnownIssue {
         case .anywhere:
             return true
         case .table:
+            // The table's collection view runs under the sidebar, so what's in the sidebar is the sidebar's.
             guard let table = screen.table else { return false }
-            return frame.map { screen.inside(table, $0) } ?? true
+            return frame.map { screen.inside(table, $0) && !screen.inside(screen.sidebar, $0) } ?? true
         case .sidebar:
             guard let sidebar = screen.sidebar else { return false }
             return frame.map { screen.inside(sidebar, $0) } ?? (type == .contrast)
@@ -115,7 +116,8 @@ extension StarhopUITestCase {
                         file: file, line: line)
             }
         }
-        // The unnamed hit regions on the iPad table are its column headers; there can't be more of them.
+        // The unnamed hit regions on the iPad table are its column headers; there can't be more of them
+        // (none, now that iPad draws its own 44pt header).
         let shortHeaders = screen.tableHeaders.filter { $0.frame.height < 44 }.count
         XCTAssertLessThanOrEqual(unnamedHitRegions, shortHeaders, "\(name): unnamed small hit regions beyond the table's headers", file: file, line: line)
     }
@@ -131,6 +133,9 @@ extension StarhopUITestCase {
         if type == .dynamicType || type == .textClipped, let frame, let map = screen.map,
            screen.elements.contains(where: { $0.type == .staticText && $0.isInside(map) && $0.frame.isClose(to: frame) }) {
             return "map card text: fixed by the spec, scaled by zoom"
+        }
+        if type == .contrast, let element, let frame, isHiddenRoleStat(element, frame: frame, on: screen) {
+            return "map card stats at opacity 0: the row of the role the card isn't in, kept for the hop"
         }
         // Navigation bars cap their text's size and offer the Large Content Viewer instead: the Song
         // page's inline title, the iPad map's Show menu.
@@ -190,6 +195,26 @@ extension StarhopUITestCase {
             return nil
         }
         return "contrast measured again on screen, \(String(format: "%.1f", measured.ratio)):1"
+    }
+
+    /// A map card holds both roles' key and tempo rows, so a node card morphs into the focus card through a
+    /// hop (SongCard): the row of the role it isn't in sits at opacity 0. XCUITest and the audit still list
+    /// that row's text inside the card, but VoiceOver reads each card as one element with its own label, so
+    /// nobody meets it. True for text in a card that is one of the card's key, tempo or "BPM", and that
+    /// isn't drawn: under 1% of its pixels stand 4.5:1 off the background. Titles, artists and every row
+    /// that shows are still measured.
+    private func isHiddenRoleStat(_ element: XCUIElement, frame: CGRect, on screen: Screen) -> Bool {
+        guard let map = screen.map,
+              let text = screen.elements.first(where: { $0.type == .staticText && $0.isInside(map) && $0.frame.isClose(to: frame) }),
+              let card = text.ancestors.reversed().map({ screen.elements[$0] }).first(where: { $0.type == .button && $0.isInside(map) })
+        else { return false }
+        // The card's label reads "Title, artists. 10B, D major. 112 BPM. ..." (MapCanvas).
+        let label = text.label
+        guard label == "BPM" || card.label.contains(". \(label), ") || card.label.contains(". \(label) BPM") else {
+            return false
+        }
+        guard let image = element.screenshot().image.cgImage, let measured = Contrast.measure(image) else { return false }
+        return measured.share < 0.01
     }
 }
 

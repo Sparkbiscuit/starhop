@@ -24,6 +24,7 @@ Each test is one launch with the `-Starhop*` debug flags and one screen.
 `Audit.swift` names each one where it's filtered:
 
 - Map card text: fixed type scaled by zoom, as the spec says; each card's VoiceOver label has every word.
+- A map card's other stats row: each card carries both the node's and the focus's key and tempo, so it can morph from one to the other through a hop. The row it isn't showing sits at opacity 0 and VoiceOver reads the card as one element, so only key, tempo or "BPM" text that isn't drawn at all is let off.
 - Text in a navigation bar: the bar caps its size and offers the Large Content Viewer.
 - The system's search field placeholder, the keyboard's QuickType bar, its key caps, and the iPad table's column headers.
 - Text seen through a bar's glass, or behind a sheet or popover: VoiceOver stays in the sheet on purpose.

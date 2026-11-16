@@ -57,21 +57,32 @@ struct Screen {
         elements.first { $0.label.hasPrefix("Map around ") }
     }
 
-    /// The iPad Library's table: the collection view whose header reads "Title".
+    /// The iPad Library's table: the collection view whose header reads "Title". iPad draws that header
+    /// itself, just above the rows and outside the collection view (LibraryTable's ColumnHeader), so the
+    /// table is the collection view right under it; a header the system draws sits inside it.
     var table: ScreenElement? {
-        guard let title = elements.first(where: { $0.type == .button && $0.label == "Title" && $0.ancestorTypes.contains(.collectionView) }) else {
-            return nil
+        guard let title = titleHeader else { return nil }
+        if let inside = title.ancestors.reversed().map({ elements[$0] }).first(where: { $0.type == .collectionView }) {
+            return inside
         }
-        return title.ancestors.reversed().map { elements[$0] }.first { $0.type == .collectionView }
+        return elements.first { element in
+            element.type == .collectionView && element.label != "Sidebar"
+                && element.frame.minX <= title.frame.midX && title.frame.midX <= element.frame.maxX
+                && abs(element.frame.minY - title.frame.maxY) <= 2
+        }
     }
 
-    /// The table's column headers, which the system draws (iPad).
+    /// The table's column headers (iPad): the buttons in the "Title" header's row.
     var tableHeaders: [ScreenElement] {
-        guard let table, let title = elements.first(where: { $0.type == .button && $0.label == "Title" && $0.isInside(table) }) else {
-            return []
-        }
+        guard let title = titleHeader else { return [] }
         let row = title.frame.minY...title.frame.maxY
-        return elements.filter { $0.type == .button && $0.isInside(table) && row.contains($0.frame.midY) }
+        let parent = title.ancestors.last
+        return elements.filter { $0.type == .button && $0.ancestors.last == parent && row.contains($0.frame.midY) }
+    }
+
+    /// The table's "Title" column header, inside the table or just above it.
+    private var titleHeader: ScreenElement? {
+        elements.first { $0.type == .button && $0.label == "Title" && !$0.isSystemChrome }
     }
 
     /// The iPad and Mac sidebar.
