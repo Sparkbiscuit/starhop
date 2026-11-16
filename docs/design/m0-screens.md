@@ -155,7 +155,7 @@ DisplayTitle.split(_ song: Song) -> (title: String, artists: String)
 Siblings sort by rating, then status (played, tested, heard, idea), then title. Extra ones become a "3 more" capsule that expands in place, in its own lane under its row.
 
 - **Focus card.** `surface2`, radius 24, padding 8, hairline, shadow black 50% radius 30 y 16.
-  - Hero: art on top with PreviewButton(.overlay) at bottom trailing; title 17 semibold (two lines), artists 14 `ink2` (up to two lines); then KeyBadge(.large), BPMText(.prominent) and EnergyMeter in one row.
+  - Hero: art on top with PreviewButton(.overlay) at bottom trailing; title 17 semibold (two lines), artists 14 `ink2` on one line, scaled down to fit (Nick, 2026-11-16: "It's cleaner"; the iPad does this, the Mac still wraps and should follow); then KeyBadge(.large), BPMText(.prominent) and EnergyMeter in one row.
   - Compact: art 132 at the leading edge, the same text beside it.
   - Tap opens Song on iPhone and the inspector on iPad and Mac.
   - M1's action row ("Add next", "Set") goes below the stats; the card grows 40pt and nothing else moves.

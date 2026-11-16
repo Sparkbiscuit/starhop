@@ -2,6 +2,38 @@
 
 Newest at the top.
 
+## 2026-11-16, evening: the Mac hand check, and build 65 on Nick's phone
+
+### Only Nick can do these
+
+1. **Before M2:** turn on Push Notifications for the App ID (CKSyncEngine needs it). Still open from planning: domains and handles, and about ten DJs for external TestFlight.
+
+### What Nick checked
+
+- Build 65 on his iPhone: Show on Map on Wayside while it plays works in both cases. The freeze is fixed on a real device.
+- The iPad focus card's artists stay on one line: "It's cleaner." The Mac should match (below).
+
+### The Mac hand check
+
+Debug build of `b8fd5e7` with the app in front (computer use) and Nick's seed imported. The TestFlight Mac app shares the same data folder, so it ran without `-StarhopReset`.
+
+1. **Arrow keys in the Library: pass.** Click Cops & Robbers, Down twice, Up once: the blue row moved one row per press.
+2. **Space on a Library row: fails.** With the table focused, Space neither plays the selected song nor pauses the one playing, though Song > Play Preview is enabled and shows Space. On the Map, Space pauses and plays. This morning (43b7728), before the table took keyboard focus, Space played from the Library, so the arrow-key fix most likely broke it. **Return on a row: pass** (shows it on the map).
+3. **⌘K, "spring", Down, Up, Return: pass.** Spring is first, the highlight moves down and back, and Return lands on Spring.
+4. **VoiceOver labels**, read from the accessibility tree rather than with VoiceOver on:
+   - The Show picker's label is "Show" and its value "Before and After": pass.
+   - A Library row's art button has the song's title as its value ("Wayside") but no label. "Play Preview" is only its help text, so VoiceOver most likely says "Wayside, button" and gives the action only as a hint: **half**.
+5. **The same backup twice: pass.** "Already in your library" shows one gold Done, and Return closes it.
+
+Also seen: the Mac map made room for the player bar without freezing, and Spring's artists take two lines on the Mac focus card.
+
+### Next session, before M1
+
+1. Space in the Mac Library: make it play and pause again, and keep the arrow keys.
+2. Give the Mac art button its label ("Play Preview", value the title), as on iPhone and iPad.
+3. Artists on one line on the Mac focus card too, scaled down to fit (Nick's call). Today the Mac card wraps where the iPad fits at 95% (`App/Features/Map/SongCard.swift`, `names`).
+4. Set up the art director (HANDOFF.md, Models and review).
+
 ## 2026-11-16, afternoon: the Show on Map freeze is fixed, build 65
 
 ### Only Nick can do these

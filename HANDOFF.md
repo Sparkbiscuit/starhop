@@ -10,8 +10,8 @@ Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop an
 
 ## Status on 2026-11-16
 
-- **M0 is built** and on internal TestFlight (0.1.0 build 65, iPhone, iPad and Mac), with Nick's approved copy and the fix for build 40's Show on Map freeze. It passed the design gate on all three; the Mac still needs a five-minute hand check of keys and VoiceOver. [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
-- **Next:** Nick's device checks (docs/status.md), then M1 (docs/milestones.md), which now includes the Network view.
+- **M0 is built** and on internal TestFlight (0.1.0 build 65, iPhone, iPad and Mac), with Nick's approved copy and the fix for build 40's Show on Map freeze. It passed the design gate on all three, and Nick confirmed the freeze fix on his iPhone. The Mac hand check found two small Mac bugs: Space doesn't play from the Library, and the Library art button has no VoiceOver label. [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
+- **Next:** the two Mac bugs and one-line artists on the Mac focus card (docs/status.md, "Next session"), set up the art director, then M1 (docs/milestones.md), which now includes the Network view.
 - **The web prototype** (`web/`) works and is live at https://christoforakis.com/segue (still named Segue there). It is the reference for logic and feel; port its tested logic rather than re-deriving it.
 - **The repo** is https://github.com/Sparkbiscuit/starhop (private), branch main. Commit often, with messages ending in a Co-Authored-By line naming your model, and push to main.
 
@@ -51,7 +51,15 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 
 **Quality**
 - The bar is Nick's: "really high quality, not look like slop", "magical and beautiful and ultra-functional".
-- Use Fable 5.2 as an advisor for planning or design concerns (Agent with `model: "fable"`); Nick asked for this.
+- The design bar in four words, Nick's: "beautiful, magical, intentional, functional". When two layouts both work, pick the one that looks intentional (one line over a wrap, a clean edge over a squeeze).
+
+**Models and review** (Nick, 2026-11-16; docs/decisions.md)
+- **Sonnet 5.5 at extra-high** for average or low-priority coding subagents (Agent `model: "sonnet"`, `effort: "xhigh"`; a workflow's `agent()` the same).
+- **Haiku 5.5 at max** for rote work: release runs, shot captures, string catalog updates, doc sweeps, counts, lookups, and reviews against a fixed checklist (it builds, the counts match, every shot rendered). Not for judging code or shots: a review that has to find a bug goes to Sonnet, or Opus on important code.
+- **Opus 5.5** for important code (the map and its motion, concurrency, the store and its migrations, sync, anything hard to undo) and for creative and design calls.
+- **Fable 5.2** only for long-horizon planning, really tough plan or code decisions, and once right before each major TestFlight cut. Also when the same gate fails twice.
+- **Workflows** stay small (two to four agents) and on Sonnet or Haiku unless the job is important. Lagoon Air found that wide fan-outs cost more than they found.
+- **The art director**, from M1: a standing Opus 5.5 extra-high session, set up the way Lagoon Air's is (read `/Users/nichris/Desktop/Lagoon Air/build/coord/roles/art-director.md`, read only). It owns a design bar (`docs/design/art-bar.md`, to write: Nick's words, the departures he kept, the shots that passed), keeps a ranked design backlog, writes the look into every brief for something a user sees, passes each visual change from its shots, and walks every screen on all three devices before each TestFlight cut. Taste calls go in docs/decisions.md as "art director's call; Nick may overrule".
 - Test the step that matters, on the real thing, and report exact results: which suites ran, how many cases, what didn't run. Say what only a device or a person can check. Don't oversell.
 
 **This Mac is shared with Lagoon Air's agents**
@@ -117,14 +125,12 @@ Keep it plain: names and facts, a recommendation rather than a survey.
 ## Open items
 
 **Nick:**
-1. Test build 65 on his devices, Show on Map while a preview plays first.
-2. The Mac hand check in docs/status.md, or leave the Mac unlocked for a session to do it.
-3. Turn on Push Notifications for the App ID before M2.
-4. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
-5. About ten DJs for external TestFlight.
-6. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
+1. Turn on Push Notifications for the App ID before M2.
+2. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
+3. About ten DJs for external TestFlight.
+4. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
 
-Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer. Settled 2026-11-16: testers, the ten departures from the spec, the importer rules, the copy pass, and the Network view in M1.
+Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer. Settled 2026-11-16: testers, the departures from the spec, the importer rules, the copy pass, the Network view in M1, one-line artists, the model routing and the art director.
 
 **Agents, before App Store submission:**
 1. Calibrate djay's key mapping.
