@@ -1,35 +1,91 @@
 import SwiftUI
 
-/// What the window shows while a file is dragged over it (docs/design/m0-screens.md, Import): a scrim and
-/// a rounded rect (radius 24, inset 16) with a 2pt dashed gold stroke [8, 6], and the arrow over "Drop to
-/// import". On iPad and the Mac it sits over the detail column, below the toolbar and beside the sidebar.
-/// It never takes a touch.
+/// What the window shows while a file is dragged over it (docs/design/m0-screens.md, Import): a scrim over
+/// the whole window, and over where the file lands a rounded rect (radius 24, inset 16) with a 2pt dashed
+/// gold stroke [8, 6], with the gold arrow over "Drop to import" in the middle. It never takes a touch.
 ///
-/// The scrim is 40% rather than the spec's 30%, since the arrow and words sit straight on the content
-/// now (no tile), often over the focus card's art. The dashes are stretched a hair so a whole number of
-/// them goes round, with no short dash where the line meets itself.
+/// Departures from the spec, Nick's call: the scrim is the night at 70% in both appearances (the spec's
+/// 30% black barely showed on the night map), and the arrow and words sit on a small panel of their own,
+/// since the middle of the map is always the focus card and its lines. The scrim covers the bars and, on
+/// iPad and the Mac, the sidebar too; the dashed rect marks the content, below the toolbar (and below the
+/// Library's column header) and, on iPhone, above the tab bar. The dashes are stretched a hair so a whole
+/// number of them goes round, with no short dash where the line meets itself.
 struct DropOverlay: View {
-    @Environment(\.colorScheme) private var colorScheme
+    /// Where the dashed rect goes, in global coordinates: the tab's content between its bars on iPhone,
+    /// the detail column on iPad and the Mac. Nil (before anything's measured, or in a preview) puts it
+    /// round the window inside its safe area.
+    var target: CGRect?
+
+    /// The night, whatever the appearance, at this opacity.
+    private static let scrim = 0.7
+    private static let inset: CGFloat = 16
 
     var body: some View {
-        ZStack {
-            Color.black.opacity(0.4)
-                .ignoresSafeArea()
-            DashedFrame()
-                .padding(16)
-            VStack(spacing: 12) {
-                Image(systemName: "square.and.arrow.down")
-                    .font(.system(size: 40, weight: .medium))
-                    .foregroundStyle(Color.goldText)
-                Text(.dropTitle)
-                    .font(.headline)
-                    .foregroundStyle(.primary)
+        GeometryReader { proxy in
+            let origin = proxy.frame(in: .global).origin
+            ZStack {
+                Color.nightNavy.opacity(Self.scrim)
+                    .ignoresSafeArea()
+                if let target, target.width > 2 * Self.inset, target.height > 2 * Self.inset {
+                    let rect = target.offsetBy(dx: -origin.x, dy: -origin.y).insetBy(dx: Self.inset, dy: Self.inset)
+                    DropTarget()
+                        .frame(width: rect.width, height: rect.height)
+                        .position(x: rect.midX, y: rect.midY)
+                } else {
+                    DropTarget()
+                        .padding(Self.inset)
+                }
             }
-            .shadow(color: .black.opacity(colorScheme == .dark ? 0.6 : 0), radius: 10)
         }
+        // The scrim is the night, so everything on it is drawn for the night: white words, the gold arrow.
+        .environment(\.colorScheme, .dark)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .transition(.opacity)
+    }
+
+    /// How far below the detail column's top the dashed rect starts, on top of its inset: the Library sets
+    /// its column header's height, so the rect never strikes through the column names.
+    struct TopInsetKey: PreferenceKey {
+        static let defaultValue: CGFloat = 0
+
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+            value = max(value, nextValue())
+        }
+    }
+}
+
+/// The dashed rect, with the arrow and "Drop to import" on their panel in the middle.
+private struct DropTarget: View {
+    var body: some View {
+        ZStack {
+            DashedFrame()
+            DropPanel()
+        }
+    }
+}
+
+/// A small, quiet panel for the arrow and the words: `surface1` with a hairline, so they read the same on
+/// whatever is under the middle of the window (a card's art, a line, a row of the table).
+private struct DropPanel: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "square.and.arrow.down")
+                .font(.system(size: 40, weight: .medium))
+                .foregroundStyle(Color.starGold)
+            Text(.dropTitle)
+                .font(.headline)
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 20)
+        .padding(.bottom, 18)
+        .background(Color.surface1, in: .rect(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Color.hairline, lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
     }
 }
 

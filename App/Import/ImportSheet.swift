@@ -2,14 +2,21 @@ import StarhopStore
 import SwiftUI
 
 /// The import sheet (docs/design/m0-screens.md, Import): reading, then done (with the counts and facts),
-/// nothing new, or failed. On iPhone a sheet as tall as what it says (the spec's `.medium` left 130pt of
-/// nothing above the buttons); a 440pt form sheet on iPad; 440×340 on the Mac. Errors live here too, never
-/// in alerts.
+/// nothing new, or failed. In every state and on every device the sheet is as tall as what it says, with
+/// the buttons 24pt under its last line: a detent on iPhone (the spec's `.medium` left 130pt of nothing
+/// above the buttons), a 440pt sheet in the middle of the window on iPad, and 440 wide on the Mac, at most
+/// 340 tall. Errors live here too, never in alerts.
 struct ImportSheet: View {
     let state: ImportModel.State
+    /// The window's size class. Inside a sheet iPadOS reports compact (asking its own made the iPad's sheet
+    /// a low detent), so the sheet goes by the window's.
+    var isCompact = false
     var onShowMap: () -> Void
     var onDone: () -> Void
     var onChooseAnother: () -> Void
+
+    /// From the last line of text to the buttons, in every state.
+    private static let buttonGap: CGFloat = 24
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,7 +34,7 @@ struct ImportSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, 20)
-        .modifier(ImportSheetSizing())
+        .modifier(ImportSheetSizing(isCompact: isCompact))
     }
 
     // MARK: - States
@@ -54,8 +61,8 @@ struct ImportSheet: View {
                 CountTile(count: report.summary.ideas.added, label: Text(.importTileIdeas(count: report.summary.ideas.added)))
             }
             facts(report)
-            Spacer(minLength: 0)
             buttons(primary: Text(.importShowMap), primaryAction: onShowMap)
+                .padding(.top, Self.buttonGap - 20)
         }
     }
 
@@ -66,7 +73,6 @@ struct ImportSheet: View {
                 .font(.body)
                 .foregroundStyle(.ink2)
                 .multilineTextAlignment(.center)
-            Spacer(minLength: 0)
             Button(action: onDone) {
                 Text(.actionDone).frame(maxWidth: .infinity)
             }
@@ -74,6 +80,7 @@ struct ImportSheet: View {
             .tint(.primary)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
+            .padding(.top, Self.buttonGap - 20)
         }
     }
 
@@ -93,9 +100,9 @@ struct ImportSheet: View {
                     .foregroundStyle(.ink2)
                     .multilineTextAlignment(.center)
             }
-            Spacer(minLength: 0)
             #if os(macOS)
             buttons(primary: Text(.importChooseAnother), primaryAction: onChooseAnother)
+                .padding(.top, Self.buttonGap - 14)
             #else
             // At iOS sizes "Choose Another File…" is too long to sit beside Done at half the width, so
             // these stack; the Mac's smaller buttons keep the row.
@@ -104,7 +111,7 @@ struct ImportSheet: View {
                 doneButton
             }
             .controlSize(.large)
-            .padding(.top, 6)
+            .padding(.top, Self.buttonGap - 14)
             #endif
         }
     }
@@ -229,24 +236,28 @@ private struct CountTile: View {
     }
 }
 
-/// iPhone: a detent as tall as the content (never under 200pt, the reading spinner's). iPad: a 440pt
-/// form sheet as tall as its content (iPadOS 26.5 still places it below the middle; see the gate notes).
-/// The Mac: 440×340.
+/// How big the sheet is. iPhone: a detent as tall as the content (never under 200pt, the reading
+/// spinner's). iPad: 440 wide and as tall as the content, sized by the content itself (`.fitted`), which
+/// iPadOS centres in the window. The Mac: 440 wide and as tall as the content, 340 at most.
 private struct ImportSheetSizing: ViewModifier {
+    let isCompact: Bool
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var height: CGFloat = 340
     #endif
+
+    static let width: CGFloat = 440
+    static let macMaxHeight: CGFloat = 340
 
     func body(content: Content) -> some View {
         #if os(macOS)
         // The Mac's sheet is an opaque window of its own: the night background, as the app's.
         content
-            .frame(width: 440, height: 340)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .frame(width: Self.width)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxHeight: Self.macMaxHeight, alignment: .top)
             .background(Color.nightNavy)
         #else
-        if sizeClass == .compact {
+        if isCompact {
             content
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = max(200, $0) }
@@ -254,9 +265,9 @@ private struct ImportSheetSizing: ViewModifier {
                 .presentationDetents([.height(height)])
         } else {
             content
-                .frame(width: 440)
+                .frame(width: Self.width)
                 .fixedSize(horizontal: false, vertical: true)
-                .presentationSizing(.form.fitted(horizontal: true, vertical: true))
+                .presentationSizing(.fitted)
         }
         #endif
     }

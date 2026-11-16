@@ -90,20 +90,7 @@ struct StatStrip: View {
             spoken: EnergyMeter.accessibilityLabel(energy),
             valueHeight: valueHeight
         ) {
-            HStack(alignment: .lastTextBaseline, spacing: 6) {
-                Text(verbatim: energy.map(String.init) ?? "?")
-                    .font(.title2.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(energy == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
-                EnergyMeter(energy)
-                    // A graphic, not text: it stops growing at the largest standard size, so the number
-                    // beside it still fits at accessibility sizes.
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    // Flattened: in an inspector (iPad and Mac) the meter's filled bars otherwise draw as
-                    // dim as the empty ones.
-                    .drawingGroup()
-                    .alignmentGuide(.lastTextBaseline) { $0[.bottom] - 3 }
-            }
+            EnergyValue(energy: energy)
         }
     }
 
@@ -122,6 +109,67 @@ struct StatStrip: View {
                 .foregroundStyle(duration == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
                 .lineLimit(1)
         }
+    }
+}
+
+/// Energy's value: the number, then the meter. Where the column is too narrow for both at full size (the
+/// inspector, 320 to 360pt wide) the meter shrinks, to 60% at the least, and sits 4pt from the number, so
+/// it always ends at least 10pt short of the divider. The phone's strip has room for it whole.
+private struct EnergyValue: View {
+    let energy: Int?
+
+    @State private var available: CGFloat = .infinity
+    @State private var numberWidth: CGFloat = 0
+    @State private var meterSize: CGSize = .zero
+
+    private static let gap: CGFloat = 6
+    private static let tightGap: CGFloat = 4
+    /// Kept clear on each side, inside the column's own 6pt padding.
+    private static let clearance: CGFloat = 4
+    private static let smallestScale: CGFloat = 0.6
+
+    private var room: CGFloat {
+        available - 2 * Self.clearance
+    }
+
+    private var fitsWhole: Bool {
+        meterSize.width == 0 || numberWidth + Self.gap + meterSize.width <= room
+    }
+
+    private var scale: CGFloat {
+        guard !fitsWhole else { return 1 }
+        return min(1, max(Self.smallestScale, (room - numberWidth - Self.tightGap) / meterSize.width))
+    }
+
+    var body: some View {
+        let scale = scale
+        HStack(alignment: .lastTextBaseline, spacing: fitsWhole ? Self.gap : Self.tightGap) {
+            Text(verbatim: energy.map(String.init) ?? "?")
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(energy == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { numberWidth = $0 }
+            EnergyMeter(energy)
+                // A graphic, not text: it stops growing at the largest standard size, so the number
+                // beside it still fits at accessibility sizes.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .fixedSize()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { meterSize = $0 }
+                .scaleEffect(scale, anchor: .bottomLeading)
+                .frame(
+                    width: meterSize.width > 0 ? meterSize.width * scale : nil,
+                    height: meterSize.height > 0 ? meterSize.height * scale : nil,
+                    alignment: .bottomLeading
+                )
+                // Flattened: in an inspector (iPad and Mac) the meter's filled bars otherwise draw as
+                // dim as the empty ones.
+                .drawingGroup()
+                .alignmentGuide(.lastTextBaseline) { $0[.bottom] - 3 * scale }
+        }
+        // The column's share of the strip, whatever the meter needs, so the measure never feeds back.
+        .frame(minWidth: 0, maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
     }
 }
 
