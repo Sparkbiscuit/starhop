@@ -33,13 +33,17 @@ struct ArtworkView: View {
     var body: some View {
         let url = url
         let image = loaded.flatMap { $0.url == url ? $0.image : nil } ?? url.flatMap(ArtworkLoader.shared.cachedImage)
+        // The placeholder only while there's no picture: under one, it showed its note through the cover
+        // whenever the art was drawn at part opacity (gate round 3).
         ZStack {
-            ArtworkPlaceholder(key: key, size: size)
             if let image {
                 Image(decorative: image, scale: displayScale)
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
+            } else {
+                ArtworkPlaceholder(key: key, size: size)
                     .transition(.opacity)
             }
         }

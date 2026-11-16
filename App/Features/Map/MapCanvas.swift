@@ -15,7 +15,6 @@ struct MapCanvas: View {
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
     @Environment(PreviewPlayer.self) private var player
-    @Environment(\.openURL) private var openURL
     @FocusState private var keyboardFocused: Bool
 
     /// The sky's seed: the same stars for everyone, every launch.
@@ -26,20 +25,11 @@ struct MapCanvas: View {
         ScrollView([.horizontal, .vertical]) {
             ZStack(alignment: .topLeading) {
                 sky(content)
-                ForEach(layout.edges) { edge in
-                    edgeView(edge, content: content)
-                        .transition(leaving)
-                }
-                ForEach(layout.cards) { card in
-                    cardView(card, content: content)
-                }
-                ForEach(layout.more) { slot in
-                    moreView(slot, content: content)
-                }
-                ForEach(layout.empties) { slot in
-                    emptyView(slot, content: content)
-                        .transition(.opacity)
-                }
+                MapLayers(
+                    model: model, layout: layout, content: content, undrawn: model.undrawn,
+                    ring: keyboardFocused ? model.ring : nil, isLive: true
+                )
+                .opacity(model.treeOpacity)
                 hoverPill(content)
             }
             .frame(width: content.size.width, height: content.size.height, alignment: .topLeading)
@@ -59,7 +49,6 @@ struct MapCanvas: View {
         .onScrollPhaseChange { _, phase in
             if phase == .interacting { model.userMoved() }
         }
-        .opacity(model.canvasOpacity)
         .focusable()
         .focused($keyboardFocused)
         .focusEffectDisabled()
@@ -107,119 +96,6 @@ struct MapCanvas: View {
             }
     }
 
-    private func edgeView(_ edge: MapLayout.Edge, content: MapContent) -> some View {
-        MapEdgeView(
-            edge: edge, axis: layout.axis, origin: content.origin, zoom: layout.metrics.zoom,
-            fromKey: library.song(edge.fromSongID)?.effectiveKey,
-            toKey: library.song(edge.toSongID)?.effectiveKey,
-            isDrawn: !model.undrawn.contains(edge.id),
-            isHovered: model.hoveredEdge == edge.id,
-            onHover: { inside in
-                if inside {
-                    model.hoveredEdge = edge.id
-                } else if model.hoveredEdge == edge.id {
-                    model.hoveredEdge = nil
-                }
-            }
-        )
-    }
-
-    @ViewBuilder
-    private func cardView(_ card: MapLayout.Card, content: MapContent) -> some View {
-        if let song = library.song(card.songID) {
-            let playing = player.isPlaying(song.id)
-            SongCard(
-                card: card, song: song, metrics: model.baseMetrics, axis: layout.axis,
-                nodeDetailSize: model.nodeDetailSize, zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
-                size: CGSize(width: card.frame.width, height: card.frame.height), focusAmount: card.isFocus ? 1 : 0,
-                isPlaying: playing, isRinged: keyboardFocused && model.ring == card.id
-            )
-            .contentShape(RoundedRectangle(cornerRadius: (card.isFocus ? 24 : 16) * layout.metrics.zoom, style: .continuous))
-            .onTapGesture { model.tap(card, app: app) }
-            .contextMenu { cardMenu(song) }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: label(card, song: song, isPlaying: playing)))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { model.tap(card, app: app) }
-            .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
-            .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
-            .accessibilitySortPriority(priority(side: card.side, step: card.step, frame: card.frame))
-            .animation(Motion.standard, value: playing)
-            // Before the position, so a leaver shrinks about its own centre.
-            .transition(arriving)
-            .position(x: card.frame.midX + content.origin.x, y: card.frame.midY + content.origin.y)
-        }
-    }
-
-    @ViewBuilder
-    private func cardMenu(_ song: Song) -> some View {
-        Button {
-            player.toggle(song)
-        } label: {
-            Label {
-                Text(player.isPlaying(song.id) ? .commandPausePreview : .commandPlayPreview)
-            } icon: {
-                Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
-            }
-        }
-        .disabled(!song.hasPreview)
-        Button {
-            app.showSong(song.id)
-        } label: {
-            Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
-        }
-        if let url = song.appleMusicURL {
-            Button {
-                openURL(url)
-            } label: {
-                Label { Text(.commandOpenInAppleMusic) } icon: { Image(systemName: "arrow.up.forward.app") }
-            }
-        }
-    }
-
-    private func moreView(_ slot: MapLayout.More, content: MapContent) -> some View {
-        let z = layout.metrics.zoom
-        let alignment: Alignment = layout.axis == .vertical ? .center : (slot.side == .before ? .trailing : .leading)
-        return Button {
-            model.expand(slot.parentKey)
-        } label: {
-            Text(.mapMoreCount(slot.count))
-                .font(.system(size: 13 * z, weight: .semibold))
-                .foregroundStyle(Color.ink2)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 12 * z)
-                .frame(height: 28 * z)
-                .background(Color.surface2, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.hairline, lineWidth: 1))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(PressableButtonStyle())
-        .frame(width: slot.frame.width, height: slot.frame.height, alignment: alignment)
-        .accessibilitySortPriority(priority(side: slot.side, step: slot.step, frame: slot.frame))
-        .transition(arriving)
-        .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
-    }
-
-    private func emptyView(_ slot: MapLayout.EmptySlot, content: MapContent) -> some View {
-        let z = layout.metrics.zoom
-        let text: LocalizedStringResource = switch (slot.reason, slot.side) {
-        case (.noTransitions, _): .mapSideNothingSaved
-        case (_, .before): .mapSideNothingBefore
-        default: .mapSideNothingAfter
-        }
-        // Left to right the slot is as long as its text (MapModel measures it), so keep it on one line.
-        return Text(text)
-            .font(.system(size: 14 * z))
-            .foregroundStyle(Color.ink2)
-            .multilineTextAlignment(.center)
-            .lineLimit(layout.axis == .horizontal ? 1 : nil)
-            .fixedSize(horizontal: layout.axis == .horizontal, vertical: false)
-            .frame(width: slot.frame.width, height: slot.frame.height)
-            .accessibilitySortPriority(priority(side: slot.side, step: 1, frame: slot.frame))
-            .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
-    }
-
     @ViewBuilder
     private func hoverPill(_ content: MapContent) -> some View {
         if let id = model.hoveredEdge, let edge = layout.edges.first(where: { $0.id == id }),
@@ -229,22 +105,6 @@ struct MapCanvas: View {
                 .position(x: middle.x + content.origin.x, y: middle.y + content.origin.y)
                 .transition(.opacity)
         }
-    }
-
-    // MARK: - Transitions
-
-    /// New cards fade in, travelling with the sky during a hop.
-    private var arriving: AnyTransition {
-        let shift = model.hopShift
-        return .asymmetric(
-            insertion: .opacity.combined(with: .offset(x: -shift.width, y: -shift.height)),
-            removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .offset(shift))
-        )
-    }
-
-    /// Lines that leave fade with the sky; new ones are drawn on afterwards.
-    private var leaving: AnyTransition {
-        .asymmetric(insertion: .identity, removal: .opacity.combined(with: .offset(model.hopShift)))
     }
 
     // MARK: - Pinch
@@ -278,6 +138,178 @@ struct MapCanvas: View {
         player.toggle(song)
         return .handled
     }
+}
+
+/// The map's tree, back to front: the lines, the cards, the "N more" capsules and the empty sides, each
+/// placed in the scroll content's coordinates. Its pieces are the canvas's own children (no stack of their
+/// own), so VoiceOver reads the cards in play order inside the canvas.
+///
+/// The canvas draws it live; a `MapGhost` draws a frozen copy of the old tree over the canvas while a jump
+/// or a Reduce Motion refocus fades it (`isLive` false: nothing in it takes a touch or a pointer).
+struct MapLayers: View {
+    let model: MapModel
+    let layout: MapLayout
+    let content: MapContent
+    /// Lines not drawn on yet.
+    let undrawn: Set<String>
+    /// The card the keyboard ring is on, while the map has the keyboard.
+    let ring: String?
+    let isLive: Bool
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app
+    @Environment(PreviewPlayer.self) private var player
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        ForEach(layout.edges) { edge in
+            edgeView(edge)
+                .transition(leaving)
+        }
+        ForEach(layout.cards) { card in
+            cardView(card)
+        }
+        ForEach(layout.more) { slot in
+            moreView(slot)
+        }
+        ForEach(layout.empties) { slot in
+            emptyView(slot)
+                .transition(.opacity)
+        }
+    }
+
+    private func edgeView(_ edge: MapLayout.Edge) -> some View {
+        MapEdgeView(
+            edge: edge, axis: layout.axis, origin: content.origin, zoom: layout.metrics.zoom,
+            fromKey: library.song(edge.fromSongID)?.effectiveKey,
+            toKey: library.song(edge.toSongID)?.effectiveKey,
+            isDrawn: !undrawn.contains(edge.id),
+            isHovered: isLive && model.hoveredEdge == edge.id,
+            onHover: { inside in
+                guard isLive else { return }
+                if inside {
+                    model.hoveredEdge = edge.id
+                } else if model.hoveredEdge == edge.id {
+                    model.hoveredEdge = nil
+                }
+            }
+        )
+    }
+
+    @ViewBuilder
+    private func cardView(_ card: MapLayout.Card) -> some View {
+        if let song = library.song(card.songID) {
+            let playing = player.isPlaying(song.id)
+            SongCard(
+                card: card, song: song, metrics: model.baseMetrics, axis: layout.axis,
+                nodeDetailSize: model.nodeDetailSize, zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
+                size: CGSize(width: card.frame.width, height: card.frame.height), focusAmount: card.isFocus ? 1 : 0,
+                isPlaying: playing, isRinged: ring == card.id
+            )
+            .contentShape(RoundedRectangle(cornerRadius: (card.isFocus ? 24 : 16) * layout.metrics.zoom, style: .continuous))
+            .onTapGesture { model.tap(card, app: app) }
+            .contextMenu { cardMenu(song) }
+            .accessibilityElement(children: .ignore)
+            // The ghost is hidden from VoiceOver, so its cards skip the work of their labels.
+            .accessibilityLabel(Text(verbatim: isLive ? label(card, song: song, isPlaying: playing) : ""))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.tap(card, app: app) }
+            .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
+            .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
+            .accessibilitySortPriority(priority(side: card.side, step: card.step, frame: card.frame))
+            .animation(Motion.standard, value: playing)
+            .allowsHitTesting(isLive)
+            // Before the position, so a leaver shrinks about its own centre.
+            .transition(arriving)
+            .position(x: card.frame.midX + content.origin.x, y: card.frame.midY + content.origin.y)
+        }
+    }
+
+    @ViewBuilder
+    private func cardMenu(_ song: Song) -> some View {
+        Button {
+            player.toggle(song)
+        } label: {
+            Label {
+                Text(player.isPlaying(song.id) ? .commandPausePreview : .commandPlayPreview)
+            } icon: {
+                Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
+            }
+        }
+        .disabled(!song.hasPreview)
+        Button {
+            app.showSong(song.id)
+        } label: {
+            Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
+        }
+        if let url = song.appleMusicURL {
+            Button {
+                openURL(url)
+            } label: {
+                Label { Text(.commandOpenInAppleMusic) } icon: { Image(systemName: "arrow.up.forward.app") }
+            }
+        }
+    }
+
+    private func moreView(_ slot: MapLayout.More) -> some View {
+        let z = layout.metrics.zoom
+        let alignment: Alignment = layout.axis == .vertical ? .center : (slot.side == .before ? .trailing : .leading)
+        return Button {
+            model.expand(slot.parentKey)
+        } label: {
+            Text(.mapMoreCount(slot.count))
+                .font(.system(size: 13 * z, weight: .semibold))
+                .foregroundStyle(Color.ink2)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12 * z)
+                .frame(height: 28 * z)
+                .background(Color.surface2, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.hairline, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .frame(width: slot.frame.width, height: slot.frame.height, alignment: alignment)
+        .accessibilitySortPriority(priority(side: slot.side, step: slot.step, frame: slot.frame))
+        .allowsHitTesting(isLive)
+        .transition(arriving)
+        .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
+    }
+
+    private func emptyView(_ slot: MapLayout.EmptySlot) -> some View {
+        let z = layout.metrics.zoom
+        let text: LocalizedStringResource = switch (slot.reason, slot.side) {
+        case (.noTransitions, _): .mapSideNothingSaved
+        case (_, .before): .mapSideNothingBefore
+        default: .mapSideNothingAfter
+        }
+        // Left to right the slot is as long as its text (MapModel measures it), so keep it on one line.
+        return Text(text)
+            .font(.system(size: 14 * z))
+            .foregroundStyle(Color.ink2)
+            .multilineTextAlignment(.center)
+            .lineLimit(layout.axis == .horizontal ? 1 : nil)
+            .fixedSize(horizontal: layout.axis == .horizontal, vertical: false)
+            .frame(width: slot.frame.width, height: slot.frame.height)
+            .accessibilitySortPriority(priority(side: slot.side, step: 1, frame: slot.frame))
+            .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
+    }
+
+    // MARK: - Transitions
+
+    /// New cards fade in, travelling with the sky during a hop.
+    private var arriving: AnyTransition {
+        let shift = model.hopShift
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(x: -shift.width, y: -shift.height)),
+            removal: .opacity.combined(with: .scale(scale: 0.96)).combined(with: .offset(shift))
+        )
+    }
+
+    /// Lines that leave fade with the sky; new ones are drawn on afterwards.
+    private var leaving: AnyTransition {
+        .asymmetric(insertion: .identity, removal: .opacity.combined(with: .offset(model.hopShift)))
+    }
 
     // MARK: - VoiceOver
 
@@ -301,5 +333,37 @@ struct MapCanvas: View {
         }
         let breadth = layout.axis == .horizontal ? frame.midY : frame.midX
         return -(rank * 1_000_000 + breadth)
+    }
+}
+
+/// The old tree, frozen where it was on screen, fading out over the canvas (`MapModel.jump`). It fades
+/// itself over `ghost.fade`, starting the moment after it's first drawn, so it's seen whole first however
+/// long that frame took. It never takes a touch and VoiceOver never meets it.
+struct MapGhostView: View {
+    let model: MapModel
+    let ghost: MapGhost
+
+    @State private var isFading = false
+
+    var body: some View {
+        // On a clear layer the size of the canvas, so the copy's own size never reaches the layout.
+        Color.clear
+            .overlay(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    MapLayers(
+                        model: model, layout: ghost.layout, content: ghost.content, undrawn: ghost.undrawn,
+                        ring: nil, isLive: false
+                    )
+                }
+                .frame(width: ghost.content.size.width, height: ghost.content.size.height, alignment: .topLeading)
+                .offset(x: -ghost.offset.x, y: -ghost.offset.y)
+            }
+            .clipped()
+            .opacity(isFading ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task {
+                withAnimation(.easeIn(duration: ghost.fade)) { isFading = true }
+            }
     }
 }

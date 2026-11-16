@@ -7,7 +7,7 @@ Tools/uitests/run.sh phone      # or ipad; --no-build reuses the last build
 Tools/uitests/run.sh ipad -only-testing:StarhopUITests/VoiceOverTests
 ```
 
-`run.sh` builds, takes the shots lock that `Tools/shots/shoot.sh` uses, boots and holds the simulator, runs the tests (14 minutes at most), then shuts down what it booted. The log and the result bundle land in `build/uitests/`. The tests need Nick's library, `DJ notes.enriched.segue.json`, at the root of this checkout or the main one (or `SEED=path`); without it they skip. `Fixtures/made-up-library.json` is a three-song library with a song that has no key.
+Turn starhop-ipad to landscape first (the simulator tool's rotate, with the app running), as the shots are: in portrait the Library beside the inspector is a compact table with no column header, and the table's known issues aren't matched. `run.sh` builds, takes the shots lock that `Tools/shots/shoot.sh` uses, boots and holds the simulator, runs the tests (14 minutes at most), then shuts down what it booted. The log and the result bundle land in `build/uitests/`. The tests need Nick's library, `DJ notes.enriched.segue.json`, at the root of this checkout or the main one (or `SEED=path`); without it they skip. `Fixtures/made-up-library.json` is a three-song library with a song that has no key.
 
 Each test is one launch with the `-Starhop*` debug flags and one screen.
 
@@ -28,16 +28,16 @@ Each test is one launch with the `-Starhop*` debug flags and one screen.
 - Text in a navigation bar: the bar caps its size and offers the Large Content Viewer.
 - The system's search field placeholder, the keyboard's QuickType bar, its key caps, and the iPad table's column headers.
 - Text seen through a bar's glass, or behind a sheet or popover: VoiceOver stays in the sheet on purpose.
+- Map card text under the iPad sidebar or the inspector: the map fades out under a panel's edge on purpose.
 - Contrast the audit misreads on Liquid Glass and selection pills: each element it names is measured again from its pixels, and an unnamed one only passes when every piece of text on screen measures 4.5:1 or better.
 
 ## Known issues
 
 Real, and left to the screens' owners. They're recorded as expected failures, so a run says "with N failures (0 unexpected)"; the log prints `KNOWN ISSUE NOT SEEN` once one is fixed, and its entry can go.
 
-- The iPad Library table at larger text sizes: fixed 52pt rows and fixed columns clip text, and at AX5 rows run into each other.
-- The iPad sidebar: the Library count badge is 3.1:1 (dark) and 1.9:1 (light) on the selection, the selected label is 4.0:1 in light mode, and at AX5 "Map" and "Library" break mid-word.
-- The import sheet at larger text sizes: the tile words and the buttons are one line each.
-- The Song inspector's header at AX5: the album and year stop at two lines.
+- The iPad Library table: its rows, columns and header grow with the text and nothing overlaps at AX5 (gate round 3), but the audit still predicts clipping and partial Dynamic Type for cells at the default size, where names keep to one line, and for a few unnamed cells at AX5.
+- The iPad sidebar: the count is `ink2` and the selected label a deeper gold now, and the column widens at accessibility sizes so "Map" and "Library" stay whole on screen; the audit still reports those two words as clipped at every size.
+- The iPhone import sheet at the default size: the audit predicts its fitted detent clips a few unnamed elements at larger sizes. At accessibility sizes the tiles and buttons stack and the sheet scrolls; the iPad's sheet passes.
 - ⌘O and ⌘F on iPad never reach the app (⌘1, ⌘2 and ⌘K do).
 
 ## Not covered here

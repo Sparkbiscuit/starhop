@@ -50,7 +50,7 @@ final class AuditTests: StarhopUITestCase {
     func testImportDone() throws {
         let app = try launch(.nicks, "-StarhopShowImportSheet", "YES")
         waitFor(app.buttons["Show Map"].firstMatch, "the import sheet")
-        try audit(app, "the import sheet", known: [.importSheet], modal: true)
+        try audit(app, "the import sheet", known: isPad ? [] : [.importSheet], modal: true)
     }
 
     @MainActor

@@ -6,6 +6,11 @@ import SwiftUI
 /// iPad and 40 on the Mac. A header sorts by its column and keeps `AppModel.sort` in step with the Sort
 /// menu. Selecting a song opens the inspector; on the Mac a double click or Return shows it on the map.
 ///
+/// At larger text sizes iPad's rows and fixed columns grow with the text and the names wrap, so nothing is
+/// cut off; at accessibility sizes Energy and Links step aside for good, the rest step aside as the table
+/// needs, by widths that grow with the text too, and when even BPM and Key don't fit beside a title they
+/// go under the artist, as on iPhone. (Gate round 3: at AX5 the 52pt rows ran into each other.)
+///
 /// On iPad the table draws its own column header (`ColumnHeader`) above the rows rather than the
 /// system's: each name lines up with its cells as measured, the sort chevron is gold like its name, and
 /// the header is opaque night, so no row ever shows behind it or behind the toolbar above it. BPM, Key,
@@ -27,17 +32,27 @@ struct LibraryTable: View {
     @Environment(PreviewPlayer.self) private var player
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var width: CGFloat = 1000
     /// Each column's cells across the table, in global x, for the header to line up with. Title's is
     /// its names; `titleCellEdges` is the whole cell, art and all.
     @State private var columnEdges: [SongSort.Key: ClosedRange<CGFloat>] = [:]
     @State private var titleCellEdges: ClosedRange<CGFloat>?
     @State private var headerHeight: CGFloat = 0
+    /// A compact table's key and BPM columns, as the iPhone row's.
+    @ScaledMetric(relativeTo: .footnote) private var compactKeyColumn: CGFloat = 40
+    @ScaledMetric(relativeTo: .subheadline) private var compactBPMColumn: CGFloat = 48
     #endif
     /// How wide Title grows on iPad before Energy takes the rest.
     @ScaledMetric(relativeTo: .body) private var titleMaxWidth: CGFloat = 400
+    /// The body's size against the default, times 100: iPad's fixed widths grow with the text.
+    @ScaledMetric(relativeTo: .body) private var typeScale: CGFloat = 100
+    private var k: CGFloat { max(1, typeScale / 100) }
+    /// The names wrap at larger sizes, so Title's least width stays as it is.
     private let titleMinWidth: CGFloat = 180
-    private let energyMinWidth: CGFloat = 120
+    private var energyMinWidth: CGFloat { 120 * k }
+    /// iPad's fixed columns at the default text size (the Mac's are ranges of its own).
+    private static let fixedWidths: (bpm: CGFloat, key: CGFloat, links: CGFloat, added: CGFloat) = (64, 64, 56, 80)
 
     #if os(macOS)
     private let artSize: CGFloat = 24
@@ -47,17 +62,21 @@ struct LibraryTable: View {
     private let headerHeight: CGFloat = 28
     #else
     private let artSize: CGFloat = 32
-    private let rowHeight: CGFloat = 52
+    /// 52pt at the default text size, growing with it.
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 52
     private let keySize: KeyBadge.Size = .regular
-    /// The widths below which Energy, then Added, then Links step aside.
+    /// The widths below which Energy, then Added, then Links step aside, at the default text size.
     private let energyWidth: CGFloat = 700
     private let addedWidth: CGFloat = 570
     private let linksWidth: CGFloat = 480
+
+    /// Past the default text size, rows grow and names wrap.
+    private var growsWithText: Bool { dynamicTypeSize > .large }
     #endif
 
     private var showsEnergy: Bool {
         #if os(iOS)
-        width >= energyWidth
+        !dynamicTypeSize.isAccessibilitySize && width >= energyWidth * k
         #else
         true
         #endif
@@ -65,7 +84,7 @@ struct LibraryTable: View {
 
     private var showsAdded: Bool {
         #if os(iOS)
-        width >= addedWidth
+        width >= addedWidth * k
         #else
         true
         #endif
@@ -73,9 +92,28 @@ struct LibraryTable: View {
 
     private var showsLinks: Bool {
         #if os(iOS)
-        width >= linksWidth
+        !dynamicTypeSize.isAccessibilitySize && width >= linksWidth * k
         #else
         true
+        #endif
+    }
+
+    /// BPM and Key as columns of their own; at accessibility sizes, only while they fit beside a title.
+    private var showsStatColumns: Bool {
+        #if os(iOS)
+        !dynamicTypeSize.isAccessibilitySize || width >= titleMinWidth + (Self.fixedWidths.bpm + Self.fixedWidths.key) * k + 80
+        #else
+        true
+        #endif
+    }
+
+    /// The title cell carries the key and BPM itself: a compact table shows that column alone, and at
+    /// accessibility sizes a narrow one has no room for their columns.
+    private var statsInTitle: Bool {
+        #if os(iOS)
+        sizeClass == .compact || !showsStatColumns
+        #else
+        false
         #endif
     }
 
@@ -169,24 +207,26 @@ struct LibraryTable: View {
         }
         .titleWidth(fixed: titleWidth, min: titleMinWidth)
 
-        TableColumn(header(.bpm, .librarySortBpm), sortUsing: SongComparator(.bpm, order: .forward)) { song in
-            BPMText(song.effectiveBPM)
-                .cellText()
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .ownCellColors()
-                .columnProbe(.bpm, report: reportEdges)
-        }
-        .tableWidth(ios: 64, mac: (48, 60, 80))
-        .alignment(.trailing)
+        if showsStatColumns {
+            TableColumn(header(.bpm, .librarySortBpm), sortUsing: SongComparator(.bpm, order: .forward)) { song in
+                BPMText(song.effectiveBPM)
+                    .cellText()
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .ownCellColors()
+                    .columnProbe(.bpm, report: reportEdges)
+            }
+            .tableWidth(ios: Self.fixedWidths.bpm * k, mac: (48, 60, 80))
+            .alignment(.trailing)
 
-        TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key, order: .forward)) { song in
-            KeyBadge(song.effectiveKey, size: keySize)
-                .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
-                .ownCellColors()
-                .columnProbe(.key, report: reportEdges)
+            TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key, order: .forward)) { song in
+                KeyBadge(song.effectiveKey, size: keySize)
+                    .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
+                    .ownCellColors()
+                    .columnProbe(.key, report: reportEdges)
+            }
+            .tableWidth(ios: Self.fixedWidths.key * k, mac: (44, 56, 72))
+            .alignment(Self.keyColumnAlignment)
         }
-        .tableWidth(ios: 64, mac: (44, 56, 72))
-        .alignment(Self.keyColumnAlignment)
 
         if showsEnergy {
             TableColumn(header(.energy, .librarySortEnergy), sortUsing: SongComparator(.energy, order: .forward)) { song in
@@ -203,7 +243,7 @@ struct LibraryTable: View {
                     .ownCellColors()
                     .columnProbe(.links, report: reportEdges)
             }
-            .tableWidth(ios: 56, mac: (44, 52, 72))
+            .tableWidth(ios: Self.fixedWidths.links * k, mac: (44, 52, 72))
             .alignment(Self.linksColumnAlignment)
         }
 
@@ -217,7 +257,7 @@ struct LibraryTable: View {
                     .ownCellColors()
                     .columnProbe(.dateAdded, report: reportEdges)
             }
-            .tableWidth(ios: 80, mac: (60, 76, 110))
+            .tableWidth(ios: Self.fixedWidths.added * k, mac: (60, 76, 110))
         }
     }
 
@@ -238,11 +278,11 @@ struct LibraryTable: View {
     #if os(iOS)
     /// iPad's header, in the table's column order, with each name aligned as its cells are.
     private var headerColumns: [ColumnHeader.Column] {
-        var columns: [ColumnHeader.Column] = [
-            .init(key: .title, title: .librarySortTitle, alignment: .leading),
-            .init(key: .bpm, title: .librarySortBpm, alignment: .trailing),
-            .init(key: .key, title: .librarySortKey, alignment: .center),
-        ]
+        var columns: [ColumnHeader.Column] = [.init(key: .title, title: .librarySortTitle, alignment: .leading)]
+        if showsStatColumns {
+            columns.append(.init(key: .bpm, title: .librarySortBpm, alignment: .trailing))
+            columns.append(.init(key: .key, title: .librarySortKey, alignment: .center))
+        }
         if showsEnergy { columns.append(.init(key: .energy, title: .librarySortEnergy, alignment: .leading)) }
         if showsLinks { columns.append(.init(key: .links, title: .librarySortLinks, alignment: .center)) }
         if showsAdded { columns.append(.init(key: .dateAdded, title: .libraryColumnAdded, alignment: .leading)) }
@@ -307,11 +347,20 @@ struct LibraryTable: View {
                 Text(verbatim: song.display.title)
                     .font(.body)
                     .cellText()
-                    .lineLimit(1)
+                    .lineLimit(nameLines)
                 Text(verbatim: song.display.artists)
                     .font(.subheadline)
                     .cellText(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(nameLines)
+                #if os(iOS)
+                // At accessibility sizes the title cell's key and BPM go under the artist, as on iPhone.
+                if statsInTitle && dynamicTypeSize.isAccessibilitySize {
+                    HStack(spacing: 8) {
+                        compactStats(song)
+                    }
+                    .padding(.top, 4)
+                }
+                #endif
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // "Title" sits over the names, not the art, as the rows' separators do.
@@ -319,13 +368,8 @@ struct LibraryTable: View {
             #if os(iOS)
             // A compact table (iPad portrait with the inspector open) shows this column alone, so it
             // carries the key and BPM itself, in the iPhone row's columns.
-            if sizeClass == .compact {
-                KeyBadge(song.effectiveKey)
-                    .frame(width: 40, alignment: .trailing)
-                BPMText(song.effectiveBPM)
-                    .font(.subheadline)
-                    .cellText()
-                    .frame(width: 48, alignment: .trailing)
+            if statsInTitle && !dynamicTypeSize.isAccessibilitySize {
+                compactStats(song)
             }
             #endif
         }
@@ -334,11 +378,33 @@ struct LibraryTable: View {
         // The selected row is `surface3` (the table's tint) under the row's own colours, never white text.
         .environment(\.backgroundProminence, .standard)
         // iPadOS pads every table row by about 11pt above and below; letting the two lines of names reach
-        // into that padding keeps the row at 52pt.
-        .frame(height: rowHeight - 10)
+        // into that padding keeps the row at 52pt. Past the default text size the row grows with its names.
+        .frame(minHeight: rowHeight - 10, maxHeight: growsWithText ? nil : rowHeight - 10)
         .padding(.vertical, -6)
         #else
         .frame(minHeight: rowHeight - 8)
+        #endif
+    }
+
+    #if os(iOS)
+    /// A compact table's key and BPM, in the iPhone row's columns (growing with the text).
+    @ViewBuilder
+    private func compactStats(_ song: Song) -> some View {
+        KeyBadge(song.effectiveKey)
+            .frame(width: compactKeyColumn, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+        BPMText(song.effectiveBPM)
+            .font(.subheadline)
+            .cellText()
+            .frame(width: compactBPMColumn, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+    }
+    #endif
+
+    /// Names on one line at the default text size; past it, they wrap.
+    private var nameLines: Int? {
+        #if os(iOS)
+        growsWithText ? nil : 1
+        #else
+        1
         #endif
     }
 
@@ -387,7 +453,8 @@ struct LibraryTable: View {
 /// after it (up for ascending, down for descending). A name sits where its cells sit, measured from the
 /// rows: Title over the names (not the art), BPM flush with the numbers' trailing edge, Key and Links
 /// centred, Energy and Added at their leading edge; a chevron hangs past the name so it never pushes it
-/// out of line. Tapping a name sorts by it, the way its key reads best first, and tapping it again turns it
+/// out of line. Under a centred name the name and its chevron are centred together, so the chevron after
+/// "Key" keeps clear of "Energy" (gate round 3: they nearly touched). Tapping a name sorts by it, the way its key reads best first, and tapping it again turns it
 /// round, as the Sort menu does. Opaque night with a hairline under it, so rows pass under it cleanly.
 private struct ColumnHeader: View {
     struct Column: Identifiable {
@@ -403,6 +470,8 @@ private struct ColumnHeader: View {
 
     @Environment(AppModel.self) private var app
     @State private var originX: CGFloat = 0
+    /// The chevron and its gap, which a centred name makes room for.
+    @ScaledMetric(relativeTo: .caption) private var chevronRoom: CGFloat = 15
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -451,6 +520,7 @@ private struct ColumnHeader: View {
                             .frame(width: 0, alignment: .leading)
                     }
                 }
+                .padding(.trailing, isSorted && column.alignment == .center ? chevronRoom : 0)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: column.alignment)
                 .contentShape(.rect)
         }

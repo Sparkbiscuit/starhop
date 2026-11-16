@@ -4,13 +4,14 @@ import SwiftUI
 /// (the Library with its count), the section in the detail, the player as a glass capsule along the
 /// detail's bottom, and Song in the inspector, which never opens at launch.
 struct RegularRoot: View {
-    /// Where a dropped file lands: the detail column below the toolbar (and below the Library's column
-    /// header), in global coordinates. RootView draws the drop overlay over the whole window with it.
+    /// Where a dropped file lands: the detail column below the toolbar (on the Library, from its column
+    /// header's rule), in global coordinates. RootView draws the drop overlay over the whole window with it.
     @Binding var dropTarget: CGRect?
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var detailFrame: CGRect = .zero
     @State private var dropTopInset: CGFloat = 0
 
@@ -19,19 +20,19 @@ struct RegularRoot: View {
         NavigationSplitView {
             List(selection: sidebarSelection) {
                 ForEach(AppSection.allCases) { section in
-                    Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
-                        .badge(section == .library && !library.isEmpty ? library.songs.count : 0)
-                        #if os(macOS)
-                        // The Mac keeps the user's accent colour (call 6), and gold is only for our own
-                        // controls, so the sidebar's icons are monochrome rather than system blue.
-                        .listItemTint(.monochrome)
-                        #endif
+                    SidebarRow(section: section, count: section == .library && !library.isEmpty ? library.songs.count : nil)
                         .tag(section)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 240)
+            // At accessibility sizes the column widens, so "Map" and "Library" stay whole words.
+            .navigationSplitViewColumnWidth(
+                min: 200, ideal: dynamicTypeSize.isAccessibilitySize ? 320 : 220,
+                max: dynamicTypeSize.isAccessibilitySize ? 360 : 240
+            )
             #if os(iOS)
             .navigationTitle(Text(.appName))
+            // The selected row's label: goldText was 4.0:1 on iPadOS's light selection.
+            .tint(.sidebarGold)
             #endif
         } detail: {
             NavigationStack {
@@ -65,10 +66,16 @@ struct RegularRoot: View {
         .navigationSplitViewStyle(.balanced)
     }
 
+    /// Below a column header, the dashed rect's top edge lies along the header's bottom rule: 16pt lower,
+    /// as on its other sides, it struck through the first row's title (gate round 3). The overlay insets
+    /// the target by 16 all round, so the target starts that much above the rule.
     private func updateDropTarget() {
         var frame = detailFrame
-        frame.origin.y += dropTopInset
-        frame.size.height = max(0, frame.height - dropTopInset)
+        if dropTopInset > 0 {
+            let top = dropTopInset - DropOverlay.inset - DropOverlay.lineWidth / 2
+            frame.origin.y += top
+            frame.size.height = max(0, frame.height - top)
+        }
         if dropTarget != frame { dropTarget = frame }
     }
 
@@ -77,6 +84,41 @@ struct RegularRoot: View {
             get: { app.section },
             set: { section in if let section { app.section = section } }
         )
+    }
+}
+
+/// A sidebar row: the section, and the Library's song count. The Mac shows the count as the system's badge.
+/// On iPad the count is drawn in `ink2` beside the label, since the system's badge is the tint at low
+/// opacity (3.1:1 on the dark selection, 1.9:1 on the light; gate round 3); at accessibility sizes it's
+/// left out so the words keep whole in the column, and the Library's own title still says how many.
+private struct SidebarRow: View {
+    let section: AppSection
+    let count: Int?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        #if os(macOS)
+        label
+            .badge(count ?? 0)
+            // The Mac keeps the user's accent colour (call 6), and gold is only for our own controls, so
+            // the sidebar's icons are monochrome rather than system blue.
+            .listItemTint(.monochrome)
+        #else
+        HStack(spacing: 8) {
+            label
+            Spacer(minLength: 0)
+            if let count, !dynamicTypeSize.isAccessibilitySize {
+                Text(count, format: .number)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.ink2)
+            }
+        }
+        #endif
+    }
+
+    private var label: some View {
+        Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
     }
 }
 

@@ -16,6 +16,9 @@ mac|import-again|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportAgain
 phone|import-wrong|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportWrong YES
 ipad|import-wrong|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportWrong YES
 mac|import-wrong|dark|-StarhopReset YES -StarhopImport @seed -StarhopImportWrong YES
+# The done sheet at the largest size (AX5): the tiles and buttons stack, every word wraps, the sheet scrolls.
+phone|import-done-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+ipad|import-done-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
 ipad|drop-overlay|dark|-StarhopReset YES -StarhopImport @seed -StarhopDrop YES
 ipad|drop-overlay-library-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopDrop YES
 mac|drop-overlay|dark|-StarhopReset YES -StarhopImport @seed -StarhopDrop YES

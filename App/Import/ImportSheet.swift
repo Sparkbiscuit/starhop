@@ -6,6 +6,9 @@ import SwiftUI
 /// the buttons 24pt under its last line: a detent on iPhone (the spec's `.medium` left 130pt of nothing
 /// above the buttons), a 440pt sheet in the middle of the window on iPad, and 440 wide on the Mac, at most
 /// 340 tall. Errors live here too, never in alerts.
+///
+/// Every word wraps rather than being cut off. At accessibility sizes the three tiles and the two buttons
+/// stack, and the sheet scrolls when it's taller than the screen (gate round 3).
 struct ImportSheet: View {
     let state: ImportModel.State
     /// The window's size class. Inside a sheet iPadOS reports compact (asking its own made the iPad's sheet
@@ -15,8 +18,22 @@ struct ImportSheet: View {
     var onDone: () -> Void
     var onChooseAnother: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// From the last line of text to the buttons, in every state.
     private static let buttonGap: CGFloat = 24
+
+    private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    /// The tiles' fill: on iPad the sheet itself is `surface1` (`ImportSheetSizing`), so they step up to
+    /// `surface2`.
+    private var tileFill: Color {
+        #if os(iOS)
+        isCompact ? .surface1 : .surface2
+        #else
+        .surface1
+        #endif
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,7 +51,7 @@ struct ImportSheet: View {
         .padding(.horizontal, 24)
         .padding(.top, 28)
         .padding(.bottom, 20)
-        .modifier(ImportSheetSizing(isCompact: isCompact))
+        .modifier(ImportSheetSizing(isCompact: isCompact, scrolls: stacks))
     }
 
     // MARK: - States
@@ -55,10 +72,11 @@ struct ImportSheet: View {
     private func done(_ report: BackupOpeningReport) -> some View {
         VStack(spacing: 20) {
             header(title: Text(.importDoneTitle), fileName: report.fileName)
-            HStack(spacing: 10) {
-                CountTile(count: report.summary.songs.added, label: Text(.importTileSongs(count: report.summary.songs.added)))
-                CountTile(count: report.summary.transitions.added, label: Text(.importTileTransitions(count: report.summary.transitions.added)))
-                CountTile(count: report.summary.ideas.added, label: Text(.importTileIdeas(count: report.summary.ideas.added)))
+            let tiles = stacks ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+            tiles {
+                CountTile(count: report.summary.songs.added, label: Text(.importTileSongs(count: report.summary.songs.added)), fill: tileFill, inline: stacks)
+                CountTile(count: report.summary.transitions.added, label: Text(.importTileTransitions(count: report.summary.transitions.added)), fill: tileFill, inline: stacks)
+                CountTile(count: report.summary.ideas.added, label: Text(.importTileIdeas(count: report.summary.ideas.added)), fill: tileFill, inline: stacks)
             }
             facts(report)
             buttons(primary: Text(.importShowMap), primaryAction: onShowMap)
@@ -126,7 +144,8 @@ struct ImportSheet: View {
             Text(verbatim: fileName)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(stacks ? 3 : 1)
                 .truncationMode(.middle)
         }
         .accessibilityElement(children: .combine)
@@ -161,18 +180,29 @@ struct ImportSheet: View {
         return lines
     }
 
-    /// Done and the gold action. The sheet is already glass on iOS, so these are solid, not glass on glass.
+    /// Done and the gold action, side by side; at accessibility sizes the gold one over Done. Solid, not
+    /// glass: the sheet is glass on iPhone.
+    @ViewBuilder
     private func buttons(primary: Text, primaryAction: @escaping () -> Void) -> some View {
-        HStack(spacing: 10) {
-            doneButton
-            primaryButton(primary, action: primaryAction)
+        if stacks {
+            VStack(spacing: 10) {
+                primaryButton(primary, action: primaryAction)
+                doneButton
+            }
+            .controlSize(.large)
+        } else {
+            HStack(spacing: 10) {
+                doneButton
+                primaryButton(primary, action: primaryAction)
+            }
+            .controlSize(.large)
         }
-        .controlSize(.large)
     }
 
     private var doneButton: some View {
         Button(action: onDone) {
             Text(.actionDone)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
@@ -185,7 +215,7 @@ struct ImportSheet: View {
             title
                 .fontWeight(.semibold)
                 .foregroundStyle(.goldInk)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -210,27 +240,33 @@ struct ImportSheet: View {
     }
 }
 
-/// A count over its word: "32" over "songs".
+/// A count over its word: "32" over "songs". `inline` (accessibility sizes, the tiles stacked): the count
+/// before its word, on one line as long as they fit. The word wraps rather than being cut off.
 private struct CountTile: View {
     let count: Int
     let label: Text
+    let fill: Color
+    let inline: Bool
 
     var body: some View {
-        VStack(spacing: 2) {
+        let layout = inline
+            ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+            : AnyLayout(VStackLayout(spacing: 2))
+        layout {
             Text(count, format: .number)
                 .font(.title.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .fixedSize()
             label
                 .font(.footnote)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(inline ? .leading : .center)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: inline ? .leading : .center)
         .padding(.vertical, 14)
-        .background(Color.surface1, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, inline ? 16 : 6)
+        .background(fill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.hairline))
         .accessibilityElement(children: .combine)
     }
@@ -238,9 +274,14 @@ private struct CountTile: View {
 
 /// How big the sheet is. iPhone: a detent as tall as the content (never under 200pt, the reading
 /// spinner's). iPad: 440 wide and as tall as the content, sized by the content itself (`.fitted`), which
-/// iPadOS centres in the window. The Mac: 440 wide and as tall as the content, 340 at most.
+/// iPadOS centres in the window, on `surface1` (its glass went olive over a red wash, gate round 3). The
+/// Mac: 440 wide and as tall as the content, 340 at most.
+///
+/// `scrolls` (accessibility sizes): the content scrolls when it's taller than the screen; on iPad the sheet
+/// is the system's form size then, wider than 440.
 private struct ImportSheetSizing: ViewModifier {
     let isCompact: Bool
+    var scrolls = false
     #if os(iOS)
     @State private var height: CGFloat = 340
     #endif
@@ -257,17 +298,33 @@ private struct ImportSheetSizing: ViewModifier {
             .frame(maxHeight: Self.macMaxHeight, alignment: .top)
             .background(Color.nightNavy)
         #else
-        if isCompact {
+        if isCompact && scrolls {
+            ScrollView {
+                content
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = max(200, $0) }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .presentationDetents([.height(height)])
+        } else if isCompact {
             content
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = max(200, $0) }
                 .frame(maxHeight: .infinity, alignment: .top)
                 .presentationDetents([.height(height)])
+        } else if scrolls {
+            ScrollView {
+                content
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .presentationSizing(.form)
+            .presentationBackground(Color.surface1)
         } else {
             content
                 .frame(width: Self.width)
                 .fixedSize(horizontal: false, vertical: true)
                 .presentationSizing(.fitted)
+                .presentationBackground(Color.surface1)
         }
         #endif
     }

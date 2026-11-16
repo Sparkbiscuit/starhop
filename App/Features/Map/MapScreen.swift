@@ -75,15 +75,24 @@ struct MapScreen: View {
                         }
                     ArtworkWash(song: focusSong)
                     if model.isPlaced, let layout = model.current {
-                        MapCanvas(model: model, layout: layout)
-                            // Where the map meets the sidebar or the inspector (iPad and the Mac), the stars,
-                            // lines and cards fade over 24pt rather than being cut by the panel's edge, and
-                            // nothing shows under the panel, so no sliver of a card peeks past a floating
-                            // sidebar. The sky itself runs on underneath. The screen's own edges stay sharp:
-                            // cards run off them to be panned to.
-                            .mask {
-                                EdgeFade(leading: leadingPanelEdge, trailing: trailingPanelEdge)
+                        ZStack {
+                            MapCanvas(model: model, layout: layout)
+                            // The old tree, fading out over the new one after a jump or a Reduce Motion
+                            // refocus.
+                            if let ghost = model.ghost {
+                                // Each ghost fades from whole, even one replacing another mid-fade.
+                                MapGhostView(model: model, ghost: ghost)
+                                    .id(ghost.id)
                             }
+                        }
+                        // Where the map meets the sidebar or the inspector (iPad and the Mac), the stars,
+                        // lines and cards fade over 24pt rather than being cut by the panel's edge, and
+                        // nothing shows under the panel, so no sliver of a card peeks past a floating
+                        // sidebar. The sky itself runs on underneath. The screen's own edges stay sharp:
+                        // cards run off them to be panned to.
+                        .mask {
+                            EdgeFade(leading: leadingPanelEdge, trailing: trailingPanelEdge)
+                        }
                     }
                 }
                 .ignoresSafeArea()
@@ -334,11 +343,7 @@ struct MapScreen: View {
                 app.isGoToSongPresented = true
             } label: {
                 HStack(spacing: 8) {
-                    MapArtwork(song: song, size: 22, requestSize: 22, cornerRadius: 5)
-                    Text(verbatim: song.display.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
+                    FocusPickerSong(song: song)
                     Image(systemName: "chevron.down")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(Color.ink2)
@@ -353,6 +358,46 @@ struct MapScreen: View {
             .glassEffect(.regular.interactive(), in: .capsule)
             .accessibilityLabel(Text(verbatim: song.display.title))
             .accessibilityHint(Text(.mapGoToTitle))
+        }
+    }
+}
+
+/// The focus picker's art and title, changing together on a refocus: the old pair fades out in 60ms, then
+/// the new one fades in over 120ms as the capsule takes its width (gate round 3: the art flipped on the
+/// first frame while the old title stayed, then the two titles overlapped for 150ms).
+private struct FocusPickerSong: View {
+    let song: Song
+
+    /// What's drawn: the song it showed until the new one's fade-in starts.
+    @State private var shown: Song?
+    @State private var isVisible = true
+
+    var body: some View {
+        let current = shown ?? song
+        HStack(spacing: 8) {
+            MapArtwork(song: current, size: 22, requestSize: 22, cornerRadius: 5)
+            Text(verbatim: current.display.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                // The new title replaces the old one outright, while the pair is hidden; only the capsule's
+                // width animates.
+                .contentTransition(.identity)
+        }
+        .opacity(isVisible ? 1 : 0)
+        .onAppear {
+            if shown == nil { shown = song }
+        }
+        .onChange(of: song.id) {
+            let next = song
+            withAnimation(.easeIn(duration: 0.06)) {
+                isVisible = false
+            } completion: {
+                withAnimation(.easeOut(duration: 0.12)) {
+                    shown = next
+                    isVisible = true
+                }
+            }
         }
     }
 }

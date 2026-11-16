@@ -23,6 +23,8 @@ mac|busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -S
 ipad|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
 phone|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
 mac|nothing-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Saving
+# Ritual in focus on iPhone: the compact focus card shows its artists whole, on two lines.
+phone|ritual|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Ritual
 # Go to Song: the sheet on iPhone, the popover on the Mac (searched).
 phone|go-to-song|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES
 mac|go-to-song|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopGoToSong YES -StarhopGoToQuery tiesto

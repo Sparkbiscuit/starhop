@@ -30,3 +30,9 @@ mac|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library 
 phone|library-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
 phone|song-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
 phone|song-ax5-sections|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopSongScroll sections -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+# iPad at the largest size (AX5), and at the largest size short of the accessibility ones (XXXL): the
+# table's rows and fixed columns grow with the text, Energy and Links step aside at AX sizes, the sidebar
+# widens, and the inspector's header goes under its art.
+ipad|library-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+ipad|song-inspector-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+ipad|library-xxxl|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -UIPreferredContentSizeCategoryName UICTContentSizeCategoryXXXL

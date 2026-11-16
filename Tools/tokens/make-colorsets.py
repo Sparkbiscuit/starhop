@@ -30,6 +30,9 @@ TOKENS = {
     "BandGood": ("03703F", "61DA92", "03703F", "61DA92"),
     "BandTrick": ("A44C04", "FF9044", "A44C04", "FF9044"),
     "BandHard": ("9B4153", "D68D98", "9B4153", "D68D98"),
+    # iPad's sidebar: the selected row's gold label on the light selection (#D8DADC, where goldText is
+    # 4.0:1; this is 5.0:1). Dark keeps starGold.
+    "SidebarGold": ("7A5003", "F7B83D", "6B4602", "F7B83D"),
     # iOS and iPadOS only (project.yml leaves the Mac's accent unset, call 6): gold text and glyphs.
     "AccentColor": ("8D5E04", "F7B83D", "7A5003", "F7B83D"),
     # The launch screen: the map is the first screen and is always night, in light mode too.

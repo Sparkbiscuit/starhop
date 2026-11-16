@@ -20,28 +20,27 @@ struct KnownIssue {
     let types: XCUIAccessibilityAuditType
     let place: Place
 
-    /// The iPad Library's table keeps 52pt rows and fixed columns, so larger text is cut off and, at AX5,
-    /// runs into the next row.
+    /// The iPad Library's table. Its rows, fixed columns and header grow with the text and the names wrap
+    /// past the default size (no text overlaps or is cut at AX5 any more, gate round 3), but the audit still
+    /// predicts clipping and partial Dynamic Type for cells at the default size, where a name keeps to one
+    /// line and truncates beside the inspector by design, and for a few unnamed cells at AX5.
     static var libraryTable: KnownIssue {
         KnownIssue(name: "the iPad Library table at larger text sizes", types: [.textClipped, .dynamicType], place: .table)
     }
 
-    /// The sidebar: the Library row's count badge is the tint at low opacity (3.1:1 dark, 1.9:1 light),
-    /// the selected row's gold label is 4.0:1 on the light selection, and at AX5 the 240pt column breaks
-    /// "Map" and "Library" mid-word. Contrast issues the audit can't name on these iPad screens count
-    /// here too: every one it did name was the badge or the light selection.
+    /// The sidebar. Its count is `ink2` and the selected label a deeper gold now (gate round 3), and the
+    /// column widens at accessibility sizes so "Map" and "Library" stay whole on screen; the audit still
+    /// reports those two words as clipped, at every size. Contrast issues the audit can't name on these iPad
+    /// screens count here too.
     static var sidebar: KnownIssue {
-        KnownIssue(name: "the iPad sidebar's badge and selection contrast, and its words at AX5", types: [.textClipped, .contrast], place: .sidebar)
+        KnownIssue(name: "the iPad sidebar's words as the audit predicts them", types: [.textClipped, .contrast], place: .sidebar)
     }
 
-    /// The import sheet's tile words ("transitions") and its buttons are one line in a fixed width.
+    /// The iPhone import sheet at the default size: a detent fitted to its content, which the audit predicts
+    /// clips some unnamed elements at larger sizes. Every word wraps, and at accessibility sizes the tiles
+    /// and buttons stack and the sheet scrolls (gate round 3); the iPad's sheet passes.
     static var importSheet: KnownIssue {
-        KnownIssue(name: "the import sheet at larger text sizes", types: .textClipped, place: .anywhere)
-    }
-
-    /// The inspector's header holds the album and year to two lines.
-    static var inspectorHeader: KnownIssue {
-        KnownIssue(name: "the Song inspector's header at larger text sizes", types: .textClipped, place: .inspector)
+        KnownIssue(name: "the iPhone import sheet's fitted detent", types: .textClipped, place: .anywhere)
     }
 
     func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, on screen: Screen) -> Bool {
@@ -137,6 +136,9 @@ extension StarhopUITestCase {
         if type == .contrast, let element, let frame, isHiddenRoleStat(element, frame: frame, on: screen) {
             return "map card stats at opacity 0: the row of the role the card isn't in, kept for the hop"
         }
+        if type == .contrast, let frame, isUnderPanel(frame, on: screen) {
+            return "map card text under the sidebar or the inspector, where the map fades out on purpose"
+        }
         // Navigation bars cap their text's size and offer the Large Content Viewer instead: the Song
         // page's inline title, the iPad map's Show menu.
         if type == .dynamicType, let frame, screen.bars.contains(where: { $0.contains(CGPoint(x: frame.midX, y: frame.midY)) }) {
@@ -195,6 +197,18 @@ extension StarhopUITestCase {
             return nil
         }
         return "contrast measured again on screen, \(String(format: "%.1f", measured.ratio)):1"
+    }
+
+    /// Map card text at or under a panel's edge (iPad): where the map meets the sidebar or the inspector its
+    /// cards fade out over 24pt and nothing shows under the panel (MapScreen's EdgeFade), so the text there
+    /// is hidden on purpose. The inspector's content starts 20pt in from its edge.
+    private func isUnderPanel(_ frame: CGRect, on screen: Screen) -> Bool {
+        guard let map = screen.map,
+              screen.elements.contains(where: { $0.type == .staticText && $0.isInside(map) && $0.frame.isClose(to: frame) })
+        else { return false }
+        if let sidebar = screen.sidebar, frame.minX < sidebar.frame.maxX + 24 { return true }
+        if let inspector = screen.inspectorMinX, frame.maxX > inspector - 20 - 24 { return true }
+        return false
     }
 
     /// A map card holds both roles' key and tempo rows, so a node card morphs into the focus card through a

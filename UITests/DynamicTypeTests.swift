@@ -15,7 +15,7 @@ final class DynamicTypeTests: StarhopUITestCase {
     func testSongAtLargestText() throws {
         let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopSong", "Wasted", largestText: true)
         waitForSong(app)
-        try assertReadable(app, "Song at AX5", known: isPad ? [.sidebar, .inspectorHeader] : [])
+        try assertReadable(app, "Song at AX5", known: isPad ? [.sidebar] : [])
     }
 
     /// Scrolled down to the transitions.
@@ -23,7 +23,7 @@ final class DynamicTypeTests: StarhopUITestCase {
     func testSongSectionsAtLargestText() throws {
         let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopSong", "Wasted", "-StarhopSongScroll", "sections", largestText: true)
         waitForSong(app)
-        try assertReadable(app, "Song's sections at AX5", known: isPad ? [.sidebar, .inspectorHeader] : [])
+        try assertReadable(app, "Song's sections at AX5", known: isPad ? [.sidebar] : [])
     }
 }
 

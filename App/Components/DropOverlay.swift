@@ -7,8 +7,8 @@ import SwiftUI
 /// Departures from the spec, Nick's call: the scrim is the night at 70% in both appearances (the spec's
 /// 30% black barely showed on the night map), and the arrow and words sit on a small panel of their own,
 /// since the middle of the map is always the focus card and its lines. The scrim covers the bars and, on
-/// iPad and the Mac, the sidebar too; the dashed rect marks the content, below the toolbar (and below the
-/// Library's column header) and, on iPhone, above the tab bar. The dashes are stretched a hair so a whole
+/// iPad and the Mac, the sidebar too; the dashed rect marks the content, below the toolbar (on the Library,
+/// its top edge lies along the column header's rule) and, on iPhone, above the tab bar. The dashes are stretched a hair so a whole
 /// number of them goes round, with no short dash where the line meets itself.
 struct DropOverlay: View {
     /// Where the dashed rect goes, in global coordinates: the tab's content between its bars on iPhone,
@@ -18,7 +18,10 @@ struct DropOverlay: View {
 
     /// The night, whatever the appearance, at this opacity.
     private static let scrim = 0.7
-    private static let inset: CGFloat = 16
+    /// How far the dashed rect sits inside its target.
+    static let inset: CGFloat = 16
+    /// The dashed stroke's width.
+    static let lineWidth: CGFloat = 2
 
     var body: some View {
         GeometryReader { proxy in
@@ -44,8 +47,8 @@ struct DropOverlay: View {
         .transition(.opacity)
     }
 
-    /// How far below the detail column's top the dashed rect starts, on top of its inset: the Library sets
-    /// its column header's height, so the rect never strikes through the column names.
+    /// How tall the detail column's header is (the Library's column header), so the dashed rect's top edge
+    /// lies along its rule rather than striking through the column names or the first row.
     struct TopInsetKey: PreferenceKey {
         static let defaultValue: CGFloat = 0
 
@@ -92,7 +95,7 @@ private struct DropPanel: View {
 /// The dashed gold frame, its dash stretched so the pattern divides the perimeter exactly.
 private struct DashedFrame: View {
     private static let radius: CGFloat = 24
-    private static let lineWidth: CGFloat = 2
+    private static let lineWidth = DropOverlay.lineWidth
     private static let dash: (on: CGFloat, off: CGFloat) = (8, 6)
 
     var body: some View {

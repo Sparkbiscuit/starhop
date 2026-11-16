@@ -36,6 +36,20 @@ struct MapContent: Equatable {
     var size: CGSize
 }
 
+/// A frozen copy of the map's tree (lines, cards, "N more" and the empty sides) as it was on screen, drawn
+/// over the canvas while it fades, so a jump or a Reduce Motion refocus crossfades from the old tree to the
+/// new one with no empty sky between. The stars aren't in it: they stay where they are on screen.
+struct MapGhost: Identifiable {
+    let id: Int
+    let layout: MapLayout
+    let content: MapContent
+    /// The scroll offset it was seen at.
+    let offset: CGPoint
+    let undrawn: Set<String>
+    /// How long it takes to fade out, from when it's first drawn.
+    let fade: Double
+}
+
 /// One window's map: what's in focus, the zoom, and every change that moves the map, each made in one
 /// transaction so the cards, the lines, the sky and the camera move together (docs/design/m0-screens.md,
 /// Map and "What makes it magical").
@@ -83,9 +97,11 @@ final class MapModel {
     /// The focus's place in the sky, in zoom-1 points: the stars are fixed there, so a hop moves through
     /// them.
     private(set) var world: CGPoint = .zero
-    /// The canvas's opacity: a Reduce Motion refocus fades it out, swaps the focus and the camera while
-    /// it's hidden, and fades it back in.
-    private(set) var canvasOpacity: Double = 1
+    /// The tree's opacity (not the stars'): after a jump or a Reduce Motion refocus the new tree fades in
+    /// from 0 while the ghost of the old one fades out.
+    private(set) var treeOpacity: Double = 1
+    /// The old tree during a jump or a Reduce Motion refocus.
+    private(set) var ghost: MapGhost?
     var position = ScrollPosition()
     /// The scroll offset as the scroll view reports it.
     private(set) var liveOffset: CGPoint = .zero
@@ -105,8 +121,9 @@ final class MapModel {
 
     /// A tapped card, waiting for the focus to follow it.
     @ObservationIgnored private var pendingTap: MapLayout.Card?
-    /// What to do once the scroll view has taken a placement (a Reduce Motion refocus fades back in then).
-    @ObservationIgnored private var onPlaced: (() -> Void)?
+    /// Counts refocuses, so a step scheduled for one (a trace, a reveal, a ghost leaving) is dropped once
+    /// another has started.
+    @ObservationIgnored private var hopSerial = 0
     /// Lines a hero title takes, by title (`MapTextFit`).
     @ObservationIgnored private var heroLines: [String: Int] = [:]
     /// The empty side's text, measured once (`MapTextFit`).
@@ -210,6 +227,9 @@ final class MapModel {
         undrawn = []
         hopShift = .zero
         extraContent = .zero
+        hopSerial += 1
+        ghost = nil
+        treeOpacity = 1
         let placement = fitPlacement(focus: focus)
         zoom = placement.zoom
         let layout = layout(focus: focus, zoom: zoom, expanded: [], claim: nil)
@@ -277,14 +297,8 @@ final class MapModel {
     func scrollReported(_ offset: CGPoint) {
         liveOffset = offset
         guard let target = placementTarget else { return }
-        if abs(offset.x - target.x) <= 1 && abs(offset.y - target.y) <= 1 {
+        guard abs(offset.x - target.x) > 1 || abs(offset.y - target.y) > 1, placementTries < 3 else {
             placementTarget = nil
-            placed()
-            return
-        }
-        guard placementTries < 3 else {
-            placementTarget = nil
-            placed()
             return
         }
         placementTries += 1
@@ -292,23 +306,6 @@ final class MapModel {
             guard let target = placementTarget else { return }
             withoutAnimation { position.scrollTo(point: target) }
         }
-    }
-
-    /// Runs `action` once the scroll view has taken the last placement, or at once if it's already there.
-    /// A scroll view asked for the offset it's at reports nothing, so it never waits more than 50ms.
-    private func whenPlaced(_ action: @escaping () -> Void) {
-        if let target = placementTarget, abs(liveOffset.x - target.x) <= 1, abs(liveOffset.y - target.y) <= 1 {
-            placementTarget = nil
-        }
-        guard placementTarget != nil else { return action() }
-        onPlaced = action
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [self] in placed() }
-    }
-
-    private func placed() {
-        guard let action = onPlaced else { return }
-        onPlaced = nil
-        action()
     }
 
     /// Where a scroll view that's made now starts, as a point of its scrollable range (the content is
@@ -341,14 +338,33 @@ final class MapModel {
         app.focus(on: card.songID)
     }
 
+    /// When a neighbour hop's new lines start to draw on, after the tap: as the cards land (gate round 3:
+    /// from the spring's completion they started at about 850ms, with the new map sitting lineless for
+    /// almost half a second).
+    private static let traceDelay: Double = 0.38
+    /// A jump: how long the old tree takes to fade out, when the new one starts to fade in (so the two
+    /// overlap briefly at low opacity, and the sky is never empty), and how long that takes.
+    private static let jumpFadeOut: Double = 0.12
+    private static let jumpFadeInStart: Double = 0.06
+    private static let jumpFadeIn: Double = 0.24
+    /// From the new tree starting in to its first lines drawing on.
+    private static let jumpTraceDelay: Double = 0.14
+    /// Reduce Motion: the old tree out, the new one in, overlapping by 60ms.
+    private static let fadeOut: Double = 0.15
+    private static let fadeInStart: Double = 0.09
+    private static let fadeIn: Double = 0.2
+
     /// The window's focus moved (a tapped card, back or forward, Go to Song, Show on Map): hop to it.
     ///
-    /// First, without animation, a tapped repeat claims its song's identity and every card learns how far
-    /// the sky will move, so leavers can travel with it. Then, a moment later and in one transaction: the
-    /// new layout, the camera, and the sky. The tapped card and its art grow into the focus card, the old
-    /// focus shrinks into its slot, cards that stay glide, leavers fade and shrink to 96%, new cards fade
-    /// in. Once they land, the new lines draw on, step 1 then step 2. With Reduce Motion the map fades out,
-    /// changes while nothing shows, and fades back in.
+    /// To a song on the map now, the hop morphs. First, without animation, a tapped repeat claims its
+    /// song's identity and every card learns how far the sky will move, so leavers can travel with it.
+    /// Then, a moment later and in one transaction: the new layout, the camera, and the sky. The tapped
+    /// card and its art grow into the focus card, the old focus shrinks into its slot, cards that stay
+    /// glide, leavers fade and shrink to 96%, new cards fade in. As they land, 0.4s after the tap, the new
+    /// lines draw on, step 1 then step 2.
+    ///
+    /// To a song that isn't on the map (a jump: Go to Song, back or forward), see `jump`. With Reduce Motion
+    /// every refocus is a crossfade, the same way.
     func refocus(to id: String?, reduceMotion: Bool) {
         guard let id, isPlaced, let oldFocus = focusID, let old = current else {
             place(focus: id)
@@ -366,30 +382,20 @@ final class MapModel {
 
         placementTarget = nil
         framing = .focused
-        if reduceMotion {
-            // A fade through the sky, with as little empty sky as the scroll view allows: the cards and
-            // lines fade out, easing in so they go quickly at the end; the focus and the camera change
-            // while nothing shows (no card moves); and as soon as the scroll view has taken the new camera
-            // (a frame or two, so it never shows the old one), the new map fades in, easing out so it's
-            // there at once.
-            withAnimation(.easeIn(duration: 0.12)) {
-                canvasOpacity = 0
-            } completion: { [self] in
-                guard focusID == oldFocus else { return }
-                withoutAnimation {
-                    setFocus(id)
-                    undrawn = []
-                }
-                settle(at: offset)
-                whenPlaced { [self] in
-                    withAnimation(.easeOut(duration: 0.2)) { canvasOpacity = 1 }
-                }
+        hopSerial += 1
+        let serial = hopSerial
+        guard let hopCard, !reduceMotion else {
+            // A moment later, as for a hop: changed inside the update that saw the focus move, the scroll
+            // view and its position fed each other without end.
+            DispatchQueue.main.async { [self] in
+                guard hopSerial == serial else { return }
+                jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: reduceMotion)
             }
             return
         }
 
         // Where the new focus sat (zoomed), and how far a card glued to the sky moves in the content.
-        let p = hopCard.map { CGPoint(x: $0.frame.midX, y: $0.frame.midY) } ?? .zero
+        let p = CGPoint(x: hopCard.frame.midX, y: hopCard.frame.midY)
         let oldOrigin = content(for: old).origin
         let newOrigin = CGPoint(x: viewport.safeCenter.x - new.bounds.minX, y: viewport.safeCenter.y - new.bounds.minY)
         let shift = CGSize(width: newOrigin.x - oldOrigin.x - p.x, height: newOrigin.y - oldOrigin.y - p.y)
@@ -399,9 +405,12 @@ final class MapModel {
             if let tapped, tapped.id != tapped.songID { claim = tapped.key }
             hopShift = shift
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
+            // A jump or a Reduce Motion fade still under way ends here: the whole tree shows.
+            treeOpacity = 1
+            ghost = nil
         }
         DispatchQueue.main.async { [self] in
-            guard focusID == oldFocus else { return }
+            guard hopSerial == serial else { return }
             withAnimation(Motion.refocus.animation(reduceMotion: false)) {
                 setFocus(id)
                 world.x += p.x / zoom
@@ -409,11 +418,77 @@ final class MapModel {
                 undrawn = newEdges
                 position.scrollTo(point: offset)
             } completion: { [self] in
+                guard hopSerial == serial else { return }
                 withoutAnimation {
                     hopShift = .zero
                     extraContent = .zero
                 }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.traceDelay) { [self] in
+                guard hopSerial == serial else { return }
                 trace(newEdges, in: new)
+            }
+        }
+    }
+
+    /// A refocus that doesn't morph. Cards the two trees share would fly across the screen over the
+    /// arriving ones (gate round 3: a jump across the library was a pile-up), so nothing travels.
+    ///
+    /// At once and without animation, a ghost of the old tree takes its place on screen (`MapGhost`), and
+    /// under it the focus and the camera change, with the stars moved so they keep their place on screen,
+    /// and the new tree is drawn at 0 (so the work of drawing it is done while the old map still shows).
+    /// Then the ghost fades out in 120ms while the new tree fades in over 240ms, starting 60ms in; then its
+    /// lines draw on, step 1 then step 2, so the map opens outward from the focus. (The tree fades in as one
+    /// layer: fading each step's cards in on its own made every card draw itself again for each step.)
+    ///
+    /// With Reduce Motion: a crossfade, the ghost out in 0.15s and the whole new tree in over 0.2s,
+    /// overlapping by 60ms, so the sky never shows empty (gate round 3: a fade through it blinked). No card
+    /// moves, no line traces.
+    private func jump(to id: String, from old: MapLayout, to new: MapLayout, offset: CGPoint, serial: Int, reduceMotion: Bool) {
+        let oldContent = content(for: old)
+        let newOrigin = CGPoint(x: viewport.safeCenter.x - new.bounds.minX, y: viewport.safeCenter.y - new.bounds.minY)
+        // A star is drawn at (its sky point − world) × zoom + the content's origin − the camera.
+        let starShift = CGPoint(
+            x: (newOrigin.x - offset.x - oldContent.origin.x + liveOffset.x) / zoom,
+            y: (newOrigin.y - offset.y - oldContent.origin.y + liveOffset.y) / zoom
+        )
+        let edges = Set(new.edges.map(\.id))
+        withoutAnimation {
+            ghost = MapGhost(
+                id: serial, layout: old, content: oldContent, offset: liveOffset, undrawn: undrawn,
+                fade: reduceMotion ? Self.fadeOut : Self.jumpFadeOut
+            )
+            setFocus(id)
+            world.x += starShift.x
+            world.y += starShift.y
+            hopShift = .zero
+            extraContent = .zero
+            treeOpacity = 0
+            undrawn = reduceMotion ? [] : edges
+        }
+        settle(at: offset)
+        // The ghost fades itself from when it's first drawn (MapGhostView), and goes once it has.
+        DispatchQueue.main.async { [self] in
+            open(serial, reduceMotion: reduceMotion, new: new, edges: edges)
+        }
+    }
+
+    /// A jump's second half, from the frame after the swap: the new tree fades in (and, at full motion, its
+    /// lines then draw on), and the ghost goes once it has faded.
+    private func open(_ serial: Int, reduceMotion: Bool, new: MapLayout, edges: Set<String>) {
+        guard let ghost, ghost.id == serial else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + ghost.fade + 0.05) { [self] in
+            if self.ghost?.id == serial { self.ghost = nil }
+        }
+        guard hopSerial == serial else { return }
+        let start = reduceMotion ? Self.fadeInStart : Self.jumpFadeInStart
+        DispatchQueue.main.asyncAfter(deadline: .now() + start) { [self] in
+            guard hopSerial == serial else { return }
+            withAnimation(.easeOut(duration: reduceMotion ? Self.fadeIn : Self.jumpFadeIn)) { treeOpacity = 1 }
+            guard !reduceMotion else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.jumpTraceDelay) { [self] in
+                guard hopSerial == serial else { return }
+                trace(edges, in: new)
             }
         }
     }

@@ -4,8 +4,9 @@ import SwiftUI
 /// The top of Song (docs/design/m0-screens.md, Song, 1): the art, the stored title (the header keeps
 /// "(feat. ...)"), the artist, and the album and year. On the page the art is 220 and centred, with the
 /// title in `.title2` bold; in the inspector it's 96 at the leading edge, the title beside it in `.title3`
-/// semibold. The art plays the preview, one tap from any artwork (docs/spec/legal.md); VoiceOver gets the
-/// same action from the Preview button just below.
+/// semibold, and at accessibility sizes the words go under the art, with no line limits, so none are cut
+/// off (gate round 3). The art plays the preview, one tap from any artwork (docs/spec/legal.md); VoiceOver
+/// gets the same action from the Preview button just below.
 struct SongHeader: View {
     let song: Song
     let layout: SongDetail.Layout
@@ -13,6 +14,7 @@ struct SongHeader: View {
     var onTitleBottomChange: ((CGFloat) -> Void)?
 
     @Environment(PreviewPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         switch layout {
@@ -55,22 +57,26 @@ struct SongHeader: View {
     private nonisolated static let space = "song-header"
 
     private var inspector: some View {
-        HStack(alignment: .center, spacing: 14) {
+        let large = dynamicTypeSize.isAccessibilitySize
+        let layout = large
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+        return layout {
             art(size: 96, cornerRadius: 14)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: song.title)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
-                    .lineLimit(4)
+                    .lineLimit(large ? nil : 4)
                 Text(verbatim: song.artist)
                     .font(.body)
                     .foregroundStyle(.ink2)
-                    .lineLimit(3)
+                    .lineLimit(large ? nil : 3)
                 if let albumYear {
                     albumYear
                         .font(.footnote)
                         .foregroundStyle(.ink2)
-                        .lineLimit(2)
+                        .lineLimit(large ? nil : 2)
                         .padding(.top, 1)
                 }
             }

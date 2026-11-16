@@ -8,8 +8,9 @@ import SwiftUI
 /// round 2: the swap drew two copies of the art, a stretched rail, and blank cards for a quarter second).
 /// `focusAmount` (0 a node, 1 the focus) and `size` animate in the hop's spring, with the position, so the
 /// card, its one picture and its names grow out of the tapped card, or shrink into their slot, together:
-/// the title is drawn in every frame. What only one role has (the stats rows) crossfades over the first
-/// 120ms; the play glyph grows with the art, and the focus's glass button takes over as the card lands. A
+/// the title is drawn in every frame. What only one role has (the stats rows) swaps over the first 120ms,
+/// the old row out before the new one comes in; the play glyph grows with the art, and the focus's glass
+/// button takes over as the card lands. A
 /// card taking the focus drops its key rail at once; an old focus gets its rail back as it settles into
 /// its slot.
 ///
@@ -55,11 +56,11 @@ struct SongCard: View, Animatable {
         return x * x * (3 - 2 * x)
     }
 
-    /// How much the focus card's own stats show, and the node card's: in by the time the spring is 45% of
-    /// the way (about the hop's first 120ms), the role it's leaving out over the first 30% and the role it's
-    /// taking in from 10%, so the two rows overlap only briefly.
-    private var focusParts: CGFloat { card.isFocus ? ramp(0.1, 0.45) : 1 - ramp(0, 0.3) }
-    private var nodeParts: CGFloat { card.isFocus ? 1 - ramp(0, 0.3) : ramp(0.1, 0.45) }
+    /// How much the focus card's own stats show, and the node card's: the role it's leaving goes over the
+    /// spring's first 18% (about the hop's first 60ms), and only then does the role it's taking come in, by
+    /// 50% (about 120ms), so the same key and tempo never read twice at two sizes (gate round 3).
+    private var focusParts: CGFloat { card.isFocus ? ramp(0.18, 0.5) : 1 - ramp(0, 0.18) }
+    private var nodeParts: CGFloat { card.isFocus ? 1 - ramp(0, 0.18) : ramp(0.18, 0.5) }
 
     /// The focus's glass play button shows only once the card has nearly landed (and goes at once on an
     /// old focus): Liquid Glass smooths its own shape, so mid-hop it trails the growing art. Until then the
@@ -162,6 +163,9 @@ struct SongCard: View, Animatable {
     }
 
     /// The title and artists: one block in both roles, its type growing from the node's to the focus's.
+    /// The compact focus card has room for a second line of artists, so it never says less than the node
+    /// it grew from (gate round 3: "Tiësto, Jonas Blue & Rita…"); the hero card's height is fitted to its
+    /// title alone, so its artists keep to one line.
     private func names(t: CGFloat, s: CGFloat) -> some View {
         let parts = song.display
         let towardFocus = t >= 0.5
@@ -175,7 +179,7 @@ struct SongCard: View, Animatable {
             Text(verbatim: parts.artists)
                 .font(.system(size: (nodeDetailSize + (14 - nodeDetailSize) * t) * s))
                 .foregroundStyle(Color.ink2)
-                .lineLimit(1)
+                .lineLimit(towardFocus && metrics.focusStyle == .compact ? 2 : 1)
         }
     }
 
@@ -355,7 +359,17 @@ struct CardMorphLayout: Layout {
                 namesRect.origin.y += (below - namesRect.minY) * over
             }
         }
-        put(1, namesRect)
+        if m.focusStyle == .compact && t >= 0.5 {
+            // From halfway the compact focus card's names take the lines they need at this width (its
+            // artists can wrap to a second) rather than a height part-way between the two roles', so the
+            // second line doesn't snap in as the card lands. Its stats are already placed for them.
+            names.place(
+                at: CGPoint(x: bounds.minX + namesRect.minX, y: bounds.minY + namesRect.minY), anchor: .topLeading,
+                proposal: ProposedViewSize(width: namesRect.width, height: nil)
+            )
+        } else {
+            put(1, namesRect)
+        }
         if m.nodeAxis == .vertical, m.focusStyle == .compact {
             // Both rows sit under the names: each travels between its own place and the other row's, so
             // they crossfade in one spot.
@@ -618,7 +632,9 @@ struct MapEnergyMeter: View {
 /// Album art for the map. Unlike `ArtworkView` it never drops back to the placeholder once it has shown
 /// a picture: while a zoom or a hop asks for a bigger size, it keeps the best cover it already has, so the
 /// art grows out of the tapped card without a flash. `size` is drawn (and animates through a hop);
-/// `requestSize` is what's fetched, the committed size.
+/// `requestSize` is what's fetched, the committed size. The placeholder is drawn only while there's no
+/// picture, so a card fading in or out (each piece takes the opacity on its own) never shows the note
+/// through its cover (gate round 3).
 struct MapArtwork: View {
     let song: Song
     let size: CGFloat
@@ -635,7 +651,6 @@ struct MapArtwork: View {
     var body: some View {
         let image = url.flatMap(ArtworkLoader.shared.cachedImage) ?? loaded ?? MapArtwork.anyCached(song.artworkURL, scale: displayScale)
         ZStack {
-            ArtworkPlaceholder(key: song.effectiveKey, size: size)
             if let image {
                 Image(decorative: image, scale: displayScale)
                     .resizable()
@@ -643,8 +658,11 @@ struct MapArtwork: View {
                     .aspectRatio(contentMode: .fill)
                     // A sharper copy replacing a smaller one (a hop asks for the focus size) swaps in place:
                     // animated, it would crossfade with a frozen copy of the old picture at its old size.
-                    // The first picture still fades in over the placeholder.
+                    // The first picture still crossfades with the placeholder.
                     .animation(nil, value: ObjectIdentifier(image))
+                    .transition(.opacity)
+            } else {
+                ArtworkPlaceholder(key: song.effectiveKey, size: size)
                     .transition(.opacity)
             }
         }
