@@ -70,24 +70,12 @@ enum MapText {
 
     // MARK: - Go to Song
 
-    /// Songs for a Go to Song query, best first: a query that reads as a key ("8A", "Am") or a tempo puts
-    /// that key's songs, or those within 3 BPM, first; then titles and artists that contain it, ignoring
-    /// case and accents. An empty query matches nothing (the sheet shows Recent instead).
+    /// Songs for a Go to Song query, best first (`GoToSongSearch`): a key or a tempo puts those songs
+    /// first; then the title that is the query, titles that start with it, start a word with it or hold
+    /// it, then artists that do, ignoring case and accents. Return picks the first, so "spring" goes to
+    /// Spring, not to The Offspring's song (Mac gate). An empty query matches nothing (the sheet shows
+    /// Recent instead).
     static func search(_ songs: [Song], query: String) -> [Song] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return [] }
-        var first: [Song] = []
-        if q.count >= 2, let key = Camelot.parseKey(q) {
-            first = songs.filter { $0.effectiveKey == key }
-        } else if let bpm = Double(q.replacingOccurrences(of: ",", with: ".")), bpm > 0 {
-            first = songs.filter { song in song.effectiveBPM.map { abs($0 - bpm) <= 3 } ?? false }
-                .sorted { abs(($0.effectiveBPM ?? 0) - bpm) < abs(($1.effectiveBPM ?? 0) - bpm) }
-        }
-        let firstIDs = Set(first.map(\.id))
-        let text = songs.filter { song in
-            !firstIDs.contains(song.id)
-                && (song.title.localizedStandardContains(q) || song.artist.localizedStandardContains(q))
-        }
-        return first + text
+        GoToSongSearch.results(songs, query: query)
     }
 }

@@ -24,8 +24,10 @@ struct SongCard: View, Animatable {
     let axis: MapAxis
     /// A node card's artist line and tempo: 12pt, or 13 on the iPad's wider sky.
     let nodeDetailSize: CGFloat
-    /// Lines this song's artists take on the hero focus card (1 or 2), whose height is fitted to them
-    /// (`MapModel`); used from halfway toward the focus, so an old focus keeps them while it's still big.
+    /// Lines this song's title and artists take on the hero focus card (1 or 2 each), whose height is
+    /// fitted to them at this zoom (`MapModel`); the title and artists are drawn in no more, from halfway
+    /// toward the focus, so an old focus keeps them while it's still big.
+    let heroTitleLines: Int
     let heroArtistLines: Int
     /// The committed zoom, for fetching artwork at the size it ends up.
     let zoom: Double
@@ -165,22 +167,27 @@ struct SongCard: View, Animatable {
     /// The title and artists: one block in both roles, its type growing from the node's to the focus's.
     /// The focus card has room for a second line of artists, so it never says less than the node it grew
     /// from (gate round 3: "Tiësto, Jonas Blue & Rita…"): the compact card wraps them as they need, and the
-    /// hero card takes the lines its height was fitted to.
+    /// hero card takes the lines its height was fitted to, the title too. Drawn in more, a title that only
+    /// just wraps at a smaller zoom ran into the stats under it (Mac gate); held to them, it shrinks a hair
+    /// instead (`MapTextFit`).
     private func names(t: CGFloat, s: CGFloat) -> some View {
         let parts = song.display
         let towardFocus = t >= 0.5
-        let artistLines = metrics.focusStyle == .compact ? 2 : min(max(heroArtistLines, 1), 2)
+        let isHero = metrics.focusStyle == .hero
+        let titleLines = isHero ? min(max(heroTitleLines, 1), 2) : 2
+        let artistLines = isHero ? min(max(heroArtistLines, 1), 2) : 2
         return VStack(alignment: .leading, spacing: (1 + t) * s) {
             Text(verbatim: parts.title)
                 .font(.system(size: (15 + 2 * t) * s, weight: .semibold))
                 .foregroundStyle(.primary)
-                .lineLimit(towardFocus ? 2 : 1)
+                .lineLimit(towardFocus ? titleLines : 1)
                 .minimumScaleFactor(towardFocus ? 0.9 : 0.8)
                 .allowsTightening(!towardFocus)
             Text(verbatim: parts.artists)
                 .font(.system(size: (nodeDetailSize + (14 - nodeDetailSize) * t) * s))
                 .foregroundStyle(Color.ink2)
                 .lineLimit(towardFocus ? artistLines : 1)
+                .minimumScaleFactor(towardFocus && isHero ? 0.95 : 1)
         }
     }
 

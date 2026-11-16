@@ -29,6 +29,7 @@ import SwiftUI
 /// - `-StarhopHop <title text>`: refocus the map on that song `-StarhopHopDelay` seconds (2.5) after
 ///   launch, as a tap on its card would, for recording the hop.
 /// - `-StarhopGoToSong YES`: open Go to Song; `-StarhopGoToQuery <text>` types into it.
+/// - `-StarhopMapZoom <zoom>`: two seconds in, the map zooms to that (read by `MapScreen`).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 @MainActor

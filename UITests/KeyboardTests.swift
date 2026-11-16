@@ -2,7 +2,8 @@ import XCTest
 
 /// iPad with a hardware keyboard (docs/design/m0-screens.md, Keyboard and menus), as far as XCUITest's
 /// key events go: ⌘1 and ⌘2 switch sections, ⌘K opens Go to Song, ⌘F the Library's search (Go to Song on
-/// the map), ⌘O the file picker, Space plays the selected row, and a space typed in search stays a space.
+/// the map), ⌘O the file picker, Space plays the selected row, a space typed in search stays a space, and
+/// in Go to Song Up and Down move the highlight and Return picks it.
 /// iPhone skips these. The Mac's are left for a person while its screen is locked (UITests/README.md).
 final class KeyboardTests: StarhopUITestCase {
     @MainActor
@@ -23,6 +24,57 @@ final class KeyboardTests: StarhopUITestCase {
         connectKeyboard(app)
         app.typeKey("k", modifierFlags: .command)
         waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+    }
+
+    /// Go to Song: "spring" lists Spring first, above The Offspring's "Pretty Fly", and highlights it (the
+    /// row Return takes reads as selected); Down and Up move the highlight; Return goes to the highlighted
+    /// song (Mac gate: Return landed on Pretty Fly, with nothing to show it would).
+    @MainActor
+    func testGoToSongHighlightMovesWithArrowsAndReturnPicksIt() throws {
+        let app = try launchOnPad("-StarhopFocus", "Wasted")
+        waitForMap(app, around: "Wasted")
+        connectKeyboard(app)
+        app.typeKey("k", modifierFlags: .command)
+        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+        // Typed, so the search field has the keys, as it does for a person.
+        for key in "spring" {
+            app.typeKey(String(key), modifierFlags: [])
+        }
+        let spring = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Spring,")).firstMatch
+        let prettyFly = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Pretty Fly")).firstMatch
+        waitFor(spring, "Spring in Go to Song", settle: 1)
+        XCTAssertTrue(prettyFly.exists, "Pretty Fly in Go to Song")
+        XCTAssertLessThan(spring.frame.minY, prettyFly.frame.minY, "Spring listed above Pretty Fly")
+        XCTAssertTrue(spring.isSelected, "the first result highlighted")
+        XCTAssertFalse(prettyFly.isSelected, "only one row highlighted")
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        pause(0.5)
+        XCTAssertTrue(prettyFly.isSelected, "Down highlights the second result")
+        XCTAssertFalse(spring.isSelected, "Down leaves the first")
+        app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
+        pause(0.5)
+        XCTAssertTrue(spring.isSelected, "Up highlights the first again")
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        pause(0.5)
+        returnInSearchField(app)
+        waitForMap(app, around: "Pretty Fly (For a White Guy)")
+    }
+
+    /// Go to Song: Return goes to the first result, and for "spring" that's Spring (Mac gate: it was The
+    /// Offspring's "Pretty Fly", an artist match ranked first).
+    @MainActor
+    func testGoToSongReturnPicksTheFirstResult() throws {
+        let app = try launchOnPad("-StarhopFocus", "Wasted")
+        waitForMap(app, around: "Wasted")
+        connectKeyboard(app)
+        app.typeKey("k", modifierFlags: .command)
+        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+        for key in "spring" {
+            app.typeKey(String(key), modifierFlags: [])
+        }
+        waitFor(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Spring,")).firstMatch, "Spring in Go to Song", settle: 1)
+        returnInSearchField(app)
+        waitForMap(app, around: "Spring")
     }
 
     @MainActor
@@ -106,6 +158,13 @@ private extension KeyboardTests {
     func launchOnPad(_ arguments: String...) throws -> XCUIApplication {
         try XCTSkipUnless(isPad, "the keyboard checks are for iPad")
         return try launch(.nicks, arguments: arguments)
+    }
+
+    /// Return in Go to Song's search field, typed as text: on the iOS 26.5 simulator XCUITest's Return key
+    /// event never reaches a search field's submit (it didn't before Go to Song's highlight either), while
+    /// the arrow keys do arrive. A hardware Return on a real iPad is left for a person.
+    func returnInSearchField(_ app: XCUIApplication) {
+        app.searchFields["Go to a song"].firstMatch.typeText("\n")
     }
 
     /// The simulator takes XCUITest's first key event as a keyboard being plugged in and drops it, so a

@@ -115,6 +115,8 @@ struct MapScreen: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
         // iPad: the song's title and artists sit leading, after back and forward, clear of the buttons.
         .toolbarRole(app.isCompact ? .navigationStack : .editor)
+        #else
+        .mapWindowToolbar()
         #endif
         .modifier(MapSubtitle(subtitle: app.isCompact ? nil : focusSong?.display.artists))
         .toolbar { toolbar }
@@ -143,7 +145,22 @@ struct MapScreen: View {
         .task(id: model.focusID) {
             prefetchArtwork()
         }
+        #if DEBUG
+        .task {
+            await applyDebugZoom()
+        }
+        #endif
     }
+
+    #if DEBUG
+    /// `-StarhopMapZoom <zoom>` (Debug builds, for the shots): two seconds in, once `-StarhopFocus` has
+    /// fitted, the map zooms to that (0.6 to 1.6), as ⌘+ and ⌘− do.
+    private func applyDebugZoom() async {
+        guard let target = DebugFlags.double("StarhopMapZoom") else { return }
+        try? await Task.sleep(for: .seconds(2))
+        model.zoom(by: target / model.zoom)
+    }
+    #endif
 
     private var navigationTitle: String {
         app.isCompact ? String(localized: .sectionMap) : (focusSong?.display.title ?? String(localized: .sectionMap))
@@ -292,8 +309,12 @@ struct MapScreen: View {
     @ViewBuilder
     private var showMenu: some View {
         #if os(macOS)
+        // The pop-up button's own name was its symbol's, "chevron.popup" (Mac gate): it says Show, and
+        // what it shows, as the iPad's menu does.
         showPicker
             .fixedSize()
+            .accessibilityLabel(Text(.mapShow))
+            .accessibilityValue(Text(showTitle))
         #else
         Menu {
             showPicker
@@ -655,6 +676,18 @@ struct InspectorToolbarButton: View {
 }
 
 extension View {
+    /// The Mac's window toolbar over the night sky (the Map and its empty state): no background of its own,
+    /// so the sky runs on under the bar and its glass controls float on it, as on the iPad. The Mac drew a
+    /// flat grey band with a rule under it there, and the sky began below the rule (Mac gate).
+    @ViewBuilder
+    func mapWindowToolbar() -> some View {
+        #if os(macOS)
+        toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        #else
+        self
+        #endif
+    }
+
     /// Toolbar glyphs in `goldText` on iPhone and iPad, whatever path built the bar (the root's tint didn't
     /// always reach the Map's items). The Mac keeps the system's.
     func goldToolbarTint() -> some View {

@@ -137,9 +137,9 @@ final class MapModel {
     /// Counts refocuses, so a step scheduled for one (a trace, a reveal, a ghost leaving) is dropped once
     /// another has started.
     @ObservationIgnored private var hopSerial = 0
-    /// Lines a hero title takes, by title, and its artists, by their text (`MapTextFit`).
-    @ObservationIgnored private var heroLines: [String: Int] = [:]
-    @ObservationIgnored private var heroArtistLineCache: [String: Int] = [:]
+    /// Lines a hero card's title and artists take, by their text and the zoom they're drawn at
+    /// (`MapTextFit`).
+    @ObservationIgnored private var heroLineCache: [HeroLineKey: Int] = [:]
     /// The empty side's text, measured once (`MapTextFit`).
     @ObservationIgnored private lazy var emptyTextLength: Double = MapTextFit.emptySideLength()
 
@@ -155,42 +155,62 @@ final class MapModel {
     /// on a mostly empty sky (gate round 2); 12 elsewhere.
     var nodeDetailSize: CGFloat { device == .pad && axis == .horizontal ? 13 : 12 }
 
-    /// The table's sizes for a map around `focus`: the hero card as tall as the focus's title and artists
-    /// need, and left to right, an empty side's slot only as long as its text, so a small tree fits bigger.
-    private func metrics(focus: String) -> MapMetrics {
+    /// The table's sizes for a map around `focus` drawn at `textZoom`: the hero card as tall as the focus's
+    /// title and artists need at that zoom, and left to right, an empty side's slot only as long as its
+    /// text, so a small tree fits bigger.
+    private func metrics(focus: String, textZoom: Double) -> MapMetrics {
         var m = baseMetrics
         if m.focusStyle == .hero {
-            let title = titles[focus] ?? ""
-            let lines = heroLines[title] ?? {
-                let n = MapTextFit.heroTitleLines(title, width: m.focusSize.width - 20)
-                heroLines[title] = n
-                return n
-            }()
-            m = m.withHeroTitle(lines: lines, artistLines: heroArtistLines(focus))
+            m = m.withHeroTitle(
+                lines: heroTitleLines(focus, zoom: textZoom), artistLines: heroArtistLines(focus, zoom: textZoom)
+            )
         }
         if axis == .horizontal { m.emptyLength = emptyTextLength }
         return m
     }
 
-    /// Lines (1 or 2) the hero card gives `songID`'s artists: as many as they take at the hero's width, so
-    /// it says as much as the iPhone's focus card (gate final check: "Mr. Polska, Ski Aggu & Natte
+    /// Lines (1 or 2) the hero card gives `songID`'s title at `zoom`: the card's height is fitted to them,
+    /// and `SongCard` draws the title in no more, so the two always agree (Mac gate: "Pretty Fly (For a
+    /// White Guy)" was measured as one line at zoom 1 and wrapped to two at Fit's 0.8, under the stats).
+    /// Always 1 for the compact card, which has room for its own.
+    func heroTitleLines(_ songID: String, zoom: Double) -> Int {
+        heroLines(titles[songID], kind: .title, zoom: zoom)
+    }
+
+    /// Lines (1 or 2) the hero card gives `songID`'s artists at `zoom`: as many as they take at the hero's
+    /// width, so it says as much as the iPhone's focus card (gate final check: "Mr. Polska, Ski Aggu & Natte
     /// Vissti…"). Always 1 for the compact card, which wraps its own.
-    func heroArtistLines(_ songID: String) -> Int {
+    func heroArtistLines(_ songID: String, zoom: Double) -> Int {
+        heroLines(artists[songID], kind: .artists, zoom: zoom)
+    }
+
+    private func heroLines(_ text: String?, kind: HeroLineKey.Kind, zoom: Double) -> Int {
         let base = baseMetrics
-        guard base.focusStyle == .hero, let text = artists[songID], !text.isEmpty else { return 1 }
-        if let n = heroArtistLineCache[text] { return n }
-        let n = MapTextFit.heroArtistLines(text, width: base.focusSize.width - 20)
-        heroArtistLineCache[text] = n
+        guard base.focusStyle == .hero, let text, !text.isEmpty else { return 1 }
+        let width = base.focusSize.width - 20
+        let key = HeroLineKey(text: text, kind: kind, width: width, zoom: (zoom * 1000).rounded())
+        if let n = heroLineCache[key] { return n }
+        let n = switch kind {
+        case .title: MapTextFit.heroTitleLines(text, width: width, zoom: zoom)
+        case .artists: MapTextFit.heroArtistLines(text, width: width, zoom: zoom)
+        }
+        // Every zoom a pinch commits is a new key: keep the cache small.
+        if heroLineCache.count > 2000 { heroLineCache.removeAll() }
+        heroLineCache[key] = n
         return n
     }
     /// 16 on iPhone, 20 on iPad and the Mac.
     var margin: Double { device == .phone ? 16 : 20 }
     var maximumFitZoom: Double { accessibilitySize ? MapCamera.accessibilityZoom : MapCamera.fitMaximumZoom }
 
+    /// The layout at `zoom`. Its hero card is sized for its text drawn at `textZoom` (the same zoom unless
+    /// said): a zoom-1 layout the camera works on is given the zoom the map will be drawn at, so its
+    /// bounds, scaled, are the drawn map's.
     func layout(
-        focus: String, zoom: Double, expanded: Set<String>, claim: String?, show: MapTree.Show? = nil
+        focus: String, zoom: Double, expanded: Set<String>, claim: String?, show: MapTree.Show? = nil,
+        textZoom: Double? = nil
     ) -> MapLayout {
-        let metrics = metrics(focus: focus)
+        let metrics = metrics(focus: focus, textZoom: textZoom ?? zoom)
         let tree = MapTree(
             graph: graph, focusID: focus, steps: metrics.steps, show: show ?? self.show, titles: titles,
             expanded: expanded, claim: claim
@@ -230,12 +250,30 @@ final class MapModel {
     }
 
     private func fitPlacement(focus: String, show: MapTree.Show? = nil) -> MapCamera.Placement {
-        let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show)
+        let visible = mapSize(viewport.safeSize)
         if accessibilitySize && !isPlaced {
             let zoom = MapCamera.accessibilityZoom
-            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: mapSize(viewport.safeSize), margin: margin))
+            let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: zoom)
+            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margin: margin))
         }
-        return MapCamera.fit(one, visible: mapSize(viewport.safeSize), margin: margin, maximumZoom: maximumFitZoom)
+        return settledPlacement(from: zoom) { textZoom in
+            layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: textZoom)
+        } place: { one in
+            MapCamera.fit(one, visible: visible, margin: margin, maximumZoom: maximumFitZoom)
+        }
+    }
+
+    /// A camera worked out on a zoom-1 layout whose hero is sized for `textZoom`, and worked out again if
+    /// the zoom it picks sizes the hero differently (its lines are measured at the zoom they're drawn at,
+    /// `MapTextFit`), so Fit fits the card that's drawn.
+    private func settledPlacement(
+        from textZoom: Double, layoutAt: (Double) -> MapLayout, place: (MapLayout) -> MapCamera.Placement
+    ) -> MapCamera.Placement {
+        let one = layoutAt(textZoom)
+        let first = place(one)
+        guard first.zoom != textZoom else { return first }
+        let again = layoutAt(first.zoom)
+        return again.bounds == one.bounds ? first : place(again)
     }
 
     private func mapSize(_ size: CGSize) -> MapSize {
@@ -302,11 +340,15 @@ final class MapModel {
 
     /// The camera for the current framing in the current viewport, without animation.
     private func reframe(focus: String, center: MapPoint) {
-        let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: claim)
-        let placement = MapCamera.reframe(
-            framing, layout: one, zoom: zoom, center: center, visible: mapSize(viewport.safeSize), margin: margin,
-            maximumZoom: maximumFitZoom
-        )
+        let visible = mapSize(viewport.safeSize)
+        let placement = settledPlacement(from: zoom) { textZoom in
+            layout(focus: focus, zoom: 1, expanded: expanded, claim: claim, textZoom: textZoom)
+        } place: { one in
+            MapCamera.reframe(
+                framing, layout: one, zoom: zoom, center: center, visible: visible, margin: margin,
+                maximumZoom: maximumFitZoom
+            )
+        }
         let new = layout(focus: focus, zoom: placement.zoom, expanded: expanded, claim: claim)
         let offset = scrollOffset(centering: placement.center.scaled(placement.zoom), in: new)
         withoutAnimation { zoom = placement.zoom }
@@ -414,7 +456,7 @@ final class MapModel {
         pendingTap = nil
         let hopCard = tapped ?? old.cards.first { $0.id == id } ?? old.cards.first { $0.songID == id }
 
-        let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil)
+        let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil, textZoom: zoom)
         let new = layout(focus: id, zoom: zoom, expanded: [], claim: nil)
         let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margin: margin)
         let offset = scrollOffset(centering: camera.scaled(zoom), in: new)
@@ -830,26 +872,31 @@ final class MapModel {
     }
 }
 
-/// Text the map's layout needs measured before it draws: whether the hero card's title takes one line or
-/// two, and how long the empty side's text is. At the card's fixed sizes (zoom 1), the same fonts the cards
-/// use.
+/// Text the map's layout needs measured before it draws: whether the hero card's title and artists take one
+/// line or two, and how long the empty side's text is. With the same fonts the cards use.
 @MainActor
 enum MapTextFit {
-    /// Lines (1 or 2) the hero card's 17pt semibold title takes in `width`.
-    static func heroTitleLines(_ title: String, width: Double) -> Int {
-        lines(title, font: PlatformFont.systemFont(ofSize: 17, weight: .semibold), width: width)
+    /// Lines (1 or 2) the hero card's title takes drawn at `zoom`: 17pt semibold in `width` (both at zoom
+    /// 1), times the zoom. Measured at the size it's drawn at, because San Francisco spaces its letters
+    /// wider as it gets smaller: "Pretty Fly (For a White Guy)" fits the Mac's hero on one line at zoom 1
+    /// and needs two at 0.8.
+    static func heroTitleLines(_ title: String, width: Double, zoom: Double) -> Int {
+        lines(title, font: PlatformFont.systemFont(ofSize: 17 * zoom, weight: .semibold), width: width * zoom)
     }
 
-    /// Lines (1 or 2) the hero card's 14pt artists take in `width`.
-    static func heroArtistLines(_ artists: String, width: Double) -> Int {
-        lines(artists, font: PlatformFont.systemFont(ofSize: 14, weight: .regular), width: width)
+    /// Lines (1 or 2) the hero card's 14pt artists take drawn at `zoom`, the same way.
+    static func heroArtistLines(_ artists: String, width: Double, zoom: Double) -> Int {
+        lines(artists, font: PlatformFont.systemFont(ofSize: 14 * zoom, weight: .regular), width: width * zoom)
     }
+
+    /// How much wider than `width` a line can measure and still count as one: the card draws a one-line
+    /// title in one line, shrinking it a little if it must (`SongCard`), so a title right at the edge
+    /// shrinks by 2% at most rather than leaving a second line's gap if it fits after all.
+    private static let oneLineAllowance = 1.02
 
     private static func lines(_ text: String, font: PlatformFont, width: Double) -> Int {
         guard !text.isEmpty else { return 1 }
-        let one = height("A", font: font, width: .greatestFiniteMagnitude)
-        let all = height(text, font: font, width: width)
-        return all > one * 1.5 ? 2 : 1
+        return self.width(text, font: font) <= width * oneLineAllowance ? 1 : 2
     }
 
     /// The longest of the empty side's three texts at 14pt, plus 8, so "Nothing before this yet" gets a slot
@@ -864,17 +911,25 @@ enum MapTextFit {
         return (widest + 8).rounded(.up)
     }
 
-    private static func height(_ text: String, font: PlatformFont, width: Double) -> Double {
-        NSAttributedString(string: text, attributes: [.font: font])
-            .boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], context: nil)
-            .height
-    }
-
     private static func width(_ text: String, font: PlatformFont) -> Double {
         NSAttributedString(string: text, attributes: [.font: font])
             .boundingRect(with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], context: nil)
             .width
     }
+}
+
+/// `MapModel`'s cache of hero lines: a text, which of the two it is, the hero's width and the zoom it's
+/// drawn at (in thousandths).
+private struct HeroLineKey: Hashable {
+    enum Kind: Hashable {
+        case title
+        case artists
+    }
+
+    let text: String
+    let kind: Kind
+    let width: Double
+    let zoom: Double
 }
 
 #if canImport(UIKit)
