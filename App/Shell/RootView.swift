@@ -1,0 +1,166 @@
+import StarhopCore
+import SwiftUI
+
+/// One window: picks the compact root (iPhone tabs) or the regular root (the split view on iPad and the
+/// Mac) by size class, and hosts what every screen shares: the three ways a backup comes in (Open Backup,
+/// a drop anywhere on the window, a file opened from another app), the import sheet, and the menu commands'
+/// view of this window. The window's `AppModel` survives a size-class change.
+struct RootView: View {
+    @Environment(LibraryModel.self) private var library
+    @Environment(PreviewPlayer.self) private var player
+    @State private var app = AppModel()
+    @State private var importer: ImportModel
+    @State private var isDropTargeted = false
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    init(library: LibraryModel) {
+        _importer = State(initialValue: ImportModel(library: library))
+    }
+
+    private var isCompact: Bool {
+        #if os(iOS)
+        sizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
+    var body: some View {
+        Group {
+            if isCompact {
+                CompactRoot()
+            } else {
+                RegularRoot()
+            }
+        }
+        .environment(app)
+        .environment(importer)
+        #if os(iOS)
+        .tint(.goldText)
+        #endif
+        .fileImporter(isPresented: $importer.isImporterPresented, allowedContentTypes: [.json]) { result in
+            importer.handlePicked(result)
+        }
+        .sheet(isPresented: sheetBinding) {
+            if let state = importer.state {
+                ImportSheet(state: state, onShowMap: showMap, onDone: importer.dismiss, onChooseAnother: chooseAnother)
+                    .environment(app)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            importer.importDropped(urls)
+        } isTargeted: { targeted in
+            withAnimation(Motion.standard.current) { isDropTargeted = targeted }
+        }
+        .overlay {
+            if isDropTargeted || debugDropOverlay {
+                DropOverlay()
+            }
+        }
+        .onOpenURL { url in
+            guard url.isFileURL else { return }
+            importer.importFile(at: url)
+        }
+        #if os(macOS)
+        .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        #endif
+        .sensoryFeedback(trigger: importer.finishedCount) { _, _ in
+            importer.lastSucceeded ? .success : .error
+        }
+        .focusedSceneValue(app)
+        .focusedSceneValue(importer)
+        .onChange(of: isCompact, initial: true) { _, compact in
+            app.isCompact = compact
+        }
+        .onChange(of: library.revision) {
+            app.ensureFocus(in: library)
+        }
+        .task {
+            await library.open()
+            app.ensureFocus(in: library)
+            #if DEBUG
+            await DebugLaunch.run(app: app, library: library, importer: importer, player: player)
+            #endif
+        }
+        #if DEBUG
+        .preferredColorScheme(DebugLaunch.appearance)
+        #endif
+    }
+
+    private var debugDropOverlay: Bool {
+        #if DEBUG
+        DebugLaunch.showsDropOverlay
+        #else
+        false
+        #endif
+    }
+
+    private var sheetBinding: Binding<Bool> {
+        Binding(
+            get: { importer.isSheetPresented },
+            set: { presented in if !presented { importer.dismiss() } }
+        )
+    }
+
+    /// "Show Map": the start of the longest chain takes the focus, and the map comes forward.
+    private func showMap() {
+        if case let .finished(report) = importer.state {
+            app.resetFocus(to: report.chainStartID ?? app.focusID)
+        }
+        app.mapPath.removeAll()
+        app.section = .map
+        app.requestMap(.fit)
+        importer.dismiss()
+    }
+
+    private func chooseAnother() {
+        importer.dismiss()
+        Task {
+            // Let the sheet go before the picker comes up.
+            try? await Task.sleep(for: .milliseconds(350))
+            importer.presentImporter()
+        }
+    }
+}
+
+/// What a section shows: a spinner while the library opens (after 300ms), the failure, the empty state,
+/// or the screen itself.
+struct SectionContent: View {
+    let section: AppSection
+    @Environment(LibraryModel.self) private var library
+
+    var body: some View {
+        switch library.phase {
+        case .loading:
+            DelayedProgressView()
+                .background(Color.nightNavy)
+                .forcingDarkScheme(section == .map)
+        case .failed:
+            LibraryFailedState()
+        case .ready where library.isEmpty:
+            switch section {
+            case .map: MapEmptyState()
+            case .library: LibraryEmptyState()
+            }
+        case .ready:
+            switch section {
+            case .map: MapScreen()
+            case .library: LibraryScreen()
+            }
+        }
+    }
+}
+
+private extension View {
+    /// The map is always night; everything else follows the system.
+    @ViewBuilder
+    func forcingDarkScheme(_ dark: Bool) -> some View {
+        if dark {
+            environment(\.colorScheme, .dark)
+        } else {
+            self
+        }
+    }
+}

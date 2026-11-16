@@ -1,0 +1,217 @@
+import StarhopCore
+import SwiftUI
+
+/// Play one tap from any artwork (docs/spec/legal.md), in three styles (docs/design/m0-screens.md):
+/// - `.artwork`: the art itself is the button, with a 20pt scrim circle and a 10pt glyph at the bottom
+///   trailing corner. Always shown on touch; with a pointer, on hover or while it plays. 44pt hit area.
+/// - `.overlay`: a 44pt glass circle, for the focus card's art.
+/// - `.prominent`: a gold glass button reading "Preview" or "Pause".
+///
+/// A spinner shows after 150ms of loading. Playing is a gold fill with a `goldInk` glyph. No preview URL
+/// disables it ("No preview").
+struct PreviewButton: View {
+    enum Style: Sendable {
+        case artwork
+        case overlay
+        case prominent
+    }
+
+    let song: Song
+    var style: Style
+    /// The art's size, for `.artwork`.
+    var artSize: CGFloat = 48
+    /// The art's corner radius, for `.artwork`; 18% of the size by default.
+    var artCornerRadius: CGFloat?
+
+    init(song: Song, style: Style, artSize: CGFloat = 48, artCornerRadius: CGFloat? = nil) {
+        self.song = song
+        self.style = style
+        self.artSize = artSize
+        self.artCornerRadius = artCornerRadius
+    }
+
+    @Environment(PreviewPlayer.self) private var player
+    @State private var isHovering = false
+
+    private var phase: PreviewGlyph.Phase {
+        switch player.state(for: song.id) {
+        case .playing: .playing
+        case .loading: .loading
+        case .failed: .failed
+        case .paused, .idle, .none: .stopped
+        }
+    }
+
+    var body: some View {
+        Button {
+            player.toggle(song)
+        } label: {
+            label
+        }
+        .buttonStyle(PressableButtonStyle())
+        .disabled(!song.hasPreview)
+        .accessibilityLabel(accessibilityLabel)
+        .help(Text(accessibilityLabel))
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        switch style {
+        case .artwork:
+            artworkLabel
+        case .overlay:
+            overlayLabel
+        case .prominent:
+            prominentLabel
+        }
+    }
+
+    // MARK: - Styles
+
+    private var artworkLabel: some View {
+        ArtworkView(template: song.artworkURL, size: artSize, key: song.effectiveKey, cornerRadius: artCornerRadius)
+            .overlay(alignment: .bottomTrailing) {
+                if showsArtworkGlyph {
+                    ZStack {
+                        Circle().fill(phase == .playing ? AnyShapeStyle(Color.starGold) : AnyShapeStyle(Color.black.opacity(0.55)))
+                        PreviewGlyph(phase: phase, size: 10)
+                            .foregroundStyle(phase == .playing ? Color.goldInk : Color.white)
+                    }
+                    .frame(width: 20, height: 20)
+                    .padding(max(2, artSize * 0.06))
+                    .transition(.opacity)
+                }
+            }
+            // 44pt to touch without changing the layout: a 24pt or 32pt cover keeps its size in a row.
+            .contentShape(Rectangle().inset(by: Self.hitInset(artSize)))
+            .onHover { isHovering = $0 }
+            .animation(.easeOut(duration: 0.15), value: showsArtworkGlyph)
+    }
+
+    /// A negative inset that grows a small cover's hit area to 44pt on touch screens.
+    private static func hitInset(_ size: CGFloat) -> CGFloat {
+        #if os(iOS)
+        min(0, (size - 44) / 2)
+        #else
+        0
+        #endif
+    }
+
+    private var showsArtworkGlyph: Bool {
+        guard song.hasPreview else { return false }
+        #if os(macOS)
+        return isHovering || player.state(for: song.id) != nil
+        #else
+        return true
+        #endif
+    }
+
+    private var overlayLabel: some View {
+        PreviewGlyph(phase: phase, size: 16)
+            .foregroundStyle(phase == .playing ? Color.goldInk : Color.primary)
+            .frame(width: 44, height: 44)
+            .glassEffect(phase == .playing ? .regular.tint(.starGold).interactive() : .regular.interactive(), in: .circle)
+    }
+
+    private var prominentLabel: some View {
+        HStack(spacing: 6) {
+            if song.hasPreview {
+                PreviewGlyph(phase: phase, size: 14)
+                Text(phase == .playing ? .previewPause : .previewPlay)
+            } else {
+                Text(.previewNone)
+            }
+        }
+        .font(.body.weight(.semibold))
+        .foregroundStyle(song.hasPreview ? Color.goldInk : Color.ink2)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 36)
+        .glassEffect(song.hasPreview ? .regular.tint(.starGold).interactive() : .regular, in: .capsule)
+    }
+
+    private var accessibilityLabel: LocalizedStringResource {
+        guard song.hasPreview else { return .previewNone }
+        switch phase {
+        case .playing: return .commandPausePreview
+        case .failed: return .actionTryAgain
+        case .loading, .stopped: return .commandPlayPreview
+        }
+    }
+}
+
+/// The preview glyph: play, pause (swapped with a symbol replace), a spinner after 150ms of loading, or a
+/// retry arrow after a failure.
+struct PreviewGlyph: View {
+    enum Phase: Hashable {
+        case stopped
+        case loading
+        case playing
+        case failed
+    }
+
+    let phase: Phase
+    var size: CGFloat
+
+    @State private var showsSpinner = false
+
+    var body: some View {
+        ZStack {
+            if phase == .loading && showsSpinner {
+                ProgressView()
+                    .controlSize(.mini)
+                    .tint(.white)
+            } else {
+                Image(systemName: symbol)
+                    .font(.system(size: size, weight: .bold))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+        }
+        .frame(width: size * 1.4, height: size * 1.4)
+        .task(id: phase) {
+            showsSpinner = false
+            guard phase == .loading else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            if !Task.isCancelled { showsSpinner = true }
+        }
+    }
+
+    private var symbol: String {
+        switch phase {
+        case .playing: "pause.fill"
+        case .failed: "arrow.clockwise"
+        case .stopped, .loading: "play.fill"
+        }
+    }
+}
+
+#if DEBUG
+private struct PreviewButtonGallery: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 12) {
+                PreviewButton(song: PreviewSamples.songs[0], style: .artwork, artSize: 56)
+                PreviewButton(song: PreviewSamples.songs[1], style: .artwork, artSize: 40)
+                PreviewButton(song: PreviewSamples.noPreview, style: .artwork, artSize: 40)
+            }
+            ZStack(alignment: .bottomTrailing) {
+                ArtworkView(template: nil, size: 160, key: PreviewSamples.keys[2], cornerRadius: 16)
+                PreviewButton(song: PreviewSamples.songs[0], style: .overlay).padding(8)
+            }
+            PreviewButton(song: PreviewSamples.songs[0], style: .prominent)
+            PreviewButton(song: PreviewSamples.noPreview, style: .prominent)
+        }
+        .padding(20)
+        .frame(width: 320)
+        .background(Color.nightNavy)
+        .environment(PreviewPlayer())
+    }
+}
+
+#Preview("Dark") {
+    PreviewButtonGallery().preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    PreviewButtonGallery().preferredColorScheme(.light)
+}
+#endif

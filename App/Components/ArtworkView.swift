@@ -1,0 +1,100 @@
+import StarhopCore
+import SwiftUI
+
+/// Album artwork at a square size (docs/design/m0-screens.md, Components). The template's `{w}x{h}` is
+/// filled at the size × display scale, rounded up to the next 100px, through `ArtworkLoader`. Until it
+/// arrives, a gradient in the song's key colour with a note; the art fades in over 0.2s. Corners are 18% of
+/// the size, as in rows, unless the caller passes its own radius (concentric with a card).
+struct ArtworkView: View {
+    let template: String?
+    let size: CGFloat
+    let key: MusicalKey?
+    var cornerRadius: CGFloat?
+
+    init(template: String?, size: CGFloat, key: MusicalKey?, cornerRadius: CGFloat? = nil) {
+        self.template = template
+        self.size = size
+        self.key = key
+        self.cornerRadius = cornerRadius
+    }
+
+    @Environment(\.displayScale) private var displayScale
+    @State private var loaded: Loaded?
+
+    private struct Loaded: Equatable {
+        let url: URL
+        let image: CGImage
+    }
+
+    private var url: URL? {
+        ArtworkLoader.url(template: template, points: size, scale: displayScale)
+    }
+
+    var body: some View {
+        let url = url
+        let image = loaded.flatMap { $0.url == url ? $0.image : nil } ?? url.flatMap(ArtworkLoader.shared.cachedImage)
+        ZStack {
+            ArtworkPlaceholder(key: key, size: size)
+            if let image {
+                Image(decorative: image, scale: displayScale)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius ?? size * 0.18, style: .continuous))
+        .accessibilityHidden(true)
+        .task(id: url) {
+            guard let url, ArtworkLoader.shared.cachedImage(for: url) == nil else { return }
+            guard let image = await ArtworkLoader.shared.image(for: url), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) {
+                loaded = Loaded(url: url, image: image)
+            }
+        }
+    }
+}
+
+/// The key-colour gradient and note an artwork shows until it loads, or when there's none.
+struct ArtworkPlaceholder: View {
+    let key: MusicalKey?
+    let size: CGFloat
+
+    var body: some View {
+        let tint = key.map(KeyPalette.base) ?? Color.ink3
+        ZStack {
+            Color.surface2
+            LinearGradient(
+                colors: [tint.opacity(0.55), tint.opacity(0.18)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            Image(systemName: "music.note")
+                .font(.system(size: max(9, size * 0.34), weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+        }
+    }
+}
+
+#if DEBUG
+private struct ArtworkGallery: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            ArtworkView(template: nil, size: 96, key: PreviewSamples.keys[0])
+            ArtworkView(template: nil, size: 64, key: PreviewSamples.keys[3])
+            ArtworkView(template: nil, size: 48, key: nil)
+            ArtworkView(template: nil, size: 32, key: PreviewSamples.keys[6])
+        }
+        .padding(20)
+        .background(Color.nightNavy)
+    }
+}
+
+#Preview("Dark") {
+    ArtworkGallery().preferredColorScheme(.dark)
+}
+
+#Preview("Light") {
+    ArtworkGallery().preferredColorScheme(.light)
+}
+#endif

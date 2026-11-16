@@ -67,8 +67,11 @@ targets:
         # iOS, iPadOS and macOS all use the Icon Composer icon App/Resources/AppIcon.icon, a placeholder
         # drawn by Tools/icon/make-icon.py until the final icon (M3).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        # Star gold, deepened in light mode and for Increase Contrast so tinted text stays legible on white.
+        # iOS and iPadOS: gold text and glyphs (the goldText token), deepened in light mode and for Increase
+        # Contrast so tinted text stays legible on white. The Mac keeps the user's accent colour: selected
+        # rows would draw white on gold at 1.8:1 (docs/design/m0-screens.md, call 6).
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME[sdk=macosx*]": ""
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         # The Mac gets the native macOS build, so not the "Designed for iPad" one; Vision Pro isn't a target.
         SUPPORTS_MACCATALYST: NO
@@ -92,10 +95,9 @@ targets:
         LSApplicationCategoryType: public.app-category.music
         ITSAppUsesNonExemptEncryption: false
         # M1 adds NSAppleMusicUsageDescription; 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
-        # The night navy, matching the placeholder's first frame. Revisit when the Library becomes the first
-        # screen, since it follows the system appearance.
+        # The night sky: the Map is the first screen and is always night, in light mode too.
         UILaunchScreen:
-          UIColorName: NightNavy
+          UIColorName: LaunchNight
         # iPad windows: Split View, Stage Manager and several windows of the library at once.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true

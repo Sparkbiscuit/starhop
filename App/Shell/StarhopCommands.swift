@@ -1,0 +1,127 @@
+import StarhopCore
+import SwiftUI
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+
+/// The menu bar (docs/design/m0-screens.md, Keyboard and menus), on the Mac and on iPad with a keyboard.
+/// Each command acts on the key window's `AppModel`. The Map and Library screens fill in what's theirs
+/// (zoom, fit, find) through `AppModel`.
+struct StarhopCommands: Commands {
+    let library: LibraryModel
+    let player: PreviewPlayer
+
+    @FocusedValue(AppModel.self) private var app
+    @FocusedValue(ImportModel.self) private var importer
+
+    private var hasLibrary: Bool { !library.isEmpty }
+
+    private var commandSong: Song? {
+        app?.commandSongID.flatMap { library.song($0) }
+    }
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button {
+                importer?.presentImporter()
+            } label: {
+                Text(.commandOpenBackup)
+            }
+            .keyboardShortcut("o")
+            .disabled(importer == nil || importer?.isBusy == true)
+        }
+
+        CommandGroup(before: .sidebar) {
+            ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
+                Button {
+                    app?.section = section
+                } label: {
+                    Text(section.title)
+                }
+                .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+                .disabled(app == nil)
+            }
+            Divider()
+            Button {
+                app?.toggleInspector()
+            } label: {
+                Text(app?.isInspectorPresented == true ? .commandHideInspector : .commandShowInspector)
+            }
+            .keyboardShortcut("i", modifiers: [.command, .option])
+            .disabled(app == nil || app?.isCompact == true || !hasLibrary)
+            Divider()
+        }
+
+        CommandMenu(Text(.menuGo)) {
+            Button {
+                app?.goBack()
+            } label: {
+                Text(.commandBack)
+            }
+            .keyboardShortcut("[")
+            .disabled(app?.canGoBack != true)
+            Button {
+                app?.goForward()
+            } label: {
+                Text(.commandForward)
+            }
+            .keyboardShortcut("]")
+            .disabled(app?.canGoForward != true)
+            Divider()
+            Button {
+                app?.section = .map
+                app?.isGoToSongPresented = true
+            } label: {
+                Text(.commandGoToSong)
+            }
+            .keyboardShortcut("k")
+            .disabled(app == nil || !hasLibrary)
+        }
+
+        CommandMenu(Text(.menuSong)) {
+            Button {
+                if let song = commandSong {
+                    player.toggle(song)
+                } else {
+                    player.toggleCurrent()
+                }
+            } label: {
+                Text(isPlayingCommandSong ? .commandPausePreview : .commandPlayPreview)
+            }
+            .keyboardShortcut(.space, modifiers: [])
+            // Off while a text field has focus, so Space types a space, and while the import sheet is up,
+            // so Space presses its focused button.
+            .disabled(app?.isEditingText == true || importer?.isSheetPresented == true
+                || !(commandSong?.hasPreview ?? player.isLoaded))
+            Button {
+                if let id = commandSong?.id { app?.showOnMap(id) }
+            } label: {
+                Text(.commandShowOnMap)
+            }
+            .keyboardShortcut("l")
+            .disabled(commandSong == nil)
+            Button {
+                if let url = commandSong?.appleMusicURL { open(url) }
+            } label: {
+                Text(.commandOpenInAppleMusic)
+            }
+            .disabled(commandSong?.appleMusicURL == nil)
+        }
+    }
+
+    private var isPlayingCommandSong: Bool {
+        guard let song = commandSong else { return player.state.songID.map(player.isPlaying) ?? false }
+        return player.isPlaying(song.id)
+    }
+
+    @MainActor
+    private func open(_ url: URL) {
+        #if os(macOS)
+        NSWorkspace.shared.open(url)
+        #else
+        UIApplication.shared.open(url)
+        #endif
+    }
+}

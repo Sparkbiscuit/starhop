@@ -2,7 +2,7 @@ node_modules
 dist
 .DS_Store
 web/tools/analyzer-eval/cache
-shots
+/shots/
 *.local
 web/src/dev-seed.json
 *.segue.json

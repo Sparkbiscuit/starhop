@@ -1,0 +1,18 @@
+# The shell: first launch with no library, the import done sheet with Nick's library, the drop overlay.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+phone|first-launch|dark|-StarhopReset YES
+ipad|first-launch|dark|-StarhopReset YES
+mac|first-launch|dark|-StarhopReset YES
+phone|first-launch-library-light|light|-StarhopReset YES -StarhopSection library
+mac|first-launch-library-light|light|-StarhopReset YES -StarhopSection library
+phone|import-done|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES
+ipad|import-done|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES
+mac|import-done|dark|-StarhopReset YES -StarhopImport @seed -StarhopShowImportSheet YES
+ipad|drop-overlay|dark|-StarhopReset YES -StarhopImport @seed -StarhopDrop YES
+mac|drop-overlay|dark|-StarhopReset YES -StarhopImport @seed -StarhopDrop YES
+# The player (silent) and the Song inspector host, with the Song stub inside.
+phone|player|dark|-StarhopReset YES -StarhopImport @seed -StarhopPlay Wasted -StarhopMute YES
+ipad|player|dark|-StarhopReset YES -StarhopImport @seed -StarhopPlay Wasted -StarhopMute YES
+mac|player|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopPlay Wasted -StarhopMute YES
+ipad|inspector|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopSong Wasted
+mac|inspector|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopSong Wasted
