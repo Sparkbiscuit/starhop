@@ -1,4 +1,5 @@
 import GRDB
+import StarhopCore
 
 /// The database schema and its migrations (docs/spec/data-model.md).
 ///
@@ -18,11 +19,12 @@ public enum StarhopSchema {
     public static let recordVersion = 1
 
     /// The registered migrations, oldest first.
-    public static let migrationIDs = ["v1"]
+    public static let migrationIDs = ["v1", "v2"]
 
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1", migrate: createV1)
+        migrator.registerMigration("v2", migrate: addDurationSource)
         return migrator
     }
 
@@ -128,5 +130,25 @@ public enum StarhopSchema {
             t.column("deletedAt", .integer)
             t.column("v", .integer).notNull().defaults(to: recordVersion)
         }
+    }
+
+    /// v2 adds `song.durationSource`, where a song's length came from (`DurationSource`). The column is
+    /// added in place, so no other data in a row changes, `updatedAt` included.
+    ///
+    /// Rows from v1 are filled in, by the rule a web backup's lengths follow (`DurationSource.ofWebLength`):
+    /// a v1 library only ever got songs from backups, and every length in one traces back to a web backup,
+    /// where a length on a song with an Apple Music ID came from Apple's catalog. So those rows get
+    /// `appleMusic`, and any other length stays unknown (a rekordbox length, on a song with no catalog ID).
+    private static func addDurationSource(_ db: Database) throws {
+        try db.alter(table: SongRecord.databaseTableName) { t in
+            t.add(column: "durationSource", .text)
+        }
+        try db.execute(
+            sql: """
+                UPDATE song SET durationSource = ?
+                WHERE durationMs IS NOT NULL AND appleMusicId IS NOT NULL AND appleMusicId <> ''
+                """,
+            arguments: [DurationSource.appleMusic.rawValue]
+        )
     }
 }

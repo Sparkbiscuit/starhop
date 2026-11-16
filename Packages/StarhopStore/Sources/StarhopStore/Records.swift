@@ -89,6 +89,8 @@ struct SongRecord: FetchableRecord, PersistableRecord {
         )
         song.album = try row.decode(String.self, forColumn: "album")
         song.durationMs = try row.decode(Int?.self, forColumn: "durationMs")
+        let durationSource: DurationSource? = try row.enumValueIfPresent("durationSource")
+        song.durationSource = song.durationMs == nil ? nil : durationSource
         song.isrc = try row.decode(String?.self, forColumn: "isrc")
         song.appleMusicId = try row.decode(String?.self, forColumn: "appleMusicId")
         song.artworkURL = try row.decode(String?.self, forColumn: "artworkURL")
@@ -120,6 +122,7 @@ struct SongRecord: FetchableRecord, PersistableRecord {
         container["artist"] = song.artist
         container["album"] = song.album
         container["durationMs"] = song.durationMs
+        container["durationSource"] = song.durationSource?.rawValue
         container["isrc"] = song.isrc
         container["appleMusicId"] = song.appleMusicId
         container["artworkURL"] = song.artworkURL

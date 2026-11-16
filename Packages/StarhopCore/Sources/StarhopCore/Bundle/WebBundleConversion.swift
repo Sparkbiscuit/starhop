@@ -7,6 +7,7 @@ import Foundation
 /// | `tracks` | songs, keeping their IDs |
 /// | `links` | transitions, with the deterministic `TransitionID` in place of the `ln:` ID |
 /// | `appleId`, `artwork`, `previewUrl` | `appleMusicId`, `artworkURL`, `previewURL` |
+/// | `durationMs` | `durationMs`, sourced `appleMusic` when there's an `appleId` (`DurationSource.ofWebLength`) |
 /// | `genre` | `genres[0]` |
 /// | `highlighted` | `starred` |
 /// | `override.bpm` / `.key` / `.energy` | `bpmOverride` / `keyOverride` / `energyOverride` |
@@ -79,6 +80,7 @@ extension WebTrack {
             artist: artist,
             album: album ?? "",
             durationMs: durationMs,
+            durationSource: DurationSource.ofWebLength(durationMs: durationMs, appleMusicId: appleId.nonEmptyText),
             isrc: isrc.nonEmptyText,
             appleMusicId: appleId.nonEmptyText,
             artworkURL: artwork.nonEmptyText,

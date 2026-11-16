@@ -46,11 +46,23 @@ final class VoiceOverTests: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted")
         waitForSong(app)
         let into = app.buttons["Ritual, Tiësto, Jonas Blue & Rita Ora. 2B, F sharp major. 115 BPM. Idea. Clash, up 2.7 percent."]
-        XCTAssertTrue(into.exists, "the Mixes into row for Ritual")
+        XCTAssertTrue(into.exists, "the Mixes Into row for Ritual")
         let from = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "brand new chanel$, Slayyyter. 2B, F sharp major. 126 BPM. Tested. Rated 3 of 5. ")).firstMatch
-        XCTAssertTrue(from.exists, "the Comes from row for brand new chanel$")
+        XCTAssertTrue(from.exists, "the Comes From row for brand new chanel$")
         // The key badge in the stat strip.
         XCTAssertTrue(element(app, label: "10B, D major").exists, "Wasted's key badge")
+        // The length, credited to Apple Music: it came in a web backup on a song with an Apple Music ID.
+        let length = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Length ", ". Apple Music")).firstMatch
+        XCTAssertTrue(length.exists, "Wasted's length, from Apple Music")
+    }
+
+    /// A song with no length reads "Length unknown", as a missing key reads "Key unknown".
+    @MainActor
+    func testMissingLengthReadsLengthUnknown() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopSong", "Low Tide")
+        waitForSong(app)
+        XCTAssertTrue(element(app, label: "Length unknown").exists, "Low Tide's length")
     }
 
     /// Each Library row's art says whose preview it plays: "Play Preview", then the song. (Every row's art

@@ -24,7 +24,13 @@ extension Song {
         if song.title.isEmpty { song.title = incoming.title }
         if song.artist.isEmpty { song.artist = incoming.artist }
         if song.album.isEmpty { song.album = incoming.album }
-        song.durationMs = song.durationMs ?? incoming.durationMs
+        if song.durationMs == nil {
+            song.durationMs = incoming.durationMs
+            song.durationSource = incoming.durationSource
+        } else if song.durationMs == incoming.durationMs {
+            // The same length, and the file knows where it came from.
+            song.durationSource = song.durationSource ?? incoming.durationSource
+        }
         song.isrc = song.isrc ?? incoming.isrc
         song.appleMusicId = song.appleMusicId ?? incoming.appleMusicId
         song.artworkURL = song.artworkURL ?? incoming.artworkURL

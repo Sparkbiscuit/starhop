@@ -9,6 +9,7 @@ Ported from the web prototype (`web/src/lib/model.ts`, `state.ts`) with the chan
 | id | String | Stable, and the CloudKit record name (see IDs below) |
 | title, artist, album | String | |
 | durationMs | Int? | |
+| durationSource | String? | Where `durationMs` came from: `appleMusic` (Apple's catalog), or nil when unknown. Recorded when the length comes in, never worked out later from the Apple Music ID; nil whenever there's no length. Add values, never rename one; a value a build doesn't know reads as nil. The Song page credits "Apple Music" only for `appleMusic`, and "From your backup" for any other length |
 | isrc | String? | The join between sources (Apple Music, djay, Spotify CSV, the shared knowledge base) |
 | appleMusicId | String? | Catalog ID |
 | artworkURL | String? | Template with {w} and {h}, as Apple returns it |
@@ -72,6 +73,8 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 ## Storage and sync
 
 - **Storage:** SQLite through GRDB, one table per type, with migrations from day one.
+  - v1 (M0): the tables.
+  - v2 (2026-11-16): adds `song.durationSource`, in place, so no other column of a row changes (`updatedAt` included). Rows from v1 with a length and an Apple Music ID are marked `appleMusic`, by the web rule below: until v2 every song came from a backup, and every length in one traces back to a web backup. Other lengths stay nil.
 - **Sync:** CKSyncEngine, a custom zone in the user's private database, one record type per table (Song, Transition, Set, Idea, Settings, Alias).
 - **Merges, by record (v1).** Fields carry no timestamps of their own, so the record with the newer `updatedAt` wins, except:
   - Tags union.
@@ -93,6 +96,7 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 | `tracks` | songs |
 | `links` | transitions |
 | `appleId` | `appleMusicId` |
+| `durationMs` | `durationMs`, with `durationSource` `appleMusic` when the track has an `appleId` (below) |
 | `artwork` | `artworkURL` |
 | `previewUrl` | `previewURL` |
 | `genre` | `genres[0]` |
@@ -107,5 +111,6 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 
 - `.starhop.json` is the backup format: version 2 of the web's `.segue.json` bundle (`web/src/lib/state.ts`, `makeBundle`). It holds songs, transitions, sets and ideas.
 - The importer reads both. Version 1 (web) bundles have no song sources or confidence, so imported BPM/key values are marked with source `web`.
+- **Lengths in a web bundle.** The bundle doesn't say where a length came from, but the web only ever took a catalog song's length from Apple: iTunes Search's `trackTimeMillis` (`web/src/lib/itunes.ts`, `tools/make-seed.mjs`) or MusicKit's `durationInMillis` (`musickit.ts`), through `candidateToTrack` and `addCandidates`; changing a match takes the new song's, and a shared link carries the sharer's (`export.ts`). Its one other length is rekordbox's `TotalTime` (`ImportView.tsx`), on a `local:` song with no `appleId`. So a length on a track with an `appleId` is imported as `appleMusic`, and any other as unknown. A native backup carries `durationSource` as it is, and the exporter writes it.
 - `/Users/nichris/Desktop/Starhop/DJ notes.segue.json` is Nick's starter library: his four DJ notes, 32 songs, 14 transitions and 7 ideas, matched to Apple Music. It's the M0 test data.
 - Backup and export are always free, Pro or not.

@@ -12,6 +12,8 @@ public struct Song: Codable, Sendable, Hashable, Identifiable {
     public var artist: String
     public var album: String
     public var durationMs: Int?
+    /// Where `durationMs` came from, when that's known. Nil whenever there's no length.
+    public var durationSource: DurationSource?
     /// The join between sources: Apple Music, djay, Spotify CSV, the shared knowledge base.
     public var isrc: String?
     /// The Apple Music catalog ID.
@@ -59,6 +61,7 @@ public struct Song: Codable, Sendable, Hashable, Identifiable {
         artist: String,
         album: String = "",
         durationMs: Int? = nil,
+        durationSource: DurationSource? = nil,
         isrc: String? = nil,
         appleMusicId: String? = nil,
         artworkURL: String? = nil,
@@ -88,6 +91,8 @@ public struct Song: Codable, Sendable, Hashable, Identifiable {
         self.artist = artist
         self.album = album
         self.durationMs = durationMs
+        // A source says where a length came from, so with no length there's none.
+        self.durationSource = durationMs == nil ? nil : durationSource
         self.isrc = isrc
         self.appleMusicId = appleMusicId
         self.artworkURL = artworkURL
@@ -122,6 +127,8 @@ public struct Song: Codable, Sendable, Hashable, Identifiable {
             artist: try c.decode(String.self, forKey: .artist),
             album: try c.decode(.album, default: ""),
             durationMs: try c.decodeIfPresent(Int.self, forKey: .durationMs),
+            // A source this build doesn't know reads as none, rather than failing the whole backup.
+            durationSource: try c.decodeIfPresent(String.self, forKey: .durationSource).flatMap(DurationSource.init(rawValue:)),
             isrc: try c.decodeIfPresent(String.self, forKey: .isrc),
             appleMusicId: try c.decodeIfPresent(String.self, forKey: .appleMusicId),
             artworkURL: try c.decodeIfPresent(String.self, forKey: .artworkURL),

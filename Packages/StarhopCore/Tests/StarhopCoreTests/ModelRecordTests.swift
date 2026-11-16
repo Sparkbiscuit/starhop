@@ -100,6 +100,7 @@ struct SongTests {
         var song = song()
         song.album = "Say My Name (Remixes)"
         song.durationMs = 262_000
+        song.durationSource = .appleMusic
         song.isrc = "USRC17607839"
         song.appleMusicId = "1440857781"
         song.artworkURL = "https://example.com/{w}x{h}.jpg"
