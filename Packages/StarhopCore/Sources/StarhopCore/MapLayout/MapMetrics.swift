@@ -53,6 +53,13 @@ public struct MapMetrics: Sendable, Hashable {
     public var moreGap: Double
     /// The least control offset for a connector's curve, along the axis.
     public var minimumControlOffset: Double
+    /// A node card alone in its row (no siblings on its side at its step) is this wide across the axis, so
+    /// long titles and artists fit; nil keeps `nodeSize`. iPhone portrait only (gate round 2): there a row
+    /// is across the screen, and a lone card had 110pt of sky either side while its text was cut off.
+    public var loneNodeAcross: Double?
+    /// The empty side's slot along the axis ("Nothing before this yet"): the app sizes it to its text, so
+    /// a tree with an empty side fits at a higher zoom. Nil makes it a node card's length.
+    public var emptyLength: Double?
     /// The zoom these lengths are scaled by (1 for the table's values).
     public private(set) var zoom: Double
 
@@ -60,7 +67,8 @@ public struct MapMetrics: Sendable, Hashable {
         focusStyle: FocusStyle, focusSize: MapSize, focusArt: Double, nodeSize: MapSize, nodeArt: Double,
         stepGap: Double, siblingGap: Double, limits: [Int], steps: Int = 2,
         moreBreadthHorizontal: Double = 32, moreBreadthVertical: Double = 88, moreThickness: Double = 28,
-        moreGap: Double = 8, minimumControlOffset: Double = 40
+        moreGap: Double = 8, minimumControlOffset: Double = 40, loneNodeAcross: Double? = nil,
+        emptyLength: Double? = nil
     ) {
         self.focusStyle = focusStyle
         self.focusSize = focusSize
@@ -76,13 +84,17 @@ public struct MapMetrics: Sendable, Hashable {
         self.moreThickness = moreThickness
         self.moreGap = moreGap
         self.minimumControlOffset = minimumControlOffset
+        self.loneNodeAcross = loneNodeAcross
+        self.emptyLength = emptyLength
         self.zoom = 1
     }
 
-    /// iPhone portrait: top to bottom, the compact focus card (338×148, art 132), nodes 176×72 with art 56.
+    /// iPhone portrait: top to bottom, the compact focus card (338×148, art 132), nodes 176×72 with art 56,
+    /// or 260 wide when a card is alone in its row.
     public static let phonePortrait = MapMetrics(
         focusStyle: .compact, focusSize: MapSize(width: 338, height: 148), focusArt: 132,
-        nodeSize: MapSize(width: 176, height: 72), nodeArt: 56, stepGap: 40, siblingGap: 12, limits: [3, 2]
+        nodeSize: MapSize(width: 176, height: 72), nodeArt: 56, stepGap: 40, siblingGap: 12, limits: [3, 2],
+        loneNodeAcross: 260
     )
 
     /// iPhone landscape: left to right, the compact focus card, nodes 208×56 with art 40.
@@ -93,6 +105,7 @@ public struct MapMetrics: Sendable, Hashable {
 
     /// iPad: the hero focus card, 256 wide with art 240; nodes 240×64 with art 48. The step gap is 64, not
     /// the table's 80, so Wasted's four cards fit an 11-inch iPad in landscape at zoom 0.8 (gate round 1).
+    /// The hero is as tall as a one-line title needs; `withHeroTitle(lines:)` makes room for two.
     public static let pad = MapMetrics(
         focusStyle: .hero, focusSize: MapSize(width: 256, height: heroHeight(art: 240)), focusArt: 240,
         nodeSize: MapSize(width: 240, height: 64), nodeArt: 48, stepGap: 64, siblingGap: 12, limits: [6, 3]
@@ -104,10 +117,19 @@ public struct MapMetrics: Sendable, Hashable {
         nodeSize: MapSize(width: 224, height: 56), nodeArt: 40, stepGap: 72, siblingGap: 10, limits: [6, 3]
     )
 
-    /// The hero card's height for its art: padding 8, the art, 10, a two-line 17pt title (42), 2, the 14pt
-    /// artists (18), 10, the stats row (the large key badge, 30) and 10 at the bottom.
-    public static func heroHeight(art: Double) -> Double {
-        8 + art + 10 + 42 + 2 + 18 + 10 + 30 + 10
+    /// The hero card's height for its art and its title's lines (1 or 2): padding 8, the art, 10, the 17pt
+    /// title (21 a line), 2, the 14pt artists (18), 10, the stats row (the large key badge, 30) and 10 at
+    /// the bottom. Sized to the text, so a one-line title leaves no gap above the stats (gate round 2).
+    public static func heroHeight(art: Double, titleLines: Int = 1) -> Double {
+        8 + art + 10 + 21 * Double(min(max(titleLines, 1), 2)) + 2 + 18 + 10 + 30 + 10
+    }
+
+    /// The hero card sized for a focus whose title takes `lines` lines; the compact card is unchanged.
+    public func withHeroTitle(lines: Int) -> MapMetrics {
+        guard focusStyle == .hero else { return self }
+        var m = self
+        m.focusSize.height = Self.heroHeight(art: focusArt / zoom, titleLines: lines) * zoom
+        return m
     }
 
     /// The table's row for this screen and axis. A top-to-bottom map always uses iPhone portrait's sizes,
@@ -135,6 +157,8 @@ public struct MapMetrics: Sendable, Hashable {
         m.moreThickness = moreThickness * factor
         m.moreGap = moreGap * factor
         m.minimumControlOffset = minimumControlOffset * factor
+        m.loneNodeAcross = loneNodeAcross.map { $0 * factor }
+        m.emptyLength = emptyLength.map { $0 * factor }
         m.zoom = zoom * factor
         return m
     }

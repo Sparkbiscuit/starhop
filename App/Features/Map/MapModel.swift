@@ -1,6 +1,11 @@
 import Observation
 import StarhopCore
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// The canvas's visible area: its full size (under the bars) and the bars' insets. The camera centres
 /// things in the part the bars don't cover.
@@ -73,8 +78,6 @@ final class MapModel {
     /// During a hop: how far a card glued to the sky moves in the content, so leavers and arrivals travel
     /// with it rather than with the camera.
     private(set) var hopShift: CGSize = .zero
-    /// True from the moment a hop is set up until it lands.
-    private(set) var isHopping = false
     /// Extra content while a transaction runs, so the old scroll offset stays valid.
     private(set) var extraContent: CGSize = .zero
     /// The focus's place in the sky, in zoom-1 points: the stars are fixed there, so a hop moves through
@@ -102,6 +105,12 @@ final class MapModel {
 
     /// A tapped card, waiting for the focus to follow it.
     @ObservationIgnored private var pendingTap: MapLayout.Card?
+    /// What to do once the scroll view has taken a placement (a Reduce Motion refocus fades back in then).
+    @ObservationIgnored private var onPlaced: (() -> Void)?
+    /// Lines a hero title takes, by title (`MapTextFit`).
+    @ObservationIgnored private var heroLines: [String: Int] = [:]
+    /// The empty side's text, measured once (`MapTextFit`).
+    @ObservationIgnored private lazy var emptyTextLength: Double = MapTextFit.emptySideLength()
 
     init(device: MapDevice) {
         self.device = device
@@ -111,6 +120,26 @@ final class MapModel {
 
     var axis: MapAxis { MapAxis.forCanvasWidth(viewport.size.width) }
     var baseMetrics: MapMetrics { MapMetrics.standard(device: device, axis: axis) }
+    /// A node card's artist line and tempo: 13pt on the iPad, where the map is usually drawn at 0.8 to 0.9
+    /// on a mostly empty sky (gate round 2); 12 elsewhere.
+    var nodeDetailSize: CGFloat { device == .pad && axis == .horizontal ? 13 : 12 }
+
+    /// The table's sizes for a map around `focus`: the hero card as tall as the focus's title needs, and
+    /// left to right, an empty side's slot only as long as its text, so a small tree fits bigger.
+    private func metrics(focus: String) -> MapMetrics {
+        var m = baseMetrics
+        if m.focusStyle == .hero {
+            let title = titles[focus] ?? ""
+            let lines = heroLines[title] ?? {
+                let n = MapTextFit.heroTitleLines(title, width: m.focusSize.width - 20)
+                heroLines[title] = n
+                return n
+            }()
+            m = m.withHeroTitle(lines: lines)
+        }
+        if axis == .horizontal { m.emptyLength = emptyTextLength }
+        return m
+    }
     /// 16 on iPhone, 20 on iPad and the Mac.
     var margin: Double { device == .phone ? 16 : 20 }
     var maximumFitZoom: Double { accessibilitySize ? MapCamera.accessibilityZoom : MapCamera.fitMaximumZoom }
@@ -118,7 +147,7 @@ final class MapModel {
     func layout(
         focus: String, zoom: Double, expanded: Set<String>, claim: String?, show: MapTree.Show? = nil
     ) -> MapLayout {
-        let metrics = baseMetrics
+        let metrics = metrics(focus: focus)
         let tree = MapTree(
             graph: graph, focusID: focus, steps: metrics.steps, show: show ?? self.show, titles: titles,
             expanded: expanded, claim: claim
@@ -179,7 +208,6 @@ final class MapModel {
         expanded = []
         claim = nil
         undrawn = []
-        isHopping = false
         hopShift = .zero
         extraContent = .zero
         let placement = fitPlacement(focus: focus)
@@ -251,10 +279,12 @@ final class MapModel {
         guard let target = placementTarget else { return }
         if abs(offset.x - target.x) <= 1 && abs(offset.y - target.y) <= 1 {
             placementTarget = nil
+            placed()
             return
         }
         guard placementTries < 3 else {
             placementTarget = nil
+            placed()
             return
         }
         placementTries += 1
@@ -262,6 +292,23 @@ final class MapModel {
             guard let target = placementTarget else { return }
             withoutAnimation { position.scrollTo(point: target) }
         }
+    }
+
+    /// Runs `action` once the scroll view has taken the last placement, or at once if it's already there.
+    /// A scroll view asked for the offset it's at reports nothing, so it never waits more than 50ms.
+    private func whenPlaced(_ action: @escaping () -> Void) {
+        if let target = placementTarget, abs(liveOffset.x - target.x) <= 1, abs(liveOffset.y - target.y) <= 1 {
+            placementTarget = nil
+        }
+        guard placementTarget != nil else { return action() }
+        onPlaced = action
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [self] in placed() }
+    }
+
+    private func placed() {
+        guard let action = onPlaced else { return }
+        onPlaced = nil
+        action()
     }
 
     /// Where a scroll view that's made now starts, as a point of its scrollable range (the content is
@@ -300,8 +347,8 @@ final class MapModel {
     /// the sky will move, so leavers can travel with it. Then, a moment later and in one transaction: the
     /// new layout, the camera, and the sky. The tapped card and its art grow into the focus card, the old
     /// focus shrinks into its slot, cards that stay glide, leavers fade and shrink to 96%, new cards fade
-    /// in. Once they land, the new lines draw on, step 1 then step 2. With Reduce Motion the whole canvas
-    /// crossfades and the camera jumps.
+    /// in. Once they land, the new lines draw on, step 1 then step 2. With Reduce Motion the map fades out,
+    /// changes while nothing shows, and fades back in.
     func refocus(to id: String?, reduceMotion: Bool) {
         guard let id, isPlaced, let oldFocus = focusID, let old = current else {
             place(focus: id)
@@ -320,8 +367,11 @@ final class MapModel {
         placementTarget = nil
         framing = .focused
         if reduceMotion {
-            // A fade through the sky: the cards and lines fade out, the focus and the camera change while
-            // nothing shows (no card moves, nothing is matched across), and the new map fades in.
+            // A fade through the sky, with as little empty sky as the scroll view allows: the cards and
+            // lines fade out, easing in so they go quickly at the end; the focus and the camera change
+            // while nothing shows (no card moves); and as soon as the scroll view has taken the new camera
+            // (a frame or two, so it never shows the old one), the new map fades in, easing out so it's
+            // there at once.
             withAnimation(.easeIn(duration: 0.12)) {
                 canvasOpacity = 0
             } completion: { [self] in
@@ -331,7 +381,9 @@ final class MapModel {
                     undrawn = []
                 }
                 settle(at: offset)
-                withAnimation(Motion.refocus.animation(reduceMotion: true)) { canvasOpacity = 1 }
+                whenPlaced { [self] in
+                    withAnimation(.easeOut(duration: 0.2)) { canvasOpacity = 1 }
+                }
             }
             return
         }
@@ -345,7 +397,6 @@ final class MapModel {
 
         withoutAnimation {
             if let tapped, tapped.id != tapped.songID { claim = tapped.key }
-            isHopping = true
             hopShift = shift
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
         }
@@ -359,7 +410,6 @@ final class MapModel {
                 position.scrollTo(point: offset)
             } completion: { [self] in
                 withoutAnimation {
-                    isHopping = false
                     hopShift = .zero
                     extraContent = .zero
                 }
@@ -606,3 +656,48 @@ final class MapModel {
         withTransaction(transaction, change)
     }
 }
+
+/// Text the map's layout needs measured before it draws: whether the hero card's title takes one line or
+/// two, and how long the empty side's text is. At the card's fixed sizes (zoom 1), the same fonts the cards
+/// use.
+@MainActor
+enum MapTextFit {
+    /// Lines (1 or 2) the hero card's 17pt semibold title takes in `width`.
+    static func heroTitleLines(_ title: String, width: Double) -> Int {
+        guard !title.isEmpty else { return 1 }
+        let font = PlatformFont.systemFont(ofSize: 17, weight: .semibold)
+        let one = height("A", font: font, width: .greatestFiniteMagnitude)
+        let all = height(title, font: font, width: width)
+        return all > one * 1.5 ? 2 : 1
+    }
+
+    /// The longest of the empty side's three texts at 14pt, plus 8, so "Nothing before this yet" gets a slot
+    /// of its own length.
+    static func emptySideLength() -> Double {
+        let font = PlatformFont.systemFont(ofSize: 14, weight: .regular)
+        let texts = [
+            String(localized: .mapSideNothingBefore), String(localized: .mapSideNothingAfter),
+            String(localized: .mapSideNothingSaved),
+        ]
+        let widest = texts.map { width($0, font: font) }.max() ?? 0
+        return (widest + 8).rounded(.up)
+    }
+
+    private static func height(_ text: String, font: PlatformFont, width: Double) -> Double {
+        NSAttributedString(string: text, attributes: [.font: font])
+            .boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], context: nil)
+            .height
+    }
+
+    private static func width(_ text: String, font: PlatformFont) -> Double {
+        NSAttributedString(string: text, attributes: [.font: font])
+            .boundingRect(with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], context: nil)
+            .width
+    }
+}
+
+#if canImport(UIKit)
+private typealias PlatformFont = UIFont
+#else
+private typealias PlatformFont = NSFont
+#endif

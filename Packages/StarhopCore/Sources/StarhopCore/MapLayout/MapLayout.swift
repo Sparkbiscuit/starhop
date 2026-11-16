@@ -11,8 +11,9 @@
 /// rest go into one "N more" slot, unless that parent is expanded. Left to right, the slot follows the
 /// shown ones down their column. Top to bottom, where a row across the screen is the narrow way, it sits
 /// in a lane of its own just past the row, under the shown ones and clear of the lines leaving the row,
-/// and the next step moves out to make room. A side with nothing on it gets an empty slot at step 1, for
-/// its "Nothing after this yet" text.
+/// and the next step moves out to make room. A card alone in its row can be wider (`loneNodeAcross`, on
+/// iPhone portrait). A side with nothing on it gets an empty slot at step 1, for its "Nothing after this
+/// yet" text, as long as that text when the app measures it (`emptyLength`).
 public struct MapLayout: Sendable, Hashable {
     /// Where a card sits relative to the focus.
     public enum Side: String, Sendable, Hashable {
@@ -155,7 +156,7 @@ public struct MapLayout: Sendable, Hashable {
                 empties.append(EmptySlot(
                     side: side,
                     reason: tree.libraryHasTransitions ? .nothingOnThisSide : .noTransitions,
-                    frame: geometry.frame(step: 1, breadthCenter: 0, across: geometry.nodeAcross)
+                    frame: geometry.emptyFrame()
                 ))
             }
         }
@@ -308,14 +309,22 @@ private struct Geometry {
         }
     }
 
-    /// A slot at `step`, centred on `breadthCenter` across the axis, `across` wide.
-    func frame(step: Int, breadthCenter: Double, across: Double) -> MapRect {
-        let along0 = side == .after ? near(step) : -near(step) - nodeAlong
+    /// A slot at `step`, centred on `breadthCenter` across the axis, `across` wide and `along` long (a node
+    /// card's length unless given).
+    func frame(step: Int, breadthCenter: Double, across: Double, along: Double? = nil) -> MapRect {
+        let length = along ?? nodeAlong
+        let along0 = side == .after ? near(step) : -near(step) - length
         let across0 = breadthCenter - across / 2
         switch axis {
-        case .horizontal: return MapRect(x: along0, y: across0, width: nodeAlong, height: across)
-        case .vertical: return MapRect(x: across0, y: along0, width: across, height: nodeAlong)
+        case .horizontal: return MapRect(x: along0, y: across0, width: length, height: across)
+        case .vertical: return MapRect(x: across0, y: along0, width: across, height: length)
         }
+    }
+
+    /// An empty side's slot at step 1, on the focus's middle: as long as its text (`emptyLength`) when the
+    /// app gives one, starting a step gap from the focus.
+    func emptyFrame() -> MapRect {
+        frame(step: 1, breadthCenter: 0, across: nodeAcross, along: metrics.emptyLength)
     }
 }
 
@@ -406,13 +415,21 @@ private struct SideLayout {
         let mid = (centers[0] + centers[centers.count - 1]) / 2
         if inLane { geometry.lanes = Set(mores.map(\.step)) }
 
+        // A card alone in its row (no sibling at its step, shown or hidden) may be wider, about its own
+        // middle, where nothing else on this side sits beside it.
+        var perStep: [Int: Int] = [:]
+        for raw in cards { perStep[raw.node.depth, default: 0] += 1 }
+        let stepsWithMore = Set(mores.map(\.step))
+        let lone = metrics.loneNodeAcross.map { max($0, across) } ?? across
+
         var result = Result()
         for raw in cards {
             let step = raw.node.depth
             let b = raw.breadth - mid
+            let isLone = perStep[step] == 1 && !stepsWithMore.contains(step)
             result.placed.append(Placed(
                 key: raw.node.key, songID: raw.node.songID, side: side, step: step,
-                frame: geometry.frame(step: step, breadthCenter: b, across: across), breadth: b,
+                frame: geometry.frame(step: step, breadthCenter: b, across: isLone ? lone : across), breadth: b,
                 edge: raw.node.edge, parentKey: raw.parentKey,
                 continues: raw.node.children.isEmpty ? raw.node.hidden : 0
             ))

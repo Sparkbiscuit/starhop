@@ -82,6 +82,22 @@ struct MapCameraTests {
         #expect(fit.center == layout.bounds.center)
     }
 
+    @Test("The default iPad map (brand new chanel$) fits bigger once its empty side is only as long as its text")
+    func defaultMapOnPad() {
+        let plain = MapLayout.compute(tree: MapFixtures.nickTree("chanel"), axis: .horizontal, metrics: .pad)
+        var measured = MapMetrics.pad
+        // "Nothing before this yet" at 14pt is about 150pt.
+        measured.emptyLength = 150
+        let sized = MapLayout.compute(tree: MapFixtures.nickTree("chanel"), axis: .horizontal, metrics: measured)
+        let before = MapCamera.fit(plain, visible: pad, margin: 20)
+        let after = MapCamera.fit(sized, visible: pad, margin: 20)
+        #expect(sized.bounds.width == plain.bounds.width - 90)
+        // About 0.8 before, about 0.87 now: titles 13pt rather than 12, artists 11.3 rather than 9.6.
+        #expect(before.zoom < 0.81)
+        #expect(after.zoom > 0.86)
+        #expect(after.center == sized.bounds.center)
+    }
+
     @Test("The map beside the inspector on an 11-inch iPad: 0.8, focus at 42%, step 1 after on screen")
     func padBesideInspector() throws {
         let layout = MapLayout.compute(tree: MapFixtures.nickTree("wasted"), axis: .horizontal, metrics: .pad)
