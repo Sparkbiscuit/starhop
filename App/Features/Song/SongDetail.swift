@@ -6,7 +6,7 @@ import SwiftUI
 /// 1. The header: art, title, artist, album and year.
 /// 2. Three actions: Preview, Show on Map, Apple Music.
 /// 3. The stat strip, each value with its source.
-/// 4. "Mixes into" and "Comes from", each with its count, highest rated first.
+/// 4. "Mixes Into" and "Comes From", each with its count, highest rated first.
 /// 5. The song's notes, only when it has some.
 ///
 /// One scroll view on every platform, drawn as inset groups over the night (or the light background). On
@@ -53,7 +53,7 @@ struct SongLinks {
     }
 }
 
-/// A section's title and count: "Mixes into 2".
+/// A section's title and count: "Mixes Into 2".
 struct SongSectionHeader: View {
     let title: LocalizedStringResource
     let count: Int

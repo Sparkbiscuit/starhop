@@ -2,415 +2,391 @@
   "sourceLanguage" : "en",
   "strings" : {
     "action.done" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Closes the import sheet.",
+      "comment" : "Closes the import sheet.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Done"
           }
         }
       }
     },
     "action.openBackup" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Button in empty states and the toolbar: pick a .starhop.json or .segue.json file.",
+      "comment" : "Button in empty states and the toolbar: pick a .starhop.json or .segue.json file.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Open Backup"
+            "state" : "translated",
+            "value" : "Open Backup…"
           }
         }
       }
     },
     "action.tryAgain" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Button after something failed: the library didn't open, or a preview didn't load.",
+      "comment" : "Button after something failed: the library didn't open, or a preview didn't load.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Try Again"
           }
         }
       }
     },
     "app.name" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The app's name, over the iPad sidebar.",
+      "comment" : "The app's name, over the iPad sidebar.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Starhop"
           }
         }
       }
     },
     "bpm.spoken" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a tempo (\"112 BPM\").",
+      "comment" : "VoiceOver for a tempo (\"112 BPM\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ BPM"
           }
         }
       }
     },
     "bpm.unit" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Beside a big tempo number (\"124 BPM\").",
+      "comment" : "Beside a big tempo number (\"124 BPM\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "BPM"
           }
         }
       }
     },
     "bpm.unknown" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a missing tempo (it shows \"?\").",
+      "comment" : "VoiceOver for a missing tempo (it shows \"?\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "BPM unknown"
           }
         }
       }
     },
     "command.back" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Go menu item, Command [: the map's previous focus.",
+      "comment" : "Go menu item, Command [: the map's previous focus.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Back"
           }
         }
       }
     },
     "command.find" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Edit menu, Command-F: focuses the Library's search, or opens Go to Song on the map.",
+      "comment" : "Edit menu, Command-F: focuses the Library's search, or opens Go to Song on the map.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Find"
+            "state" : "translated",
+            "value" : "Find…"
           }
         }
       }
     },
     "command.fitMap" : {
-      "comment" : "DRAFT: awaiting Nick's approval. View menu: fit the map to the window (Command 0).",
+      "comment" : "View menu: fit the map to the window (Command 0).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fit Map"
           }
         }
       }
     },
     "command.forward" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Go menu item, Command ]: the map's next focus.",
+      "comment" : "Go menu item, Command ]: the map's next focus.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Forward"
           }
         }
       }
     },
     "command.goToSong" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Go menu item, Command K: search for a song to put in the map's focus.",
+      "comment" : "Go menu item, Command K: search for a song to put in the map's focus.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Go to Song…"
           }
         }
       }
     },
     "command.hideInspector" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The same menu item and toolbar button while the inspector is open.",
+      "comment" : "The same menu item and toolbar button while the inspector is open.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Hide Inspector"
           }
         }
       }
     },
     "command.openBackup" : {
-      "comment" : "DRAFT: awaiting Nick's approval. File menu item, Command O.",
+      "comment" : "File menu item, Command O.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Open Backup…"
           }
         }
       }
     },
     "command.openInAppleMusic" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song menu item, and VoiceOver for the player bar's Apple Music button.",
+      "comment" : "Song menu item, and VoiceOver for the player bar's Apple Music button.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Open in Apple Music"
           }
         }
       }
     },
     "command.pausePreview" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song menu item (Space) while the preview plays, and VoiceOver for a pause button.",
+      "comment" : "Song menu item (Space) while the preview plays, and VoiceOver for a pause button.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pause Preview"
           }
         }
       }
     },
     "command.playPreview" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song menu item (Space), and what VoiceOver says for a play button.",
+      "comment" : "Song menu item (Space), and what VoiceOver says for a play button.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Play Preview"
           }
         }
       }
     },
     "command.showInspector" : {
-      "comment" : "DRAFT: awaiting Nick's approval. View menu item and toolbar button, Option Command I: the Song inspector on iPad and Mac.",
+      "comment" : "View menu item and toolbar button, Option Command I: the Song inspector on iPad and Mac.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Show Inspector"
           }
         }
       }
     },
     "command.showOnMap" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song menu item, Command L, and the Song page button: the song in the map's focus.",
+      "comment" : "Song menu item, Command L, and the Song page button: the song in the map's focus.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Show on Map"
           }
         }
       }
     },
     "command.zoomIn" : {
-      "comment" : "DRAFT: awaiting Nick's approval. View menu: zoom the map in (Command plus).",
+      "comment" : "View menu: zoom the map in (Command plus).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Zoom In"
           }
         }
       }
     },
     "command.zoomOut" : {
-      "comment" : "DRAFT: awaiting Nick's approval. View menu: zoom the map out (Command minus).",
+      "comment" : "View menu: zoom the map out (Command minus).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Zoom Out"
           }
         }
       }
     },
     "drop.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Over the window while a file is dragged onto it.",
+      "comment" : "Over the window while a file is dragged onto it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Drop to import"
+            "state" : "translated",
+            "value" : "Drop to open"
           }
         }
       }
     },
     "empty.dropHint" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Extra line in the empty states on iPad and Mac, where a file can be dropped on the window.",
+      "comment" : "Extra line in the empty states on iPad and Mac, where a file can be dropped on the window.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Or drop the file here."
           }
         }
       }
     },
     "energy.spoken" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the energy meter.",
+      "comment" : "VoiceOver for the energy meter.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Energy %lld of 10"
           }
         }
       }
     },
     "energy.unknown" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for an energy meter with no value.",
+      "comment" : "VoiceOver for an energy meter with no value.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Energy unknown"
           }
         }
       }
     },
     "import.chooseAnother" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet's gold button after a failure: opens the file picker again.",
+      "comment" : "Import sheet's gold button after a failure: opens the file picker again.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Choose Another File…"
           }
         }
       }
     },
     "import.done.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The import sheet's headline when a backup imported. The file name shows under it.",
+      "comment" : "The import sheet's headline when a backup imported. The file name shows under it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Backup opened"
           }
         }
       }
     },
     "import.error.newer.message" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet line under the newer-version headline.",
+      "comment" : "Import sheet line under the newer-version headline.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Update Starhop, then try again."
           }
         }
       }
     },
     "import.error.newer.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when the backup's version is newer than this app reads.",
+      "comment" : "Import sheet headline when the backup's version is newer than this app reads.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "This backup's from a newer Starhop"
           }
         }
       }
     },
     "import.error.notBackup.message" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet line under \"That's not a Starhop backup\".",
+      "comment" : "Import sheet line under \"That's not a Starhop backup\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Starhop opens .starhop.json and .segue.json files."
           }
         }
       }
     },
     "import.error.notBackup.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when the file isn't a Starhop or Segue library.",
+      "comment" : "Import sheet headline when the file isn't a Starhop or Segue library.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "That's not a Starhop backup"
           }
         }
       }
     },
     "import.error.unreadable.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when the file couldn't be read or imported.",
+      "comment" : "Import sheet headline when the file couldn't be read or imported.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Couldn't open that file"
           }
         }
       }
     },
     "import.fact.alreadyHere" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet footnote: how many of the file's songs were already in the library.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%lld already in your library."
-          }
-        }
-      }
-    },
-    "import.fact.bpmKey" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet footnote: how many of the file's songs now have both a BPM and a key.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%lld with BPM and key."
-          }
-        }
-      }
-    },
-    "import.fact.skipped" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet footnote when some transitions name songs the file doesn't have.",
+      "comment" : "Import sheet footnote: how many of the file's songs were already in the library.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -418,14 +394,62 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "1 transition skipped. Its songs weren't in the file."
+                  "state" : "translated",
+                  "value" : "%lld song already in your library."
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld transitions skipped. Their songs weren't in the file."
+                  "state" : "translated",
+                  "value" : "%lld songs already in your library."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import.fact.bpmKey" : {
+      "comment" : "Import sheet footnote: how many of the file's songs now have both a BPM and a key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song with BPM and key."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs with BPM and key."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import.fact.skipped" : {
+      "comment" : "Import sheet footnote: transitions left out because a song on either end isn't in the library after the import.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transition skipped for a missing song."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transitions skipped for missing songs."
                 }
               }
             }
@@ -434,60 +458,60 @@
       }
     },
     "import.nothingNew.message" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet line when the file adds nothing new.",
+      "comment" : "Import sheet line when the file adds nothing new.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nothing new in this backup."
           }
         }
       }
     },
     "import.nothingNew.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when the file adds nothing new.",
+      "comment" : "Import sheet headline when the file adds nothing new.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Already in your library"
           }
         }
       }
     },
     "import.reading" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The import sheet while a backup is read, after 300ms.",
+      "comment" : "The import sheet while a backup is read, after 300ms.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Opening backup…"
           }
         }
       }
     },
     "import.showMap" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet's gold button: the map, focused on the start of the longest chain.",
+      "comment" : "Import sheet's gold button: the map, focused on the start of the longest chain.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Show Map"
           }
         }
       }
     },
     "import.tile.ideas" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet tile: under the number of ideas added.",
+      "comment" : "Import sheet tile: under the number of ideas added.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%#@count@"
           },
           "substitutions" : {
@@ -498,13 +522,13 @@
                 "plural" : {
                   "one" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "idea"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "ideas"
                     }
                   }
@@ -516,12 +540,12 @@
       }
     },
     "import.tile.songs" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet tile: under the number of songs added (\"32\" over \"songs\").",
+      "comment" : "Import sheet tile: under the number of songs added (\"32\" over \"songs\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%#@count@"
           },
           "substitutions" : {
@@ -532,13 +556,13 @@
                 "plural" : {
                   "one" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "song"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "songs"
                     }
                   }
@@ -550,12 +574,12 @@
       }
     },
     "import.tile.transitions" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Import sheet tile: under the number of transitions added.",
+      "comment" : "Import sheet tile: under the number of transitions added.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%#@count@"
           },
           "substitutions" : {
@@ -566,13 +590,13 @@
                 "plural" : {
                   "one" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "transition"
                     }
                   },
                   "other" : {
                     "stringUnit" : {
-                      "state" : "needs_review",
+                      "state" : "translated",
                       "value" : "transitions"
                     }
                   }
@@ -584,91 +608,91 @@
       }
     },
     "key.name.major" : {
-      "comment" : "DRAFT: awaiting Nick's approval. A major key's name: the note, then \"major\" (\"D major\", \"F♯ major\").",
+      "comment" : "A major key's name: the note, then \"major\" (\"D major\", \"F♯ major\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ major"
           }
         }
       }
     },
     "key.name.minor" : {
-      "comment" : "DRAFT: awaiting Nick's approval. A minor key's name: the note, then \"minor\" (\"A minor\").",
+      "comment" : "A minor key's name: the note, then \"minor\" (\"A minor\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ minor"
           }
         }
       }
     },
     "key.note.flat" : {
-      "comment" : "DRAFT: awaiting Nick's approval. A note with a flat, in words for VoiceOver (\"B flat\").",
+      "comment" : "A note with a flat, in words for VoiceOver (\"B flat\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ flat"
           }
         }
       }
     },
     "key.note.sharp" : {
-      "comment" : "DRAFT: awaiting Nick's approval. A note with a sharp, in words for VoiceOver (\"F sharp\").",
+      "comment" : "A note with a sharp, in words for VoiceOver (\"F sharp\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%@ sharp"
           }
         }
       }
     },
     "key.spoken" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a key badge: the Camelot code, then the key in words (\"10B, D major\").",
+      "comment" : "VoiceOver for a key badge: the Camelot code, then the key in words (\"10B, D major\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@, %2$@"
           }
         }
       }
     },
     "key.unknown" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a key badge with no key (it shows \"?\").",
+      "comment" : "VoiceOver for a key badge with no key (it shows \"?\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Key unknown"
           }
         }
       }
     },
     "library.column.added" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Library table column: the day the song came into the library (\"Nov 15\").",
+      "comment" : "Library table column: the day the song came into the library (\"Nov 15\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Added"
           }
         }
       }
     },
     "library.count" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Library subtitle under the title: how many songs are in the library (\"32 songs\").",
+      "comment" : "Library subtitle under the title: how many songs are in the library (\"32 songs\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -676,13 +700,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld song"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld songs"
                 }
               }
@@ -726,55 +750,55 @@
       }
     },
     "library.empty.message" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Library with no songs, under the title.",
+      "comment" : "The Library with no songs, under the title.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Open a Starhop or Segue backup to bring yours in."
           }
         }
       }
     },
     "library.empty.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Library with no songs.",
+      "comment" : "The Library with no songs.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "No songs yet"
           }
         }
       }
     },
     "library.failed.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The database failed to open. A Try Again button follows.",
+      "comment" : "The database failed to open. A Try Again button follows.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Your library didn't open"
           }
         }
       }
     },
     "library.links.detail" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Tooltip on the Library table's Links number, and what VoiceOver adds after it: transitions into the song, then out of it.",
+      "comment" : "Tooltip on the Library table's Links number, and what VoiceOver adds after it: transitions into the song, then out of it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$lld in, %2$lld out"
           }
         }
       }
     },
     "library.links.spoken" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the Library table's Links number.",
+      "comment" : "VoiceOver for the Library table's Links number.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -782,13 +806,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld link"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld links"
                 }
               }
@@ -798,355 +822,355 @@
       }
     },
     "library.order.aToZ" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Title and Artist.",
+      "comment" : "Sort menu order for Title and Artist.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "A to Z"
           }
         }
       }
     },
     "library.order.fastestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for BPM.",
+      "comment" : "Sort menu order for BPM.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fastest First"
           }
         }
       }
     },
     "library.order.fewestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Links.",
+      "comment" : "Sort menu order for Links.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Fewest First"
           }
         }
       }
     },
     "library.order.highestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Energy.",
+      "comment" : "Sort menu order for Energy.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Highest First"
           }
         }
       }
     },
     "library.order.keyDown" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Key, backwards round the Camelot wheel.",
+      "comment" : "Sort menu order for Key, backwards round the Camelot wheel.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "12B to 1A"
           }
         }
       }
     },
     "library.order.keyUp" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Key, round the Camelot wheel.",
+      "comment" : "Sort menu order for Key, round the Camelot wheel.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "1A to 12B"
           }
         }
       }
     },
     "library.order.lowestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Energy.",
+      "comment" : "Sort menu order for Energy.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Lowest First"
           }
         }
       }
     },
     "library.order.mostFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Links.",
+      "comment" : "Sort menu order for Links.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Most First"
           }
         }
       }
     },
     "library.order.newestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Date Added.",
+      "comment" : "Sort menu order for Date Added.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Newest First"
           }
         }
       }
     },
     "library.order.oldestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Date Added.",
+      "comment" : "Sort menu order for Date Added.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Oldest First"
           }
         }
       }
     },
     "library.order.slowestFirst" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for BPM.",
+      "comment" : "Sort menu order for BPM.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Slowest First"
           }
         }
       }
     },
     "library.order.zToA" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu order for Title and Artist.",
+      "comment" : "Sort menu order for Title and Artist.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Z to A"
           }
         }
       }
     },
     "library.search.prompt" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Library search field placeholder. A key (\"8A\", \"Am\") or a BPM (\"128\") works too.",
+      "comment" : "Library search field placeholder. A key (\"8A\", \"Am\") or a BPM (\"128\") works too.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Title, artist, key or BPM"
           }
         }
       }
     },
     "library.sort" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Library toolbar menu that orders the songs; also its tooltip and VoiceOver label.",
+      "comment" : "Library toolbar menu that orders the songs; also its tooltip and VoiceOver label.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Sort"
           }
         }
       }
     },
     "library.sort.artist" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice: by the artist line.",
+      "comment" : "Sort menu choice: by the artist line.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Artist"
           }
         }
       }
     },
     "library.sort.bpm" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice, and the Library table's tempo column.",
+      "comment" : "Sort menu choice, and the Library table's tempo column.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "BPM"
           }
         }
       }
     },
     "library.sort.dateAdded" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice: when each song came into the library.",
+      "comment" : "Sort menu choice: when each song came into the library.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Date Added"
           }
         }
       }
     },
     "library.sort.energy" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice, and the Library table's energy column (1 to 10).",
+      "comment" : "Sort menu choice, and the Library table's energy column (1 to 10).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Energy"
           }
         }
       }
     },
     "library.sort.key" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice (1A, 1B, 2A, round the Camelot wheel), and the Library table's key column.",
+      "comment" : "Sort menu choice (1A, 1B, 2A, round the Camelot wheel), and the Library table's key column.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Key"
           }
         }
       }
     },
     "library.sort.links" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice, and the Library table column counting a song's saved transitions, in and out.",
+      "comment" : "Sort menu choice, and the Library table column counting a song's saved transitions, in and out.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Links"
           }
         }
       }
     },
     "library.sort.order" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver name for the second group in the Sort menu: which way the songs run.",
+      "comment" : "VoiceOver name for the second group in the Sort menu: which way the songs run.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Order"
           }
         }
       }
     },
     "library.sort.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Sort menu choice, and the Library table's first column.",
+      "comment" : "Sort menu choice, and the Library table's first column.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Title"
           }
         }
       }
     },
     "map.empty.message" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map with no library yet, under the title.",
+      "comment" : "The Map with no library yet, under the title.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Open a Starhop or Segue backup to start."
           }
         }
       }
     },
     "map.empty.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map with no library yet, under the Starhop mark.",
+      "comment" : "The Map with no library yet, under the Starhop mark.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Your transitions, mapped."
           }
         }
       }
     },
     "map.fit" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map toolbar and menu: zoom and move so the map fits the screen.",
+      "comment" : "The Map toolbar and menu: zoom and move so the map fits the screen.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fit"
+            "state" : "translated",
+            "value" : "Fit Map"
           }
         }
       }
     },
     "map.goTo.prompt" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Go to Song: the search field's placeholder.",
+      "comment" : "Go to Song: the search field's placeholder, the same as the Library's. A key (\"8A\", \"Am\") or a BPM (\"128\") works too.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Go to a song"
+            "state" : "translated",
+            "value" : "Title, artist, key or BPM"
           }
         }
       }
     },
     "map.goTo.recent" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Go to Song: the section of songs this window had in focus lately.",
+      "comment" : "Go to Song: the section of songs this window had in focus lately.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Recent"
           }
         }
       }
     },
     "map.goTo.title" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Go to Song: the sheet's title and the toolbar button that opens it (Command K).",
+      "comment" : "Go to Song: the sheet's title and the toolbar button that opens it (Command K).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Go to Song"
           }
         }
       }
     },
     "map.menu.more" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map's iPhone toolbar: the ellipsis menu holding Show and Fit (VoiceOver label).",
+      "comment" : "The Map's iPhone toolbar: the ellipsis menu holding Show and Fit Map (VoiceOver label).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "More"
           }
         }
       }
     },
     "map.more.count" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map: a capsule standing in for the cards past the limit under one card (\"3 more\"). Tap shows them in place.",
+      "comment" : "The Map: a capsule standing in for the cards past the limit under one card (\"3 more\"). Tap shows them in place.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1154,13 +1178,13 @@
             "plural" : {
               "one" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld more"
                 }
               },
               "other" : {
                 "stringUnit" : {
-                  "state" : "needs_review",
+                  "state" : "translated",
                   "value" : "%lld more"
                 }
               }
@@ -1170,732 +1194,744 @@
       }
     },
     "map.playing" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card whose preview is playing.",
+      "comment" : "VoiceOver on a map card whose preview is playing.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Playing"
           }
         }
       }
     },
     "map.show" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map: the picker for which sides of the focus song the map draws.",
+      "comment" : "The Map: the picker for which sides of the focus song the map draws.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Show"
           }
         }
       }
     },
     "map.show.after" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map's Show picker: only where the focus song goes next.",
+      "comment" : "The Map's Show picker: only where the focus song goes next.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "After"
           }
         }
       }
     },
     "map.show.before" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map's Show picker: only what leads into the focus song.",
+      "comment" : "The Map's Show picker: only what leads into the focus song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Before"
           }
         }
       }
     },
     "map.show.both" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map's Show picker: both sides of the focus song.",
+      "comment" : "The Map's Show picker: both sides of the focus song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Before and After"
           }
         }
       }
     },
     "map.showSong" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map: a card's menu item and VoiceOver action that opens the song's page.",
+      "comment" : "The Map: a card's menu item and VoiceOver action that opens the song's page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Show Song"
           }
         }
       }
     },
     "map.side.nothingAfter" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map: the empty side after the focus song, plain text where the cards would be.",
+      "comment" : "The Map: the empty side after the focus song, plain text where the cards would be.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nothing after this yet"
           }
         }
       }
     },
     "map.side.nothingBefore" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map: the empty side before the focus song, plain text where the cards would be.",
+      "comment" : "The Map: the empty side before the focus song, plain text where the cards would be.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nothing before this yet"
           }
         }
       }
     },
     "map.side.nothingSaved" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The Map, when the library has no transitions at all: shown on both sides of the focus card.",
+      "comment" : "The Map, when the library has no transitions at all: shown on both sides of the focus card.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nothing saved yet"
           }
         }
       }
     },
     "map.spoken.after" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card after another song (\"After Wasted\").",
+      "comment" : "VoiceOver on a map card after another song (\"After Wasted\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "After %@"
           }
         }
       }
     },
     "map.spoken.around" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver label for the whole map, with the focus song's title (\"Map around Wasted\").",
+      "comment" : "VoiceOver label for the whole map, with the focus song's title (\"Map around Wasted\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Map around %@"
           }
         }
       }
     },
     "map.spoken.before" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card leading into another song (\"Before Ritual\").",
+      "comment" : "VoiceOver on a map card leading into another song (\"Before Ritual\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Before %@"
           }
         }
       }
     },
     "map.status.heard" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition was heard at a party.",
+      "comment" : "VoiceOver on a map card: its transition was heard at a party.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Heard"
           }
         }
       }
     },
     "map.status.idea" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition is an idea, not tried yet.",
+      "comment" : "VoiceOver on a map card: its transition is an idea, not tried yet.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Idea"
           }
         }
       }
     },
     "map.status.mashup" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card joined by a mashup (two songs played over each other).",
+      "comment" : "VoiceOver on a map card joined by a mashup (two songs played over each other).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mashup"
           }
         }
       }
     },
     "map.status.played" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition has been played in a set.",
+      "comment" : "VoiceOver on a map card: its transition has been played in a set.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Played"
           }
         }
       }
     },
     "map.status.tested" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition has been tried.",
+      "comment" : "VoiceOver on a map card: its transition has been tried.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Tested"
           }
         }
       }
     },
     "menu.go" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Menu bar menu with Back, Forward and Go to Song.",
+      "comment" : "Menu bar menu with Back, Forward and Go to Song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Go"
           }
         }
       }
     },
     "menu.song" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Menu bar menu with the song commands.",
+      "comment" : "Menu bar menu with the song commands.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Song"
           }
         }
       }
     },
     "player.openSongHint" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver hint on the player bar's song: tapping it opens the Song page.",
+      "comment" : "VoiceOver hint on the player bar's song: tapping it opens the Song page.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Opens the song"
+            "state" : "translated",
+            "value" : "Opens the song."
           }
         }
       }
     },
     "preview.failed" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Player bar, in place of the artist, when a preview failed to load.",
+      "comment" : "Player bar, in place of the artist, when a preview failed to load.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Preview didn't load."
           }
         }
       }
     },
     "preview.none" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Disabled preview button when Apple Music has no preview for the song.",
+      "comment" : "Disabled preview button when Apple Music has no preview for the song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No preview"
+            "state" : "translated",
+            "value" : "No Preview"
           }
         }
       }
     },
     "preview.offline" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Player bar, in place of the artist, when a preview can't load offline.",
+      "comment" : "Player bar, in place of the artist, when a preview can't load offline.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "You're offline. Previews need a connection."
+            "state" : "translated",
+            "value" : "You're offline."
           }
         }
       }
     },
     "preview.pause" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Gold button on the Song page while the preview plays.",
+      "comment" : "Gold button on the Song page while the preview plays.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Pause"
           }
         }
       }
     },
     "preview.play" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Gold button on the Song page: plays the 30-second Apple Music preview.",
+      "comment" : "Gold button on the Song page: plays the 30-second Apple Music preview.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Preview"
           }
         }
       }
     },
     "rating.spoken" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a transition's flames.",
+      "comment" : "VoiceOver for a transition's flames.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Rated %lld of 5"
           }
         }
       }
     },
     "relation.clash" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Chip: the keys clash.",
+      "comment" : "Chip: the keys clash.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Clash"
           }
         }
       }
     },
     "relation.diagonal" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Chip: a diagonal move on the Camelot wheel.",
+      "comment" : "Chip: a diagonal move on the Camelot wheel.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Diagonal"
           }
         }
       }
     },
     "relation.relative" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Chip: the relative major or minor (same Camelot number, other letter).",
+      "comment" : "Chip: the relative major or minor (same Camelot number, other letter).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Relative"
           }
         }
       }
     },
     "relation.sameKey" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Chip: the two songs share a key.",
+      "comment" : "Chip: the two songs share a key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Same key"
           }
         }
       }
     },
     "relation.spoken.down" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a chip like \"−1\": steps anticlockwise on the Camelot wheel.",
+      "comment" : "VoiceOver for a chip like \"−1\": steps anticlockwise on the Camelot wheel.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "down %lld on the wheel"
           }
         }
       }
     },
     "relation.spoken.up" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a chip like \"+1\": steps clockwise on the Camelot wheel.",
+      "comment" : "VoiceOver for a chip like \"+1\": steps clockwise on the Camelot wheel.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "up %lld on the wheel"
           }
         }
       }
     },
     "section.library" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Tab, sidebar row and View menu item for the song list.",
+      "comment" : "Tab, sidebar row and View menu item for the song list.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Library"
           }
         }
       }
     },
     "section.map" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Tab, sidebar row and View menu item for the map.",
+      "comment" : "Tab, sidebar row and View menu item for the map.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Map"
           }
         }
       }
     },
     "song.action.appleMusic" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song page button that opens the song in Apple Music.",
+      "comment" : "Song page button that opens the song in Apple Music.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Apple Music"
           }
         }
       }
     },
     "song.header.albumYear" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song header line under the artist: the album, then the release year (\"A Town Called Paradise · 2014\"). The spaces round the dot don't break, so the year never starts a line on its own.",
+      "comment" : "Song header line under the artist: the album, then the release year (\"A Town Called Paradise · 2014\"). The spaces round the dot don't break, so the year never starts a line on its own.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "%1$@ · %2$@"
           }
         }
       }
     },
     "song.section.comesFrom" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song section header over the transitions that come into this song.",
+      "comment" : "Song section header over the transitions that come into this song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Comes from"
+            "state" : "translated",
+            "value" : "Comes From"
           }
         }
       }
     },
     "song.section.emptyAfter" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song's Mixes into section when no saved transition goes out of the song.",
+      "comment" : "Song's Mixes Into section when no saved transition goes out of the song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nothing after this yet"
           }
         }
       }
     },
     "song.section.emptyBefore" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song's Comes from section when no saved transition comes into the song.",
+      "comment" : "Song's Comes From section when no saved transition comes into the song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Nothing before this yet"
           }
         }
       }
     },
     "song.section.mixesInto" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song section header over the transitions that go out of this song.",
+      "comment" : "Song section header over the transitions that go out of this song.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Mixes into"
+            "state" : "translated",
+            "value" : "Mixes Into"
           }
         }
       }
     },
     "song.section.notes" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song section header over the song's own notes, shown only when there are some.",
+      "comment" : "Song section header over the song's own notes, shown only when there are some.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Notes"
           }
         }
       }
     },
     "stat.energy" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip: under the energy number and meter.",
+      "comment" : "Song stat strip: under the energy number and meter.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Energy"
           }
         }
       }
     },
     "stat.key" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip: under the key badge when the key isn't known.",
+      "comment" : "Song stat strip: under the key badge when the key isn't known.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Key"
           }
         }
       }
     },
     "stat.length" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip: under the song's length (\"3:42\").",
+      "comment" : "Song stat strip: under the song's length (\"3:42\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Length"
           }
         }
       }
     },
-    "stat.source.appleMusic" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source under the length: it comes from Apple Music.",
+    "stat.length.unknown" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the stat strip's length when the song has none (it shows \"?\"), like \"BPM unknown\" and \"Key unknown\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
+            "value" : "Length unknown"
+          }
+        }
+      }
+    },
+    "stat.source.appleMusic" : {
+      "comment" : "Song stat strip source under the length: the song's length came from Apple's catalog, as recorded when it came in (Song.durationSource).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "Apple Music"
           }
         }
       }
     },
     "stat.source.backup" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: the value came in a web backup, which doesn't say where it came from.",
+      "comment" : "Song stat strip source: the value came in a backup that doesn't say where it came from (a web backup's analysis, or a length with no recorded source).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "From your backup"
           }
         }
       }
     },
     "stat.source.community" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: the shared knowledge base, when two or more DJs agree.",
+      "comment" : "Song stat strip source: the shared knowledge base, when two or more DJs agree.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "From other DJs"
           }
         }
       }
     },
     "stat.source.djApp" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: djay, rekordbox, Serato, Traktor, Engine DJ or Mixed In Key.",
+      "comment" : "Song stat strip source: djay, rekordbox, Serato, Traktor, Engine DJ or Mixed In Key.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "From your DJ app"
           }
         }
       }
     },
     "stat.source.estimate" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: estimated from the Apple preview.",
+      "comment" : "Song stat strip source: estimated from the Apple preview.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Estimate"
           }
         }
       }
     },
     "stat.source.files" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: the user's music files or the Music app.",
+      "comment" : "Song stat strip source: the user's music files or the Music app.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "From your files"
           }
         }
       }
     },
     "stat.source.lookup" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: an online tempo database.",
+      "comment" : "Song stat strip source: an online tempo database.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Looked up"
           }
         }
       }
     },
     "stat.source.you" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Song stat strip source: the user typed or picked the value.",
+      "comment" : "Song stat strip source: the user typed or picked the value.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Set by you"
           }
         }
       }
     },
     "stat.spoken.length" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the song's length (\"Length 3 minutes, 42 seconds\").",
+      "comment" : "VoiceOver for the song's length (\"Length 3 minutes, 42 seconds\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Length %@"
           }
         }
       }
     },
     "tempo.spoken.double" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver, after the tempo change, for \"×2\".",
+      "comment" : "VoiceOver, after the tempo change, for \"×2\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "double time"
           }
         }
       }
     },
     "tempo.spoken.down" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a tempo chip like \"−1.2%\".",
+      "comment" : "VoiceOver for a tempo chip like \"−1.2%\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "down %@ percent"
           }
         }
       }
     },
     "tempo.spoken.half" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver, after the tempo change, for \"½\".",
+      "comment" : "VoiceOver, after the tempo change, for \"½\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "half time"
           }
         }
       }
     },
     "tempo.spoken.level" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a tempo chip like \"±0.0%\".",
+      "comment" : "VoiceOver for a tempo chip like \"±0.0%\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "same tempo"
           }
         }
       }
     },
     "tempo.spoken.up" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a tempo chip like \"+2.7%\".",
+      "comment" : "VoiceOver for a tempo chip like \"+2.7%\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "up %@ percent"
           }
         }
       }
     },
     "transition.kind.mashup" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the merge arrows on a transition row: the two songs play over each other.",
+      "comment" : "VoiceOver for the merge arrows on a transition row: the two songs play over each other.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Mashup"
           }
         }
       }
     },
     "transition.status.heard" : {
-      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the ear on a transition row: heard someone else play it.",
+      "comment" : "VoiceOver for the ear on a transition row: heard someone else play it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Heard"
           }
         }
       }
     },
     "transition.status.idea" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Mark on a transition row: saved as an idea, not tried yet.",
+      "comment" : "Mark on a transition row: saved as an idea, not tried yet.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Idea"
           }
         }

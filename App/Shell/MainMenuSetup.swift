@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 
-/// Open Backup… (⌘O) and Find (⌘F) on iPad and iPhone with a keyboard (docs/design/m0-screens.md,
+/// Open Backup… (⌘O) and Find… (⌘F) on iPad and iPhone with a keyboard (docs/design/m0-screens.md,
 /// Keyboard and menus).
 ///
 /// iPadOS 26 starts the menu bar with UIKit's own File > Open... (⌘O, there because the app opens JSON
@@ -13,7 +13,7 @@ import UIKit
 /// `UIMainMenuSystem`'s public one is ignored, and no `CommandGroupPlacement` lands on either group.
 ///
 /// UIKit hands the app delegate the menu after SwiftUI has put its commands in, so this one swaps UIKit's
-/// two groups for Open Backup… and Find, in the same places, and sends each to the key window's models.
+/// two groups for Open Backup… and Find…, in the same places, and sends each to the key window's models.
 /// The Mac's menu is AppKit's: StarhopCommands has these two there.
 @MainActor
 final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
@@ -50,7 +50,7 @@ final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-/// Where the menu's Open Backup… and Find go: each window puts one of these behind its content, and the
+/// Where the menu's Open Backup… and Find… go: each window puts one of these behind its content, and the
 /// app delegate picks the key window's.
 final class MenuCommandTarget: UIView {
     var openBackup: () -> Void = {}

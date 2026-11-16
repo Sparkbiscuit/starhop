@@ -7,9 +7,9 @@ import SwiftUI
 /// mashup the merge arrows. Tapping it opens the other song: pushed on iPhone, in the inspector elsewhere.
 struct TransitionRow: View {
     enum Direction: Sendable {
-        /// "Mixes into": this song, then the other.
+        /// "Mixes Into": this song, then the other.
         case into
-        /// "Comes from": the other, then this song.
+        /// "Comes From": the other, then this song.
         case from
     }
 

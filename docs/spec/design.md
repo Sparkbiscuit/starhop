@@ -54,7 +54,7 @@ Native should feel like a first-class Apple app first and a port second: SF font
   - artwork, title, artist
   - BPM, key and energy tiles, each showing its source and confidence; tap to correct
   - preview button with the Apple Music link
-  - "Mixes into" and "Comes from" (proven), then "Could work next" (mix check)
+  - "Mixes Into" and "Comes From" (proven), then "Could Work Next" (mix check)
   - notes and tags
 - **Transition:**
   - A and B with key and tempo relation and the energy change
@@ -91,7 +91,7 @@ Native should feel like a first-class Apple app first and a port second: SF font
 
 - **Register.** Plain names and facts, no explaining voice. Labels are proper nouns or short facts; caveats go in help, not on the screen.
 - **Style.** All words follow Nick's writing style (the my-writing-style skill): no em or en dashes, short, contractions, point first, no exclamation pile-ups.
-- **Approval.** Every string lives in `Localizable.xcstrings` and is marked DRAFT until Nick approves it: its comment starts with `DRAFT:` and its state is `needs_review`. For a copy pass, show him every string in one table (current, proposed or CUT, and why) and wait for his approval before editing.
+- **Approval.** Every string lives in `Localizable.xcstrings` and is marked DRAFT until Nick approves it: its comment starts with `DRAFT:` and its state is `needs_review`. Once he has, its key goes in `Tools/strings/approved.txt` (with a line naming the approval), `DRAFT:` comes off and its state is `translated`; `Tools/strings/check.py` holds every key to one or the other. For a copy pass, show him every string in one table (current, proposed or CUT, and why) and wait for his approval before editing.
 - **Drafts:**
 
   | Place | Draft text |

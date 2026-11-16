@@ -2,7 +2,7 @@ import StarhopCore
 import SwiftUI
 
 /// One window: picks the compact root (iPhone tabs) or the regular root (the split view on iPad and the
-/// Mac) by size class, and hosts what every screen shares: the three ways a backup comes in (Open Backup,
+/// Mac) by size class, and hosts what every screen shares: the three ways a backup comes in (Open Backup…,
 /// a drop anywhere on the window, a file opened from another app), the import sheet, and the menu commands'
 /// view of this window. The window's `AppModel` survives a size-class change.
 struct RootView: View {
@@ -41,7 +41,7 @@ struct RootView: View {
         .environment(importer)
         #if os(iOS)
         .tint(.goldText)
-        // Where the iPad menu's Open Backup… and Find land (StarhopAppDelegate).
+        // Where the iPad menu's Open Backup… and Find… land (StarhopAppDelegate).
         .background {
             MenuCommandTargetView(
                 openBackup: { importer.presentImporter() },

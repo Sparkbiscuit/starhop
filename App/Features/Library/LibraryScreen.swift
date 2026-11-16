@@ -64,7 +64,7 @@ struct LibraryScreen: View {
                     OpenBackupToolbarButton()
                 }
             } else {
-                // Open Backup, Sort, then the inspector toggle last, as on the Map, in one capsule.
+                // Open Backup…, Sort, then the inspector toggle last, as on the Map, in one capsule.
                 ToolbarItemGroup(placement: .primaryAction) {
                     OpenBackupToolbarButton()
                     LibrarySortMenu()

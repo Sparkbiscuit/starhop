@@ -9,7 +9,7 @@ import SwiftUI
 /// - `.prominent`: a gold glass button reading "Preview" or "Pause".
 ///
 /// A spinner shows after 150ms of loading. Playing is a gold fill with a `goldInk` glyph. No preview URL
-/// disables it ("No preview").
+/// disables it ("No Preview").
 struct PreviewButton: View {
     enum Style: Sendable {
         case artwork

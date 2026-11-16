@@ -7,7 +7,7 @@ final class AuditTests: StarhopUITestCase {
     @MainActor
     func testFirstLaunch() throws {
         let app = try launch(.empty)
-        waitFor(app.buttons["Open Backup"].firstMatch, "Open Backup")
+        waitFor(app.buttons["Open Backup…"].firstMatch, "Open Backup…")
         try audit(app, "first launch", known: isPad ? [.sidebar] : [])
     }
 
@@ -56,7 +56,7 @@ final class AuditTests: StarhopUITestCase {
     @MainActor
     func testGoToSong() throws {
         let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopGoToSong", "YES")
-        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song")
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "Go to Song")
         try audit(app, "Go to Song", modal: true)
     }
 }

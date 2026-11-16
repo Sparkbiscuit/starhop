@@ -23,8 +23,10 @@ final class KeyboardTests: StarhopUITestCase {
         let app = try launchOnPad("-StarhopFocus", "Wasted")
         waitForMap(app, around: "Wasted")
         connectKeyboard(app)
+        // Go to Song's field has the Library's prompt, so first make sure no search field is up yet.
+        XCTAssertFalse(app.searchFields["Title, artist, key or BPM"].exists, "a search field on the map before ⌘K")
         app.typeKey("k", modifierFlags: .command)
-        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
     }
 
     /// Go to Song: "spring" lists Spring first, above The Offspring's "Pretty Fly", and highlights it (the
@@ -36,7 +38,7 @@ final class KeyboardTests: StarhopUITestCase {
         waitForMap(app, around: "Wasted")
         connectKeyboard(app)
         app.typeKey("k", modifierFlags: .command)
-        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
         // Typed, so the search field has the keys, as it does for a person.
         for key in "spring" {
             app.typeKey(String(key), modifierFlags: [])
@@ -69,7 +71,7 @@ final class KeyboardTests: StarhopUITestCase {
         waitForMap(app, around: "Wasted")
         connectKeyboard(app)
         app.typeKey("k", modifierFlags: .command)
-        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "Go to Song after ⌘K", settle: 0.5)
         for key in "spring" {
             app.typeKey(String(key), modifierFlags: [])
         }
@@ -83,8 +85,9 @@ final class KeyboardTests: StarhopUITestCase {
         let app = try launchOnPad("-StarhopFocus", "Wasted")
         waitForMap(app, around: "Wasted")
         connectKeyboard(app)
+        XCTAssertFalse(app.searchFields["Title, artist, key or BPM"].exists, "a search field on the map before ⌘F")
         app.typeKey("f", modifierFlags: .command)
-        waitFor(app.searchFields["Go to a song"].firstMatch, "Go to Song after ⌘F", settle: 0.5, timeout: 5)
+        waitFor(app.searchFields["Title, artist, key or BPM"].firstMatch, "Go to Song after ⌘F", settle: 0.5, timeout: 5)
     }
 
     /// ⌘F puts the cursor in the Library's search field: what's typed next lands there.
@@ -213,7 +216,7 @@ private extension KeyboardTests {
     /// event never reaches a search field's submit (it didn't before Go to Song's highlight either), while
     /// the arrow keys do arrive. A hardware Return on a real iPad is left for a person.
     func returnInSearchField(_ app: XCUIApplication) {
-        app.searchFields["Go to a song"].firstMatch.typeText("\n")
+        app.searchFields["Title, artist, key or BPM"].firstMatch.typeText("\n")
     }
 
     /// The simulator takes XCUITest's first key event as a keyboard being plugged in and drops it, so a

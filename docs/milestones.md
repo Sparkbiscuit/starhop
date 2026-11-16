@@ -32,7 +32,7 @@ Work in this order, committing at each step.
    - the backup importer with the web-to-native field mapping in spec/data-model.md
 4. **Screens:**
    - Library list with artwork and BPM/key badges
-   - Song page with "Mixes into" and "Comes from"
+   - Song page with "Mixes Into" and "Comes From"
    - Map tree, before and after, **two steps** (four in M1)
    - Single preview playback (AVPlayer, streamed) with an Apple Music link
    - Import: `fileImporter` and drag and drop accepting `public.json`, then a check that the file's `app` key is `segue` or `starhop`. Don't bundle any library file in the app.

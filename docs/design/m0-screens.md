@@ -83,9 +83,9 @@ With Reduce Motion, every one is a 0.2s fade.
 | Use | Symbol |
 |---|---|
 | Map / Library | `point.3.connected.trianglepath.dotted` / `music.note.list` |
-| Open Backup | `square.and.arrow.down` |
+| Open Backup… | `square.and.arrow.down` |
 | Go to Song / Sort / Inspector | `magnifyingglass` / `arrow.up.arrow.down` / `sidebar.trailing` |
-| Fit | `scope` |
+| Fit Map | `scope` |
 | More | `ellipsis` |
 | Preview | `play.fill` / `pause.fill`, `.contentTransition(.symbolEffect(.replace))` |
 | Apple Music | `arrow.up.forward.app` |
@@ -174,8 +174,8 @@ Siblings sort by rating, then status (played, tested, heard, idea), then title. 
   - Fit (toolbar, ⌘0, double tap on the sky, launch): the whole tree if that needs zoom 0.8 or more, capped at 1.0; otherwise the focus plus step 1. Fit never goes below 0.8, so on a busy song the outer cards run off the edge. An overflowing horizontal tree puts the focus at 42% of the width, so "after" gets the room; when the focus and step 1 fit only by eating into the 20pt margins (the Mac beside the inspector), they're centred instead, so both neighbours show whole.
 - **Layers,** back to front: `nightNavy`; the focus artwork (a 60px copy, blur 90, 18% on iPhone and 24% on iPad and Mac, its brightness capped so a light cover lands no lighter than `surface2`; off with Reduce Transparency); `StarField` (one star per 4,000pt², radius 0.5 to 1.2, white 10 to 35%, seeded, static, scrolling with the map); edges; cards.
 - **Toolbar** (system glass, `.toolbarColorScheme(.dark)` over the canvas).
-  - iPhone: principal is the focus picker, a capsule with art 22, the title and `chevron.down`, which opens Go to Song. Leading: `chevron.backward` once there's history. Trailing: an `ellipsis` Menu with a "Show" Picker (Before and After, Before, After) and Fit.
-  - iPad and Mac: back and forward, title (song) and subtitle (artists), then Show, Fit, Go to Song, Open Backup and the inspector toggle.
+  - iPhone: principal is the focus picker, a capsule with art 22, the title and `chevron.down`, which opens Go to Song. Leading: `chevron.backward` once there's history. Trailing: an `ellipsis` Menu with a "Show" Picker (Before and After, Before, After) and Fit Map.
+  - iPad and Mac: back and forward, title (song) and subtitle (artists), then Show, Fit Map, Go to Song, Open Backup… and the inspector toggle.
 - **Go to Song** (⌘K): a sheet on iPhone with `.searchable` focused and a "Recent" section; a 360×440 popover elsewhere. Titles rank above artists: the exact title, then titles that start with the query, then a word start, then anywhere, then artists. The first result is highlighted in `surface3`, Up and Down move the highlight, and Return picks it.
 - **First focus:** the last one used, else the start of the longest chain.
 
@@ -190,7 +190,7 @@ No particles, parallax, twinkle, glows or idle motion.
 
 ## Library
 
-- **iPhone.** `List`, `.plain`, `.scrollContentBackground(.hidden)` over `nightNavy`. Large title "Library", `.navigationSubtitle("32 songs")`. Toolbar: a sort `Menu` (Date Added, Title, Artist, BPM, Key, Links, and the order; kept in `@AppStorage`) and Open Backup.
+- **iPhone.** `List`, `.plain`, `.scrollContentBackground(.hidden)` over `nightNavy`. Large title "Library", `.navigationSubtitle("32 songs")`. Toolbar: a sort `Menu` (Date Added, Title, Artist, BPM, Key, Links, and the order; kept in `@AppStorage`), then Open Backup… (its icon).
 - **SongRow.** Art 48 (PreviewButton(.artwork)), title `.body`, artists `.subheadline` `ink2`, then KeyBadge(.regular) and BPMText in fixed columns (40 and 48 wide, right-aligned). Min height 60. Tap pushes Song. Context menu and leading swipe: Show on Map. At accessibility sizes the badges drop under the artist (`ViewThatFits`).
 - **iPad and Mac.** `Table(selection:sortOrder:)`, `.alternatingRowBackgrounds(.disabled)`. Columns: Title (art 32 on iPad, 24 on Mac, with artists beneath; on iPad up to 400pt, scaled), BPM, Key, Energy (takes the rest on iPad), Links (total, `.help("2 in, 1 out")`), Added ("Nov 15"). Rows 52pt on iPad, 40 on Mac. Selection opens the inspector. `contextMenu(forSelectionType:menu:primaryAction:)`: double click or Return shows the song on the map.
 - **Sorting.** Keys sort 1A, 1B, 2A, so neighbours sit together. Missing values go last.
@@ -202,8 +202,8 @@ One `SongDetail(id:layout:)`: `.page` pushed on iPhone, `.inspector` on iPad and
 
 1. **Header,** no row background. Page: art 220 centred, title `.title2.bold()`, artist `.body` `ink2`, album and year `.footnote` `ink2`. Inspector: art 96 at the leading edge, title `.title3.weight(.semibold)` beside it.
 2. **Actions,** equal widths: PreviewButton(.prominent), "Show on Map" (`.glass`), "Apple Music" (`.glass`, `arrow.up.forward.app`).
-3. **StatStrip.** One `surface1` tile, four columns with hairline dividers: Key (KeyBadge(.large) over "D major"), BPM, Energy (number and meter), Length (m:ss). Each value has its source beneath in `.caption2` `ink2`. 2×2 at accessibility sizes.
-4. **"Mixes into"** and **"Comes from"**, each with its count, as TransitionRows, highest rated first. Tap opens that song (push on iPhone, select elsewhere).
+3. **StatStrip.** One `surface1` tile, four columns with hairline dividers: Key (KeyBadge(.large) over "D major"), BPM, Energy (number and meter), Length (m:ss). Each value has its source beneath in `.caption2` `ink2`; Length's is "Apple Music" only when the song's `durationSource` records Apple's catalog, and "From your backup" for any other length. 2×2 at accessibility sizes.
+4. **"Mixes Into"** and **"Comes From"**, each with its count, as TransitionRows, highest rated first. Tap opens that song (push on iPhone, select elsewhere).
 5. **Notes,** read-only, only when there are some.
 
 The inline title appears once the header scrolls away.
@@ -217,51 +217,52 @@ The inline title appears once the header scrolls away.
 ## Import
 
 Three ways in, one `ImportModel`. Importing a file twice merges and never duplicates.
-1. **Open Backup** (toolbar, empty state, File ⌘O): `fileImporter(allowedContentTypes: [.json])`.
+1. **Open Backup…** (toolbar, empty state, File ⌘O): `fileImporter(allowedContentTypes: [.json])`.
 2. **Drop** anywhere in the window: `.dropDestination(for: URL.self)`.
 3. **Open In** from Files or AirDrop: `public.json` declared in `CFBundleDocumentTypes` with rank Alternate, handled in `.onOpenURL`.
 
 Read inside security-scoped access, check the `app` key, import off the main actor.
 
-- **DropOverlay.** A `nightNavy` scrim at 70% in both appearances, over the bars and sidebar too, and a rounded rect (radius 24, inset 16) round the content with a 2pt dashed gold stroke [8, 6]; `square.and.arrow.down` at 40pt and "Drop to import" sit on a small panel of their own.
+- **DropOverlay.** A `nightNavy` scrim at 70% in both appearances, over the bars and sidebar too, and a rounded rect (radius 24, inset 16) round the content with a 2pt dashed gold stroke [8, 6]; `square.and.arrow.down` at 40pt and "Drop to open" sit on a small panel of their own.
 - **ImportSheet.** A detent fitted to its content on iPhone, a 440pt form sheet as tall as its content on iPad, 440×340 on Mac.
   - Reading: a `ProgressView` and "Opening backup…".
-  - Done: the headline and file name, then three tiles with `.title.monospacedDigit()` numbers over "songs", "transitions" and "ideas". Below, `.footnote` facts (with BPM and key, already here, skipped and why). Buttons: "Show Map" (gold, `.defaultAction`) and "Done" (`.cancelAction`).
+  - Done: the headline and file name, then three tiles with `.title.monospacedDigit()` numbers over "songs", "transitions" and "ideas". Below, `.footnote` facts (songs with BPM and key, songs already here, transitions skipped for a missing song). Buttons: "Show Map" (gold, `.defaultAction`) and "Done" (`.cancelAction`).
   - Failed: the same sheet with `exclamationmark.triangle`, the message and "Choose Another File…". No alerts.
 - **"Show Map"** focuses the start of the longest chain, fits, and draws the lines on.
 
-## States and DRAFT copy
+## States and copy
 
-Every string goes in `Localizable.xcstrings`, comment starting `DRAFT:`, state `needs_review`. Empty and error states use `ContentUnavailableView`. Loading shows a `ProgressView` only after 300ms; no skeletons.
+Every string goes in `Localizable.xcstrings`. Nick approved M0's 146 strings on 2026-11-16 (docs/copy/m0-copy-pass.md): they're listed in `Tools/strings/approved.txt`, state `translated`. Anything newer is a draft, comment starting `DRAFT:`, state `needs_review`, until he approves it (marked DRAFT below). Empty and error states use `ContentUnavailableView`. Loading shows a `ProgressView` only after 300ms; no skeletons.
 
-| Where | DRAFT |
+| Where | Copy |
 |---|---|
-| Map, no library | `StarhopMark` (the hop line draws on once). "Your transitions, mapped." / "Open a Starhop or Segue backup to start." / "Open Backup" |
-| Library, no library | "No songs yet" / "Open a Starhop or Segue backup to bring yours in." / "Open Backup" |
+| Map, no library | `StarhopMark` (the hop line draws on once). "Your transitions, mapped." / "Open a Starhop or Segue backup to start." / "Open Backup…" |
+| Library, no library | "No songs yet" / "Open a Starhop or Segue backup to bring yours in." / "Open Backup…" |
 | iPad and Mac, extra line | "Or drop the file here." |
 | Library won't open | "Your library didn't open" / "Try Again" |
 | Search, no results | `ContentUnavailableView.search(text:)` |
 | Map, library but no transitions | The focus card alone. Both sides: "Nothing saved yet" |
 | Map side or Song section, empty | "Nothing before this yet" / "Nothing after this yet" |
-| Stat sources | "Estimate" / "From your backup" |
-| No preview | "No preview" (button disabled) |
+| Stat sources | "Estimate" / "From your backup" / "Apple Music" (under Length, only when its source is recorded as Apple's) |
+| Stat strip, no length (VoiceOver) | "Length unknown" (DRAFT) |
+| No preview | "No Preview" (button disabled) |
 | Preview failed | "Preview didn't load." / "Try Again" |
-| Offline | "You're offline. Previews need a connection." |
+| Offline | "You're offline." |
 | Import, reading | "Opening backup…" |
-| Import, done | "Backup opened" / "32 songs" / "14 transitions" / "7 ideas" (catalog plurals) / "Show Map" / "Done" |
+| Import, done | "Backup opened" / "32 songs" / "14 transitions" / "7 ideas" (catalog plurals) / "32 songs with BPM and key." / "4 songs already in your library." / "Show Map" / "Done" |
 | Import, nothing new | "Already in your library" / "Nothing new in this backup." |
-| Import, partial | "2 transitions skipped. Their songs weren't in the file." |
+| Import, partial | "1 transition skipped for a missing song." / "2 transitions skipped for missing songs." |
 | Not a backup | "That's not a Starhop backup" / "Starhop opens .starhop.json and .segue.json files." |
 | Newer version | "This backup's from a newer Starhop" / "Update Starhop, then try again." |
 | Unreadable | "Couldn't open that file" / "Choose Another File…" |
-| Prompts | "Title, artist, key or BPM" / "Go to a song" |
+| Prompts | "Title, artist, key or BPM" (the Library's search and Go to Song's) |
 
 ## Keyboard and menus (Mac, and iPad with a keyboard)
 
 | Menu | Commands |
 |---|---|
 | File | Open Backup… ⌘O |
-| Edit | Find ⌘F |
+| Edit | Find… ⌘F |
 | View | Map ⌘1, Library ⌘2, Zoom In ⌘+, Zoom Out ⌘−, Fit Map ⌘0, Show Inspector ⌥⌘I |
 | Go | Back ⌘[, Forward ⌘], Go to Song… ⌘K |
 | Song | Play/Pause Preview (Space), Show on Map ⌘L, Open in Apple Music |

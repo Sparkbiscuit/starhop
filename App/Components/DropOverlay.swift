@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What the window shows while a file is dragged over it (docs/design/m0-screens.md, Import): a scrim over
 /// the whole window, and over where the file lands a rounded rect (radius 24, inset 16) with a 2pt dashed
-/// gold stroke [8, 6], with the gold arrow over "Drop to import" in the middle. It never takes a touch.
+/// gold stroke [8, 6], with the gold arrow over "Drop to open" in the middle. It never takes a touch.
 ///
 /// Departures from the spec, Nick's call: the scrim is the night at 70% in both appearances (the spec's
 /// 30% black barely showed on the night map), and the arrow and words sit on a small panel of their own,
@@ -58,7 +58,7 @@ struct DropOverlay: View {
     }
 }
 
-/// The dashed rect, with the arrow and "Drop to import" on their panel in the middle.
+/// The dashed rect, with the arrow and "Drop to open" on their panel in the middle.
 private struct DropTarget: View {
     var body: some View {
         ZStack {
