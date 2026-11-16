@@ -1,4 +1,5 @@
 import Observation
+import os
 import StarhopCore
 import SwiftUI
 #if canImport(UIKit)
@@ -115,7 +116,17 @@ final class MapModel {
     private(set) var treeOpacity: Double = 1
     /// The old tree during a jump or a Reduce Motion refocus.
     private(set) var ghost: MapGhost?
-    var position = ScrollPosition()
+    /// The canvas's scroll position (`.scrollPosition($model.position)`): the camera's latest request. The
+    /// model asks through `request(_:)` and `settle(at:)`; what the scroll view writes back goes through
+    /// `scrollViewWrote(_:)`, which keeps only what the user did (`MapScrollRequests`).
+    var position: ScrollPosition {
+        get {
+            access(keyPath: \.position)
+            return requested
+        }
+        set { scrollViewWrote(newValue) }
+    }
+    @ObservationIgnored private var requested = ScrollPosition()
     /// The scroll offset as the scroll view reports it.
     private(set) var liveOffset: CGPoint = .zero
     private(set) var isPlaced = false
@@ -123,11 +134,11 @@ final class MapModel {
     /// moved by hand or refocused.
     private(set) var framing: MapCamera.Framing = .fitted
 
-    /// A placement made without animation, until the scroll view reports it has got there. A scroll view
-    /// that has only just appeared can drop part of the first position it's given (it did on iPhone,
-    /// leaving the default focus low on the screen), so it's given again.
-    @ObservationIgnored private var placementTarget: CGPoint?
-    @ObservationIgnored private var placementTries = 0
+    /// What the camera has asked the scroll view for and what's still owed (`MapScrollRequests`). A placement
+    /// made without animation is given again until the scroll view reports it has got there: one that has
+    /// only just appeared can drop part of the first position it's given (it did on iPhone, leaving the
+    /// default focus low on the screen).
+    @ObservationIgnored private var scroll = MapScrollRequests()
     /// Where a scroll view made now should start: the last placement, or the camera a Reduce Motion
     /// refocus asked for (`startAnchor(in:)`).
     @ObservationIgnored private var startOffset: CGPoint = .zero
@@ -335,7 +346,7 @@ final class MapModel {
         let offset = clampedOffset(
             CGPoint(x: liveOffset.x + newOrigin.x - oldOrigin.x, y: liveOffset.y + newOrigin.y - oldOrigin.y), in: new
         )
-        withoutAnimation { position.scrollTo(point: offset) }
+        settle(at: offset)
     }
 
     /// The camera for the current framing in the current viewport, without animation.
@@ -355,28 +366,92 @@ final class MapModel {
         settle(at: framing == .moved ? clampedOffset(offset, in: new) : offset)
     }
 
-    /// Scrolls there at once, and again if the scroll view doesn't get there (`placementTarget`).
+    /// Scrolls there without animation, and again if the scroll view doesn't get there. Not again while
+    /// the same point is still asked for, and on the next turn of the main queue if another request is
+    /// still unanswered: a second request inside the update that moved the scroll view's insets froze the
+    /// app (`MapScrollRequests`).
     private func settle(at offset: CGPoint) {
         startOffset = offset
-        placementTarget = offset
-        placementTries = 0
-        withoutAnimation { position.scrollTo(point: offset) }
+        switch scroll.ask(MapPoint(offset), live: MapPoint(liveOffset)) {
+        case .now: send(offset)
+        case .nextTurn: scheduleFlush()
+        case .none: break
+        }
+    }
+
+    /// A request sent now, inside the caller's transaction (a hop, a zoom, a pinch's end), so the camera
+    /// moves with the rest of the change.
+    private func request(_ offset: CGPoint) {
+        scroll.sent(MapPoint(offset))
+        requestSerial += 1
+        withMutation(keyPath: \.position) { requested.scrollTo(point: offset) }
+    }
+
+    /// A placement, sent now. A scroll view that has only just appeared can take it and stay where it was,
+    /// with nothing to report (the iPad's map beside the inspector stayed at the top), so it's looked at
+    /// again shortly, as a report would be: re-sent if it isn't there, within `MapScrollRequests`' limit.
+    private func send(_ offset: CGPoint) {
+        requestSerial += 1
+        let serial = requestSerial
+        withoutAnimation {
+            withMutation(keyPath: \.position) { requested.scrollTo(point: offset) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.placementCheck) { [self] in
+            guard requestSerial == serial else { return }
+            lookAgain()
+        }
+    }
+
+    /// How long after a placement it's looked at again.
+    private static let placementCheck: Double = 0.2
+    /// Counts requests, so a placement's second look is dropped once another has gone out.
+    @ObservationIgnored private var requestSerial = 0
+
+    /// One send on the next turn of the main queue, of whatever is owed by then.
+    private func scheduleFlush() {
+        DispatchQueue.main.async { [self] in
+            if let offset = scroll.flush() { send(CGPoint(offset)) }
+        }
     }
 
     /// The scroll view's offset, as it reports it.
     func scrollReported(_ offset: CGPoint) {
         liveOffset = offset
-        guard let target = placementTarget else { return }
-        guard abs(offset.x - target.x) > 1 || abs(offset.y - target.y) > 1, placementTries < 3 else {
-            placementTarget = nil
-            return
-        }
-        placementTries += 1
-        DispatchQueue.main.async { [self] in
-            guard let target = placementTarget else { return }
-            withoutAnimation { position.scrollTo(point: target) }
+        lookAgain()
+    }
+
+    /// Whether the scroll view is where the camera asked: re-sent if not, within the limit.
+    private func lookAgain() {
+        switch scroll.reported(MapPoint(liveOffset)) {
+        case .resend: scheduleFlush()
+        case .gaveUp(let target):
+            Self.log.error(
+                "Map camera: the scroll view never reached \(target.x), \(target.y) after \(MapScrollRequests.resendLimit) re-sends; it stays at \(self.liveOffset.x), \(self.liveOffset.y)"
+            )
+        case .reached, .waiting: break
         }
     }
+
+    /// What the scroll view writes back through `position`: the user's moves are kept. Its answer to the
+    /// latest request changes nothing, and an older request's answer is stale, so neither is stored (two
+    /// seeds written back in turn, each redrawing the canvas and asking again, was the freeze).
+    private func scrollViewWrote(_ new: ScrollPosition) {
+        let verdict = scroll.wroteBack(isLatest: new == requested, byUser: new.isPositionedByUser)
+        if scroll.isFirstWriteBackThisTurn {
+            DispatchQueue.main.async { [self] in scroll.turnEnded() }
+        }
+        switch verdict {
+        case .take: withMutation(keyPath: \.position) { requested = new }
+        case .drop: break
+        case .overLimit(let log):
+            guard log else { break }
+            Self.log.error(
+                "Map camera: the scroll view wrote its position back over \(MapScrollRequests.writeBackLimit) times in one turn; ignoring it until the next"
+            )
+        }
+    }
+
+    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "map")
 
     /// Where a scroll view that's made now starts, as a point of its scrollable range (the content is
     /// the layout's bounds plus one viewport, so the range is the bounds), so a fresh canvas fades in where
@@ -392,7 +467,7 @@ final class MapModel {
     /// A finger or the trackpad has started moving the map: from now on the camera keeps what's in the
     /// middle.
     func userMoved() {
-        placementTarget = nil
+        scroll.userMoved()
         framing = .moved
     }
 
@@ -461,7 +536,6 @@ final class MapModel {
         let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margin: margin)
         let offset = scrollOffset(centering: camera.scaled(zoom), in: new)
 
-        placementTarget = nil
         framing = .focused
         hopSerial += 1
         let serial = hopSerial
@@ -482,8 +556,12 @@ final class MapModel {
                 withAnimation(.easeOut(duration: Self.jumpLead)) {
                     treeOpacity = Self.jumpLeadOpacity
                 } completion: { [self] in
-                    guard hopSerial == serial, focusID != id else { return }
-                    jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: false)
+                    // On a turn of its own: off screen the completion runs at once, inside the update that
+                    // moved the focus.
+                    DispatchQueue.main.async { [self] in
+                        guard hopSerial == serial, focusID != id else { return }
+                        jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: false)
+                    }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.jumpLead + 0.25) { [self] in
                     guard hopSerial == serial, focusID != id else { return }
@@ -521,7 +599,7 @@ final class MapModel {
                 world.x += p.x / zoom
                 world.y += p.y / zoom
                 undrawn = newEdges
-                position.scrollTo(point: offset)
+                request(offset)
             } completion: { [self] in
                 guard hopSerial == serial else { return }
                 withoutAnimation {
@@ -607,12 +685,16 @@ final class MapModel {
 
     /// A jump's second half: the new tree fades in (and, at full motion, its lines then draw on). This runs
     /// before the swap's frame is made, so the delays here count from then.
+    ///
+    /// The fade-in doesn't wait on the ghost: off screen (Show on Map from the iPhone's Library) the ghost's
+    /// fade ends at once, so it had gone before this ran, and the new tree was left at 0.
     private func open(_ serial: Int, reduceMotion: Bool, new: MapLayout, edges: Set<String>) {
-        guard let ghost, ghost.id == serial else { return }
-        // A jump's ghost goes once it has faded (`ghostFaded`), or after this in case it never does; a
-        // Reduce Motion ghost goes on this clock, as it always has.
-        DispatchQueue.main.asyncAfter(deadline: .now() + ghost.fade + (reduceMotion ? 0.05 : 0.5)) { [self] in
-            ghostFaded(serial)
+        if let ghost, ghost.id == serial {
+            // A jump's ghost goes once it has faded (`ghostFaded`), or after this in case it never does; a
+            // Reduce Motion ghost goes on this clock, as it always has.
+            DispatchQueue.main.asyncAfter(deadline: .now() + ghost.fade + (reduceMotion ? 0.05 : 0.5)) { [self] in
+                ghostFaded(serial)
+            }
         }
         guard hopSerial == serial else { return }
         let start = reduceMotion ? Self.fadeInStart : Self.jumpFadeInStart
@@ -691,7 +773,6 @@ final class MapModel {
         guard let focus = focusID else { return }
         let new = layout(focus: focus, zoom: target, expanded: expanded, claim: nil)
         let offset = clampedOffset(scrollOffset(centering: center.scaled(target), in: new), in: new)
-        placementTarget = nil
         guard let animation else {
             withoutAnimation { zoom = target }
             settle(at: offset)
@@ -702,7 +783,7 @@ final class MapModel {
         }
         withAnimation(animation) {
             zoom = target
-            position.scrollTo(point: offset)
+            request(offset)
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
@@ -733,7 +814,7 @@ final class MapModel {
         withoutAnimation {
             zoom = target
             liveScale = 1
-            position.scrollTo(point: offset)
+            request(offset)
         }
     }
 
@@ -762,12 +843,11 @@ final class MapModel {
         withoutAnimation {
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
         }
-        placementTarget = nil
         framing = .fitted
         withAnimation(Motion.standard.current) {
             show = newValue
             zoom = placement.zoom
-            position.scrollTo(point: offset)
+            request(offset)
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
@@ -784,7 +864,7 @@ final class MapModel {
         guard let animation else {
             withoutAnimation {
                 change()
-                position.scrollTo(point: offset)
+                request(offset)
             }
             return
         }
@@ -793,7 +873,7 @@ final class MapModel {
         }
         withAnimation(animation) {
             change()
-            position.scrollTo(point: offset)
+            request(offset)
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
@@ -862,7 +942,7 @@ final class MapModel {
         if frame.minY < visible.minY { offset.y -= visible.minY - frame.minY }
         if frame.maxY > visible.maxY { offset.y += frame.maxY - visible.maxY }
         userMoved()
-        withAnimation(Motion.standard.current) { position.scrollTo(point: offset) }
+        withAnimation(Motion.standard.current) { request(offset) }
     }
 
     private func withoutAnimation(_ change: () -> Void) {
@@ -937,3 +1017,15 @@ private typealias PlatformFont = UIFont
 #else
 private typealias PlatformFont = NSFont
 #endif
+
+private extension MapPoint {
+    init(_ point: CGPoint) {
+        self.init(x: point.x, y: point.y)
+    }
+}
+
+private extension CGPoint {
+    init(_ point: MapPoint) {
+        self.init(x: point.x, y: point.y)
+    }
+}
