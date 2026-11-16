@@ -20,11 +20,16 @@
 # the TFInternalTestingOnly marker Xcode writes into the app. There's no switch to leave it out; external
 # testing needs Nick's yes and a reviewed change to this script.
 #
-# Output, in build/release/<version>-<build>/<platform>/:
+# Output, in build/release/<version>-<build>/<platform>/ (<version>-<build>-dirty/ when the tree had
+# uncommitted changes as the run started):
 #   Starhop.xcarchive        the archive (reused by later exports of the same clean commit)
 #   app-store/               the exported .ipa (iOS) or .pkg (macOS)
 #   Starhop-<platform>-<version>-<build>-dSYMs.zip
-# Logs are in build/release/<version>-<build>/logs/. Nothing is uploaded.
+# Logs are in that folder's logs/. Nothing is uploaded.
+#
+# The version, build number, commit and folder are decided once, at the start. An edit or a commit that
+# lands while it runs changes none of them. It's noted, since xcodebuild may have read the new files.
+# Run by upload-testflight.sh, it uses the values that script decided (start_run in common.sh).
 
 source "$(dirname "$0")/common.sh"
 
@@ -42,10 +47,7 @@ while [[ $# -gt 0 ]]; do
 done
 expand_platforms ${names[@]+"${names[@]}"}
 
-version="$(marketing_version)"
-build="$(build_number)"
-dir="$(release_dir)"
-commit="$(git_commit)"
+start_run --join   # the values upload-testflight.sh decided, when it runs this script
 
 if [[ $dry -eq 1 ]]; then   # a dry run never touches the key, the project, Xcode, Apple or the disk
   XCODE_AUTH=(-allowProvisioningUpdates "<signing auth: the App Store Connect key, which a dry run doesn't read>")
@@ -55,10 +57,10 @@ else
   load_api_key
   resolve_app_id
   mkdir -p "$dir/logs"
-  tree_is_clean || note "warning: uncommitted changes; this build isn't from a commit (folder $(basename "$dir"))"
+  run_was_clean || note "warning: uncommitted changes; this build isn't from a commit (folder $(basename "$dir"))"
   {
-    printf 'version %s\nbuild %s\ncommit %s\napp record %s\n' "$version" "$build" "$(git -C "$ROOT" rev-parse HEAD)" "$APP_ID"
-    tree_is_clean || printf 'uncommitted changes: yes\n'
+    printf 'version %s\nbuild %s\ncommit %s\napp record %s\n' "$version" "$build" "$STARHOP_RUN_COMMIT" "$APP_ID"
+    run_was_clean || printf 'uncommitted changes: yes\n'
   } > "$dir/build-info.txt"
   say "Starhop $version ($build), commit $commit, for: ${PLATFORMS[*]}"
   generate_project
@@ -112,7 +114,7 @@ archive_platform() {  # archive_platform <platform>
     note "$p: then read back: check-build.py app (bundle ID $BUNDLE_ID, version $version, build $build)"
     return
   fi
-  if [[ -d "$archive" && $fresh -eq 0 ]] && tree_is_clean; then
+  if [[ -d "$archive" && $fresh -eq 0 ]] && run_was_clean; then
     note "$p: reusing the archive of this build"
     check_app "$p" "$archive"
     return
@@ -128,6 +130,12 @@ archive_platform() {  # archive_platform <platform>
   fi
   check_app "$p" "$archive"
   archive_dsyms "$p"
+  # The run keeps its values, but xcodebuild may have read files that changed while it ran.
+  local changed
+  changed="$(changed_since_start)"
+  if [[ -n "$changed" ]]; then
+    note "$p: warning: $changed while archiving. This run stays $version ($build), commit $commit, folder $(basename "$dir"), but the archive may hold the changes"
+  fi
 }
 
 # Internal TestFlight only. testFlightInternalTestingOnly is Xcode's own export option, and Xcode marks

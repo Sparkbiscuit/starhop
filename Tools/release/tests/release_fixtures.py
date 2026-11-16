@@ -13,13 +13,16 @@ from pathlib import Path
 RELEASE = Path(__file__).resolve().parents[1]
 BUNDLE_ID = "com.christoforakis.starhop"
 APP_ID = "6800000001"   # made up; the stub's answer to `asc check`
+GIT_IDENTITY = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+COMMIT_ALL = "git " + " ".join(GIT_IDENTITY) + " commit -q -am"   # + a message, for STUB_DURING_ARCHIVE
 
 STUB_XCODEBUILD = r'''#!/usr/bin/env python3
 """Stands in for xcodebuild: archive makes a fake archive, -exportArchive makes a fake export.
 Env: STUB_LOG (where each call is recorded), STUB_BUILD (force the archived CFBundleVersion),
 STUB_DROP_TF (an .ipa export leaves the marker out), STUB_DROP_OPTIONS (no ExportOptions.plist),
-STUB_ACCOUNT_FAILS (an export without the API key fails, as when Xcode's account session is gone)."""
-import os, plistlib, shutil, sys, zipfile
+STUB_ACCOUNT_FAILS (an export without the API key fails, as when Xcode's account session is gone),
+STUB_DURING_ARCHIVE (a shell command run in the repo while it archives, to edit or commit as a person might)."""
+import os, plistlib, shutil, subprocess, sys, zipfile
 from pathlib import Path
 
 args = sys.argv[1:]
@@ -37,6 +40,8 @@ if args[0] == "archive":
             "CFBundleVersion": os.environ.get("STUB_BUILD", settings["CURRENT_PROJECT_VERSION"])}
     (root / "Info.plist").write_bytes(plistlib.dumps(info))
     (archive / "dSYMs/Starhop.app.dSYM").mkdir(parents=True)
+    if os.environ.get("STUB_DURING_ARCHIVE"):
+        subprocess.run(os.environ["STUB_DURING_ARCHIVE"], shell=True, check=True, cwd=Path(flag("-project")).parent)
 elif args[0] == "-exportArchive":
     if os.environ.get("STUB_ACCOUNT_FAILS") and "-authenticationKeyPath" not in args:
         print("error: no signed-in account")
@@ -97,6 +102,7 @@ class Sandbox:
                         ignore=shutil.ignore_patterns("tests", "__pycache__", "README.md"))
         (self.root / "Tools/release/asc.py").write_text(STUB_ASC)
         (self.root / "project.yml").write_text('name: Starhop\nsettings:\n  base:\n    MARKETING_VERSION: "0.1.0"\n')
+        (self.root / "HANDOFF.md").write_text("# Handoff\n")   # tracked, and edited mid-run by some tests
         # A dummy key setup: the scripts only check that these files exist.
         (self.home / ".appstoreconnect/private_keys").mkdir(parents=True)
         (self.home / ".appstoreconnect/lagoonair.env").write_text("ASC_KEY_ID=DUMMY\nASC_ISSUER_ID=DUMMY\n")
@@ -119,10 +125,9 @@ class Sandbox:
         env.update(extra)
         return env
 
-    def git(self, *args, cwd=None):
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com",
-                        "-c", "commit.gpgsign=false", *args],
-                       cwd=cwd or self.root, env=self.env(), check=True, capture_output=True)
+    def git(self, *args, cwd=None) -> str:
+        return subprocess.run(["git", *GIT_IDENTITY, *args], cwd=cwd or self.root, env=self.env(),
+                              check=True, capture_output=True, text=True).stdout.strip()
 
     def commit(self, message):
         self.git("add", "-A")

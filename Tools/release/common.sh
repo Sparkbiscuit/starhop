@@ -3,7 +3,8 @@
 #
 # Facts about the app, the version and build number, the App Store Connect API key, the app record
 # lookup, and the per-platform names that xcodebuild and altool each use. Every release output goes
-# to build/release/<version>-<build>/ (gitignored).
+# to build/release/<version>-<build>/ (gitignored), with "-dirty" at the end when the tree had
+# uncommitted changes as the run started. See start_run.
 
 set -euo pipefail
 
@@ -43,27 +44,68 @@ marketing_version() {
   printf '%s\n' "$version"
 }
 
-build_number() {
+build_number() {  # build_number [commit], HEAD by default
   if [[ -n "${BUILD_NUMBER:-}" ]]; then
     [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || die "BUILD_NUMBER is digits only (got '$BUILD_NUMBER')"
     printf '%s\n' "$BUILD_NUMBER"
   else
-    git -C "$ROOT" rev-list --count HEAD
+    git -C "$ROOT" rev-list --count "${1:-HEAD}"
   fi
 }
 
 git_commit()     { git -C "$ROOT" rev-parse --short=10 HEAD; }
 tree_is_clean()  { [[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]]; }
 
-# build/release/<version>-<build>; a checkout with uncommitted changes gets its own "-dirty" folder
-# so it never mixes with a clean build of the same commit.
-release_dir() {
-  local dir version build
-  version="$(marketing_version)" || return 1
-  build="$(build_number)" || return 1
-  dir="$RELEASE_ROOT/$version-$build"
-  tree_is_clean || dir="$dir-dirty"
-  printf '%s\n' "$dir"
+# --- One run, one set of values -----------------------------------------------------------------
+#
+# A run decides its version, build number, commit and folder once, when it starts, and every step
+# uses those. An edit or a commit that lands during the run changes none of them, so the upload looks
+# in the folder the archive wrote. upload-testflight.sh exports them (STARHOP_RUN_*) before it runs
+# archive.sh, and archive.sh keeps them; archive.sh on its own decides its own.
+#
+# The folder is build/release/<version>-<build>. A tree with uncommitted changes at the start gets its
+# own "-dirty" folder, so it never mixes with a clean build of the same commit.
+#
+# start_run          decides the values now and exports them
+# start_run --join   keeps the values the calling script exported, or decides them if there are none
+# Both set version, build, commit (short) and dir for the script.
+start_run() {
+  if [[ "${1:-}" == --join && -n "${STARHOP_RUN_DIR:-}" ]]; then
+    [[ -n "${STARHOP_RUN_VERSION:-}" && -n "${STARHOP_RUN_BUILD:-}" && -n "${STARHOP_RUN_COMMIT:-}" && -n "${STARHOP_RUN_CLEAN:-}" ]] \
+      || die "STARHOP_RUN_DIR is set without the rest of the run's values"
+  else
+    local head
+    head="$(git -C "$ROOT" rev-parse HEAD)"
+    STARHOP_RUN_VERSION="$(marketing_version)"
+    STARHOP_RUN_BUILD="$(build_number "$head")"
+    STARHOP_RUN_CLEAN=1
+    tree_is_clean || STARHOP_RUN_CLEAN=0
+    # The build number and the clean check above must both be about this commit.
+    [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$head" ]] || die "HEAD moved while the run was starting; run it again"
+    STARHOP_RUN_COMMIT="$head"
+    STARHOP_RUN_DIR="$RELEASE_ROOT/$STARHOP_RUN_VERSION-$STARHOP_RUN_BUILD"
+    [[ "$STARHOP_RUN_CLEAN" == 1 ]] || STARHOP_RUN_DIR="$STARHOP_RUN_DIR-dirty"
+    export STARHOP_RUN_VERSION STARHOP_RUN_BUILD STARHOP_RUN_COMMIT STARHOP_RUN_CLEAN STARHOP_RUN_DIR
+  fi
+  version="$STARHOP_RUN_VERSION"
+  build="$STARHOP_RUN_BUILD"
+  commit="${STARHOP_RUN_COMMIT:0:10}"
+  dir="$STARHOP_RUN_DIR"
+}
+
+# Whether the tree was clean when the run started (not whether it's clean now).
+run_was_clean() { [[ "$STARHOP_RUN_CLEAN" == 1 ]]; }
+
+# changed_since_start: prints what moved since the run started (HEAD, or a tracked file in a tree that
+# was clean), or nothing. The run's values stay as they were either way.
+changed_since_start() {
+  local head
+  head="$(git -C "$ROOT" rev-parse HEAD)"
+  if [[ "$head" != "$STARHOP_RUN_COMMIT" ]]; then
+    printf 'HEAD moved to %s\n' "${head:0:10}"
+  elif run_was_clean && ! tree_is_clean; then
+    printf 'tracked files changed\n'
+  fi
 }
 
 # --- App Store Connect API key ---------------------------------------------------------------

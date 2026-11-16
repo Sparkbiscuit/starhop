@@ -3,13 +3,15 @@
 What these hold: nothing is built before the app record is found; every export is internal testing only and
 read back before it can be validated or uploaded; the export signs through the Apple Account first and the
 key second; the guards refuse uncommitted changes and commits that aren't on origin/main; a dry run touches
-nothing. The stubs record what they were asked, so the commands that really reached them are read here."""
+nothing; a run keeps the version, build number, commit and folder it started with, even when an edit or a
+commit lands while it archives. The stubs record what they were asked, so the commands that really reached
+them are read here."""
 import plistlib
 import shutil
 import unittest
 import zipfile
 
-from release_fixtures import APP_ID, BUNDLE_ID, Sandbox
+from release_fixtures import APP_ID, BUNDLE_ID, COMMIT_ALL, Sandbox
 
 
 class FlowTests(unittest.TestCase):
@@ -215,6 +217,62 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(len(self.calls_with("--upload-app")), 2)
         self.assertIn("ios: the group or What to Test; macos: the group or What to Test", result.stderr)
+
+    # --- One run, one set of values -------------------------------------------------------------
+
+    def test_the_upload_finds_its_package_when_the_tree_goes_dirty_while_archiving(self):
+        # 2026-11-16: HANDOFF.md was edited during the archive, so the upload looked in 0.1.0-40-dirty/
+        # while archive.sh had written 0.1.0-40/, and it stopped with "no .ipa". Nothing went up.
+        result = self.box.script("upload-testflight.sh", "ios", STUB_DURING_ARCHIVE="echo edited >> HANDOFF.md")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("edited", (self.box.root / "HANDOFF.md").read_text())
+        self.assertEqual(self.box.release_dirs(), [self.build_dir()])
+        uploads = self.calls_with("--upload-app")
+        self.assertEqual(len(uploads), 1)
+        self.assertIn("build/release/0.1.0-1/ios/app-store/Starhop.ipa -t ios", uploads[0])
+        self.assertIn("ios: warning: tracked files changed while archiving", result.stdout)
+        self.assertIn("(ios, commit", (self.build_dir() / "uploads.txt").read_text())
+
+    def test_a_commit_that_lands_while_archiving_changes_nothing_in_the_run(self):
+        # Each archive commits an edit, so HEAD is at 2 commits after the iOS archive and 3 after the Mac's.
+        start = self.box.git("rev-parse", "HEAD")
+        result = self.box.script("upload-testflight.sh",
+                                 STUB_DURING_ARCHIVE=f"echo edited >> HANDOFF.md && {COMMIT_ALL} mid-run")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.box.git("rev-list", "--count", "HEAD"), "3")
+        archives = self.calls_with("xcodebuild archive ")
+        self.assertEqual(len(archives), 2)
+        for call in archives:
+            self.assertIn("CURRENT_PROJECT_VERSION=1 ", call + " ")
+        uploads = self.calls_with("--upload-app")
+        self.assertEqual(len(uploads), 2)
+        for call in uploads:
+            self.assertIn("build/release/0.1.0-1/", call)
+        self.assertEqual(self.box.release_dirs(), [self.build_dir()])
+        self.assertEqual(len(self.calls_with("asc wait-build --version 0.1.0 --build 1 ")), 2)
+        self.assertIn(f"commit {start}\n", (self.build_dir() / "build-info.txt").read_text())
+        self.assertEqual((self.build_dir() / "uploads.txt").read_text().count(f"commit {start[:10]})"), 2)
+        self.assertIn("ios: warning: HEAD moved to", result.stdout)
+        self.assertIn("macos: warning: HEAD moved to", result.stdout)
+
+    def test_a_dirty_start_keeps_its_folder_when_the_edit_is_committed_while_archiving(self):
+        (self.box.root / "HANDOFF.md").write_text("# Handoff\nedited before the run\n")
+        result = self.box.script("upload-testflight.sh", "ios", "--allow-dirty",
+                                 STUB_DURING_ARCHIVE=f"{COMMIT_ALL} mid-run")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        dirty = self.box.root / "build/release/0.1.0-1-dirty"
+        self.assertEqual(self.box.release_dirs(), [dirty])
+        self.assertIn("build/release/0.1.0-1-dirty/ios/app-store/Starhop.ipa", self.calls_with("--upload-app")[0])
+        self.assertIn("uncommitted changes: yes", (dirty / "build-info.txt").read_text())
+
+    def test_the_upload_reuses_an_archive_of_the_same_clean_commit(self):
+        self.assertEqual(self.box.script("archive.sh", "ios").returncode, 0)
+        self.box.reset_calls()
+        result = self.box.script("upload-testflight.sh", "ios")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("ios: reusing the archive of this build", result.stdout)
+        self.assertEqual(self.calls_with("xcodebuild archive "), [])
+        self.assertIn("build/release/0.1.0-1/ios/app-store/Starhop.ipa", self.calls_with("--upload-app")[0])
 
 
 if __name__ == "__main__":

@@ -34,6 +34,7 @@ Platforms are `ios` (iPhone and iPad), `macos` or `all`, the default. `archive.s
 ## How it works
 
 - **Build number:** the number of commits on HEAD, so the same commit always gets the same number. To upload a commit again, give it a higher one: `BUILD_NUMBER=58 Tools/release/upload-testflight.sh`.
+- **One run, one set of values:** a run decides its version, build number, commit and folder once, when it starts. The folder is `build/release/<version>-<build>/`, or `<version>-<build>-dirty/` if the tree had uncommitted changes then. `upload-testflight.sh` passes these values to `archive.sh`. An edit or a commit that lands during the run changes none of them, so the upload always finds what the archive made. The script prints a warning when that happens, since xcodebuild may have read the changed files.
 - **Marketing version:** `MARKETING_VERSION` in project.yml. Change it with `Tools/release/version.sh set 0.2.0`, then commit.
 - **App record:** no app ID is written down. The scripts and every `asc.py` command look the app up by bundle ID, and the scripts do it before any archive. Archiving with `-allowProvisioningUpdates` would register the bundle ID itself, and that's Nick's step.
 - **Signing:** the archive signs through the API key. The export signs through the Apple Account in Xcode first, then the key. The key has the App Manager role, and only Admin keys can use cloud-managed distribution certificates.

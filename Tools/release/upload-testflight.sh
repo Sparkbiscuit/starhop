@@ -23,6 +23,9 @@
 # bundle ID (asc.py check; no record means stop and tell Nick); archive and export (archive.sh); read
 # each package back, which must be internal testing only; validate; upload; wait for processing; then
 # the group and What to Test.
+# The version, build number, commit and folder are decided once, at the start, and passed to archive.sh,
+# so an edit or a commit that lands during the run never sends the upload to another folder. The folder
+# is build/release/<version>-<build>, or <version>-<build>-dirty when the tree had uncommitted changes.
 # App Store Connect takes each build number once per version. To upload the same commit again, give it
 # a higher number: BUILD_NUMBER=58 Tools/release/upload-testflight.sh
 # The upload uses the App Store Connect API key in ~/.appstoreconnect/ (never printed).
@@ -61,19 +64,19 @@ if [[ -z "$notes" ]]; then
   notes="$(cat "$notes_file")"
 fi
 
-version="$(marketing_version)"
-build="$(build_number)"
-commit="$(git_commit)"
+# Decided once, here, and exported: archive.sh and every step below use these same values, even if
+# an edit or a commit lands during the run.
+start_run
 
 # Only commits that are on main get uploaded, so a TestFlight build is always something that landed.
 if [[ $validate_only -eq 0 && $dry -eq 0 ]]; then
-  if ! tree_is_clean && [[ $allow_dirty -eq 0 ]]; then
+  if ! run_was_clean && [[ $allow_dirty -eq 0 ]]; then
     die "there are uncommitted changes; commit them, or pass --allow-dirty"
   fi
   if [[ $allow_branch -eq 0 ]]; then
     git -C "$ROOT" fetch --quiet origin main \
       || die "could not fetch origin/main to check this commit is on it (or pass --allow-branch)"
-    git -C "$ROOT" merge-base --is-ancestor HEAD origin/main \
+    git -C "$ROOT" merge-base --is-ancestor "$STARHOP_RUN_COMMIT" origin/main \
       || die "HEAD $commit is not on origin/main; land it first (or pass --allow-branch)"
   fi
 fi
@@ -85,11 +88,10 @@ fi
 
 say "Starhop $version ($build), commit $commit, internal TestFlight: ${PLATFORMS[*]}$([[ $dry -eq 0 ]] || echo ' (DRY RUN)')"
 
-# Archive and export (reuses an archive of this exact clean commit).
+# Archive and export (reuses an archive of this exact clean commit), into $dir.
 archive_args=()
 [[ $dry -eq 0 ]] || archive_args+=(--dry-run)
 "$RELEASE_TOOLS/archive.sh" ${archive_args[@]+"${archive_args[@]}"} "${PLATFORMS[@]}"
-dir="$(release_dir)"
 
 if [[ $dry -eq 1 ]]; then
   for p in "${PLATFORMS[@]}"; do
