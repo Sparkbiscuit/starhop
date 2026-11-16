@@ -227,7 +227,7 @@ public struct WebAnalysis: Codable, Sendable, Hashable {
             duration: try? c.decodeIfPresent(Double.self, forKey: .duration),
             bpm: try? c.decodeIfPresent(Double.self, forKey: .bpm),
             bpmConfidence: try? c.decodeIfPresent(Double.self, forKey: .bpmConfidence),
-            bpmCandidates: try? c.decodeIfPresent([WebTempoCandidate].self, forKey: .bpmCandidates),
+            bpmCandidates: c.lenientList(.bpmCandidates),
             beatOffset: try? c.decodeIfPresent(Double.self, forKey: .beatOffset),
             downbeatOffset: try? c.decodeIfPresent(Double.self, forKey: .downbeatOffset),
             key: try? c.decodeIfPresent(MusicalKey.self, forKey: .key),

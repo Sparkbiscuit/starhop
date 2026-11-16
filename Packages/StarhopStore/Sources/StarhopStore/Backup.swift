@@ -42,7 +42,8 @@ public struct ImportSummary: Sendable, Hashable {
 /// - A tombstoned record comes back, as a deleted song comes back when the web imports it again: a backup
 ///   is how something lost gets restored.
 /// - IDs go through the library's aliases first, so a file that still names a re-keyed song's old ID lands
-///   on the new one; aliases in the file re-key the library's songs the same way.
+///   on the new one, where it fills only the DJ's own details (the old ID may have been a wrong match);
+///   aliases in the file re-key the library's songs the same way.
 /// - Transitions whose songs aren't in the library after the import are skipped, as the web skips them.
 ///
 /// Everything happens in one transaction: a file imports whole or not at all.
@@ -92,9 +93,12 @@ public struct BackupImporter: Sendable {
         let resolver = SongAliasMap(libraryAliases + fileAliases)
 
         for song in incoming.songs where !song.isDeleted {
-            var song = song
-            song.id = resolver.resolve(song.id)
-            try mergeSong(song, into: db, at: date, summary: &summary)
+            let id = resolver.resolve(song.id)
+            if id == song.id {
+                try mergeSong(song, into: db, at: date, summary: &summary)
+            } else {
+                try mergeRekeyedSong(song, into: id, db: db, at: date, summary: &summary)
+            }
         }
 
         // A file alias whose old ID is still a live song here re-keys that song onto the new one.
@@ -152,6 +156,34 @@ public struct BackupImporter: Sendable {
             return
         }
         var merged = existing.fillingGaps(from: song)
+        guard merged != existing else {
+            summary.songs.unchanged += 1
+            return
+        }
+        merged.updatedAt = max(existing.updatedAt, date)
+        try SongRecord(merged).save(db)
+        summary.songs.updated += 1
+    }
+
+    /// A file song under an ID that an alias moved to `id`. The song there keeps its own identity: the file
+    /// only fills the DJ's details (`Song.fillingDJDetails(from:)`), since the old ID may have been a wrong
+    /// match. A tombstoned song there comes back as itself, with those details.
+    private static func mergeRekeyedSong(_ song: Song, into id: String, db: Database, at date: Date, summary: inout ImportSummary) throws {
+        guard let existing = try SongRepository.row(db, id: id) else {
+            // Nothing under the new ID to anchor to: the file's song lands there as it is.
+            var moved = song
+            moved.id = id
+            try mergeSong(moved, into: db, at: date, summary: &summary)
+            return
+        }
+        var merged = existing.fillingDJDetails(from: song)
+        if existing.isDeleted {
+            merged.deletedAt = nil
+            merged.updatedAt = max(existing.updatedAt, date)
+            try SongRecord(merged).save(db)
+            summary.songs.added += 1
+            return
+        }
         guard merged != existing else {
             summary.songs.unchanged += 1
             return

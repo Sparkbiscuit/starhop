@@ -29,7 +29,8 @@ public enum EpochMilliseconds {
 }
 
 /// Reads the date strings the web keeps as text: Apple's `releaseDate` ("2014-11-24T08:00:00Z" from the
-/// iTunes API, "2014-11-24" from MusicKit) and a set's optional `date`.
+/// iTunes API; "2014-11-24", or just "2014" when that's all Apple knows, from MusicKit) and a set's
+/// optional `date`. A date without a time is midnight GMT on its first day, so show it in GMT.
 enum WebDateText {
     private static let styles: [Date.ISO8601FormatStyle] = [
         .iso8601,
@@ -45,6 +46,17 @@ enum WebDateText {
                 return date
             }
         }
-        return nil
+        return firstDay(of: text)
+    }
+
+    /// A four-digit year ("1997") or a year and month ("2014-11"): midnight GMT on its first day. Checked by
+    /// shape, because a bare year format style also reads "97" as the year 97.
+    private static func firstDay(of text: String) -> Date? {
+        guard let match = text.wholeMatch(of: /([0-9]{4})(?:-([0-9]{2}))?/),
+              let year = Int(match.1), let month = Int(match.2 ?? "01"), (1...12).contains(month)
+        else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar.date(from: DateComponents(year: year, month: month, day: 1))
     }
 }

@@ -53,7 +53,9 @@ extension LibrarySnapshot {
     }
 
     /// Applies a re-key: the old song and its old transitions leave, the saved records replace theirs, and
-    /// the alias joins (earlier aliases that pointed at the old ID now point at the new one).
+    /// the alias joins. Earlier aliases that pointed at the old ID now point at the new one, and an alias away
+    /// from the new ID goes, since that ID is a live song again (the store's alias repository retires it the
+    /// same way).
     public mutating func apply(_ replacement: SongReplacement) {
         let removed = Set(replacement.removedTransitionIDs)
         let savedTransitions = Dictionary(replacement.transitions.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
@@ -69,7 +71,7 @@ extension LibrarySnapshot {
 
         let alias = replacement.alias
         aliases = aliases.compactMap { existing in
-            if existing.oldID == alias.oldID { return nil }
+            if existing.oldID == alias.oldID || existing.oldID == alias.newID { return nil }
             guard existing.newID == alias.oldID else { return existing }
             var moved = existing
             moved.newID = alias.newID

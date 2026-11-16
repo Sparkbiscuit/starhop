@@ -88,6 +88,50 @@ struct ReplaceSongTests {
         #expect(try database.transitions.count() == 3)
     }
 
+    @Test("A file that still names the old match brings only the DJ's details, never the old match's catalog data")
+    func reimportAfterChangingMatch() throws {
+        let database = try imported()
+        // am:101 was the wrong match; the right one comes with little catalog data of its own.
+        let right = Song(candidate: CatalogCandidate(appleMusicId: "777", title: "Night Drive (Club Mix)", artist: "Glass Harbor"),
+                         addedAt: changedAt)
+        try database.songs.replace("am:101", with: right, at: changedAt)
+        var song = try #require(try database.songs.song(id: "am:777"))
+        song.notes = ""
+        song.tags = []
+        song.rating = nil
+        song.updatedAt = StoreFixture.date(150_000)
+        try database.songs.save(song)
+
+        let summary = try database.importer.importData(StoreFixture.data(), at: StoreFixture.date(200_000))
+        #expect(summary.songs == .init(updated: 1, unchanged: 2))
+        let after = try #require(try database.songs.song(id: "am:777"))
+        // The DJ's own details fill their gaps.
+        #expect(after.notes == "Big intro" && after.tags == ["opener"] && after.rating == 4)
+        // The old match's catalog data and analysis describe another recording, so none of it crosses.
+        #expect(after.appleMusicId == "777")
+        #expect(after.isrc == nil && after.previewURL == nil && after.artworkURL == nil && after.url == nil)
+        #expect(after.album.isEmpty && after.genres.isEmpty && after.durationMs == nil && after.releaseDate == nil && !after.explicit)
+        #expect(after.bpm == nil && after.key == nil && after.energy == nil)
+        #expect(after.updatedAt == StoreFixture.date(200_000))
+        #expect(try database.songs.song(id: "am:101") == nil)
+    }
+
+    @Test("A file naming a re-keyed song brings back the deleted new song as itself")
+    func reimportRestoresNewSongAsItself() throws {
+        let database = try imported()
+        try database.songs.replace("local:abc", with: match, at: changedAt)
+        try database.songs.delete(id: "am:555", at: StoreFixture.date(150_000))
+
+        let summary = try database.importer.importData(StoreFixture.data(), at: StoreFixture.date(200_000))
+        #expect(summary.songs == .init(added: 1, unchanged: 2))
+        let song = try #require(try database.songs.song(id: "am:555"))
+        #expect(song.appleMusicId == "555" && song.title == "Warehouse Edit" && song.artist == "Glass Harbor")
+        #expect(song.previewURL == "https://example.com/555.m4a")
+        #expect(song.notes == "Find the vinyl rip")
+        #expect(song.deletedAt == nil && song.updatedAt == StoreFixture.date(200_000))
+        #expect(try database.songs.song(id: "local:abc") == nil)
+    }
+
     @Test("A backup's alias re-keys the same song in another library")
     func aliasesTravelInBackups() throws {
         let source = try imported()

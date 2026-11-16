@@ -140,6 +140,22 @@ struct ReplaceTrackTests {
         #expect(library.songs.map(\.id) == ["am:3"])
     }
 
+    @Test("Re-keying onto an ID that an alias pointed away from retires that alias")
+    func aliasAwayFromNewIDRetires() throws {
+        // isrc:X moved to am:3, then a placeholder is matched to isrc:X, so isrc:X is a live song again.
+        let isrc = Song(id: "isrc:USX9P2400101", title: "A", artist: "X", addedAt: day)
+        let catalog = Song(id: "am:3", title: "A", artist: "X", addedAt: day)
+        var library = LibrarySnapshot(songs: [isrc])
+        library.replaceSong(isrc.id, with: catalog, at: day)
+        library.songs.append(placeholder("local:a", "A"))
+        library.replaceSong("local:a", with: isrc, at: later)
+        #expect(Set(library.songs.map(\.id)) == ["am:3", "isrc:USX9P2400101"])
+        #expect(library.aliases.map { "\($0.oldID)>\($0.newID)" } == ["local:a>isrc:USX9P2400101"])
+        let map = SongAliasMap(library.aliases)
+        #expect(map.resolve("local:a") == "isrc:USX9P2400101")
+        #expect(map.resolve("isrc:USX9P2400101") == "isrc:USX9P2400101")
+    }
+
     @Test("Nothing changes when the ID wouldn't")
     func sameID() {
         let song = Song(id: "am:1", title: "A", artist: "X", addedAt: day)

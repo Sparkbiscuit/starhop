@@ -50,6 +50,24 @@ extension Song {
     }
 }
 
+extension Song {
+    /// This song with only the DJ's own details filled from `old`, a song under an ID that has since moved
+    /// here (a re-key's alias): notes, tags, the rating, cue points and the BPM, key and energy overrides.
+    /// That's what `SongRekey` carries across. The catalog fields and the resolved BPM, key and energy
+    /// describe the old identity's recording, which may be another song altogether, so they never cross.
+    public func fillingDJDetails(from old: Song) -> Song {
+        var song = self
+        if song.notes.isEmpty { song.notes = old.notes }
+        if song.tags.isEmpty { song.tags = old.tags }
+        song.rating = Rating.filling(song.rating, from: old.rating)
+        song.cues = SongCues(mixIn: song.cues.mixIn ?? old.cues.mixIn, mixOut: song.cues.mixOut ?? old.cues.mixOut)
+        song.bpmOverride = song.bpmOverride ?? old.bpmOverride
+        song.keyOverride = song.keyOverride ?? old.keyOverride
+        song.energyOverride = song.energyOverride ?? old.energyOverride
+        return song
+    }
+}
+
 extension SongRefs {
     func fillingGaps(from incoming: SongRefs) -> SongRefs {
         SongRefs(

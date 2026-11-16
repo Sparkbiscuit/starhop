@@ -232,11 +232,33 @@ struct WebBundleConversionTests {
         #expect(snapshot.setlists.isEmpty)
     }
 
-    @Test("Web dates as text read in both of Apple's forms")
+    @Test("One unreadable tempo candidate doesn't drop the others")
+    func forgivingTempoCandidates() throws {
+        // JSON.stringify writes NaN as null, so a candidate can arrive without a score.
+        let json = """
+        {"app":"segue","version":1,"tracks":[
+          {"id":"am:1","title":"A","artist":"X","addedAt":1000,
+           "analysis":{"bpm":124,"bpmConfidence":0.8,
+                       "bpmCandidates":[{"bpm":124,"score":0.9},{"bpm":62,"score":null},{"bpm":248,"score":0.2}]}}]}
+        """
+        guard case let .web(bundle) = try BackupFile.read(Data(json.utf8)) else {
+            Issue.record("expected a web bundle")
+            return
+        }
+        #expect(bundle.tracks[0].analysis?.bpmCandidates == [WebTempoCandidate(bpm: 124, score: 0.9), WebTempoCandidate(bpm: 248, score: 0.2)])
+        #expect(try #require(bundle.snapshot().song(id: "am:1")).bpm?.candidates == [124, 248])
+    }
+
+    @Test("Web dates as text read in Apple's forms")
     func dateText() {
         #expect(WebDateText.date("2014-11-24T08:00:00Z") == Date(timeIntervalSince1970: 1_416_816_000))
         #expect(WebDateText.date("2014-11-24T08:00:00.250Z") == Date(timeIntervalSince1970: 1_416_816_000.25))
         #expect(WebDateText.date("2014-11-24") == Date(timeIntervalSince1970: 1_416_787_200))
+        // Apple Music gives a year alone when that's all it knows ("YYYY-MM-DD or YYYY").
+        #expect(WebDateText.date("1997") == Date(timeIntervalSince1970: 852_076_800))
+        #expect(WebDateText.date("2014-11") == Date(timeIntervalSince1970: 1_414_800_000))
+        #expect(WebDateText.date("97") == nil)
+        #expect(WebDateText.date("2014-13") == nil)
         #expect(WebDateText.date("Friday") == nil)
         #expect(WebDateText.date("") == nil)
         #expect(WebDateText.date(nil) == nil)
