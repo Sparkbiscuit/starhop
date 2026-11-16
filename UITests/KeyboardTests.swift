@@ -2,7 +2,8 @@ import XCTest
 
 /// iPad with a hardware keyboard (docs/design/m0-screens.md, Keyboard and menus), as far as XCUITest's
 /// key events go: ⌘1 and ⌘2 switch sections, ⌘K opens Go to Song, ⌘F the Library's search (Go to Song on
-/// the map), ⌘O the file picker, Space plays the selected row, and a space typed in search stays a space.
+/// the map), ⌘O the file picker, Space plays the selected row, Down and Up move the Library's selection,
+/// and a space typed in search stays a space.
 /// iPhone skips these. The Mac's are left for a person while its screen is locked (UITests/README.md).
 final class KeyboardTests: StarhopUITestCase {
     @MainActor
@@ -73,6 +74,28 @@ final class KeyboardTests: StarhopUITestCase {
         XCTAssertFalse(app.buttons["Pause Preview"].exists, "nothing plays before Space")
         app.typeKey(" ", modifierFlags: [])
         waitFor(app.buttons["Pause Preview"].firstMatch, "a preview playing after Space", settle: 0.5, timeout: 10)
+    }
+
+    /// Down and Up move the Library's selection from the row that was tapped, and the inspector goes with
+    /// it. (They did nothing, here and on the Mac: the table never had the keyboard. Mac gate, KEYS.md.)
+    @MainActor
+    func testArrowKeysMoveTheLibrarySelection() throws {
+        let app = try launchOnPad("-StarhopSection", "library", "-StarhopSearch", "tiesto")
+        waitForLibrary(app)
+        let ritual = app.buttons["Ritual, Tiësto, Jonas Blue & Rita Ora"].firstMatch
+        let wasted = app.buttons["Wasted, Tiësto, Matthew Koma"].firstMatch
+        let wastedInInspector = app.staticTexts["Wasted (feat. Matthew Koma)"].firstMatch
+        connectKeyboard(app)
+        ritual.tap()
+        waitForSong(app)
+        XCTAssertFalse(wastedInInspector.exists, "the inspector should show Ritual, the row tapped")
+        app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
+        waitFor(wastedInInspector, "Wasted in the inspector after Down", settle: 0.5, timeout: 5)
+        XCTAssertTrue(wasted.isSelected, "Wasted's row selected after Down")
+        app.typeKey(XCUIKeyboardKey.upArrow.rawValue, modifierFlags: [])
+        pause(1)
+        XCTAssertTrue(ritual.isSelected, "Ritual's row selected again after Up")
+        XCTAssertFalse(wastedInInspector.exists, "the inspector back on Ritual after Up")
     }
 
     @MainActor

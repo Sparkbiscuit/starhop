@@ -6,6 +6,12 @@ import SwiftUI
 /// iPad and 40 on the Mac. A header sorts by its column and keeps `AppModel.sort` in step with the Sort
 /// menu. Selecting a song opens the inspector; on the Mac a double click or Return shows it on the map.
 ///
+/// The table takes the keyboard whenever a song is selected (on the Mac also whenever the Library shows),
+/// so Up and Down move the selection, and the inspector with it. The Mac's table moves it itself, with the
+/// selected row in the accent colour; iPadOS's only moves a keyboard focus it never gets from a tap, so on
+/// iPad the arrows move the selection here. (Before, a clicked or tapped row left the keyboard where it
+/// was and the arrows did nothing: Mac gate, KEYS.md bug 1.)
+///
 /// At larger text sizes iPad's rows and fixed columns grow with the text and the names wrap, so nothing is
 /// cut off; at accessibility sizes Energy and Links step aside for good, the rest step aside as the table
 /// needs, by widths that grow with the text too, and when even BPM and Key don't fit beside a title they
@@ -53,6 +59,10 @@ struct LibraryTable: View {
     private var energyMinWidth: CGFloat { 120 * k }
     /// iPad's fixed columns at the default text size (the Mac's are ranges of its own).
     private static let fixedWidths: (bpm: CGFloat, key: CGFloat, links: CGFloat, added: CGFloat) = (64, 64, 56, 80)
+
+    /// The table has the keyboard, so Up and Down move the selection (and on the Mac, Return shows the song
+    /// on the map).
+    @FocusState private var hasKeyboard: Bool
 
     #if os(macOS)
     private let artSize: CGFloat = 24
@@ -145,9 +155,13 @@ struct LibraryTable: View {
                     #endif
             }
             .preference(key: DropOverlay.TopInsetKey.self, value: dropTopInset)
-            // Selecting a song opens the inspector; one selected from elsewhere (a transition in the
-            // inspector, Show Song) scrolls into view.
+            #if os(macOS)
+            .onAppear { hasKeyboard = true }
+            #endif
+            // Selecting a song gives the table the keyboard and opens the inspector; one selected from
+            // elsewhere (a transition in the inspector, Show Song) scrolls into view.
             .onChange(of: app.selection) { _, selection in
+                if !selection.isEmpty { hasKeyboard = true }
                 guard selection.count == 1, let id = selection.first else { return }
                 app.isInspectorPresented = true
                 withAnimation(Motion.standard.current) { proxy.scrollTo(id) }
@@ -182,6 +196,10 @@ struct LibraryTable: View {
             // Double click or Return.
             if ids.count == 1, let id = ids.first { app.showOnMap(id) }
         }
+        // A click selects a row through the row's own cells, which leaves the keyboard where it was (the
+        // window, or the search field), so the arrow keys went nowhere (Mac gate, KEYS.md bug 1). The
+        // table takes it whenever the Library shows and whenever a song is selected.
+        .focused($hasKeyboard)
         .alternatingRowBackgrounds(.disabled)
         .scrollContentBackground(.hidden)
         .background(Color.nightNavy)
@@ -194,6 +212,14 @@ struct LibraryTable: View {
         .contextMenu(forSelectionType: String.self) { ids in
             menu(ids)
         }
+        // A tap selects a row without giving the table the keyboard, and the table by itself never took it,
+        // so the arrows did nothing. Focusable, it takes it on a selection (with no halo: the selected row
+        // already says where you are), and Down and Up move the selection.
+        .focusable()
+        .focused($hasKeyboard)
+        .focusEffectDisabled()
+        .onKeyPress(.downArrow) { moveSelection(by: 1) }
+        .onKeyPress(.upArrow) { moveSelection(by: -1) }
         .environment(\.defaultMinListRowHeight, rowHeight)
         // iPadOS fills the selected row with the tint: `surface3`, not gold (docs/design/m0-screens.md, Shell).
         // The system header drew its sort chevron in the tint too, nearly invisible, hence ColumnHeader.
@@ -433,6 +459,21 @@ struct LibraryTable: View {
             }
         )
     }
+
+    #if os(iOS)
+    /// Down and Up on iPad: the next or the previous song, or the first when none is selected.
+    private func moveSelection(by step: Int) -> KeyPress.Result {
+        guard app.selection.count == 1, let id = app.selection.first,
+              let index = songs.firstIndex(where: { $0.id == id }) else {
+            guard step > 0, let first = songs.first else { return .ignored }
+            app.selection = [first.id]
+            return .handled
+        }
+        let next = index + step
+        if songs.indices.contains(next) { app.selection = [songs[next].id] }
+        return .handled
+    }
+    #endif
 
     /// `AppModel.selection` as one song or none.
     private var singleSelection: Binding<String?> {

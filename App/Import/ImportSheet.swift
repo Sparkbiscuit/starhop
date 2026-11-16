@@ -19,6 +19,9 @@ struct ImportSheet: View {
     var onChooseAnother: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(macOS)
+    @Environment(\.colorScheme) private var colorScheme
+    #endif
 
     /// From the last line of text to the buttons, in every state.
     private static let buttonGap: CGFloat = 24
@@ -91,6 +94,14 @@ struct ImportSheet: View {
                 .font(.body)
                 .foregroundStyle(.ink2)
                 .multilineTextAlignment(.center)
+            #if os(macOS)
+            // Done is the only way on, so it's the Mac's default button, and that's gold here, as Show Map
+            // and Choose Another File… are. (Bordered in the label colour, the default button filled white,
+            // the only white control in the app: Mac gate.)
+            primaryButton(Text(.actionDone), action: onDone)
+                .controlSize(.large)
+                .padding(.top, Self.buttonGap - 20)
+            #else
             Button(action: onDone) {
                 Text(.actionDone).frame(maxWidth: .infinity)
             }
@@ -99,6 +110,7 @@ struct ImportSheet: View {
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .padding(.top, Self.buttonGap - 20)
+            #endif
         }
     }
 
@@ -212,13 +224,38 @@ struct ImportSheet: View {
     private var doneButton: some View {
         Button(action: onDone) {
             Text(.actionDone)
+                #if os(macOS)
+                .foregroundStyle(macDoneLabel)
+                #endif
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
+        #if os(macOS)
+        // The Mac's bordered button is a faint fill that all but vanished on the night sheet (Mac gate), so
+        // it's filled, standing off the sheet as the iPad's mid-grey does off its own.
+        .buttonStyle(.borderedProminent)
+        .tint(macDoneFill)
+        #else
         .buttonStyle(.bordered)
         .tint(.primary)
+        #endif
         .keyboardShortcut(.cancelAction)
     }
+
+    #if os(macOS)
+    /// Done's fill beside a gold button on the Mac: a slate grey in dark (2.4:1 against the night, as the
+    /// iPad's grey is against its sheet), `surface3` in light. Solid, since the Mac draws a see-through tint
+    /// lighter than it is (white at 32% came out #919396).
+    private var macDoneFill: Color {
+        colorScheme == .dark ? Color(red: 0x4A / 255, green: 0x50 / 255, blue: 0x5C / 255) : .surface3
+    }
+
+    /// Done's label: given outright, since inside a filled button the Mac resolves the label colour to white,
+    /// which vanished on the light fill.
+    private var macDoneLabel: Color {
+        colorScheme == .dark ? .white : .black.opacity(0.85)
+    }
+    #endif
 
     private func primaryButton(_ title: Text, action: @escaping () -> Void) -> some View {
         Button(action: action) {

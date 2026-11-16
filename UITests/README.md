@@ -14,10 +14,10 @@ Each test is one launch with the `-Starhop*` debug flags and one screen.
 | Suite | Checks |
 |---|---|
 | AuditTests | Apple's accessibility audit on first launch, the map around Wasted, the Library (dark and light), Song for Wasted (dark and light), the import done sheet and Go to Song |
-| VoiceOverTests | The map reads before, focus, after, each card with its line's facts; sharps as words; "Key unknown"; Song's transition rows read the same way |
+| VoiceOverTests | The map reads before, focus, after, each card with its line's facts; sharps as words; "Key unknown"; Song's transition rows read the same way; each Library row's art names the song it plays |
 | HitTargetTests | Every button on those screens, and the player, is 44pt or more |
 | DynamicTypeTests | The Library and Song at AX5: the audit, plus no two pieces of text overlap |
-| KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F (map and Library), ⌘O (and ⌘O with the cursor in search), Space on a selected row, a space typed in search |
+| KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F (map and Library), ⌘O (and ⌘O with the cursor in search), Space on a selected row, Down and Up from a tapped row, a space typed in search |
 
 ## What the audit leaves alone, and why
 
@@ -41,5 +41,5 @@ Real, and left to the screens' owners. They're recorded as expected failures, so
 
 ## Not covered here
 
-- The Mac: Mac UI tests can't run while its screen is locked. Check by hand: a space typed in search stays a space; Space on a selected row plays; ⌘O, ⌘F, ⌘K, ⌘0, ⌘1, ⌘2; arrow keys move the gold ring on the map and Return refocuses.
+- The Mac: Mac UI tests can't run while its screen is locked. Check by hand: a space typed in search stays a space; Space on a selected row plays; ⌘O, ⌘F, ⌘K, ⌘0, ⌘1, ⌘2; arrow keys move the gold ring on the map and Return refocuses; after a click on a Library row, Up and Down move the selection (the row in the accent colour) and Return shows the song on the map.
 - A real VoiceOver walk: XCUITest's VoiceOver service needs iOS 27, and the simulators run 26.5, so these tests read the accessibility tree VoiceOver walks.
