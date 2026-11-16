@@ -251,7 +251,9 @@ check_run() {
     return 0
   fi
   if [[ $stop -eq 1 ]]; then
-    die "$who: $change $when. $outcome Don't edit or commit in this checkout while a release runs. $(next_step "$after")"
+    local undo=0
+    [[ "$tree" == "$STARHOP_RUN_TREE" ]] || undo=1
+    die "$who: $change $when. $outcome Don't edit or commit in this checkout while a release runs. $(next_step "$after" "$undo")"
   fi
   if [[ -n "$marker" ]]; then
     note "$who: warning: $change $when. Going on because of $allowed. This archive won't be reused."
@@ -266,20 +268,23 @@ check_run() {
 # which App Store Connect refuses. Empty while nothing is uploaded.
 RUN_RESUME=""
 
-# next_step <HEAD now>: what to do after a stop. With nothing uploaded yet, run it again. With some
-# platforms uploaded, the command for the rest, last so it can be copied. If HEAD moved, the rest is
-# a new commit, so it also says the build number that gets.
+# next_step <HEAD now> [undo]: what to do after a stop. With nothing uploaded yet, run it again. With
+# some platforms uploaded, the command for the rest, last so it can be copied. If HEAD moved, the rest
+# is a new commit, so it also says the build number that gets. With undo 1 (files changed), it says to
+# undo or commit the change first, since a run refuses to start with uncommitted changes.
 next_step() {
-  local number
+  local number undo="${2:-0}"
   if [[ -z "$RUN_RESUME" ]]; then
-    printf 'Run it again.\n'
+    if [[ "$undo" == 1 ]]; then printf 'Undo or commit the change, then run it again.\n'
+    else printf 'Run it again.\n'; fi
     return 0
   fi
   if [[ "$1" != "$STARHOP_RUN_COMMIT" ]]; then
     number="$(build_number "$1")" || return 1
     printf 'HEAD is now %s, a new commit, so the rest goes up as build %s. ' "${1:0:10}" "$number"
   fi
-  printf 'Then run: %s\n' "$RUN_RESUME"
+  if [[ "$undo" == 1 ]]; then printf 'Undo or commit the change, then run: %s\n' "$RUN_RESUME"
+  else printf 'Then run: %s\n' "$RUN_RESUME"; fi
 }
 
 # --- App Store Connect API key ---------------------------------------------------------------

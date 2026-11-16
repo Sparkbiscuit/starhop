@@ -151,6 +151,13 @@ resume_command() {
   printf '%s%s\n' "${words[*]}" "$left"
 }
 
+# resume_after_failure: after a failed validate or upload, once another platform is up, the command for
+# the platforms left (running the whole release again would resend a used build number). Else nothing.
+resume_after_failure() {
+  [[ -n "$RUN_RESUME" ]] || return 0
+  printf '. Already uploaded: %s. Once it is fixed, run: %s' "$uploaded" "$RUN_RESUME"
+}
+
 for p in "${PLATFORMS[@]}"; do
   check_run "$p" "before validating" "$(upload_outcome "$p")"
   ext="$(package_ext "$p")"
@@ -167,7 +174,7 @@ for p in "${PLATFORMS[@]}"; do
   if ! xcrun altool --validate-app -f "$package" -t "$(altool_platform "$p")" "${ALTOOL_AUTH[@]}" \
          >>"$validate_log" 2>&1; then
     { grep -a -E 'ERROR|error|description :' "$validate_log" | grep -v 'NSUnderlyingError' | cut -c1-400 | sed 's/^/    /' | head -n 20; } || true
-    die "$p: validation failed; the full log is $validate_log"
+    die "$p: validation failed; the full log is $validate_log$(resume_after_failure)"
   fi
   note "$p: validation passed"
   [[ $validate_only -eq 0 ]] || continue
@@ -179,7 +186,7 @@ for p in "${PLATFORMS[@]}"; do
   if ! xcrun altool --upload-app -f "$package" -t "$(altool_platform "$p")" "${ALTOOL_AUTH[@]}" \
          >>"$upload_log" 2>&1; then
     tail -n 12 "$upload_log" | sed 's/^/    /'
-    die "$p: the upload failed; the full log is $upload_log"
+    die "$p: the upload failed; the full log is $upload_log$(resume_after_failure)"
   fi
   note "$p: uploaded"
   uploaded="${uploaded:+$uploaded, }$p"

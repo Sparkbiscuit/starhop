@@ -224,7 +224,8 @@ class FlowTests(unittest.TestCase):
 
     # --- One run, one set of values, and a change under it stops it ---------------------------------
 
-    STOP = "Don't edit or commit in this checkout while a release runs. Run it again."
+    STOP_HEAD = "Don't edit or commit in this checkout while a release runs. Run it again."
+    STOP = "Don't edit or commit in this checkout while a release runs. Undo or commit the change, then run it again."
 
     def test_a_commit_while_archiving_stops_before_the_next_platform(self):
         start = self.box.git("rev-parse", "HEAD")
@@ -233,7 +234,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         now = self.box.git("rev-parse", "HEAD")
         self.assertIn(f"ios: HEAD moved from {start[:10]} to {now[:10]} while archiving. This archive won't be "
-                      f"reused. Nothing was uploaded. {self.STOP}", result.stderr)
+                      f"reused. Nothing was uploaded. {self.STOP_HEAD}", result.stderr)
         self.assertEqual(len(self.calls_with("xcodebuild archive ")), 1)   # the Mac never archived
         self.assertEqual(self.calls_with("-exportArchive"), [])
         self.assertEqual(self.calls_with("altool"), [])
@@ -476,8 +477,8 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual(len(self.calls_with("--upload-app")), 1)
         self.assertIn("macos: files changed (HANDOFF.md) before validating. Nothing was uploaded for macos. Already "
-                      "uploaded: ios. Don't edit or commit in this checkout while a release runs. Then run: "
-                      "Tools/release/upload-testflight.sh macos\n", result.stderr)
+                      "uploaded: ios. Don't edit or commit in this checkout while a release runs. Undo or commit the "
+                      "change, then run: Tools/release/upload-testflight.sh macos\n", result.stderr)
         self.assertNotIn("Run it again.", result.stderr)
         self.assertNotIn("HEAD is now", result.stderr)   # the same commit, so the same build number
 
@@ -489,8 +490,26 @@ class FlowTests(unittest.TestCase):
         self.assertIn("Starhop.pkg -t macos", self.calls_with("--upload-app")[0])
         self.assertIn("ios: files changed (HANDOFF.md) before validating. Nothing was uploaded for ios. Already "
                       "uploaded: macos.", result.stderr)
-        self.assertIn("Then run: BUILD_NUMBER=7 Tools/release/upload-testflight.sh --no-wait --group 'QA team' "
+        self.assertIn("then run: BUILD_NUMBER=7 Tools/release/upload-testflight.sh --no-wait --group 'QA team' "
                       "--notes 'It'\\''s new.' ios\n", result.stderr)
+
+    def test_a_failed_validation_after_one_upload_gives_the_command_for_the_rest(self):
+        # The first validation passes and the second fails, so iOS is up and the Mac isn't.
+        result = self.box.script("upload-testflight.sh",
+                                 STUB_DURING_VALIDATE="[ ! -f .validated-once ] && touch .validated-once")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(len(self.calls_with("--upload-app")), 1)
+        self.assertIn("macos: validation failed; the full log is ", result.stderr)
+        self.assertIn(". Already uploaded: ios. Once it is fixed, run: Tools/release/upload-testflight.sh macos\n",
+                      result.stderr)
+        self.assertNotIn("Run it again.", result.stderr)
+
+    def test_a_failed_first_validation_gives_no_resume_command(self):
+        result = self.box.script("upload-testflight.sh", "ios", STUB_DURING_VALIDATE="false")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("ios: validation failed; the full log is ", result.stderr)
+        self.assertNotIn("Once it is fixed", result.stderr)
+        self.assertEqual(self.calls_with("--upload-app"), [])
 
     # --- archive.sh on its own ----------------------------------------------------------------------
 
