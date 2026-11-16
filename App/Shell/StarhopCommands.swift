@@ -18,6 +18,9 @@ struct StarhopCommands: Commands {
 
     private var hasLibrary: Bool { !library.isEmpty }
 
+    /// The map's zoom and Fit work while the map is on screen with a library.
+    private var isMapShowing: Bool { app?.section == .map && hasLibrary }
+
     private var commandSong: Song? {
         app?.commandSongID.flatMap { library.song($0) }
     }
@@ -51,6 +54,28 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("i", modifiers: [.command, .option])
             .disabled(app == nil || app?.isCompact == true || !hasLibrary)
+            Divider()
+            Button {
+                app?.requestMap(.zoomIn)
+            } label: {
+                Text(.commandZoomIn)
+            }
+            .keyboardShortcut("+")
+            .disabled(!isMapShowing)
+            Button {
+                app?.requestMap(.zoomOut)
+            } label: {
+                Text(.commandZoomOut)
+            }
+            .keyboardShortcut("-")
+            .disabled(!isMapShowing)
+            Button {
+                app?.requestMap(.fit)
+            } label: {
+                Text(.commandFitMap)
+            }
+            .keyboardShortcut("0")
+            .disabled(!isMapShowing)
             Divider()
         }
 

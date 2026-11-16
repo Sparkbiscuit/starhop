@@ -97,6 +97,18 @@
         }
       }
     },
+    "command.fitMap" : {
+      "comment" : "DRAFT: awaiting Nick's approval. View menu: fit the map to the window (Command 0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fit Map"
+          }
+        }
+      }
+    },
     "command.forward" : {
       "comment" : "DRAFT: awaiting Nick's approval. Go menu item, Command ]: the map's next focus.",
       "extractionState" : "manual",
@@ -201,6 +213,30 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Show on Map"
+          }
+        }
+      }
+    },
+    "command.zoomIn" : {
+      "comment" : "DRAFT: awaiting Nick's approval. View menu: zoom the map in (Command plus).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zoom In"
+          }
+        }
+      }
+    },
+    "command.zoomOut" : {
+      "comment" : "DRAFT: awaiting Nick's approval. View menu: zoom the map out (Command minus).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zoom Out"
           }
         }
       }
@@ -663,6 +699,294 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Your transitions, mapped."
+          }
+        }
+      }
+    },
+    "map.fit" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map toolbar and menu: zoom and move so the map fits the screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fit"
+          }
+        }
+      }
+    },
+    "map.goTo.prompt" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Go to Song: the search field's placeholder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go to a song"
+          }
+        }
+      }
+    },
+    "map.goTo.recent" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Go to Song: the section of songs this window had in focus lately.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Recent"
+          }
+        }
+      }
+    },
+    "map.goTo.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Go to Song: the sheet's title and the toolbar button that opens it (Command K).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Go to Song"
+          }
+        }
+      }
+    },
+    "map.menu.more" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map's iPhone toolbar: the ellipsis menu holding Show and Fit (VoiceOver label).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "map.more.count" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: a capsule standing in for the cards past the limit under one card (\"3 more\"). Tap shows them in place.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld more"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "map.playing" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card whose preview is playing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Playing"
+          }
+        }
+      }
+    },
+    "map.show" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: the picker for which sides of the focus song the map draws.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "map.show.after" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map's Show picker: only where the focus song goes next.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "After"
+          }
+        }
+      }
+    },
+    "map.show.before" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map's Show picker: only what leads into the focus song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Before"
+          }
+        }
+      }
+    },
+    "map.show.both" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map's Show picker: both sides of the focus song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Before and After"
+          }
+        }
+      }
+    },
+    "map.showSong" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: a card's menu item and VoiceOver action that opens the song's page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show Song"
+          }
+        }
+      }
+    },
+    "map.side.nothingAfter" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: the empty side after the focus song, plain text where the cards would be.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nothing after this yet"
+          }
+        }
+      }
+    },
+    "map.side.nothingBefore" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: the empty side before the focus song, plain text where the cards would be.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nothing before this yet"
+          }
+        }
+      }
+    },
+    "map.side.nothingSaved" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map, when the library has no transitions at all: shown on both sides of the focus card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nothing saved yet"
+          }
+        }
+      }
+    },
+    "map.spoken.after" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card after another song (\"After Wasted\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "After %@"
+          }
+        }
+      }
+    },
+    "map.spoken.around" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver label for the whole map, with the focus song's title (\"Map around Wasted\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Map around %@"
+          }
+        }
+      }
+    },
+    "map.spoken.before" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card leading into another song (\"Before Ritual\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Before %@"
+          }
+        }
+      }
+    },
+    "map.status.heard" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition was heard at a party.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Heard"
+          }
+        }
+      }
+    },
+    "map.status.idea" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition is an idea, not tried yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Idea"
+          }
+        }
+      }
+    },
+    "map.status.mashup" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card joined by a mashup (two songs played over each other).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mashup"
+          }
+        }
+      }
+    },
+    "map.status.played" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition has been played in a set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Played"
+          }
+        }
+      }
+    },
+    "map.status.tested" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a map card: its transition has been tried.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tested"
           }
         }
       }

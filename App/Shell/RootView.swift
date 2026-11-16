@@ -104,14 +104,15 @@ struct RootView: View {
         )
     }
 
-    /// "Show Map": the start of the longest chain takes the focus, and the map comes forward.
+    /// "Show Map": the start of the longest chain takes the focus, the map comes forward, fits, and draws
+    /// its lines on.
     private func showMap() {
         if case let .finished(report) = importer.state {
             app.resetFocus(to: report.chainStartID ?? app.focusID)
         }
         app.mapPath.removeAll()
         app.section = .map
-        app.requestMap(.fit)
+        app.requestMap(.reveal)
         importer.dismiss()
     }
 

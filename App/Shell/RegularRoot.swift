@@ -39,12 +39,9 @@ struct RegularRoot: View {
                         }
                     }
                     .animation(Motion.standard, value: player.isLoaded)
-                    .inspector(isPresented: $app.isInspectorPresented) {
-                        SongInspector()
-                            .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
-                    }
                     .toolbar {
-                        if !library.isEmpty {
+                        // The Map puts these two after its own Show, Fit and Go to Song.
+                        if !library.isEmpty && app.section != .map {
                             ToolbarItem(placement: .primaryAction) {
                                 OpenBackupToolbarButton()
                             }
@@ -62,6 +59,11 @@ struct RegularRoot: View {
                             }
                         }
                     }
+            }
+            // Outside the stack, so the toolbars of the screens inside it reach the bar on iPad too.
+            .inspector(isPresented: $app.isInspectorPresented) {
+                SongInspector()
+                    .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
         }
         .navigationSplitViewStyle(.balanced)

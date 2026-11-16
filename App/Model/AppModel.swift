@@ -44,11 +44,16 @@ final class AppModel {
     /// Set by the root from the size class: compact pushes Song, regular opens the inspector.
     var isCompact = false
 
+    /// The song under the map's keyboard ring, so Space previews it.
+    var mapRingSongID: String?
+
     struct MapRequest: Equatable, Sendable {
         enum Kind: Sendable {
             case zoomIn
             case zoomOut
             case fit
+            /// "Show Map" after an import: fit, then draw every line on.
+            case reveal
         }
 
         let kind: Kind
@@ -116,6 +121,7 @@ final class AppModel {
         if section == .library, selection.count == 1, let selected = selection.first { return selected }
         if section == .library, let last = libraryPath.last { return last.id }
         if section == .map, let last = mapPath.last { return last.id }
+        if section == .map, let ring = mapRingSongID { return ring }
         return section == .map ? (inspectedSongID ?? focusID) : inspectedSongID
     }
 
