@@ -4,32 +4,95 @@ import StarhopCore
 import Testing
 @testable import StarhopStore
 
-@Suite("Store scaffold")
-struct StarhopStoreTests {
-    @Test("GRDB opens a database whose SQLite reads JSON")
-    func sqliteJSON() throws {
-        // Refs, cues, origins and set items are JSON fields, so the schema leans on SQLite's JSON functions.
-        let database = try StarhopStore.makeInMemoryDatabase()
-        let mixIn = try database.read { db in
-            try Double.fetchOne(db, sql: "SELECT json_extract(?, '$.mixIn')", arguments: [#"{"mixIn":16.5}"#])
+@Suite("Schema")
+struct SchemaTests {
+    let tables = ["song", "transition", "setlist", "idea", "syncedSettings", "songAlias"]
+
+    @Test("Migrating creates schema v1 with one table per type")
+    func createsV1() throws {
+        let database = try StarhopDatabase.inMemory()
+        let (applied, completed, existing) = try database.reader.read { db in
+            (
+                try StarhopSchema.migrator.appliedIdentifiers(db),
+                try StarhopSchema.migrator.hasCompletedMigrations(db),
+                try tables.filter { try db.tableExists($0) }
+            )
         }
-        #expect(mixIn == 16.5)
+        #expect(applied == ["v1"])
+        #expect(completed)
+        #expect(existing == tables)
+        #expect(StarhopSchema.migrationIDs == ["v1"])
     }
 
-    @Test("A Core model survives a trip through a SQLite column")
-    func coreThroughSQLite() throws {
-        let database = try StarhopStore.makeInMemoryDatabase()
-        let transition = Transition(from: "am:1", to: "am:2", rating: 5, status: .played,
-                                    createdAt: Date(timeIntervalSince1970: 1_763_164_800))
-        let json = String(decoding: try JSONEncoder().encode(transition), as: UTF8.self)
-        try database.write { db in
-            try db.execute(sql: "CREATE TABLE scratch (id TEXT PRIMARY KEY NOT NULL, body TEXT NOT NULL)")
-            try db.execute(sql: "INSERT INTO scratch (id, body) VALUES (?, ?)", arguments: [transition.id, json])
+    @Test("Every table carries a tombstone and a record version")
+    func syncColumns() throws {
+        let database = try StarhopDatabase.inMemory()
+        try database.reader.read { db in
+            for table in tables {
+                let columns = try db.columns(in: table)
+                let names = Set(columns.map(\.name))
+                #expect(names.isSuperset(of: ["deletedAt", "v", "updatedAt"]), "\(table)")
+                let v = try #require(columns.first { $0.name == "v" })
+                #expect(v.isNotNull && v.defaultValueSQL == "1", "\(table)")
+            }
         }
-        let body = try #require(try database.read { db in
-            try String.fetchOne(db, sql: "SELECT body FROM scratch WHERE id = ?", arguments: ["tr:e27f621b7354603e"])
-        })
-        #expect(try JSONDecoder().decode(Transition.self, from: Data(body.utf8)) == transition)
+    }
+
+    @Test("Songs have every model field, with JSON where the spec says JSON")
+    func songColumns() throws {
+        let database = try StarhopDatabase.inMemory()
+        let columns = try database.reader.read { db in try db.columns(in: "song") }
+        let types = Dictionary(uniqueKeysWithValues: columns.map { ($0.name, $0.type) })
+        #expect(Set(types.keys) == [
+            "id", "title", "artist", "album", "durationMs", "isrc", "appleMusicId", "artworkURL", "previewURL", "url",
+            "genres", "releaseDate", "explicit", "refs", "bpm", "key", "energy", "bpmOverride", "keyOverride",
+            "energyOverride", "rating", "notes", "tags", "cues", "origin", "addedAt", "updatedAt", "deletedAt", "v",
+        ])
+        for json in ["genres", "refs", "bpm", "key", "energy", "keyOverride", "tags", "cues", "origin"] {
+            #expect(types[json] == "TEXT", "\(json)")
+        }
+        for date in ["releaseDate", "addedAt", "updatedAt", "deletedAt"] {
+            #expect(types[date] == "INTEGER", "\(date)")
+        }
+    }
+
+    @Test("Transitions index both ends and have no foreign keys")
+    func transitionIndexes() throws {
+        let database = try StarhopDatabase.inMemory()
+        try database.reader.read { db in
+            let indexed = Set(try db.indexes(on: "transition").flatMap(\.columns))
+            #expect(indexed.isSuperset(of: ["from", "to"]))
+            #expect(try db.foreignKeys(on: "transition").isEmpty)
+            #expect(Set(try db.columns(in: "setlist").map(\.name)).isSuperset(of: ["items", "energyShape", "targetMinutes", "kind"]))
+        }
+    }
+
+    @Test("Migrating twice changes nothing")
+    func idempotent() throws {
+        let queue = try DatabaseQueue()
+        _ = try StarhopDatabase(queue)
+        let database = try StarhopDatabase(queue)
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1"])
+    }
+
+    @Test("The app's pool opens on disk in WAL mode, migrated")
+    func poolOnDisk() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "starhop-store-tests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "Starhop").appending(path: "Library.sqlite")
+        let database = try StarhopDatabase.open(at: url)
+        #expect(database.writer is DatabasePool)
+        let mode = try database.reader.read { db in try String.fetchOne(db, sql: "PRAGMA journal_mode") }
+        #expect(mode == "wal")
+        try database.songs.save(Song(id: "am:1", title: "A", artist: "X", addedAt: StoreFixture.date(0)))
+        #expect(try StarhopDatabase.open(at: url).songs.count() == 1)
+    }
+
+    @Test("The default location is Application Support/Starhop")
+    func defaultURL() throws {
+        let url = try StarhopDatabase.defaultURL()
+        #expect(url.lastPathComponent == "Library.sqlite")
+        #expect(url.deletingLastPathComponent().lastPathComponent == "Starhop")
     }
 
     @Test("Backups come from the web prototype or the native app")

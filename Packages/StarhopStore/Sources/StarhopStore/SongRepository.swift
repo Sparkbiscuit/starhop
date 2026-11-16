@@ -1,0 +1,141 @@
+import Foundation
+import GRDB
+import StarhopCore
+
+/// How the library list is ordered.
+public enum SongOrder: String, Sendable, Hashable, CaseIterable {
+    /// By title as Finder sorts names (case and digits handled naturally), then artist.
+    case title
+    /// By artist, then title.
+    case artist
+    /// Newest first.
+    case recentlyAdded
+}
+
+/// Songs: reads, writes and observable requests. Every read skips tombstoned songs.
+///
+/// The static request functions take a `Database`, so they run inside any read, and inside
+/// `ValueObservation.tracking`; the `observe` methods wrap them, so views update when anything, an import
+/// or sync, changes the songs.
+public struct SongRepository: Sendable {
+    let writer: any DatabaseWriter
+
+    init(_ writer: any DatabaseWriter) {
+        self.writer = writer
+    }
+
+    // MARK: Requests
+
+    /// The live songs in `order`, ties broken by ID so the order never wobbles.
+    public static func songs(_ db: Database, order: SongOrder = .title) throws -> [Song] {
+        let title = Column("title").collating(.localizedStandardCompare)
+        let artist = Column("artist").collating(.localizedStandardCompare)
+        let ordering: [any SQLOrderingTerm] = switch order {
+        case .title: [title, artist, StoreColumn.id]
+        case .artist: [artist, title, StoreColumn.id]
+        case .recentlyAdded: [Column("addedAt").desc, StoreColumn.id]
+        }
+        return try live.order(ordering).fetchAll(db).map(\.song)
+    }
+
+    /// The live song with `id`.
+    public static func song(_ db: Database, id: String) throws -> Song? {
+        try live.filter(key: id).fetchOne(db)?.song
+    }
+
+    public static func count(_ db: Database) throws -> Int {
+        try live.fetchCount(db)
+    }
+
+    static var live: QueryInterfaceRequest<SongRecord> {
+        SongRecord.filter(StoreColumn.deletedAt == nil)
+    }
+
+    /// The row with `id`, tombstoned or not.
+    static func row(_ db: Database, id: String) throws -> Song? {
+        try SongRecord.fetchOne(db, key: id)?.song
+    }
+
+    static func liveIDs(_ db: Database) throws -> Set<String> {
+        try Set(String.fetchAll(db, live.select(StoreColumn.id)))
+    }
+
+    // MARK: Observations
+
+    public func observeSongs(order: SongOrder = .title) -> ValueObservation<ValueReducers.Fetch<[Song]>> {
+        ValueObservation.tracking { db in try Self.songs(db, order: order) }
+    }
+
+    public func observeSong(id: String) -> ValueObservation<ValueReducers.Fetch<Song?>> {
+        ValueObservation.tracking { db in try Self.song(db, id: id) }
+    }
+
+    // MARK: Reads
+
+    public func songs(order: SongOrder = .title) throws -> [Song] {
+        try writer.read { db in try Self.songs(db, order: order) }
+    }
+
+    public func song(id: String) throws -> Song? {
+        try writer.read { db in try Self.song(db, id: id) }
+    }
+
+    public func count() throws -> Int {
+        try writer.read(Self.count)
+    }
+
+    // MARK: Writes
+
+    /// Inserts or replaces the song, as it is.
+    public func save(_ song: Song) throws {
+        try writer.write { db in try SongRecord(song).save(db) }
+    }
+
+    /// Tombstones the song for sync. Its transitions and set slots are left alone: the undoable delete
+    /// action that removes those too belongs to the app's actions (M1). Returns false when there was no
+    /// live song with `id`.
+    @discardableResult
+    public func delete(id: String, at date: Date = Date()) throws -> Bool {
+        try writer.write { db in try Self.tombstone(db, ids: [id], at: date) > 0 }
+    }
+
+    static func tombstone(_ db: Database, ids: some Collection<String>, at date: Date) throws -> Int {
+        guard !ids.isEmpty else { return 0 }
+        let stamp = EpochMilliseconds.milliseconds(date)
+        return try live.filter(keys: ids).updateAll(
+            db, StoreColumn.deletedAt.set(to: stamp), StoreColumn.updatedAt.set(to: stamp),
+            StoreColumn.v.set(to: StarhopSchema.recordVersion)
+        )
+    }
+
+    /// Re-keys the song `oldID` as `incoming`, the web's `replaceTrack` (see `SongRekey`), in one
+    /// transaction: the song is saved under its new ID, its transitions and set slots move, the old song and
+    /// old transitions are tombstoned, and an alias records the move. Returns nil when there's no live song
+    /// `oldID` or the ID wouldn't change.
+    @discardableResult
+    public func replace(_ oldID: String, with incoming: Song, at date: Date = Date()) throws -> SongReplacement? {
+        try writer.write { db in try Self.replace(db, oldID: oldID, with: incoming, at: date) }
+    }
+
+    static func replace(_ db: Database, oldID: String, with incoming: Song, at date: Date) throws -> SongReplacement? {
+        guard let old = try song(db, id: oldID) else { return nil }
+        let target = try song(db, id: incoming.id)
+        let transitions = try TransitionRepository.touching(db, songIDs: [oldID, incoming.id])
+        let setlists = try SetlistRepository.containing(db, songID: oldID)
+        guard let replacement = SongRekey.replace(
+            old, with: incoming, target: target, transitions: transitions, setlists: setlists, at: date
+        ) else { return nil }
+
+        try SongRecord(replacement.song).save(db)
+        _ = try tombstone(db, ids: [replacement.removedSongID], at: date)
+        _ = try TransitionRepository.tombstone(db, ids: replacement.removedTransitionIDs, at: date)
+        for transition in replacement.transitions {
+            try TransitionRecord(transition).save(db)
+        }
+        for setlist in replacement.setlists {
+            try SetlistRecord(setlist).save(db)
+        }
+        try SongAliasRepository.record(db, replacement.alias, at: date)
+        return replacement
+    }
+}
