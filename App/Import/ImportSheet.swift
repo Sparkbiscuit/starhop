@@ -136,17 +136,27 @@ struct ImportSheet: View {
 
     // MARK: - Parts
 
+    /// The title over the file's name: on one line, cut in the middle if it must, at standard sizes; whole at
+    /// accessibility sizes, a text style down so it reads under the title rather than beside it, and broken
+    /// only after a dot or a space ("DJ notes." / "enriched." / "segue.json"), never mid-word (gate round 3).
     private func header(title: Text, fileName: String) -> some View {
         VStack(spacing: 6) {
             title
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
-            Text(verbatim: fileName)
-                .font(.subheadline)
-                .foregroundStyle(.ink2)
-                .multilineTextAlignment(.center)
-                .lineLimit(stacks ? 3 : 1)
-                .truncationMode(.middle)
+            Group {
+                if stacks {
+                    FileNameLines(name: fileName)
+                        .font(.footnote)
+                } else {
+                    Text(verbatim: fileName)
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            }
+            .foregroundStyle(.ink2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -237,6 +247,126 @@ struct ImportSheet: View {
         case .newerVersion: .importErrorNewerMessage
         case .unreadable: nil
         }
+    }
+}
+
+/// A file's name over as many lines as it needs, each centred, broken only after a dot or at a space, so no
+/// piece of it is cut or hyphenated. The last dot holds ("segue.json" stays together). A piece wider than
+/// the line wraps on a line of its own. VoiceOver reads the name whole.
+private struct FileNameLines: View {
+    let name: String
+
+    var body: some View {
+        CentredLines(lineSpacing: 2) {
+            ForEach(Array(Self.pieces(of: name).enumerated()), id: \.offset) { _, piece in
+                Text(verbatim: piece)
+                    .multilineTextAlignment(.center)
+                    .layoutValue(key: IsSpace.self, value: piece == " ")
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+    }
+
+    /// "DJ notes.enriched.segue.json": "DJ", " ", "notes.", "enriched.", "segue.json".
+    static func pieces(of name: String) -> [String] {
+        var pieces: [String] = []
+        var current = ""
+        for character in name {
+            if character == " " {
+                if !current.isEmpty { pieces.append(current) }
+                pieces.append(" ")
+                current = ""
+            } else {
+                current.append(character)
+                if character == "." {
+                    pieces.append(current)
+                    current = ""
+                }
+            }
+        }
+        if !current.isEmpty { pieces.append(current) }
+        // Keep the extension with the piece before it.
+        if pieces.count >= 2, let last = pieces.last, last != " ", !last.contains("."),
+           let before = pieces.dropLast().last, before != " " {
+            pieces.removeLast(2)
+            pieces.append(before + last)
+        }
+        return pieces
+    }
+}
+
+private struct IsSpace: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// Lines as wide as it's offered, each centred. A space takes room only between two pieces on one line.
+private struct CentredLines: Layout {
+    var lineSpacing: CGFloat = 0
+
+    private struct Line {
+        var items: [(index: Int, size: CGSize)] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+
+        mutating func append(_ index: Int, _ size: CGSize) {
+            items.append((index, size))
+            width += size.width
+            height = max(height, size.height)
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let lines = lines(within: proposal.width, subviews: subviews)
+        let height = lines.reduce(0) { $0 + $1.height } + lineSpacing * CGFloat(max(0, lines.count - 1))
+        return CGSize(width: lines.map(\.width).max() ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var placed = Set<Int>()
+        var y = bounds.minY
+        for line in lines(within: bounds.width, subviews: subviews) {
+            var x = bounds.minX + (bounds.width - line.width) / 2
+            for item in line.items {
+                subviews[item.index].place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(item.size))
+                placed.insert(item.index)
+                x += item.size.width
+            }
+            y += line.height + lineSpacing
+        }
+        // A space at the end of a line: nothing to draw.
+        for index in subviews.indices where !placed.contains(index) {
+            subviews[index].place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
+        }
+    }
+
+    private func lines(within width: CGFloat?, subviews: Subviews) -> [Line] {
+        let limit = width ?? .infinity
+        var lines: [Line] = []
+        var line = Line()
+        var space: (index: Int, size: CGSize)?
+        for index in subviews.indices {
+            let subview = subviews[index]
+            var size = subview.sizeThatFits(.unspecified)
+            if subview[IsSpace.self] {
+                if !line.items.isEmpty { space = (index, size) }
+                continue
+            }
+            if size.width > limit {
+                size = subview.sizeThatFits(ProposedViewSize(width: limit, height: nil))
+            }
+            let gap = space?.size.width ?? 0
+            if !line.items.isEmpty && line.width + gap + size.width > limit {
+                lines.append(line)
+                line = Line()
+            } else if let space {
+                line.append(space.index, space.size)
+            }
+            space = nil
+            line.append(index, size)
+        }
+        if !line.items.isEmpty { lines.append(line) }
+        return lines
     }
 }
 

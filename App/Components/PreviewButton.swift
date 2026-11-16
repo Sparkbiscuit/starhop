@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Play one tap from any artwork (docs/spec/legal.md), in three styles (docs/design/m0-screens.md):
 /// - `.artwork`: the art itself is the button, with a 20pt scrim circle and a 10pt glyph at the bottom
-///   trailing corner. Always shown on touch; with a pointer, on hover or while it plays. 44pt hit area.
+///   trailing corner (in proportion on covers over 50pt). Always shown on touch; with a pointer, on hover
+///   or while it plays. 44pt hit area.
 /// - `.overlay`: a 44pt glass circle, for the focus card's art.
 /// - `.prominent`: a gold glass button reading "Preview" or "Pause".
 ///
@@ -76,12 +77,13 @@ struct PreviewButton: View {
         ArtworkView(template: song.artworkURL, size: artSize, key: song.effectiveKey, cornerRadius: artCornerRadius)
             .overlay(alignment: .bottomTrailing) {
                 if showsArtworkGlyph {
+                    let badge = Self.badgeSize(artSize)
                     ZStack {
                         Circle().fill(phase == .playing ? AnyShapeStyle(Color.starGold) : AnyShapeStyle(Color.black.opacity(0.55)))
-                        PreviewGlyph(phase: phase, size: 10)
+                        PreviewGlyph(phase: phase, size: badge / 2)
                             .foregroundStyle(phase == .playing ? Color.goldInk : Color.white)
                     }
-                    .frame(width: 20, height: 20)
+                    .frame(width: badge, height: badge)
                     .padding(max(2, artSize * 0.06))
                     .transition(.opacity)
                 }
@@ -90,6 +92,12 @@ struct PreviewButton: View {
             .contentShape(Rectangle().inset(by: Self.hitInset(artSize)))
             .onHover { isHovering = $0 }
             .animation(.easeOut(duration: 0.15), value: showsArtworkGlyph)
+    }
+
+    /// The play badge: 20pt on covers up to 50pt, then 40% of the cover, so it stays in proportion on the
+    /// iPad table's covers at the largest text sizes (up to 64pt).
+    private static func badgeSize(_ artSize: CGFloat) -> CGFloat {
+        max(20, artSize * 0.4)
     }
 
     /// A negative inset that grows a small cover's hit area to 44pt on touch screens.

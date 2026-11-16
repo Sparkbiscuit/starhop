@@ -146,6 +146,11 @@ extension StarhopUITestCase {
         if largestText {
             launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
+        // iPad in landscape, as the shots are: in portrait the Library beside the inspector is a compact
+        // table with no column header (UITests/README.md).
+        if isPad && !XCUIDevice.shared.orientation.isLandscape {
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
         let app = XCUIApplication()
         app.launchArguments = launchArguments
         app.launch()
