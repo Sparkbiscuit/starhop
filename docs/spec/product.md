@@ -33,7 +33,7 @@ Nick, 2026-11-15: "Having BPM and key/camelot is a nonnegotiable, no matter how 
 3. **Transitions:**
    - rating (flames), technique, status, cue points, notes, star
    - mashups as their own kind
-4. **Map:** the before/after tree up to four steps around any song (two in M0), and paths to a request (Yen's k-shortest, proven transitions first).
+4. **Map:** the before/after tree up to four steps around any song (two in M0), and paths to a request (Yen's k-shortest, proven transitions first). A Tree/Network switch shows the whole library as a star chart (the web's Network view; moved into v1 on 2026-11-16).
 5. **Mix check:** proven, then predicted bands with a plain reason (mix-check.md).
 6. **Sets and chains:**
    - ordered songs with the transition between each pair
@@ -63,7 +63,7 @@ Nick, 2026-11-15: "Having BPM and key/camelot is a nonnegotiable, no matter how 
 
 ### Later
 
-- The Network and Wheel views from the web (both work; they're just not v1).
+- The Wheel view from the web (it works; it's just not v1). The Network view moved into v1 on 2026-11-16.
 - Serato, Traktor and Engine import.
 - A Shazam Listen button in booth mode.
 - A SoundCloud API import, only if SoundCloud confirms in writing that storing metadata is fine.

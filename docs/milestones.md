@@ -2,6 +2,8 @@
 
 Each milestone ends with an internal TestFlight build Nick installs on iPhone, iPad and Mac. Agent-day estimates are rough and include tests.
 
+**What an agent-day means in practice.** It was written as one agent working serially for a day, like an engineer-day. Agents now run in parallel workflows, so it doesn't map to clock time. M0 was estimated at 3 agent-days. The scaffold landed at 19:38 on 2026-11-15, the first TestFlight build went up about 5 hours later, and iPhone and iPad passed the design gate about 12 hours after the scaffold, after four gate rounds that ran overnight. So for now, read an agent-day as roughly 2 to 5 wall-clock hours of mostly unattended work. What actually sets the pace is Nick's device checks and decisions, the Mac being unlocked for Mac shots, and usage limits. Recalibrate after each milestone.
+
 ## Before M0 (done 2026-11-15)
 
 1. **The App ID** `com.christoforakis.starhop` is registered with iCloud (CloudKit container `iCloud.com.christoforakis.starhop`), MusicKit and ShazamKit.
@@ -52,33 +54,38 @@ Work in this order, committing at each step.
 - his 14 transitions on the map
 - previews that play
 
-## M1: the real v1 core (about 15 agent-days)
+## M1: the real v1 core (about 15 agent-days, plus the Network view)
 
-1. **Apple Music:**
+Ordered so every TestFlight build adds something Nick can touch (decided 2026-11-16). Each numbered step ends with an internal build.
+
+1. **Editing everywhere,** with the web's undo semantics:
+   - add and edit transitions: flames, technique, status, cue points, notes, star
+   - Sets and chains: the list, the set page and the flow chart (moved from M0)
+   - the iPhone Sets tab, and Sets, Ideas and Import in the iPad and Mac sidebar
+   - map tree to four steps
+   - the XCUITest smoke test
+2. **Apple Music:**
    - authorization, catalog search, library playlists, pasted links
    - full-song playback for subscribers
    - playlist export (check the macOS gap in research/platform-facts.md)
-2. **djay importer (Mac).** Headline feature; spec in spec/sources.md and research/bpm-key-program.md section 6:
+3. **The Network view.** A Tree/Network switch on the Map, so the iPhone tab bar stays at four. Network shows the whole library as a star chart: songs as stars sized by their links and coloured by key, linked songs by default with a switch for all of them, pinch and pan, and a tap on a star focuses it in the tree. Port the layout from `web/src/views/NetworkView.tsx`. (The Wheel view stays Later.)
+4. **djay importer (Mac).** Headline feature; spec in spec/sources.md and research/bpm-key-program.md section 6:
    - copy the database first, read the analysis index, decode TSAF
    - calibrate the key index
    - history becomes suggested transitions
-3. **More imports:** rekordbox XML (with cues and history), CSV (Exportify, TuneMyMusic), notes text with the review screen, music files and tags.
-4. **BPM/key:**
+5. **More imports:** rekordbox XML (with cues and history), CSV (Exportify, TuneMyMusic), notes text with the review screen, music files and tags.
+6. **BPM/key:**
    - the source ladder and consensus
    - tag readers
    - the Swift analyzer port, with the parity test
    - preview estimates behind their switch
    - the correction UI and tap tempo
    - Tools/analysis-eval with the CI gate
-5. **Mix check:** fixed weights, explanations, and Tools/mixcheck-eval against the baseline.
-6. **Editing everywhere**, with the web's undo semantics.
-   - Sets and chains: the list, the set page and the flow chart (moved from M0).
-   - Map tree to four steps.
-   - The XCUITest smoke test.
-7. **Paths to a request**, and the longest chain.
-8. **Booth mode.**
-9. **Exports:** set sheet, CSV, M3U8, rekordbox XML, JSON backup.
-10. **First external TestFlight** to about ten DJs, if Nick says yes. Its review notes describe the preview estimates, to get Apple's read early.
+7. **Mix check:** fixed weights, explanations, and Tools/mixcheck-eval against the baseline.
+8. **Paths to a request**, and the longest chain.
+9. **Booth mode** (the iPhone Booth tab).
+10. **Exports:** set sheet, CSV, M3U8, rekordbox XML, JSON backup.
+11. **First external TestFlight** to about ten DJs, if Nick says yes. Its review notes describe the preview estimates, to get Apple's read early.
 
 ## M2: sync and the analyzer jump (about 10 agent-days)
 
