@@ -1,0 +1,30 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "placeholder.message" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The scaffold's only screen, under the app name, until the Library lands.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Your transition map lands here next."
+          }
+        }
+      }
+    },
+    "placeholder.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The scaffold's only screen: the app name as its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Starhop"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -1,0 +1,20 @@
+// swift-tools-version: 6.4
+// StarhopAnalysis: BPM, key and energy from audio. The web analyzer (web/src/lib/audio) ported to
+// Accelerate, then improved (docs/spec/bpm-key.md). An empty stub until M1.
+import PackageDescription
+
+let package = Package(
+    name: "StarhopAnalysis",
+    platforms: [.iOS(.v26), .macOS(.v26)],
+    products: [
+        .library(name: "StarhopAnalysis", targets: ["StarhopAnalysis"]),
+    ],
+    dependencies: [
+        .package(path: "../StarhopCore"),
+    ],
+    targets: [
+        .target(name: "StarhopAnalysis", dependencies: ["StarhopCore"]),
+        .testTarget(name: "StarhopAnalysisTests", dependencies: ["StarhopAnalysis", "StarhopCore"]),
+    ],
+    swiftLanguageModes: [.v6]
+)
