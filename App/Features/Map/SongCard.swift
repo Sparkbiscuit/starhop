@@ -24,6 +24,9 @@ struct SongCard: View, Animatable {
     let axis: MapAxis
     /// A node card's artist line and tempo: 12pt, or 13 on the iPad's wider sky.
     let nodeDetailSize: CGFloat
+    /// Lines this song's artists take on the hero focus card (1 or 2), whose height is fitted to them
+    /// (`MapModel`); used from halfway toward the focus, so an old focus keeps them while it's still big.
+    let heroArtistLines: Int
     /// The committed zoom, for fetching artwork at the size it ends up.
     let zoom: Double
     /// The zoom drawn now; animates.
@@ -135,23 +138,20 @@ struct SongCard: View, Animatable {
 
     /// `surface1` turning `surface2`, the hairline, the focus card's shadow, and a node's key rail.
     private func background(shape: RoundedRectangle, t: CGFloat, s: CGFloat) -> some View {
-        let edge = railEdge
-        let rail = 3 * s
         // A card taking the focus drops its rail at once; one becoming a node gets it back over the last
         // quarter of the hop, when it's nearly its own size, so it never stretches across a focus card.
         let railOpacity = card.isFocus ? 0 : min(max((0.25 - t) / 0.25, 0), 1)
         return shape
             .fill(Color.surface1)
             .overlay { shape.fill(Color.surface2).opacity(t) }
-            .overlay(alignment: Alignment(edge)) {
-                Rectangle()
+            .overlay {
+                // One shape the card's size, so it goes where the card goes, frame by frame; only its edge
+                // (which changes at once when a card changes sides) and its opacity skip the hop's spring.
+                // (Gate final check: a rail laid out with no animation at all was left where its card would
+                // land, a coloured bar across the gliding cards' titles.)
+                CardRail(edge: railEdge, thickness: 3 * s)
                     .fill(railColor)
-                    .frame(
-                        width: edge == .leading || edge == .trailing ? rail : nil,
-                        height: edge == .top || edge == .bottom ? rail : nil
-                    )
-                    .opacity(railOpacity)
-                    .transaction { $0.animation = nil }
+                    .animation(nil) { $0.opacity(railOpacity) }
             }
             .clipShape(shape)
             .overlay(shape.strokeBorder(Color.hairline, lineWidth: 1))
@@ -163,12 +163,13 @@ struct SongCard: View, Animatable {
     }
 
     /// The title and artists: one block in both roles, its type growing from the node's to the focus's.
-    /// The compact focus card has room for a second line of artists, so it never says less than the node
-    /// it grew from (gate round 3: "Tiësto, Jonas Blue & Rita…"); the hero card's height is fitted to its
-    /// title alone, so its artists keep to one line.
+    /// The focus card has room for a second line of artists, so it never says less than the node it grew
+    /// from (gate round 3: "Tiësto, Jonas Blue & Rita…"): the compact card wraps them as they need, and the
+    /// hero card takes the lines its height was fitted to.
     private func names(t: CGFloat, s: CGFloat) -> some View {
         let parts = song.display
         let towardFocus = t >= 0.5
+        let artistLines = metrics.focusStyle == .compact ? 2 : min(max(heroArtistLines, 1), 2)
         return VStack(alignment: .leading, spacing: (1 + t) * s) {
             Text(verbatim: parts.title)
                 .font(.system(size: (15 + 2 * t) * s, weight: .semibold))
@@ -179,7 +180,7 @@ struct SongCard: View, Animatable {
             Text(verbatim: parts.artists)
                 .font(.system(size: (nodeDetailSize + (14 - nodeDetailSize) * t) * s))
                 .foregroundStyle(Color.ink2)
-                .lineLimit(towardFocus && metrics.focusStyle == .compact ? 2 : 1)
+                .lineLimit(towardFocus ? artistLines : 1)
         }
     }
 
@@ -214,14 +215,19 @@ struct SongCard: View, Animatable {
     }
 }
 
-private extension Alignment {
-    init(_ edge: Edge) {
-        switch edge {
-        case .leading: self = .leading
-        case .trailing: self = .trailing
-        case .top: self = .top
-        case .bottom: self = .bottom
+/// A node card's key rail: a bar `thickness` thick along one edge of the card.
+private struct CardRail: Shape {
+    var edge: Edge
+    var thickness: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let bar: CGRect = switch edge {
+        case .leading: CGRect(x: rect.minX, y: rect.minY, width: thickness, height: rect.height)
+        case .trailing: CGRect(x: rect.maxX - thickness, y: rect.minY, width: thickness, height: rect.height)
+        case .top: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: thickness)
+        case .bottom: CGRect(x: rect.minX, y: rect.maxY - thickness, width: rect.width, height: thickness)
         }
+        return Path(bar)
     }
 }
 

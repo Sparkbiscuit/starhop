@@ -123,7 +123,7 @@ struct MapScreen: View {
         }
         .sensoryFeedback(.selection, trigger: model.focusID)
         .onChange(of: library.revision, initial: true) {
-            model.setLibrary(graph: library.graph, titles: titles)
+            model.setLibrary(graph: library.graph, titles: titles, artists: artists)
         }
         .onChange(of: app.focusID) { _, id in
             model.refocus(to: id, reduceMotion: reduceMotion)
@@ -151,6 +151,10 @@ struct MapScreen: View {
 
     private var titles: [String: String] {
         Dictionary(library.songs.map { ($0.id, $0.display.title) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private var artists: [String: String] {
+        Dictionary(library.songs.map { ($0.id, $0.display.artists) }, uniquingKeysWith: { first, _ in first })
     }
 
     private var show: Binding<MapTree.Show> {
@@ -362,43 +366,147 @@ struct MapScreen: View {
     }
 }
 
-/// The focus picker's art and title, changing together on a refocus: the old pair fades out in 60ms, then
-/// the new one fades in over 120ms as the capsule takes its width (gate round 3: the art flipped on the
-/// first frame while the old title stayed, then the two titles overlapped for 150ms).
+/// The focus picker's art and title, changing together on a refocus, on one 240ms timeline: the old pair
+/// fades out in the first 50ms, the picker then takes the new title's width over 60ms while it's empty, and
+/// the new pair fades in over the last 130ms, so the title never runs over the chevron (gate round 3: the art
+/// flipped on the first frame while the old title stayed, then the two titles overlapped for 150ms; gate
+/// final check: the new title faded in at the old width, over the chevron, for 90ms). One animated value
+/// drives all three steps: chained completions came about 100ms late while the hop was drawing.
 private struct FocusPickerSong: View {
     let song: Song
 
-    /// What's drawn: the song it showed until the new one's fade-in starts.
-    @State private var shown: Song?
-    @State private var isVisible = true
+    /// The song on its way out, and the one coming in: the picker takes up a new song only here, so the
+    /// update that brings it (inside the hop's spring) changes nothing it draws.
+    @State private var outgoing: Song?
+    @State private var incoming: Song?
+    /// Each change runs `value` the other way, 1 to 0 then 0 to 1, so a change never has to reset it
+    /// first, and one that overtakes another carries on from where that one had got to.
+    @State private var changes = 0
+    @State private var value: Double = 1
+
+    private static let duration: Double = 0.24
 
     var body: some View {
-        let current = shown ?? song
+        FocusPickerSwap(
+            outgoing: outgoing, incoming: incoming ?? song, value: value, runsDown: changes % 2 == 1
+        )
+        .onChange(of: song) { previous, new in
+            // What the picker shows: the song it last took up, or the one it started with.
+            let old = incoming ?? previous
+            guard old.id != new.id else {
+                // The same song, edited: shown as it is now.
+                incoming = new
+                return
+            }
+            let swap: Transaction = {
+                var transaction = Transaction()
+                transaction.disablesAnimations = true
+                return transaction
+            }()
+            withTransaction(swap) {
+                outgoing = old
+                incoming = new
+                changes += 1
+            }
+            let target: Double = changes % 2 == 1 ? 0 : 1
+            let change = changes
+            withAnimation(.linear(duration: Self.duration)) {
+                value = target
+            } completion: {
+                // Done: the old pair leaves the picker altogether (at 0 it still read as clipped text).
+                guard changes == change else { return }
+                withTransaction(swap) { outgoing = nil }
+            }
+        }
+    }
+}
+
+/// The picker's pair, and during a change the old one too: the old pair fading out, the width going from
+/// the old pair's to the new one's, then the new pair fading in, all along `progress` (`FocusPickerSong`).
+/// The old pair is hidden from VoiceOver, and gone once the change is done.
+private struct FocusPickerSwap: View, Animatable {
+    let outgoing: Song?
+    let incoming: Song
+    /// Animates; `progress` is this, or 1 minus it when the change runs it down.
+    var value: Double
+    let runsDown: Bool
+
+    nonisolated var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    /// Where the old pair has gone (50ms of 240) and where the width has arrived (110ms).
+    private static let outEnd = 0.21
+    private static let resizeEnd = 0.46
+
+    /// 0 as the change starts, 1 once it's done.
+    private var progress: Double { runsDown ? 1 - value : value }
+
+    private func ramp(_ from: Double, _ to: Double) -> Double {
+        min(max((progress - from) / (to - from), 0), 1)
+    }
+
+    var body: some View {
+        let out = ramp(0, Self.outEnd)
+        let resize = ramp(Self.outEnd, Self.resizeEnd)
+        let arrive = ramp(Self.resizeEnd, 1)
+        FocusPickerSwapLayout(resize: resize * resize * (3 - 2 * resize)) {
+            if let outgoing {
+                FocusPickerPair(song: outgoing)
+                    .opacity(1 - out * out)
+                    .accessibilityHidden(true)
+            }
+            FocusPickerPair(song: incoming)
+                .opacity(outgoing == nil ? 1 : 1 - (1 - arrive) * (1 - arrive))
+        }
+        // The focus changes inside the hop's spring: none of it reaches the pairs, which follow `progress`
+        // alone (with it, the new title crossfaded with the old one and the pairs' opacities sprang).
+        .animation(nil, value: incoming.id)
+    }
+}
+
+/// The picker's art and title.
+private struct FocusPickerPair: View {
+    let song: Song
+
+    var body: some View {
         HStack(spacing: 8) {
-            MapArtwork(song: current, size: 22, requestSize: 22, cornerRadius: 5)
-            Text(verbatim: current.display.title)
+            MapArtwork(song: song, size: 22, requestSize: 22, cornerRadius: 5)
+            Text(verbatim: song.display.title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-                // The new title replaces the old one outright, while the pair is hidden; only the capsule's
-                // width animates.
                 .contentTransition(.identity)
         }
-        .opacity(isVisible ? 1 : 0)
-        .onAppear {
-            if shown == nil { shown = song }
+    }
+}
+
+/// The pairs at the leading edge, one over the other: during a change, as wide as the old pair at `resize`
+/// 0 and the new one at 1; otherwise as wide as the one pair (each as wide as it needs, up to what's
+/// offered, past which its title truncates).
+private struct FocusPickerSwapLayout: Layout {
+    let resize: Double
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let last = subviews.last else { return .zero }
+        let b = fitted(last, proposal)
+        guard subviews.count == 2 else { return b }
+        let a = fitted(subviews[0], proposal)
+        return CGSize(width: a.width + (b.width - a.width) * resize, height: max(a.height, b.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            let size = fitted(subview, proposal)
+            subview.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
         }
-        .onChange(of: song.id) {
-            let next = song
-            withAnimation(.easeIn(duration: 0.06)) {
-                isVisible = false
-            } completion: {
-                withAnimation(.easeOut(duration: 0.12)) {
-                    shown = next
-                    isVisible = true
-                }
-            }
-        }
+    }
+
+    private func fitted(_ subview: LayoutSubview, _ proposal: ProposedViewSize) -> CGSize {
+        let ideal = subview.sizeThatFits(.unspecified)
+        guard let width = proposal.width, width < ideal.width else { return ideal }
+        return subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
     }
 }
 
