@@ -8,11 +8,11 @@ A DJ transition map and set planner for iPhone, iPad and Mac. Save the transitio
 
 Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop and German party rap in djay Pro. He doesn't write code. His time goes to device testing, sign-ins, App Store Connect and decisions. Plan accordingly, and never hand him code to write.
 
-## Status on 2026-11-15
+## Status on 2026-11-16
 
-- **Planning is done.** Everything below is decided, except the open items at the end.
-- **No native code yet.** The first build session creates it.
-- **The web prototype** (`web/`) works and is live at https://christoforakis.com/segue (still named Segue there). It is the reference for logic and feel; port its tested logic rather than re-deriving it. Nick is testing it now and may send fixes.
+- **M0 is built** and on internal TestFlight (0.1.0 build 40, iPhone, iPad and Mac). It passed the design gate on iPhone and iPad; the Mac still needs real-window shots, because its screen was locked. [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
+- **Next:** Nick's device checks and calls (docs/status.md), the Mac shoot once he unlocks it, then M1 (docs/milestones.md).
+- **The web prototype** (`web/`) works and is live at https://christoforakis.com/segue (still named Segue there). It is the reference for logic and feel; port its tested logic rather than re-deriving it.
 - **The repo** is https://github.com/Sparkbiscuit/starhop (private), branch main. Commit often, with messages ending in a Co-Authored-By line naming your model, and push to main.
 
 ## Read in this order
@@ -79,23 +79,23 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 - **djay Pro is installed,** with its library at `~/Music/djay/djay Media Library.djayMediaLibrary/` (spec/sources.md). Never open the live database; copy it first.
 - **Test data:** `DJ notes.segue.json` here is Nick's real starter library: 32 songs, 14 transitions, 7 ideas, from his four DJ notes. It's gitignored and personal; don't publish it.
 
-## Your first job: M0
+## M0 (done 2026-11-16)
 
-Follow docs/milestones.md, M0.
-1. Scaffold, and port StarhopCore with the web's tests.
-2. Build StarhopStore and the backup importer.
-3. Build the first screens.
-4. Enrich the seed with web-analyzer estimates.
-5. Upload to internal TestFlight.
+docs/milestones.md, M0: scaffold, StarhopCore, StarhopStore and the importer, the first screens, the enriched seed, and internal TestFlight. What's left is Nick's: his device checks and the Mac gate (docs/status.md).
+
+Working tools from M0:
+- `Tools/shots/shoot.sh`: screenshots per route and device, behind a shared lock (`build/shots.lock`). Usage is in its header.
+- `Tools/uitests/run.sh phone|ipad`: the UI tests and accessibility audits (UITests/README.md). The iPad must be in landscape.
+- `Tools/release/`: version, archive, upload and App Store Connect checks (its README).
+- `Tools/strings/check.py`: every string DRAFT or approved, no dashes.
 
 ### Signing
 
-The App ID and the app record exist (2026-11-15, Apple ID 6835251078).
+The App ID and the app record exist (2026-11-15, Apple ID 6835251078), registered by the build session at Nick's go.
 - Day to day, build simulators with `CODE_SIGNING_ALLOWED=NO` and the Mac with `CODE_SIGN_IDENTITY=-` (sign to run locally).
 - Only the release scripts archive, and only they pass `-allowProvisioningUpdates`.
 - `Tools/release/asc.py check` looks the app up by bundle ID (read-only); no record means stop and tell Nick.
-
-**Don't register the bundle ID yourself;** Nick said he'd do it once the name was settled.
+- Never pass `--all-users` to the release scripts unless Nick asks. His App Store Connect team has people who aren't Starhop testers.
 
 ## Reporting back
 
@@ -117,12 +117,15 @@ Keep it plain: names and facts, a recommendation rather than a survey.
 ## Open items
 
 **Nick:**
-1. The App ID and app record (above).
-2. Pick the subtitle: "Plan sets from mixes that work" or "Song-to-song mix planner".
-3. The student offer: the recommended "two weeks free, then $14.99 for the first year", or a one-month trial for everyone.
-4. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
-5. About ten DJs for external TestFlight.
-6. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
+1. Add himself to the Internal TestFlight group by hand (the API refused it with a 409), then test M0 on his devices.
+2. Unlock the Mac for the Mac shoot and gate.
+3. The calls in docs/status.md: ten places the build departs from the spec, three importer rules, three copy questions, then the copy pass over 146 DRAFT strings.
+4. Turn on Push Notifications for the App ID before M2.
+5. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
+6. About ten DJs for external TestFlight.
+7. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
+
+Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer.
 
 **Agents, before App Store submission:**
 1. Calibrate djay's key mapping.
@@ -130,3 +133,4 @@ Keep it plain: names and facts, a recommendation rather than a survey.
 3. Email GetSongBPM, or leave it out.
 4. Spike Apple Music playlist creation on Mac.
 5. Check whether rekordbox XML exports include histories.
+6. Remove the enriched-seed exception (preview estimates from `.enriched.` files) before external TestFlight.
