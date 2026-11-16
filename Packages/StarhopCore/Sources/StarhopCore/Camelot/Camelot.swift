@@ -98,10 +98,11 @@ public enum Camelot {
     }
 
     /// The wheel's hue for a Camelot number, in degrees: harmonic neighbours look alike (1 teal, 6 red,
-    /// 10 blue). The web's `camelotHue`, formula and all: Swift's `%` truncates like JavaScript's, so a
-    /// number off the wheel gives the same (possibly negative) angle the web would.
+    /// 10 blue). The web's `camelotHue`, formula and all, in Doubles as JavaScript computes it, so a number
+    /// off the wheel gives the same (possibly negative) angle the web would. Integer arithmetic would trap
+    /// past about 3e17 and part from the web's rounding past about 3e14.
     public static func camelotHue(_ number: Int) -> Double {
-        Double((175 - (number - 1) * 30 + 360) % 360)
+        (175 - (Double(number) - 1) * 30 + 360).truncatingRemainder(dividingBy: 360)
     }
 }
 

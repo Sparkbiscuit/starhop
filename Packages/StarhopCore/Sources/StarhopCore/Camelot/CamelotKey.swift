@@ -28,10 +28,30 @@ public struct CamelotKey: Sendable, Hashable, Codable {
     public static let numberRange = 1...12
 
     /// Wraps `number` onto the wheel, so 13 is 1 and 0 is 12. (The web leaves an out-of-range number alone
-    /// and `fromCamelot` then returns a tonic of -1; wrapping keeps every value a real key.)
+    /// and `fromCamelot` then returns a tonic of -1; wrapping keeps every value a real key.) It takes the
+    /// remainder first, so `Int.min` wraps too instead of overflowing.
     public init(number: Int, letter: Letter) {
-        self.number = ((number - 1) % 12 + 12) % 12 + 1
+        self.number = ((number % 12 - 1) % 12 + 12) % 12 + 1
         self.letter = letter
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case number
+        case letter
+    }
+
+    /// Decoding is strict, as `MusicalKey`'s is: a stored number outside 1...12 is corrupt data. The
+    /// synthesized decoder would skip `init(number:letter:)` and leave a key off the wheel, which
+    /// `fromCamelot` would quietly read as C.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let number = try container.decode(Int.self, forKey: .number)
+        guard Self.numberRange.contains(number) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .number, in: container, debugDescription: "A Camelot number runs from 1 to 12, not \(number)."
+            )
+        }
+        self.init(number: number, letter: try container.decode(Letter.self, forKey: .letter))
     }
 
     /// "8A": the code Mixed In Key and the wheel show (the web's `camelotString`). A notation, not prose:

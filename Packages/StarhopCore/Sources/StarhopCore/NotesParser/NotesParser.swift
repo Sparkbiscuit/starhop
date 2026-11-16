@@ -194,24 +194,37 @@ public enum NotesParser {
     private static func merged(
         refs: [ParsedNotes.Reference], links: [ParsedNotes.Link], skipped: [ParsedNotes.SkippedLine]
     ) -> ParsedNotes {
+        // Each query is normalized once, up front. The web normalizes inside the pairwise loop below, which
+        // on a note of a couple of thousand lines is millions of NFKD passes: 16 seconds in a release build.
+        let queries = refs.map { TextNormalizer.normalize($0.query) }
         var canonical: [String: String] = [:]
-        var byNormalized: [String: ParsedNotes.Reference] = [:]
-        for ref in refs {
-            let key = TextNormalizer.normalize(ref.query)
-            if let hit = byNormalized[key] {
-                canonical[ref.id] = hit.id
+        // `isMerged[i]` is `canonical[refs[i].id] != nil`, without hashing an ID in the pairwise loop.
+        var isMerged = [Bool](repeating: false, count: refs.count)
+        var byNormalized: [String: String] = [:]
+        for i in refs.indices {
+            if let hit = byNormalized[queries[i]] {
+                canonical[refs[i].id] = hit
+                isMerged[i] = true
             } else {
-                byNormalized[key] = ref
+                byNormalized[queries[i]] = refs[i].id
             }
         }
-        for ref in refs {
-            if canonical[ref.id] != nil { continue }
-            let short = TextNormalizer.normalize(ref.titleHint ?? ref.query)
-            for other in refs {
-                if other.id == ref.id || canonical[other.id] != nil || other.note != ref.note { continue }
-                let long = TextNormalizer.normalize(other.query)
-                if long.utf16.count > short.utf16.count, long.hasPrefix(short + " ") {
-                    canonical[ref.id] = other.id
+        // Normalized text is plain ASCII, so a UTF-8 count is JavaScript's length and `hasPrefix` its startsWith.
+        let lengths = queries.map(\.utf8.count)
+        // Only references in the same note can merge this way; each list keeps the references' order.
+        var sameNote: [Int: [Int]] = [:]
+        for i in refs.indices {
+            sameNote[refs[i].note, default: []].append(i)
+        }
+        for i in refs.indices where !isMerged[i] {
+            let short = refs[i].titleHint.map(TextNormalizer.normalize) ?? queries[i]
+            let shortLength = short.utf8.count
+            let prefix = short + " "
+            for j in sameNote[refs[i].note, default: []] where j != i && !isMerged[j] {
+                // on.length > n.length && on.startsWith(n + ' ')
+                if lengths[j] > shortLength, queries[j].hasPrefix(prefix) {
+                    canonical[refs[i].id] = refs[j].id
+                    isMerged[i] = true
                     break
                 }
             }

@@ -131,6 +131,10 @@ extension TransitionGraph {
     /// break ties; the first chain found keeps a tie. The search is depth-first in edge order and stops
     /// exploring once `budget` has passed, as the web's does after `budgetMs`; on a big library the answer
     /// is the best found in time. `cost` is minus the score.
+    ///
+    /// The web recurses once per song on the chain. Here the same search runs on an explicit stack, because
+    /// a frame per song overflows a background thread's 512 KB stack after a few hundred songs in a debug
+    /// build (a couple of thousand in release) and crashes the app.
     public func longestChain(from start: String, budget: Duration = .milliseconds(40), avoid: Set<String> = []) -> Path {
         let clock = ContinuousClock()
         let started = clock.now
@@ -140,27 +144,49 @@ extension TransitionGraph {
         var edges: [Edge] = []
         var seen = avoid.union([start])
         var score = 0
+        // One entry per song on the current chain: its edges out, and the next one to try. Every entry but
+        // the first was reached by the matching edge in `edges`.
+        var stack: [(edges: [Edge], next: Int)] = []
 
-        func search(_ u: String) {
-            if clock.now - started > budget { return }
+        /// The web's `dfs(u)` on reaching a song: false when the budget has run out.
+        func reach(_ u: String) -> Bool {
+            if clock.now - started > budget { return false }
             let s = edges.count * 10 + score
             if s > bestScore {
                 bestScore = s
                 best = Path(nodes: path, edges: edges, cost: -Double(s))
             }
-            for edge in outEdges(u) where !seen.contains(edge.to) {
-                seen.insert(edge.to)
-                path.append(edge.to)
-                edges.append(edge)
-                score += edge.transition.rating.value
-                search(edge.to)
-                seen.remove(edge.to)
-                path.removeLast()
-                edges.removeLast()
-                score -= edge.transition.rating.value
-            }
+            stack.append((outEdges(u), 0))
+            return true
         }
-        search(start)
+
+        guard reach(start) else { return best }
+        while let top = stack.indices.last {
+            let candidates = stack[top].edges
+            var i = stack[top].next
+            while i < candidates.count, seen.contains(candidates[i].to) {
+                i += 1
+            }
+            guard i < candidates.count else {
+                // Every edge out of this song is tried: step back along the edge that reached it.
+                stack.removeLast()
+                if let edge = edges.popLast() {
+                    seen.remove(edge.to)
+                    path.removeLast()
+                    score -= edge.transition.rating.value
+                }
+                continue
+            }
+            stack[top].next = i + 1
+            let edge = candidates[i]
+            seen.insert(edge.to)
+            path.append(edge.to)
+            edges.append(edge)
+            score += edge.transition.rating.value
+            // Time only moves on, so once the budget has run out the web's search just unwinds without
+            // touching `best`. Stopping here gives the same answer.
+            if !reach(edge.to) { break }
+        }
         return best
     }
 }

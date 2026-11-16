@@ -2,7 +2,8 @@ extension Camelot {
     private static let letterPitchClasses: [Unicode.Scalar: Int] = ["c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11]
 
     /// Reads a key typed in any common notation (the web's `parseKey`): "8A", "08B", "1m", "1d", "Am",
-    /// "A minor", "F#m", "Gb", "G flat", "Ebmaj", "B♭m", and the German "cis moll" or "Es dur".
+    /// "A minor", "F#m", "Gb", "G flat", "Ebmaj", "B♭m", and German suffixes like "cis moll" or "fis dur".
+    /// Like the web, it doesn't read the German "Es" or "As", or "H" for B.
     ///
     /// A port of the web's three regexes, matched by hand on Unicode scalars with JavaScript's whitespace,
     /// in the same order: Camelot (one leading zero allowed), then Open Key, then a note name.

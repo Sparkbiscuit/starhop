@@ -288,6 +288,37 @@ struct CamelotSwiftTests {
         #expect(Camelot.fromCamelot(CamelotKey(number: 20, letter: .a)) == Camelot.fromCamelot(CamelotKey(number: 8, letter: .a)))
     }
 
+    @Test("Int.min and Int.max wrap onto the wheel instead of overflowing")
+    func camelotWrapsExtremes() {
+        // Int.min is 4 more than a multiple of 12, Int.max 7 more.
+        #expect(CamelotKey(number: .min, letter: .a).number == 4)
+        #expect(CamelotKey(number: .max, letter: .b).number == 7)
+        #expect(CamelotKey(number: -12, letter: .a).number == 12)
+    }
+
+    @Test("camelotHue matches the web on numbers far off the wheel and never traps")
+    func hueExtremes() {
+        // The web's own outputs (Node 26): its Doubles lose the low digits of these numbers.
+        #expect(Camelot.camelotHue(.max) == -240)
+        #expect(Camelot.camelotHue(.min) == 240)
+        #expect(Camelot.camelotHue(3_623_285_761_769_472) == -144)
+        #expect(Camelot.camelotHue(-3_104_820_160_364_544) == 216)
+        #expect(Camelot.camelotHue(307_445_734_561_825_860) == -8)
+    }
+
+    @Test("Decoding a Camelot key refuses a number off the wheel, as MusicalKey refuses a bad tonic")
+    func camelotDecodingIsStrict() throws {
+        let decoder = JSONDecoder()
+        let eightA = try decoder.decode(CamelotKey.self, from: Data(#"{"number":8,"letter":"A"}"#.utf8))
+        #expect(eightA == CamelotKey(number: 8, letter: .a))
+        #expect(try decoder.decode(CamelotKey.self, from: JSONEncoder().encode(eightA)) == eightA)
+        for number in [0, 13, -4] {
+            #expect(throws: DecodingError.self) {
+                try decoder.decode(CamelotKey.self, from: Data(#"{"number":\#(number),"letter":"B"}"#.utf8))
+            }
+        }
+    }
+
     @Test("Transposing by NaN or infinity leaves the key alone (the web would make a broken key)")
     func transposeNonFinite() throws {
         let am = try key("Am")

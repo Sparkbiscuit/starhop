@@ -224,6 +224,36 @@ struct NotesParserSwiftTests {
         #expect(parsed.refs.map(\.note) == [0, 0, 1, 1])
     }
 
+    @Test("A note of 1,000 lines parses in well under five seconds")
+    func bigNote() {
+        // Merging normalized every pair's text: about 12 seconds for this note in a debug build, and 16
+        // seconds in release for 2,000 lines. Normalizing once per reference brings it under half a second.
+        let note = (0..<1000)
+            .map { "Song number \($0) artist\($0 % 7) > Other tune \($0) - dj\($0)" }
+            .joined(separator: "\n")
+        let clock = ContinuousClock()
+        let started = clock.now
+        let parsed = NotesParser.parse(notes: [note])
+        let elapsed = clock.now - started
+        #expect(parsed.refs.count == 2000)
+        #expect(parsed.links.count == 1000)
+        #expect(elapsed < .seconds(5), "took \(elapsed)")
+    }
+
+    @Test("Short forms merge along a chain, and a prefix only merges within its note (the web's output)")
+    func shortFormsMerge() {
+        // "ritual" becomes "ritual tiesto", which becomes "ritual tiesto remix"; the second note's "ritual"
+        // follows by exact text. "Wasted - tiesto" has the title hint "Wasted" but sits in another note.
+        let parsed = NotesParser.parse(notes: [
+            "ritual > Wasted\nritual tiesto > x y z\nritual tiesto remix", "ritual > b", "Wasted - tiesto > c",
+        ])
+        #expect(parsed.refs.map(\.id) == ["r1", "r3", "r4", "r6", "r7", "r8"])
+        #expect(parsed.refs.map(\.query) == ["Wasted", "x y z", "ritual tiesto remix", "b", "Wasted tiesto", "c"])
+        #expect(pairs(parsed) == [
+            "ritual tiesto remix > Wasted", "ritual tiesto remix > x y z", "ritual tiesto remix > b", "Wasted tiesto > c",
+        ])
+    }
+
     @Test("Empty input gives nothing")
     func empty() {
         #expect(NotesParser.parse("") == ParsedNotes(refs: [], links: [], skipped: []))

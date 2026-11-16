@@ -293,6 +293,30 @@ struct GraphSwiftTests {
         #expect(graph.longestChain(from: "lonely").nodes == ["lonely"])
     }
 
+    @Test("longestChain follows a 3,000-song chain on a 512 KB thread without overflowing its stack")
+    func longChainOnBackgroundStack() async {
+        // A background thread's stack on Apple platforms. One frame per song overflowed it after a few
+        // hundred songs in a debug build and between 1,000 and 3,000 in release.
+        let graph = TransitionGraph((0..<3000).map { link("s\($0)", "s\($0 + 1)") })
+        let nodes = await withCheckedContinuation { continuation in
+            let thread = Thread {
+                continuation.resume(returning: graph.longestChain(from: "s0", budget: .seconds(60)).nodes)
+            }
+            thread.stackSize = 512 * 1024
+            thread.start()
+        }
+        #expect(nodes.count == 3001)
+        #expect(nodes.last == "s3000")
+    }
+
+    @Test("longestChain with no time at all is just the start, as on the web")
+    func longestChainNoBudget() {
+        let chain = webGraph.longestChain(from: "a", budget: .seconds(-1))
+        #expect(chain.nodes == ["a"])
+        #expect(chain.edges.isEmpty)
+        #expect(chain.cost == 0)
+    }
+
     @Test("Degree counts a mashup both ways")
     func degree() {
         #expect(webGraph.degree(of: "a") == .init(outgoing: 2, incoming: 1))
