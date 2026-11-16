@@ -33,6 +33,16 @@ struct StarhopCommands: Commands {
             .disabled(importer == nil || importer?.isBusy == true)
         }
 
+        CommandGroup(after: .textEditing) {
+            Button {
+                app?.find()
+            } label: {
+                Text(.commandFind)
+            }
+            .keyboardShortcut("f")
+            .disabled(app == nil || !hasLibrary)
+        }
+
         CommandGroup(before: .sidebar) {
             ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
                 Button {

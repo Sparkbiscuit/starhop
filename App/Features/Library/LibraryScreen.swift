@@ -1,50 +1,57 @@
 import StarhopCore
 import SwiftUI
 
-/// The Library: STUB. The Library worker replaces this file (docs/design/m0-screens.md, Library): `List`
-/// on iPhone, `Table` on iPad and the Mac, sort, search and the rows.
+/// The Library (docs/design/m0-screens.md, Library): every song, sorted and searchable. A `List` of
+/// `SongRow`s on iPhone; a `Table` with BPM, Key, Energy, Links and Added columns on iPad and the Mac.
 ///
-/// What the shell gives it: `LibraryModel.songs` (by title), `song(_:)` and `graph`; `AppModel.selection`,
-/// `sort` (kept in UserDefaults), `searchText`, `searchFocusRequest` (⌘F), `isEditingText` (set it from the
-/// search field's focus so Space types a space), `showSong(_:)` and `showOnMap(_:)`. The shell shows the
-/// empty state itself, so this only ever runs with songs.
+/// The order is `AppModel.sort` (kept in UserDefaults, so it lasts between launches and across size
+/// changes), set from the Sort menu or the table's column headers. Search matches title and artist without
+/// accents, a key ("8A", "Am") and a tempo within 3 BPM (`LibraryQuery`). ⌘F focuses the search field,
+/// and while it has focus Space types a space instead of playing. The shell shows the empty state itself,
+/// so this only ever runs with songs.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        List(library.songs) { song in
-            Button {
-                app.showSong(song.id)
-            } label: {
-                HStack(spacing: 12) {
-                    PreviewButton(song: song, style: .artwork, artSize: 48)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: song.display.title)
-                            .font(.body)
-                            .lineLimit(1)
-                        Text(verbatim: song.display.artists)
-                            .font(.subheadline)
-                            .foregroundStyle(.ink2)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    KeyBadge(song.effectiveKey)
-                        .frame(width: 40, alignment: .trailing)
-                    BPMText(song.effectiveBPM)
-                        .frame(width: 48, alignment: .trailing)
-                }
-                .frame(minHeight: 60)
-                .contentShape(Rectangle())
+        @Bindable var app = app
+        let query = LibraryQuery(app.searchText)
+        let graph = library.graph
+        let songs = query.filter(app.sort.order.sorted(library.songs) { id in
+            let degree = graph.degree(of: id)
+            return degree.incoming + degree.outgoing
+        })
+        Group {
+            if app.isCompact {
+                LibraryList(songs: songs)
+            } else {
+                LibraryTable(songs: songs)
             }
-            .buttonStyle(.plain)
-            .listRowBackground(Color.clear)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .overlay {
+            if songs.isEmpty && !query.isEmpty {
+                ContentUnavailableView.search(text: app.searchText.trimmingCharacters(in: .whitespaces))
+            }
+        }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
+        .navigationSubtitle(Text(.libraryCount(library.songs.count)))
+        .modifier(LibrarySearch(text: $app.searchText, isCompact: app.isCompact))
+        .searchFocused($isSearchFocused)
+        .onChange(of: app.searchFocusRequest) {
+            isSearchFocused = true
+        }
+        .onChange(of: isSearchFocused) { _, focused in
+            app.isEditingText = focused
+        }
+        .onDisappear {
+            app.isEditingText = false
+        }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                LibrarySortMenu()
+            }
             // iPad and the Mac get Open Backup from the shell's toolbar.
             if app.isCompact {
                 ToolbarItem(placement: .primaryAction) {
@@ -52,5 +59,26 @@ struct LibraryScreen: View {
                 }
             }
         }
+    }
+}
+
+/// The Library's search field: always showing under the large title on iPhone, so it's one tap away and
+/// never left half drawn while the list settles; in the toolbar on iPad and the Mac.
+private struct LibrarySearch: ViewModifier {
+    @Binding var text: String
+    let isCompact: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if isCompact {
+            content.searchable(
+                text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.librarySearchPrompt)
+            )
+        } else {
+            content.searchable(text: $text, prompt: Text(.librarySearchPrompt))
+        }
+        #else
+        content.searchable(text: $text, prompt: Text(.librarySearchPrompt))
+        #endif
     }
 }
