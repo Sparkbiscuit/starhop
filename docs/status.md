@@ -42,7 +42,7 @@ Newest at the top.
 - StarhopSources: 1 test, pass (a stub until M1).
 - StarhopAnalysis: 1 test, pass (a stub until M1).
 - Strings: 146, all DRAFT, no dashes (`Tools/strings/check.py`).
-- Release scripts: 36 tests, pass.
+- Release scripts: 59 tests, pass. After build 40, a run decides its folder once and stops if HEAD or a file changes mid-run (an edit during build 40's archive made the first try upload nothing).
 - UI tests, iPhone 17 Pro simulator: 29 run, 21 pass, 8 skipped (iPad-only keyboard tests), 0 unexpected failures, 1 known issue (the import sheet's fitted detent, 4 accessibility audit items).
 - UI tests, iPad Pro 11-inch simulator, landscape: 29 run, 0 unexpected failures, 8 known issues (the sidebar's "Map" and "Library" predicted clipped at AX5, and the Library table's partial Dynamic Type). Six recorded known issues no longer show and could be pruned.
 - Debug builds for the iOS Simulator and the Mac: 0 warnings in our code.
