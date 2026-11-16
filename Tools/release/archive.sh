@@ -6,6 +6,8 @@
 #   Tools/release/archive.sh macos            the Mac only
 #   Tools/release/archive.sh --fresh all      archive again even if this build's archive exists
 #   Tools/release/archive.sh --dry-run        print the plan; builds nothing, reads no key, asks Apple nothing
+#   Tools/release/archive.sh --allow-dirty    a file changing during the run only warns (see below)
+#   Tools/release/archive.sh --allow-branch   HEAD moving during the run only warns
 #
 # Before anything is built it looks the app record up by bundle ID (asc.py check, read only). No record
 # means Nick hasn't made it yet, so it stops there: an archive with -allowProvisioningUpdates would
@@ -20,21 +22,37 @@
 # the TFInternalTestingOnly marker Xcode writes into the app. There's no switch to leave it out; external
 # testing needs Nick's yes and a reviewed change to this script.
 #
-# Output, in build/release/<version>-<build>/<platform>/:
-#   Starhop.xcarchive        the archive (reused by later exports of the same clean commit)
+# Output, in build/release/<version>-<build>/<platform>/ (<version>-<build>-dirty/ when the tree had
+# uncommitted changes as the run started: edits to tracked files, or untracked files under App/ or
+# Packages/ that git doesn't ignore, since the build compiles those too):
+#   Starhop.xcarchive        the archive
+#   archive-commit.txt       the clean commit it was made from
+#   tainted.txt              only if HEAD or a file changed while it was made
 #   app-store/               the exported .ipa (iOS) or .pkg (macOS)
 #   Starhop-<platform>-<version>-<build>-dSYMs.zip
-# Logs are in build/release/<version>-<build>/logs/. Nothing is uploaded.
+# Logs are in that folder's logs/. Nothing is uploaded.
+#
+# An archive is reused only when the tree is clean, archive-commit.txt names this exact commit, and
+# there's no tainted.txt. Otherwise it archives again.
+#
+# The version, build number, commit and folder are decided once, at the start. Run by
+# upload-testflight.sh, it uses the values that script decided (start_run in common.sh). Before and
+# after each archive it checks that HEAD and the uncommitted changes are as they were at the start. If
+# not, it stops, and an archive made meanwhile gets tainted.txt. Don't edit or commit in this checkout
+# while it runs. With --allow-dirty a changed file only warns, and with --allow-branch a moved HEAD only
+# warns, as in upload-testflight.sh. Run by upload-testflight.sh, that script's flags apply instead.
 
 source "$(dirname "$0")/common.sh"
 
 fresh=0
 dry=0
 names=()
+allow=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --fresh) fresh=1; shift ;;
     --dry-run) dry=1; shift ;;
+    --allow-dirty|--allow-branch) allow+=("$1"); shift ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) names+=("$1"); shift ;;
@@ -42,10 +60,7 @@ while [[ $# -gt 0 ]]; do
 done
 expand_platforms ${names[@]+"${names[@]}"}
 
-version="$(marketing_version)"
-build="$(build_number)"
-dir="$(release_dir)"
-commit="$(git_commit)"
+start_run --join ${allow[@]+"${allow[@]}"}   # the values upload-testflight.sh decided, when it runs this script
 
 if [[ $dry -eq 1 ]]; then   # a dry run never touches the key, the project, Xcode, Apple or the disk
   XCODE_AUTH=(-allowProvisioningUpdates "<signing auth: the App Store Connect key, which a dry run doesn't read>")
@@ -55,16 +70,21 @@ else
   load_api_key
   resolve_app_id
   mkdir -p "$dir/logs"
-  tree_is_clean || note "warning: uncommitted changes; this build isn't from a commit (folder $(basename "$dir"))"
+  if ! run_was_clean; then
+    changes="$(path_names "$STARHOP_RUN_CHANGES")"
+    note "warning: uncommitted changes${changes:+ ($changes)}; this build isn't from a commit (folder $(basename "$dir"))"
+  fi
   {
-    printf 'version %s\nbuild %s\ncommit %s\napp record %s\n' "$version" "$build" "$(git -C "$ROOT" rev-parse HEAD)" "$APP_ID"
-    tree_is_clean || printf 'uncommitted changes: yes\n'
+    printf 'version %s\nbuild %s\ncommit %s\napp record %s\n' "$version" "$build" "$STARHOP_RUN_COMMIT" "$APP_ID"
+    run_was_clean || printf 'uncommitted changes: yes\n'
   } > "$dir/build-info.txt"
   say "Starhop $version ($build), commit $commit, for: ${PLATFORMS[*]}"
   generate_project
 fi
 
 archive_of()   { printf '%s/%s/%s.xcarchive\n' "$dir" "$1" "$APP_NAME"; }
+record_of()    { printf '%s/%s/archive-commit.txt\n' "$dir" "$1"; }   # the clean commit the archive is of
+taint_of()     { printf '%s/%s/tainted.txt\n' "$dir" "$1"; }          # the tree changed while it was made
 app_of()       { printf '%s/Products/Applications/%s.app\n' "$1" "$APP_NAME"; }
 log_of()       { printf '%s/logs/%s-%s.log\n' "$dir" "$1" "$2"; }   # log_of <what> <platform>
 start_log()    { printf 'Starhop %s (%s), commit %s: %s\n' "$version" "$build" "$commit" "$2" > "$1"; }
@@ -101,6 +121,21 @@ check_app() {  # check_app <platform> <archive>
     || die "$1: this archive isn't $BUNDLE_ID $version ($build); nothing was exported (build folder: ${dir#"$ROOT"/})"
 }
 
+# stop_outcome <platform> <before|while>: what a stop before or after archiving leaves, for check_run.
+# Run by upload-testflight.sh, nothing has gone up yet. Run on its own, this script never uploads, so it
+# says what happened to the archives instead.
+archived=""   # the platforms archived and exported so far
+stop_outcome() {
+  if [[ $RUN_JOINED -eq 1 ]]; then
+    if [[ "$2" == before ]]; then echo "Nothing was uploaded."
+    else echo "This archive won't be reused. Nothing was uploaded."; fi
+  elif [[ "$2" == before ]]; then
+    echo "No $1 archive was made in this run.${archived:+ Archived and exported: $archived.}"
+  else
+    echo "The $1 archive is marked tainted and won't be reused; it wasn't exported."
+  fi
+}
+
 archive_platform() {  # archive_platform <platform>
   local p="$1" archive log
   archive="$(archive_of "$p")"
@@ -112,12 +147,13 @@ archive_platform() {  # archive_platform <platform>
     note "$p: then read back: check-build.py app (bundle ID $BUNDLE_ID, version $version, build $build)"
     return
   fi
-  if [[ -d "$archive" && $fresh -eq 0 ]] && tree_is_clean; then
+  check_run "$p" "before archiving" "$(stop_outcome "$p" before)"
+  if reusable "$p"; then
     note "$p: reusing the archive of this build"
     check_app "$p" "$archive"
     return
   fi
-  rm -rf "$archive"
+  rm -rf "$archive" "$(record_of "$p")" "$(taint_of "$p")"
   mkdir -p "$dir/$p"
   note "$p: archiving"
   archive_command "$p" "$archive" "${XCODE_AUTH[@]}"
@@ -126,8 +162,30 @@ archive_platform() {  # archive_platform <platform>
     { grep -a 'error:' "$log" | sort -u | tail -n 6 | cut -c1-300 | sed 's/^/    /'; } || true
     die "$p: the archive failed; the full log is $log"
   fi
+  # xcodebuild read the files while it ran. If HEAD or a file changed, this archive may not match the
+  # commit: it's marked tainted, and the run stops unless that change is allowed.
+  check_run "$p" "while archiving" "$(stop_outcome "$p" while)" "$(taint_of "$p")"
   check_app "$p" "$archive"
   archive_dsyms "$p"
+  if run_was_clean && [[ ! -f "$(taint_of "$p")" ]]; then
+    printf '%s\n' "$STARHOP_RUN_COMMIT" > "$(record_of "$p")"
+  fi
+}
+
+# reusable <platform>: whether the archive there can be exported again for this run. Only an archive
+# of this exact clean commit (archive-commit.txt) that nothing changed under (no tainted.txt) can.
+reusable() {
+  local p="$1" recorded=""
+  [[ $fresh -eq 0 && -d "$(archive_of "$p")" ]] && run_was_clean || return 1
+  if [[ -f "$(taint_of "$p")" ]]; then
+    note "$p: not reusing the archive there: HEAD or a file changed while it was made"
+    return 1
+  fi
+  if [[ -f "$(record_of "$p")" ]]; then recorded="$(cat "$(record_of "$p")")"; fi
+  if [[ "$recorded" != "$STARHOP_RUN_COMMIT" ]]; then
+    note "$p: not reusing the archive there: it isn't recorded as commit $commit"
+    return 1
+  fi
 }
 
 # Internal TestFlight only. testFlightInternalTestingOnly is Xcode's own export option, and Xcode marks
@@ -201,6 +259,7 @@ export_platform() {  # export_platform <platform>
 for p in "${PLATFORMS[@]}"; do
   archive_platform "$p"
   export_platform "$p"
+  archived="${archived:+$archived, }$p"
 done
 
 if [[ $dry -eq 1 ]]; then

@@ -16,13 +16,25 @@
 #   --group NAME       the internal group (default: Internal)
 #   --all-users        put every user on the App Store Connect team in the group
 #   --no-wait          upload and stop; skips the group and What to Test steps
-#   --allow-branch     allow a commit that isn't on origin/main
-#   --allow-dirty      allow uncommitted changes (the build number is still the commit count)
+#   --allow-branch     allow a commit that isn't on origin/main, and HEAD moving during the run (a warning)
+#   --allow-dirty      allow uncommitted changes, also ones made during the run (a warning). The build
+#                      number is still the commit count
+#
+# Uncommitted changes are edits to tracked files, and untracked files under App/ or Packages/ that git
+# doesn't ignore: the build compiles those too. Untracked files anywhere else don't count.
 #
 # In order: refuse uncommitted changes or a commit that isn't on origin/main; look the app record up by
 # bundle ID (asc.py check; no record means stop and tell Nick); archive and export (archive.sh); read
 # each package back, which must be internal testing only; validate; upload; wait for processing; then
 # the group and What to Test.
+# The version, build number, commit and folder are decided once, at the start, and passed to archive.sh.
+# The folder is build/release/<version>-<build>, or <version>-<build>-dirty when the tree had
+# uncommitted changes. HEAD and the uncommitted changes are checked against the start before and after
+# each archive, and before each validate and each upload. If either changed, the build may not match
+# its commit, so the run stops there and says what was already uploaded. Don't edit or commit in this
+# checkout while a release runs. --allow-branch and --allow-dirty make that change a warning instead.
+# A stop before any upload says to run it again. A stop after one platform went up gives the command
+# for the platforms left, because that platform would refuse the same build number again.
 # App Store Connect takes each build number once per version. To upload the same commit again, give it
 # a higher number: BUILD_NUMBER=58 Tools/release/upload-testflight.sh
 # The upload uses the App Store Connect API key in ~/.appstoreconnect/ (never printed).
@@ -39,17 +51,18 @@ all_users=0
 allow_branch=0
 allow_dirty=0
 names=()
+options=()   # the options that change an upload, as given, for the command that finishes a stopped run
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --dry-run) dry=1; shift ;;
     --validate-only) validate_only=1; shift ;;
-    --notes) notes="${2:-}"; [[ -n "$notes" ]] || die "--notes needs the text"; shift 2 ;;
-    --notes-file) notes_file="${2:-}"; [[ -n "$notes_file" ]] || die "--notes-file needs a file"; shift 2 ;;
-    --group) group="${2:-}"; [[ -n "$group" ]] || die "--group needs a name"; shift 2 ;;
-    --all-users) all_users=1; shift ;;
-    --no-wait) wait=0; shift ;;
-    --allow-branch) allow_branch=1; shift ;;
-    --allow-dirty) allow_dirty=1; shift ;;
+    --notes) notes="${2:-}"; [[ -n "$notes" ]] || die "--notes needs the text"; options+=("$1" "$2"); shift 2 ;;
+    --notes-file) notes_file="${2:-}"; [[ -n "$notes_file" ]] || die "--notes-file needs a file"; options+=("$1" "$2"); shift 2 ;;
+    --group) group="${2:-}"; [[ -n "$group" ]] || die "--group needs a name"; options+=("$1" "$2"); shift 2 ;;
+    --all-users) all_users=1; options+=("$1"); shift ;;
+    --no-wait) wait=0; options+=("$1"); shift ;;
+    --allow-branch) allow_branch=1; options+=("$1"); shift ;;
+    --allow-dirty) allow_dirty=1; options+=("$1"); shift ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) names+=("$1"); shift ;;
@@ -61,19 +74,23 @@ if [[ -z "$notes" ]]; then
   notes="$(cat "$notes_file")"
 fi
 
-version="$(marketing_version)"
-build="$(build_number)"
-commit="$(git_commit)"
+# Decided once, here, and exported with this script's PID: archive.sh joins this run, and every step
+# below uses these same values. check_run stops the run if HEAD moves or a file changes (common.sh).
+run_args=()
+[[ $allow_dirty -eq 0 ]] || run_args+=(--allow-dirty)
+[[ $allow_branch -eq 0 ]] || run_args+=(--allow-branch)
+start_run ${run_args[@]+"${run_args[@]}"}
 
 # Only commits that are on main get uploaded, so a TestFlight build is always something that landed.
 if [[ $validate_only -eq 0 && $dry -eq 0 ]]; then
-  if ! tree_is_clean && [[ $allow_dirty -eq 0 ]]; then
-    die "there are uncommitted changes; commit them, or pass --allow-dirty"
+  if ! run_was_clean && [[ $allow_dirty -eq 0 ]]; then
+    changes="$(path_names "$STARHOP_RUN_CHANGES")"
+    die "there are uncommitted changes${changes:+ ($changes)}; commit them, or pass --allow-dirty"
   fi
   if [[ $allow_branch -eq 0 ]]; then
     git -C "$ROOT" fetch --quiet origin main \
       || die "could not fetch origin/main to check this commit is on it (or pass --allow-branch)"
-    git -C "$ROOT" merge-base --is-ancestor HEAD origin/main \
+    git -C "$ROOT" merge-base --is-ancestor "$STARHOP_RUN_COMMIT" origin/main \
       || die "HEAD $commit is not on origin/main; land it first (or pass --allow-branch)"
   fi
 fi
@@ -85,11 +102,10 @@ fi
 
 say "Starhop $version ($build), commit $commit, internal TestFlight: ${PLATFORMS[*]}$([[ $dry -eq 0 ]] || echo ' (DRY RUN)')"
 
-# Archive and export (reuses an archive of this exact clean commit).
+# Archive and export into $dir (reuses an untainted archive of this exact clean commit).
 archive_args=()
 [[ $dry -eq 0 ]] || archive_args+=(--dry-run)
 "$RELEASE_TOOLS/archive.sh" ${archive_args[@]+"${archive_args[@]}"} "${PLATFORMS[@]}"
-dir="$(release_dir)"
 
 if [[ $dry -eq 1 ]]; then
   for p in "${PLATFORMS[@]}"; do
@@ -107,7 +123,43 @@ if [[ $dry -eq 1 ]]; then
 fi
 
 later=()
+uploaded=""
+upload_outcome() {  # upload_outcome <platform>: what was and wasn't uploaded, for check_run
+  if [[ -z "$uploaded" ]]; then echo "Nothing was uploaded."
+  else echo "Nothing was uploaded for $1. Already uploaded: $uploaded."; fi
+}
+
+# shell_word <word>: the word as it would be typed in a shell, quoted only when it has to be.
+shell_word() {
+  local plain='^[A-Za-z0-9_./:=@%+,-]+$'
+  if [[ "$1" =~ $plain ]]; then printf '%s' "$1"
+  else printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; fi
+}
+
+# resume_command: the command that uploads the platforms not uploaded yet, with this run's options and
+# its BUILD_NUMBER override, if any. Empty when every platform is uploaded. check_run gives it after a
+# stop (RUN_RESUME in common.sh).
+resume_command() {
+  local p words=() left=""
+  for p in "${PLATFORMS[@]}"; do
+    case ", $uploaded, " in *", $p, "*) ;; *) left="$left $p" ;; esac
+  done
+  [[ -n "$left" ]] || return 0
+  [[ -z "${BUILD_NUMBER:-}" ]] || words+=("BUILD_NUMBER=$BUILD_NUMBER")
+  words+=(Tools/release/upload-testflight.sh)
+  for p in ${options[@]+"${options[@]}"}; do words+=("$(shell_word "$p")"); done
+  printf '%s%s\n' "${words[*]}" "$left"
+}
+
+# resume_after_failure: after a failed validate or upload, once another platform is up, the command for
+# the platforms left (running the whole release again would resend a used build number). Else nothing.
+resume_after_failure() {
+  [[ -n "$RUN_RESUME" ]] || return 0
+  printf '. Already uploaded: %s. Once it is fixed, run: %s' "$uploaded" "$RUN_RESUME"
+}
+
 for p in "${PLATFORMS[@]}"; do
+  check_run "$p" "before validating" "$(upload_outcome "$p")"
   ext="$(package_ext "$p")"
   package="$(first_package "$dir/$p/app-store")" || die "$p: no .$ext in $dir/$p/app-store"
   [[ "$package" == *."$ext" ]] || die "$p: expected a .$ext in $dir/$p/app-store, found $(basename "$package")"
@@ -122,20 +174,23 @@ for p in "${PLATFORMS[@]}"; do
   if ! xcrun altool --validate-app -f "$package" -t "$(altool_platform "$p")" "${ALTOOL_AUTH[@]}" \
          >>"$validate_log" 2>&1; then
     { grep -a -E 'ERROR|error|description :' "$validate_log" | grep -v 'NSUnderlyingError' | cut -c1-400 | sed 's/^/    /' | head -n 20; } || true
-    die "$p: validation failed; the full log is $validate_log"
+    die "$p: validation failed; the full log is $validate_log$(resume_after_failure)"
   fi
   note "$p: validation passed"
   [[ $validate_only -eq 0 ]] || continue
 
+  check_run "$p" "before uploading" "$(upload_outcome "$p")"
   upload_log="$dir/logs/upload-$p.log"
   say "$p: uploading $(basename "$package") ($(du -h "$package" | cut -f1 | tr -d ' '))"
   printf 'Starhop %s (%s), commit %s: upload %s\n' "$version" "$build" "$commit" "$p" > "$upload_log"
   if ! xcrun altool --upload-app -f "$package" -t "$(altool_platform "$p")" "${ALTOOL_AUTH[@]}" \
          >>"$upload_log" 2>&1; then
     tail -n 12 "$upload_log" | sed 's/^/    /'
-    die "$p: the upload failed; the full log is $upload_log"
+    die "$p: the upload failed; the full log is $upload_log$(resume_after_failure)"
   fi
   note "$p: uploaded"
+  uploaded="${uploaded:+$uploaded, }$p"
+  RUN_RESUME="$(resume_command)"
   printf '%s uploaded %s build %s (%s, commit %s)\n' "$(date -u +%FT%TZ)" "$version" "$build" "$p" "$commit" >> "$dir/uploads.txt"
 
   # From here on the build is uploaded, so a problem is noted and the next platform still goes up.
