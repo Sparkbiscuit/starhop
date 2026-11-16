@@ -7,7 +7,7 @@ import SwiftUI
 /// library opens. Tools/shots/shoot.sh drives the app with these. To add one, add a case to `apply` and a
 /// line to the list below.
 ///
-/// - `-StarhopReset YES`: start from an empty database.
+/// - `-StarhopReset YES`: start from an empty database, with the default Library sort.
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopSection map|library`
@@ -15,6 +15,8 @@ import SwiftUI
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
+/// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes into and Comes from sections
+///   (read by `SongDetail`).
 /// - `-StarhopDrop YES`: show the drop overlay.
 /// - `-StarhopAppearance dark|light`
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
@@ -26,6 +28,7 @@ enum DebugLaunch {
         if DebugFlags.bool("StarhopReset") {
             LibraryModel.deleteDefaultDatabase()
             UserDefaults.standard.removeObject(forKey: AppModel.lastFocusKey)
+            UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()
@@ -41,6 +44,9 @@ enum DebugLaunch {
     }
 
     static let showsDropOverlay = DebugFlags.bool("StarhopDrop")
+
+    /// `-StarhopSongScroll sections`: the Song page starts scrolled to its sections.
+    static let songScrollsToSections = DebugFlags.string("StarhopSongScroll")?.lowercased() == "sections"
 
     private static var didRun = false
 

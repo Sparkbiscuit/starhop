@@ -38,6 +38,8 @@ struct SongSort: Hashable, Sendable {
         case bpm
         case key
         case links
+        /// The iPad and Mac table's Energy column.
+        case energy
     }
 
     var key: Key

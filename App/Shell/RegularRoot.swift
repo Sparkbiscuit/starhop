@@ -39,10 +39,6 @@ struct RegularRoot: View {
                         }
                     }
                     .animation(Motion.standard, value: player.isLoaded)
-                    .inspector(isPresented: $app.isInspectorPresented) {
-                        SongInspector()
-                            .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
-                    }
                     .toolbar {
                         if !library.isEmpty {
                             ToolbarItem(placement: .primaryAction) {
@@ -62,6 +58,12 @@ struct RegularRoot: View {
                             }
                         }
                     }
+            }
+            // On the stack, not inside it: inside, iPadOS keeps the screen's title, subtitle, search field
+            // and toolbar items out of the navigation bar.
+            .inspector(isPresented: $app.isInspectorPresented) {
+                SongInspector()
+                    .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
         }
         .navigationSplitViewStyle(.balanced)
