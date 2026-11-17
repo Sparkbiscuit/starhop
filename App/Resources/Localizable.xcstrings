@@ -757,6 +757,54 @@
         }
       }
     },
+    "ideas.count" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Ideas subtitle under the title: how many ideas there are (\"7 ideas\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld idea"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ideas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "ideas.empty.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Ideas list with nothing in it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No ideas yet"
+          }
+        }
+      }
+    },
+    "ideas.new" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Ideas toolbar button that starts a new idea; also the new idea's field placeholder and VoiceOver label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New Idea"
+          }
+        }
+      }
+    },
     "import.chooseAnother" : {
       "comment" : "Import sheet's gold button after a failure: opens the file picker again.",
       "extractionState" : "manual",
@@ -1059,6 +1107,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "importHome.dropZone.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Import page, inside the drop zone on iPad and Mac: the file goes here. The approved line about .starhop.json and .segue.json files sits under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drop a backup here"
           }
         }
       }

@@ -27,7 +27,8 @@ struct LibraryScreen: View {
         })
         Group {
             if app.isCompact {
-                LibraryList(songs: songs)
+                // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
+                LibraryPhoneList(songs: songs, showsIdeas: query.isEmpty)
             } else {
                 LibraryTable(songs: songs)
             }
@@ -100,5 +101,92 @@ private struct LibrarySearch: ViewModifier {
         #else
         content.searchable(text: $text, prompt: Text(.librarySearchPrompt))
         #endif
+    }
+}
+
+/// The iPhone Library: `LibraryList`'s plain list over the night, with the Ideas row as its first section
+/// (docs/design/m1-screens.md, Song page and Library), the way Music puts Playlists at the top of its
+/// Library. The song rows are the same `SongRow`s, with the same insets and separators. `showsIdeas` is
+/// false while a search is on: the row isn't a search result.
+private struct LibraryPhoneList: View {
+    let songs: [Song]
+    let showsIdeas: Bool
+
+    var body: some View {
+        List {
+            if showsIdeas {
+                Section {
+                    LibraryIdeasRow()
+                        // No line between the search field and the first row.
+                        .listRowSeparator(.hidden, edges: .top)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowSeparatorTint(.hairline)
+                }
+            }
+            Section {
+                ForEach(songs) { song in
+                    SongRow(song: song)
+                        // No line between the search field and the first song, when it is the first row.
+                        .listRowSeparator(!showsIdeas && song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowSeparatorTint(.hairline)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.nightNavy)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.large)
+        #endif
+    }
+}
+
+/// The Library's Ideas row: `lightbulb` in `goldText`, "Ideas", how many there are in `ink2` (left out at
+/// none) and the disclosure chevron. It pushes the ideas list (`AppModel.showIdeas()`).
+private struct LibraryIdeasRow: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) private var glyphColumn: CGFloat = 28
+
+    var body: some View {
+        let count = library.ideaCount
+        Button {
+            app.showIdeas()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: AppSection.ideas.systemImage)
+                    .font(.system(size: glyphSize))
+                    .foregroundStyle(Color.goldText)
+                    .frame(width: glyphColumn)
+                    .accessibilityHidden(true)
+                Text(.sectionIdeas)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if count > 0 {
+                    Text(count, format: .number)
+                        .font(.body)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.ink2)
+                }
+                // The system's disclosure chevron, drawn here since the row is a button, not a link.
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.ink3)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // "Ideas, 7 ideas", not "Ideas, 7".
+        .accessibilityLabel(Text(.sectionIdeas))
+        .accessibilityValue(count > 0 ? Text(.ideasCount(count)) : Text(verbatim: ""))
+        .accessibilityIdentifier("ideas.libraryRow")
     }
 }
