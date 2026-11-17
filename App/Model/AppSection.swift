@@ -1,17 +1,39 @@
+import StarhopCore
 import SwiftUI
 
-/// The app's top-level places: the tabs on iPhone and the sidebar rows on iPad and Mac. M1 adds sets,
-/// booth, ideas and import sources.
+/// The app's top-level places: the tabs on iPhone and the sidebar rows on iPad and Mac. Booth arrives
+/// later (docs/plans/m1-step1.md).
 enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
     case map
     case library
+    case sets
+    case ideas
+    /// The raw value is `import`, which is what `-StarhopSection import` says; `import` is a keyword.
+    case importing = "import"
 
     var id: Self { self }
+
+    /// The iPhone's tabs, in order. Ideas and Import have none: the `TabView` can't select a section it
+    /// has no tab for, so `AppModel` moves to Library when the window goes compact on either (with Ideas
+    /// pushed on it, as the Library's Ideas row does).
+    static let compactTabs: [AppSection] = [.map, .library, .sets]
+
+    /// The iPad and Mac sidebar rows, in order, and the View menu's ⌘1 to ⌘5. One list: cutting a row is
+    /// deleting it here.
+    static let sidebar: [AppSection] = [.map, .library, .sets, .ideas, .importing]
+
+    /// Whether the iPhone has a tab for it.
+    var isCompactTab: Bool {
+        Self.compactTabs.contains(self)
+    }
 
     var title: LocalizedStringResource {
         switch self {
         case .map: .sectionMap
         case .library: .sectionLibrary
+        case .sets: .sectionSets
+        case .ideas: .sectionIdeas
+        case .importing: .sectionImport
         }
     }
 
@@ -19,13 +41,45 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .map: "point.3.connected.trianglepath.dotted"
         case .library: "music.note.list"
+        case .sets: "list.number"
+        case .ideas: "lightbulb"
+        case .importing: "square.and.arrow.down"
         }
     }
 }
 
-/// A song pushed onto an iPhone navigation stack (`navigationDestination(for: SongRoute.self)`).
-struct SongRoute: Hashable, Sendable {
-    let id: String
+extension Setlist.Kind {
+    /// A set's glyph is the Sets section's; a chain's row uses `link` (docs/design/m1-screens.md, Shell).
+    var systemImage: String {
+        switch self {
+        case .set: AppSection.sets.systemImage
+        case .chain: "link"
+        }
+    }
+}
+
+/// A screen pushed onto a navigation stack (`navigationDestination(for: AppRoute.self)`): on the iPhone,
+/// each tab's stack holds these; on iPad and the Mac only the Sets section pushes, set pages in the detail
+/// column's stack (songs open in the inspector there). A transition isn't a route: it's a sheet on the
+/// iPhone (`AppModel.presentedTransition`) and the inspector elsewhere.
+enum AppRoute: Hashable, Sendable {
+    /// Song, by song ID.
+    case song(String)
+    /// A set or chain's page, by setlist ID.
+    case set(String)
+    /// The ideas list, pushed from the iPhone Library's Ideas row (iPad and the Mac have a section).
+    case ideas
+
+    /// The song this route shows, if it's a song.
+    var songID: String? {
+        if case let .song(id) = self { id } else { nil }
+    }
+}
+
+/// What the inspector shows on iPad and the Mac.
+enum InspectorItem: Hashable, Sendable {
+    case song(String)
+    case transition(String)
 }
 
 /// How the Library is ordered (docs/design/m0-screens.md, Library), kept across launches. Keys sort 1A, 1B,

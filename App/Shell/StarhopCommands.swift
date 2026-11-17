@@ -45,19 +45,20 @@ struct StarhopCommands: Commands {
                 Text(.commandFind)
             }
             .keyboardShortcut("f")
-            .disabled(app == nil || !hasLibrary)
+            .disabled(app == nil || !hasLibrary || app?.canFind != true)
         }
         #endif
 
         CommandGroup(before: .sidebar) {
-            ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
+            // ⌘1 to ⌘5, in the sidebar's order. An iPhone has no tab for Ideas or Import.
+            ForEach(Array(AppSection.sidebar.enumerated()), id: \.element) { index, section in
                 Button {
-                    app?.section = section
+                    app?.show(section)
                 } label: {
                     Text(section.title)
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
-                .disabled(app == nil)
+                .disabled(app == nil || (app?.isCompact == true && !section.isCompactTab))
             }
             Divider()
             Button {
@@ -146,6 +147,32 @@ struct StarhopCommands: Commands {
                 Text(.commandOpenInAppleMusic)
             }
             .disabled(commandSong?.appleMusicURL == nil)
+        }
+
+        CommandMenu(Text(.menuTransition)) {
+            Button {
+                app?.requestNewTransition()
+            } label: {
+                Text(.commandNewTransition)
+            }
+            .keyboardShortcut("n", modifiers: [])
+            // Off while a text field has focus, so N types an n, and while the import sheet is up.
+            .disabled(app?.isEditingText == true || importer?.isSheetPresented == true || commandSong == nil)
+        }
+
+        CommandMenu(Text(.menuSet)) {
+            Button {
+                app?.newSet(kind: .set, in: library)
+            } label: {
+                Text(.commandNewSet)
+            }
+            .disabled(app == nil || library.phase != .ready)
+            Button {
+                app?.newSet(kind: .chain, in: library)
+            } label: {
+                Text(.commandNewChain)
+            }
+            .disabled(app == nil || library.phase != .ready)
         }
     }
 

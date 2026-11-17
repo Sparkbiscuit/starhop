@@ -7,6 +7,10 @@ import SwiftUI
 /// library opens. Tools/shots/shoot.sh drives the app with these. To add one, add a case to `apply` and a
 /// line to the list below.
 ///
+/// - `-StarhopScratch YES`: open `Scratch.sqlite` instead of `Library.sqlite` (read by
+///   `LibraryModel.databaseURL`). The Mac's Debug build and the TestFlight app share one container, so
+///   every Mac run that adds, resets or edits something passes this, and never touches the library Nick
+///   tests with. `-StarhopReset` then clears only the scratch database.
 /// - `-StarhopReset YES`: start from an empty database, with the default Library sort.
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
@@ -14,10 +18,17 @@ import SwiftUI
 ///   library").
 /// - `-StarhopImportWrong YES`: import a JSON file that isn't a backup, with the sheet ("That's not a
 ///   Starhop backup").
-/// - `-StarhopSection map|library`
+/// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
+///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
 ///   `-StarhopSongDelay <seconds>` opens it that long after launch instead, so the map shows first.
+/// - `-StarhopDemoSet YES`: the longest chain from the start of the map, saved as a set named "Longest
+///   chain" through the existing repository (once: not again if the database already has it).
+/// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
+///   section, with the set pushed).
+/// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
+///   the inspector on iPad and the Mac).
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
@@ -65,11 +76,12 @@ enum DebugLaunch {
 
     private static var didRun = false
 
-    /// The flags that act on a window, in the order they need: import first, then where to look.
+    /// The flags that act on a window, in the order they need: import first, then what to make, then where
+    /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
-        "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopSection",
-        "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopPlay", "StarhopPlayThen",
-        "StarhopGoToSong", "StarhopHop",
+        "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
+        "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopSet",
+        "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -102,7 +114,7 @@ enum DebugLaunch {
             try? Data(#"{"playlist": "Friday", "tracks": [1, 2, 3]}"#.utf8).write(to: url)
             _ = await importer.run(url, showSheet: true)
         case "StarhopSection":
-            if let section = AppSection(rawValue: value.lowercased()) { app.section = section }
+            if let section = AppSection(rawValue: value.lowercased()) { app.show(section) }
         case "StarhopFocus":
             if let song = library.song(titleContaining: value) {
                 app.resetFocus(to: song.id)
@@ -138,6 +150,23 @@ enum DebugLaunch {
             }
         case "StarhopDemoLinks":
             await addDemoLinks(around: value, library: library)
+        case "StarhopDemoSet":
+            if DebugFlags.bool(flag) { await addDemoSet(library: library) }
+        case "StarhopSet":
+            // The set list arrives from its own observation, a moment after the library is ready.
+            for _ in 0..<50 where library.setlists.isEmpty {
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+            if let setlist = library.setlists.first(where: { $0.name.localizedStandardContains(value) }) {
+                app.showSet(setlist.id)
+            }
+        case "StarhopTransition":
+            let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            if titles.count == 2, let from = library.song(titleContaining: titles[0]),
+               let to = library.song(titleContaining: titles[1]),
+               let transition = library.transitions.first(where: { $0.from == from.id && $0.to == to.id }) {
+                app.editTransition(transition.id)
+            }
         case "StarhopGoToSong":
             if DebugFlags.bool("StarhopGoToSong") {
                 app.section = .map
@@ -186,6 +215,22 @@ enum DebugLaunch {
         let count = library.transitions.count
         for link in links { try? database.transitions.save(link) }
         for _ in 0..<50 where library.transitions.count < count + links.count {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoSet`: the longest chain from the start of the map as a set, through the existing
+    /// repository, so the Sets screens have something to show. Once: a database that already holds a set
+    /// of that name is left as it is. Debug builds only.
+    private static func addDemoSet(library: LibraryModel) async {
+        let name = "Longest chain"
+        guard let start = library.chainStartID, let database = library.database else { return }
+        // Asked of the database, not `library.setlists`, which may not have arrived yet.
+        if let existing = try? database.setlists.all(), existing.contains(where: { $0.name == name }) { return }
+        let chain = library.graph.longestChain(from: start)
+        let setlist = Setlist(kind: .set, name: name, items: chain.nodes.map { SetItem(songID: $0) })
+        guard (try? database.setlists.save(setlist)) != nil else { return }
+        for _ in 0..<50 where library.setlist(setlist.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
         }
     }
