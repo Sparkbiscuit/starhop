@@ -156,6 +156,40 @@ extension StarhopUITestCase {
         }
     }
 
+    /// Three flames, the star, and Blend from the technique menu: the state the gate's editor shots have.
+    func rateStarAndBlend(_ app: XCUIApplication) {
+        byID(app, "transition.star").tap()
+        pause(0.6)
+        XCTAssertTrue(isStarOn(app), "the star")
+        tapFlame(3, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 3 of 5")
+        scrollEditor(app, to: "transition.technique").tap()
+        let blend = app.buttons["Blend"].firstMatch
+        if blend.waitForExistence(timeout: 5) {
+            blend.tap()
+            pause(0.8)
+        } else {
+            // Keep the shots coming, and say what the tap did.
+            attachShot("technique-menu-missing")
+            continueAfterFailure = true
+            XCTFail("Blend never showed in the technique menu")
+            continueAfterFailure = false
+        }
+    }
+
+    /// From the set page: Add Songs…, Cops & Robbers (no transition leads to it from Saving Up), Done.
+    func addCopsAndRobbersToTheSet(_ app: XCUIApplication) {
+        byID(app, "set.add").tap()
+        waitFor(byID(app, "picker.search"), "the Add Songs picker", settle: 1.5)
+        let cops = pickerRow(app, titled: "Cops & Robbers")
+        waitFor(cops, "Cops & Robbers in the picker", settle: 0.4)
+        cops.tap()
+        pause(0.8)
+        app.buttons["Done"].firstMatch.tap()
+        waitFor(setRows(app).firstMatch, "the set page after Done", settle: 1.5)
+        XCTAssertGreaterThanOrEqual(setRows(app).count, 5, "the added song")
+    }
+
     /// Whether the transition's star is on: it's a toggle, whose value is "1" when it's on.
     func isStarOn(_ app: XCUIApplication) -> Bool {
         (byID(app, "transition.star").value as? String) == "1"
