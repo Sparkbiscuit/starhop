@@ -17,8 +17,12 @@ struct EnergyMeter: View {
     }
 
     var body: some View {
+        // The bars are built in a @Sendable closure from plain values, not one that reads `self`: SwiftUI can
+        // lay a row out on its async render thread mid-animation, where a main-actor closure's isolation
+        // check traps (as `Flames` did on the set page at the largest text sizes).
+        let filled = filled, barWidth = barWidth, height = height
         HStack(alignment: .bottom, spacing: barWidth * 0.67) {
-            ForEach(0..<10, id: \.self) { index in
+            ForEach(0..<10, id: \.self) { @Sendable index in
                 RoundedRectangle(cornerRadius: barWidth / 2, style: .continuous)
                     .fill(index < filled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.ink3.opacity(0.45)))
                     .frame(width: barWidth, height: height * (0.3 + 0.7 * Double(index) / 9))
