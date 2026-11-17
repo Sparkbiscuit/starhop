@@ -18,8 +18,8 @@
 /// their column. Top to bottom, where a row across the screen is the narrow way, it sits in a lane of its
 /// own just past the row, under the shown ones and clear of the lines leaving the row, and the next step
 /// moves out to make room. A card alone in its row can be wider (`loneNodeAcross`, on iPhone portrait). A
-/// side with nothing on it gets an empty slot at step 1, a node card's size where the first card would
-/// land (or `emptyLength` long, when given).
+/// side with nothing on it gets an empty slot at step 1, the size of the card that would land there alone
+/// in its row (or `emptyLength` long, when given).
 public struct MapLayout: Sendable, Hashable {
     /// Where a card sits relative to the focus.
     public enum Side: String, Sendable, Hashable {
@@ -327,10 +327,15 @@ private struct Geometry {
         }
     }
 
-    /// An empty side's slot at step 1, on the focus's middle, where the first card would land: a node
-    /// card's size, or `emptyLength` long when given.
+    /// A card alone in its row across the axis: `loneNodeAcross` where the metrics give one (iPhone
+    /// portrait), else a node card's.
+    var loneAcross: Double { max(metrics.loneNodeAcross ?? 0, nodeAcross) }
+
+    /// An empty side's slot at step 1, on the focus's middle, where the first card would land: the size of
+    /// the card it stands in for, which would be alone in its row (260 wide on iPhone portrait, art
+    /// director, M1 gate: the slot was a sibling card's 176), or `emptyLength` long when given.
     func emptyFrame() -> MapRect {
-        frame(step: 1, breadthCenter: 0, across: nodeAcross, along: metrics.emptyLength)
+        frame(step: 1, breadthCenter: 0, across: loneAcross, along: metrics.emptyLength)
     }
 
     /// Across the axis, where the line from a card at `step` (breadth `from`) to its child at the next step
@@ -509,7 +514,7 @@ private struct SideLayout {
         let moreAcross = metrics.moreBreadth(axis)
         // A card alone in its row (no sibling, shown or hidden) may be wider, about its own middle.
         let isLone = column.cards.count == 1 && column.extras.isEmpty
-        let across = isLone ? max(metrics.loneNodeAcross ?? 0, geometry.nodeAcross) : geometry.nodeAcross
+        let across = isLone ? geometry.loneAcross : geometry.nodeAcross
         for i in column.cards.indices { column.cards[i].across = across }
         for g in column.groups.indices {
             let count = Double(column.groups[g].cards.count)

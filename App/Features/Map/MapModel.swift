@@ -204,7 +204,11 @@ final class MapModel {
         heroLineCache[key] = n
         return n
     }
-    /// 16 on iPhone, 20 on iPad and the Mac.
+    /// What Fit and the camera keep clear round the visible area (`MapDevice.fitMargin`): the edge fade
+    /// plus 8, 32 on iPhone and 48 on iPad and the Mac, so a tree framed whole, or the focus and step 1
+    /// framed together, sits clear of the fade.
+    var fitMargin: Double { device.fitMargin }
+    /// How far the keyboard ring's reveal keeps a card from the edge: 16 on iPhone, 20 on iPad and the Mac.
     var margin: Double { device == .phone ? 16 : 20 }
     var maximumFitZoom: Double { accessibilitySize ? MapCamera.accessibilityZoom : MapCamera.fitMaximumZoom }
 
@@ -286,12 +290,12 @@ final class MapModel {
         if accessibilitySize && !isPlaced {
             let zoom = MapCamera.accessibilityZoom
             let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: zoom)
-            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margin: margin))
+            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margin: fitMargin))
         }
         return settledPlacement(from: zoom) { textZoom in
             layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: textZoom)
         } place: { one in
-            MapCamera.fit(one, visible: visible, margin: margin, maximumZoom: maximumFitZoom)
+            MapCamera.fit(one, visible: visible, margin: fitMargin, maximumZoom: maximumFitZoom)
         }
     }
 
@@ -388,7 +392,7 @@ final class MapModel {
             layout(focus: focus, zoom: 1, expanded: expanded, claim: claim, textZoom: textZoom)
         } place: { one in
             MapCamera.reframe(
-                framing, layout: one, zoom: zoom, center: center, visible: visible, margin: margin,
+                framing, layout: one, zoom: zoom, center: center, visible: visible, margin: fitMargin,
                 maximumZoom: maximumFitZoom
             )
         }
@@ -623,7 +627,7 @@ final class MapModel {
 
         let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil, textZoom: zoom)
         let new = layout(focus: id, zoom: zoom, expanded: [], claim: nil)
-        let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margin: margin)
+        let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margin: fitMargin)
         let offset = scrollOffset(centering: camera.scaled(zoom), in: new)
 
         framing = .focused

@@ -51,10 +51,11 @@ public enum MapCamera {
 
     /// The camera at `zoom`: the whole tree centred when it fits; otherwise the focus along the axis at 42%
     /// of the visible length, kept clear of empty sky past the tree's ends, and never cutting off the focus
-    /// and step 1 when they fit.
+    /// and step 1 when they fit, nor the focus and the step after it when only they fit.
     public static func center(for layout: MapLayout, zoom: Double, visible: MapSize, margin: Double) -> MapPoint {
         let whole = layout.bounds
         let near = layout.bounds(throughStep: 1)
+        let ahead = aheadBounds(layout)
         let focus = layout.focus?.frame.center ?? .zero
         let halfWidth = (visible.width / 2 - margin) / zoom
         let halfHeight = (visible.height / 2 - margin) / zoom
@@ -63,12 +64,12 @@ public enum MapCamera {
         let shiftX = alongX ? (0.5 - overflowFocusFraction) * visible.width / zoom : 0
         let shiftY = alongX ? 0 : (0.5 - overflowFocusFraction) * visible.height / zoom
         let x = place(
-            desired: focus.x + shiftX, whole: (whole.minX, whole.maxX), near: (near.minX, near.maxX), half: halfWidth,
-            edge: (visible.width / 2) / zoom
+            desired: focus.x + shiftX, whole: (whole.minX, whole.maxX), near: (near.minX, near.maxX),
+            ahead: alongX ? (ahead.minX, ahead.maxX) : nil, half: halfWidth, edge: (visible.width / 2) / zoom
         )
         let y = place(
-            desired: focus.y + shiftY, whole: (whole.minY, whole.maxY), near: (near.minY, near.maxY), half: halfHeight,
-            edge: (visible.height / 2) / zoom
+            desired: focus.y + shiftY, whole: (whole.minY, whole.maxY), near: (near.minY, near.maxY),
+            ahead: alongX ? nil : (ahead.minY, ahead.maxY), half: halfHeight, edge: (visible.height / 2) / zoom
         )
         return MapPoint(x: x, y: y)
     }
@@ -80,9 +81,12 @@ public enum MapCamera {
     /// When `near` fits only into the margins, it's centred, so both sides of step 1 show whole with what's
     /// left split evenly, rather than the focus going to 42% and the step before it losing its art past the
     /// edge (Mac gate: Wasted beside the inspector cut brand new chanel$ at the sidebar). When it doesn't fit
-    /// at all, the focus stays at 42% so the step after shows whole.
+    /// at all, the focus stays at 42% so the step after shows whole: along the axis, `ahead` (the focus and
+    /// the step after it) is kept inside the margins when it fits there, so that step, often the empty
+    /// side's "Add Next…", never sits in the edge fade (art director, M1 gate: an iPad in portrait).
     private static func place(
-        desired: Double, whole: (Double, Double), near: (Double, Double), half: Double, edge: Double
+        desired: Double, whole: (Double, Double), near: (Double, Double), ahead: (Double, Double)?, half: Double,
+        edge: Double
     ) -> Double {
         if whole.1 - whole.0 <= 2 * half {
             return (whole.0 + whole.1) / 2
@@ -92,8 +96,19 @@ public enum MapCamera {
             c = min(max(c, near.1 - half), near.0 + half)
         } else if near.1 - near.0 <= 2 * edge {
             c = (near.0 + near.1) / 2
+        } else if let ahead, ahead.1 - ahead.0 <= 2 * half {
+            c = min(max(c, ahead.1 - half), ahead.0 + half)
         }
         return c
+    }
+
+    /// The focus and everything at step 1 after it: its cards, its "N more" and its empty side's slot.
+    private static func aheadBounds(_ layout: MapLayout) -> MapRect {
+        var rect = layout.focus?.frame ?? MapRect(x: 0, y: 0, width: 0, height: 0)
+        for card in layout.cards where card.side == .after && card.step == 1 { rect = rect.union(card.frame) }
+        for slot in layout.more where slot.side == .after && slot.step == 1 { rect = rect.union(slot.frame) }
+        for empty in layout.empties where empty.side == .after { rect = rect.union(empty.frame) }
+        return rect
     }
 
     /// What the camera keeps when the area the map is seen in changes: the bars settling at launch, the

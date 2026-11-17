@@ -62,8 +62,16 @@ struct MapLayoutNickTests {
         let empty = try #require(layout.empties.first)
         #expect(layout.empties.count == 1)
         #expect(empty.side == .after && empty.reason == .nothingOnThisSide)
-        #expect(empty.frame == MapRect(x: -88, y: 114, width: 176, height: 72))
+        // The size of the card it stands in for: alone in its row, 260 wide (not a sibling card's 176).
+        #expect(empty.frame == MapRect(x: -130, y: 114, width: 260, height: 72))
         #expect(layout.bounds.maxY == 186)
+        let ritual = try #require(layout.cards.first { $0.songID == "ritual" })
+        #expect(ritual.frame.width == empty.frame.width && ritual.frame.height == empty.frame.height)
+        // Zoomed, it's the zoomed card's width.
+        let zoomed = MapLayout.compute(
+            tree: MapFixtures.nickTree("saving"), axis: .vertical, metrics: MapMetrics.phonePortrait.scaled(0.98)
+        )
+        #expect(abs((zoomed.empties.first?.frame.width ?? 0) - 260 * 0.98) < 1e-9)
     }
 
     @Test("A library with no transitions: the focus alone, both sides 'Nothing saved yet'")

@@ -36,9 +36,6 @@ struct MapScreen: View {
     @State private var treeOpacity: Double = 1
     @State private var safeFrame: CGRect = .zero
     @State private var fullFrame: CGRect = .zero
-    /// The canvas in its window, from UIKit or AppKit: in a split view `.global` is the column's own space,
-    /// so it can't say whether the map starts at the screen's edge or beside the sidebar.
-    @State private var placement = WindowPlacement()
 
     /// The full-bleed canvas and the bars' insets, from the two frames.
     private var viewport: MapViewport {
@@ -56,20 +53,15 @@ struct MapScreen: View {
         model.focusID.flatMap { library.song($0) }
     }
 
-    /// How far in from the canvas's leading edge a panel (the sidebar) ends, when one is there: the sidebar
-    /// floats over the canvas (an inset) or sits beside it (the canvas starts right of the window's edge).
-    /// Nil on iPhone and with nothing there.
-    private var leadingPanelEdge: CGFloat? {
-        guard model.device != .phone else { return nil }
-        let inset = model.viewport.insets.leading
-        return inset > 0 || placement.beginsInside ? inset : nil
-    }
-
-    /// How far in from the canvas's trailing edge a panel (the inspector) starts, when one is there.
-    private var trailingPanelEdge: CGFloat? {
-        guard model.device != .phone else { return nil }
-        let inset = model.viewport.insets.trailing
-        return inset > 0 || placement.endsInside ? inset : nil
+    /// Where the edge fade's leading and trailing edges sit, in from the canvas's: on iPad and the Mac, the
+    /// edges of the visible map, the rect the camera frames in (`MapViewport`). iPadOS 26 lays the canvas out
+    /// under its floating sidebar, which is a leading inset of the sidebar's width (230 on an 11-inch iPad),
+    /// so the fade starts at the sidebar's edge; beside a panel that isn't over the canvas (the inspector's
+    /// column) the inset is 0 and the canvas's own edge is the panel's. In portrait the iPad's inspector
+    /// covers the dimmed map as an overlay and isn't in the insets. On iPhone, the screen's edges.
+    private var fadeInsets: (leading: CGFloat, trailing: CGFloat) {
+        guard model.device != .phone else { return (0, 0) }
+        return (model.viewport.insets.leading, model.viewport.insets.trailing)
     }
 
     var body: some View {
@@ -82,11 +74,6 @@ struct MapScreen: View {
                             proxy.frame(in: .global)
                         } action: { frame in
                             fullFrame = frame
-                        }
-                        .background {
-                            if model.device != .phone {
-                                WindowPlacementReader { placement = $0 }
-                            }
                         }
                     // The Network has no focus card for the wash to belong to: it fades out there.
                     ArtworkWash(song: mode == .network ? nil : focusSong)
@@ -111,14 +98,15 @@ struct MapScreen: View {
                         // The map's edges fade into the night (m1-screens.md, the edge fade): the stars,
                         // lines and cards fade out over the last 24pt on iPhone and 40pt on iPad and the
                         // Mac at the leading, trailing and bottom edges, so a long tree trails off rather
-                        // than being cut. Beside the sidebar or the inspector the fade sits at the panel's
-                        // edge and nothing shows under the panel, so no sliver of a card peeks past a
-                        // floating sidebar. The navy and the wash run on underneath. The top has the
-                        // toolbar's own scroll edge effect.
+                        // than being cut. On iPad and the Mac the fade starts at the edge of the visible
+                        // map, the camera's own rect: at the floating sidebar's edge, and at the
+                        // inspector's while it's open, with nothing under the panel, so a card there
+                        // dissolves into the night rather than being cut by the panel. The navy and the
+                        // wash run on underneath. The top has the toolbar's own scroll edge effect.
                         .mask {
                             EdgeFade(
-                                leading: leadingPanelEdge, trailing: trailingPanelEdge,
-                                width: model.device == .phone ? 24 : 40
+                                leading: fadeInsets.leading, trailing: fadeInsets.trailing,
+                                width: model.device.edgeFade
                             )
                         }
                     }
@@ -127,8 +115,8 @@ struct MapScreen: View {
                         NetworkLayer(model: network, show: $networkShow, onShowInTree: showInTree)
                             .mask {
                                 EdgeFade(
-                                    leading: leadingPanelEdge, trailing: trailingPanelEdge,
-                                    width: model.device == .phone ? 24 : 40
+                                    leading: fadeInsets.leading, trailing: fadeInsets.trailing,
+                                    width: model.device.edgeFade
                                 )
                             }
                             .transition(.opacity)
@@ -801,32 +789,27 @@ private struct FocusPickerSwapLayout: Layout {
 }
 
 /// The canvas's mask (m1-screens.md, the edge fade): its content fades to nothing over `width` at the
-/// leading, trailing and bottom edges. `leading` and `trailing` say how far in from the canvas's edges a
-/// panel reaches (nil where there's none): there nothing shows under the panel, and the fade starts 4pt
-/// under it, so a card dissolves at the panel's edge rather than being sliced by it.
+/// leading, trailing and bottom edges of the visible map. `leading` and `trailing` are how far in from the
+/// canvas's edges the visible map starts and ends (the sidebar and the inspector, on iPad and the Mac):
+/// nothing shows under a panel, and the fade runs from nothing at the panel's edge to whole `width` in, so
+/// a card there dissolves the way one does at the screen's edge rather than being cut by the panel.
 private struct EdgeFade: View {
-    let leading: CGFloat?
-    let trailing: CGFloat?
-    /// 24 on iPhone, 40 on iPad and the Mac.
+    let leading: CGFloat
+    let trailing: CGFloat
+    /// 24 on iPhone, 40 on iPad and the Mac (`MapDevice.edgeFade`).
     let width: CGFloat
-
-    private static let under: CGFloat = 4
 
     var body: some View {
         HStack(spacing: 0) {
-            if let leading {
-                Color.clear
-                    .frame(width: max(0, leading - Self.under))
-            }
+            Color.clear
+                .frame(width: leading)
             LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
                 .frame(width: width)
             Color.black
             LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
                 .frame(width: width)
-            if let trailing {
-                Color.clear
-                    .frame(width: max(0, trailing - Self.under))
-            }
+            Color.clear
+                .frame(width: trailing)
         }
         .mask {
             VStack(spacing: 0) {
@@ -837,103 +820,6 @@ private struct EdgeFade: View {
         }
     }
 }
-
-/// Where the canvas sits across its window: whether a panel (the sidebar, the inspector) is beside it
-/// rather than the window's edge.
-struct WindowPlacement: Equatable {
-    var beginsInside = false
-    var endsInside = false
-}
-
-/// Reports `WindowPlacement` from the platform view under the canvas, whenever its frame in the window or
-/// the window's width changes.
-private struct WindowPlacementReader {
-    let onChange: @MainActor @Sendable (WindowPlacement) -> Void
-}
-
-#if os(iOS)
-extension WindowPlacementReader: UIViewRepresentable {
-    func makeUIView(context: Context) -> ProbeView {
-        let view = ProbeView()
-        view.isUserInteractionEnabled = false
-        view.onChange = onChange
-        return view
-    }
-
-    func updateUIView(_ view: ProbeView, context: Context) {
-        view.onChange = onChange
-        view.report()
-    }
-
-    final class ProbeView: UIView {
-        var onChange: (@MainActor @Sendable (WindowPlacement) -> Void)?
-        private var last: WindowPlacement?
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            report()
-        }
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            report()
-        }
-
-        func report() {
-            guard let window else { return }
-            let frame = convert(bounds, to: window)
-            let placement = WindowPlacement(
-                beginsInside: frame.minX > 0.5, endsInside: frame.maxX < window.bounds.width - 0.5
-            )
-            guard placement != last, let onChange else { return }
-            last = placement
-            // After this layout pass, not inside it.
-            Task { @MainActor in onChange(placement) }
-        }
-    }
-}
-#else
-extension WindowPlacementReader: NSViewRepresentable {
-    func makeNSView(context: Context) -> ProbeView {
-        let view = ProbeView()
-        view.onChange = onChange
-        return view
-    }
-
-    func updateNSView(_ view: ProbeView, context: Context) {
-        view.onChange = onChange
-        view.report()
-    }
-
-    final class ProbeView: NSView {
-        var onChange: (@MainActor @Sendable (WindowPlacement) -> Void)?
-        private var last: WindowPlacement?
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func layout() {
-            super.layout()
-            report()
-        }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            report()
-        }
-
-        func report() {
-            guard let window, let content = window.contentView else { return }
-            let frame = convert(bounds, to: nil)
-            let placement = WindowPlacement(
-                beginsInside: frame.minX > 0.5, endsInside: frame.maxX < content.bounds.width - 0.5
-            )
-            guard placement != last, let onChange else { return }
-            last = placement
-            Task { @MainActor in onChange(placement) }
-        }
-    }
-}
-#endif
 
 /// The inspector toggle, last in the toolbar on iPad and the Mac.
 struct InspectorToolbarButton: View {
