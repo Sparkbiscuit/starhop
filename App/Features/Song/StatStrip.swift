@@ -8,6 +8,7 @@ import SwiftUI
 struct StatStrip: View {
     let song: Song
 
+    @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 30
 
@@ -56,7 +57,98 @@ struct StatStrip: View {
 
     // MARK: - Columns
 
+    /// Key, BPM and Energy are menus: a tap corrects them (Nick, 2026-11-17: the energy can be a few points
+    /// off). A correction is an override the estimate never replaces, and Use the Estimate clears it.
     private var key: some View {
+        Menu {
+            Picker(selection: keyChoice) {
+                ForEach(CamelotKey.all, id: \.self) { camelot in
+                    let musical = Camelot.fromCamelot(camelot)
+                    Text(verbatim: camelot.code + "  " + KeyName.long(musical)).tag(Optional(musical))
+                }
+            } label: {
+                Text(.statKey)
+            }
+            .pickerStyle(.inline)
+            if song.keyOverride != nil {
+                Divider()
+                Button { actions.correctSong(song.id) { $0.keyOverride = nil } } label: { Text(.statUseEstimate) }
+            }
+        } label: {
+            keyColumn
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(.statCorrectHint))
+        .accessibilityIdentifier("stat.key")
+    }
+
+    private var keyChoice: Binding<MusicalKey?> {
+        Binding(
+            get: { song.effectiveKey },
+            set: { key in actions.correctSong(song.id) { $0.keyOverride = key } }
+        )
+    }
+
+    private var bpm: some View {
+        Menu {
+            if let value = song.effectiveBPM {
+                Button {
+                    actions.correctSong(song.id) { $0.bpmOverride = (value * 2).rounded(toPlaces: 1) }
+                } label: {
+                    Text(.statBpmDouble(BPMText.format(value * 2)))
+                }
+                Button {
+                    actions.correctSong(song.id) { $0.bpmOverride = (value / 2).rounded(toPlaces: 1) }
+                } label: {
+                    Text(.statBpmHalve(BPMText.format(value / 2)))
+                }
+            }
+            if song.bpmOverride != nil {
+                Divider()
+                Button { actions.correctSong(song.id) { $0.bpmOverride = nil } } label: { Text(.statUseEstimate) }
+            }
+        } label: {
+            bpmColumn
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .disabled(song.effectiveBPM == nil && song.bpmOverride == nil)
+        .accessibilityHint(Text(.statCorrectHint))
+        .accessibilityIdentifier("stat.bpm")
+    }
+
+    private var energy: some View {
+        Menu {
+            Picker(selection: energyChoice) {
+                ForEach((1...10).reversed(), id: \.self) { level in
+                    Text(verbatim: String(level)).tag(Optional(level))
+                }
+            } label: {
+                Text(.statEnergy)
+            }
+            .pickerStyle(.inline)
+            if song.energyOverride != nil {
+                Divider()
+                Button { actions.correctSong(song.id) { $0.energyOverride = nil } } label: { Text(.statUseEstimate) }
+            }
+        } label: {
+            energyColumn
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(.statCorrectHint))
+        .accessibilityIdentifier("stat.energy")
+    }
+
+    private var energyChoice: Binding<Int?> {
+        Binding(
+            get: { song.effectiveEnergy },
+            set: { level in actions.correctSong(song.id) { $0.energyOverride = level } }
+        )
+    }
+
+    private var keyColumn: some View {
         let key = song.effectiveKey
         return StatColumn(
             caption: key.map { Text(verbatim: KeyName.long($0)) } ?? Text(.statKey),
@@ -69,7 +161,7 @@ struct StatStrip: View {
         }
     }
 
-    private var bpm: some View {
+    private var bpmColumn: some View {
         let bpm = song.effectiveBPM
         return StatColumn(
             caption: Text(.bpmUnit),
@@ -82,7 +174,7 @@ struct StatStrip: View {
         }
     }
 
-    private var energy: some View {
+    private var energyColumn: some View {
         let energy = song.effectiveEnergy
         return StatColumn(
             caption: Text(.statEnergy),
@@ -251,5 +343,12 @@ enum StatSource {
         case .getSongBPM: .statSourceLookup
         case .previewEstimate: .statSourceEstimate
         }
+    }
+}
+
+private extension Double {
+    func rounded(toPlaces places: Int) -> Double {
+        let factor = pow(10, Double(places))
+        return (self * factor).rounded() / factor
     }
 }

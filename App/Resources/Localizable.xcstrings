@@ -3725,6 +3725,42 @@
         }
       }
     },
+    "stat.bpm.double" : {
+      "comment" : "Song page, the BPM menu: corrects a half-time reading. The argument is the new BPM.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double It (%@)"
+          }
+        }
+      }
+    },
+    "stat.bpm.halve" : {
+      "comment" : "Song page, the BPM menu: corrects a double-time reading. The argument is the new BPM.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halve It (%@)"
+          }
+        }
+      }
+    },
+    "stat.correctHint" : {
+      "comment" : "Song page: VoiceOver hint on Key, BPM and Energy, which open a menu to correct them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double tap to correct it."
+          }
+        }
+      }
+    },
     "stat.energy" : {
       "comment" : "Song stat strip: under the energy number and meter.",
       "extractionState" : "manual",
@@ -3877,6 +3913,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length %@"
+          }
+        }
+      }
+    },
+    "stat.useEstimate" : {
+      "comment" : "Song page, the Key, BPM and Energy menus: clears your correction so the estimate shows again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the Estimate"
           }
         }
       }
@@ -4141,6 +4189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add Transition"
+          }
+        }
+      }
+    },
+    "undo.correctSong" : {
+      "comment" : "Undo name after correcting a song's key, BPM or energy (\"Undo Correct Song\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct Song"
           }
         }
       }

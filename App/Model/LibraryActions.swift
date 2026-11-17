@@ -302,6 +302,14 @@ final class LibraryActions {
         }
     }
 
+    /// Corrects a song's BPM, key or energy (the Song page's menus): an override the estimate never
+    /// replaces. One undo step each.
+    func correctSong(_ songID: String, _ change: (inout Song) -> Void) {
+        attempt("correct a song") { editor in
+            register(try editor.editSong(id: songID, change), named: .undoCorrectSong)
+        }
+    }
+
     // MARK: - Ideas
 
     /// Saves a new idea typed in the app (New Idea's row on Return). Leading and trailing spaces are

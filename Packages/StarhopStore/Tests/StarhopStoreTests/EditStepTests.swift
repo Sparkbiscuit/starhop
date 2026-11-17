@@ -396,3 +396,38 @@ struct AddSongsTests {
         #expect(result.songIDs["local:x"] == b)
     }
 }
+
+// MARK: - Song corrections
+
+@Suite("Edit steps: correcting a song's BPM, key and energy")
+struct SongFieldTests {
+    @Test("An energy correction undoes to the estimate and redoes")
+    func energyRoundTrip() throws {
+        let database = try EditorFixture.library("A")
+        let editor = database.editor
+        let undo = try #require(try editor.editSong(id: a, at: date(1)) { $0.energyOverride = 5 })
+        #expect(try database.songs.song(id: a)?.energyOverride == 5)
+        let redo = try #require(try editor.perform(undo, at: date(2)))
+        #expect(try database.songs.song(id: a)?.energyOverride == nil)
+        try editor.perform(redo, at: date(3))
+        #expect(try database.songs.song(id: a)?.effectiveEnergy == 5)
+    }
+
+    @Test("Only the corrections change: a title edited in the closure is dropped")
+    func onlyOverrides() throws {
+        let database = try EditorFixture.library("A")
+        try database.editor.editSong(id: a, at: date(1)) {
+            $0.title = "Changed"
+            $0.bpmOverride = 124
+            $0.keyOverride = MusicalKey(tonic: 9, mode: .minor)
+        }
+        let song = try #require(try database.songs.song(id: a))
+        #expect(song.title == "A" && song.bpmOverride == 124 && song.keyOverride == MusicalKey(tonic: 9, mode: .minor))
+    }
+
+    @Test("No change, no step")
+    func noChange() throws {
+        let database = try EditorFixture.library("A")
+        #expect(try database.editor.editSong(id: a, at: date(1)) { _ in } == nil)
+    }
+}

@@ -339,3 +339,8 @@ appleMusicImport.songs.loading
 appleMusicImport.songs.title
 appleMusicImport.title
 add.fromAppleMusic
+stat.useEstimate
+stat.correctHint
+stat.bpm.double
+stat.bpm.halve
+undo.correctSong

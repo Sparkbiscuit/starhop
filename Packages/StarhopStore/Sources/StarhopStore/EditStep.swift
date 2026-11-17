@@ -23,6 +23,8 @@ public enum EditStep: Sendable, Hashable {
     /// The same for a live set's fields (`SetlistField`): its name, kind, notes, venue, date, target length
     /// and energy shape. Never its slots; they have their own steps.
     case setlistFields(id: String, from: Setlist, to: Setlist)
+    /// A song's own corrections: the BPM, key and energy overrides (the Song page's menus).
+    case songFields(id: String, from: Song, to: Song)
     /// Moves a live set's slot, wherever it is now, to `index` in the running order without it (as
     /// `LibraryEditor.moveInSetlist` counts).
     case moveSlot(setlistID: String, itemID: String, index: Int)
@@ -55,6 +57,12 @@ extension EditStep {
                 SetlistField.all, earlier: (earlierAfter, earlierBefore), later: (laterAfter, laterBefore)
             )
             return .setlistFields(id: id, from: from, to: to)
+        case let (.songFields(id, earlierAfter, earlierBefore), .songFields(laterID, laterAfter, laterBefore))
+            where id == laterID:
+            let (from, to) = Field.coalesce(
+                SongField.all, earlier: (earlierAfter, earlierBefore), later: (laterAfter, laterBefore)
+            )
+            return .songFields(id: id, from: from, to: to)
         default:
             return nil
         }
@@ -116,6 +124,14 @@ enum TransitionField {
     }
 }
 
+/// The song fields an edit can change, and so a field step can put back: the user's corrections. Everything
+/// else on a song comes from its sources.
+enum SongField {
+    static var all: [Field<Song>] {
+        [Field(\.bpmOverride), Field(\.keyOverride), Field(\.energyOverride)]
+    }
+}
+
 /// The set fields an edit can change, and so a field step can put back. Slots aren't among them.
 enum SetlistField {
     static var all: [Field<Setlist>] {
@@ -139,6 +155,8 @@ extension LibraryEditor {
             return try changeTransitionFields(id: id, from: from, to: to, at: at)
         case let .setlistFields(id, from, to):
             return try changeSetlistFields(id: id, from: from, to: to, at: at)
+        case let .songFields(id, from, to):
+            return try changeSongFields(id: id, from: from, to: to, at: at)
         case let .moveSlot(setlistID, itemID, index):
             return try moveSlot(setlistID: setlistID, itemID: itemID, to: index, at: at)
         case let .removeSlots(setlistID, itemIDs):
@@ -201,6 +219,24 @@ extension LibraryEditor {
             else { return nil }
             try TransitionRecord(edited).save(db)
             return .transitionFields(id: id, from: edited, to: current)
+        }
+    }
+
+    /// Corrects a live song's BPM, key or energy (its overrides), and gives back the step that reverses it.
+    /// Only the overrides change; anything else `change` touches is dropped.
+    /// - Returns: nil when there's no live song `id` or nothing changed.
+    @discardableResult
+    public func editSong(id: String, at: Date = Date(), _ change: (inout Song) -> Void) throws -> EditStep? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let current = try SongRepository.song(db, id: id), !current.isDeleted else { return nil }
+            var proposed = current
+            change(&proposed)
+            var next = Field.applying(SongField.all, from: current, to: proposed, onto: current)
+            guard next != current else { return nil }
+            next.updatedAt = date
+            try SongRecord(next).save(db)
+            return .songFields(id: id, from: next, to: current)
         }
     }
 
@@ -282,6 +318,18 @@ extension LibraryEditor {
             next.updatedAt = date
             try TransitionRecord(next).save(db)
             return .transitionFields(id: id, from: next, to: current)
+        }
+    }
+
+    private func changeSongFields(id: String, from: Song, to: Song, at: Date) throws -> EditStep? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let current = try SongRepository.song(db, id: id), !current.isDeleted else { return nil }
+            var next = Field.applying(SongField.all, from: from, to: to, onto: current)
+            guard next != current else { return nil }
+            next.updatedAt = date
+            try SongRecord(next).save(db)
+            return .songFields(id: id, from: next, to: current)
         }
     }
 
