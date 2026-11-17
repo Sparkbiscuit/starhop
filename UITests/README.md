@@ -13,7 +13,7 @@ On iPad every launch turns the simulator to landscape first, as the shots are: i
 
 The M0 tests are one launch with the `-Starhop*` debug flags and one screen each. The M1 ones (SmokeTests, EditingTests, GateShots) start from a flag too, but then tap through the screens as a person does, and read them by the accessibility identifiers below (`UITests/M1Support.swift` has the finders).
 
-The whole suite no longer fits in `run.sh`'s 14 minutes, so run it in two goes: `-skip-testing:StarhopUITests/ShowOnMapTests -skip-testing:StarhopUITests/GateShots`, then `-only-testing:StarhopUITests/ShowOnMapTests -only-testing:StarhopUITests/GateShots`.
+The whole suite no longer fits in `run.sh`'s 14 minutes (iPad's M0 classes alone take about 7, Smoke and Editing about 6 more), so run it in goes. Three fit: everything but Smoke, Editing, ShowOnMap and the shots (`-skip-testing:StarhopUITests/SmokeTests -skip-testing:StarhopUITests/EditingTests -skip-testing:StarhopUITests/ShowOnMapTests -skip-testing:StarhopUITests/GateShots -skip-testing:StarhopUITests/GateShotVariants -skip-testing:StarhopUITests/GateShotsFinal`); then `-only-testing:` Smoke, Editing and ShowOnMap; then the three shot classes.
 
 | Suite | Checks |
 |---|---|
@@ -24,7 +24,7 @@ The whole suite no longer fits in `run.sh`'s 14 minutes, so run it in two goes: 
 | KeyboardTests | iPad: ⌘1, ⌘2, ⌘K, ⌘F (map and Library), ⌘O (and ⌘O with the cursor in search), Space on a selected row, Down and Up from a tapped row (one row a press, the last row holding), a space typed in search |
 | SmokeTests | M1: launch and import (the map after the import, its cards drawn), open a Song from the Library, a set's page (`-StarhopDemoSet`), Ideas (the Library's Ideas row on iPhone, the sidebar's on iPad) and the Network; each passes the audit |
 | EditingTests | M1, through the real screens. A transition added from a Song page through the picker, rated, starred and deleted (asked once); a set made, two songs added through the picker, one removed; iPad: ⌘Z puts the transition back with its flames and star, and the song back in the set. New Set's name is selected so typing replaces it; the set page's title menu renames. Space, N and the digits type in the notes field. iPad: Wasted to Ritual rated in the inspector beside the map while Wasted plays (the app answers, the map is whole). iPhone: a transition edited from a Song page pushed over the map, closed, and the map whole after going back |
-| GateShots | Not checks: the art director's shots (below). Every new screen and state, attached as full-screen PNGs |
+| GateShots, GateShotVariants, GateShotsFinal | Not checks: the art director's shots (below). Every new screen and state, attached as full-screen PNGs; the same in light and at larger text sizes (`-light`, `-ax5`, `-accL`, `-accXL`); and the cut's last ones (`-final`). GateShotVariants/testLargestTextSetPage also guards a crash at AX5 |
 | ShowOnMapTests | TestFlight build 40's freeze and blank map, the iPad's camera beside the inspector, and the camera after an off-screen focus change. Show on Map on Wayside while its preview plays: iPhone's Song tile (and the tile after scrolling the Song page a little), the row's context menu and leading swipe (from the top of the Library, and from a Library scrolled down so the tab bar has minimized), iPad's inspector; and the map opened on Wayside as it starts playing. iPhone also: the hop to Wasted from a Library scrolled until the tab bar has minimized (asserted) while Wayside plays; Show on Map from a Song page pushed on the Map tab, playing and not; and the map coming back after the focus moved under the Library tab, and under a pushed Song page. The app goes idle after the tap and answers a snapshot, the map comes up around the song within 5 seconds with its focus card drawn (read from its own pixels), whole on screen and where the camera puts it (within 30pt of the map's middle, or of where the tree, centred, has it), and it keeps answering |
 
 ## What the M1 tests read
@@ -105,7 +105,11 @@ These tests fail because the app does what they say it shouldn't. They stay red 
 | `SmokeTests/testNetwork` | The audit finds on the Network: every star's label "partially unsupported" for Dynamic Type, "Pretty Fly (For a White Guy)" and the toolbar's focus pill predicted clipped, and on iPhone contrast under 4.5:1 on about a dozen labels (those measured from their pixels read 1:1 to 3:1, some aren't drawn at all but are in the tree) |
 | `SmokeTests/testLaunchImportsTheLibrary` (iPhone) | The audit predicts the Map toolbar's focus pill clipped when the focus is "brand new chanel$" (the M0 tests use Wasted, whose name is short) |
 
-Found and fixed while writing these: the app crashed opening the iPhone set page at the largest text size (`Flames.body` ran on SwiftUI's async renderer queue; fixed in bd635ce). `GateShotVariants/testLargestTextSetPage` is the test that caught it.
+Found and fixed while writing these:
+- The app crashed opening the iPhone set page at the largest text size (`Flames.body` ran on SwiftUI's async renderer queue; fixed in bd635ce). `GateShotVariants/testLargestTextSetPage` is the test that caught it.
+- On iPad, tapping a between line on the set page selected it and opened no inspector (pushed pages didn't carry the inspector; fixed in 47e1cd1 and 81ba980). `EditingTests/testTappingABetweenLineOpensItsTransition` is the test that caught it.
+
+Test timing, so the next one doesn't repeat it: a context menu on a set page's song row on iPad (long press, then Remove from Set) keeps XCUITest waiting two minutes for the app to go idle ("App animations complete notification not received", 60 seconds on the press and 60 on the tap), so the set tests remove a song with the row's trailing swipe instead.
 
 ## Not covered here
 
