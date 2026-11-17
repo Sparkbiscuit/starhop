@@ -118,6 +118,106 @@ public enum NetworkLabels {
         return MapRect(x: center.x - width / 2, y: y, width: width, height: size.height)
     }
 
+    // MARK: - Any arrangement
+
+    /// How a placed label's text lines up in its rect.
+    public enum Alignment: String, Sendable, Hashable {
+        case leading
+        case center
+        case trailing
+    }
+
+    /// One place a label could go: its rect on screen and how its text lines up there.
+    public struct Spot: Sendable, Hashable {
+        public let rect: MapRect
+        public let alignment: Alignment
+
+        public init(rect: MapRect, alignment: Alignment) {
+            self.rect = rect
+            self.alignment = alignment
+        }
+    }
+
+    /// In the Wheel a label goes outward along its star's radius (docs/design/star-map.md, Labels).
+    public static let wheelGap = 6.0
+    /// The widest a Wheel label is drawn.
+    public static let wheelMaximumWidth = 96.0
+    /// Within this many degrees of 12 or 6 o'clock a Wheel label is centred over or under its star.
+    public static let wheelCentredDegrees = 20.0
+
+    /// Where a Wheel label tries to go, best first: outward along the radius from the dial's centre
+    /// (`dialCenter`), 6pt past the core, leading on the right half, trailing on the left, centred within
+    /// 20° of the top and bottom, the text upright; then under the star, then over it.
+    public static func wheelSpots(center: MapPoint, dialCenter: MapPoint, coreRadius: Double, size: MapSize) -> [Spot] {
+        let width = min(size.width, wheelMaximumWidth)
+        let dx = center.x - dialCenter.x, dy = center.y - dialCenter.y
+        let d = max((dx * dx + dy * dy).squareRoot(), 1e-9)
+        let ux = dx / d, uy = dy / d
+        let anchor = MapPoint(x: center.x + ux * (coreRadius + wheelGap), y: center.y + uy * (coreRadius + wheelGap))
+        // Degrees from 12 o'clock, clockwise.
+        let angle = WheelLayout.angle(of: MapPoint(x: dx, y: dy)) * 180 / .pi
+        let outward: Spot
+        if angle <= wheelCentredDegrees || angle >= 360 - wheelCentredDegrees {
+            outward = Spot(rect: MapRect(x: anchor.x - width / 2, y: anchor.y - size.height, width: width, height: size.height), alignment: .center)
+        } else if abs(angle - 180) <= wheelCentredDegrees {
+            outward = Spot(rect: MapRect(x: anchor.x - width / 2, y: anchor.y, width: width, height: size.height), alignment: .center)
+        } else if angle < 180 {
+            outward = Spot(rect: MapRect(x: anchor.x, y: anchor.y - size.height / 2, width: width, height: size.height), alignment: .leading)
+        } else {
+            outward = Spot(rect: MapRect(x: anchor.x - width, y: anchor.y - size.height / 2, width: width, height: size.height), alignment: .trailing)
+        }
+        let narrow = MapSize(width: width, height: size.height)
+        return [
+            outward,
+            Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: .below), alignment: .center),
+            Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: .above), alignment: .center),
+        ]
+    }
+
+    /// Where a Constellations label tries to go: 5pt under the core, then over it; over first when one of
+    /// the star's own lines (`curves`, polylines on screen) leaves through the bottom and not the top.
+    public static func constellationSpots(center: MapPoint, coreRadius: Double, size: MapSize, curves: [[MapPoint]]) -> [Spot] {
+        let below = rect(center: center, coreRadius: coreRadius, size: size, side: .below)
+        let above = rect(center: center, coreRadius: coreRadius, size: size, side: .above)
+        let crossesBelow = curves.contains { crosses($0, below) }
+        let crossesAbove = curves.contains { crosses($0, above) }
+        let spots = [Spot(rect: below, alignment: .center), Spot(rect: above, alignment: .center)]
+        return crossesBelow && !crossesAbove ? spots.reversed() : spots
+    }
+
+    /// Places labels where they fit, as a star chart does: stars in `order` (forced ones first: they always
+    /// get a label, on their first spot that fits or else their first spot), each taking its first spot in
+    /// `spots` that, padded by `padding`, overlaps no label placed before it, no other star's core, none of
+    /// `obstacles` (the Wheel's codes), and stays inside `bounds` when there are bounds. Returns, by star
+    /// index, the spot taken. Everything is in screen points.
+    public static func place(
+        spots: [[Spot]], cores: [MapPoint], coreRadii: [Double], order: [Int], forced: Set<Int> = [],
+        obstacles: [MapRect] = [], bounds: MapRect? = nil
+    ) -> [Int: Spot] {
+        var placed: [MapRect] = []
+        var result: [Int: Spot] = [:]
+        let forcedFirst = order.filter { forced.contains($0) } + order.filter { !forced.contains($0) }
+        for i in forcedFirst where result[i] == nil && spots.indices.contains(i) {
+            let options = spots[i]
+            guard !options.isEmpty else { continue }
+            func fits(_ spot: Spot) -> Bool {
+                let padded = spot.rect.outset(by: padding)
+                if let bounds, !(spot.rect.minX >= bounds.minX && spot.rect.maxX <= bounds.maxX
+                    && spot.rect.minY >= bounds.minY && spot.rect.maxY <= bounds.maxY) { return false }
+                if placed.contains(where: { $0.overlaps(padded) }) { return false }
+                if obstacles.contains(where: { $0.overlaps(padded) }) { return false }
+                for j in cores.indices where j != i {
+                    if circle(cores[j], radius: coreRadii[j], overlaps: padded) { return false }
+                }
+                return true
+            }
+            guard let spot = options.first(where: fits) ?? (forced.contains(i) ? options[0] : nil) else { continue }
+            result[i] = spot
+            placed.append(spot.rect)
+        }
+        return result
+    }
+
     // MARK: - Geometry
 
     private static func circle(_ center: MapPoint, radius: Double, overlaps rect: MapRect) -> Bool {

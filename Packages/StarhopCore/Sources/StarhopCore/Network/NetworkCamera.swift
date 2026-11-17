@@ -56,16 +56,11 @@ public enum NetworkMetrics {
     /// 2026-11-17); at 0.85 it's about 11.
     public static let starScaleRange: ClosedRange<Double> = 0.85...1.3
 
-    /// The core's diameter at zoom 1: 6pt with no links (All Songs only), 13, 17, 20, then 24pt for four
-    /// or more.
+    /// The core's diameter at zoom 1, by magnitude (docs/design/star-map.md, Stars): 4pt with no links (All
+    /// Songs only), 8, 10, 12, then 15pt for four or more. Smaller and hotter than the Network's 6 to 24pt
+    /// discs, which read as dots; the bloom round each carries its size.
     public static func coreDiameter(links: Int) -> Double {
-        switch links {
-        case ...0: 6
-        case 1: 13
-        case 2: 17
-        case 3: 20
-        default: 24
-        }
+        StarMagnitude(links: links).coreDiameter
     }
 
     /// How much a star is scaled at `zoom`.

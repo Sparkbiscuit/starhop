@@ -48,6 +48,13 @@ import SwiftUI
 /// - `-StarhopMapMode network|tree`: the Map opens in that view, whatever the window remembered (read by
 ///   `MapScreen`). `-StarhopNetworkShow linked|all` picks the Network's Show; `-StarhopNetworkNoLinks YES`
 ///   draws the Network as if there were no transitions, for its empty state.
+/// - The Star Map (read by `NetworkLayer` and `NetworkModel`, once the sky is placed):
+///   `-StarhopNetworkArrangement wheel|constellations`; `-StarhopNetworkSelect <title text>` selects that
+///   star (nameplate, lit neighbours, the hub); `-StarhopNetworkRoute "<title>|<title>|..."` shows a route;
+///   `-StarhopNetworkMorph YES` switches arrangement once, 2s after the sky is placed (for recording the
+///   morph); `-StarhopNetworkDrag <title text>` drags that star 120pt right and 70 down over a second about
+///   2s in, holds it 2.5s, then drops it; `-StarhopNetworkSynthetic <count>` draws a made-up library of that
+///   many songs instead of the real one, for timing.
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 @MainActor

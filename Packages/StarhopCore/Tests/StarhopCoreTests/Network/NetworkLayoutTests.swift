@@ -230,15 +230,16 @@ struct NetworkCameraTests {
         #expect(accessible.zoom == min(1.5, wide.zoom * 1.25))
     }
 
-    @Test("Star sizes by links, scaled between 0.85 and 1.3")
+    @Test("Star sizes by magnitude, scaled between 0.85 and 1.3")
     func stars() {
-        #expect([0, 1, 2, 3, 4, 9].map(NetworkMetrics.coreDiameter(links:)) == [6, 13, 17, 20, 24, 24])
+        #expect([0, 1, 2, 3, 4, 9].map(NetworkMetrics.coreDiameter(links:)) == [4, 8, 10, 12, 15, 15])
+        #expect([0, 1, 2, 3, 4, 9].map { StarMagnitude(links: $0).rawValue } == [5, 4, 3, 2, 1, 1])
+        #expect(StarMagnitude.allCases.map(\.bloomDiameter) == [68, 52, 42, 34, 0])
+        #expect(StarMagnitude.allCases.filter(\.hasSpikes) == [.first])
         #expect(NetworkMetrics.starScale(zoom: 0.3) == 0.85)
         #expect(NetworkMetrics.starScale(zoom: 0.49) == 0.85)
         #expect(NetworkMetrics.starScale(zoom: 1) == 1)
         #expect(NetworkMetrics.starScale(zoom: 2.5) == 1.3)
-        // A one-link star at the iPhone's Fit (about 0.49) is about 11pt, not 8.
-        #expect(abs(NetworkMetrics.coreDiameter(links: 1) * NetworkMetrics.starScale(zoom: 0.49) - 11) < 0.1)
         #expect(NetworkCamera.clampedZoom(5) == 2.5)
         #expect(NetworkCamera.clampedZoom(0.1) == 0.3)
     }

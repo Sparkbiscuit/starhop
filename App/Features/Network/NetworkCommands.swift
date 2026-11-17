@@ -34,6 +34,8 @@ struct NetworkShowInTree {
 struct NetworkCommands: Commands {
     @FocusedValue(\.mapMode) private var mode
     @FocusedValue(\.networkShow) private var show
+    @FocusedValue(\.starMapArrangement) private var arrangement
+    @FocusedValue(\.starMapTidyUp) private var tidyUp
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
@@ -51,8 +53,31 @@ struct NetworkCommands: Commands {
                 Text(.networkShowAll)
             }
             .disabled(mode?.wrappedValue != .network || show == nil)
+            // The Star Map's arrangement (docs/design/star-map.md), a checked pair, and Tidy Up.
+            Toggle(isOn: arrangementIs(.wheel)) {
+                Text(.starmapArrangementWheel)
+            }
+            .disabled(arrangement == nil)
+            Toggle(isOn: arrangementIs(.constellations)) {
+                Text(.starmapArrangementConstellations)
+            }
+            .disabled(arrangement == nil)
+            Button {
+                tidyUp?.perform()
+            } label: {
+                Text(.starmapTidy)
+            }
+            .disabled(tidyUp == nil || arrangement?.wrappedValue != .constellations)
             Divider()
         }
+    }
+
+    /// Checked when the window's Star Map is in `target`; choosing it morphs there.
+    private func arrangementIs(_ target: NetworkArrangement) -> Binding<Bool> {
+        Binding(
+            get: { arrangement?.wrappedValue == target },
+            set: { _ in arrangement?.wrappedValue = target }
+        )
     }
 
     /// Checked when the window shows `target`; choosing it shows it (choosing the checked one again keeps it).

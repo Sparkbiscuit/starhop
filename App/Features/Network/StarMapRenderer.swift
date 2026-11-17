@@ -1,0 +1,487 @@
+import StarhopCore
+import SwiftUI
+
+/// The geometry of a line on screen (docs/design/star-map.md, Lines).
+enum StarMapGeometry {
+    /// A quadratic from rim to rim.
+    struct Curve {
+        var start: CGPoint
+        var control: CGPoint
+        var end: CGPoint
+
+        func point(at t: Double) -> CGPoint {
+            let u = 1 - t
+            return CGPoint(
+                x: u * u * start.x + 2 * u * t * control.x + t * t * end.x,
+                y: u * u * start.y + 2 * u * t * control.y + t * t * end.y
+            )
+        }
+
+        /// The direction of travel at `t`, unit length.
+        func tangent(at t: Double) -> CGVector {
+            let dx = 2 * (1 - t) * (control.x - start.x) + 2 * t * (end.x - control.x)
+            let dy = 2 * (1 - t) * (control.y - start.y) + 2 * t * (end.y - control.y)
+            let l = max(hypot(dx, dy), 1e-9)
+            return CGVector(dx: dx / l, dy: dy / l)
+        }
+
+        func points(segments: Int) -> [MapPoint] {
+            (0...max(1, segments)).map { k in
+                let p = point(at: Double(k) / Double(max(1, segments)))
+                return MapPoint(x: p.x, y: p.y)
+            }
+        }
+    }
+
+    /// Off each core's rim, where a line starts and ends.
+    static let rimGap = 3.0
+
+    /// A Constellations line between two stars' centres on screen: bending 12% of its length to its right,
+    /// so a pair saved both ways bows apart. Nil when the cores are too close for a line.
+    static func constellationCurve(a: MapPoint, b: MapPoint, ra: Double, rb: Double) -> Curve? {
+        line(a: CGPoint(x: a.x, y: a.y), b: CGPoint(x: b.x, y: b.y), ra: ra, rb: rb, wheelness: 0, dial: .zero, fromKey: nil, toKey: nil)
+    }
+
+    /// A line between two stars' centres on screen, its bend `wheelness` of the way from the Constellations
+    /// curve to the Wheel's chord (`WheelLayout.chordControl`, about the dial's centre `dial`), trimmed
+    /// `rimGap` off each core along the curve.
+    static func line(
+        a: CGPoint, b: CGPoint, ra: Double, rb: Double, wheelness: Double, dial: CGPoint, fromKey: CamelotKey?, toKey: CamelotKey?
+    ) -> Curve? {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let length = hypot(dx, dy)
+        guard length > ra + rb + 2 * rimGap + 2 else { return nil }
+        var control = CGPoint(x: (a.x + b.x) / 2 - dy * NetworkLayout.lineBend, y: (a.y + b.y) / 2 + dx * NetworkLayout.lineBend)
+        if wheelness > 0.001 {
+            let chord = WheelLayout.chordControl(
+                from: MapPoint(x: a.x, y: a.y), to: MapPoint(x: b.x, y: b.y), center: MapPoint(x: dial.x, y: dial.y),
+                fromKey: fromKey, toKey: toKey
+            )
+            control = CGPoint(x: control.x + (chord.x - control.x) * wheelness, y: control.y + (chord.y - control.y) * wheelness)
+        }
+        func toward(_ p: CGPoint, from q: CGPoint, by d: Double) -> CGPoint {
+            let vx = p.x - q.x, vy = p.y - q.y
+            let l = hypot(vx, vy)
+            guard l > 1e-6 else {
+                return CGPoint(x: q.x + (dx / length) * d * (q == a ? 1 : -1), y: q.y + (dy / length) * d * (q == a ? 1 : -1))
+            }
+            return CGPoint(x: q.x + vx / l * d, y: q.y + vy / l * d)
+        }
+        let start = toward(control, from: a, by: ra + rimGap)
+        let end = toward(control, from: b, by: rb + rimGap)
+        return Curve(start: start, control: control, end: end)
+    }
+}
+
+/// Everything one frame of the Star Map draws, as plain values (built on the main actor by the canvas, so
+/// the drawing touches no model).
+struct StarMapScene: Sendable {
+    struct Label: Sendable {
+        let index: Int
+        let spot: LabelSpot
+        let alpha: Double
+    }
+
+    var size: CGSize = .zero
+    var visible: CGRect = .zero
+    var origin: CGPoint = .zero
+    var zoom: Double = 1
+    var starScale: Double = 1
+    var chartAlpha: Double = 1
+    var positions: [MapPoint] = []
+    var looks: [StarLook] = []
+    var lines: [LineLook] = []
+    var starAlpha: [Double] = []
+    var glow: [Double] = []
+    var scale: [Double] = []
+    var spikes: [Double] = []
+    var ringSelected: [Double] = []
+    var ringHover: [Double] = []
+    var appear: [Double] = []
+    var wheelness: [Double] = []
+    var lineAlpha: [Double] = []
+    var labels: [Label] = []
+    /// The Wheel's radius R in layout points, while the dial shows.
+    var wheelRadius: Double?
+    var dialTrim: Double = 0
+    var dialFade: Double = 0
+    var cellAlpha: [Double] = []
+    var hubAlpha: Double = 0
+    var playing: Int?
+    var highContrast = false
+    /// A route's stars in order, and how many of its hops have drawn on.
+    var route: [Int] = []
+    var routeProgress: Double = 0
+}
+
+/// The tags of the canvas's resolved text.
+enum StarMapSymbol: Hashable {
+    case label(Int)
+    /// A Camelot code, by its index in `CamelotKey.all`.
+    case code(Int)
+    case hubCode
+    case hubName
+    case hubTempo
+    case badge
+}
+
+/// Draws a `StarMapScene` into the chart's one `Canvas` (docs/design/star-map.md, Drawing it at 60fps):
+/// the dial, the hub, the lines, the blooms, the cores, the spikes and rings, then the labels, culled to
+/// the visible area.
+enum StarMapRenderer {
+    static func draw(_ s: StarMapScene, in context: inout GraphicsContext) {
+        guard !s.looks.isEmpty, s.positions.count == s.looks.count else { return }
+        let cull = s.visible.insetBy(dx: -60, dy: -60)
+        if let r = s.wheelRadius, s.dialFade > 0.001 || s.dialTrim > 0.001 {
+            drawDial(s, radius: r * s.zoom, in: &context)
+        }
+        let points = s.positions.map { CGPoint(x: s.origin.x + $0.x * s.zoom, y: s.origin.y + $0.y * s.zoom) }
+        let cores = s.looks.indices.map { s.looks[$0].magnitude.coreDiameter / 2 * s.starScale * s.scale[$0] }
+        drawLines(s, points: points, cores: cores, cull: cull, in: &context)
+        if s.route.count > 1 { drawRoute(s, points: points, cores: cores, in: &context) }
+        drawStars(s, points: points, cores: cores, cull: cull, in: &context)
+        drawLabels(s, points: points, in: &context)
+    }
+
+    // MARK: - The dial
+
+    private static func point(_ center: CGPoint, angle: Double, radius: Double) -> CGPoint {
+        CGPoint(x: center.x + sin(angle) * radius, y: center.y - cos(angle) * radius)
+    }
+
+    /// An arc from `a0` to `a1` (radians clockwise from 12 o'clock) as a polyline.
+    private static func arc(_ path: inout Path, center: CGPoint, radius: Double, from a0: Double, to a1: Double, move: Bool) {
+        let steps = max(2, Int(abs(a1 - a0) / (Double.pi / 60)))
+        for k in 0...steps {
+            let p = point(center, angle: a0 + (a1 - a0) * Double(k) / Double(steps), radius: radius)
+            if k == 0, move { path.move(to: p) } else { path.addLine(to: p) }
+        }
+    }
+
+    private static func drawDial(_ s: StarMapScene, radius r: Double, in context: inout GraphicsContext) {
+        let c = s.origin
+        let fade = s.dialFade * s.chartAlpha
+        // Cells: 24 annular sectors, a 2pt gap between them.
+        if fade > 0.001 {
+            for (k, key) in CamelotKey.all.enumerated() {
+                let band = WheelLayout.band(key.letter)
+                let r0 = band.lowerBound * r + 1, r1 = band.upperBound * r - 1
+                guard r1 > r0 else { continue }
+                let a = WheelLayout.angle(of: key.number)
+                let half = Double.pi / 12
+                let inset0 = 1 / max(r0, 1), inset1 = 1 / max(r1, 1)
+                var path = Path()
+                arc(&path, center: c, radius: r1, from: a - half + inset1, to: a + half - inset1, move: true)
+                arc(&path, center: c, radius: r0, from: a + half - inset0, to: a - half + inset0, move: false)
+                path.closeSubpath()
+                let color = KeyPalette.base(Camelot.fromCamelot(key))
+                let alpha = (k < s.cellAlpha.count ? s.cellAlpha[k] : 0.06) * fade
+                context.fill(path, with: .color(color.opacity(alpha)))
+            }
+        }
+        // The rim and its ticks, drawn on from 12 o'clock.
+        let trim = s.dialTrim
+        if trim > 0.001, s.chartAlpha > 0.001 {
+            // Whole while it draws on; fading with the dial on the way out.
+            let rimFade = trim < 1 ? 1 : s.dialFade
+            let rimAlpha = (s.highContrast ? 0.4 : 0.16) * s.chartAlpha * rimFade
+            var rim = Path()
+            arc(&rim, center: c, radius: r * WheelLayout.rimRadius, from: 0, to: 2 * .pi * trim, move: true)
+            context.stroke(rim, with: .color(.white.opacity(rimAlpha)), lineWidth: 0.75)
+            var short = Path(), long = Path()
+            let r0 = r * WheelLayout.rimRadius
+            for t in 0..<120 {
+                let angle = Double(t) * 3 * .pi / 180
+                guard angle <= 2 * .pi * trim else { break }
+                let isKey = t % 10 == 0
+                let length = isKey ? 6.0 : 2.0
+                let p0 = point(c, angle: angle, radius: r0), p1 = point(c, angle: angle, radius: r0 + length)
+                if isKey {
+                    long.move(to: p0)
+                    long.addLine(to: p1)
+                } else {
+                    short.move(to: p0)
+                    short.addLine(to: p1)
+                }
+            }
+            let tickFade = s.chartAlpha * rimFade
+            context.stroke(short, with: .color(.white.opacity(0.10 * tickFade)), lineWidth: 0.75)
+            context.stroke(long, with: .color(.white.opacity(0.28 * tickFade)), lineWidth: 0.75)
+        }
+        // The codes: B outside the rim, A inside the inner ring, upright.
+        if fade > 0.001 {
+            for (k, key) in CamelotKey.all.enumerated() {
+                guard let symbol = context.resolveSymbol(id: StarMapSymbol.code(k)) else { continue }
+                let a = WheelLayout.angle(of: key.number)
+                let d = key.letter == .b
+                    ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
+                    : r * WheelLayout.innerBand.lowerBound - WheelLayout.innerCodeOffset
+                var ctx = context
+                ctx.opacity = fade
+                ctx.draw(symbol, at: point(c, angle: a, radius: d), anchor: .center)
+            }
+        }
+        // The hub: the selected star's key, under the lines.
+        if s.hubAlpha > 0.001, fade > 0.001 {
+            var ctx = context
+            ctx.opacity = s.hubAlpha * fade
+            if let code = ctx.resolveSymbol(id: StarMapSymbol.hubCode) {
+                ctx.draw(code, at: CGPoint(x: c.x, y: c.y - 8), anchor: .center)
+            }
+            if let name = ctx.resolveSymbol(id: StarMapSymbol.hubName) {
+                ctx.draw(name, at: CGPoint(x: c.x, y: c.y + 14), anchor: .center)
+            }
+            if let tempo = ctx.resolveSymbol(id: StarMapSymbol.hubTempo) {
+                ctx.draw(tempo, at: CGPoint(x: c.x, y: c.y + 30), anchor: .center)
+            }
+        }
+    }
+
+    // MARK: - Lines
+
+    private static func drawLines(_ s: StarMapScene, points: [CGPoint], cores: [Double], cull: CGRect, in context: inout GraphicsContext) {
+        let dial = s.origin
+        for (l, line) in s.lines.enumerated() {
+            let a = points[line.from], b = points[line.to]
+            let minX = min(a.x, b.x), maxX = max(a.x, b.x), minY = min(a.y, b.y), maxY = max(a.y, b.y)
+            let box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(dx: -40, dy: -40)
+            guard box.intersects(cull) else { continue }
+            let w = (s.wheelness[line.from] + s.wheelness[line.to]) / 2
+            guard let curve = StarMapGeometry.line(
+                a: a, b: b, ra: cores[line.from], rb: cores[line.to], wheelness: w, dial: dial,
+                fromKey: line.fromKey, toKey: line.toKey
+            ) else { continue }
+            let alpha = (l < s.lineAlpha.count ? s.lineAlpha[l] : line.restOpacity)
+                * min(s.appear[line.from], s.appear[line.to]) * s.chartAlpha
+            guard alpha > 0.003 else { continue }
+            let width = s.highContrast ? max(1.5, line.width) : line.width
+            let gradient = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [line.fromColor.opacity(alpha), line.toColor.opacity(alpha)]),
+                startPoint: curve.start, endPoint: curve.end
+            )
+            switch line.style {
+            case .solid:
+                context.fill(taper(curve, width: width), with: gradient)
+            case .dashed:
+                var path = Path()
+                path.move(to: curve.start)
+                path.addQuadCurve(to: curve.end, control: curve.control)
+                context.stroke(path, with: gradient, style: StrokeStyle(lineWidth: width, lineCap: .butt, dash: [4, 4]))
+            case .dotted:
+                var path = Path()
+                path.move(to: curve.start)
+                path.addQuadCurve(to: curve.end, control: curve.control)
+                context.stroke(path, with: gradient, style: StrokeStyle(lineWidth: max(width, 1.6), lineCap: .round, dash: [0.01, 4.5]))
+            }
+            // The arrival dot, in the to-star's colour.
+            guard line.style != .dotted else { continue }
+            let dot = 2.5
+            context.fill(
+                Path(ellipseIn: CGRect(x: curve.end.x - dot, y: curve.end.y - dot, width: dot * 2, height: dot * 2)),
+                with: .color(line.toColor.opacity(alpha))
+            )
+        }
+    }
+
+    /// A route: a glowing path star to star, drawing on hop by hop, each hop in the line language (the
+    /// curve or chord, the taper, the key gradient, the arrival dot), over a soft bloom of its own colours.
+    private static func drawRoute(_ s: StarMapScene, points: [CGPoint], cores: [Double], in context: inout GraphicsContext) {
+        let dial = s.origin
+        for k in 0..<(s.route.count - 1) {
+            let shown = min(max(s.routeProgress - Double(k), 0), 1)
+            guard shown > 0.001 else { break }
+            let i = s.route[k], j = s.route[k + 1]
+            guard i < points.count, j < points.count else { continue }
+            let w = (s.wheelness[i] + s.wheelness[j]) / 2
+            guard let full = StarMapGeometry.line(
+                a: points[i], b: points[j], ra: cores[i], rb: cores[j], wheelness: w, dial: dial,
+                fromKey: s.looks[i].camelot, toKey: s.looks[j].camelot
+            ) else { continue }
+            // The part drawn so far (de Casteljau at `shown`).
+            let curve = StarMapGeometry.Curve(
+                start: full.start,
+                control: CGPoint(x: full.start.x + (full.control.x - full.start.x) * shown, y: full.start.y + (full.control.y - full.start.y) * shown),
+                end: full.point(at: shown)
+            )
+            let from = s.looks[i].key == nil ? Color.white : s.looks[i].base
+            let to = s.looks[j].key == nil ? Color.white : s.looks[j].base
+            var path = Path()
+            path.move(to: curve.start)
+            path.addQuadCurve(to: curve.end, control: curve.control)
+            if !s.highContrast {
+                context.stroke(
+                    path,
+                    with: .linearGradient(Gradient(colors: [from.opacity(0.22), to.opacity(0.22)]), startPoint: full.start, endPoint: full.end),
+                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
+                )
+            }
+            context.fill(
+                taper(curve, width: 3.2),
+                with: .linearGradient(
+                    Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]), startPoint: full.start, endPoint: full.end
+                )
+            )
+            if shown >= 1 {
+                let dot = 3.0
+                context.fill(
+                    Path(ellipseIn: CGRect(x: full.end.x - dot, y: full.end.y - dot, width: dot * 2, height: dot * 2)),
+                    with: .color(to)
+                )
+            }
+        }
+    }
+
+    /// Direction as a taper: half the width at the from-star, the full width at the to-star, as one filled
+    /// outline (16 samples along the curve).
+    private static func taper(_ curve: StarMapGeometry.Curve, width: Double) -> Path {
+        let samples = 16
+        var left: [CGPoint] = []
+        var right: [CGPoint] = []
+        left.reserveCapacity(samples + 1)
+        right.reserveCapacity(samples + 1)
+        for k in 0...samples {
+            let t = Double(k) / Double(samples)
+            let p = curve.point(at: t)
+            let d = curve.tangent(at: t)
+            let half = width * (0.5 + 0.5 * t) / 2
+            left.append(CGPoint(x: p.x - d.dy * half, y: p.y + d.dx * half))
+            right.append(CGPoint(x: p.x + d.dy * half, y: p.y - d.dx * half))
+        }
+        var path = Path()
+        path.move(to: left[0])
+        for p in left.dropFirst() { path.addLine(to: p) }
+        for p in right.reversed() { path.addLine(to: p) }
+        path.closeSubpath()
+        return path
+    }
+
+    // MARK: - Stars
+
+    private static func drawStars(_ s: StarMapScene, points: [CGPoint], cores: [Double], cull: CGRect, in context: inout GraphicsContext) {
+        let n = s.looks.count
+        // Blooms first, under every core.
+        if !s.highContrast {
+            for i in 0..<n {
+                let look = s.looks[i]
+                let m = look.magnitude
+                guard m.bloomDiameter > 0 else { continue }
+                let p = points[i]
+                let radius = m.bloomDiameter / 2 * s.starScale * s.scale[i]
+                guard cull.insetBy(dx: -radius, dy: -radius).contains(p) else { continue }
+                let alpha = s.starAlpha[i] * s.appear[i] * s.chartAlpha
+                let peak = (look.key == nil ? 0.08 : m.bloomPeak) * s.glow[i] * alpha
+                guard peak > 0.002 else { continue }
+                let color: Color = look.key == nil ? .white : look.base
+                let rect = CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(
+                        Gradient(stops: [
+                            .init(color: color.opacity(peak), location: 0),
+                            .init(color: color.opacity(peak * 0.4), location: 0.25),
+                            .init(color: color.opacity(peak * 0.12), location: 0.5),
+                            .init(color: color.opacity(0), location: 1),
+                        ]),
+                        center: p, startRadius: 0, endRadius: radius
+                    )
+                )
+            }
+        }
+        for i in 0..<n {
+            let look = s.looks[i]
+            let p = points[i]
+            let r = cores[i]
+            guard cull.insetBy(dx: -r * 3, dy: -r * 3).contains(p) else { continue }
+            var alpha = s.starAlpha[i] * s.appear[i] * s.chartAlpha
+            if look.magnitude == .fifth { alpha *= 0.55 }
+            guard alpha > 0.002 else { continue }
+            let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
+            if look.key != nil {
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(
+                        Gradient(stops: [
+                            .init(color: .white.opacity(0.95 * alpha), location: 0),
+                            .init(color: .white.opacity(0.95 * alpha), location: 0.3),
+                            .init(color: look.glow.opacity(alpha), location: 0.7),
+                            .init(color: look.base.opacity(alpha), location: 1),
+                        ]),
+                        center: p, startRadius: 0, endRadius: r
+                    )
+                )
+            } else {
+                context.fill(Path(ellipseIn: rect), with: .color(Color.ink2.opacity(alpha)))
+            }
+            if s.highContrast {
+                context.stroke(Path(ellipseIn: rect), with: .color((look.key == nil ? Color.white : look.base).opacity(alpha)), lineWidth: 1)
+            }
+            // Spikes: four hairlines, the mark's sparkle.
+            let spike = s.spikes[i] * alpha
+            if spike > 0.01 {
+                drawSpikes(at: p, core: r, color: look.key == nil ? .white : look.glow, alpha: spike, in: &context)
+            }
+            // Rings: gold while playing, white when selected, fainter on hover.
+            let ringRadius = r + 6
+            let ring = CGRect(x: p.x - ringRadius, y: p.y - ringRadius, width: ringRadius * 2, height: ringRadius * 2)
+            if s.playing == i {
+                context.stroke(Path(ellipseIn: ring), with: .color(.starGold), lineWidth: 1.5)
+                if let badge = context.resolveSymbol(id: StarMapSymbol.badge) {
+                    context.draw(badge, at: CGPoint(x: p.x + ringRadius * 0.707, y: p.y - ringRadius * 0.707), anchor: .center)
+                }
+            } else {
+                let selected = s.ringSelected[i] * 0.7, hover = s.ringHover[i] * 0.4
+                let ringAlpha = max(selected, hover) * s.appear[i] * s.chartAlpha
+                if ringAlpha > 0.005 {
+                    context.stroke(Path(ellipseIn: ring), with: .color(.white.opacity(ringAlpha)), lineWidth: 1)
+                }
+            }
+        }
+    }
+
+    /// Four hairline spikes at 0°, 90°, 180° and 270°, 2.2 times the core's diameter long from the centre,
+    /// 1.2pt wide at the core tapering to nothing, white fading through the key's colour to clear.
+    private static func drawSpikes(at p: CGPoint, core r: Double, color: Color, alpha: Double, in context: inout GraphicsContext) {
+        let length = 2.2 * 2 * r
+        for (dx, dy) in [(0.0, -1.0), (1.0, 0.0), (0.0, 1.0), (-1.0, 0.0)] {
+            let tip = CGPoint(x: p.x + dx * length, y: p.y + dy * length)
+            let half = 0.6
+            var path = Path()
+            path.move(to: CGPoint(x: p.x - dy * half, y: p.y + dx * half))
+            path.addLine(to: tip)
+            path.addLine(to: CGPoint(x: p.x + dy * half, y: p.y - dx * half))
+            path.closeSubpath()
+            context.fill(path, with: .linearGradient(
+                Gradient(stops: [
+                    .init(color: .white.opacity(0.7 * alpha), location: 0),
+                    .init(color: .white.opacity(0.7 * alpha), location: r / length),
+                    .init(color: color.opacity(0.45 * alpha), location: 0.55),
+                    .init(color: color.opacity(0), location: 1),
+                ]),
+                startPoint: p, endPoint: tip
+            ))
+        }
+    }
+
+    // MARK: - Labels
+
+    private static func drawLabels(_ s: StarMapScene, points: [CGPoint], in context: inout GraphicsContext) {
+        for label in s.labels {
+            let i = label.index
+            guard i < points.count, let symbol = context.resolveSymbol(id: StarMapSymbol.label(i)) else { continue }
+            let alpha = label.alpha * max(s.starAlpha[i], 0.55) * s.appear[i] * s.chartAlpha
+            guard alpha > 0.01 else { continue }
+            let p = points[i]
+            let rect = CGRect(
+                x: p.x + label.spot.offset.x, y: p.y + label.spot.offset.y,
+                width: label.spot.size.width, height: label.spot.size.height
+            )
+            var ctx = context
+            ctx.opacity = alpha
+            switch label.spot.alignment {
+            case .leading: ctx.draw(symbol, at: CGPoint(x: rect.minX, y: rect.midY), anchor: .leading)
+            case .trailing: ctx.draw(symbol, at: CGPoint(x: rect.maxX, y: rect.midY), anchor: .trailing)
+            case .center: ctx.draw(symbol, at: CGPoint(x: rect.midX, y: rect.midY), anchor: .center)
+            }
+        }
+    }
+}
