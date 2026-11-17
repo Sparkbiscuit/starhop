@@ -73,3 +73,19 @@ Newest last. Nick's own words in quotes where they set the rule. If a spec disag
 - **Artists on one line.** Nick kept the iPad focus card's one-line artists, which replace the two-line departure above: "I like the one line look. It's cleaner. It feels a lot nicer and more intentional than the multi-line thing, which is what we should strive for in our designs: beautiful, magical, intentional, functional." The Mac card follows next session. Those four words are now the design bar.
 - **Models** (Nick: "use sonnet 5.5 xhigh for average/low-priority coding subagents, and haiku 5.5 max for low-priority/rote review subagents ... Opus subagents can be used for important code, as well as creative decisions ... The Fable advisor calls should probably only happen for eagle-eye/mid-long horizon planning, really tough plan/code decisions, and once right before each major testflight build gets cut"). HANDOFF.md, Models and review, has the routing. Two refinements, which Nick invited ("challenge me on any of that"): Haiku reviews only against a checklist, never judges code or shots; and workflows stay small.
 - **An art director, from M1.** Nick suggested one like Lagoon Air's. It starts with M1, when most new screens land: a standing Opus 5.5 session that owns the design bar, gates every visual change and walks the app before each TestFlight cut. It takes over the per-change design gates Fable ran during M0, so Fable is left for the last look before a cut.
+
+## 2026-11-16, night: M1 step 1
+
+Nick: "Let's resume, and see what we can do in a 12-hour sprint ... By 11am tomorrow, we'll have done a ton of good work and cut a new testflight build. I anticipate we will start m1 somewhere in there. Do what you want and must."
+
+- **The art director started tonight,** not at M1's first screen, since M1 step 1 starts tonight. Its role file is docs/design/art-director.md, its bar docs/design/art-bar.md, its backlog docs/design/art-gaps.md, and tonight's look docs/design/m1-screens.md.
+- **Art director's calls; Nick may overrule** (m1-screens.md, Calls):
+  1. A transition on a Song page opens the transition, to rate and edit it. The other song is now the row's art (preview), the transition's header and the row's context menu.
+  2. The map always shows four steps, with no Steps control. Steps 3 and 4 show each card's single best next card, the rest behind "N more"; cards fade with distance and the map's edges fade into the night.
+  3. iPhone has three tabs: Map, Library, Sets. Ideas is a row at the top of the Library.
+  4. On iPad and Mac, Sets is one sidebar row; each set in the sidebar is Follow.
+  5. Edits save as you go, no Save button. Deleting with a button asks once.
+  6. Rating an idea makes it Tested.
+  7. The flow chart is a shape, not a spreadsheet: energy as a gold area, BPM as a dashed grey line, keys along the bottom, no axis numbers.
+  8. The focus card's new buttons aren't gold; on the map gold means proven, playing and the path.
+- **Lead's calls for tonight's build** (Fable's plan, docs/plans/m1-step1.md, weighed against the look): lines you can tap and the focus card's action row wait for the next build, because both change hit-testing or card heights next to the Show on Map freeze fix. Add Next is reachable tonight from the Song page, the empty side's slot and the context menus. No Network view tonight; it's M1 step 3 and follows once this build is on Nick's phone.
