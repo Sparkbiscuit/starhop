@@ -25,6 +25,9 @@ import SwiftUI
 ///   `-StarhopSongDelay <seconds>` opens it that long after launch instead, so the map shows first.
 /// - `-StarhopDemoSet YES`: the longest chain from the start of the map, saved as a set named "Longest
 ///   chain" through the existing repository (once: not again if the database already has it).
+/// - `-StarhopDemoChain YES`: a chain named "Into Ritual" holding brand new chanel$, Wasted and Ritual (or
+///   the first three songs of the longest chain when the library hasn't those), through the existing
+///   repository (once: not again if the database already has it).
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
@@ -80,8 +83,8 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopSet",
-        "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
+        "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -152,12 +155,18 @@ enum DebugLaunch {
             await addDemoLinks(around: value, library: library)
         case "StarhopDemoSet":
             if DebugFlags.bool(flag) { await addDemoSet(library: library) }
+        case "StarhopDemoChain":
+            if DebugFlags.bool(flag) { await addDemoChain(library: library) }
         case "StarhopSet":
             // The set list arrives from its own observation, a moment after the library is ready.
             for _ in 0..<50 where library.setlists.isEmpty {
                 try? await Task.sleep(for: .milliseconds(40))
             }
             if let setlist = library.setlists.first(where: { $0.name.localizedStandardContains(value) }) {
+                // On iPad and the Mac the detail stack drops a page pushed in the same turn as its section
+                // comes in, so bring the section in first and push the page once it has settled.
+                app.show(.sets)
+                try? await Task.sleep(for: .milliseconds(400))
                 app.showSet(setlist.id)
             }
         case "StarhopTransition":
@@ -231,6 +240,27 @@ enum DebugLaunch {
         let setlist = Setlist(kind: .set, name: name, items: chain.nodes.map { SetItem(songID: $0) })
         guard (try? database.setlists.save(setlist)) != nil else { return }
         for _ in 0..<50 where library.setlist(setlist.id) == nil {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoChain`: a chain "Into Ritual" of brand new chanel$, Wasted and Ritual, so the Sets list
+    /// shows both kinds. Songs that aren't in the library fall back to the start of the longest chain.
+    /// Once: a database that already holds a chain of that name is left as it is. Debug builds only.
+    private static func addDemoChain(library: LibraryModel) async {
+        let name = "Into Ritual"
+        guard let database = library.database else { return }
+        if let existing = try? database.setlists.all(), existing.contains(where: { $0.name == name }) { return }
+        let titled = ["brand new chanel$", "Wasted", "Ritual"].compactMap { library.song(titleContaining: $0)?.id }
+        var songIDs = titled
+        if titled.count < 3 {
+            guard let start = library.chainStartID else { return }
+            songIDs = Array(library.graph.longestChain(from: start).nodes.prefix(3))
+        }
+        guard !songIDs.isEmpty else { return }
+        let chain = Setlist(kind: .chain, name: name, items: songIDs.map { SetItem(songID: $0) })
+        guard (try? database.setlists.save(chain)) != nil else { return }
+        for _ in 0..<50 where library.setlist(chain.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
         }
     }

@@ -2225,6 +2225,66 @@
         }
       }
     },
+    "set.after.add" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the plus button on a song in the set page's After list: adds that song to the end of the set. The song's title fills in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add %@"
+          }
+        }
+      }
+    },
+    "set.after.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set page: the heading over the songs that could come next, with the last song's title (\"After Cops & Robbers\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "After %@"
+          }
+        }
+      }
+    },
+    "set.between.notSaved" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the line between two songs on a set page when the pair has no saved transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Not saved."
+          }
+        }
+      }
+    },
+    "set.between.save" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set page: the line between two songs whose transition isn't saved yet. Tapping it saves the pair as an idea and opens it. Also its VoiceOver action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Save Transition"
+          }
+        }
+      }
+    },
+    "set.between.spoken" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the line between two songs on a set page: the two titles (\"Wasted to Ritual\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
     "set.copyName" : {
       "comment" : "DRAFT: awaiting Nick's approval. A duplicated set or chain's name (\"Friday Late Copy\").",
       "extractionState" : "manual",
@@ -2245,6 +2305,174 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Untitled Set"
+          }
+        }
+      }
+    },
+    "set.empty.chainTitle" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Chain page with no songs: the title over the Add Songs… button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This chain's empty"
+          }
+        }
+      }
+    },
+    "set.empty.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set page with no songs: the title over the Add Songs… button.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "This set's empty"
+          }
+        }
+      }
+    },
+    "set.song.spoken" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for a song's row on a set page: its position, then the title, artists, key and tempo (\"1. Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM.\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "set.summary.songs" : {
+      "comment" : "DRAFT: awaiting Nick's approval. A set or chain's size under its name in the Sets list and in the set page's subtitle (\"12 songs\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "set.summary.withLength" : {
+      "comment" : "DRAFT: awaiting Nick's approval. A set's size and length together, as the Sets list and the set page show them (\"12 songs, 48 min\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "sets.count.both" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sets list subtitle when it holds both kinds: the sets count, then the chains count (\"2 sets, 1 chain\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "sets.count.chains" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sets list subtitle when it holds chains only (\"1 chain\"), and the second half of the both-kinds subtitle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld chain"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld chains"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sets.count.sets" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sets list subtitle when it holds sets only (\"2 sets\"), and the first half of the both-kinds subtitle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld sets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sets.empty.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sets list with no sets or chains: the title under the list symbol.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No sets yet"
+          }
+        }
+      }
+    },
+    "sets.new" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sets list toolbar: the plus menu's label and what VoiceOver says for it. Its items are New Set and New Chain.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New"
+          }
+        }
+      }
+    },
+    "sets.section.chains" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sets list: the heading over the chains, shown only when the list holds sets and chains.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chains"
           }
         }
       }

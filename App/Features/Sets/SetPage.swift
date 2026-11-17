@@ -1,23 +1,525 @@
+import StarhopCore
 import SwiftUI
 
-/// One set or chain (packet E1 fills it in). A stub the shell can navigate to: the set's name and an empty
-/// state. The page can open a moment before `LibraryModel.setlists` holds a set created just now, so it
-/// copes with finding nothing.
+/// One set or chain (docs/design/m1-screens.md, Sets, "The set page"), pushed from the Sets list on all three.
+///
+/// From the top: the flow chart (two songs or more), then one list row per song, each the song's line and the
+/// line between it and the next, then "Add Songs…", then "After <last song>" with the songs that could come
+/// next. Reorder with `.onMove` (iPhone and iPad in Edit mode, the Mac by dragging), remove with a context
+/// menu, a swipe or ⌫ (it never asks, and it undoes), rename from the title menu or the Set menu, and delete
+/// with the title menu or the Set menu, which always asks.
+///
+/// - **A set that isn't there.** The page can open a moment before `LibraryModel.setlists` holds a set made
+///   just now, so it waits for it (a blank night). A set that was there and isn't any more (deleted, or New
+///   Set undone) pops the page; so does one that never turns up.
+/// - **The title.** The set's name in the navigation title with "12 songs, 48 min" under it. Its menu holds
+///   Rename, Duplicate and Delete Set. Rename, from there, from the Set menu, and right after New Set,
+///   shows a name field at the top of the list: it takes the keyboard with the name selected, Return or
+///   leaving it saves (one undo step), Esc on the Mac puts it away unchanged. While it has focus plain keys
+///   type (`AppModel.isEditingText`).
+/// - **Selection.** On the Mac the list's own selection is `AppModel.selectedSetItemID`, with the arrows,
+///   Space (previews the song), and ⌫ (Remove from Set) working from the focused list. On iPad a tap selects
+///   in `surface3`. Either way the inspector shows the song. The Set menu's Move Up, Move Down and Remove
+///   from Set act on it.
 struct SetPage: View {
     let id: String
 
+    var body: some View {
+        // Keyed by the set: opening another set while a page is up (New Set, Duplicate) swaps this page for
+        // the other's on the same stack slot, and the new one starts from nothing.
+        SetPageHost(id: id)
+            .id(id)
+    }
+}
+
+/// The page for one set: finds it, waits for it, and pops when it's gone.
+private struct SetPageHost: View {
+    let id: String
+
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    /// Whether the set has been in the library since this page opened, so a set that's gone can pop it.
+    @State private var wasPresent = false
 
     var body: some View {
         let setlist = library.setlist(id)
-        let name = setlist?.name ?? ""
-        ContentUnavailableView {
-            Label { Text(verbatim: name) } icon: { Image(systemName: (setlist?.kind ?? .set).systemImage) }
+        Group {
+            if let setlist {
+                SetPageContent(setlist: setlist)
+                    .id(setlist.id)
+            } else {
+                Color.nightNavy
+            }
         }
+        .onChange(of: setlist != nil, initial: true) { _, isPresent in
+            if isPresent {
+                wasPresent = true
+            } else if wasPresent {
+                pop()
+            }
+        }
+        .task(id: id) {
+            // A set that never turns up isn't coming: leave the blank page.
+            try? await Task.sleep(for: .seconds(1.5))
+            if library.setlist(id) == nil { pop() }
+        }
+    }
+
+    /// Takes this page off the Sets stack.
+    private func pop() {
+        if app.renameSetRequest?.setID == id { app.clearRenameSetRequest() }
+        if app.deleteSetRequest?.setID == id { app.clearDeleteSetRequest() }
+        app.setsPath.removeAll { $0 == .set(id) }
+    }
+}
+
+// MARK: - Content
+
+private struct SetPageContent: View {
+    let setlist: Setlist
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+    @Environment(PreviewPlayer.self) private var player
+    @State private var isRenaming = false
+    @State private var draftName = ""
+    @State private var nameSelection: TextSelection?
+    @FocusState private var renameFocused: Bool
+    /// The After list for the last song and the songs in the set, worked out again only when those change.
+    @State private var afterMemo = AfterMemo()
+    #if os(macOS)
+    @FocusState private var listFocused: Bool
+    #else
+    @State private var editMode: EditMode = .inactive
+    #endif
+
+    private var isChain: Bool { setlist.kind == .chain }
+
+    private var margin: CGFloat { SetLayout.margin(isCompact: app.isCompact) }
+
+    /// One entry per song that's in the library, in order. A slot whose song has gone isn't shown.
+    private var entries: [SetEntry] {
+        let shown = setlist.items.compactMap { item in library.song(item.songID).map { (item, $0) } }
+        return shown.enumerated().map { index, pair in
+            let next = index + 1 < shown.count ? shown[index + 1].1 : nil
+            return SetEntry(item: pair.0, song: pair.1, position: index + 1, next: next, saved: next.flatMap { saved(from: pair.1, to: $0) })
+        }
+    }
+
+    /// The saved transition from `from` into `to`: a plain transition, else a mashup (which joins them from
+    /// either side).
+    private func saved(from: Song, to: Song) -> StarhopCore.Transition? {
+        let edges = library.graph.outEdges(from.id).filter { $0.to == to.id }
+        return (edges.first { $0.transition.kind == .transition } ?? edges.first)?.transition
+    }
+
+    var body: some View {
+        let entries = entries
+        let songs = entries.map(\.song)
+        list(entries: entries, songs: songs)
+            .overlay {
+                if entries.isEmpty {
+                    emptyState
+                }
+            }
+            .background(Color.nightNavy)
+            .navigationTitle(Text(verbatim: setlist.name))
+            .navigationSubtitle(Text(verbatim: SetSummary.text(songs: songs)))
+            .toolbarTitleMenu {
+                RenameButton()
+                Button {
+                    duplicate()
+                } label: {
+                    SetLabel(.commandDuplicate, "plus.square.on.square")
+                }
+                Button(role: .destructive) {
+                    app.requestDeleteSet(setlist.id)
+                } label: {
+                    SetLabel(isChain ? .commandDeleteChain : .commandDeleteSet, "trash")
+                }
+            }
+            .renameAction { beginRename() }
+            #if os(iOS)
+            // The title is a menu there, so it stays inline.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        app.requestPicker(.addToSet(setID: setlist.id))
+                    } label: {
+                        Label {
+                            Text(.commandAddSongs)
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                    .help(Text(.commandAddSongs))
+                    .accessibilityIdentifier("set.add")
+                    #if os(iOS)
+                    if !entries.isEmpty {
+                        EditButton()
+                    }
+                    #endif
+                    if !app.isCompact {
+                        InspectorToolbarButton()
+                    }
+                }
+            }
+            #if os(iOS)
+            .environment(\.editMode, $editMode)
+            .onChange(of: entries.isEmpty) { _, isEmpty in
+                if isEmpty { editMode = .inactive }
+            }
+            #endif
+            .confirmationDialog(
+                Text(verbatim: setlist.name),
+                isPresented: Binding(
+                    get: { app.deleteSetRequest?.setID == setlist.id },
+                    set: { isPresented in if !isPresented { app.clearDeleteSetRequest() } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    confirmDelete()
+                } label: {
+                    Text(isChain ? .commandDeleteChain : .commandDeleteSet)
+                }
+                Button(role: .cancel) {}
+            }
+            .onChange(of: app.renameSetRequest, initial: true) { _, request in
+                guard let request, request.setID == setlist.id else { return }
+                app.clearRenameSetRequest()
+                beginRename()
+            }
+            .onChange(of: renameFocused) { _, focused in
+                app.isEditingText = focused
+                if !focused && isRenaming { finishRename() }
+            }
+            .onDisappear {
+                if isRenaming { finishRename() }
+                app.isEditingText = false
+            }
+    }
+
+    // MARK: - The list
+
+    @ViewBuilder
+    private func list(entries: [SetEntry], songs: [Song]) -> some View {
+        #if os(macOS)
+        @Bindable var app = app
+        List(selection: $app.selectedSetItemID) {
+            rows(entries: entries, songs: songs)
+        }
+        .listStyle(.inset)
+        .alternatingRowBackgrounds(.disabled)
+        .scrollContentBackground(.hidden)
         .background(Color.nightNavy)
-        .navigationTitle(Text(verbatim: name))
+        .animation(Motion.standard, value: entries.map(\.id))
+        // The list takes plain keys for its own type-to-select before the menus see them (as the Library's
+        // table does), so Space and ⌫ are handled here, as the Song menu's and the Edit menu's would.
+        .focused($listFocused)
+        .onKeyPress(.space) { playSelection(in: entries) }
+        .onKeyPress(.delete) { removeSelection() }
+        .onDeleteCommand { _ = removeSelection() }
+        .onAppear { listFocused = !isRenaming }
+        // Choosing a song shows it in the inspector, as the Library's table does, and gives the list the
+        // keyboard (a click leaves it where it was).
+        .onChange(of: app.selectedSetItemID) { _, itemID in
+            guard let itemID else { return }
+            if !renameFocused { listFocused = true }
+            if let song = entries.first(where: { $0.id == itemID })?.song { app.showSong(song.id) }
+        }
+        #else
+        List {
+            rows(entries: entries, songs: songs)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.nightNavy)
+        .animation(Motion.standard, value: entries.map(\.id))
+        #endif
+    }
+
+    @ViewBuilder
+    private func rows(entries: [SetEntry], songs: [Song]) -> some View {
+        if isRenaming {
+            renameRow
+                .transition(.opacity)
+        }
+        if SetFlow(songs: songs).isChartable {
+            SetFlowChart(songs: songs)
+                .setRowInsets(margin: margin, top: 4, bottom: 14)
+                .listRowSeparator(.hidden)
+                .setClearRowBackground()
+        }
+        ForEach(entries) { entry in
+            SetEntryRow(
+                entry: entry, setlist: setlist, setlists: library.setlists,
+                isFirst: entry.position == 1, isLast: entry.next == nil, isEditing: isEditing
+            )
+            .setRowInsets(margin: margin)
+            .listRowSeparator(.hidden)
+            .setClearRowBackground()
+        }
+        .onMove { offsets, offset in
+            move(offsets, to: offset, in: entries)
+        }
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        // Edit mode's delete, and the swipe: it never asks, and it undoes.
+        .onDelete { offsets in
+            for index in offsets { actions.removeSong(itemID: entries[index].id, fromSet: setlist.id) }
+        }
+        #endif
+        if !entries.isEmpty {
+            addSongsRow
+            afterRows(entries: entries)
+        }
+    }
+
+    /// Whether the list is in Edit mode (iPhone and iPad), where the lines between songs fold away.
+    private var isEditing: Bool {
+        #if os(iOS)
+        editMode.isEditing
+        #else
+        false
+        #endif
+    }
+
+    // MARK: - Rows after the songs
+
+    /// `plus` and "Add Songs…" in gold, under the last song.
+    private var addSongsRow: some View {
+        Button {
+            app.requestPicker(.addToSet(setID: setlist.id))
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                Text(.commandAddSongs)
+                    .font(.body)
+            }
+            .foregroundStyle(Color.goldText)
+            .padding(.leading, SetLayout.railWidth + SetLayout.railGap)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("set.add.row")
+        .setRowInsets(margin: margin, top: 4, bottom: 0)
+        .listRowSeparator(.hidden)
+        .setClearRowBackground()
+    }
+
+    /// "After Cops & Robbers" and up to six songs that could come next.
+    @ViewBuilder
+    private func afterRows(entries: [SetEntry]) -> some View {
+        if let last = entries.last?.song {
+            let candidates = afterMemo.candidates(after: last, in: entries, library: library)
+            if !candidates.isEmpty {
+                Text(.setAfterTitle(last.display.title))
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+                    .setRowInsets(margin: margin, top: 22, bottom: 4)
+                    .listRowSeparator(.hidden)
+                    .setClearRowBackground()
+                ForEach(candidates) { candidate in
+                    SetAfterRow(candidate: candidate, last: last, setlist: setlist)
+                        .setRowInsets(margin: margin, top: 4, bottom: 4)
+                        .listRowSeparatorTint(.hairline)
+                        .setClearRowBackground()
+                }
+            }
+        }
+    }
+
+    /// The After list, worked out once for a last song, the songs in the set and the library's revision.
+    @MainActor
+    private final class AfterMemo {
+        private struct Key: Equatable {
+            let lastID: String
+            let inSet: Set<String>
+            let revision: Int
+        }
+
+        private var key: Key?
+        private var cached: [SetAfterCandidate] = []
+
+        func candidates(after last: Song, in entries: [SetEntry], library: LibraryModel) -> [SetAfterCandidate] {
+            let key = Key(lastID: last.id, inSet: Set(entries.map(\.song.id)), revision: library.revision)
+            if self.key == key { return cached }
+            cached = SetAfterSuggestions.candidates(after: last, inSet: key.inSet, library: library)
+            self.key = key
+            return cached
+        }
+    }
+
+    // MARK: - Empty
+
+    /// "This set's empty" and a gold Add Songs…. The rename field above it, when there is one, is the list's.
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label {
+                Text(isChain ? .setEmptyChainTitle : .setEmptyTitle)
+                    .font(.emptyStateTitle)
+                    .foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: setlist.kind.systemImage)
+                    .foregroundStyle(.ink3)
+            }
+        } actions: {
+            SetsGoldButton(title: .commandAddSongs, systemImage: "plus") {
+                app.requestPicker(.addToSet(setID: setlist.id))
+            }
+            .accessibilityIdentifier("set.add.empty")
+            .padding(.top, 6)
+        }
+        .padding(.top, isRenaming ? 56 : 0)
+    }
+
+    // MARK: - Renaming
+
+    /// The name field, at the top of the list while renaming.
+    private var renameRow: some View {
+        renameField
+            .focused($renameFocused)
+            .submitLabel(.done)
+            .onSubmit { finishRename() }
+            #if os(macOS)
+            .onExitCommand { cancelRename() }
+            #endif
+            .accessibilityIdentifier("set.rename")
+            .setRowInsets(margin: margin, top: 4, bottom: 12)
+            .listRowSeparator(.hidden)
+            .setClearRowBackground()
+            .task {
+                // Once the row is on screen: the keyboard, then the whole name selected, so typing replaces it.
+                try? await Task.sleep(for: .milliseconds(80))
+                renameFocused = true
+                try? await Task.sleep(for: .milliseconds(60))
+                nameSelection = TextSelection(range: draftName.startIndex..<draftName.endIndex)
+            }
+    }
+
+    /// The field itself: the system's rounded field on the Mac, a `surface2` one on iOS, in the page's bold
+    /// title size.
+    @ViewBuilder
+    private var renameField: some View {
+        let field = TextField(text: $draftName, selection: $nameSelection) {
+            Text(.commandRename)
+        }
+        .font(.title3.weight(.semibold))
+        #if os(macOS)
+        field
+            .textFieldStyle(.roundedBorder)
+        #else
+        field
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(Color.surface2, in: .rect(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.hairline, lineWidth: 1)
+            }
+        #endif
+    }
+
+    private func beginRename() {
+        draftName = setlist.name
+        nameSelection = nil
+        if isRenaming {
+            renameFocused = true
+        } else {
+            withAnimation(Motion.standard.current) { isRenaming = true }
+        }
+    }
+
+    /// Saves the name (one undo step; a blank name keeps the old one) and puts the field away.
+    private func finishRename() {
+        guard isRenaming else { return }
+        let name = draftName
+        withAnimation(Motion.standard.current) { isRenaming = false }
+        renameFocused = false
+        app.isEditingText = false
+        actions.commit(name, in: .setName(setID: setlist.id))
+        #if os(macOS)
+        listFocused = true
+        #endif
+    }
+
+    /// Esc on the Mac: puts the field away and keeps the name as it was.
+    private func cancelRename() {
+        guard isRenaming else { return }
+        withAnimation(Motion.standard.current) { isRenaming = false }
+        renameFocused = false
+        app.isEditingText = false
+        #if os(macOS)
+        listFocused = true
+        #endif
+    }
+
+    // MARK: - Actions
+
+    /// Duplicate: a copy named "Friday Late Copy", opened, so there's something to see.
+    private func duplicate() {
+        if let copy = actions.duplicateSet(setlist.id) {
+            app.showSet(copy.id)
+        }
+    }
+
+    private func confirmDelete() {
+        actions.deleteSet(setlist.id)
+        app.clearDeleteSetRequest()
+        app.setsPath.removeAll { $0 == .set(setlist.id) }
+    }
+
+    /// `.onMove`'s offsets count the songs shown; the store counts every slot, so they're mapped across (the
+    /// two differ only when a slot's song has gone from the library).
+    private func move(_ offsets: IndexSet, to offset: Int, in entries: [SetEntry]) {
+        let slots = setlist.items
+        func slotIndex(_ shownIndex: Int) -> Int? {
+            slots.firstIndex { $0.itemID == entries[shownIndex].id }
+        }
+        let sources = IndexSet(offsets.compactMap(slotIndex))
+        let destination = offset < entries.count ? (slotIndex(offset) ?? slots.count) : slots.count
+        actions.moveSongs(inSet: setlist.id, fromOffsets: sources, toOffset: destination)
+    }
+
+    #if os(macOS)
+    /// ⌫ on the focused list: takes the selected song out of the set, without asking (it undoes).
+    private func removeSelection() -> KeyPress.Result {
+        guard actions.deletableSelection(in: app) != nil else { return .ignored }
+        actions.deleteSelection(in: app)
+        return .handled
+    }
+
+    /// Space on the focused list: plays or pauses the selected song, else the one in the player bar, as
+    /// Song > Play Preview does.
+    private func playSelection(in entries: [SetEntry]) -> KeyPress.Result {
+        if let itemID = app.selectedSetItemID, let song = entries.first(where: { $0.id == itemID })?.song, song.hasPreview {
+            player.toggle(song)
+            return .handled
+        }
+        guard player.isLoaded else { return .ignored }
+        player.toggleCurrent()
+        return .handled
+    }
+    #endif
+}
+
+extension View {
+    /// A row with no fill of its own, so the page's night shows through. Not on the Mac, where a row's
+    /// background would cover the selection.
+    @ViewBuilder
+    fileprivate func setClearRowBackground() -> some View {
+        #if os(iOS)
+        listRowBackground(Color.clear)
+        #else
+        self
         #endif
     }
 }
