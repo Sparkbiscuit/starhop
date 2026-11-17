@@ -227,14 +227,16 @@ struct ImportSheet: View {
     private func facts(_ report: BackupOpeningReport) -> some View {
         let lines = factLines(report)
         if !lines.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            // Centred, like the headline and tiles above it (art gap 7).
+            VStack(alignment: .center, spacing: 4) {
                 ForEach(lines.indices, id: \.self) { index in
                     lines[index]
                 }
             }
             .font(.footnote)
             .foregroundStyle(.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 
