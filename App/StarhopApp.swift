@@ -31,6 +31,7 @@ struct StarhopApp: App {
         #endif
         .commands {
             StarhopCommands(library: library, player: player)
+            NetworkCommands()
         }
     }
 }

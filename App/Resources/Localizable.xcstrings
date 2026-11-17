@@ -1985,6 +1985,162 @@
         }
       }
     },
+    "network.command.showInTree" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network: a star's menu item and VoiceOver action that makes the song the focus and shows it in the tree.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show in Tree"
+          }
+        }
+      }
+    },
+    "network.count.transitions" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network: how many transitions, in the subtitle (\"14 transitions\") and in a star's VoiceOver label (\"2 transitions\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld transition"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld transitions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "network.empty.showAll" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network: the button under \"No transitions yet\" that shows every song instead.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show All Songs"
+          }
+        }
+      }
+    },
+    "network.empty.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network, showing Linked Songs, when the library has songs but no transitions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No transitions yet"
+          }
+        }
+      }
+    },
+    "network.show.all" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network: the Show choice, and the View menu item, for every song, linked or not.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "All Songs"
+          }
+        }
+      }
+    },
+    "network.show.linked" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network: the Show choice for the songs with at least one transition (the default).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Linked Songs"
+          }
+        }
+      }
+    },
+    "network.spoken" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the whole Network chart, with its counts (\"Network, 23 songs, 14 transitions\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Network, %@"
+          }
+        }
+      }
+    },
+    "network.subtitle" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Network: the subtitle under the title, the songs then the transitions (\"23 songs, 14 transitions\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "network.view.network" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map's view switch on iPad and the Mac (a segment), the View menu item (Option Command 2), and the Map's title in that view: every song as a star chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Network"
+          }
+        }
+      }
+    },
+    "network.view.showNetwork" : {
+      "comment" : "DRAFT: awaiting Nick's approval. iPhone: the Map's view button, in the tree, as its VoiceOver label and tooltip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show Network"
+          }
+        }
+      }
+    },
+    "network.view.showTree" : {
+      "comment" : "DRAFT: awaiting Nick's approval. iPhone: the Map's view button, in the Network, as its VoiceOver label and tooltip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Show Tree"
+          }
+        }
+      }
+    },
+    "network.view.tree" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map's view switch on iPad and the Mac (a segment), and the View menu item (Option Command 1): the tree around the focus song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tree"
+          }
+        }
+      }
+    },
     "picker.empty.title" : {
       "comment" : "DRAFT: awaiting Nick's approval. Song Picker: the library has no other songs to pick.",
       "extractionState" : "manual",
