@@ -11,6 +11,12 @@ import UIKit
 /// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker, back once there's
 /// history, and a menu with Show and Fit Map; on iPad and the Mac, back and forward, the song as title and
 /// subtitle, then Show in a capsule of its own, and Fit Map, Go to Song, Open Backup and the inspector toggle.
+///
+/// The Map has two views (docs/design/m1-network.md): the tree, and the Network, the whole library as a star
+/// chart (`NetworkLayer`). The switch is a button beside More on iPhone and a Tree and Network segmented
+/// control in the middle of the toolbar on iPad and the Mac; in Network the Show slot holds Linked Songs and
+/// All Songs, and Back and Forward stay, disabled. The view is remembered per window. Switching crossfades:
+/// the tree stays in the window, faded out and asleep to touch and VoiceOver, so it comes back as it was.
 struct MapScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -18,7 +24,16 @@ struct MapScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
     @AppStorage("mapShow") private var showStorage = MapTree.Show.both.rawValue
+    /// Tree or Network, per window; a new window opens in Tree.
+    @SceneStorage("mapMode") private var mode: MapMode = .tree
+    /// The Network's Show, per window.
+    @SceneStorage("networkShow") private var networkShow: NetworkShow = .linked
     @State private var model = MapModel(device: .current)
+    @State private var network = NetworkModel(device: .current)
+    /// The Network is in the window: while it shows, and as it fades in or out.
+    @State private var isNetworkPresent = false
+    /// The tree's opacity: 0 while the Network shows.
+    @State private var treeOpacity: Double = 1
     @State private var safeFrame: CGRect = .zero
     @State private var fullFrame: CGRect = .zero
     /// The canvas in its window, from UIKit or AppKit: in a split view `.global` is the column's own space,
@@ -73,7 +88,8 @@ struct MapScreen: View {
                                 WindowPlacementReader { placement = $0 }
                             }
                         }
-                    ArtworkWash(song: focusSong)
+                    // The Network has no focus card for the wash to belong to: it fades out there.
+                    ArtworkWash(song: mode == .network ? nil : focusSong)
                     if model.isPlaced, let layout = model.current {
                         ZStack {
                             // "Add Next…" and "Add Before…" on an empty side: the Song Picker, from packet D.
@@ -86,6 +102,10 @@ struct MapScreen: View {
                                     .id(ghost.id)
                             }
                         }
+                        // In Network the tree stays, faded out and asleep, so it comes back as it was.
+                        .opacity(treeOpacity)
+                        .allowsHitTesting(mode == .tree)
+                        .accessibilityHidden(mode == .network)
                         // The map's edges fade into the night (m1-screens.md, the edge fade): the stars,
                         // lines and cards fade out over the last 24pt on iPhone and 40pt on iPad and the
                         // Mac at the leading, trailing and bottom edges, so a long tree trails off rather
@@ -100,6 +120,17 @@ struct MapScreen: View {
                             )
                         }
                     }
+                    // The Network (docs/design/m1-network.md), over the faded tree, with the same edge fade.
+                    if isNetworkPresent {
+                        NetworkLayer(model: network, show: $networkShow, onShowInTree: showInTree)
+                            .mask {
+                                EdgeFade(
+                                    leading: leadingPanelEdge, trailing: trailingPanelEdge,
+                                    width: model.device == .phone ? 24 : 40
+                                )
+                            }
+                            .transition(.opacity)
+                    }
                 }
                 .ignoresSafeArea()
             }
@@ -110,12 +141,20 @@ struct MapScreen: View {
             }
             // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
             // it's owed, and asks again once the map is back.
-            .onAppear { model.appeared() }
-            .onDisappear { model.disappeared() }
+            .onAppear {
+                model.appeared()
+                if mode == .network { network.appeared() }
+            }
+            .onDisappear {
+                model.disappeared()
+                if mode == .network { network.disappeared() }
+            }
             .onChange(of: viewport) { old, new in
                 model.viewport = new
                 model.viewportChanged(from: old, focus: app.focusID)
                 if !model.isPlaced { model.place(focus: app.focusID) }
+                network.viewport = new
+                if mode == .network { network.viewportChanged() }
                 handlePendingRequest()
             }
         .environment(\.colorScheme, .dark)
@@ -128,18 +167,29 @@ struct MapScreen: View {
         #else
         .mapWindowToolbar()
         #endif
-        .modifier(MapSubtitle(subtitle: app.isCompact ? nil : focusSong?.display.artists))
+        .modifier(MapSubtitle(subtitle: subtitle))
         .toolbar { toolbar }
         .sheet(isPresented: compactGoToSong) {
             GoToSongView(style: .sheet, onPick: goTo)
         }
         .sensoryFeedback(.selection, trigger: model.focusID)
         .onChange(of: library.revision, initial: true) {
+            let titles = titles
             model.setLibrary(graph: library.graph, titles: titles)
+            network.setLibrary(songs: library.songs, transitions: networkTransitions, titles: titles, graph: library.graph)
         }
         .onChange(of: app.focusID) { _, id in
             model.refocus(to: id, reduceMotion: reduceMotion)
+            if mode == .network { network.focusChanged(to: id) }
         }
+        .onChange(of: mode, initial: true) { old, new in
+            modeChanged(from: old, to: new)
+        }
+        .onChange(of: networkShow, initial: true) { _, show in
+            network.setShow(show)
+        }
+        .focusedSceneValue(\.mapMode, $mode)
+        .focusedSceneValue(\.networkShow, $networkShow)
         .onChange(of: app.mapRequest) {
             handlePendingRequest()
         }
@@ -151,6 +201,7 @@ struct MapScreen: View {
         }
         .onChange(of: dynamicTypeSize.isAccessibilitySize, initial: true) { _, large in
             model.accessibilitySize = large
+            network.accessibilitySize = large
         }
         .task(id: model.focusID) {
             prefetchArtwork()
@@ -159,6 +210,7 @@ struct MapScreen: View {
         .task {
             await applyDebugZoom()
         }
+        .onAppear(perform: applyDebugMode)
         #endif
     }
 
@@ -168,12 +220,94 @@ struct MapScreen: View {
     private func applyDebugZoom() async {
         guard let target = DebugFlags.double("StarhopMapZoom") else { return }
         try? await Task.sleep(for: .seconds(2))
+        // In Network the chart zooms instead (0.3 to 2.5).
+        if mode == .network {
+            network.zoom(by: target / network.zoom)
+            return
+        }
         model.zoom(by: target / model.zoom)
+    }
+
+    @MainActor private static var didApplyDebugMode = false
+
+    /// `-StarhopMapMode network|tree` and `-StarhopNetworkShow linked|all` (Debug builds, for the shots):
+    /// the window opens in that view and Show, whatever it remembered. `-StarhopNetworkNoLinks YES` draws
+    /// the Network as if the library had no transitions, for its empty state.
+    private func applyDebugMode() {
+        // Once a launch: not again each time the Map comes back.
+        guard !Self.didApplyDebugMode else { return }
+        Self.didApplyDebugMode = true
+        if let value = DebugFlags.string("StarhopMapMode"), let debugMode = MapMode(rawValue: value.lowercased()) {
+            mode = debugMode
+        }
+        if let value = DebugFlags.string("StarhopNetworkShow"), let show = NetworkShow(rawValue: value.lowercased()) {
+            networkShow = show
+        }
     }
     #endif
 
+    /// The transitions the Network draws: all of them, or none with `-StarhopNetworkNoLinks` (Debug).
+    private var networkTransitions: [StarhopCore.Transition] {
+        #if DEBUG
+        if DebugFlags.bool("StarhopNetworkNoLinks") { return [] }
+        #endif
+        return library.transitions
+    }
+
+    // MARK: - Tree and Network
+
+    /// The switch was flipped (the toolbar, the View menu, a star shown in the tree): the tree fades out
+    /// over 0.15s as the Network fades in over 0.25s from 0.1s, or the reverse; with Reduce Motion, a 0.2s
+    /// crossfade. The Network opens on the whole sky.
+    private func modeChanged(from old: MapMode, to new: MapMode) {
+        let fadeOut: Animation = reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.15)
+        let fadeIn: Animation = reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.25).delay(0.1)
+        switch new {
+        case .network:
+            guard !isNetworkPresent else { return }
+            network.enter()
+            if old == new {
+                // The window opened on the Network.
+                treeOpacity = 0
+                isNetworkPresent = true
+                return
+            }
+            withAnimation(fadeOut) { treeOpacity = 0 }
+            withAnimation(fadeIn) { isNetworkPresent = true }
+        case .tree:
+            guard isNetworkPresent else { return }
+            network.leave()
+            withAnimation(fadeOut) { isNetworkPresent = false }
+            withAnimation(fadeIn) { treeOpacity = 1 }
+            if app.mapRingSongID != nil { app.mapRingSongID = nil }
+        }
+    }
+
+    /// A star shown in the tree (a tap on touch, a double click or Return on the Mac, the star's menu, its
+    /// VoiceOver action): it takes the focus, the Network fades out, and the tree fits round it with its
+    /// lines drawing on, as Show Map does.
+    private func showInTree(_ id: String) {
+        app.focus(on: id)
+        app.requestMap(.reveal)
+        mode = .tree
+    }
+
+    /// "23 songs, 14 transitions": what the Network shows.
+    private var networkCounts: String {
+        if let layout = network.layout { return NetworkText.counts(layout) }
+        return NetworkText.counts(songs: library.graph.nodes.count, transitions: library.transitions.count { !$0.isDeleted })
+    }
+
     private var navigationTitle: String {
-        app.isCompact ? String(localized: .sectionMap) : (focusSong?.display.title ?? String(localized: .sectionMap))
+        if app.isCompact { return String(localized: .sectionMap) }
+        if mode == .network { return String(localized: .networkViewNetwork) }
+        return focusSong?.display.title ?? String(localized: .sectionMap)
+    }
+
+    /// iPad and the Mac: the focus song's artists under its title, or the Network's counts.
+    private var subtitle: String? {
+        if app.isCompact { return nil }
+        return mode == .network ? networkCounts : focusSong?.display.artists
     }
 
     private var titles: [String: String] {
@@ -203,8 +337,19 @@ struct MapScreen: View {
 
     // MARK: - Requests
 
-    /// Fit, zoom and reveal from the View menu, the toolbar and the import sheet's "Show Map".
+    /// Fit, zoom and reveal from the View menu, the toolbar and the import sheet's "Show Map". In Network,
+    /// zoom and Fit move the chart; "Show Map" reveals the tree as ever.
     private func handlePendingRequest() {
+        if mode == .network, let request = app.mapRequest, request.kind != .reveal {
+            guard network.isPlaced else { return }
+            app.mapRequest = nil
+            switch request.kind {
+            case .zoomIn: network.zoom(by: NetworkCamera.zoomStep)
+            case .zoomOut: network.zoom(by: 1 / NetworkCamera.zoomStep)
+            case .fit, .reveal: network.fit(animated: true)
+            }
+            return
+        }
         guard let request = app.mapRequest, model.isPlaced else { return }
         // Zoom and Fit wait for a hop in flight; Show Map places the new focus itself.
         if request.kind != .reveal, app.focusID != model.focusID { return }
@@ -243,7 +388,8 @@ struct MapScreen: View {
             ToolbarItem(placement: .principal) {
                 focusPicker
             }
-            if app.canGoBack {
+            // Hidden in Network; the capsule stays centred.
+            if app.canGoBack && mode == .tree {
                 ToolbarItem(placement: .navigation) {
                     Button {
                         app.goBack()
@@ -253,16 +399,27 @@ struct MapScreen: View {
                     .goldToolbarTint()
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    showPicker
-                    fitButton
-                } label: {
-                    Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }
+            // One glass group: the switch, then More.
+            ToolbarItemGroup(placement: .primaryAction) {
+                Group {
+                    compactSwitch
+                    Menu {
+                        if mode == .network {
+                            networkShowPicker
+                        } else {
+                            showPicker
+                        }
+                        fitButton
+                    } label: {
+                        Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }
+                    }
                 }
                 .goldToolbarTint()
             }
         } else {
+            ToolbarItem(placement: .principal) {
+                regularSwitch
+            }
             ToolbarItemGroup(placement: .navigation) {
                 Group {
                     Button {
@@ -270,22 +427,29 @@ struct MapScreen: View {
                     } label: {
                         Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
                     }
-                    .disabled(!app.canGoBack)
+                    .disabled(!app.canGoBack || mode == .network)
                     .help(Text(.commandBack))
                     Button {
                         app.goForward()
                     } label: {
                         Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
                     }
-                    .disabled(!app.canGoForward)
+                    .disabled(!app.canGoForward || mode == .network)
                     .help(Text(.commandForward))
                 }
                 .goldToolbarTint()
             }
-            // Show in a capsule of its own, reading what it shows, apart from the icons.
+            // Show in a capsule of its own, reading what it shows, apart from the icons. In Network it holds
+            // Linked Songs and All Songs, in the same place.
             ToolbarItem(placement: .primaryAction) {
-                showMenu
-                    .help(Text(.mapShow))
+                Group {
+                    if mode == .network {
+                        networkShowMenu
+                    } else {
+                        showMenu
+                    }
+                }
+                .help(Text(.mapShow))
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
@@ -360,10 +524,104 @@ struct MapScreen: View {
 
     private var fitButton: some View {
         Button {
-            model.fit(animated: true)
+            if mode == .network {
+                network.fit(animated: true)
+            } else {
+                model.fit(animated: true)
+            }
         } label: {
             Label { Text(.mapFit) } icon: { Image(systemName: "scope") }
         }
+    }
+
+    // MARK: - The switch, and Show in Network
+
+    /// iPhone: one button beside More, showing the view it goes to, as Maps' 2D and 3D button does.
+    private var compactSwitch: some View {
+        Button {
+            mode = mode.other
+        } label: {
+            Label {
+                Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree)
+            } icon: {
+                Image(systemName: Self.symbol(mode.other))
+                    .contentTransition(.symbolEffect(.replace))
+            }
+        }
+        .help(Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree))
+    }
+
+    /// iPad and the Mac: Tree and Network, segmented, in the middle of the toolbar. On an iPad detail
+    /// column narrower than 700pt (the inspector open) the segments show their symbols alone; VoiceOver
+    /// keeps the words.
+    private var regularSwitch: some View {
+        let symbolsOnly = model.device == .pad && !viewport.isEmpty && viewport.safeSize.width < 700
+        return Picker(selection: $mode) {
+            ForEach(MapMode.allCases, id: \.self) { option in
+                Group {
+                    if symbolsOnly {
+                        Image(systemName: Self.symbol(option))
+                            .accessibilityLabel(Text(Self.title(option)))
+                    } else {
+                        Text(Self.title(option))
+                    }
+                }
+                .tag(option)
+            }
+        } label: {
+            Text(Self.title(mode))
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .labelsHidden()
+    }
+
+    private static func symbol(_ mode: MapMode) -> String {
+        mode == .tree ? "point.3.connected.trianglepath.dotted" : "network"
+    }
+
+    private static func title(_ mode: MapMode) -> LocalizedStringResource {
+        mode == .tree ? .networkViewTree : .networkViewNetwork
+    }
+
+    private var networkShowPicker: some View {
+        Picker(selection: $networkShow) {
+            Text(.networkShowLinked).tag(NetworkShow.linked)
+            Text(.networkShowAll).tag(NetworkShow.all)
+        } label: {
+            Text(.mapShow)
+        }
+        .pickerStyle(.menu)
+    }
+
+    private var networkShowTitle: LocalizedStringResource {
+        networkShow == .all ? .networkShowAll : .networkShowLinked
+    }
+
+    /// iPad and the Mac, in Network: the Show slot, styled as the tree's.
+    @ViewBuilder
+    private var networkShowMenu: some View {
+        #if os(macOS)
+        networkShowPicker
+            .fixedSize()
+            .accessibilityLabel(Text(.mapShow))
+            .accessibilityValue(Text(networkShowTitle))
+        #else
+        Menu {
+            networkShowPicker
+                .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 6) {
+                Text(networkShowTitle)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+            }
+            .fixedSize()
+        }
+        .goldToolbarTint()
+        .accessibilityLabel(Text(.mapShow))
+        .accessibilityValue(Text(networkShowTitle))
+        #endif
     }
 
     /// iPhone's principal item: the focus song's art, its title and a chevron; opens Go to Song.
