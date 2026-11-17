@@ -1,5 +1,8 @@
 import StarhopCore
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// Jot a Transition (docs/plans/sprint-2026-11-17.md, point 1; docs/design/navigation.md, Add): the
 /// frictionless capture Starhop exists for. Nick hears Ritual, thinks it'd go into Saving Up, opens the app
@@ -20,6 +23,7 @@ struct JotSheet: View {
 
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    @Environment(AppleMusic.self) private var appleMusic
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
@@ -32,6 +36,14 @@ struct JotSheet: View {
     @State private var isMashup = false
     @State private var highlight = 0
     @State private var didStart = false
+    /// Apple Music's songs for the active field's text, and the text they're for.
+    @State private var catalog: (query: String, results: [CatalogCandidate]) = ("", [])
+    /// Saved: Save shows a checkmark and the sheet leaves half a second later (no toast; art-bar rule 13).
+    @State private var isSaved = false
+    /// The ">" hint shows until the first jot is saved.
+    @AppStorage("jotHintRetired") private var hintRetired = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focus: Field?
 
     enum Field: Hashable {
@@ -74,6 +86,8 @@ struct JotSheet: View {
             guard !Task.isCancelled else { return }
             split(fromQuery)
         }
+        // Apple Music, a beat after typing stops, under the library's matches.
+        .task(id: catalogKey) { await searchCatalog() }
         .onChange(of: activeSlot) { highlight = 0 }
         .onChange(of: fromQuery) { highlight = 0 }
         .onChange(of: intoQuery) { highlight = 0 }
@@ -100,8 +114,8 @@ struct JotSheet: View {
                     Button(role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button(action: save) { Text(.jotSave) }
-                        .disabled(!canSave)
+                    Button(action: save) { saveLabel }
+                        .disabled(!canSave || isSaved)
                         .keyboardShortcut(.return, modifiers: .command)
                         .accessibilityIdentifier("jot.save")
                 }
@@ -132,9 +146,9 @@ struct JotSheet: View {
                 Spacer(minLength: 0)
                 Button(role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(action: save) { Text(.jotSave) }
+                Button(action: save) { saveLabel }
                     .keyboardShortcut(.return, modifiers: .command)
-                    .disabled(!canSave)
+                    .disabled(!canSave || isSaved)
                     .accessibilityIdentifier("jot.save")
             }
             .buttonStyle(.glass)
@@ -144,6 +158,19 @@ struct JotSheet: View {
         .background(Color.nightNavy)
     }
     #endif
+
+    /// "Save", and a checkmark once it has (the symbol replacing the word).
+    @ViewBuilder
+    private var saveLabel: some View {
+        if isSaved {
+            Image(systemName: "checkmark")
+                .fontWeight(.semibold)
+                .transition(.scale.combined(with: .opacity))
+                .accessibilityLabel(Text(.jotSaved))
+        } else {
+            Text(.jotSave)
+        }
+    }
 
     // MARK: - The two fields
 
@@ -156,12 +183,12 @@ struct JotSheet: View {
                 details
                     .padding(.top, 14)
                     .transition(.opacity.combined(with: .move(edge: .top)))
-            } else if from == nil, fromQuery.isEmpty {
+            } else if from == nil, fromQuery.isEmpty, !hintRetired {
                 Text(.jotHint)
                     .font(.footnote)
                     .foregroundStyle(.ink2)
                     .padding(.top, 10)
-                    .padding(.leading, Self.labelWidth + 12)
+                    .padding(.leading, Self.artCentre - 8)
                     .transition(.opacity)
             }
         }
@@ -170,6 +197,10 @@ struct JotSheet: View {
     }
 
     private static let labelWidth: CGFloat = 44
+    /// Each field's row is 56pt, empty or filled, so Into never moves when From fills (art-bar rule 4).
+    private static let rowHeight: CGFloat = 56
+    /// The art column's centre, from the field's leading edge: padding, the label, the gap, half the art.
+    private static let artCentre: CGFloat = 12 + labelWidth + 12 + 20
 
     @ViewBuilder
     private func slot(_ field: Field) -> some View {
@@ -208,11 +239,11 @@ struct JotSheet: View {
                 .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
                 #endif
                 .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
-                .frame(minHeight: 44)
+                .frame(maxHeight: .infinity)
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, pick == nil ? 0 : 6)
+        .frame(height: Self.rowHeight)
         .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -220,36 +251,49 @@ struct JotSheet: View {
         }
     }
 
-    /// Between the fields: the hop, as a dotted line down to a star, and Swap.
+    /// Between the fields, the hop drawn the map's way (docs/design/desk/2026-11-17-jot.md, note 2): a 2pt
+    /// line in the art column from From's art to Into's, dashed `ink3` until both songs are in, then the two
+    /// keys' colours with the arrival dot. The pair's chips sit 12pt to its right; Swap stays trailing.
     private var connector: some View {
-        HStack(spacing: 8) {
-            Image(systemName: isMashup ? "plus" : "arrow.down")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.goldText)
-                .frame(width: Self.labelWidth, alignment: .center)
-                .accessibilityHidden(true)
-            if let from, let into, !from.isSame(as: into) {
-                // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
-                RelationChips(from: from.song, to: into.song, proven: false)
-                    .transition(.opacity)
-            }
-            Spacer(minLength: 0)
-            Button {
-                swap()
-            } label: {
-                Label { Text(.jotSwap) } icon: { Image(systemName: "arrow.up.arrow.down") }
-                    .labelStyle(.iconOnly)
-                    .font(.footnote.weight(.semibold))
-                    .frame(width: 32, height: 28)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.ink2)
-            .disabled(from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty)
-            .help(Text(.jotSwap))
+        let both = from != nil && into != nil
+        return HStack(spacing: 0) {
+                if let from, let into, !from.isSame(as: into) {
+                    // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
+                    RelationChips(from: from.song, to: into.song, proven: false, wraps: true)
+                        .padding(.leading, Self.artCentre + 12)
+                        .transition(.opacity)
+                }
+                Spacer(minLength: 0)
+                Button {
+                    swap()
+                } label: {
+                    Label { Text(.jotSwap) } icon: { Image(systemName: "arrow.up.arrow.down") }
+                        .labelStyle(.iconOnly)
+                        .font(.footnote.weight(.semibold))
+                        .frame(width: 44, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.ink2)
+                .disabled(from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty)
+                .help(Text(.jotSwap))
         }
-        .padding(.horizontal, 12)
-        .frame(height: 28)
+        .frame(minHeight: 28)
+        .background(alignment: .leading) {
+            JotHopLine(
+                fromColor: keyColor(from?.song), intoColor: keyColor(into?.song), isDrawn: both,
+                reduceMotion: reduceMotion
+            )
+            .frame(width: 8)
+            .padding(.leading, Self.artCentre - 4)
+            .accessibilityHidden(true)
+        }
+        .animation(Motion.standard, value: both)
+    }
+
+    private func keyColor(_ song: Song?) -> Color {
+        guard let key = song?.effectiveKey else { return .ink3 }
+        return KeyPalette.color(key, scheme: colorScheme)
     }
 
     /// Flames, mashup and a note, once both songs are in.
@@ -258,11 +302,11 @@ struct JotSheet: View {
             HStack(spacing: 12) {
                 FlameRating(rating: rating) { rating = $0 }
                 Spacer(minLength: 0)
-                Toggle(isOn: $isMashup) { Text(.jotMashup) }
-                    .toggleStyle(.button)
-                    .font(.subheadline.weight(.semibold))
-                    .tint(.goldText)
-                    .accessibilityIdentifier("jot.mashup")
+                Toggle(isOn: $isMashup) {
+                    Label { Text(.jotMashup) } icon: { Image(systemName: "square.on.square") }
+                }
+                .toggleStyle(JotCapsuleToggleStyle())
+                .accessibilityIdentifier("jot.mashup")
             }
             TextField(text: $notes, prompt: Text(.jotNotePrompt), axis: .vertical) {
                 Text(.jotNotePrompt)
@@ -363,9 +407,43 @@ struct JotSheet: View {
             guard case let .song(song) = row else { return false }
             return TextNormalizer.normalize(song.title) == TextNormalizer.normalize(typed.title)
         }
+        if catalog.query == query {
+            // Songs he already has show once, from the library, above.
+            let inLibrary = Set(library.songs.compactMap(\.appleMusicId))
+            let taken = other?.song.appleMusicId
+            rows += catalog.results
+                .filter { !inLibrary.contains($0.appleMusicId) && $0.appleMusicId != taken }
+                .prefix(6)
+                .map { JotRow.catalog($0) }
+        }
         if !exact { rows.append(.typed(title: typed.title, artist: typed.artist)) }
         if slot == .from, into == nil, intoQuery.isEmpty { rows.append(.idea(query)) }
         return rows
+    }
+
+    // MARK: - Apple Music
+
+    private var activeQuery: String {
+        guard let slot = activeSlot else { return "" }
+        return (slot == .from ? fromQuery : intoQuery).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var catalogKey: String {
+        "\(activeSlot == .into ? "into" : "from")|\(activeQuery)"
+    }
+
+    private func searchCatalog() async {
+        let query = activeQuery
+        guard query.count >= 2, activeSlot != nil, !(activeSlot == .from && JotText.split(query) != nil) else {
+            if !catalog.results.isEmpty { catalog = ("", []) }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        let results = (try? await appleMusic.search(query, limit: 12)) ?? []
+        guard !Task.isCancelled else { return }
+        // The web's matcher orders them, so "peggy gou nanana" puts Nanana first, not the search's top hit.
+        catalog = (query, CatalogMatcher.rank(query, results).map(\.candidate))
     }
 
     // MARK: - Picking
@@ -374,17 +452,19 @@ struct JotSheet: View {
         guard let slot = activeSlot else { return }
         switch row {
         case let .song(song):
-            fill(slot, with: JotPick(song: song, isNew: false))
+            fill(slot, with: JotPick(song: song, source: .library))
+        case let .catalog(candidate):
+            let song = Song(candidate: candidate, origin: SongOrigin(kind: .search, raw: activeQuery))
+            fill(slot, with: JotPick(song: song, source: .appleMusic))
         case let .typed(title, artist):
             let song = Song(
                 id: SongID.local(), title: title, artist: artist,
                 origin: SongOrigin(kind: .manual, raw: slot == .from ? fromQuery : intoQuery)
             )
-            fill(slot, with: JotPick(song: song, isNew: true))
+            fill(slot, with: JotPick(song: song, source: .typed))
         case let .idea(text):
             if actions.newIdea(text: text) != nil {
-                app.noteJotSaved(.idea(text))
-                dismiss()
+                confirmAndLeave()
             }
         }
     }
@@ -448,7 +528,7 @@ struct JotSheet: View {
         fromQuery = parts.from
         intoQuery = parts.into
         if let song = autoPick(parts.from) {
-            from = JotPick(song: song, isNew: false)
+            from = JotPick(song: song, source: .library)
             fromQuery = ""
         }
         focus = .into
@@ -467,7 +547,7 @@ struct JotSheet: View {
         guard !didStart else { return }
         didStart = true
         if let id = request.fromSongID, let song = library.song(id) {
-            from = JotPick(song: song, isNew: false)
+            from = JotPick(song: song, source: .library)
             focus = .into
         } else {
             focus = .from
@@ -484,9 +564,22 @@ struct JotSheet: View {
         let saved = actions.jot(
             from: from.end, to: into.end, kind: isMashup ? .mashup : .transition, rating: rating, notes: notes
         )
-        guard let saved else { return }
-        app.noteJotSaved(.transition(id: saved.id, fromID: saved.from, title: from.song.display.title, into: into.song.display.title))
-        dismiss()
+        guard saved != nil else { return }
+        confirmAndLeave()
+    }
+
+    /// Save's checkmark and a success tap, then the sheet goes half a second later (with Reduce Motion, the
+    /// same without the symbol's animation).
+    private func confirmAndLeave() {
+        hintRetired = true
+        withAnimation(reduceMotion ? nil : Motion.standard.current) { isSaved = true }
+        #if os(iOS)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        #endif
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            dismiss()
+        }
     }
 }
 
@@ -494,8 +587,18 @@ struct JotSheet: View {
 
 /// A song chosen for one end of a jot: from the library, or new (typed, or found on Apple Music).
 struct JotPick: Hashable {
+    enum Source: Hashable {
+        case library
+        case appleMusic
+        case typed
+    }
+
     let song: Song
-    let isNew: Bool
+    let source: Source
+
+    var isNew: Bool {
+        source != .library
+    }
 
     var end: LibraryActions.JotEnd {
         isNew ? .new(song) : .library(song.id)
@@ -513,12 +616,14 @@ struct JotPick: Hashable {
 
 enum JotRow: Identifiable, Hashable {
     case song(Song)
+    case catalog(CatalogCandidate)
     case typed(title: String, artist: String)
     case idea(String)
 
     var id: String {
         switch self {
         case let .song(song): "song." + song.id
+        case let .catalog(candidate): "am." + candidate.appleMusicId
         case let .typed(title, artist): "typed." + title + "." + artist
         case let .idea(text): "idea." + text
         }
@@ -563,13 +668,13 @@ private struct JotChip: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ArtworkView(template: pick.song.artworkURL, size: 36, key: pick.song.effectiveKey, cornerRadius: 6)
+            ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: pick.song.display.title)
                     .font(.body.weight(.semibold))
                     .lineLimit(1)
                 Group {
-                    if pick.isNew {
+                    if pick.source == .typed {
                         Text(pick.song.artist.isEmpty ? .jotNewSongBadge : .jotNewSongBy(pick.song.display.artists))
                     } else {
                         Text(verbatim: pick.song.display.artists)
@@ -628,6 +733,8 @@ private struct JotRowView: View {
         switch row {
         case let .song(song):
             ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
+        case let .catalog(candidate):
+            ArtworkView(template: candidate.artworkURL, size: 40, key: nil, cornerRadius: 6)
         case .typed:
             glyph("plus")
         case .idea:
@@ -649,6 +756,8 @@ private struct JotRowView: View {
         switch row {
         case let .song(song):
             Text(verbatim: song.display.title).font(.body).lineLimit(1)
+        case let .catalog(candidate):
+            Text(verbatim: candidate.title).font(.body).lineLimit(1)
         case let .typed(title, _):
             Text(.jotAddTyped(title)).font(.body).lineLimit(1)
         case let .idea(text):
@@ -673,6 +782,11 @@ private struct JotRowView: View {
                     .foregroundStyle(.ink2)
                     .lineLimit(1)
             }
+        case let .catalog(candidate):
+            Text(verbatim: candidate.artist)
+                .font(.subheadline)
+                .foregroundStyle(.ink2)
+                .lineLimit(1)
         case let .typed(_, artist):
             Text(artist.isEmpty ? .jotTypedSubtitle : .jotTypedSubtitleBy(artist))
                 .font(.subheadline)
@@ -688,11 +802,96 @@ private struct JotRowView: View {
 
     @ViewBuilder
     private var trailing: some View {
-        if case let .song(song) = row {
+        switch row {
+        case let .song(song):
             HStack(spacing: 8) {
                 KeyBadge(song.effectiveKey, size: .small)
                 BPMText(song.effectiveBPM)
             }
+        case .catalog:
+            Text(.jotAppleMusic)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.ink3)
+        case .typed, .idea:
+            EmptyView()
+        }
+    }
+}
+
+/// The connector's line (`JotSheet.connector`): dashed `ink3` until both songs are in, then a gradient from
+/// From's key colour to Into's that draws on downwards, ending in the tree's 2.5pt arrival dot.
+private struct JotHopLine: View {
+    let fromColor: Color
+    let intoColor: Color
+    let isDrawn: Bool
+    let reduceMotion: Bool
+
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        Canvas { context, size in
+            let x = size.width / 2
+            var line = Path()
+            line.move(to: CGPoint(x: x, y: 0))
+            line.addLine(to: CGPoint(x: x, y: size.height))
+            context.stroke(line, with: .color(.ink3), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 3]))
+            guard progress > 0 else { return }
+            var drawn = Path()
+            drawn.move(to: CGPoint(x: x, y: 0))
+            drawn.addLine(to: CGPoint(x: x, y: size.height * progress))
+            let gradient = Gradient(colors: [fromColor, intoColor])
+            context.stroke(
+                drawn,
+                with: .linearGradient(gradient, startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)),
+                style: StrokeStyle(lineWidth: 2, lineCap: .round)
+            )
+            if progress >= 1 {
+                let dot = CGRect(x: x - 2.5, y: size.height - 5, width: 5, height: 5)
+                context.fill(Path(ellipseIn: dot), with: .color(intoColor))
+            }
+        }
+        .onChange(of: isDrawn, initial: true) { _, drawn in
+            if reduceMotion || !drawn {
+                progress = drawn ? 1 : 0
+            } else {
+                withAnimation(Motion.drawOn.animation(reduceMotion: false)) { progress = 1 }
+            }
+        }
+    }
+}
+
+/// Mashup's capsule toggle (desk note 3): 32pt tall; off is `surface2` with `ink2`, on is `surface3` with a
+/// 45% `starGold` stroke, the glyph in `goldText`.
+private struct JotCapsuleToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            configuration.label
+                .font(.subheadline.weight(.semibold))
+                .labelStyle(JotCapsuleLabelStyle(isOn: configuration.isOn))
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .background(configuration.isOn ? Color.surface3 : Color.surface2, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(Color.starGold.opacity(configuration.isOn ? 0.45 : 0), lineWidth: 1)
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? [.isToggle, .isSelected] : .isToggle)
+    }
+}
+
+private struct JotCapsuleLabelStyle: LabelStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+                .foregroundStyle(isOn ? Color.goldText : Color.ink2)
+            configuration.title
+                .foregroundStyle(isOn ? Color.primary : Color.ink2)
         }
     }
 }
