@@ -132,10 +132,14 @@ public struct AnalysisFeatures: Sendable, Hashable {
 ///
 /// Pure math on samples: no files, no network, no state. Safe to call from any thread.
 public enum Analyzer {
-    /// Bumped whenever the results change, so stored estimates from an older analyzer get refreshed.
-    /// 1 is the web's analyzer (every value from before versions were recorded); 2 is this port with
-    /// energy v2.
+    /// Bumped whenever the results change, and stamped on every estimate. 1 is the web's analyzer (every
+    /// value from before versions were recorded); 2 is this port with energy v2.
     public static let version = 2
+
+    /// The version stamped on estimates, and per measure the oldest one still current: when a change moves
+    /// one measure, bump `version` and set that measure's floor to it, so only that measure is estimated
+    /// again. Version 2 changed energy; BPM and key are the web's code, so the web's values stay.
+    public static let versions = AnalyzerVersions(current: version, bpm: 1, key: 1, energy: 2)
 
     /// The web's tempo fold, the house and pop convention: 160 and up only when it's clearly fast.
     public static let defaultTempoRange: Range<Double> = 78..<156

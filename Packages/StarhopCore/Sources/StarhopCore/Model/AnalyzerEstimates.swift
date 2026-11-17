@@ -1,7 +1,8 @@
 import Foundation
 
 /// A song's BPM, key and energy as Starhop's own analyzer heard them, each nil when it heard nothing worth
-/// keeping. Written over the song by `Song.applyingEstimates(_:)`, which keeps the source ladder.
+/// keeping. Written over the song by `Song.applyingEstimates(_:versions:refresh:)`, which keeps the source
+/// ladder.
 public struct AnalyzerEstimates: Sendable, Hashable {
     public var bpm: ResolvedValue<Double>?
     public var key: ResolvedValue<MusicalKey>?
@@ -15,6 +16,25 @@ public struct AnalyzerEstimates: Sendable, Hashable {
 
     public var isEmpty: Bool {
         bpm == nil && key == nil && energy == nil
+    }
+}
+
+/// Which analyzer versions are current, value by value. A new analyzer version can change one measure and
+/// leave the others alone (version 2 changed only energy), so an estimate is made again only when the
+/// measure it holds has moved on: re-estimating an unchanged one would only swap in noise.
+public struct AnalyzerVersions: Sendable, Hashable {
+    /// The version stamped on new estimates.
+    public var current: Int
+    /// The oldest versions whose BPM, key and energy are still current.
+    public var bpm: Int
+    public var key: Int
+    public var energy: Int
+
+    public init(current: Int, bpm: Int, key: Int, energy: Int) {
+        self.current = current
+        self.bpm = bpm
+        self.key = key
+        self.energy = energy
     }
 }
 
@@ -38,10 +58,11 @@ extension ResolvedValue {
     /// - nothing yet: the estimate;
     /// - a value from a strictly better tier than the estimate's (the user's DJ software, tags, the web):
     ///   that value, always;
-    /// - the same source's earlier reading: the estimate, unless the existing one came from a newer analyzer
-    ///   or reads the same (then nothing changes, not even the date);
-    /// - anything else of the same or a better tier (another tier 4 source): the existing value.
-    public static func keeping(_ existing: Self?, orEstimate estimate: Self?) -> Self? {
+    /// - the same source's earlier reading: the estimate when the existing one is from before `oldestCurrent`
+    ///   (or, with `refresh`, whenever it reads differently), but never one from an older analyzer than the
+    ///   existing one's;
+    /// - anything else of the same tier (another tier 4 source): the existing value.
+    public static func keeping(_ existing: Self?, orEstimate estimate: Self?, oldestCurrent: Int, refresh: Bool = false) -> Self? {
         guard let estimate else { return existing }
         guard let existing else { return estimate }
         if estimate.source.tier < existing.source.tier { return estimate }
@@ -49,6 +70,8 @@ extension ResolvedValue {
         let ownVersion = existing.effectiveAnalyzerVersion ?? 0
         let newVersion = estimate.effectiveAnalyzerVersion ?? 0
         if newVersion < ownVersion { return existing }
+        if ownVersion < oldestCurrent { return estimate }
+        guard refresh else { return existing }
         let sameReading = estimate.value == existing.value && estimate.candidates == existing.candidates
             && estimate.confidence == existing.confidence && newVersion == ownVersion
         return sameReading ? existing : estimate
@@ -57,27 +80,29 @@ extension ResolvedValue {
 
 extension Song {
     /// Whether the preview analyzer has something to add: the song has a preview, and its BPM, key or
-    /// energy is missing or is an older analyzer's estimate, with no override of the user's over it.
-    public func wantsPreviewAnalysis(analyzerVersion version: Int) -> Bool {
+    /// energy is missing or is an estimate from before that measure's current version, with no override of
+    /// the user's over it.
+    public func wantsPreviewAnalysis(_ versions: AnalyzerVersions) -> Bool {
         guard !isDeleted, let preview = previewURL, !preview.isEmpty else { return false }
-        func wants<V>(_ value: ResolvedValue<V>?, overridden: Bool) -> Bool {
+        func wants<V>(_ value: ResolvedValue<V>?, overridden: Bool, current: Int) -> Bool {
             guard !overridden else { return false }
             guard let value else { return true }
-            return value.isEstimate(olderThan: version)
+            return value.isEstimate(olderThan: current)
         }
-        return wants(bpm, overridden: bpmOverride != nil)
-            || wants(key, overridden: keyOverride != nil)
-            || wants(energy, overridden: energyOverride != nil)
+        return wants(bpm, overridden: bpmOverride != nil, current: versions.bpm)
+            || wants(key, overridden: keyOverride != nil, current: versions.key)
+            || wants(energy, overridden: energyOverride != nil, current: versions.energy)
     }
 
     /// This song with the analyzer's estimates written in where the ladder allows
-    /// (`ResolvedValue.keeping(_:orEstimate:)`). The user's overrides are separate fields and never change;
-    /// `updatedAt` is the caller's to stamp.
-    public func applyingEstimates(_ estimates: AnalyzerEstimates) -> Song {
+    /// (`ResolvedValue.keeping(_:orEstimate:oldestCurrent:refresh:)`). The user's overrides are separate
+    /// fields and never change; `updatedAt` is the caller's to stamp. `refresh` lets the same version's new
+    /// reading replace the old (the debug harness's re-analysis).
+    public func applyingEstimates(_ estimates: AnalyzerEstimates, versions: AnalyzerVersions, refresh: Bool = false) -> Song {
         var song = self
-        song.bpm = .keeping(bpm, orEstimate: estimates.bpm)
-        song.key = .keeping(key, orEstimate: estimates.key)
-        song.energy = .keeping(energy, orEstimate: estimates.energy)
+        song.bpm = .keeping(bpm, orEstimate: estimates.bpm, oldestCurrent: versions.bpm, refresh: refresh)
+        song.key = .keeping(key, orEstimate: estimates.key, oldestCurrent: versions.key, refresh: refresh)
+        song.energy = .keeping(energy, orEstimate: estimates.energy, oldestCurrent: versions.energy, refresh: refresh)
         return song
     }
 }

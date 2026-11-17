@@ -10,22 +10,25 @@ import StarhopStore
 /// source on the ladder (`previewEstimate`, tier 4, docs/spec/bpm-key.md).
 ///
 /// - **Which songs.** It watches the database for live songs with a preview whose BPM, key or energy is
-///   missing, or is an older analyzer's estimate (`SongRepository.wantingPreviewAnalysis`), so a launch,
-///   any import, a song added by hand and sync all start it with no call from the screen that did it.
+///   missing, or is an estimate from before that measure's current analyzer version
+///   (`SongRepository.wantingPreviewAnalysis`, `Analyzer.versions`), so a launch, any import, a song added
+///   by hand and sync all start it with no call from the screen that did it. Version 2 changed only
+///   energy, so the enriched seed's songs get a new energy and keep the web's BPM and key.
 /// - **How.** One or two at a time, at utility priority, starting a few seconds after the library opens so
 ///   it never competes with the first screen. Each preview is fetched into memory over an ephemeral
 ///   session with no cache, decoded in memory (`PreviewDecoder`), analyzed (`Analyzer`) and dropped:
 ///   no audio ever touches the disk (docs/spec/legal.md).
 /// - **What it writes.** `SongRepository.applyEstimates`, which keeps the ladder: it never replaces a value
-///   from djay, tags, the web or the user, never touches an override, and replaces an older analyzer's
-///   estimate with this one's.
+///   from djay, tags, the web or the user, never touches an override, and replaces only estimates that
+///   are out of date.
 /// - **The switch.** Nothing runs while the synced setting `allowsPreviewEstimates` is off.
 /// - **Failures.** A song whose preview won't load or decode is tried once per launch (and again if its
 ///   preview URL changes). A preview URL Apple has rotated is looked up again by catalog ID, in memory.
 ///   With no connection, the song waits and the queue tries again a minute later.
 ///
 /// One per app, shared by every window. `start()` is idempotent; `stop()` cancels everything in flight.
-/// In Debug builds `-StarhopReanalyze YES` analyzes every song with a preview once, whatever it has.
+/// In Debug builds `-StarhopReanalyze YES` analyzes every song with a preview once, whatever it has, and
+/// lets a current estimate that now reads differently be replaced (the ladder still holds).
 @Observable @MainActor
 final class PreviewAnalysisQueue {
     /// Songs waiting their turn, in order.
@@ -121,12 +124,12 @@ final class PreviewAnalysisQueue {
             forced = everything
             Self.log.info("Re-analyzing \(everything.count) songs with a preview")
         }
-        let version = Analyzer.version
+        let versions = Analyzer.versions
         let values = ValueObservation
             .tracking { db in
                 let settings = try SettingsRepository.settings(db)
                 return Wanted(
-                    songs: try SongRepository.wantingPreviewAnalysis(db, analyzerVersion: version),
+                    songs: try SongRepository.wantingPreviewAnalysis(db, versions: versions),
                     allowed: settings.allowsPreviewEstimates,
                     tempoRange: settings.tempoFoldRange
                 )
@@ -241,7 +244,7 @@ final class PreviewAnalysisQueue {
     ) async -> Outcome {
         do {
             guard let song = try database.songs.song(id: id),
-                  force || song.wantsPreviewAnalysis(analyzerVersion: Analyzer.version),
+                  force || song.wantsPreviewAnalysis(Analyzer.versions),
                   let text = song.previewURL, let url = URL(string: text), ["https", "http"].contains(url.scheme?.lowercased())
             else { return .skipped }
 
@@ -253,7 +256,8 @@ final class PreviewAnalysisQueue {
             let estimates = result.estimates(at: EpochMilliseconds.normalized(Date()))
             guard !estimates.isEmpty else { return .failed("the preview is silent") }
             try Task.checkCancellation()
-            guard let after = try database.songs.applyEstimates(estimates, toSong: id) else { return .skipped }
+            guard let after = try database.songs.applyEstimates(estimates, toSong: id, versions: Analyzer.versions, refresh: force)
+            else { return .skipped }
             let changed = after.bpm != song.bpm || after.key != song.key || after.energy != song.energy
             return changed ? .written : .unchanged
         } catch is CancellationError {
