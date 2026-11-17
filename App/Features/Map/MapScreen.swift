@@ -76,8 +76,10 @@ struct MapScreen: View {
                     ArtworkWash(song: focusSong)
                     if model.isPlaced, let layout = model.current {
                         ZStack {
-                            // "Add Next…" and "Add Before…" on an empty side: the Song Picker, from packet D.
-                            MapCanvas(model: model, layout: layout, onAdd: { _, _ in })
+                            // "Add Next…" and "Add Before…" on an empty side: the Song Picker.
+                            MapCanvas(model: model, layout: layout, onAdd: { songID, side in
+                                app.requestPicker(side == .before ? .before(to: songID) : .next(from: songID))
+                            })
                             // The old tree, fading out over the new one after a jump or a Reduce Motion
                             // refocus.
                             if let ghost = model.ghost {

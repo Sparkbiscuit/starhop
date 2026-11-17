@@ -35,6 +35,7 @@ struct LibraryTable: View {
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -204,6 +205,11 @@ struct LibraryTable: View {
         // Play Preview (Space) sees it, so Space did nothing (Mac hand check, 2026-11-16). The table plays
         // it here, as the menu would.
         .onKeyPress(.space) { playSelection() }
+        // Likewise N (Add Next…) and ⇧N (Add Before…) on the selected song: the table keeps plain letters for
+        // its type-to-select, so the Song menu's shortcuts never saw them while the table had the keyboard.
+        .onKeyPress(characters: CharacterSet(charactersIn: "nN"), phases: .down) { press in
+            addAroundSelection(press)
+        }
         .alternatingRowBackgrounds(.disabled)
         .scrollContentBackground(.hidden)
         .background(Color.nightNavy)
@@ -375,12 +381,24 @@ struct LibraryTable: View {
         player.toggleCurrent()
         return .handled
     }
+
+    /// N and ⇧N on the focused table: the Song Picker after or before the selected song, as the Song menu's
+    /// Add Next… and Add Before… do. ⌘N, ⌥N and ⌃N stay the menus'; with no song selected, or a picker
+    /// already open, the key goes on.
+    private func addAroundSelection(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .option, .control]),
+              app.selection.count == 1, let id = app.selection.first, library.song(id) != nil,
+              app.pickerIntent == nil, !app.isEditingText
+        else { return .ignored }
+        app.requestPicker(press.modifiers.contains(.shift) ? .before(to: id) : .next(from: id))
+        return .handled
+    }
     #endif
 
     @ViewBuilder
     private func menu(_ ids: Set<String>) -> some View {
         if ids.count == 1, let id = ids.first, let song = library.song(id) {
-            SongMenuItems(song: song, app: app, player: player)
+            SongMenuItems(song: song, app: app, player: player, library: library, actions: actions)
         }
     }
 

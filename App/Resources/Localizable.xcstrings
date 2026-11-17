@@ -2549,6 +2549,78 @@
         }
       }
     },
+    "transition.cue.in" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor, a cue point row: where the mix lands in the second song (\"Into Ritual\"). The song's title replaces %@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Into %@"
+          }
+        }
+      }
+    },
+    "transition.cue.out" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor, a cue point row: where the mix leaves the first song (\"Out of Wasted\"). The song's title replaces %@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Out of %@"
+          }
+        }
+      }
+    },
+    "transition.cue.placeholder" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor: a cue point field with no time yet. Minutes, a colon, seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "0:00"
+          }
+        }
+      }
+    },
+    "transition.fact.change" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor, the facts tile: the two songs' values under a change (\"6 → 8\"). The plain alternative is \"6 to 8\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
+    "transition.fact.spoken" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the facts tile: the two songs' values (\"10B to 2B\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "transition.fact.tempo" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor, the facts tile: the name under the tempo change, beside Key and Energy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tempo"
+          }
+        }
+      }
+    },
     "transition.kind.mashup" : {
       "comment" : "VoiceOver for the merge arrows on a transition row: the two songs play over each other.",
       "extractionState" : "manual",
@@ -2557,6 +2629,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mashup"
+          }
+        }
+      }
+    },
+    "transition.notes.placeholder" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor: the notes field with nothing written.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add a note"
+          }
+        }
+      }
+    },
+    "transition.rating.none" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the flames when a transition has none, said where \"Rated 3 of 5\" would be.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Not rated"
+          }
+        }
+      }
+    },
+    "transition.section.cues" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor: the section with the two cue points.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cue Points"
+          }
+        }
+      }
+    },
+    "transition.section.howItWent" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition editor: the section holding the flames, the status and the technique.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "How It Went"
+          }
+        }
+      }
+    },
+    "transition.starred" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a Song page transition row that's starred.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Starred"
           }
         }
       }
@@ -2581,6 +2713,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idea"
+          }
+        }
+      }
+    },
+    "transition.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The iPhone's transition sheet title (the transition editor's navigation bar).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transition"
           }
         }
       }

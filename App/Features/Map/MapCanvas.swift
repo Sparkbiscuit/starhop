@@ -17,8 +17,12 @@ struct MapCanvas: View {
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     @FocusState private var keyboardFocused: Bool
+    /// The song VoiceOver's "Add to Set" action was used on: its sets are listed in a dialog, since an
+    /// action can't open the context menu's submenu.
+    @State private var addToSetSongID: String?
 
     /// The sky's seed: the same stars for everyone, every launch.
     private static let starSeed: UInt64 = 0x5354_4152_484F_5021
@@ -30,7 +34,8 @@ struct MapCanvas: View {
                 sky(content)
                 MapLayers(
                     model: model, layout: layout, content: content, undrawn: model.undrawn, held: model.held,
-                    ring: keyboardFocused ? model.ring : nil, isLive: true, onAdd: onAdd
+                    ring: keyboardFocused ? model.ring : nil, isLive: true, onAdd: onAdd,
+                    onAddToSet: { addToSetSongID = $0 }
                 )
                 .modifier(TreeOpacity(model: model))
                 hoverPill(content)
@@ -85,6 +90,24 @@ struct MapCanvas: View {
             #if os(macOS)
             keyboardFocused = true
             #endif
+        }
+        .confirmationDialog(
+            Text(.commandAddToSet),
+            isPresented: Binding(get: { addToSetSongID != nil }, set: { if !$0 { addToSetSongID = nil } }),
+            titleVisibility: .visible, presenting: addToSetSongID
+        ) { songID in
+            Button {
+                SongAddToSet.addToNewSet(songID, using: actions)
+            } label: {
+                Text(.commandNewSet)
+            }
+            ForEach(library.setlists) { setlist in
+                Button {
+                    SongAddToSet.add(songID, to: setlist.id, using: actions)
+                } label: {
+                    Text(verbatim: setlist.name)
+                }
+            }
         }
     }
 
@@ -179,9 +202,12 @@ struct MapLayers: View {
     let isLive: Bool
     /// An empty side's add slot was tapped (`MapCanvas.onAdd`); nil in the ghost, which takes no touch.
     var onAdd: ((_ songID: String, _ side: MapLayout.Side) -> Void)?
+    /// VoiceOver's "Add to Set" action on a card (the canvas lists the sets); nil in the ghost.
+    var onAddToSet: ((_ songID: String) -> Void)?
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.openURL) private var openURL
 
@@ -239,7 +265,7 @@ struct MapLayers: View {
             )
             .contentShape(RoundedRectangle(cornerRadius: (card.isFocus ? 24 : 16) * layout.metrics.zoom, style: .continuous))
             .onTapGesture { model.tap(card, app: app) }
-            .contextMenu { cardMenu(song) }
+            .contextMenu { cardMenu(card, song) }
             .accessibilityElement(children: .ignore)
             // The ghost is hidden from VoiceOver, so its cards skip the work of their labels.
             .accessibilityLabel(Text(verbatim: isLive ? label(card, song: song, isPlaying: playing) : ""))
@@ -247,6 +273,8 @@ struct MapLayers: View {
             .accessibilityAction { model.tap(card, app: app) }
             .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
             .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
+            // The context menu's other items, as actions: Edit Transition, Add Next…, Add Before…, Add to Set.
+            .accessibilityActions { cardActions(card, song) }
             .accessibilitySortPriority(priority(side: card.side, step: card.step, frame: card.frame))
             .animation(Motion.standard, value: playing)
             .opacity(isHeld ? 0 : 1)
@@ -257,8 +285,11 @@ struct MapLayers: View {
         }
     }
 
+    /// A card's context menu (m1-screens.md, Context menus). A node card: Play Preview, Show Song, Edit
+    /// Transition (the one joining it to its parent), Add Next…, Add to Set, Open in Apple Music. The focus
+    /// card: the same without Edit Transition, with Add Before… after Add Next….
     @ViewBuilder
-    private func cardMenu(_ song: Song) -> some View {
+    private func cardMenu(_ card: MapLayout.Card, _ song: Song) -> some View {
         Button {
             player.toggle(song)
         } label: {
@@ -274,6 +305,26 @@ struct MapLayers: View {
         } label: {
             Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
         }
+        if !card.isFocus, let transitionID = card.edge?.transition.id {
+            Button {
+                app.editTransition(transitionID)
+            } label: {
+                Label { Text(.commandEditTransition) } icon: { Image(systemName: "pencil") }
+            }
+        }
+        Button {
+            app.requestPicker(.next(from: song.id))
+        } label: {
+            Label { Text(.commandAddNext) } icon: { Image(systemName: "plus") }
+        }
+        if card.isFocus {
+            Button {
+                app.requestPicker(.before(to: song.id))
+            } label: {
+                Label { Text(.commandAddBefore) } icon: { Image(systemName: "plus") }
+            }
+        }
+        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
         if let url = song.appleMusicURL {
             Button {
                 openURL(url)
@@ -281,6 +332,19 @@ struct MapLayers: View {
                 Label { Text(.commandOpenInAppleMusic) } icon: { Image(systemName: "arrow.up.forward.app") }
             }
         }
+    }
+
+    /// The menu's items VoiceOver can't reach through the default action, as named actions.
+    @ViewBuilder
+    private func cardActions(_ card: MapLayout.Card, _ song: Song) -> some View {
+        if !card.isFocus, let transitionID = card.edge?.transition.id {
+            Button { app.editTransition(transitionID) } label: { Text(.commandEditTransition) }
+        }
+        Button { app.requestPicker(.next(from: song.id)) } label: { Text(.commandAddNext) }
+        if card.isFocus {
+            Button { app.requestPicker(.before(to: song.id)) } label: { Text(.commandAddBefore) }
+        }
+        Button { onAddToSet?(song.id) } label: { Text(.commandAddToSet) }
     }
 
     private func moreView(_ slot: MapLayout.More) -> some View {

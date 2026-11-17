@@ -1,20 +1,42 @@
 import StarhopCore
 import SwiftUI
 
-/// The transition editor (packet D fills it in): `.sheet` on iPhone, from wherever it's opened
-/// (`AppModel.presentedTransition`), and `.inspector` on iPad and the Mac. A stub the shell can navigate
-/// to: the two songs' titles and an empty state, and Done on the sheet.
+/// The transition editor (docs/design/m1-screens.md, Transition): a `Form` for one saved transition. Every
+/// control writes through at once, as one undo step (`LibraryActions`); there's no Save button.
+///
+/// - `.sheet`: iPhone, from wherever it's opened (`AppModel.presentedTransition`). The `.large` detent, an
+///   inline title ("Transition", or "Mashup"), and Done.
+/// - `.inspector`: iPad and the Mac, in the inspector column. 64pt art, no title bar.
+/// - `.pushed`: iPhone, pushed in place inside the Song Picker's sheet after a pick. The picker hides the
+///   back button and brings its own Done.
+///
+/// Top to bottom: the two songs and the hop between them with the star, the facts tile, How It Went (flames,
+/// status, technique), Cue Points, Notes, and Delete Transition, which asks once with a confirmation
+/// dialog. A deleted transition closes its sheet or inspector (`AppModel.closeTransition`).
 struct TransitionEditor: View {
     enum Layout: Sendable {
         case sheet
         case inspector
+        case pushed
     }
 
     let id: String
     var layout: Layout
 
     @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    /// The transition has been on screen, so its going missing (an undo of its save, a delete elsewhere)
+    /// means close the editor. Until then it's only the library not having caught up with the write that
+    /// made it, a moment behind.
+    @State private var hasSeenTransition = false
+
+    private var transition: StarhopCore.Transition? {
+        // The library's lookups by ID aren't tracked, so this is what makes the editor follow the library:
+        // `revision` moves with every change to a song or a transition.
+        _ = library.revision
+        return library.transition(id)
+    }
 
     var body: some View {
         switch layout {
@@ -22,7 +44,8 @@ struct TransitionEditor: View {
             NavigationStack {
                 content
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
+                        // Not `.confirmationAction`: its prominent fill in the app's gold would carry white.
+                        ToolbarItem(placement: .primaryAction) {
                             Button {
                                 dismiss()
                             } label: {
@@ -31,26 +54,262 @@ struct TransitionEditor: View {
                         }
                     }
             }
-        case .inspector:
+            #if os(iOS)
+            .presentationDetents([.large])
+            #endif
+        case .inspector, .pushed:
             content
         }
     }
 
     @ViewBuilder
     private var content: some View {
-        if let transition = library.transitions.first(where: { $0.id == id }) {
-            let from = library.song(transition.from)?.title ?? ""
-            let to = library.song(transition.to)?.title ?? ""
-            ContentUnavailableView {
-                Label { Text(verbatim: from) } icon: { Image(systemName: "flame") }
-            } description: {
-                Text(verbatim: to)
+        Group {
+            if let transition, let from = library.song(transition.from), let to = library.song(transition.to) {
+                TransitionForm(transition: transition, from: from, to: to, layout: layout)
+            } else {
+                Color.nightNavy
             }
-            .background(Color.nightNavy)
-            .navigationTitle(Text(verbatim: from))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
         }
+        .modifier(EditorTitle(layout: layout, title: title))
+        .onChange(of: transition != nil, initial: true) { _, exists in
+            if exists {
+                hasSeenTransition = true
+            } else if hasSeenTransition {
+                close()
+            }
+        }
+    }
+
+    private var title: LocalizedStringResource {
+        transition?.kind == .mashup ? .mapStatusMashup : .transitionTitle
+    }
+
+    /// The transition is gone: its sheet or inspector closes, or the pushed editor steps back to the picker.
+    private func close() {
+        switch layout {
+        case .sheet, .inspector: app.closeTransition(id)
+        case .pushed: dismiss()
+        }
+    }
+}
+
+/// The title in the navigation bar: inline, over the sheet and the pushed page. The inspector has no title
+/// bar, and a title there would rename the Mac's window.
+private struct EditorTitle: ViewModifier {
+    let layout: TransitionEditor.Layout
+    let title: LocalizedStringResource
+
+    func body(content: Content) -> some View {
+        switch layout {
+        case .sheet, .pushed:
+            #if os(iOS)
+            content
+                .navigationTitle(Text(title))
+                .navigationBarTitleDisplayMode(.inline)
+            #else
+            content
+                .navigationTitle(Text(title))
+            #endif
+        case .inspector:
+            content
+        }
+    }
+}
+
+// MARK: - The form
+
+/// The editor's content for a transition that's there, with both its songs. The controls show what they've
+/// just been set to straight away (the library's observation delivers a moment after each write) and follow
+/// the library when something else changes the transition: an undo, the Transition menu's keys.
+private struct TransitionForm: View {
+    let transition: StarhopCore.Transition
+    let from: Song
+    let to: Song
+    let layout: TransitionEditor.Layout
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
+    @FocusState private var focus: TransitionField?
+    @State private var rating: Int
+    @State private var status: TransitionStatus
+    @State private var technique: Technique?
+    @State private var starred: Bool
+    @State private var isConfirmingDelete = false
+    /// This editor has set `AppModel.isEditingText`, and so owes the window its putting back.
+    @State private var isHoldingEditingText = false
+
+    init(transition: StarhopCore.Transition, from: Song, to: Song, layout: TransitionEditor.Layout) {
+        self.transition = transition
+        self.from = from
+        self.to = to
+        self.layout = layout
+        _rating = State(initialValue: transition.rating.value)
+        _status = State(initialValue: transition.status)
+        _technique = State(initialValue: transition.technique)
+        _starred = State(initialValue: transition.starred)
+    }
+
+    private var id: String { transition.id }
+
+    /// Rated, tested or played, as the chips go neutral.
+    private var isProven: Bool {
+        rating > 0 || status >= .tested
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                TransitionHeader(
+                    from: from, to: to, kind: transition.kind, artSize: layout == .inspector ? 64 : 88,
+                    isStarred: starred, onToggleStar: toggleStar, onOpenSong: open
+                )
+                .padding(.vertical, 4)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
+            Section {
+                TransitionFacts(from: from, to: to, isProven: isProven)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+
+            Section {
+                FlameRating(rating: rating, onChange: setRating)
+                StatusPicker(status: status, onChange: setStatus)
+                TechniquePicker(technique: technique, onChange: setTechnique)
+            } header: {
+                Text(.transitionSectionHowItWent)
+            }
+            .rowSurface()
+
+            Section {
+                CuePointRow(transitionID: id, end: .out, song: from, seconds: transition.outAt, focus: $focus)
+                CuePointRow(transitionID: id, end: .into, song: to, seconds: transition.inAt, focus: $focus)
+            } header: {
+                Text(.transitionSectionCues)
+            }
+            .rowSurface()
+
+            Section {
+                TransitionNotes(transitionID: id, stored: transition.notes, focus: $focus)
+            } header: {
+                Text(.songSectionNotes)
+            }
+            .rowSurface()
+
+            Section {
+                deleteRow
+            }
+            .rowSurface()
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Color.nightNavy)
+        #if os(iOS)
+        .scrollDismissesKeyboard(.interactively)
+        #endif
+        .accessibilityIdentifier("transition.editor")
+        .onChange(of: transition.rating.value) { _, new in rating = new }
+        .onChange(of: transition.status) { _, new in status = new }
+        .onChange(of: transition.technique) { _, new in technique = new }
+        .onChange(of: transition.starred) { _, new in starred = new }
+        // While a field has the keyboard the plain-key shortcuts (Space, N, 0 to 5) leave the keys to it.
+        .onChange(of: focus) { _, new in
+            setEditingText(new != nil)
+        }
+        // The editor going away (a swipe, another row chosen) can take a focused field with it without the
+        // focus change being seen, so what this editor set it puts back.
+        .onDisappear { setEditingText(false) }
+    }
+
+    /// Tells the window a text field here has the keyboard, and only ever takes back what this editor set:
+    /// the Song Picker, under the pushed editor, has a search field of its own.
+    private func setEditingText(_ isEditing: Bool) {
+        if isEditing {
+            app.isEditingText = true
+            isHoldingEditingText = true
+        } else if isHoldingEditingText {
+            app.isEditingText = false
+            isHoldingEditingText = false
+        }
+    }
+
+    // MARK: - Delete
+
+    private var deleteRow: some View {
+        Button(role: .destructive) {
+            isConfirmingDelete = true
+        } label: {
+            Text(.commandDeleteTransition)
+        }
+        .accessibilityIdentifier("transition.delete")
+        // Asks once, with the dialog's own button; the Transition menu's ⌘⌫ doesn't (call 5).
+        .confirmationDialog(
+            Text(.commandDeleteTransition), isPresented: $isConfirmingDelete, titleVisibility: .hidden
+        ) {
+            Button(role: .destructive) {
+                delete()
+            } label: {
+                Text(.commandDeleteTransition)
+            }
+        }
+    }
+
+    private func delete() {
+        actions.deleteTransition(id)
+        switch layout {
+        case .sheet, .inspector:
+            app.closeTransition(id)
+        case .pushed:
+            // Over the picker's sheet: close it too.
+            app.closeTransition(id)
+            app.dismissPicker()
+        }
+    }
+
+    // MARK: - Changes
+
+    private func setRating(_ value: Int) {
+        rating = value
+        // Flames mean you tried it (call 6): rating an idea makes it Tested, in the same undo step.
+        if value > 0, status == .idea { status = .tested }
+        actions.setRating(value, for: id)
+    }
+
+    private func setStatus(_ value: TransitionStatus) {
+        status = value
+        actions.setStatus(value, for: id)
+    }
+
+    private func setTechnique(_ value: Technique?) {
+        technique = value
+        actions.setTechnique(value, for: id)
+    }
+
+    private func toggleStar() {
+        starred.toggle()
+        actions.setStarred(starred, for: id)
+    }
+
+    /// Tapping one of the two songs opens it: the sheet closes and the song is pushed on iPhone, and the
+    /// inspector shows it on iPad and the Mac.
+    private func open(_ song: Song) {
+        app.closeTransition(id)
+        if layout == .pushed { app.dismissPicker() }
+        app.showSong(song.id)
+    }
+}
+
+private extension View {
+    /// The rows' own surface over the night, as the Song page's groups have: `surface1`. The Mac's grouped
+    /// rows are the system's, like System Settings.
+    func rowSurface() -> some View {
+        #if os(iOS)
+        listRowBackground(Color.surface1)
+        #else
+        self
+        #endif
     }
 }

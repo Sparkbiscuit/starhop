@@ -3,8 +3,12 @@ import SwiftUI
 
 /// A saved transition on the Song screen (docs/design/m0-screens.md, Components, TransitionRow): the other
 /// song's art (it previews), title and artists, its key badge and BPM, how the two relate (RelationChips),
-/// and the flames at the trailing edge. An idea shows a bulb and "Idea", one heard out shows an ear, a
-/// mashup the merge arrows. Tapping it opens the other song: pushed on iPhone, in the inspector elsewhere.
+/// and the flames at the trailing edge, a gold star before them when it's starred. An idea shows a bulb and
+/// "Idea", one heard out shows an ear, a mashup the merge arrows.
+///
+/// Tapping it opens the transition, to rate and edit it (docs/design/m1-screens.md, call 1): the sheet on
+/// iPhone, the inspector elsewhere. The art still previews, and the other song is one step away in the
+/// context menu (Edit Transition, Show Song, Show on Map, Play Preview), which VoiceOver gets as actions.
 struct TransitionRow: View {
     enum Direction: Sendable {
         /// "Mixes Into": this song, then the other.
@@ -19,6 +23,7 @@ struct TransitionRow: View {
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @Environment(PreviewPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 40
 
@@ -36,7 +41,7 @@ struct TransitionRow: View {
         // The whole row is the button, so it highlights end to end; the art is its own button on top, where
         // the row leaves it room.
         Button {
-            app.showSong(other.id)
+            app.editTransition(transition.id)
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Color.clear
@@ -58,10 +63,45 @@ struct TransitionRow: View {
         }
         // Read as the map reads a card: who first, then the key, tempo and the line's facts.
         .accessibilityLabel(Text(verbatim: spokenLabel))
+        // The row's own action is Edit Transition; the other song is a named action away.
+        .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(other.id) }
+        .accessibilityAction(named: Text(.commandShowOnMap)) { app.showOnMap(other.id) }
+        .contextMenu { menu }
         .overlay(alignment: .topLeading) {
             PreviewButton(song: other, style: .artwork, artSize: 44)
                 .padding(.top, 6)
         }
+    }
+
+    /// Edit Transition, then the other song: Show Song, Show on Map, Play Preview.
+    @ViewBuilder
+    private var menu: some View {
+        Button {
+            app.editTransition(transition.id)
+        } label: {
+            Label { Text(.commandEditTransition) } icon: { Image(systemName: "pencil") }
+        }
+        Button {
+            app.showSong(other.id)
+        } label: {
+            Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
+        }
+        Button {
+            app.showOnMap(other.id)
+        } label: {
+            Label { Text(.commandShowOnMap) } icon: { Image(systemName: AppSection.map.systemImage) }
+        }
+        Button {
+            player.toggle(other)
+        } label: {
+            let playing = player.isPlaying(other.id)
+            Label {
+                Text(playing ? .commandPausePreview : .commandPlayPreview)
+            } icon: {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+            }
+        }
+        .disabled(!other.hasPreview)
     }
 
     private var regular: some View {
@@ -85,7 +125,7 @@ struct TransitionRow: View {
                 chips
                 marks
                 Spacer(minLength: 4)
-                Flames(transition.rating.value)
+                starAndFlames
             }
             .padding(.top, 3)
         }
@@ -111,11 +151,11 @@ struct TransitionRow: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     marks
-                    Flames(transition.rating.value)
+                    starAndFlames
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     marks
-                    Flames(transition.rating.value)
+                    starAndFlames
                 }
             }
         }
@@ -124,6 +164,19 @@ struct TransitionRow: View {
 
     private var chips: some View {
         chips(wrapping: false)
+    }
+
+    /// A starred transition's gold star (10pt) before its flames. VoiceOver hears it in the row's label.
+    private var starAndFlames: some View {
+        HStack(spacing: 4) {
+            if transition.starred {
+                Image(systemName: "star.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.starGold)
+                    .accessibilityHidden(true)
+            }
+            Flames(transition.rating.value)
+        }
     }
 
     @ViewBuilder
@@ -146,6 +199,7 @@ struct TransitionRow: View {
         if transition.kind == .mashup { parts.append(String(localized: .transitionKindMashup)) }
         parts.append(MapText.status(transition))
         if transition.rating.value > 0 { parts.append(String(localized: .ratingSpoken(transition.rating.value))) }
+        if transition.starred { parts.append(String(localized: .transitionStarred)) }
         if let this {
             let (from, to) = direction == .into ? (this, other) : (other, this)
             let relation = RelationChips.accessibilityLabel(
