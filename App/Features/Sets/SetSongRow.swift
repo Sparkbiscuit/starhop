@@ -1,0 +1,328 @@
+import StarhopCore
+import SwiftUI
+
+/// One song in a set, with the song after it: what one list row of the set page holds.
+struct SetEntry: Identifiable {
+    let item: SetItem
+    let song: Song
+    /// Where it sits among the songs shown, from 1.
+    let position: Int
+    /// The song after it, which the line under it joins it to; nil for the last.
+    let next: Song?
+    /// The saved transition from this song into the next, or a mashup between them; nil when the pair isn't
+    /// saved, and for the last song.
+    let saved: StarhopCore.Transition?
+
+    var id: String { item.itemID }
+}
+
+/// One list row of a set page (docs/design/m1-screens.md, "The set page"): the song's line, then, except for
+/// the last song, the line between it and the next. One row, so `.onMove` moves a song with its line and the
+/// line recomputes after the drop. In edit mode the between line folds away, so the reorder handles sit
+/// along the songs.
+struct SetEntryRow: View {
+    let entry: SetEntry
+    let setlist: Setlist
+    /// Every set and chain, for the song's Add to Set menu.
+    let setlists: [Setlist]
+    let isFirst: Bool
+    let isLast: Bool
+    let isEditing: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SetSongRow(entry: entry, setlist: setlist, setlists: setlists, isFirst: isFirst, isLast: isLast)
+            if let next = entry.next {
+                SetTransitionRow(itemID: entry.id, from: entry.song, to: next, saved: entry.saved)
+                    .frame(maxHeight: isEditing ? 0 : nil, alignment: .top)
+                    .clipped()
+                    .opacity(isEditing ? 0 : 1)
+                    .allowsHitTesting(!isEditing)
+                    .accessibilityHidden(isEditing)
+            }
+        }
+        .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isEditing)
+    }
+}
+
+/// A song's line on a set page: a 3pt rail in its key colour down the leading edge, its position ("01"),
+/// its art (one tap plays the preview), the title and artists, and its key badge and BPM in fixed columns.
+/// A tap opens the song: pushed on iPhone, the inspector on iPad and the Mac, where the row also stays
+/// selected so the Set menu's Move and Remove, and ⌫, act on it. 60pt tall, 44 on the Mac.
+///
+/// At accessibility sizes the key and BPM drop under the artists, as `SongRow` does. VoiceOver reads
+/// "1. Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM." with actions to show it on the map, move it
+/// and take it out. The rail is decoration.
+struct SetSongRow: View {
+    let entry: SetEntry
+    let setlist: Setlist
+    let setlists: [Setlist]
+    let isFirst: Bool
+    let isLast: Bool
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
+    @Environment(PreviewPlayer.self) private var player
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ScaledMetric(relativeTo: .subheadline) private var positionWidth: CGFloat = SetLayout.positionWidth
+    @ScaledMetric(relativeTo: .caption2) private var keyColumn: CGFloat = 36
+    @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 40
+    /// The least room the names need before the columns give way to the stacked layout.
+    @ScaledMetric(relativeTo: .body) private var namesMinimum: CGFloat = 120
+    /// Bumped when a song goes into another set from the menu, for its light impact.
+    @State private var addedTick = 0
+
+    private var song: Song { entry.song }
+
+    private var isSelected: Bool {
+        !app.isCompact && app.selectedSetItemID == entry.id
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Rectangle()
+                .fill(SetKeyColor.rail(song.effectiveKey, highContrast: contrast == .increased))
+                .frame(width: SetLayout.railWidth)
+                .accessibilityHidden(true)
+            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.positionGap) {
+                Text(verbatim: entry.position.formatted(.number.precision(.integerLength(2...))))
+                    .font(.subheadline.monospacedDigit())
+                    .setSecondaryText()
+                    .lineLimit(1)
+                    .frame(width: positionWidth, alignment: .leading)
+                    .accessibilityHidden(true)
+                HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.artGap) {
+                    PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
+                    songButton
+                }
+            }
+            .padding(.leading, SetLayout.railGap)
+        }
+        .frame(minHeight: SetLayout.songLine)
+        .background {
+            // The selected song on iPad: `surface3` behind the line, never the system's tint.
+            if isSelected {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.surface3)
+                    .padding(.horizontal, -8)
+                    .padding(.vertical, 2)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.standard, value: isSelected)
+        .contextMenu {
+            SetSongMenuItems(
+                entry: entry, setlist: setlist, setlists: setlists, isFirst: isFirst, isLast: isLast,
+                app: app, actions: actions, player: player, onAdded: { addedTick += 1 }
+            )
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: addedTick)
+    }
+
+    // MARK: - The tappable part
+
+    /// Title, artists, key and BPM: everything but the art.
+    @ViewBuilder
+    private var songButton: some View {
+        #if os(iOS)
+        Button(action: open) {
+            songContent
+                .foregroundStyle(Color.primary)
+        }
+        .modifier(SetSongAccessibility(entry: entry, label: spokenLabel, isFirst: isFirst, isLast: isLast, setlist: setlist))
+        .accessibilityIdentifier("set.row.\(entry.id)")
+        #else
+        // On the Mac the list's own selection does the selecting (a click, the arrows); the tap also opens
+        // the song, even where the row was already selected and the inspector shows something else.
+        songContent
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded(open))
+            .accessibilityAddTraits(.isButton)
+            .modifier(SetSongAccessibility(entry: entry, label: spokenLabel, isFirst: isFirst, isLast: isLast, setlist: setlist))
+            .accessibilityIdentifier("set.row.\(entry.id)")
+        #endif
+    }
+
+    private var songContent: some View {
+        ViewThatFits(in: .horizontal) {
+            columns
+            stacked
+        }
+        // The line's full height opens the song, not just the two lines of text.
+        .frame(maxWidth: .infinity, minHeight: SetLayout.songLine, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func open() {
+        if !app.isCompact { app.selectedSetItemID = entry.id }
+        app.showSong(song.id)
+    }
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: song.display.title)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Text(verbatim: song.display.artists)
+                .font(.subheadline)
+                .setSecondaryText()
+                .lineLimit(1)
+        }
+    }
+
+    /// Names, then the key and BPM columns.
+    private var columns: some View {
+        HStack(spacing: 8) {
+            names
+                .frame(minWidth: 0, idealWidth: namesMinimum, maxWidth: .infinity, alignment: .leading)
+            KeyBadge(song.effectiveKey, size: .small)
+                .frame(width: keyColumn, alignment: .trailing)
+            BPMText(song.effectiveBPM)
+                .font(.subheadline)
+                .frame(width: bpmColumn, alignment: .trailing)
+        }
+    }
+
+    /// Accessibility sizes: names over the badge and BPM, wrapping instead of truncating.
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: song.display.title)
+                .font(.body)
+                .foregroundStyle(.primary)
+            Text(verbatim: song.display.artists)
+                .font(.subheadline)
+                .setSecondaryText()
+            HStack(spacing: 12) {
+                KeyBadge(song.effectiveKey, size: .small)
+                BPMText(song.effectiveBPM)
+                    .font(.subheadline)
+            }
+            .padding(.top, 2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 6)
+    }
+
+    /// "1. Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM."
+    private var spokenLabel: String {
+        let parts = [
+            song.display.title + ", " + song.display.artists,
+            KeyName.accessibilityLabel(song.effectiveKey),
+            BPMText.accessibilityLabel(song.effectiveBPM),
+        ]
+        let sentences = parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+        return String(localized: .setSongSpoken(entry.position, sentences))
+    }
+}
+
+/// A song line's VoiceOver: one element with its label, and the actions its context menu has.
+private struct SetSongAccessibility: ViewModifier {
+    let entry: SetEntry
+    let label: String
+    let isFirst: Bool
+    let isLast: Bool
+    let setlist: Setlist
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityAction(named: Text(.commandShowOnMap)) {
+                app.showOnMap(entry.song.id)
+            }
+            .accessibilityAction(named: Text(.commandMoveUp)) {
+                if !isFirst { actions.moveSong(itemID: entry.id, inSet: setlist.id, by: -1) }
+            }
+            .accessibilityAction(named: Text(.commandMoveDown)) {
+                if !isLast { actions.moveSong(itemID: entry.id, inSet: setlist.id, by: 1) }
+            }
+            .accessibilityAction(named: Text(setlist.kind == .chain ? .commandRemoveFromChain : .commandRemoveFromSet)) {
+                actions.removeSong(itemID: entry.id, fromSet: setlist.id)
+                if app.selectedSetItemID == entry.id { app.selectedSetItemID = nil }
+            }
+    }
+}
+
+/// A song's context menu on a set page: Play Preview, Show Song, Show on Map, Add to Set, Move Up, Move
+/// Down and Remove from Set (or Chain), which never asks. The models come in as values, as `SongMenuItems`'
+/// do.
+struct SetSongMenuItems: View {
+    let entry: SetEntry
+    let setlist: Setlist
+    let setlists: [Setlist]
+    let isFirst: Bool
+    let isLast: Bool
+    let app: AppModel
+    let actions: LibraryActions
+    let player: PreviewPlayer
+    /// A song went into another set: the row's light impact.
+    let onAdded: () -> Void
+
+    var body: some View {
+        let song = entry.song
+        Button {
+            player.toggle(song)
+        } label: {
+            let playing = player.isPlaying(song.id)
+            SetLabel(playing ? .commandPausePreview : .commandPlayPreview, playing ? "pause.fill" : "play.fill")
+        }
+        .disabled(!song.hasPreview)
+        Button {
+            if !app.isCompact { app.selectedSetItemID = entry.id }
+            app.showSong(song.id)
+        } label: {
+            SetLabel(.mapShowSong, "music.note")
+        }
+        Button {
+            app.showOnMap(song.id)
+        } label: {
+            SetLabel(.commandShowOnMap, AppSection.map.systemImage)
+        }
+        Menu {
+            Button {
+                actions.newSet(kind: .set, songIDs: [song.id])
+                onAdded()
+            } label: {
+                SetLabel(.commandNewSet, "plus")
+            }
+            Divider()
+            // Newest change first, as the Sets list orders them; this set is where the song is already.
+            ForEach(setlists.filter { $0.id != setlist.id }) { other in
+                Button {
+                    actions.addSongs([song.id], toSet: other.id)
+                    onAdded()
+                } label: {
+                    SetLabel(verbatim: other.name, other.kind.systemImage)
+                }
+            }
+        } label: {
+            SetLabel(.commandAddToSet, "text.badge.plus")
+        }
+        Divider()
+        Button {
+            actions.moveSong(itemID: entry.id, inSet: setlist.id, by: -1)
+        } label: {
+            SetLabel(.commandMoveUp, "arrow.up")
+        }
+        .disabled(isFirst)
+        Button {
+            actions.moveSong(itemID: entry.id, inSet: setlist.id, by: 1)
+        } label: {
+            SetLabel(.commandMoveDown, "arrow.down")
+        }
+        .disabled(isLast)
+        Button(role: .destructive) {
+            actions.removeSong(itemID: entry.id, fromSet: setlist.id)
+            if app.selectedSetItemID == entry.id { app.selectedSetItemID = nil }
+        } label: {
+            SetLabel(setlist.kind == .chain ? .commandRemoveFromChain : .commandRemoveFromSet, "minus.circle")
+        }
+    }
+}

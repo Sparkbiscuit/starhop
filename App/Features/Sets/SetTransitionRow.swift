@@ -1,0 +1,348 @@
+import StarhopCore
+import SwiftUI
+
+/// The line between two songs on a set page (docs/design/m1-screens.md, "The set page"), part of the upper
+/// song's list row. The rail carries on from the song above as a 3pt gradient from its key colour to the
+/// next song's, so the page's rails make one unbroken line that changes colour as it goes down. That's the
+/// set page's signature.
+///
+/// - **A saved pair** shows how the two relate (neutral chips once the transition is proven), a star if it's
+///   starred, its flames (or its status when it has none), its technique and the first line of its note.
+///   One line, always. A tap opens the transition: the sheet on iPhone, the inspector elsewhere, where the
+///   line stays selected in `surface3`.
+/// - **An unsaved pair** shows the chips in their band colours and, trailing, "Save Transition". A tap saves
+///   the pair as an idea, with a light impact, then opens it.
+/// - **When the pair changes** (a song moved above or below it) the old line fades out, then the new one
+///   fades in, so no frame shows two lines in one place. A change to the same pair (a rating) shows at once.
+/// - At accessibility sizes the chips go on one line and the star, flames and technique under them; the note
+///   drops.
+///
+/// 32pt tall, 26 on the Mac. On touch the button is 44pt tall, reaching 6pt over the song lines around it
+/// without moving anything. VoiceOver reads "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend."
+/// or "... Not saved.", with the action Edit Transition or Save Transition.
+struct SetTransitionRow: View {
+    /// The upper song's slot ID, for the identifier.
+    let itemID: String
+    let from: Song
+    let to: Song
+    /// The saved transition joining the two, if there is one.
+    let saved: StarhopCore.Transition?
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ScaledMetric(relativeTo: .subheadline) private var positionWidth: CGFloat = SetLayout.positionWidth
+    @ScaledMetric(relativeTo: .caption) private var lineHeight: CGFloat = SetLayout.betweenLine
+    /// What the line shows now: `incoming` at once for the same pair, and after a fade for another.
+    @State private var shown: Line
+    @State private var opacity = 1.0
+    @State private var swap: Task<Void, Never>?
+    @State private var savedTick = 0
+    @State private var isPressed = false
+    @State private var isHovering = false
+
+    init(itemID: String, from: Song, to: Song, saved: StarhopCore.Transition?) {
+        self.itemID = itemID
+        self.from = from
+        self.to = to
+        self.saved = saved
+        _shown = State(initialValue: Line(from: from, to: to, transition: saved))
+    }
+
+    /// The pair and its saved transition, if any.
+    struct Line: Equatable {
+        let from: Song
+        let to: Song
+        let transition: StarhopCore.Transition?
+
+        func isSamePair(as other: Line) -> Bool {
+            from.id == other.from.id && to.id == other.to.id
+        }
+    }
+
+    private var incoming: Line {
+        Line(from: from, to: to, transition: saved)
+    }
+
+    private var isSelected: Bool {
+        guard !app.isCompact, let id = shown.transition?.id else { return false }
+        return app.currentTransitionID == id
+    }
+
+    private var railTop: Color {
+        SetKeyColor.rail(shown.from.effectiveKey, highContrast: contrast == .increased)
+    }
+
+    private var railBottom: Color {
+        SetKeyColor.rail(shown.to.effectiveKey, highContrast: contrast == .increased)
+    }
+
+    /// The least height of the button: 44pt to touch, the line's own on the Mac.
+    private var touchHeight: CGFloat {
+        #if os(iOS)
+        max(44, lineHeight)
+        #else
+        lineHeight
+        #endif
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            // The rail carries on from the song above: this song's colour to the next song's.
+            LinearGradient(colors: [railTop, railBottom], startPoint: .top, endPoint: .bottom)
+                .frame(width: SetLayout.railWidth)
+                .accessibilityHidden(true)
+            visual
+                .frame(maxWidth: .infinity, minHeight: lineHeight, alignment: .leading)
+                .background { highlight }
+                .overlay { touchTarget }
+        }
+        .onChange(of: incoming) { old, new in
+            update(from: old, to: new)
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: savedTick)
+    }
+
+    // MARK: - The button
+
+    /// What's drawn. The button over it carries the touches and VoiceOver, so this is hidden from both.
+    private var visual: some View {
+        HStack(spacing: 0) {
+            // The content starts at the title column, under the song's title.
+            Color.clear
+                .frame(width: SetLayout.railGap + positionWidth + SetLayout.positionGap + SetLayout.songArt + SetLayout.artGap)
+            content(shown)
+                .opacity(opacity)
+        }
+        .foregroundStyle(Color.primary)
+        .accessibilityHidden(true)
+    }
+
+    /// `surface3` behind the line while it's selected or pressed, and under the pointer on the Mac.
+    private var highlight: some View {
+        let opacity = isSelected || isPressed ? 1.0 : isHovering ? 0.6 : 0
+        return RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Color.surface3.opacity(opacity))
+            .padding(.vertical, 2)
+            .padding(.trailing, -8)
+            .animation(Motion.standard, value: opacity)
+    }
+
+    /// The whole line, as one button, at least `touchHeight` tall. It sits over the line (the line's own
+    /// size sets the row's) and reports its press to the highlight under the line.
+    private var touchTarget: some View {
+        let line = shown
+        return Button(action: activate) {
+            Rectangle()
+                .fill(Color.clear)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(SetBetweenButtonStyle(isPressed: $isPressed))
+        .frame(minHeight: touchHeight)
+        .onHover { isHovering = $0 }
+        .accessibilityLabel(Text(verbatim: spokenLabel(line)))
+        .accessibilityIdentifier("set.between.\(itemID)")
+        .accessibilityAction(named: Text(line.transition == nil ? .setBetweenSave : .commandEditTransition), activate)
+        .contextMenu {
+            Button(action: activate) {
+                SetLabel(
+                    line.transition == nil ? .setBetweenSave : .commandEditTransition,
+                    line.transition == nil ? "plus" : "slider.horizontal.3"
+                )
+            }
+        }
+    }
+
+    private func activate() {
+        if let transition = shown.transition {
+            app.editTransition(transition.id)
+        } else if let created = actions.addTransition(from: shown.from.id, to: shown.to.id) {
+            savedTick += 1
+            app.editTransition(created.id)
+        }
+    }
+
+    // MARK: - Content
+
+    @ViewBuilder
+    private func content(_ line: Line) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            stackedContent(line)
+        } else {
+            HStack(spacing: 8) {
+                chips(line)
+                    .layoutPriority(3)
+                if let transition = line.transition {
+                    details(transition)
+                } else {
+                    Spacer(minLength: 4)
+                    save
+                        .layoutPriority(3)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Chips on one line, the rest under them.
+    private func stackedContent(_ line: Line) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            chips(line)
+            if let transition = line.transition {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { marks(transition) }
+                    VStack(alignment: .leading, spacing: 4) { marks(transition) }
+                }
+            } else {
+                save
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func chips(_ line: Line) -> some View {
+        RelationChips(from: line.from, to: line.to, proven: line.transition.map(MapText.isProven) ?? false)
+    }
+
+    /// The star, the flames or the status, the technique, and the note's first line, when they fit.
+    @ViewBuilder
+    private func details(_ transition: StarhopCore.Transition) -> some View {
+        marks(transition)
+        if let technique = transition.technique {
+            Text(Technique.title(technique))
+                .font(.caption)
+                .setSecondaryText()
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        if let note = Self.firstLine(of: transition.notes) {
+            Text(verbatim: note)
+                .font(.caption)
+                .setSecondaryText()
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(0)
+        }
+    }
+
+    /// The mashup arrows, the star, then flames, or the status when there are none (and, at accessibility
+    /// sizes, the technique, which has no room beside them).
+    @ViewBuilder
+    private func marks(_ transition: StarhopCore.Transition) -> some View {
+        if transition.kind == .mashup {
+            Image(systemName: "arrow.triangle.merge")
+                .font(.caption.weight(.medium))
+                .setSecondaryText()
+                .layoutPriority(3)
+        }
+        if transition.starred {
+            Image(systemName: "star.fill")
+                .font(.system(size: 10))
+                .foregroundStyle(.starGold)
+                .layoutPriority(3)
+        }
+        if transition.rating.value > 0 {
+            Flames(transition.rating.value)
+                .layoutPriority(3)
+        } else {
+            status(transition)
+                .layoutPriority(3)
+        }
+        if dynamicTypeSize.isAccessibilitySize, let technique = transition.technique {
+            Text(Technique.title(technique))
+                .font(.caption)
+                .setSecondaryText()
+        }
+    }
+
+    /// The status's glyph and word, for a transition with no flames: a bulb for an idea, an ear for one heard
+    /// out, the word alone for the rest.
+    private func status(_ transition: StarhopCore.Transition) -> some View {
+        HStack(spacing: 3) {
+            switch transition.status {
+            case .idea: Image(systemName: "lightbulb")
+            case .heard: Image(systemName: "ear")
+            case .tested, .played: EmptyView()
+            }
+            Text(verbatim: MapText.status(transition))
+        }
+        .font(.caption.weight(.medium))
+        .setSecondaryText()
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    private var save: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "plus")
+            Text(.setBetweenSave)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Color.goldText)
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    /// The first non-empty line of a note, trimmed.
+    private static func firstLine(of notes: String) -> String? {
+        notes.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
+    }
+
+    // MARK: - Changing
+
+    /// The same pair changed (a rating, a note): show it now. Another pair (a song moved above or below this
+    /// line): the old line fades out, then the new one fades in.
+    private func update(from old: Line, to new: Line) {
+        swap?.cancel()
+        guard !old.isSamePair(as: new) else {
+            shown = new
+            opacity = 1
+            return
+        }
+        swap = Task { @MainActor in
+            withAnimation(.easeOut(duration: 0.1)) { opacity = 0 }
+            try? await Task.sleep(for: .milliseconds(110))
+            guard !Task.isCancelled else { return }
+            shown = incoming
+            withAnimation(Motion.standard.current) { opacity = 1 }
+        }
+    }
+
+    /// "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend." or "... Not saved."
+    private func spokenLabel(_ line: Line) -> String {
+        var parts = [String(localized: .setBetweenSpoken(line.from.display.title, line.to.display.title))]
+        let relation = RelationChips.accessibilityLabel(
+            key: Camelot.keyRelation(line.from.effectiveKey, line.to.effectiveKey),
+            tempo: Camelot.tempoRelation(line.from.effectiveBPM, line.to.effectiveBPM)
+        )
+        if !relation.isEmpty { parts.append(relation.prefix(1).uppercased() + relation.dropFirst()) }
+        if let transition = line.transition {
+            if transition.kind == .mashup { parts.append(String(localized: .transitionKindMashup)) }
+            if transition.rating.value > 0 {
+                parts.append(String(localized: .ratingSpoken(transition.rating.value)))
+            } else {
+                parts.append(MapText.status(transition))
+            }
+            if let technique = transition.technique { parts.append(String(localized: Technique.title(technique))) }
+        } else {
+            parts.append(String(localized: .setBetweenNotSaved))
+        }
+        return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+}
+
+/// The between line's button: invisible. It tells the line under it when it's pressed.
+private struct SetBetweenButtonStyle: ButtonStyle {
+    @Binding var isPressed: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .onChange(of: configuration.isPressed) { _, pressed in
+                isPressed = pressed
+            }
+    }
+}
