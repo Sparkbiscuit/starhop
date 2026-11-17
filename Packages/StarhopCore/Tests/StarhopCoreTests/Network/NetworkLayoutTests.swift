@@ -151,12 +151,13 @@ struct NetworkLayoutTests {
         #expect(d > 60 && d < 200)
     }
 
-    /// 150ms in Release (`swift test -c release`), the look's budget. A Debug build has no optimiser and
-    /// takes about 40 times as long (6.4s on this Mac), so it's held to 15s there, to catch a blow-up.
+    /// 150ms in Release (`swift test -c release`; 116ms on 2026-11-17), the look's budget. A Debug build
+    /// has no optimiser and takes about 60 times as long (7s alone on this Mac, 18s with the whole suite
+    /// running beside it), so it's held to 30s there, only to catch a blow-up.
     @Test("500 songs, every one linked or not, inside the time budget")
     func fiveHundred() {
         #if DEBUG
-        let budget = Duration.seconds(15)
+        let budget = Duration.seconds(30)
         #else
         let budget = Duration.milliseconds(150)
         #endif

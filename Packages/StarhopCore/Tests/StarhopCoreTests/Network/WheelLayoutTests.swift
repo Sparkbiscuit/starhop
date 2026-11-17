@@ -243,6 +243,21 @@ struct NetworkSimulationTests {
         #expect(pinned.star("ritual")?.position != plain.star("ritual")?.position)
     }
 
+    @Test("A route's unlinked stops join Linked Songs as visitors")
+    func visitors() {
+        let plain = nick()
+        #expect(plain.star("spring") == nil)
+        let visited = NetworkLayout.compute(
+            songIDs: NetworkFixtures.nickSongs, transitions: MapFixtures.nickLinks, show: .linked,
+            including: ["spring", "gimmelove", "nobody"]
+        )
+        #expect(visited.stars.count == plain.stars.count + 2)
+        #expect(visited.star("spring")?.links == 0)
+        #expect(visited.star("gimmelove") != nil)
+        #expect(visited.star("nobody") == nil)
+        #expect(visited.lines.count == plain.lines.count)
+    }
+
     @Test("Moving a chart's stars keeps its bounds tight")
     func moving() {
         let layout = nick()
