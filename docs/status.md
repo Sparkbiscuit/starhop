@@ -2,6 +2,11 @@
 
 Newest at the top.
 
+## 2026-11-17, evening: build 215 on TestFlight
+
+- **Build 0.1.0 (215)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal), from cb50e9e. It has the sprint's first wave: Jot a Transition (compose button, ⌘N, the Home Screen quick action, the Siri and Action button shortcut, Apple Music's now playing), Paste Notes, Apple Music search and playlists, the Star Map opening on the sky (Wheel and Constellations, drag, select, fly in), Find a Path, energy v2 with corrections on the Song page, the new navigation and sidebar, and the app dark everywhere.
+- **Not in 215, coming in the morning build:** playing a song in another key for a transition (aaea793), the nebula Wheel, and the art director's Star Map fixes.
+
 ## 2026-11-17, late morning: the Mac check, strings approved
 
 ### Only Nick can do these
