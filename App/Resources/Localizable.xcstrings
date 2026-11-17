@@ -2190,13 +2190,13 @@
       }
     },
     "library.empty.message" : {
-      "comment" : "The Library with no songs, under the title.",
+      "comment" : "Library's empty state, under the title: the ways in.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open a Starhop or Segue backup to bring yours in."
+            "value" : "Jot a transition, add songs from Apple Music, or paste your notes."
           }
         }
       }
@@ -2550,13 +2550,13 @@
       }
     },
     "map.empty.message" : {
-      "comment" : "The Map with no library yet, under the title.",
+      "comment" : "Star Map's empty state, under the title: the ways in.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open a Starhop or Segue backup to start."
+            "value" : "Jot a transition, bring in songs from Apple Music, or paste your notes."
           }
         }
       }

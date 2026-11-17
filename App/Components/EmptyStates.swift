@@ -90,7 +90,7 @@ struct MapEmptyState: View {
             }
             .foregroundStyle(.ink2)
         } actions: {
-            OpenBackupProminentButton()
+            AddChoices()
                 .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -120,7 +120,7 @@ struct LibraryEmptyState: View {
             }
             .foregroundStyle(.ink2)
         } actions: {
-            OpenBackupProminentButton()
+            AddChoices()
                 .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -201,3 +201,47 @@ struct DelayedProgressView: View {
         .preferredColorScheme(.light)
 }
 #endif
+
+/// An empty library's ways in (docs/design/navigation.md, Empty and first launch): Jot a Transition leads,
+/// then Apple Music, Paste Notes, and a Starhop backup (or djay, on the Mac).
+struct AddChoices: View {
+    @Environment(AppModel.self) private var app
+    @Environment(ImportModel.self) private var importer
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Button {
+                app.jot()
+            } label: {
+                Label { Text(.jotTitle) } icon: { Image(systemName: "square.and.pencil") }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.goldInk)
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: 220)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.starGold)
+            .controlSize(.large)
+            .accessibilityIdentifier("empty.jot")
+            Group {
+                choice(.addFromAppleMusic, symbol: "music.note.list") { app.isPlaylistImportPresented = true }
+                choice(.addPasteNotes, symbol: "note.text") { app.isPasteNotesPresented = true }
+                #if os(macOS)
+                choice(.addFromDjay, symbol: "dial.medium") { importer.importFromDjay() }
+                #endif
+                choice(.addOpenBackup, symbol: "doc") { importer.presentImporter() }
+            }
+            .disabled(importer.isBusy)
+        }
+    }
+
+    private func choice(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label { Text(title) } icon: { Image(systemName: symbol) }
+                .frame(minWidth: 220)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .tint(.goldText)
+    }
+}
