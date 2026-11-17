@@ -156,11 +156,11 @@ struct MapFourStepTests {
         let deep = MapFixtures.deep(fanout: 7, depth: 4)
         let tree = MapTree(graph: deep.graph, focusID: "f", titles: deep.titles)
         let cases: [(String, MapMetrics, MapAxis, MapSize, Double)] = [
-            ("iPad", .pad, .horizontal, MapSize(width: 980, height: 728), 20),
-            ("iPad beside the inspector", .pad, .horizontal, MapSize(width: 620, height: 728), 20),
-            ("Mac", .mac, .horizontal, MapSize(width: 1040, height: 748), 20),
-            ("phone landscape", .phoneLandscape, .horizontal, MapSize(width: 750, height: 330), 16),
-            ("phone portrait", .phonePortrait, .vertical, MapSize(width: 402, height: 675), 16),
+            ("iPad", .pad, .horizontal, MapSize(width: 980, height: 728), MapDevice.pad.fitMargin),
+            ("iPad beside the inspector", .pad, .horizontal, MapSize(width: 620, height: 728), MapDevice.pad.fitMargin),
+            ("Mac", .mac, .horizontal, MapSize(width: 1040, height: 748), MapDevice.mac.fitMargin),
+            ("phone landscape", .phoneLandscape, .horizontal, MapSize(width: 750, height: 330), MapDevice.phone.fitMargin),
+            ("phone portrait", .phonePortrait, .vertical, MapSize(width: 402, height: 675), MapDevice.phone.fitMargin),
         ]
         for (name, metrics, axis, visible, margin) in cases {
             let layout = MapLayout.compute(tree: tree, axis: axis, metrics: metrics)

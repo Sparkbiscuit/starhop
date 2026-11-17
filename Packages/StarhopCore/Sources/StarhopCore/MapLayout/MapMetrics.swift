@@ -18,6 +18,14 @@ public enum MapDevice: String, Sendable, Hashable, CaseIterable {
     case phone
     case pad
     case mac
+
+    /// The edge fade (docs/design/m1-screens.md): the map's content fades to nothing over this at the
+    /// leading, trailing and bottom edges of the visible map, 24 on iPhone and 40 on iPad and the Mac.
+    public var edgeFade: Double { self == .phone ? 24 : 40 }
+
+    /// What Fit and the camera keep clear round the visible area: the fade plus 8, so 32 on iPhone and 48
+    /// on iPad and the Mac. Nothing you can tap sits in the fade at Fit (art director, M1 gate).
+    public var fitMargin: Double { edgeFade + 8 }
 }
 
 /// The map's sizes for one kind of screen, from the spec's table (docs/design/m0-screens.md, Map). Every

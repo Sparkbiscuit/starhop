@@ -200,14 +200,16 @@ extension StarhopUITestCase {
     }
 
     /// Map card text at or under a panel's edge (iPad): where the map meets the sidebar or the inspector its
-    /// cards fade out over 24pt and nothing shows under the panel (MapScreen's EdgeFade), so the text there
-    /// is hidden on purpose. The inspector's content starts 20pt in from its edge.
+    /// cards fade out over 40pt, from nothing at the panel's edge, and nothing shows under the panel
+    /// (MapScreen's EdgeFade), so the text there is faded or hidden on purpose. The inspector's content
+    /// starts 20pt in from its edge.
     private func isUnderPanel(_ frame: CGRect, on screen: Screen) -> Bool {
         guard let map = screen.map,
               screen.elements.contains(where: { $0.type == .staticText && $0.isInside(map) && $0.frame.isClose(to: frame) })
         else { return false }
-        if let sidebar = screen.sidebar, frame.minX < sidebar.frame.maxX + 24 { return true }
-        if let inspector = screen.inspectorMinX, frame.maxX > inspector - 20 - 24 { return true }
+        let fade: CGFloat = 40
+        if let sidebar = screen.sidebar, frame.minX < sidebar.frame.maxX + fade { return true }
+        if let inspector = screen.inspectorMinX, frame.maxX > inspector - 20 - fade { return true }
         return false
     }
 
