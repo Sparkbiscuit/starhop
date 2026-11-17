@@ -227,11 +227,14 @@ struct MapScreen: View {
         }
     }
 
-    /// The focus card's cover for every card a tap could turn into the focus, and the sky's copy.
+    /// The focus card's cover for every card a hop could grow into the focus (steps 1 and 2; a tap further
+    /// out crossfades, and a four-step map has up to about 120 cards, too many focus-size covers to hold),
+    /// and the sky's small copy for every card.
     private func prefetchArtwork() {
         guard let layout = model.current else { return }
         let songs = layout.cards.compactMap { library.song($0.songID) }
-        MapArtwork.prefetch(songs, points: model.baseMetrics.focusArt * layout.metrics.zoom, scale: displayScale)
+        let near = layout.cards.filter { $0.step <= MapModel.morphSteps }.compactMap { library.song($0.songID) }
+        MapArtwork.prefetch(near, points: model.baseMetrics.focusArt * layout.metrics.zoom, scale: displayScale)
         MapArtwork.prefetch(songs, points: 60, scale: 1)
     }
 
