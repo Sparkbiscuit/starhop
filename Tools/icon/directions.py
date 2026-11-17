@@ -338,7 +338,7 @@ def finder_chart_layers():
 
 # Direction 2: Rose Window ----------------------------------------------------------------------------
 
-def rose_window_layers():
+def rose_window_layers(heart="star"):
     cx = cy = 512
 
     def pol(r, deg):
@@ -359,7 +359,7 @@ def rose_window_layers():
     gdefs = (
         '<filter id="glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'
         '<feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="3" seed="12" result="m"/>'
-        '<feColorMatrix in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.0 -0.36" result="ma"/>'
+        '<feColorMatrix in="m" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.85 -0.32" result="ma"/>'
         '<feFlood flood-color="#000000" result="k"/><feComposite in="k" in2="ma" operator="in" result="dark"/>'
         '<feComposite in="dark" in2="SourceAlpha" operator="in" result="darkin"/>'
         '<feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="1" seed="14" result="b"/>'
@@ -424,38 +424,55 @@ def rose_window_layers():
         f'<circle cx="{cx}" cy="{cy}" r="424" fill="none" stroke="#1C2232" stroke-width="30"/>'
         f'<circle cx="{cx}" cy="{cy}" r="410" fill="none" stroke="#2A3245" stroke-width="2"/>'
     )
-    gdefs += rough_filter("cut", 0.05, 4, 17) + rough_filter("brushpaint", 0.09, 3, 19) + sd
+    gdefs += rough_filter("cut", 0.09, 1.4, 17) + rough_filter("brushpaint", 0.12, 1.0, 19) + sd
     middle = svg(
         f'<g filter="url(#cut)">{frame}</g>'
         f'<g filter="url(#glass)"><g filter="url(#cut)">{panes}</g></g>'
-        f'<g fill="none" stroke="#0A0806" stroke-opacity="0.38" stroke-width="3" filter="url(#brushpaint)">{paint}</g>'
+        f'<g fill="none" stroke="#0A0806" stroke-opacity="0.32" stroke-width="2.5" filter="url(#brushpaint)">{paint}</g>'
         f'<g filter="url(#cut)"><g fill="none" stroke="#07080B" stroke-width="11" stroke-linejoin="round">{lead}</g>'
         f'<g fill="none" stroke="#3A4152" stroke-opacity="0.55" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1.2 -1.2)">{lead}</g></g>',
         gdefs,
     )
 
-    # The star at the heart, in gold glass (silver stain), leaded in.
-    pts = []
-    for k in range(16):
-        r = 112 if k % 4 == 0 else (80 if k % 4 == 2 else 42)
-        a = math.radians(k * 22.5 - 90)
-        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    d = "M " + " L ".join(f"{f1(x)} {f1(y)}" for x, y in pts) + " Z"
+    # The heart, in gold glass (silver stain), leaded in: one star, or the hop (three stars on a painted line).
+    def star_path(sx, sy, size):
+        pts = []
+        for k in range(16):
+            r = size if k % 4 == 0 else (size * 0.71 if k % 4 == 2 else size * (0.375 if size > 80 else 0.44))
+            a = math.radians(k * 22.5 - 90)
+            pts.append((sx + r * math.cos(a), sy + r * math.sin(a)))
+        return "M " + " L ".join(f"{f1(x)} {f1(y)}" for x, y in pts) + " Z"
+
     fdefs = (
         '<radialGradient id="stain" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF0BE"/>'
         '<stop offset="0.4" stop-color="#F6BE45"/><stop offset="1" stop-color="#C47A10"/></radialGradient>'
-        + rough_filter("cut2", 0.05, 3.5, 23)
+        + rough_filter("cut2", 0.09, 1.2, 23)
         + '<filter id="glass2" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'
         '<feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="25" result="m"/>'
-        '<feColorMatrix in="m" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.18  0 0 0 0 0  0 0 0 1.1 -0.4" result="ma"/>'
+        '<feColorMatrix in="m" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.18  0 0 0 0 0  0 0 0 0.9 -0.35" result="ma"/>'
         '<feComposite in="ma" in2="SourceAlpha" operator="in" result="mi"/>'
         '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="mi"/></feMerge></filter>'
     )
-    front = svg(
-        f'<g filter="url(#cut2)"><path d="{d}" fill="url(#stain)" filter="url(#glass2)"/>'
-        f'<path d="{d}" fill="none" stroke="#07080B" stroke-width="10" stroke-linejoin="round"/></g>',
-        fdefs,
-    )
+    if heart == "hop":
+        stars = [(436, 588, 38), (498, 516, 46), (568, 452, 54)]
+        (ax, ay, _), (bx, by, _), (ex, ey, _) = stars
+        line = f"M {ax} {ay} Q {ax + 10} {ay - 52} {bx} {by} Q {bx + 22} {by - 52} {ex} {ey}"
+        shapes = "".join(f'<path d="{star_path(x, y, r)}" fill="url(#stain)" filter="url(#glass2)"/>' for x, y, r in stars)
+        leads = "".join(f'<path d="{star_path(x, y, r)}"/>' for x, y, r in stars)
+        front = svg(
+            f'<g filter="url(#cut2)">'
+            f'<path d="{line}" fill="none" stroke="#07080B" stroke-width="21" stroke-linecap="round"/>'
+            f'<path d="{line}" fill="none" stroke="#EDB040" stroke-width="10" stroke-linecap="round"/>'
+            f'{shapes}<g fill="none" stroke="#07080B" stroke-width="8" stroke-linejoin="round">{leads}</g></g>',
+            fdefs,
+        )
+    else:
+        d = star_path(cx, cy, 112)
+        front = svg(
+            f'<g filter="url(#cut2)"><path d="{d}" fill="url(#stain)" filter="url(#glass2)"/>'
+            f'<path d="{d}" fill="none" stroke="#07080B" stroke-width="10" stroke-linejoin="round"/></g>',
+            fdefs,
+        )
     return background, middle, front
 
 
@@ -525,6 +542,7 @@ def gilded_sky_layers():
 
 DIRECTIONS = [
     ("rose", "Rose Window", rose_window_layers),
+    ("rosehop", "Rose Window, the hop", lambda: rose_window_layers("hop")),
     ("gilded", "Gilded Sky", gilded_sky_layers),
     ("finder", "Finder Chart", finder_chart_layers),
 ]
@@ -585,6 +603,48 @@ def sheet(names, out_name="sheet.png"):
         raise SystemExit(result.stderr.decode()[:2000])
 
 
+ICTOOL = "/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
+RENDITIONS = ["Default", "Dark", "ClearLight", "ClearDark", "TintedLight", "TintedDark"]
+
+
+def write_icon(key, fill="#05070D"):
+    """build/icon/<key>.icon: the three layers as Icon Composer groups. The front (the gold glass) is
+    Liquid Glass; the panes and the wall stay as drawn."""
+    import json
+    root = os.path.join(OUT, f"{key}.icon")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(os.path.join(root, "Assets"))
+    for name in ("background", "middle", "front"):
+        shutil.copy(os.path.join(OUT, f"{key}-{name}.png"), os.path.join(root, "Assets", f"{name}.png"))
+    r, g, b = (int(fill[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+    def group(image, name, is_glass, shadow):
+        return {"layers": [{"glass": is_glass, "image-name": image, "name": name}],
+                "shadow": {"kind": shadow, "opacity": 0.5 if shadow != "none" else 0},
+                "translucency": {"enabled": False, "value": 0}}
+
+    icon = {
+        "fill": {"solid": f"srgb:{r:.5f},{g:.5f},{b:.5f},1.00000"},
+        "groups": [group("front.png", "Heart", True, "neutral"), group("middle.png", "Window", False, "neutral"),
+                   group("background.png", "Wall", False, "none")],
+        "supported-platforms": {"squares": "shared"},
+    }
+    with open(os.path.join(root, "icon.json"), "w") as f:
+        json.dump(icon, f, indent=2, sort_keys=True)
+        f.write("\n")
+    return root
+
+
+def glass_previews(key, size=512):
+    root = write_icon(key)
+    for rendition in RENDITIONS:
+        out = os.path.join(OUT, "glass", f"{key}-{rendition}.png")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        subprocess.run([ICTOOL, root, "--export-image", "--output-file", out, "--platform", "iOS",
+                        "--rendition", rendition, "--width", str(size), "--height", str(size), "--scale", "1"],
+                       capture_output=True, check=True)
+
+
 def main():
     if shutil.which("rsvg-convert") is None:
         sys.exit("rsvg-convert not found: brew install librsvg")
@@ -596,6 +656,8 @@ def main():
         for name, text in zip(("background", "middle", "front"), make()):
             render(text, os.path.join(OUT, f"{key}-{name}.png"))
         stack_pngs(key)
+        if key.startswith("rose"):
+            glass_previews(key)
         print(f"rendered {key}")
     if all(os.path.exists(os.path.join(OUT, f"{key}.png")) for key, _, _ in DIRECTIONS):
         sheet([(key, title) for key, title, _ in DIRECTIONS])
