@@ -106,6 +106,22 @@ final class EditingTests: StarhopUITestCase {
         XCTAssertEqual(app.navigationBars.firstMatch.identifier, "Late Night", "the set's title after Rename and typing")
     }
 
+    /// A tap on the line between two songs on the set page opens its transition: the sheet on iPhone, the
+    /// inspector beside the page on iPad (docs/design/m1-screens.md, The set page).
+    @MainActor
+    func testTappingABetweenLineOpensItsTransition() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
+        waitFor(setRows(app).firstMatch, "the set page", settle: 2)
+        // The second between line is Wasted to Ritual.
+        let line = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "set.between.")).element(boundBy: 1)
+        waitFor(line, "the between line from Wasted to Ritual", settle: 0.5)
+        line.tap()
+        XCTAssertTrue(
+            byID(app, "transition.editor").waitForExistence(timeout: 10),
+            "tapping the between line opened no transition editor (the line is \(line.isSelected ? "selected" : "not selected"))"
+        )
+    }
+
     // MARK: - iPad: the inspector beside the map
 
     /// Wasted to Ritual in the inspector beside the map, with Wasted's preview playing (muted): rating it

@@ -13,6 +13,19 @@ final class GateShotsFinal: StarhopUITestCase {
     /// Wasted to Ritual, opened from the set page ("Longest chain"): rated 3, starred, Blend, in light.
     @MainActor
     func testTransitionEditorFromTheSetPageInLight() throws {
+        if isPad {
+            // Tapping the between line on iPad selects it and opens nothing (EditingTests/
+            // testTappingABetweenLineOpensItsTransition), so the inspector is opened by flag, with the set
+            // page behind it.
+            let app = try launch(
+                .nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", "-StarhopTransition", "Wasted|Ritual", appearance: "light"
+            )
+            waitFor(setRows(app).firstMatch, "the set page", settle: 2)
+            waitForTransitionEditor(app)
+            rateStarAndBlend(app)
+            attachShot("transition-editor-light-final")
+            return
+        }
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", appearance: "light")
         waitFor(setRows(app).firstMatch, "the set page", settle: 2)
         // The second between line is Wasted to Ritual.
