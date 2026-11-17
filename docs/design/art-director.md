@@ -104,3 +104,11 @@ Rewritten each wake, 30 lines at most.
   - fade only on the edges content crosses, and Fit back to 20pt margins when the whole tree fits, so landscape Wasted shows all four cards again;
   - an Add slot shows only when it's whole.
 - Can follow: "N more" sits under the gap nearest its row's centre (one rule for both lanes); the keyboard ring's reveal margins.
+
+**Main gate, M1 step 1 screens** (shots/m1-gate, 39 PNGs, iPhone and iPad landscape, dark only).
+- Passes: sets list, set page, flow chart, picker, transition editor, Song page add rows, Ideas, Import.
+- Must fix tonight:
+  - set rows wrap artists in iPhone edit mode;
+  - the focus card's context menu carries Add Next…, Add Before… and Add to Set (the action row moved to Follow; it was never built).
+- Kept engineers' calls: header art plays (D), mixed-case headers, 18pt flames, mosaics not play buttons (to confirm against legal.md).
+- Asked for light and AX5 shots before the cut. m1-screens.md is updated (the action row is Follow; the header art plays).
