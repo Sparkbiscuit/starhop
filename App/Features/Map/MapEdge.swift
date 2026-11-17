@@ -140,36 +140,3 @@ struct MapEdgeView: View {
         .accessibilityHidden(true)
     }
 }
-
-/// The glass pill a hovered line shows at its middle: flames and the key and tempo chips.
-struct MapEdgePill: View {
-    let transition: StarhopCore.Transition
-    let from: Song
-    let to: Song
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if transition.kind == .mashup {
-                Image(systemName: "arrow.triangle.merge")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.ink2)
-            } else if transition.status == .idea {
-                Image(systemName: "lightbulb")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.ink2)
-            } else if transition.status == .heard {
-                Image(systemName: "ear")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.ink2)
-            }
-            RelationChips(from: from, to: to, proven: MapText.isProven(transition))
-            Flames(transition.rating.value)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .glassEffect(.regular, in: .capsule)
-        .fixedSize()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}

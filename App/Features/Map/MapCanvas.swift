@@ -94,6 +94,11 @@ struct MapCanvas: View {
             keyboardFocused = isShown
             #endif
         }
+        #if DEBUG
+        // `-StarhopMapHover "<from title text>,<to title text>"`: that line looks hovered, for the shots (no
+        // pointer on the simulators).
+        .task(id: layout.edges.count) { debugHover() }
+        #endif
         .onChange(of: isShown) { _, shown in
             #if os(macOS)
             if shown { keyboardFocused = true }
@@ -135,16 +140,35 @@ struct MapCanvas: View {
             }
     }
 
+    /// The hovered line's label, where the layout puts it: on the line, in the largest style that touches no
+    /// card, no "N more", no other line. A line with no such spot at this text size shows none.
     @ViewBuilder
     private func hoverPill(_ content: MapContent) -> some View {
         if let id = model.hoveredEdge, let edge = layout.edges.first(where: { $0.id == id }),
-           let from = library.song(edge.fromSongID), let to = library.song(edge.toSongID) {
-            let middle = edge.point(at: 0.5)
-            MapEdgePill(transition: edge.transition, from: from, to: to)
-                .position(x: middle.x + content.origin.x, y: middle.y + content.origin.y)
-                .transition(.opacity)
+           let from = library.song(edge.fromSongID), let to = library.song(edge.toSongID),
+           let label = layout.lineLabel(
+               for: id, sizes: MapEdgeLabelSizing.sizes(transition: edge.transition, from: from, to: to)
+           ) {
+            MapEdgePill(
+                transition: edge.transition, from: from, to: to, style: label.style,
+                size: CGSize(width: label.frame.width, height: label.frame.height)
+            )
+            .position(x: label.frame.midX + content.origin.x, y: label.frame.midY + content.origin.y)
+            .transition(.opacity)
         }
     }
+
+    #if DEBUG
+    private func debugHover() {
+        guard let value = DebugFlags.string("StarhopMapHover") else { return }
+        let parts = value.lowercased().split(separator: ",", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return }
+        func title(_ id: String) -> String { library.song(id)?.display.title.lowercased() ?? "" }
+        if let edge = layout.edges.first(where: { title($0.fromSongID).contains(parts[0]) && title($0.toSongID).contains(parts[1]) }) {
+            model.hoveredEdge = edge.id
+        }
+    }
+    #endif
 
     // MARK: - Pinch
 
