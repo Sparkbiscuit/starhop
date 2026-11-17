@@ -176,8 +176,8 @@ final class GateShots: StarhopUITestCase {
     @MainActor
     func testNetworkAtFit() throws {
         let app = try launch(.nicks, "-StarhopMapMode", "network")
-        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Network, ")).firstMatch
-        waitFor(chart, "the Network chart", settle: 3)
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Star Map, ")).firstMatch
+        waitFor(chart, "the Star Map", settle: 3)
         attachShot("network-fit")
     }
 }

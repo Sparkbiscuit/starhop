@@ -74,8 +74,8 @@ final class SmokeTests: StarhopUITestCase {
     @MainActor
     func testNetwork() throws {
         let app = try launch(.nicks, "-StarhopMapMode", "network")
-        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Network, ")).firstMatch
-        waitFor(chart, "the Network chart", settle: 2.5)
+        let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Star Map, ")).firstMatch
+        waitFor(chart, "the Star Map", settle: 2.5)
         try audit(app, "the Network", known: isPad ? [.sidebar] : [])
     }
 }
