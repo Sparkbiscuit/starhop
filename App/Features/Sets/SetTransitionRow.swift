@@ -38,7 +38,6 @@ struct SetTransitionRow: View {
     @State private var shown: Line
     @State private var opacity = 1.0
     @State private var swap: Task<Void, Never>?
-    @State private var savedTick = 0
     @State private var isPressed = false
     @State private var isHovering = false
 
@@ -101,7 +100,6 @@ struct SetTransitionRow: View {
         .onChange(of: incoming) { old, new in
             update(from: old, to: new)
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: savedTick)
     }
 
     // MARK: - The button
@@ -158,7 +156,7 @@ struct SetTransitionRow: View {
         if let transition = shown.transition {
             app.editTransition(transition.id)
         } else if let created = actions.addTransition(from: shown.from.id, to: shown.to.id) {
-            savedTick += 1
+            Haptics.lightImpact()
             app.editTransition(created.id)
         }
     }

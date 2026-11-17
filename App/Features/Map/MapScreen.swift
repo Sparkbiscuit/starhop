@@ -377,8 +377,12 @@ struct MapScreen: View {
     // MARK: - Requests
 
     /// Fit, zoom and reveal from the View menu, the toolbar and the import sheet's "Show Map". In Network,
-    /// zoom and Fit move the chart; "Show Map" reveals the tree as ever.
+    /// zoom and Fit move the chart; "Show Map" brings the tree back and reveals it, as a star's Show in
+    /// Tree does (before, it revealed the tree under a Network that stayed on top).
     private func handlePendingRequest() {
+        if mode == .network, app.mapRequest?.kind == .reveal {
+            mode = .tree
+        }
         if mode == .network, let request = app.mapRequest, request.kind != .reveal {
             guard network.isPlaced else { return }
             app.mapRequest = nil

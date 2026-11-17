@@ -76,7 +76,6 @@ struct SetSongRow: View {
     /// The least room the names need before the columns give way to the stacked layout.
     @ScaledMetric(relativeTo: .body) private var namesMinimum: CGFloat = 120
     /// Bumped when a song goes into another set from the menu, for its light impact.
-    @State private var addedTick = 0
 
     private var song: Song { entry.song }
 
@@ -130,10 +129,9 @@ struct SetSongRow: View {
         .contextMenu {
             SetSongMenuItems(
                 entry: entry, setlist: setlist, setlists: setlists, isFirst: isFirst, isLast: isLast,
-                app: app, actions: actions, player: player, onAdded: { addedTick += 1 }
+                app: app, actions: actions, player: player, onAdded: { Haptics.lightImpact() }
             )
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: addedTick)
     }
 
     // MARK: - The tappable part

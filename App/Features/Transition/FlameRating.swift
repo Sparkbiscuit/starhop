@@ -18,7 +18,6 @@ struct FlameRating: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How many times each flame has been tapped, so only the tapped one bounces.
     @State private var bounces = [Int](repeating: 0, count: 5)
-    @State private var taps = 0
 
     private static let glyph: CGFloat = 26
     #if os(iOS)
@@ -49,7 +48,6 @@ struct FlameRating: View {
         // The first glyph lines up with the row's text, not 9pt in.
         .padding(.leading, -(Self.pitch - Self.glyph) / 2)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .sensoryFeedback(.selection, trigger: taps)
         .animation(Motion.standard, value: rating)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(.commandRating))
@@ -74,7 +72,7 @@ struct FlameRating: View {
     }
 
     private func tap(_ number: Int) {
-        taps += 1
+        Haptics.selection()
         if !reduceMotion { bounces[number - 1] += 1 }
         set(number == rating ? 0 : number)
     }

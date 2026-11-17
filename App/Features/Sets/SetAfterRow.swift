@@ -55,7 +55,6 @@ struct SetAfterRow: View {
 
     @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var addedTick = 0
 
     private var song: Song { candidate.song }
 
@@ -88,7 +87,7 @@ struct SetAfterRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button {
-                addedTick += 1
+                Haptics.lightImpact()
                 actions.addSongs([song.id], toSet: setlist.id)
             } label: {
                 Image(systemName: "plus.circle")
@@ -102,6 +101,5 @@ struct SetAfterRow: View {
             .accessibilityIdentifier("set.after.add.\(song.id)")
         }
         .frame(minHeight: 64)
-        .sensoryFeedback(.impact(weight: .light), trigger: addedTick)
     }
 }

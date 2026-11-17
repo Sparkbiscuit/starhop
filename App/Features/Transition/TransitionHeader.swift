@@ -24,7 +24,6 @@ struct TransitionHeader: View {
     /// The row's width, for the hop's length: it runs from one art's inner edge to the other's.
     @State private var rowWidth: CGFloat = 0
     @State private var starBounces = 0
-    @State private var starTaps = 0
 
     /// The star's column between the two songs, which is also its 44pt target.
     private static let seam: CGFloat = 44
@@ -132,7 +131,7 @@ struct TransitionHeader: View {
 
     private var star: some View {
         Button {
-            starTaps += 1
+            Haptics.selection()
             if !reduceMotion { starBounces += 1 }
             onToggleStar()
         } label: {
@@ -148,7 +147,6 @@ struct TransitionHeader: View {
         // Just under the line, between the two arts.
         .offset(y: artSize / 2)
         .animation(Motion.standard, value: isStarred)
-        .sensoryFeedback(.selection, trigger: starTaps)
         .accessibilityLabel(Text(.commandStar))
         .accessibilityAddTraits(isStarred ? [.isToggle, .isSelected] : .isToggle)
         .help(Text(.commandStar))

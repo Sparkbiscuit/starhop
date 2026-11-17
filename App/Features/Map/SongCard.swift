@@ -629,7 +629,9 @@ struct MapEnergyMeter: View {
         let filled = min(max(value ?? 0, 0), 10)
         let height = 14 * scale, bar = 2.5 * scale
         HStack(alignment: .bottom, spacing: 1.5 * scale) {
-            ForEach(0..<10, id: \.self) { index in
+            // @Sendable over plain values, as EnergyMeter: the card animates on every hop, and a main-actor
+            // closure here would trap if SwiftUI laid it out on its async render thread.
+            ForEach(0..<10, id: \.self) { @Sendable index in
                 RoundedRectangle(cornerRadius: bar / 2, style: .continuous)
                     .fill(index < filled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.ink3.opacity(0.45)))
                     .frame(width: bar, height: height * (0.3 + 0.7 * Double(index) / 9))
