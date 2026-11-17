@@ -1,0 +1,265 @@
+import UIKit
+import XCTest
+
+/// Editing, end to end (docs/plans/m1-step1.md, packet G): the flows a person walks through the picker, the
+/// transition editor and the set page, with the data checked on screen after each step.
+///
+/// - A transition: added through the Song Picker from a Song page, rated, starred and deleted; on iPad, then
+///   put back by undo (⌘Z).
+/// - A set: made, two songs added through the picker and one removed; on iPad, then put back by undo.
+/// - A new set's name is selected under the keyboard, and its title menu renames.
+/// - iPad: a transition rated in the inspector beside the map while a preview plays: the app keeps
+///   answering and the map is whole after.
+/// - iPhone: a transition edited from a Song page pushed over the map, closed, and back to the map: whole.
+/// - The notes field: Space, N and the digits type, so the plain-key shortcuts stand aside.
+///
+/// Undo is ⌘Z from a hardware keyboard, which XCUITest sends to the simulator as one. The iPhone has no
+/// visible ⌘Z (shake and the three-finger gestures are what it has, and XCUITest can send neither), so the
+/// undo tests skip there, as KeyboardTests does; the flows before the undo run on both.
+final class EditingTests: StarhopUITestCase {
+    // MARK: - A transition
+
+    /// Saving Up has Ritual leading into it and nothing after it. Add Next… from its page opens the picker,
+    /// Cops & Robbers (no transitions yet) is picked, and the editor opens on the new pair (pushed in the
+    /// picker's sheet on iPhone, in the inspector on iPad). Three flames and a star later the pair is Tested,
+    /// rated and starred; Delete Transition (asked once) removes it from Saving Up's page.
+    @MainActor
+    func testAddRateStarAndDeleteATransition() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Saving Up")
+        waitForSong(app)
+        addRateStarAndDeleteCops(app)
+    }
+
+    /// The same, then ⌘Z: the transition is back on Saving Up's page with its three flames and its star.
+    @MainActor
+    func testUndoPutsADeletedTransitionBack() throws {
+        try XCTSkipUnless(isPad, "⌘Z is a hardware keyboard shortcut; the iPhone's undo is a shake or a three-finger swipe")
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Saving Up")
+        waitForSong(app)
+        addRateStarAndDeleteCops(app)
+
+        connectHardwareKeyboard(app)
+        undoWithKeyboard(app)
+        let back = copsRow(app)
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "⌘Z didn't bring the transition back")
+        XCTAssertTrue(back.label.contains("Rated 3 of 5"), "the restored transition lost its flames: \(back.label)")
+        XCTAssertTrue(back.label.contains("Starred"), "the restored transition lost its star: \(back.label)")
+    }
+
+    // MARK: - A set
+
+    /// The Sets list is empty. New Set makes "Untitled Set" and opens its page ready to rename. Add Songs…
+    /// opens the picker, two songs are tapped (each checked as it goes in) and Done closes it. One is removed
+    /// from the row's context menu, which never asks.
+    @MainActor
+    func testMakeASetAddTwoSongsAndRemoveOne() throws {
+        let app = try launch(.nicks, "-StarhopSection", "sets")
+        makeASetWithTwoSongsAndRemoveOne(app)
+    }
+
+    /// The same, then ⌘Z: the song is back in the set.
+    @MainActor
+    func testUndoPutsARemovedSongBackInTheSet() throws {
+        try XCTSkipUnless(isPad, "⌘Z is a hardware keyboard shortcut; the iPhone's undo is a shake or a three-finger swipe")
+        let app = try launch(.nicks, "-StarhopSection", "sets")
+        makeASetWithTwoSongsAndRemoveOne(app)
+
+        connectHardwareKeyboard(app)
+        undoWithKeyboard(app)
+        XCTAssertEqual(elements(app, withIDPrefix: "set.row.").count, 2, "⌘Z didn't put the song back")
+    }
+
+    /// New Set opens the page with the name field up and "Untitled Set" selected, so what's typed replaces it
+    /// (docs/design/m1-screens.md, Sets: "ready to rename").
+    @MainActor
+    func testTypingNamesANewSetOverItsPlaceholder() throws {
+        let app = try launch(.nicks, "-StarhopSection", "sets")
+        let new = byID(app, "sets.new.empty")
+        waitFor(new, "New Set on the empty Sets list", settle: 0.5)
+        new.tap()
+        waitFor(byID(app, "set.rename"), "the rename field", settle: 1.5)
+        XCTAssertEqual(byID(app, "set.rename").value as? String, "Untitled Set", "the field starts with the new set's name")
+        app.typeText("Friday Late\n")
+        pause(1)
+        XCTAssertEqual(app.navigationBars.firstMatch.identifier, "Friday Late", "the set's title after typing its name over \"Untitled Set\"")
+    }
+
+    /// The set page's title is a menu: Rename, Duplicate and Delete Set (docs/design/m1-screens.md, The set
+    /// page). Rename puts the name field at the top of the page with the keyboard in it.
+    @MainActor
+    func testRenameFromTheSetPageTitleMenu() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
+        waitFor(byID(app, "set.add.row"), "the set page", settle: 1.5)
+        let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Longest chain")).firstMatch
+        waitFor(title, "the set's title menu", settle: 0.4)
+        title.tap()
+        let duplicate = app.buttons["Duplicate"].firstMatch
+        waitFor(duplicate, "Duplicate in the title menu", settle: 0.4, timeout: 5)
+        let rename = app.buttons["Rename"].firstMatch
+        let held = ["Rename", "Duplicate", "Delete Set"].filter { app.buttons[$0].firstMatch.exists }
+        XCTAssertTrue(rename.exists, "the set page's title menu has no Rename; it holds \(held)")
+        guard rename.exists else { return }
+        rename.tap()
+        waitFor(byID(app, "set.rename"), "the rename field", settle: 1)
+        app.typeText("Late Night\n")
+        pause(1)
+        XCTAssertEqual(app.navigationBars.firstMatch.identifier, "Late Night", "the set's title after Rename and typing")
+    }
+
+    // MARK: - iPad: the inspector beside the map
+
+    /// Wasted to Ritual in the inspector beside the map, with Wasted's preview playing (muted): rating it
+    /// sends the map through a library change while the player's capsule is up. The app keeps answering and
+    /// the map is whole after: its cards drawn, the focus card on screen, the preview still playing.
+    @MainActor
+    func testRateInTheInspectorWhileAPreviewPlays() throws {
+        try XCTSkipUnless(isPad, "the inspector beside the map is iPad's")
+        let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopTransition", "Wasted|Ritual", "-StarhopPlay", "Wasted")
+        waitForMap(app, around: "Wasted")
+        waitForTransitionEditor(app)
+        waitFor(app.buttons["Pause Preview"].firstMatch, "Wasted's preview playing", settle: 0.5, timeout: 15)
+        XCTAssertEqual(ratingValue(app), "Not rated", "Wasted to Ritual starts unrated")
+
+        tapFlame(4, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 4 of 5", "after tapping the fourth flame")
+        tapFlame(2, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 2 of 5", "after tapping the second")
+
+        XCTAssertNil(appAnswers(app), "the app after rating beside a playing preview")
+        let problems = try mapShortfalls(app, around: "Wasted", focusCard: "Wasted, Tiësto, Matthew Koma. ", minimumCards: 4)
+        XCTAssertTrue(problems.isEmpty, "the map after rating in the inspector: " + problems.joined(separator: "; "))
+        XCTAssertTrue(app.buttons["Pause Preview"].firstMatch.exists, "the preview should still be playing")
+    }
+
+    // MARK: - iPhone: a Song page over the map
+
+    /// The Song page for Wasted is pushed over the map (the Map tab); Wasted to Ritual is opened from its
+    /// Mixes Into, rated in the sheet, and closed; back from the page, the map is whole: its cards drawn and
+    /// on screen, around the song it had.
+    @MainActor
+    func testEditFromASongPageOverTheMapThenGoBack() throws {
+        try XCTSkipIf(isPad, "a Song page pushed over the map is iPhone's")
+        let app = try launch(.nicks, "-StarhopSong", "Wasted", "-StarhopSongDelay", "3")
+        waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 0)
+        waitForSong(app)
+        let row = transitionRow(app, titled: "Ritual", artists: "Tiësto, Jonas Blue & Rita Ora")
+        waitFor(row, "Wasted's Mixes Into row for Ritual", settle: 0.5)
+        row.tap()
+        waitForTransitionEditor(app)
+        tapFlame(2, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 2 of 5", "after tapping the second flame")
+        app.buttons["Done"].firstMatch.tap()
+        waitForSong(app)
+        XCTAssertFalse(byID(app, "transition.editor").exists, "the sheet should have closed on Done")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let problems = try mapShortfalls(app, around: "brand new chanel$", focusCard: "brand new chanel$, Slayyyter. ", minimumCards: 4)
+        XCTAssertTrue(problems.isEmpty, "the map after coming back from the Song page: " + problems.joined(separator: "; "))
+        XCTAssertNil(appAnswers(app), "the app after coming back to the map")
+    }
+
+    // MARK: - The notes field
+
+    /// In the notes field Space, N and the digits are letters: none plays a preview, opens the picker or
+    /// rates the transition. (The plain-key shortcuts stand aside while a text field has focus.)
+    @MainActor
+    func testTypingInNotesTypesSpacesAndDigits() throws {
+        let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopTransition", "Wasted|Ritual")
+        waitForTransitionEditor(app)
+        let notes = scrollEditor(app, to: "transition.notes")
+        notes.tap()
+        pause(1)
+        connectHardwareKeyboard(app)
+        for key in ["n", " ", "1", "2", "5", " ", "0", " ", "N"] {
+            app.typeKey(key, modifierFlags: [])
+        }
+        pause(1)
+        // The field capitalises the first letter of a sentence, so the first n arrives as N.
+        XCTAssertEqual((notes.value as? String)?.lowercased(), "n 125 0 n", "what the notes field holds after typing n, Space, 1 2 5, Space, 0, Space, N")
+        XCTAssertFalse(isPickerUp(app), "N opened the Song Picker instead of typing")
+        XCTAssertEqual(ratingValue(app), "Not rated", "a digit rated the transition instead of typing")
+        XCTAssertFalse(app.buttons["Pause Preview"].exists, "Space played a preview instead of typing")
+    }
+}
+
+@MainActor
+private extension EditingTests {
+    /// Cops & Robbers' row on Saving Up's page (Mixes Into).
+    func copsRow(_ app: XCUIApplication) -> XCUIElement {
+        transitionRow(app, titled: "Cops & Robbers", artists: "Sammy Virji & Skepta")
+    }
+
+    /// From Saving Up's page: Add Next…, Cops & Robbers from the picker, three flames and a star on the new
+    /// transition, then Delete Transition, which asks once. Checks each step on screen and ends on Saving
+    /// Up's page with the row gone.
+    func addRateStarAndDeleteCops(_ app: XCUIApplication) {
+        XCTAssertFalse(copsRow(app).exists, "Cops & Robbers shouldn't be on Saving Up's page yet")
+
+        let add = byID(app, "song.add.next")
+        waitFor(add, "Add Next… on Saving Up's page", settle: 0.5)
+        add.tap()
+        waitFor(byID(app, "picker.search"), "the Song Picker", settle: 1)
+        let row = pickerRow(app, titled: "Cops & Robbers")
+        waitFor(row, "Cops & Robbers in the picker", settle: 0.5)
+        row.tap()
+        waitForTransitionEditor(app)
+        XCTAssertEqual(ratingValue(app), "Not rated", "a new transition is unrated")
+        XCTAssertEqual(statusSelected(app), "Idea", "a new transition is an Idea")
+
+        tapFlame(3, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 3 of 5", "after tapping the third flame")
+        XCTAssertEqual(statusSelected(app), "Tested", "rating an idea makes it Tested")
+        XCTAssertFalse(isStarOn(app), "the star before it's tapped")
+        byID(app, "transition.star").tap()
+        pause(0.8)
+        XCTAssertTrue(isStarOn(app), "the star after it's tapped")
+
+        // Delete Transition is below the fold, and asks once.
+        scrollEditor(app, to: "transition.delete").tap()
+        confirmDelete(app)
+        waitFor(byID(app, "song.add.next"), "Saving Up's page after the delete", settle: 1)
+        XCTAssertFalse(copsRow(app).exists, "the transition is still on Saving Up's page after Delete Transition")
+    }
+
+    /// From the empty Sets list: New Set, a name typed, two songs through the picker, the second removed
+    /// from its context menu. Checks each step on screen and ends with one song in the set.
+    func makeASetWithTwoSongsAndRemoveOne(_ app: XCUIApplication) {
+        let new = byID(app, "sets.new.empty")
+        waitFor(new, "New Set on the empty Sets list", settle: 0.5)
+        new.tap()
+        waitFor(byID(app, "set.rename"), "the rename field", settle: 1.5)
+        app.typeText("Friday Late\n")
+        pause(1)
+
+        let addSongs = byID(app, "set.add.empty")
+        waitFor(addSongs, "Add Songs… on the empty set", settle: 0.5)
+        addSongs.tap()
+        waitFor(byID(app, "picker.search"), "the Song Picker", settle: 1)
+        for title in ["Wasted", "Ritual"] {
+            let row = pickerRow(app, titled: title)
+            waitFor(row, "\(title) in the picker", settle: 0.4)
+            row.tap()
+            pause(0.6)
+        }
+        app.buttons["Done"].firstMatch.tap()
+        let rows = elements(app, withIDPrefix: "set.row.")
+        waitFor(rows.firstMatch, "the set's songs", settle: 1)
+        XCTAssertEqual(rows.count, 2, "two songs should be in the set")
+        XCTAssertFalse(isPickerUp(app), "the picker should have closed on Done")
+
+        rows.element(boundBy: 1).press(forDuration: 1.2)
+        let remove = app.buttons["Remove from Set"].firstMatch
+        waitFor(remove, "Remove from Set in the row's context menu", settle: 0.4, timeout: 5)
+        remove.tap()
+        pause(1.2)
+        XCTAssertEqual(elements(app, withIDPrefix: "set.row.").count, 1, "one song should be left after Remove from Set")
+    }
+
+    /// The delete dialog's own button (the row that asked is called the same, and has an identifier).
+    func confirmDelete(_ app: XCUIApplication) {
+        let button = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Delete Transition", "transition.delete")).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the delete dialog never showed")
+        button.tap()
+        pause(1)
+    }
+}
