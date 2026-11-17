@@ -14,6 +14,17 @@ From Fable's look before the cut (2026-11-17, GO), the art director's gates and 
 8. **Adding a transition on a fitted map re-fits with no animation** (`MapModel.reframe`), so the map jumps.
 9. **The Mac's pushed-page inspector** (`RegularRoot.PushedPageInspector`) was applied unseen; if the Mac shows two inspectors on a set page, take it off the Mac.
 
+## From the Mac check (2026-11-17 morning, Debug build of 143's code on a scratch library)
+
+Passed: the set page's inspector on the Mac (one, not two); typing n, 3 and space in the notes and the picker search; 3 rates the transition; ⌘Z and ⇧⌘Z; Space plays and pauses once from the Library table; N opens Add Next; ⌥⌘2 shows the Network; Return on a star lands in the tree, with the whole tree crisp at Fit; Import from djay end to end (252 new songs, 25 matched, 277 with BPM and key). Fixed this morning: the tree's arrow keys after Network, and an empty inspector column beside Import and Ideas.
+
+Still open:
+1. **One ⌘Z undid the rating and the note together** (the note's commit on leaving the field landed in the same undo group as the next rating). Each should be its own step.
+2. **The status control is the Mac's blue accent** in the transition editor (Idea, Heard, Tested, Played), not the app's colours. For the art director.
+3. **Songs that came only from djay** have no artwork, no preview and no energy ("?") until Apple Music (M1 step 2) resolves them; the Library's default sort puts all 252 above Nick's own. Worth a look before Nick imports into his real library at scale.
+4. **djay's keys against the preview estimates:** 21 of 28 shared songs match exactly, 4 differ only between relative major and minor (Wayside 6A to 6B), 3 differ more. djay reads the whole song, so it's probably the better key; the provisional table looks right.
+5. **The djay import sheet** shows "0 transitions" and "0 ideas" tiles, since suggestions wait for their review screen.
+
 ## Build next (M1)
 
 1. The export screens: the set page's share menu (set sheet, CSV, M3U8, rekordbox XML) and File > Export Backup, from `StarhopCore/Exports` and `App/Model/ExportFiles.swift`. The art director writes the look first. rekordbox's XML hasn't been opened in rekordbox.

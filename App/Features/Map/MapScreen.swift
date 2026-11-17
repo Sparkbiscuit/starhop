@@ -91,7 +91,7 @@ struct MapScreen: View {
                             // "Add Next…" and "Add Before…" on an empty side: the Song Picker.
                             MapCanvas(model: model, layout: layout, onAdd: { songID, side in
                                 app.requestPicker(side == .before ? .before(to: songID) : .next(from: songID))
-                            })
+                            }, isShown: mode == .tree)
                             // The old tree, fading out over the new one after a jump or a Reduce Motion
                             // refocus.
                             if let ghost = model.ghost {

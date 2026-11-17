@@ -27,6 +27,15 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
         Self.compactTabs.contains(self)
     }
 
+    /// Whether the inspector has anything to show beside this section (a song or a transition): not beside
+    /// Ideas or Import.
+    var hasInspector: Bool {
+        switch self {
+        case .map, .library, .sets: true
+        case .ideas, .importing: false
+        }
+    }
+
     var title: LocalizedStringResource {
         switch self {
         case .map: .sectionMap

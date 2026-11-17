@@ -2,6 +2,25 @@
 
 Newest at the top.
 
+## 2026-11-17, late morning: the Mac check, strings approved
+
+### Only Nick can do these
+
+1. **Import from djay into your real library when you're ready.** It works end to end on the Mac (tried on a scratch library: 252 new songs, 25 matched, all 277 with BPM and key). Two things to know first: djay's key replaces the preview estimate, which changed 7 of 28 shared songs (4 only between relative major and minor, like Wayside 6A to 6B; djay reads the whole song, so it's probably right), and the 252 djay-only songs have no artwork, preview or energy until Apple Music lands.
+2. Still open: Push Notifications before M2, domains and handles, about ten DJs, the privacy label before 1.1.
+
+### What happened
+
+- **Strings:** Nick approved all 113 new strings, and new strings no longer wait for approval (HANDOFF.md, Words; docs/decisions.md).
+- **The Mac check** (the Debug build of 143's code, with the app in front): the set page's inspector, typing n, 3 and space in the notes and the picker, 3 to rate, ⌘Z and ⇧⌘Z, Space in the Library, the tree and Network, N for Add Next, ⌫ on a set's song and on an idea with ⌘Z back, ⌥⌘2 and Return on a star. All pass.
+- **Fixed after it** (not in build 143; in the next build): the tree's arrow keys now work after Network without a click, and the inspector no longer stands open and empty beside Import and Ideas.
+- **Found and left for next** (docs/plans/m1-followups.md, "From the Mac check"): one ⌘Z undid a note and a rating together; the transition editor's status control is the Mac's blue accent.
+
+### Tests
+
+- iPad, Smoke, Editing, Show on Map and keyboard, on the fixes: 40 run, 26 pass, 12 skipped (iPhone-only), 2 fail (the known set page and Network audits).
+- Builds: iOS Simulator and Mac Debug, 0 warnings in our code. Packages unchanged since build 143 (459, 132, 65, 1).
+
 ## 2026-11-17, morning: M1 step 1, the Network view and a first djay import, build 143
 
 ### Only Nick can do these

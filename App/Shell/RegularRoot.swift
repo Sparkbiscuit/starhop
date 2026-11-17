@@ -64,7 +64,7 @@ struct RegularRoot: View {
             }
             // On the stack, not inside it: inside, iPadOS keeps the screens' titles, search fields and
             // toolbar items out of the navigation bar.
-            .inspector(isPresented: $app.isInspectorPresented) {
+            .inspector(isPresented: app.inspectorShown) {
                 RegularInspector()
                     .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
@@ -159,7 +159,7 @@ private struct PushedPageInspector: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var app = app
         content
-            .inspector(isPresented: $app.isInspectorPresented) {
+            .inspector(isPresented: app.inspectorShown) {
                 RegularInspector()
                     .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
@@ -214,5 +214,16 @@ private struct RegularInspector: View {
                 .accessibilityHidden(true)
         }
         #endif
+    }
+}
+
+extension AppModel {
+    /// The inspector, presented: as the user left it, but never beside Ideas or Import, which have nothing to
+    /// show in it (on the Mac an empty column stood open beside the Import page, 2026-11-17).
+    var inspectorShown: Binding<Bool> {
+        Binding(
+            get: { self.isInspectorPresented && self.section.hasInspector },
+            set: { shown in if self.section.hasInspector { self.isInspectorPresented = shown } }
+        )
     }
 }

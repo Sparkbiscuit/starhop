@@ -14,6 +14,9 @@ struct MapCanvas: View {
     /// An empty side's "Add Next…" or "Add Before…" was tapped: the focus song's ID, and the side to add to
     /// (`.after` for what comes next, `.before` for what leads in).
     let onAdd: (_ songID: String, _ side: MapLayout.Side) -> Void
+    /// The tree is the view on show (not the Network over it). On the Mac the tree takes the keyboard back
+    /// when it is, so the arrow keys work after Network without a click first (Mac check, 2026-11-17).
+    var isShown = true
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
@@ -88,7 +91,12 @@ struct MapCanvas: View {
         }
         .onAppear {
             #if os(macOS)
-            keyboardFocused = true
+            keyboardFocused = isShown
+            #endif
+        }
+        .onChange(of: isShown) { _, shown in
+            #if os(macOS)
+            if shown { keyboardFocused = true }
             #endif
         }
         .confirmationDialog(
