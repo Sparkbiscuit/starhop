@@ -713,8 +713,18 @@ final class NetworkModel {
         }
     }
 
-    /// Half the screen's scale: the clouds are soft, so it doesn't show.
-    private var nebulaScale: Double { max(1, displayScale / 2) }
+    /// Half the screen's scale: the clouds are soft, so it doesn't show. Past a committed zoom of 2 they
+    /// render at twice that (the image is capped at 2048 a side).
+    private var nebulaScale: Double { max(1, displayScale / 2) * nebulaZoomBoost }
+    @ObservationIgnored private var nebulaZoomBoost = 1.0
+
+    /// The camera came to rest: past zoom 2 the fields render sharper; back under it, as they were.
+    private func refreshNebulaScale() {
+        let boost = zoom > 2 ? 2.0 : 1.0
+        guard boost != nebulaZoomBoost else { return }
+        nebulaZoomBoost = boost
+        requestNebulae()
+    }
 
     private func blob(at p: MapPoint, sigma: Double, color: SRGBColor, peak: Double) -> NebulaRecipe.Blob {
         NebulaRecipe.Blob(x: p.x, y: p.y, sigma: sigma, red: color.red, green: color.green, blue: color.blue, peak: peak)
@@ -1032,6 +1042,7 @@ final class NetworkModel {
     private func settleCamera() {
         relabel()
         refreshAccessibility()
+        refreshNebulaScale()
         bump()
     }
 
@@ -1941,6 +1952,7 @@ final class NetworkModel {
         needsRest = false
         relabel(immediately: true)
         refreshAccessibility()
+        refreshNebulaScale()
     }
 
     private func bump() {

@@ -452,7 +452,8 @@ private struct StarNameplateLayer: View {
     /// On the Wheel, off the dial (docs/design/desk/2026-11-17-nebula.md, blocker 1): just above its top
     /// codes or just below its bottom ones, on the side away from the star, centred on the dial; where the
     /// screen is wider than tall and there's no room above or below, beside the dial, away from the star.
-    /// Elsewhere (Constellations, or a Wheel zoomed past the room), 10pt above the star's ring, or below it.
+    /// Elsewhere (Constellations, or a Wheel zoomed past the room), docked at the top or bottom edge, away
+    /// from the star.
     /// Always inside the visible area and clear of the arrangement control and the route chip.
     private func position(star: CGPoint, core: Double) -> CGPoint {
         _ = model.frame
@@ -482,12 +483,11 @@ private struct StarNameplateLayer: View {
                 }
             }
         }
-        let reach = core + 6 + 10
-        var y = star.y - reach - h / 2
-        if y - h / 2 < visible.minY { y = star.y + reach + h / 2 }
-        if y + h / 2 > visible.maxY { y = max(visible.minY + h / 2, star.y - reach - h / 2) }
-        let x = min(max(star.x, visible.minX + w / 2), max(visible.minX + w / 2, visible.maxX - w / 2))
-        return CGPoint(x: x, y: y)
+        // Constellations (and a Wheel zoomed past its room): docked at the edge of the visible area away
+        // from the star, in line with it, so it never covers the star or the constellation round it.
+        _ = core
+        let starInTopHalf = star.y < visible.midY
+        return CGPoint(x: clampX(star.x), y: starInTopHalf ? visible.maxY - h / 2 : visible.minY + h / 2)
     }
 }
 
