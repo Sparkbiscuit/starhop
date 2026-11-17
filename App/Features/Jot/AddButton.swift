@@ -20,6 +20,11 @@ struct AddButton: View {
             }
             Divider()
             Button {
+                app.isPasteNotesPresented = true
+            } label: {
+                Label { Text(.addPasteNotes) } icon: { Image(systemName: "note.text") }
+            }
+            Button {
                 app.isPlaylistImportPresented = true
             } label: {
                 Label { Text(.addFromAppleMusic) } icon: { Image(systemName: "music.note.list") }
@@ -63,5 +68,6 @@ struct JotHost: ViewModifier {
                     #endif
             }
             .playlistImportSheet(isPresented: $app.isPlaylistImportPresented)
+            .pasteNotesSheet(isPresented: $app.isPasteNotesPresented)
     }
 }

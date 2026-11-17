@@ -84,6 +84,13 @@ struct StarhopCommands: Commands {
             .keyboardShortcut("n")
             .disabled(!canEdit)
             Button {
+                app?.isPasteNotesPresented = true
+            } label: {
+                Text(.addPasteNotes)
+            }
+            .keyboardShortcut("v", modifiers: [.command, .shift])
+            .disabled(!canEdit)
+            Button {
                 app?.isPlaylistImportPresented = true
             } label: {
                 Text(.addFromAppleMusic)

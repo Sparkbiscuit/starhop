@@ -58,6 +58,7 @@ struct NotesReview: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .background(Color.nightNavy)
     }
 
     private func header(_ title: LocalizedStringResource) -> some View {

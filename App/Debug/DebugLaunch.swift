@@ -88,7 +88,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
-        "StarhopJot", "StarhopRoute",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -185,6 +185,11 @@ enum DebugLaunch {
                 app.section = .map
                 try? await Task.sleep(for: .milliseconds(600))
                 app.isGoToSongPresented = true
+            }
+        case "StarhopPasteNotes":
+            if DebugFlags.bool(flag) {
+                try? await Task.sleep(for: .milliseconds(500))
+                app.isPasteNotesPresented = true
             }
         case "StarhopRoute":
             // `-StarhopRoute "<title>|<title>"`: Find a Path between two songs.

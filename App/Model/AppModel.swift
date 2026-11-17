@@ -67,6 +67,9 @@ final class AppModel {
         routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
     }
 
+    /// Paste Notes (`PasteNotesSheet`): rough notes in, reviewed, imported.
+    var isPasteNotesPresented = false
+
     /// Add from Apple Music (`PlaylistImportView`): his library playlists, into the library and a set.
     var isPlaylistImportPresented = false
 

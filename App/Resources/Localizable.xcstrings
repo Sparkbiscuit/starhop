@@ -73,6 +73,18 @@
         }
       }
     },
+    "add.pasteNotes" : {
+      "comment" : "Add menu and File menu (⇧⌘V): paste rough notes like \"Ritual > Saving Up\" and bring them in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste Notes…"
+          }
+        }
+      }
+    },
     "app.name" : {
       "comment" : "The app's name, over the iPad sidebar.",
       "extractionState" : "manual",
