@@ -97,3 +97,10 @@ Rewritten each wake, 30 lines at most.
   - `sparkles` replaces the globe that `network` draws.
 - Re-shoot ipad-network-contrast: it caught the home screen.
 - m1-network.md is updated to match (uncommitted).
+
+**Re-gate on the map fixes, df2bcfb** (shots/m1-map-regate: iPad landscape and portrait, iPhone).
+- The edge fade at the sidebar and inspector passes. The iPhone slot's width passes.
+- Two must-fixes:
+  - fade only on the edges content crosses, and Fit back to 20pt margins when the whole tree fits, so landscape Wasted shows all four cards again;
+  - an Add slot shows only when it's whole.
+- Can follow: "N more" sits under the gap nearest its row's centre (one rule for both lanes); the keyboard ring's reveal margins.
