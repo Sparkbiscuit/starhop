@@ -7,16 +7,30 @@ import StarhopStore
 /// (`fileImporter`), a drop anywhere on the window, or a file opened from Files, AirDrop or Finder. The
 /// file is read inside security-scoped access and imported off the main actor through `BackupImporter`,
 /// keeping its real name (an enriched seed's values stay preview estimates). Each window has its own.
+///
+/// On the Mac it also runs Import from djay (`importFromDjay`, `DjayImport`), whose result shows in the same
+/// sheet; `origin` tells the sheet which words to use.
 @Observable @MainActor
 final class ImportModel {
     enum State: Equatable, Sendable {
         case reading(fileName: String)
         case finished(BackupOpeningReport)
         case failed(BackupOpeningFailure)
+        /// Import from djay (Mac) didn't finish.
+        case djayFailed(DjayImportFailure)
+    }
+
+    /// Where the import in `state` comes from, which picks the sheet's words.
+    enum Origin: Equatable, Sendable {
+        /// A backup file: Open Backup…, a drop, or a file opened from elsewhere.
+        case backup
+        /// The djay library on this Mac (`DjayImport`).
+        case djay
     }
 
     /// What the sheet shows; nil when there's no import.
     private(set) var state: State?
+    private(set) var origin: Origin = .backup
     /// The reading state shows only after 300ms, so a quick import goes straight to its result.
     private(set) var isReadingVisible = false
     /// The file picker.
@@ -36,7 +50,7 @@ final class ImportModel {
         switch state {
         case .none: false
         case .reading: isReadingVisible
-        case .finished, .failed: true
+        case .finished, .failed, .djayFailed: true
         }
     }
 
@@ -82,6 +96,7 @@ final class ImportModel {
 
     /// Imports and returns the report, for the debug harness and the done sheet alike.
     func run(_ url: URL, showSheet: Bool) async -> BackupOpeningReport? {
+        origin = .backup
         state = .reading(fileName: url.lastPathComponent)
         isReadingVisible = false
         await library.open()
@@ -89,10 +104,7 @@ final class ImportModel {
             finish(.failed(.unreadable), showSheet: showSheet)
             return nil
         }
-        let reveal = Task {
-            try? await Task.sleep(for: .milliseconds(300))
-            if !Task.isCancelled, case .reading = state, showSheet { isReadingVisible = true }
-        }
+        let reveal = revealReadingAfterDelay(showSheet: showSheet)
         let outcome = await Self.read(url, into: database)
         reveal.cancel()
         switch outcome {
@@ -105,8 +117,50 @@ final class ImportModel {
         }
     }
 
+    #if os(macOS)
+    /// Import from djay: reads the djay library on this Mac (a copy of it, off the main actor) and shows the
+    /// result in the same sheet as a backup's.
+    func importFromDjay() {
+        guard !isBusy else { return }
+        // Busy at once, so a second click can't start a second import.
+        origin = .djay
+        state = .reading(fileName: "")
+        isReadingVisible = false
+        Task { await runDjay() }
+    }
+
+    private func runDjay() async {
+        await library.open()
+        guard let database = library.database else {
+            finish(.djayFailed(.unreadable), showSheet: true)
+            return
+        }
+        let reveal = revealReadingAfterDelay(showSheet: true)
+        let outcome = await DjayImport.run(into: database)
+        reveal.cancel()
+        switch outcome {
+        case let .success(report):
+            // The sheet shows no file name for djay (`ImportSheet`).
+            finish(.finished(report.openingReport(named: "")), showSheet: true)
+        case let .failure(failure):
+            finish(.djayFailed(failure), showSheet: true)
+        }
+    }
+    #endif
+
+    /// Shows the reading state once a read has taken 300ms, so a quick one goes straight to its result.
+    private func revealReadingAfterDelay(showSheet: Bool) -> Task<Void, Never> {
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled, case .reading = state, showSheet { isReadingVisible = true }
+        }
+    }
+
     private func finish(_ result: State, showSheet: Bool) {
-        if case .failed = result { lastSucceeded = false } else { lastSucceeded = true }
+        switch result {
+        case .failed, .djayFailed: lastSucceeded = false
+        case .reading, .finished: lastSucceeded = true
+        }
         finishedCount += 1
         state = showSheet ? result : nil
         isReadingVisible = false

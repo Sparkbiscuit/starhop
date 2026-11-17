@@ -9,8 +9,13 @@ import SwiftUI
 ///
 /// Every word wraps rather than being cut off. At accessibility sizes the three tiles and the two buttons
 /// stack, and the sheet scrolls when it's taller than the screen (gate round 3).
+///
+/// Import from djay (Mac) uses the same sheet with its own words: "Reading djay…", "Imported from djay" with
+/// no file name under it, and its own failures, which offer only Done.
 struct ImportSheet: View {
     let state: ImportModel.State
+    /// Where the import comes from: a backup file, or the djay library.
+    var origin: ImportModel.Origin = .backup
     /// The window's size class. Inside a sheet iPadOS reports compact (asking its own made the iPad's sheet
     /// a low detent), so the sheet goes by the window's.
     var isCompact = false
@@ -49,6 +54,8 @@ struct ImportSheet: View {
                 done(report)
             case let .failed(failure):
                 failed(failure)
+            case let .djayFailed(failure):
+                djayFailed(failure)
             }
         }
         .padding(.horizontal, 24)
@@ -64,7 +71,7 @@ struct ImportSheet: View {
             Spacer(minLength: 0)
             ProgressView()
                 .controlSize(.large)
-            Text(.importReading)
+            Text(origin == .djay ? LocalizedStringResource.importHomeDjayReading : .importReading)
                 .font(.headline)
                 .foregroundStyle(.ink2)
             Spacer(minLength: 0)
@@ -72,9 +79,14 @@ struct ImportSheet: View {
         .frame(maxWidth: .infinity, minHeight: 200)
     }
 
+    /// The file's name under the headline; djay's library has none to show.
+    private func shownName(_ report: BackupOpeningReport) -> String? {
+        origin == .djay ? nil : report.fileName
+    }
+
     private func done(_ report: BackupOpeningReport) -> some View {
         VStack(spacing: 20) {
-            header(title: Text(.importDoneTitle), fileName: report.fileName)
+            header(title: Text(origin == .djay ? LocalizedStringResource.importHomeDjayDoneTitle : .importDoneTitle), fileName: shownName(report))
             let tiles = stacks ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
             tiles {
                 CountTile(count: report.summary.songs.added, label: Text(.importTileSongs(count: report.summary.songs.added)), fill: tileFill, inline: stacks)
@@ -89,28 +101,63 @@ struct ImportSheet: View {
 
     private func nothingNew(_ report: BackupOpeningReport) -> some View {
         VStack(spacing: 20) {
-            header(title: Text(.importNothingNewTitle), fileName: report.fileName)
-            Text(.importNothingNewMessage)
+            header(title: Text(.importNothingNewTitle), fileName: shownName(report))
+            Text(origin == .djay ? LocalizedStringResource.importHomeDjayNothingNewMessage : .importNothingNewMessage)
                 .font(.body)
                 .foregroundStyle(.ink2)
                 .multilineTextAlignment(.center)
-            #if os(macOS)
-            // Done is the only way on, so it's the Mac's default button, and that's gold here, as Show Map
-            // and Choose Another File… are. (Bordered in the label colour, the default button filled white,
-            // the only white control in the app: Mac gate.)
-            primaryButton(Text(.actionDone), action: onDone)
-                .controlSize(.large)
+            onlyDone
                 .padding(.top, Self.buttonGap - 20)
-            #else
-            Button(action: onDone) {
-                Text(.actionDone).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(.primary)
+        }
+    }
+
+    /// Done as the only way on.
+    @ViewBuilder
+    private var onlyDone: some View {
+        #if os(macOS)
+        // Done is the only way on, so it's the Mac's default button, and that's gold here, as Show Map
+        // and Choose Another File… are. (Bordered in the label colour, the default button filled white,
+        // the only white control in the app: Mac gate.)
+        primaryButton(Text(.actionDone), action: onDone)
             .controlSize(.large)
-            .keyboardShortcut(.defaultAction)
-            .padding(.top, Self.buttonGap - 20)
-            #endif
+        #else
+        Button(action: onDone) {
+            Text(.actionDone).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(.primary)
+        .controlSize(.large)
+        .keyboardShortcut(.defaultAction)
+        #endif
+    }
+
+    /// Import from djay didn't finish: the reason, and Done (there's no file to choose instead).
+    private func djayFailed(_ failure: DjayImportFailure) -> some View {
+        VStack(spacing: 14) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 34, weight: .medium))
+                .foregroundStyle(.ink2)
+                .accessibilityHidden(true)
+                .padding(.top, 4)
+            Text(djayFailureTitle(failure))
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            if failure == .unrecognized {
+                Text(.importErrorNewerMessage)
+                    .font(.body)
+                    .foregroundStyle(.ink2)
+                    .multilineTextAlignment(.center)
+            }
+            onlyDone
+                .padding(.top, Self.buttonGap - 14)
+        }
+    }
+
+    private func djayFailureTitle(_ failure: DjayImportFailure) -> LocalizedStringResource {
+        switch failure {
+        case .notFound: .importHomeDjayErrorNotFoundTitle
+        case .unrecognized: .importHomeDjayErrorUnrecognizedTitle
+        case .unreadable: .importHomeDjayErrorUnreadableTitle
         }
     }
 
@@ -151,24 +198,27 @@ struct ImportSheet: View {
     /// The title over the file's name: on one line, cut in the middle if it must, at standard sizes; whole at
     /// accessibility sizes, a text style down so it reads under the title rather than beside it, and broken
     /// only after a dot or a space ("DJ notes." / "enriched." / "segue.json"), never mid-word (gate round 3).
-    private func header(title: Text, fileName: String) -> some View {
+    /// With no file name (djay), the title alone.
+    private func header(title: Text, fileName: String?) -> some View {
         VStack(spacing: 6) {
             title
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
-            Group {
-                if stacks {
-                    FileNameLines(name: fileName)
-                        .font(.footnote)
-                } else {
-                    Text(verbatim: fileName)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+            if let fileName {
+                Group {
+                    if stacks {
+                        FileNameLines(name: fileName)
+                            .font(.footnote)
+                    } else {
+                        Text(verbatim: fileName)
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                 }
+                .foregroundStyle(.ink2)
             }
-            .foregroundStyle(.ink2)
         }
         .accessibilityElement(children: .combine)
     }
@@ -534,5 +584,18 @@ private func sampleReport(skipped: Int = 0, nothingNew: Bool = false) -> BackupO
 #Preview("Reading, dark") {
     ImportSheet(state: .reading(fileName: "Friday.segue.json"), onShowMap: {}, onDone: {}, onChooseAnother: {})
         .preferredColorScheme(.dark)
+}
+
+#Preview("djay done, dark") {
+    var summary = ImportSummary()
+    summary.songs = ImportSummary.Counts(added: 252, updated: 25)
+    let report = BackupOpeningReport(fileName: "", summary: summary, songsWithBPMAndKey: 276, chainStartID: nil)
+    return ImportSheet(state: .finished(report), origin: .djay, onShowMap: {}, onDone: {}, onChooseAnother: {})
+        .preferredColorScheme(.dark)
+}
+
+#Preview("djay failed, light") {
+    ImportSheet(state: .djayFailed(.unrecognized), origin: .djay, onShowMap: {}, onDone: {}, onChooseAnother: {})
+        .preferredColorScheme(.light)
 }
 #endif
