@@ -36,7 +36,12 @@ Newest at the top.
 - StarhopCore: 459 tests in 59 suites, pass. StarhopStore: 132 in 19, pass. StarhopSources: 65 in 8, pass. StarhopAnalysis: 1, pass.
 - Strings: 261, every one approved or a draft, no dashes (`Tools/strings/check.py`).
 - Builds: iOS Simulator and Mac Debug, 0 warnings in our code.
-- UI tests: the full suites passed on iPhone and iPad mid-night (48 run each, 0 failures) with the four-step map, shell, picker and flow chart. Since then targeted runs passed (audit, Show on Map, Dynamic Type, keyboard). The final full run of all 6 goes, with the new Smoke, Editing and gate-shot tests, is running alongside the release; its counts go in the next note. Known failing before tonight's last fixes: accessibility audit findings on the set page and Network (decorative key rails, small hit regions, star labels and Dynamic Type), listed in UITests/README.md.
+- UI tests at the release commit (69bb98f), in three goes per device (UITests/README.md):
+  - **iPhone 17 Pro:** 85 run, 65 pass, 17 skipped (iPad-only), 3 fail.
+  - **iPad Pro 11-inch, landscape:** 85 run, 62 pass, 21 skipped (iPhone-only), 2 fail.
+  - **Pass on both:** all of M0's suites (audit, Dynamic Type, hit targets, keyboard, VoiceOver), every Show on Map test, every gate shot, and the editing tests behind tonight's fixes (the iPad between-line tap, ⌘Z, a new set's name, Rename).
+  - **Fail on both:** `SmokeTests/testOpenSet` and `testNetwork`, accessibility audits. The set page's decorative key rails need hiding from VoiceOver, some hit regions are under 44pt, and some text doesn't scale. The Network's star labels are fixed-size and some read under 4.5:1 on iPhone. Nothing crashes; they're next.
+  - **Fails on iPhone:** `EditingTests/testTypingInNotesTypesSpacesAndDigits` can't find the flames after typing in the notes. Space and digits did type there in an earlier run; this is next too.
 
 ### Only a device or a person can check
 
@@ -46,11 +51,12 @@ Newest at the top.
 
 ### Next
 
-1. The export screens (set page share menu, File > Export Backup), from the engine already in StarhopCore/Exports; the art director writes their look first.
-2. djay: the suggested-transitions review screen (472 plays became 267 suggestions, none saved yet), and calibrating the key table with Nick.
-3. Fable's should-fix list (docs/plans or the session transcript): undo after delete and re-add, notes undo while the field has focus, `isEditingText` with one owner, Mac arrow keys after Network, the map jumping when a transition is added on a fitted map.
-4. The art gaps (docs/design/art-gaps.md): tappable map lines and the focus card's Add buttons first.
-5. Usage: the weekly limit went from about 70% to 84% overnight. The 5-hour limit paused every agent from 01:05 to 03:20, and a stale simulator lock cost the final UI run two hours (fixed: the lock now notices a dead holder).
+1. The three failing UI tests above.
+2. The export screens (set page share menu, File > Export Backup), from the engine already in StarhopCore/Exports; the art director writes their look first.
+3. djay: the suggested-transitions review screen (472 plays became 267 suggestions, none saved yet), and calibrating the key table with Nick.
+4. Fable's should-fix list (docs/plans or the session transcript): undo after delete and re-add, notes undo while the field has focus, `isEditingText` with one owner, Mac arrow keys after Network, the map jumping when a transition is added on a fitted map.
+5. The art gaps (docs/design/art-gaps.md): tappable map lines and the focus card's Add buttons first.
+6. Usage: the weekly limit went from about 70% to 84% overnight. The 5-hour limit paused every agent from 01:05 to 03:20, and a stale simulator lock cost the final UI run two hours (fixed: the lock now notices a dead holder).
 
 ## 2026-11-16, evening: the Mac hand check, and build 65 on Nick's phone
 
