@@ -288,9 +288,6 @@ jot.keepAsIdea
 jot.typedSubtitle
 jot.typedSubtitleBy
 jot.ideaSubtitle
-jot.saved.transition
-jot.saved.idea
-jot.saved.show
 undo.jot
 nav.add
 nav.addHelp
@@ -300,3 +297,5 @@ command.jot
 command.newWindow
 starMap.showUnlinked
 nav.sets.all
+jot.saved
+jot.appleMusic
