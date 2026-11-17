@@ -4,6 +4,7 @@ import SwiftUI
 struct StarhopApp: App {
     @State private var library: LibraryModel
     @State private var player = PreviewPlayer()
+    @State private var appleMusic = AppleMusic()
     #if os(iOS)
     @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
     #endif
@@ -20,6 +21,7 @@ struct StarhopApp: App {
             RootView(library: library)
                 .environment(library)
                 .environment(player)
+                .environment(appleMusic)
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif

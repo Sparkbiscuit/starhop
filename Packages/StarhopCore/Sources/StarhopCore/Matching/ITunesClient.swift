@@ -80,19 +80,21 @@ public actor ITunesClient: CatalogSource {
 
     // MARK: - More than the resolver asks
 
-    /// Songs by catalog ID, in the order the service answers (not the order asked), 150 to a request.
-    public func songs(ids: [String]) async throws -> [CatalogCandidate] {
+    /// Songs by catalog ID, in the order the service answers (not the order asked), 150 to a request. A
+    /// `storefront` (a link's, say) asks that country's catalog instead of the client's.
+    public func songs(ids: [String], storefront: String? = nil) async throws -> [CatalogCandidate] {
         var found: [CatalogCandidate] = []
         for start in stride(from: 0, to: ids.count, by: Self.lookupBatch) {
             let batch = Array(ids[start..<min(start + Self.lookupBatch, ids.count)])
-            guard let url = ITunesAPI.lookupURL(ids: batch, country: country) else { continue }
+            guard let url = ITunesAPI.lookupURL(ids: batch, country: storefront ?? country) else { continue }
             found += try ITunesAPI.lookupResults(in: await data(for: url))
         }
         return found
     }
 
-    public func songs(inAlbum albumID: String) async throws -> [CatalogCandidate] {
-        guard let url = ITunesAPI.albumSongsURL(albumID: albumID, country: country) else { return [] }
+    /// An album's songs. A `storefront` asks that country's catalog instead of the client's.
+    public func songs(inAlbum albumID: String, storefront: String? = nil) async throws -> [CatalogCandidate] {
+        guard let url = ITunesAPI.albumSongsURL(albumID: albumID, country: storefront ?? country) else { return [] }
         return try ITunesAPI.lookupResults(in: await data(for: url))
     }
 
