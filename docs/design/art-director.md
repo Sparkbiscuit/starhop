@@ -70,50 +70,23 @@ At about 250k of context: rewrite "Desk notes" below, then tell the lead "ready 
 
 Rewritten each wake, 30 lines at most.
 
-**2026-11-16 23:10.** Set up. Wrote art-director.md, art-bar.md, art-gaps.md and m1-screens.md (docs only; nothing committed, decisions.md not edited, per the lead's brief).
-- Walked M0 from shots/m0-final (iPhone, iPad), shots/m0-mac2 (Mac, iPad) and, for iPhone screens not re-shot since, shots/m0-gate3. The references in art-bar.md are local, gitignored files; they'd be lost if shots/ is cleaned (ask the lead whether to commit reduced copies to docs/design/art-bar/).
-- Top gaps: cards sliced at the map's edges (worse with four steps, so the edge fade is in tonight's Look); the grey sidebar beside the night; iPad Go to Song behind the on-screen keyboard.
-- Calls in m1-screens.md, "Calls", all "art director's call; Nick may overrule". The lead should log them in decisions.md. The ones Nick should see first: a Song page transition row opens the transition; four steps with no Steps control; Ideas as a row at the top of the iPhone Library.
-- Owed to me: tonight's M1 step 1 shots (m1-screens.md, "What the gate checks") and the walk before the cut.
+**2026-11-17 ~04:45, a fresh session in the role.** TestFlight cut at about 07:30. Earlier tonight, in short (the full notes are in this file's git history):
+- Wrote art-bar.md, art-gaps.md, m1-screens.md and m1-network.md. Calls for Nick are in each screens doc's "Calls"; the lead logs them in decisions.md.
+- Passed: Network at its re-gate (09c2de5); the main M1 gate in dark (shots/m1-gate), after which the action row moved to Follow and the focus card's context menu carries Add Next…, Add Before… and Add to Set.
 
-**Later that night.** The lead pulled the Network view into tonight (Nick: "if we're ahead of schedule and if usage permits"); the cut is now 11:00. Wrote m1-network.md (uncommitted), built from the web's NetworkView.tsx and its 11-15 shots in shots/web/.
-- Calls there for Nick: songs drawn as key-coloured stars with a static halo, not album covers; a tap goes to the tree on touch, while on the Mac a click selects and a double click goes; the iPhone switch is one toolbar button showing the other view (as Maps' 2D and 3D button does); stars never move (the layout runs once, deterministically).
-- Packet B (four steps, fades, edge fade, slots) merged as 5464fa7.
+**Light and large text, M1 screens** (shots/m1-gate, 13 frames; iPhone and iPad landscape; no Mac). Light passes on the sets list, set page, Ideas and Import; AX2 and AX3 pass on the sets list and set page. Must fix tonight:
+1. The set page's Edit button becomes the system's gold checkmark when editing, with a pale glyph on gold (#FFF77B on #F7B73B, 1.6:1), on iPhone and iPad. Replace `EditButton` (SetPage.swift:162) with a text button, Edit then Done, in the same plain glass as the transition sheet's Done.
+2. At AX5 the between line's two chips don't fit side by side and don't wrap. The rows get wider than the screen and the list centres them: the rail sits 1pt from the left edge (16pt normally), 02 sits on the edge and −11% runs off the right. Pass `wraps:` to RelationChips at accessibility sizes (SetTransitionRow.swift, `stackedContent`).
+- Can follow: pale light-mode rails (gap 13); the AX5 gap under the badges (gap 14).
+- Not seen: the transition editor in light. The "light" frame opened over the Map, and the Map keeps the window night (a kept departure), so it's correctly dark. Also not seen: the editor at AX5 from the top, and iPhone edit mode since 9c0425f.
 
-**00:10, gate on packet B** (shots/m1-map, 16 PNGs; the iPad came out portrait; no Mac).
-- iPhone passes. The protected screens are unchanged against M0 (map-area SSIM 0.999 to 0.9997).
-- iPad sent back. Must fix: the leading fade sits under the floating sidebar, so cards are sliced at its edge. Also must fix: Fit's margin goes to the fade + 8 (48pt on iPad and Mac, 32pt on iPhone).
-- Can follow: the iPhone Add slot's width; "2 more" off centre.
-- Accepted the new layout (children centred on their parents), as an art director's call.
-- Asked for landscape iPad shots, the inspector and Rivers, two iPhone hop recordings, and Mac snapshots.
-- The action row isn't in B; I'll gate it with A2.
+**Map re-gate 2, d0bb63f** (shots/m1-map-regate2, 6 frames). Pass.
+- ipad-wasted: four cards whole, 20.5pt from the sidebar and the edge, no fade. Busy fades only on the sides that continue. Portrait Rivers shows no sliver. "N more" sits on the same gap in both lanes.
+- Calls: the iPhone whole-tree margin stays at 16, the bar's iPhone margin. For portrait Rivers, frame what shows (can follow, gap 12).
+- The keyboard ring isn't in the shots; the code uses `overflowMargin`, so it's 48 and 32.
 
-**Gate on the Network view, e974ae6** (shots/m1-network, 11 PNGs, iPad portrait, no Mac).
-- Sent back with five must-fixes:
-  - iPad switch moves into the trailing items (it was dropped in Tree; the subtitle was cut to "23 songs, 1…"); Open Backup… leaves the map toolbar;
-  - the iPhone capsule moved from centre to leading;
-  - labels placed by room, and the stars' size floor raised to 0.85;
-  - the sky refits when the inspector opens;
-  - `sparkles` replaces the globe that `network` draws.
-- Re-shoot ipad-network-contrast: it caught the home screen.
-- m1-network.md is updated to match (uncommitted).
+**iPhone song capsule** (uncommitted MapScreen.swift). Passes on reading: its own width up to 134pt, centred. I asked for shots of it.
+- Can follow (gap 11): a stray AX5 frame from the old build (m1-gate/phone-transition-editor-ax5) shows the trailing group at 111pt, not 100. At AX5 a capsule at the cap falls to the leading edge and shows "Was…".
 
-**Re-gate on the map fixes, df2bcfb** (shots/m1-map-regate: iPad landscape and portrait, iPhone).
-- The edge fade at the sidebar and inspector passes. The iPhone slot's width passes.
-- Two must-fixes:
-  - fade only on the edges content crosses, and Fit back to 20pt margins when the whole tree fits, so landscape Wasted shows all four cards again;
-  - an Add slot shows only when it's whole.
-- Can follow: "N more" sits under the gap nearest its row's centre (one rule for both lanes); the keyboard ring's reveal margins.
-
-**Main gate, M1 step 1 screens** (shots/m1-gate, 39 PNGs, iPhone and iPad landscape, dark only).
-- Passes: sets list, set page, flow chart, picker, transition editor, Song page add rows, Ideas, Import.
-- Must fix tonight:
-  - set rows wrap artists in iPhone edit mode;
-  - the focus card's context menu carries Add Next…, Add Before… and Add to Set (the action row moved to Follow; it was never built).
-- Kept engineers' calls: header art plays (D), mixed-case headers, 18pt flames, mosaics not play buttons (to confirm against legal.md).
-- Asked for light and AX5 shots before the cut. m1-screens.md is updated (the action row is Follow; the header art plays).
-
-**Network re-gate, 09c2de5** (shots/m1-network-regate). Pass.
-- All six fixes and item 7 are seen: labels by room, the toolbars, sparkles, the reframe with the inspector, Increase Contrast, and the crash fixed.
-- Accepted: no title beside the iPad landscape inspector (iPadOS drops it, nothing cut); the portrait inspector overlaying the sky (the system's, as in the tree).
-- Can follow, as gaps 10 and 11: Fit's bounds include labels; the iPhone capsule's width measured, not a fixed 130pt.
+Edited art-gaps.md (gaps 1, 4, 6 and 11; new gaps 12 to 14; re-shoots; kept) and m1-screens.md (Fit, the edge fade, the empty side, the between line at AX sizes, Edit). Nothing committed.
+Still owed: the shots I asked for, the walk before the cut, and the Mac for gaps 1 and 4.

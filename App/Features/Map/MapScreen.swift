@@ -104,19 +104,11 @@ struct MapScreen: View {
                         .opacity(treeOpacity)
                         .allowsHitTesting(mode == .tree)
                         .accessibilityHidden(mode == .network)
-                        // The map's edges fade into the night (m1-screens.md, the edge fade): the stars,
-                        // lines and cards fade out over the last 24pt on iPhone and 40pt on iPad and the
-                        // Mac at the leading, trailing and bottom edges, so a long tree trails off rather
-                        // than being cut. On iPad and the Mac the fade starts at the edge of the visible
-                        // map, the camera's own rect: at the floating sidebar's edge, and at the
-                        // inspector's while it's open, with nothing under the panel, so a card there
-                        // dissolves into the night rather than being cut by the panel. The navy and the
-                        // wash run on underneath. The top has the toolbar's own scroll edge effect.
+                        // The map's edges fade into the night where the tree runs on past them
+                        // (m1-screens.md, the edge fade; MapTreeFade): a long tree trails off rather than
+                        // being cut, and one that fits is crisp. The navy and the wash run on underneath.
                         .mask {
-                            EdgeFade(
-                                leading: fadeInsets.leading, trailing: fadeInsets.trailing,
-                                width: model.device.edgeFade
-                            )
+                            MapTreeFade(model: model)
                         }
                     }
                     // The Network (docs/design/m1-network.md), over the faded tree, with its own mask on the same
@@ -711,14 +703,15 @@ struct MapScreen: View {
         }
     }
 
-    /// The capsule's width on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
-    /// bar, clear of the switch and More (one 104pt glass group, 16pt from the edge) by 16pt. The bar centres
+    /// The capsule's widest on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
+    /// bar, clear of the switch and More (one 104pt glass group, 16pt from the edge) by 14pt. The bar centres
     /// a title only with more than about 12pt to spare; with less it puts it at the leading edge, as the gate
-    /// found (2026-11-17), so 130pt on a 402pt iPhone. The back button, 44pt at the other side, comes and goes
-    /// without moving it.
+    /// found (2026-11-17), so 134pt on a 402pt iPhone. Below that the capsule takes its song's own width, as
+    /// in M0, so a short title is never cut (a fixed 130 clipped "Wasted": AuditTests.testMapWithWasted). The
+    /// back button, 44pt at the other side, comes and goes without moving it.
     private var capsuleWidth: CGFloat {
         let width = viewport.isEmpty ? 402 : viewport.size.width
-        return min(220, max(120, width - 2 * (16 + 104 + 16)))
+        return min(220, max(120, width - 2 * (16 + 104 + 14)))
     }
 
     /// iPhone's principal item, centred: the focus song's art, its title and a chevron; opens Go to Song.
@@ -736,12 +729,18 @@ struct MapScreen: View {
                 }
                 .padding(.leading, 6)
                 .padding(.trailing, 10)
-                .frame(width: capsuleWidth)
+                .frame(maxWidth: capsuleWidth)
                 .frame(height: 36)
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
+            // As the bar's own titles do: the text stops growing at xxxLarge, and a long press at the
+            // accessibility sizes shows the whole title in the Large Content Viewer.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityShowsLargeContentViewer {
+                Text(verbatim: song.display.title)
+            }
             .accessibilityLabel(Text(verbatim: song.display.title))
             .accessibilityHint(Text(.mapGoToTitle))
         }
@@ -889,39 +888,6 @@ private struct FocusPickerSwapLayout: Layout {
         let ideal = subview.sizeThatFits(.unspecified)
         guard let width = proposal.width, width < ideal.width else { return ideal }
         return subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
-    }
-}
-
-/// The canvas's mask (m1-screens.md, the edge fade): its content fades to nothing over `width` at the
-/// leading, trailing and bottom edges of the visible map. `leading` and `trailing` are how far in from the
-/// canvas's edges the visible map starts and ends (the sidebar and the inspector, on iPad and the Mac):
-/// nothing shows under a panel, and the fade runs from nothing at the panel's edge to whole `width` in, so
-/// a card there dissolves the way one does at the screen's edge rather than being cut by the panel.
-private struct EdgeFade: View {
-    let leading: CGFloat
-    let trailing: CGFloat
-    /// 24 on iPhone, 40 on iPad and the Mac (`MapDevice.edgeFade`).
-    let width: CGFloat
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Color.clear
-                .frame(width: leading)
-            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                .frame(width: width)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: width)
-            Color.clear
-                .frame(width: trailing)
-        }
-        .mask {
-            VStack(spacing: 0) {
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: width)
-            }
-        }
     }
 }
 

@@ -155,16 +155,16 @@ struct MapFourStepTests {
     func fitKeepsNear() throws {
         let deep = MapFixtures.deep(fanout: 7, depth: 4)
         let tree = MapTree(graph: deep.graph, focusID: "f", titles: deep.titles)
-        let cases: [(String, MapMetrics, MapAxis, MapSize, Double)] = [
-            ("iPad", .pad, .horizontal, MapSize(width: 980, height: 728), MapDevice.pad.fitMargin),
-            ("iPad beside the inspector", .pad, .horizontal, MapSize(width: 620, height: 728), MapDevice.pad.fitMargin),
-            ("Mac", .mac, .horizontal, MapSize(width: 1040, height: 748), MapDevice.mac.fitMargin),
-            ("phone landscape", .phoneLandscape, .horizontal, MapSize(width: 750, height: 330), MapDevice.phone.fitMargin),
-            ("phone portrait", .phonePortrait, .vertical, MapSize(width: 402, height: 675), MapDevice.phone.fitMargin),
+        let cases: [(String, MapMetrics, MapAxis, MapSize, MapCamera.Margins)] = [
+            ("iPad", .pad, .horizontal, MapSize(width: 980, height: 728), MapDevice.pad.fitMargins),
+            ("iPad beside the inspector", .pad, .horizontal, MapSize(width: 620, height: 728), MapDevice.pad.fitMargins),
+            ("Mac", .mac, .horizontal, MapSize(width: 1040, height: 748), MapDevice.mac.fitMargins),
+            ("phone landscape", .phoneLandscape, .horizontal, MapSize(width: 750, height: 330), MapDevice.phone.fitMargins),
+            ("phone portrait", .phonePortrait, .vertical, MapSize(width: 402, height: 675), MapDevice.phone.fitMargins),
         ]
-        for (name, metrics, axis, visible, margin) in cases {
+        for (name, metrics, axis, visible, margins) in cases {
             let layout = MapLayout.compute(tree: tree, axis: axis, metrics: metrics)
-            let fit = MapCamera.fit(layout, visible: visible, margin: margin)
+            let fit = MapCamera.fit(layout, visible: visible, margins: margins)
             #expect(fit.zoom >= 0.8 && fit.zoom <= 1, "\(name): \(fit.zoom)")
             // What's on screen, in zoom-1 layout points.
             let half = MapSize(width: visible.width / 2 / fit.zoom, height: visible.height / 2 / fit.zoom)
@@ -175,7 +175,7 @@ struct MapFourStepTests {
             let focus = try #require(layout.focus)
             #expect(onScreen(focus.frame), "\(name): the focus")
             let near = layout.bounds(throughStep: 1)
-            let room = MapSize(width: (visible.width - 2 * margin) / fit.zoom, height: (visible.height - 2 * margin) / fit.zoom)
+            let room = MapSize(width: (visible.width - 2 * margins.overflow) / fit.zoom, height: (visible.height - 2 * margins.overflow) / fit.zoom)
             if near.width <= room.width + 1e-9, near.height <= room.height + 1e-9 {
                 // The focus and every step-1 card, whole.
                 for card in layout.cards where card.step == 1 {
@@ -194,7 +194,7 @@ struct MapFourStepTests {
             let two = MapLayout.compute(
                 tree: MapTree(graph: deep.graph, focusID: "f", steps: 2, titles: deep.titles), axis: axis, metrics: metrics
             )
-            #expect(MapCamera.fit(two, visible: visible, margin: margin).zoom == fit.zoom, "\(name)")
+            #expect(MapCamera.fit(two, visible: visible, margins: margins).zoom == fit.zoom, "\(name)")
         }
     }
 

@@ -159,7 +159,17 @@ private struct SetPageContent: View {
                     .accessibilityIdentifier("set.add")
                     #if os(iOS)
                     if !entries.isEmpty {
-                        EditButton()
+                        // Not `EditButton`: in iOS 26 its Done is a gold-filled checkmark with a pale glyph,
+                        // about 1.6:1 (the M1 gate). Plain words in the bar's own glass, as the transition
+                        // sheet's Done.
+                        Button {
+                            withAnimation(Motion.standard.current) {
+                                editMode = editMode.isEditing ? .inactive : .active
+                            }
+                        } label: {
+                            Text(editMode.isEditing ? .actionDone : .setEdit)
+                        }
+                        .accessibilityIdentifier("set.edit")
                     }
                     #endif
                     if !app.isCompact {

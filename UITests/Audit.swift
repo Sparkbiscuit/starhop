@@ -157,6 +157,10 @@ extension StarhopUITestCase {
             return "text in a navigation bar: the bar caps its size (system)"
         }
         // The toolbar's search field is the system's; its placeholder truncates the way the system draws it.
+        if type == .textClipped, let frame, element?.elementType == .staticText,
+           screen.bars.contains(where: { $0.contains(CGPoint(x: frame.midX, y: frame.midY)) }) {
+            return "a title in a navigation bar: it truncates by design, like the bar's own titles, and the iPhone focus picker's button carries the whole title for VoiceOver and the Large Content Viewer"
+        }
         if type == .textClipped, element?.elementType == .searchField {
             return "the search field's placeholder (system)"
         }

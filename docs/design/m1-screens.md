@@ -52,13 +52,17 @@ Art director's calls; Nick may overrule. The lead logs them in docs/decisions.md
 
 - Cards at steps 3 and 4 are the same size as step 2's. A line takes its arriving card's opacity.
 - Sibling order adds the star: rating, then starred, then status (played, tested, heard, idea), then title.
-- "N more" works at every step, in its own lane as now.
+- "N more" works at every step, in its own lane under its row, centred on the gap nearest the row's middle. The rule is the same in every lane, and on iPhone top to bottom.
 - **Draw-on** runs steps 1 to 4, 50ms apart (`Motion.drawOn(step:)`, already a loop over `metrics.steps`).
 - **The hop.** A tap on a step 1 or 2 card hops as now. A tap on a step 3 or 4 card uses the far jump's crossfade (old tree out, new in), since a morph that far crosses the whole map.
-- **Fit** is unchanged: the whole tree when it needs zoom 0.8 or more, else the focus and step 1. With four steps the whole tree rarely fits, which is what the edge fade is for.
+- **Fit** has two cases (map re-gates, 2026-11-17).
+  - **The whole tree fits at zoom 0.8 or more.** It's centred, capped at 1.0, with the art bar's margins round it: 16pt on iPhone, 20 on iPad and Mac. Nothing crosses an edge, so there's no fade and every card is crisp. Wasted on an iPad in landscape shows all four cards this way.
+  - **The tree overflows.** Fit frames the focus and step 1 with the fade plus 8 round them (32pt on iPhone, 48 on iPad and Mac), never below 0.8. If they don't fit, the focus sits 42% along the axis, so the step after it shows whole.
+  - The keyboard ring's reveal keeps the same 32 and 48pt.
+  - **Follow:** an add slot Fit leaves less than whole is dropped from the bounds, and Fit runs again, so what shows is framed (art-gaps 12).
 - **VoiceOver** reads in play order, from before step 4 to after step 4.
 
-**The edge fade** (art gap 1). The map's visible frame fades its content to nothing over the last 24pt on iPhone and 40pt on iPad and Mac, on the leading, trailing and bottom edges. The top has the toolbar's own scroll edge effect. Put a `.mask` with three `LinearGradient`s on the map's scroll view. The navy and the wash sit behind it, so the fade lands on night. Beside the sidebar or the inspector, the fade sits at that column's edge, so a card there dissolves rather than being sliced. Same with Increase Contrast and Reduce Transparency.
+**The edge fade** (art gap 1). The map's visible frame fades its content to nothing over the last 24pt on iPhone and 40pt on iPad and Mac. It's on only at a leading, trailing or bottom edge that the tree runs on past (`MapTreeFade`); an edge nothing crosses stays crisp, so a whole tree at Fit has no fade. The top has the toolbar's own scroll edge effect. The navy and the wash sit behind it, so the fade lands on night. Beside the sidebar or the inspector, the fade sits at that column's edge, so a card there dissolves rather than being sliced. Same with Increase Contrast and Reduce Transparency.
 
 ### The focus card's action row
 
@@ -73,7 +77,7 @@ Under the stats row, as m0-screens.md reserved: 8pt gap, then two equal buttons 
 
 ### Empty side
 
-**Tonight.** Closes art gap 4. Where a side of the focus has nothing, a slot the size of a node card sits where the first card would land: radius 16, no fill, a 1.5pt `ink3` stroke dashed [5, 4]. Inside, centred: `plus` 15pt semibold in `goldText` and "Add Before…" or "Add Next…" in `.subheadline.weight(.semibold)` `ink2`. Hover: stroke `ink2`, fill `surface1` at 50%. A tap opens the Song Picker in that direction. No line runs to it. It replaces "Nothing before this yet", "Nothing after this yet" and "Nothing saved yet" on the map.
+**Tonight.** Closes art gap 4. Where a side of the focus has nothing, a slot the size of a node card sits where the first card would land: radius 16, no fill, a 1.5pt `ink3` stroke dashed [5, 4]. Inside, centred: `plus` 15pt semibold in `goldText` and "Add Before…" or "Add Next…" in `.subheadline.weight(.semibold)` `ink2`. Hover: stroke `ink2`, fill `surface1` at 50%. A tap opens the Song Picker in that direction. No line runs to it. A slot shows only when it's whole and clear of the fade. One that would be cut or faded hides, as Add Before… does on an iPad in portrait; the context menu and the Song menu still have it. It replaces "Nothing before this yet", "Nothing after this yet" and "Nothing saved yet" on the map.
 
 ### Lines you can tap
 
@@ -192,6 +196,7 @@ One `SongPicker(mode:)` with three modes: `.next(from:)`, `.before(to:)` and `.a
 
 **Toolbar.**
 - iPhone: trailing `plus` (Add Songs…), then Edit.
+- Edit is a text button that reads Done while editing, in the same plain glass as the transition sheet's Done. Don't use the system `EditButton`: in iOS 26 its done state is a gold-filled checkmark with a white glyph (gate, 2026-11-17).
 - iPad: trailing `plus`, Edit, then the inspector toggle.
 - Mac: `plus` and the inspector toggle. Rows drag to reorder without an edit mode.
 
@@ -347,7 +352,7 @@ With Reduce Motion each is the 0.2s crossfade; the bounce and draw-on are off.
   - A set song row reads "1. Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM." Rails, gradients and the key strip are hidden.
   - An empty-side slot is a button, "Add Next…".
 - **Dynamic Type** to AX5 everywhere new.
-  - At accessibility sizes a between line's chips, flames and technique stack in two lines (`ViewThatFits`); the note drops.
+  - At accessibility sizes a between line's chips, flames and technique stack in two lines (`ViewThatFits`), and the note drops. When the two chips don't fit side by side, they stack too (`RelationChips(wraps:)`), so a row is never wider than the screen (gate, 2026-11-17: at AX5, −11% ran off the edge and the rail touched the left edge).
   - The chart keeps its height and shows dots instead of badges.
   - Set rows and picker rows grow with their text; the badges drop under the artists, as SongRow does.
 - **Increase Contrast:** dashed strokes go `ink2`, rails and the between gradient go opaque, hairlines 30%.
