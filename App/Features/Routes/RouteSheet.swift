@@ -78,7 +78,7 @@ struct RouteSheet: View {
                 .buttonStyle(.glass)
                 .padding(12)
             }
-            .frame(width: 520, height: 640)
+            .frame(width: 540, height: 760)
             #endif
         }
         .background(Color.nightNavy)
@@ -243,11 +243,13 @@ struct RouteSheet: View {
             dismiss()
         } label: {
             Label { Text(.routeShowInSky) } icon: { Image(systemName: "sparkles") }
+                .foregroundStyle(Color.goldText)
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
+        // Plain glass: Save as Chain is the one gold fill (nav gate, note 3); a tint turned this one gold
+        // on the Mac.
         .buttonStyle(.glass)
         .controlSize(.large)
-        .tint(.goldText)
         .accessibilityIdentifier("route.showInSky")
         HStack(spacing: 10) {
             Button {
@@ -268,11 +270,11 @@ struct RouteSheet: View {
                 Label { Text(didSave ? .jotSaved : .routeJotLinks) } icon: {
                     Image(systemName: didSave ? "checkmark" : "square.and.pencil")
                 }
+                .foregroundStyle(Color.goldText)
                 .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.glass)
             .controlSize(.large)
-            .tint(.goldText)
             .disabled(didSave || newLinks(route).isEmpty)
         }
         }

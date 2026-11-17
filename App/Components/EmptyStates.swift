@@ -238,10 +238,11 @@ struct AddChoices: View {
     private func choice(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label { Text(title) } icon: { Image(systemName: symbol) }
+                .foregroundStyle(Color.goldText)
                 .frame(minWidth: 220)
         }
+        // Plain glass with gold words: a tint fills glass with gold on the Mac.
         .buttonStyle(.glass)
         .controlSize(.large)
-        .tint(.goldText)
     }
 }
