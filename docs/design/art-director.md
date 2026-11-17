@@ -73,6 +73,7 @@ Rewritten each wake, 30 lines at most. Reviews go in [desk/](desk/), one file pe
 **2026-11-17 evening, the standing session starts.** Nick's notes on build 143 (docs/plans/sprint-2026-11-17.md) set tonight's work toward a 9am build.
 - Wrote [star-map.md](star-map.md) (95aec05): the Star Map's stars, lines, sky, the Wheel, drag, motion and the 60fps plan. It replaces m1-network.md's calls 1, 3, 5 and 6. The lead agreed: a tap selects, and the nameplate or a double tap flies in. The free layout is called Constellations.
 - Wrote [navigation.md](navigation.md) (93bb874): the star button on every device, view options in the title menu, Add (`square.and.pencil`, a tap jots), sets listed in the sidebar, the app dark.
-- Icon: three directions (Wheel, Hop, Spectrum) from Tools/icon/directions.py, sent to Nick at about 8pm. My pick is Wheel. Once he picks, port it into make-icon.py and rebuild AppIcon.icon.
+- Icon: Nick turned down round 1 ("generic and AI"). Round 2 (Rose Window, Gilded Sky, Finder Chart) is on the design canvas, https://claude.ai/artifact/RnPL5CD8f1tFrBAi444Rs2, with the process; [icon.md](icon.md) has the lessons. My pick is Rose Window. The canvas is also the standing home of the design language; its source is under build/design-canvas/ (gitignored), and the published canvas is the truth.
+- Gated Jot on iPhone ([desk/2026-11-17-jot.md](desk/2026-11-17-jot.md)): passes once the Saved toast is cut.
 - Art gaps 2 and 13 are closed by the dark app once it lands; check that at the walk.
 - Next: gate what the lead sends (Jot, the Star Map, navigation), then the walk before the 9am cut.
