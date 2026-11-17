@@ -129,6 +129,8 @@ struct StarMapScene: Sendable {
     var nebulaStrength: Double = 1
     /// The Wheel's A codes (iPhone: from zoom 1.2).
     var showsInnerCodes = true
+    /// A route's unlinked stops: drawn as open rings, a finder chart's mark for a target not yet found.
+    var visitors: Set<Int> = []
 }
 
 /// The tags of the canvas's resolved text.
@@ -150,14 +152,22 @@ enum StarMapRenderer {
         guard !s.looks.isEmpty, s.positions.count == s.looks.count else { return }
         let cull = s.visible.insetBy(dx: -60, dy: -60)
         drawNebulae(s, in: &context)
+        var codeRects: [CGRect] = []
         if let r = s.wheelRadius, s.dialFade > 0.001 || s.dialTrim > 0.001 {
-            drawDial(s, radius: r * s.zoom, in: &context)
+            codeRects = drawDial(s, radius: r * s.zoom, in: &context)
         }
         let points = s.positions.map { CGPoint(x: s.origin.x + $0.x * s.zoom, y: s.origin.y + $0.y * s.zoom) }
         let onRoute = Set(s.route)
         let cores = s.looks.indices.map { magnitude(s, $0, onRoute).coreDiameter / 2 * s.starScale * s.scale[$0] }
-        drawLines(s, points: points, cores: cores, cull: cull, in: &context)
-        if s.route.count > 1 { drawRoute(s, points: points, cores: cores, in: &context) }
+        // Lines pass under the codes, knocked out 3pt round each (docs/design/desk/2026-11-17-nebula-build.md, 5).
+        var lineContext = context
+        if !codeRects.isEmpty {
+            var clip = Path(s.visible.insetBy(dx: -200, dy: -200))
+            for rect in codeRects { clip.addRect(rect.insetBy(dx: -3, dy: -3)) }
+            lineContext.clip(to: clip, style: FillStyle(eoFill: true))
+        }
+        drawLines(s, points: points, cores: cores, cull: cull, in: &lineContext)
+        if s.route.count > 1 { drawRoute(s, points: points, cores: cores, in: &lineContext) }
         drawStars(s, points: points, cores: cores, cull: cull, in: &context)
         drawLabels(s, points: points, in: &context)
     }
@@ -198,7 +208,9 @@ enum StarMapRenderer {
         for lit in s.litFields { draw(lit.field, lit.alpha * s.wheelFieldAlpha) }
     }
 
-    private static func drawDial(_ s: StarMapScene, radius r: Double, in context: inout GraphicsContext) {
+    /// Draws the dial and returns where its codes sit on screen, for the lines' knockout.
+    @discardableResult
+    private static func drawDial(_ s: StarMapScene, radius r: Double, in context: inout GraphicsContext) -> [CGRect] {
         let c = s.origin
         let fade = s.dialFade * s.chartAlpha
         // Increase Contrast: no nebulae, so thin key-colour arcs along each band keep the wheel readable.
@@ -232,6 +244,7 @@ enum StarMapRenderer {
             context.stroke(ticks, with: .color(.white.opacity(0.18 * rimFade)), lineWidth: 0.75)
         }
         // The codes, upright: B outside the rim, A inside at 0.40R (iPhone: from zoom 1.2), under the lines.
+        var rects: [CGRect] = []
         if fade > 0.001 {
             for (k, key) in CamelotKey.all.enumerated() where key.letter == .b || s.showsInnerCodes {
                 guard let symbol = context.resolveSymbol(id: StarMapSymbol.code(k)) else { continue }
@@ -239,9 +252,13 @@ enum StarMapRenderer {
                 let d = key.letter == .b
                     ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
                     : r * NetworkModel.innerCodeRadius
+                let p = point(c, angle: a, radius: d)
                 var ctx = context
                 ctx.opacity = fade
-                ctx.draw(symbol, at: point(c, angle: a, radius: d), anchor: .center)
+                ctx.draw(symbol, at: p, anchor: .center)
+                if fade > 0.5 {
+                    rects.append(CGRect(x: p.x - symbol.size.width / 2, y: p.y - symbol.size.height / 2, width: symbol.size.width, height: symbol.size.height))
+                }
             }
         }
         // The hub: the selected star's key, under the lines.
@@ -258,6 +275,7 @@ enum StarMapRenderer {
                 ctx.draw(tempo, at: CGPoint(x: c.x, y: c.y + 30), anchor: .center)
             }
         }
+        return rects
     }
 
     // MARK: - Lines
@@ -332,11 +350,17 @@ enum StarMapRenderer {
             path.move(to: curve.start)
             path.addQuadCurve(to: curve.end, control: curve.control)
             if !s.highContrast {
-                context.stroke(
-                    path,
-                    with: .linearGradient(Gradient(colors: [from.opacity(0.22), to.opacity(0.22)]), startPoint: full.start, endPoint: full.end),
-                    style: StrokeStyle(lineWidth: 12, lineCap: .round)
-                )
+                // A soft halo of light, added (never a dark casing under the core): three widening strokes,
+                // fainter as they widen.
+                var glow = context
+                glow.blendMode = .plusLighter
+                for (width, alpha) in [(14.0, 0.05), (9.0, 0.08), (5.0, 0.12)] {
+                    glow.stroke(
+                        path,
+                        with: .linearGradient(Gradient(colors: [from.opacity(alpha), to.opacity(alpha)]), startPoint: full.start, endPoint: full.end),
+                        style: StrokeStyle(lineWidth: width, lineCap: .round)
+                    )
+                }
             }
             context.fill(
                 taper(curve, width: 3.2),
@@ -394,7 +418,7 @@ enum StarMapRenderer {
             for i in 0..<n {
                 let look = s.looks[i]
                 let m = magnitude(s, i, onRoute)
-                guard m.bloomDiameter > 0 else { continue }
+                guard m.bloomDiameter > 0, !s.visitors.contains(i) else { continue }
                 let p = points[i]
                 let radius = m.bloomDiameter / 2 * s.starScale * s.scale[i]
                 guard cull.insetBy(dx: -radius, dy: -radius).contains(p) else { continue }
@@ -426,7 +450,11 @@ enum StarMapRenderer {
             if magnitude(s, i, onRoute) == .fifth { alpha *= 0.55 }
             guard alpha > 0.002 else { continue }
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
-            if look.key != nil {
+            if s.visitors.contains(i) {
+                // A visitor: an open ring in its key's colour, until a transition is saved to or from it.
+                let color = look.key == nil ? Color.white : look.glow
+                context.stroke(Path(ellipseIn: rect.insetBy(dx: 0.6, dy: 0.6)), with: .color(color.opacity(0.95 * alpha)), lineWidth: 1.2)
+            } else if look.key != nil {
                 context.fill(
                     Path(ellipseIn: rect),
                     with: .radialGradient(
@@ -445,8 +473,8 @@ enum StarMapRenderer {
             if s.highContrast {
                 context.stroke(Path(ellipseIn: rect), with: .color((look.key == nil ? Color.white : look.base).opacity(alpha)), lineWidth: 1)
             }
-            // Spikes: four hairlines, the mark's sparkle.
-            let spike = s.spikes[i] * alpha
+            // Spikes: four hairlines, the mark's sparkle (not on a visitor's open ring).
+            let spike = s.visitors.contains(i) ? 0 : s.spikes[i] * alpha
             if spike > 0.01 {
                 drawSpikes(at: p, core: r, color: look.key == nil ? .white : look.glow, alpha: spike, in: &context)
             }

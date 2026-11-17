@@ -252,6 +252,10 @@ final class NetworkModel {
     @ObservationIgnored private var routeStart: CFTimeInterval?
     /// The route waits for its visitors to be charted before the camera frames it.
     @ObservationIgnored private var routeNeedsFraming = false
+    /// A route's unlinked stops, charted only while it shows (Linked Songs): drawn as open rings.
+    @ObservationIgnored private(set) var visitorIndices: Set<Int> = []
+    /// Visitors fading out as their route clears, before the chart lets them go.
+    @ObservationIgnored private var leaving: (indices: [Int], start: CFTimeInterval)?
     /// With a star selected, a long press on another asks for a path between them: (from, to).
     @ObservationIgnored var onPathTo: ((String, String) -> Void)?
 
@@ -433,34 +437,42 @@ final class NetworkModel {
         return LayoutKey(songs: songIDs, transitions: linking, show: show, pins: pins, visitors: visitors)
     }
 
+    /// Lays the chart out again if what it's made from has changed. The forces lay out his map alone (cached
+    /// by it); a route's visitors are then added beside the stops they join, so nothing charted moves for
+    /// them (docs/design/desk/2026-11-17-nebula-build.md, 1).
     private func update() {
         guard isActive else { return }
         let key = key()
         guard key != wantedKey else { return }
         wantedKey = key
-        if let cached = Self.cache[key] {
-            take(cached, key: key)
+        let base = LayoutKey(songs: key.songs, transitions: key.transitions, show: key.show, pins: key.pins, visitors: [])
+        if let cached = Self.cache[base] {
+            take(visiting(cached, key), key: key)
             return
         }
         if key.songs.count <= Self.synchronousLimit {
-            let layout = NetworkLayout.compute(
-                songIDs: key.songs, transitions: allTransitions, show: key.show, pins: key.pins, including: Set(key.visitors)
-            )
-            Self.store(layout, key: key)
-            take(layout, key: key)
+            let layout = NetworkLayout.compute(songIDs: key.songs, transitions: allTransitions, show: key.show, pins: key.pins)
+            Self.store(layout, key: base)
+            take(visiting(layout, key), key: key)
             return
         }
         computeSerial += 1
         let serial = computeSerial
-        let songs = key.songs, transitions = allTransitions, show = key.show, pins = key.pins, visitors = Set(key.visitors)
+        let songs = key.songs, transitions = allTransitions, show = key.show, pins = key.pins
         Task { @MainActor [weak self] in
             let layout = await Task.detached(priority: .userInitiated) {
-                NetworkLayout.compute(songIDs: songs, transitions: transitions, show: show, pins: pins, including: visitors)
+                NetworkLayout.compute(songIDs: songs, transitions: transitions, show: show, pins: pins)
             }.value
-            Self.store(layout, key: key)
+            Self.store(layout, key: base)
             guard let self, self.computeSerial == serial, self.wantedKey == key else { return }
-            self.take(layout, key: key)
+            self.take(self.visiting(layout, key), key: key)
         }
+    }
+
+    /// The chart with the route's visitors beside the stops they join.
+    private func visiting(_ layout: NetworkLayout, _ key: LayoutKey) -> NetworkLayout {
+        guard !key.visitors.isEmpty else { return layout }
+        return layout.addingVisitors(layout.visitorPlaces(route: route, visitors: Set(key.visitors)))
     }
 
     private static func store(_ layout: NetworkLayout, key: LayoutKey) {
@@ -565,6 +577,8 @@ final class NetworkModel {
         hubStar = selection.flatMap { indexByID[$0] }
         hubAlpha = 0
         routeIndices = route.compactMap { indexByID[$0] }
+        visitorIndices = layout.show == .linked ? Set(looks.indices.filter { looks[$0].links == 0 }) : []
+        leaving = nil
         let order: [String] = arrangement == .wheel
             ? WheelLayout.readingOrder(wheelEntries())
             : NetworkOrder.reading(layout, graph: graph, titles: titles)
@@ -843,6 +857,7 @@ final class NetworkModel {
     /// The Star Map is about to show: it opens on the whole sky.
     func enter() {
         isActive = true
+        if firstEntered == nil { firstEntered = CACurrentMediaTime() }
         isPlaced = false
         cameraMove = nil
         momentum = nil
@@ -1096,11 +1111,22 @@ final class NetworkModel {
     }
 
     /// The window's focus moved (Go to Song, Show on Map): its star is selected and comes to the middle.
+    ///
+    /// The focus restored at launch is different (docs/design/desk/2026-11-17-nebula-build.md, 3): the sky
+    /// opens quiet at Fit, which already frames it, with nothing selected; one tap selects it.
     func focusChanged(to id: String?) {
+        let isRestore = !hasSeenFocus && firstEntered.map { CACurrentMediaTime() - $0 < 3 } ?? true
+        hasSeenFocus = true
+        guard !isRestore else { return }
         guard let id, id != selection, indexByID[id] != nil else { return }
         select(id)
         center(on: id)
     }
+
+    /// The window's focus has changed once already in this model's life (so the next change is the user's).
+    @ObservationIgnored private var hasSeenFocus = false
+    /// When the sky first showed.
+    @ObservationIgnored private var firstEntered: CFTimeInterval?
 
     /// The selected star, for Show in Tree and Space. (`focus` is ignored: the Star Map's ring is its own
     /// selection now.)
@@ -1158,8 +1184,15 @@ final class NetworkModel {
         route = ids
         if ids.count > 1 { select(nil) }
         routeNeedsFraming = ids.count > 1
-        // Visitors join or leave the chart: a new layout, which frames the route once it's taken.
-        update()
+        // Visitors that aren't on the new route fade out first (0.25s); then the chart lets them go.
+        let staying = Set(ids)
+        let goingIndices = visitorIndices.filter { !staying.contains(looks[$0].id) }
+        if !goingIndices.isEmpty, isPlaced, !reduceMotion {
+            leaving = (Array(goingIndices), CACurrentMediaTime())
+        } else {
+            // Visitors join or leave the chart: a new layout, which frames the route once it's taken.
+            update()
+        }
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = 0
         routeStart = routeIndices.count > 1 ? CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.2) : nil
@@ -1173,18 +1206,37 @@ final class NetworkModel {
     }
 
     /// Frames the route's stars, as Fit frames the sky.
+    /// Inside the visible area less the shell's chrome, the arrangement control's height plus 16pt more, and
+    /// the nameplate's when one shows (docs/design/desk/2026-11-17-nebula-build.md, 6), centred there.
     private func frameRoute() {
         let points = routeIndices.map { targets(for: arrangement)[$0] }
         let bounds = Self.bounds(of: points)
-        let safe = viewport.safeSize
+        var area = clearRect
+        area.size.height -= 16
+        if selection != nil { area.size.height -= 96 }
+        area.size.height = max(120, area.size.height)
         let placement = NetworkCamera.fit(
-            bounds, visible: MapSize(width: safe.width, height: safe.height), margin: fitMargin + 24
+            bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24
         )
+        let z = clampedZoom(placement.zoom)
+        let c = viewport.safeCenter
+        let center = MapPoint(x: placement.center.x - (area.midX - c.x) / z, y: placement.center.y - (area.midY - c.y) / z)
         isFitted = false
         moveCamera(
-            to: StarMapCamera(zoom: clampedZoom(placement.zoom), center: placement.center),
+            to: StarMapCamera(zoom: z, center: center),
             spring: Motion.systemReduceMotion ? nil : .init(duration: 0.6, bounce: 0)
         )
+    }
+
+    /// Visitors fade out over 0.25s as their route clears; then the chart is laid out without them.
+    private func stepLeaving(_ now: CFTimeInterval) -> Bool {
+        guard let leaving else { return false }
+        let t = (now - leaving.start) / 0.25
+        for i in leaving.indices where i < appear.count { appear[i] = max(0, 1 - t) }
+        guard t >= 1 else { return true }
+        self.leaving = nil
+        update()
+        return true
     }
 
     /// Each hop draws on in 0.22s, one after another; Reduce Motion shows it whole.
@@ -1344,6 +1396,10 @@ final class NetworkModel {
         let o = origin
         let cores = positions.map { MapPoint(x: o.x + $0.x * zoom, y: o.y + $0.y * zoom) }
         let radii = (0..<n).map { looks[$0].magnitude.coreDiameter / 2 * starScale }
+        // A ringed star's label clears its ring (core + 6) by 4pt, not just its core
+        // (docs/design/desk/2026-11-17-nebula-build.md, 5).
+        let ringed = Set([selection, playing].compactMap { $0.flatMap { indexByID[$0] } })
+        let labelRadii = (0..<n).map { ringed.contains($0) ? radii[$0] + 6 + 4.5 - NetworkLabels.gap : radii[$0] }
         let forcedIDs = [selection, playing, hovered, dragged].compactMap { $0 }
         // A route's stars are all named.
         let forced = Set(forcedIDs.compactMap { indexByID[$0] }).union(routeIndices.count > 1 ? routeIndices : [])
@@ -1375,9 +1431,13 @@ final class NetworkModel {
         if arrangement == .wheel, let wheel {
             let dial = MapPoint(x: o.x, y: o.y)
             spots = (0..<n).map { i in
-                NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: radii[i], size: sizes[i])
+                NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: sizes[i])
             }
             let r = wheel.radius * zoom
+            // The hub's readout, while it shows: labels keep 6pt from it (the placer's 4, plus 2 here).
+            if hubAlphaTarget > 0 {
+                obstacles.append(MapRect(x: dial.x - 62, y: dial.y - 34, width: 124, height: 80))
+            }
             for key in CamelotKey.all where key.letter == .b || showsInnerCodes {
                 let a = WheelLayout.angle(of: key.number)
                 let d = key.letter == .b
@@ -1401,14 +1461,32 @@ final class NetworkModel {
             spots = (0..<n).map { i in
                 // Unlinked stars (All Songs) are named from zoom 1 up, unless forced.
                 if looks[i].links == 0, zoom < NetworkLabels.unlinkedMinimumZoom, !forced.contains(i) { return [] }
-                return NetworkLabels.constellationSpots(center: cores[i], coreRadius: radii[i], size: sizes[i], curves: curves[i])
+                return NetworkLabels.constellationSpots(center: cores[i], coreRadius: labelRadii[i], size: sizes[i], curves: curves[i])
             }
         }
         let v = visibleRect.insetBy(dx: 4, dy: 4)
-        let placed = NetworkLabels.place(
-            spots: spots, cores: cores, coreRadii: radii, order: order, forced: forced, obstacles: obstacles,
-            bounds: MapRect(x: v.minX, y: v.minY, width: v.width, height: v.height)
+        let bounds = MapRect(x: v.minX, y: v.minY, width: v.width, height: v.height)
+        // A route's labels go first, and everything else keeps clear of them (8pt) and of the route's stars
+        // (10pt), so a route never runs into its neighbours' names.
+        var placed: [Int: NetworkLabels.Spot] = [:]
+        let routeSet = Set(routeIndices.count > 1 ? routeIndices : [])
+        if !routeSet.isEmpty {
+            placed = NetworkLabels.place(
+                spots: spots, cores: cores, coreRadii: radii, order: routeIndices, forced: routeSet, obstacles: obstacles,
+                bounds: bounds
+            )
+            for spot in placed.values { obstacles.append(spot.rect.outset(by: 8)) }
+            for i in routeSet {
+                let reach = radii[i] + 10
+                obstacles.append(MapRect(x: cores[i].x - reach, y: cores[i].y - reach, width: 2 * reach, height: 2 * reach))
+            }
+        }
+        let rest = NetworkLabels.place(
+            spots: spots.enumerated().map { routeSet.contains($0.offset) ? [] : $0.element }, cores: cores, coreRadii: radii,
+            order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet), obstacles: obstacles,
+            bounds: bounds
         )
+        placed.merge(rest) { first, _ in first }
         // New spots fade in; gone ones fade out where they were.
         for (i, spot) in placed {
             let s = LabelSpot(
@@ -1881,7 +1959,8 @@ final class NetworkModel {
         let key = key()
         computedKey = key
         wantedKey = key
-        Self.store(plain, key: key)
+        // His map alone goes in the cache; a chart holding a route's visitors stays this window's.
+        if key.visitors.isEmpty { Self.store(plain, key: key) }
         // The Constellations' clouds re-form round where the stars came to rest.
         requestNebulae()
     }
@@ -1953,7 +2032,8 @@ final class NetworkModel {
     // MARK: - Stepping
 
     var isMoving: Bool {
-        cameraMove != nil || momentum != nil || morph != nil || pluck != nil || sim != nil || routeStart != nil || isEasing
+        cameraMove != nil || momentum != nil || morph != nil || pluck != nil || sim != nil || routeStart != nil
+            || leaving != nil || isEasing
     }
 
     @ObservationIgnored private var isEasing = false
@@ -1979,6 +2059,7 @@ final class NetworkModel {
         if stepSimulation(dt) { moving = true }
         if stepPluck(now) { moving = true }
         if stepRoute(now) { moving = true }
+        if stepLeaving(now) { moving = true }
         let easing = stepEasing(dt)
         isEasing = easing
         if easing { moving = true }
@@ -2048,6 +2129,7 @@ final class NetworkModel {
         s.litFields = litFields.map { StarMapScene.Lit(field: $0.field, alpha: $0.alpha) }
         s.nebulaStrength = highContrast ? 0 : (reduceTransparency ? 0.5 : 1)
         s.showsInnerCodes = showsInnerCodes
+        s.visitors = visitorIndices
         return s
     }
 
@@ -2074,6 +2156,22 @@ final class NetworkModel {
         touchEnded(location: CGPoint(x: start.x + 120, y: start.y + 70))
     }
     #endif
+
+    /// The key a song is played in on its way in, when that differs from its own: the first saved hop into
+    /// it with a `toKey` (Constellations' nameplate shows it, docs/design/desk, the key-shift gate).
+    func playedKeyIn(_ id: String) -> MusicalKey? {
+        let own = songs[id]?.key
+        return transitions.values
+            .filter { $0.to == id && !$0.isDeleted && $0.toKey != nil && $0.toKey != own }
+            .min { $0.id < $1.id }?
+            .toKey
+    }
+
+    /// The rim's radius on screen, while the Wheel shows.
+    var rimOnScreen: Double? {
+        guard arrangement == .wheel, let wheel else { return nil }
+        return wheel.radius * WheelLayout.rimRadius * zoom
+    }
 
     /// How far the Wheel reaches from its centre on screen (the codes, or the halo), while it shows.
     var dialExtentOnScreen: Double? {
@@ -2151,9 +2249,21 @@ final class NetworkModel {
         return true
     }
 
+    /// `-StarhopNetworkMorphAt <seconds>` (Debug): the arrangement morph holds at that moment, for its frames.
+    private static func morphHold(after t: Double, _ morph: Morph) -> Double? {
+        #if DEBUG
+        guard morph.dissolves, let hold = DebugFlags.double("StarhopNetworkMorphAt"), t >= hold, hold < morph.duration else { return nil }
+        return hold
+        #else
+        return nil
+        #endif
+    }
+
     private func stepMorph(_ now: CFTimeInterval) -> Bool {
         guard let morph else { return false }
-        let t = now - morph.start
+        let hold = Self.morphHold(after: now - morph.start, morph)
+        let t = hold ?? (now - morph.start)
+        let holding = hold != nil
         let n = min(morph.from.count, positions.count)
         if morph.crossfade {
             // Reduce Motion: out over 0.1s, swap, in over 0.1s.
@@ -2207,7 +2317,7 @@ final class NetworkModel {
         for i in appear.indices where appear[i] < 1 {
             appear[i] = min(1, t / 0.35)
         }
-        guard t >= morph.duration else { return true }
+        guard t >= morph.duration, !holding else { return true }
         for i in 0..<n { positions[i] = morph.to[i] }
         wheelness = Array(repeating: morph.toWheel ? 1 : 0, count: wheelness.count)
         appear = Array(repeating: 1, count: appear.count)

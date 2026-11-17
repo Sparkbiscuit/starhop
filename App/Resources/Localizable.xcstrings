@@ -4601,6 +4601,18 @@
         }
       }
     },
+    "starmap.playedIn" : {
+      "comment" : "Star Map: VoiceOver on the nameplate when the song is played in another key on its way in (\"Played in 2B, F sharp major\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Played in %@"
+          }
+        }
+      }
+    },
     "starmap.tidy" : {
       "comment" : "Star Map: clears every star placed by hand and lays Constellations out again (More menu, View menu).",
       "extractionState" : "manual",
