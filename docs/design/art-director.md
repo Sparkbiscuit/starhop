@@ -78,4 +78,12 @@ Rewritten each wake, 30 lines at most.
 
 **Later that night.** The lead pulled the Network view into tonight (Nick: "if we're ahead of schedule and if usage permits"); the cut is now 11:00. Wrote m1-network.md (uncommitted), built from the web's NetworkView.tsx and its 11-15 shots in shots/web/.
 - Calls there for Nick: songs drawn as key-coloured stars with a static halo, not album covers; a tap goes to the tree on touch, while on the Mac a click selects and a double click goes; the iPhone switch is one toolbar button showing the other view (as Maps' 2D and 3D button does); stars never move (the layout runs once, deterministically).
-- Packet B (four steps, fades, edge fade, slots) merged as 5464fa7; I haven't seen its shots yet.
+- Packet B (four steps, fades, edge fade, slots) merged as 5464fa7.
+
+**00:10, gate on packet B** (shots/m1-map, 16 PNGs; the iPad came out portrait; no Mac).
+- iPhone passes. The protected screens are unchanged against M0 (map-area SSIM 0.999 to 0.9997).
+- iPad sent back. Must fix: the leading fade sits under the floating sidebar, so cards are sliced at its edge. Also must fix: Fit's margin goes to the fade + 8 (48pt on iPad and Mac, 32pt on iPhone).
+- Can follow: the iPhone Add slot's width; "2 more" off centre.
+- Accepted the new layout (children centred on their parents), as an art director's call.
+- Asked for landscape iPad shots, the inspector and Rivers, two iPhone hop recordings, and Mac snapshots.
+- The action row isn't in B; I'll gate it with A2.
