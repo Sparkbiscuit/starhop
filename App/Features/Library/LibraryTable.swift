@@ -200,6 +200,10 @@ struct LibraryTable: View {
         // window, or the search field), so the arrow keys went nowhere (Mac gate, KEYS.md bug 1). The
         // table takes it whenever the Library shows and whenever a song is selected.
         .focused($hasKeyboard)
+        // With the table focused, AppKit's table takes Space for its type-to-select before the Song menu's
+        // Play Preview (Space) sees it, so Space did nothing (Mac hand check, 2026-11-16). The table plays
+        // it here, as the menu would.
+        .onKeyPress(.space) { playSelection() }
         .alternatingRowBackgrounds(.disabled)
         .scrollContentBackground(.hidden)
         .background(Color.nightNavy)
@@ -358,6 +362,20 @@ struct LibraryTable: View {
         nil
         #endif
     }
+
+    #if os(macOS)
+    /// Space on the focused table: plays or pauses the selected song, else the one in the player bar, as
+    /// Song > Play Preview does.
+    private func playSelection() -> KeyPress.Result {
+        if app.selection.count == 1, let id = app.selection.first, let song = library.song(id), song.hasPreview {
+            player.toggle(song)
+            return .handled
+        }
+        guard player.isLoaded else { return .ignored }
+        player.toggleCurrent()
+        return .handled
+    }
+    #endif
 
     @ViewBuilder
     private func menu(_ ids: Set<String>) -> some View {

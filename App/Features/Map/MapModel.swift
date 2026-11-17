@@ -73,8 +73,6 @@ final class MapModel {
     var graph = TransitionGraph([])
     /// Display titles, the siblings' sort key.
     var titles: [String: String] = [:]
-    /// Display artists, by song: the hero card is as tall as they need (`MapTextFit`).
-    var artists: [String: String] = [:]
     var show: MapTree.Show = .both
     let device: MapDevice
     var viewport = MapViewport()
@@ -148,8 +146,7 @@ final class MapModel {
     /// Counts refocuses, so a step scheduled for one (a trace, a reveal, a ghost leaving) is dropped once
     /// another has started.
     @ObservationIgnored private var hopSerial = 0
-    /// Lines a hero card's title and artists take, by their text and the zoom they're drawn at
-    /// (`MapTextFit`).
+    /// Lines a hero card's title takes, by its text and the zoom it's drawn at (`MapTextFit`).
     @ObservationIgnored private var heroLineCache: [HeroLineKey: Int] = [:]
     /// The empty side's text, measured once (`MapTextFit`).
     @ObservationIgnored private lazy var emptyTextLength: Double = MapTextFit.emptySideLength()
@@ -167,14 +164,13 @@ final class MapModel {
     var nodeDetailSize: CGFloat { device == .pad && axis == .horizontal ? 13 : 12 }
 
     /// The table's sizes for a map around `focus` drawn at `textZoom`: the hero card as tall as the focus's
-    /// title and artists need at that zoom, and left to right, an empty side's slot only as long as its
-    /// text, so a small tree fits bigger.
+    /// title needs at that zoom (its artists take one line, scaled down to fit: Nick, 2026-11-16, "It's
+    /// cleaner"), and left to right, an empty side's slot only as long as its text, so a small tree fits
+    /// bigger.
     private func metrics(focus: String, textZoom: Double) -> MapMetrics {
         var m = baseMetrics
         if m.focusStyle == .hero {
-            m = m.withHeroTitle(
-                lines: heroTitleLines(focus, zoom: textZoom), artistLines: heroArtistLines(focus, zoom: textZoom)
-            )
+            m = m.withHeroTitle(lines: heroTitleLines(focus, zoom: textZoom))
         }
         if axis == .horizontal { m.emptyLength = emptyTextLength }
         return m
@@ -185,26 +181,12 @@ final class MapModel {
     /// White Guy)" was measured as one line at zoom 1 and wrapped to two at Fit's 0.8, under the stats).
     /// Always 1 for the compact card, which has room for its own.
     func heroTitleLines(_ songID: String, zoom: Double) -> Int {
-        heroLines(titles[songID], kind: .title, zoom: zoom)
-    }
-
-    /// Lines (1 or 2) the hero card gives `songID`'s artists at `zoom`: as many as they take at the hero's
-    /// width, so it says as much as the iPhone's focus card (gate final check: "Mr. Polska, Ski Aggu & Natte
-    /// Vissti…"). Always 1 for the compact card, which wraps its own.
-    func heroArtistLines(_ songID: String, zoom: Double) -> Int {
-        heroLines(artists[songID], kind: .artists, zoom: zoom)
-    }
-
-    private func heroLines(_ text: String?, kind: HeroLineKey.Kind, zoom: Double) -> Int {
         let base = baseMetrics
-        guard base.focusStyle == .hero, let text, !text.isEmpty else { return 1 }
+        guard base.focusStyle == .hero, let text = titles[songID], !text.isEmpty else { return 1 }
         let width = base.focusSize.width - 20
-        let key = HeroLineKey(text: text, kind: kind, width: width, zoom: (zoom * 1000).rounded())
+        let key = HeroLineKey(text: text, width: width, zoom: (zoom * 1000).rounded())
         if let n = heroLineCache[key] { return n }
-        let n = switch kind {
-        case .title: MapTextFit.heroTitleLines(text, width: width, zoom: zoom)
-        case .artists: MapTextFit.heroArtistLines(text, width: width, zoom: zoom)
-        }
+        let n = MapTextFit.heroTitleLines(text, width: width, zoom: zoom)
         // Every zoom a pinch commits is a new key: keep the cache small.
         if heroLineCache.count > 2000 { heroLineCache.removeAll() }
         heroLineCache[key] = n
@@ -330,13 +312,12 @@ final class MapModel {
         reframe(focus: focus, center: center)
     }
 
-    /// The library's transitions, titles or artists, from the screen. When they change under a placed map
+    /// The library's transitions or titles, from the screen. When they change under a placed map
     /// (an import, an edit), a fitted map fits again; otherwise the focus keeps its place on screen.
-    func setLibrary(graph: TransitionGraph, titles: [String: String], artists: [String: String]) {
+    func setLibrary(graph: TransitionGraph, titles: [String: String]) {
         let oldOrigin = current.map { content(for: $0).origin }
         self.graph = graph
         self.titles = titles
-        self.artists = artists
         guard isPlaced, let oldOrigin, let focus = focusID, let new = current else { return }
         guard framing == .moved else {
             reframe(focus: focus, center: .zero)
@@ -999,8 +980,8 @@ final class MapModel {
     }
 }
 
-/// Text the map's layout needs measured before it draws: whether the hero card's title and artists take one
-/// line or two, and how long the empty side's text is. With the same fonts the cards use.
+/// Text the map's layout needs measured before it draws: whether the hero card's title takes one line or
+/// two, and how long the empty side's text is. With the same fonts the cards use.
 @MainActor
 enum MapTextFit {
     /// Lines (1 or 2) the hero card's title takes drawn at `zoom`: 17pt semibold in `width` (both at zoom
@@ -1009,11 +990,6 @@ enum MapTextFit {
     /// and needs two at 0.8.
     static func heroTitleLines(_ title: String, width: Double, zoom: Double) -> Int {
         lines(title, font: PlatformFont.systemFont(ofSize: 17 * zoom, weight: .semibold), width: width * zoom)
-    }
-
-    /// Lines (1 or 2) the hero card's 14pt artists take drawn at `zoom`, the same way.
-    static func heroArtistLines(_ artists: String, width: Double, zoom: Double) -> Int {
-        lines(artists, font: PlatformFont.systemFont(ofSize: 14 * zoom, weight: .regular), width: width * zoom)
     }
 
     /// How much wider than `width` a line can measure and still count as one: the card draws a one-line
@@ -1045,16 +1021,10 @@ enum MapTextFit {
     }
 }
 
-/// `MapModel`'s cache of hero lines: a text, which of the two it is, the hero's width and the zoom it's
-/// drawn at (in thousandths).
+/// `MapModel`'s cache of hero title lines: a title, the hero's width and the zoom it's drawn at (in
+/// thousandths).
 private struct HeroLineKey: Hashable {
-    enum Kind: Hashable {
-        case title
-        case artists
-    }
-
     let text: String
-    let kind: Kind
     let width: Double
     let zoom: Double
 }

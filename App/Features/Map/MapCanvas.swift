@@ -226,7 +226,6 @@ struct MapLayers: View {
                 card: card, song: song, metrics: model.baseMetrics, axis: layout.axis,
                 nodeDetailSize: model.nodeDetailSize,
                 heroTitleLines: model.heroTitleLines(song.id, zoom: layout.metrics.zoom),
-                heroArtistLines: model.heroArtistLines(song.id, zoom: layout.metrics.zoom),
                 zoom: layout.metrics.zoom, scale: layout.metrics.zoom,
                 size: CGSize(width: card.frame.width, height: card.frame.height), focusAmount: card.isFocus ? 1 : 0,
                 isPlaying: playing, isRinged: ring == card.id

@@ -129,7 +129,7 @@ struct MapScreen: View {
         }
         .sensoryFeedback(.selection, trigger: model.focusID)
         .onChange(of: library.revision, initial: true) {
-            model.setLibrary(graph: library.graph, titles: titles, artists: artists)
+            model.setLibrary(graph: library.graph, titles: titles)
         }
         .onChange(of: app.focusID) { _, id in
             model.refocus(to: id, reduceMotion: reduceMotion)
@@ -172,10 +172,6 @@ struct MapScreen: View {
 
     private var titles: [String: String] {
         Dictionary(library.songs.map { ($0.id, $0.display.title) }, uniquingKeysWith: { first, _ in first })
-    }
-
-    private var artists: [String: String] {
-        Dictionary(library.songs.map { ($0.id, $0.display.artists) }, uniquingKeysWith: { first, _ in first })
     }
 
     private var show: Binding<MapTree.Show> {
