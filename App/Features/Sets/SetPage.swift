@@ -127,7 +127,13 @@ private struct SetPageContent: View {
             .navigationTitle(Text(verbatim: setlist.name))
             .navigationSubtitle(Text(verbatim: SetSummary.text(songs: songs)))
             .toolbarTitleMenu {
-                RenameButton()
+                // A plain button, not `RenameButton`: the system's didn't show in this menu
+                // (EditingTests.testRenameFromTheSetPageTitleMenu).
+                Button {
+                    beginRename()
+                } label: {
+                    SetLabel(.commandRename, "pencil")
+                }
                 Button {
                     duplicate()
                 } label: {
@@ -406,11 +412,18 @@ private struct SetPageContent: View {
             .listRowSeparator(.hidden)
             .setClearRowBackground()
             .task {
-                // Once the row is on screen: the keyboard, then the whole name selected, so typing replaces it.
+                // Once the row is on screen, the keyboard.
                 try? await Task.sleep(for: .milliseconds(80))
                 renameFocused = true
-                try? await Task.sleep(for: .milliseconds(60))
-                nameSelection = TextSelection(range: draftName.startIndex..<draftName.endIndex)
+            }
+            // Then, once the field really has focus, the whole name selected, so typing replaces it. (On a
+            // fixed timer the selection could land before the focus did, and typing a new set's name gave
+            // "Untitled SetFriday Late": EditingTests.testTypingNamesANewSetOverItsPlaceholder.)
+            .onChange(of: renameFocused) { _, focused in
+                guard focused, draftName == setlist.name else { return }
+                Task { @MainActor in
+                    nameSelection = TextSelection(range: draftName.startIndex..<draftName.endIndex)
+                }
             }
     }
 

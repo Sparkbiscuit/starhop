@@ -108,6 +108,29 @@ struct StarhopCommands: Commands {
             .disabled(app == nil || !hasLibrary || app?.canFind != true)
         }
         #else
+        #if os(iOS)
+        // Undo and Redo on iPad with a keyboard: UIKit's own send `undo:` along the responder chain, which
+        // reaches nothing when no field has focus (most of the time), so ⌘Z did nothing (packet G's
+        // EditingTests, and by hand on the simulator). These go to the window's undo manager directly; a
+        // text field's typing is on the same manager. The Mac's Edit menu reaches it through the window.
+        CommandGroup(replacing: .undoRedo) {
+            Button {
+                actions?.undoManager?.undo()
+            } label: {
+                Text(verbatim: actions?.undoManager?.undoMenuItemTitle ?? UndoManager().undoMenuItemTitle)
+            }
+            .keyboardShortcut("z")
+            .disabled(actions?.undoManager == nil)
+            Button {
+                actions?.undoManager?.redo()
+            } label: {
+                Text(verbatim: actions?.undoManager?.redoMenuItemTitle ?? UndoManager().redoMenuItemTitle)
+            }
+            .keyboardShortcut("z", modifiers: [.command, .shift])
+            .disabled(actions?.undoManager == nil)
+        }
+        #endif
+
         CommandGroup(after: .pasteboard) {
             Button {
                 if let app { actions?.deleteSelection(in: app) }
