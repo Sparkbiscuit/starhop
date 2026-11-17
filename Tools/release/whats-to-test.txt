@@ -1,2 +1,3 @@
-An early test build of Starhop.
-Import your notes file, open a song and follow its map. Tell Nick what looks wrong, what feels slow and what you like.
+New: edit a transition (flames, status, technique, cue points, notes, star), sets and chains with a flow chart, the song picker, Ideas, and the Network view on the Map. The map now shows four steps each way.
+Try: add a transition from a song's page, rate it, build a set and reorder it, then switch the Map to Network. Undo is ⌘Z, or shake on iPhone.
+Tell Nick what looks wrong, what feels slow and what you like.

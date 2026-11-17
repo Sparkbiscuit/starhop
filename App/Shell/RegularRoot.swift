@@ -149,23 +149,20 @@ private struct SidebarRow: View {
     }
 }
 
-/// The inspector on a page pushed onto the detail stack (a set's page), on iPad: the stack's own inspector
-/// shows only over the stack's root, so on a set page a song or a transition opened nothing (the M1 gate's
-/// EditingTests.testTappingABetweenLineOpensItsTransition). The Mac's stays on the stack.
+/// The inspector on a page pushed onto the detail stack (a set's page): the stack's own inspector shows
+/// only over the stack's root, so on a set page a song or a transition opened nothing (the M1 gate's
+/// EditingTests.testTappingABetweenLineOpensItsTransition, on iPad). The Mac gets the same, since it's the
+/// same SwiftUI; it wasn't seen on the Mac (its screen was locked), so check it there by hand.
 private struct PushedPageInspector: ViewModifier {
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
-        #if os(iOS)
         @Bindable var app = app
         content
             .inspector(isPresented: $app.isInspectorPresented) {
                 RegularInspector()
                     .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
-        #else
-        content
-        #endif
     }
 }
 
