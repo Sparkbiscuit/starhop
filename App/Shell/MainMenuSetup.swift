@@ -25,6 +25,25 @@ import UIKit
 /// MenuBuilder log, docs/lessons.md.)
 @MainActor
 final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        QuickActions.register()
+        return true
+    }
+
+    /// The scene delegate that hears the Home Screen quick action (`QuickActions`).
+    func application(
+        _ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        if connectingSceneSession.role == .windowApplication {
+            configuration.delegateClass = StarhopSceneDelegate.self
+        }
+        return configuration
+    }
+
     override func buildMenu(with builder: any UIMenuBuilder) {
         super.buildMenu(with: builder)
         guard builder.system == .main else { return }
