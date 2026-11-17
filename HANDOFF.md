@@ -46,9 +46,9 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 - Never put a tester's email address in the repo, a commit message, a brief or chat.
 
 **Words**
-- Every word a user sees goes in `Localizable.xcstrings`, marked DRAFT until Nick approves it.
+- Every word a user sees goes in `Localizable.xcstrings`. New strings no longer wait for Nick's approval (Nick, 2026-11-17: "in the future, you needn't even ask for approval on that"): add the key to `Tools/strings/approved.txt` when you add the string, with no DRAFT step, and list new words in the status note so he sees them.
 - Copy follows Nick's writing style (the `my-writing-style` skill): no em or en dashes, short, contractions, point first. Use the plain register: names and facts, no explaining voice on the screen.
-- For a copy pass, show every string in one table (current, proposed or CUT, and why), then wait for his approval before editing.
+- A whole copy pass (rewording strings he already has) still goes to him first: every string in one table (current, proposed or CUT, and why).
 
 **Quality**
 - The bar is Nick's: "really high quality, not look like slop", "magical and beautiful and ultra-functional".
@@ -96,7 +96,7 @@ Working tools from M0:
 - `Tools/shots/shoot.sh`: screenshots per route and device, behind a shared lock (`build/shots.lock`). Usage is in its header.
 - `Tools/uitests/run.sh phone|ipad`: the UI tests and accessibility audits (UITests/README.md). The iPad must be in landscape.
 - `Tools/release/`: version, archive, upload and App Store Connect checks (its README).
-- `Tools/strings/check.py`: every string DRAFT or approved, no dashes.
+- `Tools/strings/check.py`: every string listed in approved.txt (or a DRAFT), no dashes.
 
 ### Signing
 

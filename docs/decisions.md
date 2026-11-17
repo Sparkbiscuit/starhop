@@ -93,3 +93,10 @@ Nick: "Let's resume, and see what we can do in a 12-hour sprint ... By 11am tomo
   - The four-step map's new layout: each step placed on its own, children centred on their parent, groups pushed apart so lines never cross. Step 1 sits where it did at two steps. Busy maps read cleaner than M0's.
   - The Network view (docs/design/m1-network.md): songs are key-coloured stars, not album covers (covers stay in the tree, where they play in one tap); stars get a soft, static halo; a tap on a star goes straight to it in the tree on iPhone and iPad, while on the Mac a click selects and a double click or Return goes; the iPhone switch shows the view you'd switch to, like Maps' 2D and 3D; stars never move (no live simulation, no dragging).
 - **Fit keeps the edge fade clear** (the map gate): 48pt on iPad and the Mac, 32pt on iPhone, so nothing you can tap sits in the fade.
+
+## 2026-11-17, morning
+
+- **Every new string is approved.** Nick, on build 143: "I approve all the new strings." That's the 104 in docs/copy/m1-step1-copy.md and the 9 for the djay row.
+- **New strings no longer wait for approval.** Nick: "In fact, in the future, you needn't even ask for approval on that." New words go straight into Tools/strings/approved.txt, still in his style and with no dashes, and the status note lists them. A copy pass that rewords existing strings still goes to him first.
+- **Sessions may test on the Mac with full control when the screen is on.** Nick: "If you need to do any testing on the Mac, the screen is on now. And you can take screenshots or try DJ and just generally take control of my computer if you need."
+
