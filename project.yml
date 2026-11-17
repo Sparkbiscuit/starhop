@@ -131,7 +131,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.music
         ITSAppUsesNonExemptEncryption: false
-        # M1 adds NSAppleMusicUsageDescription; 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
+        # Apple Music (MusicKit): searching the catalog and reading the user's playlists. Without this key the
+        # app is terminated when it asks. 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
+        NSAppleMusicUsageDescription: Starhop searches Apple Music and reads your playlists so you can add songs to your library.
         # The night sky: the Map is the first screen and is always night, in light mode too.
         UILaunchScreen:
           UIColorName: LaunchNight

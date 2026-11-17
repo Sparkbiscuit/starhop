@@ -1,0 +1,316 @@
+import Foundation
+import MusicKit
+import Observation
+import StarhopCore
+
+/// Starhop's door to Apple Music (docs/spec/sources.md, "Apple Music"), in the environment for every screen:
+/// search the catalog, look a note up in it, read the user's library playlists, and read pasted
+/// music.apple.com links.
+///
+/// - **Search** uses MusicKit's catalog search once the user has allowed Apple Music. Before that, and
+///   whenever MusicKit fails (an unsigned simulator build, no connection to Apple's service), it uses the
+///   public iTunes Search API through `ITunesClient`: about 20 requests a minute, cached in memory. A MusicKit
+///   failure sends every request to iTunes for the next two minutes rather than failing slowly each time.
+/// - **Results** are `CatalogCandidate`s with the cover as a `{w}x{h}` template, the preview, the length and
+///   the Apple Music link; MusicKit's also carry the ISRC. `Song(candidate:origin:)` makes a library song
+///   of one.
+/// - **Resolving a note** is `CatalogResolver`, the web's matcher, over this class's search.
+/// - **The user's library** (playlists and their songs) needs the user's OK (`requestAccess()`). MusicKit is
+///   the only way in; without it these throw `AppleMusicError.needsAccess`.
+///
+/// Everything here reads; nothing writes to the user's library or to Starhop's.
+@MainActor @Observable
+final class AppleMusic {
+    enum Status: Sendable, Hashable {
+        /// Not asked yet: `requestAccess()` shows the system's prompt.
+        case notDetermined
+        case authorized
+        /// The user said no. Only Settings can change it.
+        case denied
+        /// A restriction on this device (Screen Time, a managed device).
+        case restricted
+
+        init(_ status: MusicAuthorization.Status) {
+            switch status {
+            case .notDetermined: self = .notDetermined
+            case .authorized: self = .authorized
+            case .denied: self = .denied
+            case .restricted: self = .restricted
+            @unknown default: self = .restricted
+            }
+        }
+    }
+
+    private(set) var status: Status
+    /// How many songs each library playlist holds, by playlist ID, as they're counted. MusicKit doesn't say
+    /// up front, so a count appears once `songCount(of:)` has read the playlist.
+    private(set) var songCounts: [String: Int] = [:]
+
+    @ObservationIgnored private let itunes: ITunesClient
+    @ObservationIgnored private var musicKitBackoffUntil: Date?
+    @ObservationIgnored private var searchCache: [String: CachedSearch] = [:]
+    @ObservationIgnored private var playlistTracks: [String: Task<[MusicKitCatalog.LibraryTrack], any Error>] = [:]
+
+    private struct CachedSearch {
+        let results: [CatalogCandidate]
+        let date: Date
+    }
+
+    /// How long MusicKit results are kept in memory.
+    private static let searchLifetime: TimeInterval = 600
+    private static let searchCacheLimit = 200
+    /// How long a MusicKit failure sends everything to iTunes.
+    private static let musicKitBackoff: TimeInterval = 120
+
+    /// `country` is the storefront the iTunes API reads from before MusicKit says the user's: the device's
+    /// region.
+    init(country: String? = nil) {
+        status = Status(MusicAuthorization.currentStatus)
+        itunes = ITunesClient(country: (country ?? Locale.current.region?.identifier ?? "us").lowercased())
+        if status == .authorized {
+            Task { await refreshStorefront() }
+        }
+    }
+
+    // MARK: - Access
+
+    /// Reads the system's answer again, for when the app comes back from Settings.
+    func refreshStatus() {
+        let current = Status(MusicAuthorization.currentStatus)
+        guard current != status else { return }
+        status = current
+        searchCache.removeAll()
+        if current == .authorized { Task { await refreshStorefront() } }
+    }
+
+    /// Shows the system's Apple Music prompt (once; after an answer it only reports it) and updates `status`.
+    func requestAccess() async {
+        status = Status(await MusicAuthorization.request())
+        searchCache.removeAll()
+        if status == .authorized { await refreshStorefront() }
+    }
+
+    private func refreshStorefront() async {
+        if let code = await MusicKitCatalog.storefront() { await itunes.setCountry(code) }
+    }
+
+    /// MusicKit is allowed and hasn't just failed.
+    private var usesMusicKit: Bool {
+        status == .authorized && (musicKitBackoffUntil.map { $0 <= Date() } ?? true)
+    }
+
+    /// Notes that MusicKit failed, sending requests to iTunes for a while; a cancelled request rethrows
+    /// instead, since nobody is waiting for its answer.
+    private func musicKitFailed(_ error: any Error) throws {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+        musicKitBackoffUntil = Date().addingTimeInterval(Self.musicKitBackoff)
+    }
+
+    // MARK: - Search
+
+    /// Songs in the Apple Music catalog for free text, best first (what a search field sends). Empty text is
+    /// no results. MusicKit when it's allowed, else (or when it fails) the iTunes Search API; this throws only
+    /// when both fail, with the iTunes error.
+    func search(_ term: String, limit: Int = 25) async throws -> [CatalogCandidate] {
+        let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        if usesMusicKit {
+            let key = "\(trimmed.lowercased())\n\(limit)"
+            if let cached = searchCache[key], Date().timeIntervalSince(cached.date) < Self.searchLifetime {
+                return cached.results
+            }
+            do {
+                let results = try await MusicKitCatalog.search(trimmed, limit: limit)
+                if searchCache.count >= Self.searchCacheLimit { searchCache.removeAll() }
+                searchCache[key] = CachedSearch(results: results, date: Date())
+                return results
+            } catch {
+                try musicKitFailed(error)
+            }
+        }
+        return try await itunes.search(trimmed, limit: limit)
+    }
+
+    // MARK: - Resolving notes
+
+    /// Looks a line of notes up in the catalog: with an ISRC, that song; else the note's text, ranked by the
+    /// web's matcher, with a look at the artist's own songs for a release the search hasn't indexed. Never
+    /// throws: a lookup that couldn't be made is `didFail`.
+    func resolve(_ reference: ParsedNotes.Reference, isrc: String? = nil) async -> CatalogResolution {
+        await CatalogResolver(source: Source(music: self)).resolve(reference, isrc: isrc)
+    }
+
+    /// Resolves every note, three at a time, and reports each as it's done with its index in `references`.
+    func resolve(
+        _ references: [ParsedNotes.Reference],
+        onUpdate: @escaping @MainActor (Int, CatalogResolution) -> Void
+    ) async {
+        await CatalogResolver(source: Source(music: self)).resolve(references) { index, resolution in
+            await onUpdate(index, resolution)
+        }
+    }
+
+    /// What `CatalogResolver` asks. A struct the resolver can hold off the main actor; each answer comes from
+    /// this class.
+    private struct Source: CatalogSource {
+        let music: AppleMusic
+
+        func search(_ term: String, limit: Int) async throws -> [CatalogCandidate] {
+            try await music.search(term, limit: limit)
+        }
+
+        func songs(isrc: String) async throws -> [CatalogCandidate] {
+            try await music.songs(isrc: isrc)
+        }
+
+        func songs(byArtist phrase: String) async throws -> [CatalogCandidate] {
+            try await music.songs(byArtist: phrase)
+        }
+    }
+
+    private func songs(isrc: String) async throws -> [CatalogCandidate] {
+        let code = SongID.normalizedISRC(isrc)
+        guard !code.isEmpty else { return [] }
+        if usesMusicKit {
+            do {
+                return try await MusicKitCatalog.songs(isrc: code)
+            } catch {
+                try musicKitFailed(error)
+            }
+        }
+        return try await itunes.songs(isrc: code)
+    }
+
+    /// An artist's songs, for the resolver's new-release fallback. Only the public index lags, so MusicKit,
+    /// whose search is current, has no use for it.
+    private func songs(byArtist phrase: String) async throws -> [CatalogCandidate] {
+        guard !usesMusicKit else { return [] }
+        return try await itunes.songs(byArtist: phrase)
+    }
+
+    // MARK: - Links
+
+    /// The songs a pasted music.apple.com link names: one song, an album's songs, or a catalog playlist's.
+    /// Songs and albums work without Apple Music access (through the iTunes API); a playlist needs it.
+    /// - Throws: `AppleMusicError.notAppleMusicLink` for any other URL, `.needsAccess` for a playlist link
+    ///   with no access, and `.notFound` when Apple Music has nothing there.
+    func candidates(fromLink url: URL) async throws -> [CatalogCandidate] {
+        guard let link = AppleMusicLink(url) else { throw AppleMusicError.notAppleMusicLink }
+        let found: [CatalogCandidate]
+        switch link.kind {
+        case .song:
+            found = try await catalogSongs(ids: [link.id], storefront: link.storefront)
+        case .album:
+            found = try await albumSongs(id: link.id, storefront: link.storefront)
+        case .playlist:
+            guard usesMusicKit else { throw AppleMusicError.needsAccess }
+            do {
+                found = try await MusicKitCatalog.songs(inCatalogPlaylist: link.id)
+            } catch {
+                try musicKitFailed(error)
+                throw error
+            }
+        }
+        guard !found.isEmpty else { throw AppleMusicError.notFound }
+        return found
+    }
+
+    /// Catalog songs by ID, MusicKit first, then the iTunes API for whatever it didn't return.
+    private func catalogSongs(ids: [String], storefront: String? = nil) async throws -> [CatalogCandidate] {
+        var found: [CatalogCandidate] = []
+        if usesMusicKit {
+            do {
+                found = try await MusicKitCatalog.songs(ids: ids)
+            } catch {
+                try musicKitFailed(error)
+            }
+        }
+        let have = Set(found.map(\.appleMusicId))
+        let missing = ids.filter { !have.contains($0) }
+        if !missing.isEmpty {
+            found += try await itunes.songs(ids: missing, storefront: storefront)
+        }
+        return found
+    }
+
+    private func albumSongs(id: String, storefront: String?) async throws -> [CatalogCandidate] {
+        if usesMusicKit {
+            do {
+                let songs = try await MusicKitCatalog.songs(inAlbum: id)
+                if !songs.isEmpty { return songs }
+            } catch {
+                try musicKitFailed(error)
+            }
+        }
+        return try await itunes.songs(inAlbum: id, storefront: storefront)
+    }
+
+    // MARK: - The user's playlists
+
+    /// The user's library playlists, A to Z.
+    /// - Throws: `AppleMusicError.needsAccess` before they've allowed Apple Music; otherwise MusicKit's own
+    ///   error (the library can't be read in an unsigned build).
+    func playlists() async throws -> [AppleMusicPlaylist] {
+        guard status == .authorized else { throw AppleMusicError.needsAccess }
+        playlistTracks.removeAll()
+        return try await MusicKitCatalog.libraryPlaylists()
+    }
+
+    /// How many songs `playlist` holds, read once (it's the playlist's whole song list) and kept in
+    /// `songCounts`. Nil when it couldn't be read.
+    func songCount(of playlist: AppleMusicPlaylist) async -> Int? {
+        if let known = songCounts[playlist.id] { return known }
+        guard let tracks = try? await tracks(of: playlist) else { return nil }
+        songCounts[playlist.id] = tracks.count
+        return tracks.count
+    }
+
+    /// The songs of a library playlist, in its order, as catalog songs: each library song is swapped for its
+    /// catalog version (preview, ISRC, artwork, link), as the web does. A song the catalog can't give keeps
+    /// what the library says. A song with no catalog ID (a file the user uploaded) has an empty
+    /// `appleMusicId`, and becomes a `local:` song. Repeats within the playlist are dropped.
+    func songs(inPlaylist playlist: AppleMusicPlaylist) async throws -> [CatalogCandidate] {
+        guard status == .authorized else { throw AppleMusicError.needsAccess }
+        let tracks = try await tracks(of: playlist)
+        songCounts[playlist.id] = tracks.count
+        var ids: [String] = []
+        var seenIDs: Set<String> = []
+        for case let id? in tracks.map(\.catalogID) where seenIDs.insert(id).inserted {
+            ids.append(id)
+        }
+        // A catalog that can't be reached leaves each song with what the library says, not a failed import.
+        let catalog: [String: CatalogCandidate]
+        do {
+            catalog = Dictionary(
+                try await catalogSongs(ids: ids).map { ($0.appleMusicId, $0) }, uniquingKeysWith: { first, _ in first }
+            )
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            catalog = [:]
+        }
+        var seen: Set<String> = []
+        var songs: [CatalogCandidate] = []
+        for track in tracks {
+            let song = track.catalogID.flatMap { catalog[$0] } ?? track.fallback
+            let key = song.appleMusicId.isEmpty
+                ? "name:" + TextNormalizer.normalize(song.title) + "|" + TextNormalizer.normalize(song.artist)
+                : "am:" + song.appleMusicId
+            if seen.insert(key).inserted { songs.append(song) }
+        }
+        return songs
+    }
+
+    /// A playlist's library songs, read once however many ask (the count, then the songs).
+    private func tracks(of playlist: AppleMusicPlaylist) async throws -> [MusicKitCatalog.LibraryTrack] {
+        if let task = playlistTracks[playlist.id] { return try await task.value }
+        let task = Task { try await MusicKitCatalog.libraryTracks(in: playlist) }
+        playlistTracks[playlist.id] = task
+        do {
+            return try await task.value
+        } catch {
+            playlistTracks[playlist.id] = nil
+            throw error
+        }
+    }
+}
