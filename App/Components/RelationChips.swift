@@ -47,14 +47,18 @@ struct RelationChips: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: Self.accessibilityLabel(key: key, tempo: tempo)))
+        .accessibilityLabel(Text(verbatim: spokenLabel(key: key, tempo: tempo)))
     }
 
     @ViewBuilder
     private func chips(key: KeyRelation, tempo: TempoRelation?) -> some View {
         if let toKey, toKey != to.effectiveKey {
-            // "in 2B": Into is played in another key for this hop, in that key's colour.
-            Text(.relationPlayedIn(KeyName.code(toKey)))
+            // "⑂ 2B": Into is played in another key for this hop, in that key's colour; the tuning fork means
+            // "played in" everywhere (desk 2026-11-17-keys).
+            HStack(spacing: 2) {
+                Image(systemName: "tuningfork")
+                Text(verbatim: KeyName.code(toKey))
+            }
                 .font(.caption2.monospaced().weight(.semibold))
                 .lineLimit(1)
                 .fixedSize()
@@ -81,6 +85,14 @@ struct RelationChips: View {
             .padding(.vertical, 2)
             .foregroundStyle(proven ? Color.ink2 : band)
             .background(proven ? Color.surface2 : band.opacity(0.14), in: Capsule())
+    }
+
+    /// The chips as words, with the played key first when there is one ("Wasted played in 2B").
+    private func spokenLabel(key: KeyRelation, tempo: TempoRelation?) -> String {
+        let relation = Self.accessibilityLabel(key: key, tempo: tempo)
+        guard let toKey, toKey != to.effectiveKey else { return relation }
+        let played = String(localized: .relationSpokenPlayedIn(to.display.title, KeyName.code(toKey)))
+        return relation.isEmpty ? played : played + ", " + relation
     }
 
     // MARK: - Words and numbers

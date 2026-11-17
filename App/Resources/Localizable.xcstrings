@@ -3821,18 +3821,6 @@
         }
       }
     },
-    "relation.playedIn" : {
-      "comment" : "A chip beside the key chips when a transition plays the second song in another key (\"in 2B\"). The argument is the key code.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in %@"
-          }
-        }
-      }
-    },
     "relation.relative" : {
       "comment" : "Chip: the relative major or minor (same Camelot number, other letter).",
       "extractionState" : "manual",
@@ -3877,6 +3865,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "up %lld on the wheel"
+          }
+        }
+      }
+    },
+    "relation.spokenPlayedIn" : {
+      "comment" : "VoiceOver for the \"⑂ 2B\" chip: the second song and the key it's played in for this hop (\"Wasted played in 2B\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ played in %2$@"
           }
         }
       }
@@ -5041,6 +5041,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ plays in"
+          }
+        }
+      }
+    },
+    "transition.keyShiftSpoken" : {
+      "comment" : "VoiceOver for a played key's shift in the transition editor (\"+4 semitones from 10B\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ semitones from %2$@"
           }
         }
       }

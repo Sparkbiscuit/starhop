@@ -359,10 +359,12 @@ struct PlayedKeyRow: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                if let shift = Self.semitones(from: song.effectiveKey, to: key) {
-                    Text(verbatim: shift)
+                if let shift = Self.semitones(from: song.effectiveKey, to: key), let own = song.effectiveKey {
+                    // "10B +4": where it's moved from, and how far (desk 2026-11-17-keys).
+                    Text(verbatim: KeyName.code(own) + " " + shift)
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(.ink2)
+                        .foregroundStyle(.ink3)
+                        .accessibilityLabel(Text(.transitionKeyShiftSpoken(shift, KeyName.code(own))))
                 }
                 KeyBadge(played)
                 Image(systemName: "chevron.up.chevron.down")
@@ -387,6 +389,6 @@ struct PlayedKeyRow: View {
         var shift = ((target.tonic - own.tonic) % 12 + 12) % 12
         if shift > 6 { shift -= 12 }
         guard shift != 0 else { return nil }
-        return (shift > 0 ? "+" : RelationChips.minus) + String(abs(shift)) + " st"
+        return (shift > 0 ? "+" : RelationChips.minus) + String(abs(shift))
     }
 }

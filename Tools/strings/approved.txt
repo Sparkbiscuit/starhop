@@ -411,7 +411,6 @@ route.showInSky
 route.clear
 jot.nowPlaying
 jot.intentDescription
-relation.playedIn
 transition.section.keys
 transition.key.own
 transition.key.plays
@@ -429,3 +428,5 @@ share.rekordbox
 share.backup
 backup.nameStem
 map.spoken.playedIn
+relation.spokenPlayedIn
+transition.keyShiftSpoken
