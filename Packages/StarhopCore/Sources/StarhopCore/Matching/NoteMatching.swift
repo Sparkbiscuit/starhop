@@ -236,6 +236,8 @@ public struct NotesImport: Sendable, Hashable {
         /// The link's notes, joined with " · " as the web does.
         public var notes: String
         public var status: TransitionStatus
+        /// "in Gflat": the key the second song is played in for this link.
+        public var toKey: MusicalKey? = nil
     }
 
     public struct PlannedIdea: Sendable, Hashable {
@@ -320,7 +322,8 @@ public struct NotesImport: Sendable, Hashable {
                 plan.transitions.append(PlannedTransition(
                     from: from, to: to, kind: link.kind, rating: link.rating,
                     notes: link.notes.map(noteText).joined(separator: " · "),
-                    status: link.tentative ? .idea : (link.rating > 0 ? .tested : .idea)
+                    status: link.tentative ? .idea : (link.rating > 0 ? .tested : .idea),
+                    toKey: link.playedKey
                 ))
             } else if let from = parsed.ref(link.from), let to = parsed.ref(link.to) {
                 plan.ideas.append(PlannedIdea(

@@ -272,8 +272,9 @@ struct MapLayers: View {
     private func edgeView(_ edge: MapLayout.Edge) -> some View {
         MapEdgeView(
             edge: edge, axis: layout.axis, origin: content.origin, zoom: layout.metrics.zoom,
-            fromKey: library.song(edge.fromSongID)?.effectiveKey,
-            toKey: library.song(edge.toSongID)?.effectiveKey,
+            // A song played in another key for this hop arrives (or leaves) in that key's colour.
+            fromKey: edge.transition.fromKey ?? library.song(edge.fromSongID)?.effectiveKey,
+            toKey: edge.transition.toKey ?? library.song(edge.toSongID)?.effectiveKey,
             isDrawn: !undrawn.contains(edge.id),
             isHovered: isLive && model.hoveredEdge == edge.id,
             onHover: { inside in

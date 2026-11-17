@@ -60,7 +60,10 @@ struct SetAfterRow: View {
 
     @ViewBuilder
     private var relation: some View {
-        RelationChips(from: last, to: song, proven: candidate.transition.map(MapText.isProven) ?? false)
+        RelationChips(
+            from: last, to: song, transition: candidate.transition,
+            proven: candidate.transition.map(MapText.isProven) ?? false
+        )
         if let transition = candidate.transition {
             Flames(transition.rating.value)
         }

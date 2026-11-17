@@ -203,7 +203,10 @@ struct SetTransitionRow: View {
     }
 
     private func chips(_ line: Line, wraps: Bool = false) -> some View {
-        RelationChips(from: line.from, to: line.to, proven: line.transition.map(MapText.isProven) ?? false, wraps: wraps)
+        RelationChips(
+            from: line.from, to: line.to, transition: line.transition,
+            proven: line.transition.map(MapText.isProven) ?? false, wraps: wraps
+        )
     }
 
     /// The star, the flames or the status, the technique, and the note's first line, when they fit.

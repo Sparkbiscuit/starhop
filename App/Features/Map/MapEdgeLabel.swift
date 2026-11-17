@@ -42,7 +42,7 @@ struct MapEdgePill: View {
         case .full:
             HStack(spacing: 6) {
                 if let glyph = MapEdgeLabelSizing.statusGlyph(transition, always: false) { glyphView(glyph) }
-                RelationChips(from: from, to: to, proven: MapText.isProven(transition))
+                RelationChips(from: from, to: to, transition: transition, proven: MapText.isProven(transition))
                 Flames(transition.rating.value)
             }
         case .compact:

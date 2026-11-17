@@ -107,6 +107,8 @@ extension Transition {
         transition.bars = transition.bars ?? other.bars
         transition.outAt = transition.outAt ?? other.outAt
         transition.inAt = transition.inAt ?? other.inAt
+        transition.fromKey = transition.fromKey ?? other.fromKey
+        transition.toKey = transition.toKey ?? other.toKey
         transition.status = transition.status.advanced(to: other.status)
         return transition
     }
@@ -124,6 +126,8 @@ extension Transition {
         transition.bars = transition.bars ?? other.bars
         transition.outAt = transition.outAt ?? other.outAt
         transition.inAt = transition.inAt ?? other.inAt
+        transition.fromKey = transition.fromKey ?? other.fromKey
+        transition.toKey = transition.toKey ?? other.toKey
         transition.starred = transition.starred || other.starred
         transition.createdAt = min(transition.createdAt, other.createdAt)
         return transition
@@ -134,7 +138,8 @@ extension Transition {
         guard kind == .mashup, from == reference.to, to == reference.from else { return self }
         return Transition(
             from: to, to: from, kind: kind, rating: rating, technique: technique, bars: bars,
-            outAt: inAt, inAt: outAt, notes: notes, status: status, source: source, starred: starred,
+            outAt: inAt, inAt: outAt, notes: notes, fromKey: toKey, toKey: fromKey, status: status, source: source,
+            starred: starred,
             createdAt: createdAt, updatedAt: updatedAt, deletedAt: deletedAt
         )
     }
@@ -145,7 +150,8 @@ extension Transition {
         guard id != TransitionID.make(from: from, to: to, kind: kind) else { return self }
         return Transition(
             from: from, to: to, kind: kind, rating: rating, technique: technique, bars: bars,
-            outAt: outAt, inAt: inAt, notes: notes, status: status, source: source, starred: starred,
+            outAt: outAt, inAt: inAt, notes: notes, fromKey: fromKey, toKey: toKey, status: status, source: source,
+            starred: starred,
             createdAt: createdAt, updatedAt: updatedAt, deletedAt: deletedAt
         )
     }
@@ -154,7 +160,8 @@ extension Transition {
     public func moved(from newFrom: String, to newTo: String) -> Transition {
         Transition(
             from: newFrom, to: newTo, kind: kind, rating: rating, technique: technique, bars: bars,
-            outAt: outAt, inAt: inAt, notes: notes, status: status, source: source, starred: starred,
+            outAt: outAt, inAt: inAt, notes: notes, fromKey: fromKey, toKey: toKey, status: status, source: source,
+            starred: starred,
             createdAt: createdAt, updatedAt: updatedAt, deletedAt: deletedAt
         )
     }

@@ -85,6 +85,13 @@ final class LibraryActions {
         editTransition(transitionID) { $0.status = status }
     }
 
+    /// The key a song is played in for this transition (nil: its own key). `into` picks the To song's.
+    func setPlayedKey(_ key: MusicalKey?, into: Bool, for transitionID: String) {
+        editTransition(transitionID) { transition in
+            if into { transition.toKey = key } else { transition.fromKey = key }
+        }
+    }
+
     /// Nil is "None".
     func setTechnique(_ technique: Technique?, for transitionID: String) {
         editTransition(transitionID) { $0.technique = technique }
@@ -264,7 +271,7 @@ final class LibraryActions {
     /// Tested; otherwise it's an Idea. One undo step takes back the transition and any songs it added.
     /// - Returns: the transition as stored, or nil if it couldn't be saved (the same song twice, say).
     @discardableResult
-    func jot(from: JotEnd, to: JotEnd, kind: TransitionKind, rating: Int, notes: String) -> Transition? {
+    func jot(from: JotEnd, to: JotEnd, kind: TransitionKind, rating: Int, notes: String, toKey: MusicalKey? = nil) -> Transition? {
         undoManager?.beginUndoGrouping()
         defer {
             undoManager?.endUndoGrouping()
@@ -281,7 +288,7 @@ final class LibraryActions {
             let fromID = from.id(landing: landed), toID = to.id(landing: landed)
             let note = notes.trimmingCharacters(in: .whitespacesAndNewlines)
             let details = Transition(
-                from: fromID, to: toID, kind: kind, rating: Rating(rating), notes: note,
+                from: fromID, to: toID, kind: kind, rating: Rating(rating), notes: note, toKey: toKey,
                 status: rating > 0 ? .tested : .idea
             )
             let saved = try editor.saveTransition(from: fromID, to: toID, kind: kind, filling: details)

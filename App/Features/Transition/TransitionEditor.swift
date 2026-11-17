@@ -170,7 +170,7 @@ private struct TransitionForm: View {
             .listRowInsets(EdgeInsets())
 
             Section {
-                TransitionFacts(from: from, to: to, isProven: isProven)
+                TransitionFacts(from: from, to: to, isProven: isProven, fromKey: transition.fromKey, toKey: transition.toKey)
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
@@ -181,6 +181,16 @@ private struct TransitionForm: View {
                 TechniquePicker(technique: technique, onChange: setTechnique)
             } header: {
                 Text(.transitionSectionHowItWent)
+            }
+            .rowSurface()
+
+            // Playing a song in another key for this hop (Nick, 2026-11-17: "Wasted in G flat rather than D").
+            // The songs keep their own keys everywhere else.
+            Section {
+                PlayedKeyRow(song: from, key: transition.fromKey) { actions.setPlayedKey($0, into: false, for: id) }
+                PlayedKeyRow(song: to, key: transition.toKey) { actions.setPlayedKey($0, into: true, for: id) }
+            } header: {
+                Text(.transitionSectionKeys)
             }
             .rowSurface()
 
@@ -311,5 +321,72 @@ private extension View {
         #else
         self
         #endif
+    }
+}
+
+/// One song's key for this transition: its own, or another it's played in (pitched or shifted on the
+/// decks), with the shift in semitones. A menu of the 24 keys in wheel order.
+struct PlayedKeyRow: View {
+    let song: Song
+    let key: MusicalKey?
+    let onChange: (MusicalKey?) -> Void
+
+    private var played: MusicalKey? { key ?? song.effectiveKey }
+
+    var body: some View {
+        Menu {
+            Button {
+                onChange(nil)
+            } label: {
+                Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? "?"))
+            }
+            Divider()
+            ForEach(CamelotKey.all, id: \.self) { camelot in
+                let musical = Camelot.fromCamelot(camelot)
+                Button {
+                    onChange(musical == song.effectiveKey ? nil : musical)
+                } label: {
+                    if musical == played {
+                        Label { Text(verbatim: camelot.code + "  " + KeyName.long(musical)) } icon: { Image(systemName: "checkmark") }
+                    } else {
+                        Text(verbatim: camelot.code + "  " + KeyName.long(musical))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Text(.transitionKeyPlays(song.display.title))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if let shift = Self.semitones(from: song.effectiveKey, to: key) {
+                    Text(verbatim: shift)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.ink2)
+                }
+                KeyBadge(played)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.ink3)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("transition.playedKey.\(song.id)")
+    }
+
+    /// "+4 st" or "−3 st": the shortest move from the song's own key to the one it's played in (same mode
+    /// moves by the tonic; a change of mode counts from the relative). Nil when it's played as it is.
+    static func semitones(from own: MusicalKey?, to played: MusicalKey?) -> String? {
+        guard let own, let played, own != played else { return nil }
+        var target = played
+        if own.mode != played.mode {
+            // Compare like with like: a minor key against its relative major.
+            target = played.mode == .minor ? MusicalKey(tonic: played.tonic + 3, mode: .major) : MusicalKey(tonic: played.tonic - 3, mode: .minor)
+        }
+        var shift = ((target.tonic - own.tonic) % 12 + 12) % 12
+        if shift > 6 { shift -= 12 }
+        guard shift != 0 else { return nil }
+        return (shift > 0 ? "+" : RelationChips.minus) + String(abs(shift)) + " st"
     }
 }

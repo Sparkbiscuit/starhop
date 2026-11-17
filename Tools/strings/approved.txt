@@ -411,3 +411,8 @@ route.showInSky
 route.clear
 jot.nowPlaying
 jot.intentDescription
+relation.playedIn
+transition.section.keys
+transition.key.own
+transition.key.plays
+jot.keyLabel

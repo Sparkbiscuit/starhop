@@ -62,7 +62,8 @@ extension Transition {
         return Transition(
             from: from, to: to, kind: kind, rating: filling.rating, technique: filling.technique, bars: filling.bars,
             outAt: flipped ? filling.inAt : filling.outAt, inAt: flipped ? filling.outAt : filling.inAt,
-            notes: filling.notes, status: filling.status, source: filling.source, starred: filling.starred,
+            notes: filling.notes, fromKey: flipped ? filling.toKey : filling.fromKey,
+            toKey: flipped ? filling.fromKey : filling.toKey, status: filling.status, source: filling.source, starred: filling.starred,
             createdAt: date
         )
     }

@@ -119,7 +119,7 @@ enum TransitionField {
     static var all: [Field<Transition>] {
         [
             Field(\.rating), Field(\.technique), Field(\.bars), Field(\.outAt), Field(\.inAt), Field(\.notes),
-            Field(\.status), Field(\.starred),
+            Field(\.fromKey), Field(\.toKey), Field(\.status), Field(\.starred),
         ]
     }
 }

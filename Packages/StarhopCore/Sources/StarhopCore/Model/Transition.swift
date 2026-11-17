@@ -20,6 +20,12 @@ public struct Transition: Codable, Sendable, Hashable, Identifiable {
     /// Seconds into `to`.
     public var inAt: Double?
     public var notes: String
+    /// The key the From song is played in for this transition, when it isn't its own (pitched or shifted on
+    /// the decks): nil plays it as it is. Nick, 2026-11-17: "plan to play Wasted in G flat rather than D".
+    public var fromKey: MusicalKey?
+    /// The key the To song is played in for this transition, when it isn't its own; nil plays it as it is.
+    /// The song keeps its own key everywhere else (the sky, the Library): this belongs to the hop.
+    public var toKey: MusicalKey?
     /// Only ever moves forward; see `TransitionStatus.advanced(to:)`.
     public var status: TransitionStatus
     public var source: TransitionSource
@@ -40,6 +46,8 @@ public struct Transition: Codable, Sendable, Hashable, Identifiable {
         outAt: Double? = nil,
         inAt: Double? = nil,
         notes: String = "",
+        fromKey: MusicalKey? = nil,
+        toKey: MusicalKey? = nil,
         status: TransitionStatus = .idea,
         source: TransitionSource = .manual,
         starred: Bool = false,
@@ -57,6 +65,8 @@ public struct Transition: Codable, Sendable, Hashable, Identifiable {
         self.outAt = outAt
         self.inAt = inAt
         self.notes = notes
+        self.fromKey = fromKey
+        self.toKey = toKey
         self.status = status
         self.source = source
         self.starred = starred
@@ -81,6 +91,8 @@ public struct Transition: Codable, Sendable, Hashable, Identifiable {
         self.outAt = try c.decodeIfPresent(Double.self, forKey: .outAt)
         self.inAt = try c.decodeIfPresent(Double.self, forKey: .inAt)
         self.notes = try c.decode(.notes, default: "")
+        self.fromKey = try c.decodeIfPresent(MusicalKey.self, forKey: .fromKey)
+        self.toKey = try c.decodeIfPresent(MusicalKey.self, forKey: .toKey)
         self.status = try c.decode(.status, default: TransitionStatus.idea)
         self.source = try c.decode(.source, default: TransitionSource.manual)
         self.starred = try c.decode(.starred, default: false)

@@ -510,7 +510,7 @@ struct Build65LibraryTests {
         return rows
     }
 
-    @Test("A build 65 library opens as v1 and v2 with no row changed, and the editor works on it")
+    @Test("A build 65 library opens through v3 with no row changed, and the editor works on it")
     func opensUnchanged() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "starhop-editor-tests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -519,8 +519,8 @@ struct Build65LibraryTests {
         let before = try Self.everything(DatabaseQueue(path: url.path))
 
         let database = try StarhopDatabase.open(at: url)
-        #expect(StarhopSchema.migrationIDs == ["v1", "v2"])
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2"])
+        #expect(StarhopSchema.migrationIDs == ["v1", "v2", "v3"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3"])
         #expect(try Self.everything(database.reader) == before)
 
         let entry = try #require(try database.editor.deleteSongs(ids: ["am:202"], at: date(100_000)))

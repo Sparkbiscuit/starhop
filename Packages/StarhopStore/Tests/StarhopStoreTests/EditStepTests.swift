@@ -431,3 +431,32 @@ struct SongFieldTests {
         #expect(try database.editor.editSong(id: a, at: date(1)) { _ in } == nil)
     }
 }
+
+// MARK: - Playing a song in another key
+
+@Suite("Transitions: the key each song is played in")
+struct TransitionKeyTests {
+    @Test("A transition's played keys are stored, read back and undone like any field")
+    func storedAndUndone() throws {
+        let database = try EditorFixture.library("A", "B")
+        let editor = database.editor
+        let t = try editor.addTransition(from: a, to: b, at: date(1)).transition
+        let gFlat = MusicalKey(tonic: 6, mode: .major)
+        let undo = try #require(try editor.editTransition(id: t.id, at: date(2)) { $0.toKey = gFlat })
+        #expect(try database.transitions.transition(id: t.id)?.toKey == gFlat)
+        #expect(try database.transitions.transition(id: t.id)?.fromKey == nil)
+        try editor.perform(undo, at: date(3))
+        #expect(try database.transitions.transition(id: t.id)?.toKey == nil)
+    }
+}
+
+@Suite("Migration v3: a web note's \"In G♭\" becomes the played key")
+struct PlayedKeyMigrationTests {
+    @Test("\"In G♭\" reads as G flat major, among other notes too")
+    func reads() {
+        #expect(StarhopSchema.playedKey(inNotes: "In G♭") == MusicalKey(tonic: 6, mode: .major))
+        #expect(StarhopSchema.playedKey(inNotes: "Mix · In F♯m") == MusicalKey(tonic: 6, mode: .minor))
+        #expect(StarhopSchema.playedKey(inNotes: "Into the drop") == nil)
+        #expect(StarhopSchema.playedKey(inNotes: "Mix") == nil)
+    }
+}
