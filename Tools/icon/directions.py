@@ -338,11 +338,25 @@ def finder_chart_layers():
 
 # Direction 2: Rose Window ----------------------------------------------------------------------------
 
-def rose_window_layers(heart="star"):
+def rose_window_layers(heart="star", full=False):
     cx = cy = 512
+    # Full: the window fills the icon. Its rings are remapped outward (the heart grows by about 43%) and the
+    # four corners are glazed as spandrels, the way a rose window sits in a square frame.
+    stops = [(0, 0), (144, 206), (150, 214), (236, 296), (243, 304), (248, 308), (402, 484), (408, 492), (424, 506), (460, 546)]
+
+    def M(r):
+        if not full:
+            return r
+        for (a0, b0), (a1, b1) in zip(stops, stops[1:]):
+            if r <= a1:
+                return b0 + (r - a0) * (b1 - b0) / (a1 - a0)
+        return r
+
+    k = M(144) / 144
 
     def pol(r, deg):
         a = math.radians(deg - 90)
+        r = M(r)
         return cx + r * math.cos(a), cy + r * math.sin(a)
 
     # The wall: dark, cool stone with a little tooth, darker toward the corners.
@@ -374,7 +388,7 @@ def rose_window_layers(heart="star"):
         hue = camelot_hue(n)
         # Major: a lancet petal from 248 to the pointed arch at 402.
         gdefs += (
-            f'<radialGradient id="b{n}" gradientUnits="userSpaceOnUse" cx="{f1(pol(330, phi)[0])}" cy="{f1(pol(330, phi)[1])}" r="104">'
+            f'<radialGradient id="b{n}" gradientUnits="userSpaceOnUse" cx="{f1(pol(330, phi)[0])}" cy="{f1(pol(330, phi)[1])}" r="{f1(104 * (1.25 if full else 1))}">'
             f'<stop offset="0" stop-color="{oklch(0.74, 0.16, hue)}"/><stop offset="0.6" stop-color="{oklch(0.58, 0.17, hue)}"/>'
             f'<stop offset="1" stop-color="{oklch(0.40, 0.14, hue)}"/></radialGradient>'
         )
@@ -384,7 +398,7 @@ def rose_window_layers(heart="star"):
             p3, p4 = pol(352, phi + 13.2 - inset * 0.09), pol(352, phi - 13.2 + inset * 0.09)
             apex = pol(402 - inset * 1.4, phi)
             c3, c4 = pol(394 - inset, phi + 12.5 - inset * 0.09), pol(394 - inset, phi - 12.5 + inset * 0.09)
-            r_in = 248 + inset
+            r_in = f1(M(248 + inset))
             return (f"M {f1(p1[0])} {f1(p1[1])} A {r_in} {r_in} 0 0 1 {f1(p2[0])} {f1(p2[1])} L {f1(p3[0])} {f1(p3[1])} "
                     f"Q {f1(c3[0])} {f1(c3[1])} {f1(apex[0])} {f1(apex[1])} Q {f1(c4[0])} {f1(c4[1])} {f1(p4[0])} {f1(p4[1])} Z")
 
@@ -394,13 +408,13 @@ def rose_window_layers(heart="star"):
         paint += f'<path d="{petal(16)}"/>'
         # Minor: a rounded pane from 150 to 236, deeper.
         gdefs += (
-            f'<radialGradient id="a{n}" gradientUnits="userSpaceOnUse" cx="{f1(pol(194, phi)[0])}" cy="{f1(pol(194, phi)[1])}" r="64">'
+            f'<radialGradient id="a{n}" gradientUnits="userSpaceOnUse" cx="{f1(pol(194, phi)[0])}" cy="{f1(pol(194, phi)[1])}" r="{f1(64 * (1.2 if full else 1))}">'
             f'<stop offset="0" stop-color="{oklch(0.64, 0.16, hue)}"/><stop offset="1" stop-color="{oklch(0.34, 0.12, hue)}"/></radialGradient>'
         )
         q1, q2 = pol(150, phi - 13.6), pol(150, phi + 13.6)
         q3, q4 = pol(236, phi + 13.9), pol(236, phi - 13.9)
-        d = (f"M {f1(q1[0])} {f1(q1[1])} A 150 150 0 0 1 {f1(q2[0])} {f1(q2[1])} L {f1(q3[0])} {f1(q3[1])} "
-             f"A 236 236 0 0 0 {f1(q4[0])} {f1(q4[1])} Z")
+        d = (f"M {f1(q1[0])} {f1(q1[1])} A {f1(M(150))} {f1(M(150))} 0 0 1 {f1(q2[0])} {f1(q2[1])} L {f1(q3[0])} {f1(q3[1])} "
+             f"A {f1(M(236))} {f1(M(236))} 0 0 0 {f1(q4[0])} {f1(q4[1])} Z")
         panes += f'<path d="{d}" fill="url(#a{n})"/>'
         lead += f'<path d="{d}"/>'
         # The spandrel between two arches: night-blue glass.
@@ -412,15 +426,23 @@ def rose_window_layers(heart="star"):
         '<radialGradient id="heart" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#2A4176"/>'
         '<stop offset="1" stop-color="#101D40"/></radialGradient>'
     )
-    panes += f'<circle cx="{cx}" cy="{cy}" r="142" fill="url(#heart)"/>'
-    panes += f'<circle cx="{cx}" cy="{cy}" r="243" fill="none" stroke="#1A2C5C" stroke-width="12"/>'
-    lead += f'<circle cx="{cx}" cy="{cy}" r="144"/><circle cx="{cx}" cy="{cy}" r="243"/><circle cx="{cx}" cy="{cy}" r="408"/>'
+    panes += f'<circle cx="{cx}" cy="{cy}" r="{f1(M(142))}" fill="url(#heart)"/>'
+    panes += f'<circle cx="{cx}" cy="{cy}" r="{f1(M(243))}" fill="none" stroke="#1A2C5C" stroke-width="12"/>'
+    lead += f'<circle cx="{cx}" cy="{cy}" r="{f1(M(144))}"/><circle cx="{cx}" cy="{cy}" r="{f1(M(243))}"/><circle cx="{cx}" cy="{cy}" r="{f1(M(408))}"/>'
+    if full:
+        # The spandrels: night glass in the four corners, each split by a lead from the circle to the corner.
+        ro = M(408)
+        panes = (f'<path d="M 0 0 H 1024 V 1024 H 0 Z M {cx - ro} {cy} A {ro} {ro} 0 1 0 {cx + ro} {cy} A {ro} {ro} 0 1 0 {cx - ro} {cy} Z" '
+                 'fill="#13224A" fill-rule="evenodd"/>') + panes
+        for deg in (45, 135, 225, 315):
+            a, b = pol(408, deg), (cx + 760 * math.sin(math.radians(deg)), cy - 760 * math.cos(math.radians(deg)))
+            lead += f'<line x1="{f1(a[0])}" y1="{f1(a[1])}" x2="{f1(b[0])}" y2="{f1(b[1])}"/>'
     for n in range(12):
         a, b = pol(144, n * 30 + 15), pol(150, n * 30 + 15)
         lead += f'<line x1="{f1(a[0])}" y1="{f1(a[1])}" x2="{f1(b[0])}" y2="{f1(b[1])}"/>'
     # The stone that holds it: a thin carved ring, the same stone as the wall, a shade lighter.
     sd, sr = grain_rect("ringgrain", 0.05, 0.08, 43, "#000000", octaves=3)
-    frame = (
+    frame = "" if full else (
         f'<circle cx="{cx}" cy="{cy}" r="424" fill="none" stroke="#1C2232" stroke-width="30"/>'
         f'<circle cx="{cx}" cy="{cy}" r="410" fill="none" stroke="#2A3245" stroke-width="2"/>'
     )
@@ -454,20 +476,21 @@ def rose_window_layers(heart="star"):
         '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="mi"/></feMerge></filter>'
     )
     if heart == "hop":
-        stars = [(436, 588, 38), (498, 516, 46), (568, 452, 54)]
+        stars = [(cx + (x - cx) * k, cy + (y - cy) * k, r * k) for x, y, r in ((436, 588, 38), (498, 516, 46), (568, 452, 54))]
         (ax, ay, _), (bx, by, _), (ex, ey, _) = stars
-        line = f"M {ax} {ay} Q {ax + 10} {ay - 52} {bx} {by} Q {bx + 22} {by - 52} {ex} {ey}"
+        line = (f"M {f1(ax)} {f1(ay)} Q {f1(ax + 10 * k)} {f1(ay - 52 * k)} {f1(bx)} {f1(by)} "
+                f"Q {f1(bx + 22 * k)} {f1(by - 52 * k)} {f1(ex)} {f1(ey)}")
         shapes = "".join(f'<path d="{star_path(x, y, r)}" fill="url(#stain)" filter="url(#glass2)"/>' for x, y, r in stars)
         leads = "".join(f'<path d="{star_path(x, y, r)}"/>' for x, y, r in stars)
         front = svg(
             f'<g filter="url(#cut2)">'
-            f'<path d="{line}" fill="none" stroke="#07080B" stroke-width="21" stroke-linecap="round"/>'
-            f'<path d="{line}" fill="none" stroke="#EDB040" stroke-width="10" stroke-linecap="round"/>'
+            f'<path d="{line}" fill="none" stroke="#07080B" stroke-width="{f1(21 * k ** 0.6)}" stroke-linecap="round"/>'
+            f'<path d="{line}" fill="none" stroke="#EDB040" stroke-width="{f1(10 * k ** 0.6)}" stroke-linecap="round"/>'
             f'{shapes}<g fill="none" stroke="#07080B" stroke-width="8" stroke-linejoin="round">{leads}</g></g>',
             fdefs,
         )
     else:
-        d = star_path(cx, cy, 112)
+        d = star_path(cx, cy, 112 * k)
         front = svg(
             f'<g filter="url(#cut2)"><path d="{d}" fill="url(#stain)" filter="url(#glass2)"/>'
             f'<path d="{d}" fill="none" stroke="#07080B" stroke-width="10" stroke-linejoin="round"/></g>',
@@ -543,6 +566,7 @@ def gilded_sky_layers():
 DIRECTIONS = [
     ("rose", "Rose Window", rose_window_layers),
     ("rosehop", "Rose Window, the hop", lambda: rose_window_layers("hop")),
+    ("rosefull", "Rose Window, full bleed", lambda: rose_window_layers("hop", full=True)),
     ("gilded", "Gilded Sky", gilded_sky_layers),
     ("finder", "Finder Chart", finder_chart_layers),
 ]
