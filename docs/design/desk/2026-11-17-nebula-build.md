@@ -38,3 +38,9 @@ Shots: `build/verify/nebula/` (ipad-wheel-wasted, ipad-wheel-contrast, ipad-whee
 - iPhone frames: Wheel with a song selected, Wheel with a route, Constellations, and Increase Contrast. Check that the nameplate docks clear of the dial, is opaque, and that the capsule names the selected song.
 - Mac: one Wheel frame at full window.
 - The crossfade between Constellations and the Wheel, as a short recording or three frames.
+
+## iPhone and Mac frames
+
+**iPhone passes** (`phone-wheel-wasted`). The nameplate is opaque and sits above the dial, and the capsule says Wasted. Last review's blockers are closed. One polish: the centre readout's "112" touches the "In Your Eyes" label. Star labels should keep 6pt from the readout, and flip to the star's other side when they can't.
+
+**Mac: one should-fix** (`mac-wheel-wasted`). In a landscape window there's no room above or below the dial, so the nameplate lands on its lower-left rim and hides 7B. When the window is wider than tall, dock it in the wider side margin instead, level with the selected star and clamped to the window, at least 24pt from the rim. Otherwise the Mac Wheel reads as well as the iPad's.
