@@ -75,8 +75,17 @@ struct StarMapCamera: Equatable {
 struct AccessibleStar: Identifiable, Equatable {
     let id: String
     let point: CGPoint
+    /// The 44pt target round the star and its drawn label, so the label's text belongs to the element.
+    let frame: CGRect
     let links: Int
     let rank: Int
+}
+
+/// Drawn text on the Wheel for VoiceOver (and the accessibility audit): a key's code, or the hub's readout.
+struct AccessibleText: Identifiable, Equatable {
+    let id: String
+    let label: String
+    let frame: CGRect
 }
 
 /// One window's Star Map (docs/design/star-map.md): the chart in both arrangements (Constellations, from
@@ -227,6 +236,8 @@ final class NetworkModel {
     @ObservationIgnored private var playing: String?
     /// The stars for VoiceOver, where they were when the map last came to rest.
     private(set) var accessibleStars: [AccessibleStar] = []
+    /// The Wheel's drawn codes and hub readout, for VoiceOver.
+    private(set) var accessibleTexts: [AccessibleText] = []
     /// Whether any star in this Show has been placed by hand (Tidy Up clears them).
     private(set) var hasPins = false
 
@@ -283,7 +294,7 @@ final class NetworkModel {
     @ObservationIgnored private var readingRank: [String: Int] = [:]
     @ObservationIgnored private var labelFontSize: CGFloat = 11
     @ObservationIgnored private var labelSizes: [String: CGSize] = [:]
-    @ObservationIgnored private var codeSize = CGSize(width: 24, height: 13)
+    @ObservationIgnored private var codeSize = CGSize(width: 28, height: 16)
 
     init(device: MapDevice) {
         self.device = device
@@ -778,12 +789,14 @@ final class NetworkModel {
     /// Constellations' clouds: each linked star a blob in its key's colour, so every group has a sky of its
     /// own. Unlinked stars add nothing.
     private func constellationNebulaRecipe() -> NebulaRecipe? {
-        let sigma = 23.0
+        // Wide enough that a group's blobs meet along its links (about 110pt), so a constellation shares one
+        // cloud rather than each star wearing a halo.
+        let sigma = 46.0
         var blobs: [NebulaRecipe.Blob] = []
         var points: [MapPoint] = []
         for (i, look) in looks.enumerated() where look.links > 0 && i < constellation.count {
             let color = look.camelot.map { KeyPalette.color($0, scheme: .dark) } ?? SRGBColor(red: 1, green: 1, blue: 1)
-            blobs.append(blob(at: constellation[i], sigma: sigma, color: color, peak: look.camelot == nil ? 0.02 : 0.05))
+            blobs.append(blob(at: constellation[i], sigma: sigma, color: color, peak: look.camelot == nil ? 0.015 : 0.04))
             points.append(constellation[i])
         }
         guard !blobs.isEmpty else { return nil }
@@ -1408,6 +1421,8 @@ final class NetworkModel {
         if reduceMotion {
             for (i, t) in labelTarget { labelAlpha[i] = t }
         }
+        // VoiceOver's elements grow to hold the labels as they now sit.
+        refreshAccessibility()
         kick()
         bump()
     }
@@ -1459,9 +1474,35 @@ final class NetworkModel {
             : (layout.map { NetworkOrder.reading($0, graph: graph, titles: titles) } ?? [])
         readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
         let stars = looks.indices.map { i in
-            AccessibleStar(id: looks[i].id, point: screen(positions[i]), links: looks[i].links, rank: readingRank[looks[i].id] ?? i)
+            let p = screen(positions[i])
+            var frame = CGRect(x: p.x - 22, y: p.y - 22, width: 44, height: 44)
+            if let spot = labelSpots[i], (labelTarget[i] ?? 0) > 0 {
+                frame = frame.union(CGRect(x: p.x + spot.offset.x, y: p.y + spot.offset.y, width: spot.size.width, height: spot.size.height))
+            }
+            return AccessibleStar(id: looks[i].id, point: p, frame: frame, links: looks[i].links, rank: readingRank[looks[i].id] ?? i)
         }
         if stars != accessibleStars { accessibleStars = stars }
+        // The Wheel's codes and hub, while the dial shows.
+        var texts: [AccessibleText] = []
+        if arrangement == .wheel, let wheel, morph == nil {
+            let o = origin
+            let r = wheel.radius * zoom
+            for key in CamelotKey.all where key.letter == .b || showsInnerCodes {
+                let d = key.letter == .b ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset : r * Self.innerCodeRadius
+                let p = WheelLayout.point(angle: WheelLayout.angle(of: key.number), radius: d)
+                texts.append(AccessibleText(
+                    id: "code-" + key.code, label: KeyName.accessibilityLabel(Camelot.fromCamelot(key)),
+                    frame: CGRect(x: o.x + p.x - codeSize.width / 2, y: o.y + p.y - codeSize.height / 2, width: codeSize.width, height: codeSize.height)
+                ))
+            }
+            if hubAlphaTarget > 0, let song = hubSong, song.key != nil {
+                texts.append(AccessibleText(
+                    id: "hub", label: KeyName.accessibilityLabel(song.key) + ". " + BPMText.accessibilityLabel(song.bpm),
+                    frame: CGRect(x: o.x - 60, y: o.y - 32, width: 120, height: 76)
+                ))
+            }
+        }
+        if texts != accessibleTexts { accessibleTexts = texts }
     }
 
     // MARK: - Hit testing
@@ -2009,7 +2050,8 @@ final class NetworkModel {
     /// The first charted song whose title holds `text` (any case), for the debug flags.
     func songID(matching text: String) -> String? {
         let needle = text.lowercased()
-        return looks.first { (titles[$0.id] ?? "").lowercased().contains(needle) }?.id
+        // Any song, charted or not: a route's stops may be unlinked visitors.
+        return songIDs.first { (titles[$0] ?? "").lowercased().contains(needle) }
     }
 
     #if DEBUG

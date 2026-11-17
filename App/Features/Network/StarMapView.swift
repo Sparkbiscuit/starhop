@@ -418,6 +418,16 @@ private struct StarAccessibilityLayer: View {
             ForEach(model.accessibleStars) { star in
                 StarAccessibilityElement(star: star, model: model)
             }
+            // The Wheel's drawn codes and hub, read after the stars.
+            ForEach(model.accessibleTexts) { text in
+                Color.clear
+                    .frame(width: text.frame.width, height: text.frame.height)
+                    .position(x: text.frame.midX, y: text.frame.midY)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: text.label))
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilitySortPriority(-100_000)
+            }
         }
         .frame(width: model.viewport.size.width, height: model.viewport.size.height, alignment: .topLeading)
     }
@@ -436,8 +446,11 @@ private struct StarNameplateLayer: View {
         if let id = model.selection, !model.isBusy, let i = model.index(of: id), let point = model.screenPoint(of: id),
            let info = model.songs[id] {
             let core = model.looks[i].magnitude.coreDiameter / 2 * model.starScale
-            StarNameplate(info: info, song: library.song(id), onShowInTree: { model.onShowInTree?(id) })
-                .fixedSize()
+            StarNameplate(
+                info: info, song: library.song(id), maximumWidth: max(200, model.clearRect.width - 24),
+                onShowInTree: { model.onShowInTree?(id) }
+            )
+                .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGSize.self) { proxy in
                     proxy.size
                 } action: { size in
@@ -505,9 +518,9 @@ private struct StarAccessibilityElement: View {
         if let song = library.song(star.id) {
             let playing = player.isPlaying(song.id)
             Color.clear
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-                .position(star.point)
+                .frame(width: star.frame.width, height: star.frame.height)
+                .contentShape(Rectangle())
+                .position(x: star.frame.midX, y: star.frame.midY)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: NetworkText.starLabel(song, links: star.links, isPlaying: playing)))
                 .accessibilityAddTraits(.isButton)
@@ -522,16 +535,21 @@ private struct StarAccessibilityElement: View {
 
 /// The selected star's card (docs/design/star-map.md, The nameplate): art that plays, the title and
 /// artists, the key and tempo, and a chevron; a tap on it shows the song in the tree. Long press or right
-/// click for the star's menu.
+/// click for the star's menu. Opaque. Its text wraps rather than truncating, and the card grows with
+/// Dynamic Type (to `maximumWidth`, the room the screen has).
 private struct StarNameplate: View {
     let info: StarSong
     let song: Song?
+    let maximumWidth: CGFloat
     let onShowInTree: () -> Void
+
+    @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 272
+    @ScaledMetric(relativeTo: .subheadline) private var artSize: CGFloat = 36
 
     var body: some View {
         HStack(spacing: 10) {
             if let song {
-                PreviewButton(song: song, style: .artwork, artSize: 36)
+                PreviewButton(song: song, style: .artwork, artSize: min(artSize, 56))
             }
             Button(action: onShowInTree) {
                 HStack(spacing: 8) {
@@ -539,33 +557,40 @@ private struct StarNameplate: View {
                         Text(verbatim: info.title)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary)
-                            .lineLimit(1)
+                            .lineLimit(3)
                         Text(verbatim: info.artists)
                             .font(.caption)
                             .foregroundStyle(Color.ink2)
-                            .lineLimit(1)
+                            .lineLimit(4)
                         HStack(spacing: 6) {
-                            KeyBadge(info.key, size: .small)
-                            BPMText(info.bpm)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color.ink2)
+                            NameplateKey(key: info.key)
+                            if let bpm = info.bpm {
+                                Text(verbatim: BPMText.format(bpm))
+                                    .font(.caption.weight(.semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.ink2)
+                            }
                         }
+                        .fixedSize()
                         .padding(.top, 2)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.ink2)
-                        .frame(width: 24, height: 44)
+                        .frame(minWidth: 24, minHeight: 44)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
-            .accessibilityLabel(Text(verbatim: info.title))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: spoken))
             .accessibilityHint(Text(.networkCommandShowInTree))
+            .accessibilityAddTraits(.isButton)
         }
         .padding(10)
-        .frame(minWidth: 200, maxWidth: 280, alignment: .leading)
+        .frame(width: min(width, maximumWidth), alignment: .leading)
         // Opaque: it's content, and the dial mustn't show through it.
         .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
@@ -579,6 +604,38 @@ private struct StarNameplate: View {
             }
         }
         .environment(\.colorScheme, .dark)
+    }
+
+    /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM."
+    private var spoken: String {
+        [info.title + ", " + info.artists, KeyName.accessibilityLabel(info.key), BPMText.accessibilityLabel(info.bpm)]
+            .filter { !$0.isEmpty }
+            .map { $0.hasSuffix(".") ? $0 : $0 + "." }
+            .joined(separator: " ")
+    }
+}
+
+/// The nameplate's key: `KeyBadge`'s look, in a text style so it follows Dynamic Type all the way.
+private struct NameplateKey: View {
+    let key: MusicalKey?
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+
+    var body: some View {
+        Text(verbatim: key.map(KeyName.code) ?? "?")
+            .font(.caption2.weight(.semibold).monospaced())
+            .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink2)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(key.map { KeyPalette.base($0).opacity(KeyPalette.fillOpacity(KeyPalette.Scheme.dark)) } ?? .clear, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    key.map { KeyPalette.base($0).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased)) } ?? Color.hairline,
+                    lineWidth: 1
+                )
+            )
     }
 }
 
