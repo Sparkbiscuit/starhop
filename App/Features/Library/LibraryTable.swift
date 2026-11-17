@@ -399,6 +399,16 @@ struct LibraryTable: View {
     private func menu(_ ids: Set<String>) -> some View {
         if ids.count == 1, let id = ids.first, let song = library.song(id) {
             SongMenuItems(song: song, app: app, player: player, library: library, actions: actions)
+        } else if ids.count == 2 {
+            // Two songs selected: the path between them, in the order they sit in the table.
+            let ordered = songs.map(\.id).filter { ids.contains($0) }
+            Button {
+                app.findPath(from: ordered.first, to: ordered.last)
+            } label: {
+                Label { Text(.commandFindPathBetween) } icon: {
+                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                }
+            }
         }
     }
 

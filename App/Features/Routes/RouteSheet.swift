@@ -1,0 +1,372 @@
+import StarhopCore
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+/// Find a Path (Nick, 2026-11-17): pick any two songs and Starhop suggests a way to hop between them through
+/// the library, a little different each time you ask. "Songs between" sets how long the walk is (Any picks
+/// the shortest good one); Another Path asks again with a new seed. A path can be kept as a chain, or its
+/// new links jotted as ideas, so the suggestion becomes something to try.
+///
+/// The engine is `RouteFinder` (StarhopCore/Routes): key, tempo and energy, with a strong pull towards
+/// transitions already saved. Each hop shows the picker's chips (Relative, +6%), "Saved" for a link that's
+/// already yours, and the energy step.
+struct RouteSheet: View {
+    let request: AppModel.RouteRequest
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var fromID: String?
+    @State private var toID: String?
+    @State private var between: Int = 0
+    @State private var seed: UInt64 = 1
+    @State private var picking: End?
+    @State private var didStart = false
+    @State private var didSave = false
+    /// The paths already shown for these ends: Another Path skips them while there's anything else.
+    @State private var seen: [[String]] = []
+
+    enum End: String, Identifiable {
+        case from
+        case to
+
+        var id: String { rawValue }
+    }
+
+    /// The suggestion for what's chosen: the first route the finder returns.
+    private var route: Route? {
+        guard let fromID, let toID, fromID != toID else { return nil }
+        let hops: ClosedRange<Int>? = between == 0 ? nil : (between + 1)...(between + 1)
+        let found = RouteFinder.routes(
+            from: fromID, to: toID, songs: library.songs, transitions: library.transitions,
+            hops: hops, seed: seed, count: 6
+        )
+        return found.first { !seen.contains($0.songIDs) } ?? found.first
+    }
+
+    var body: some View {
+        let route = route
+        Group {
+            #if os(iOS)
+            NavigationStack {
+                content(route)
+                    .navigationTitle(Text(.routeTitle))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .close) { dismiss() }
+                        }
+                    }
+            }
+            #else
+            VStack(spacing: 0) {
+                Text(.routeTitle)
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                content(route)
+                Divider()
+                HStack {
+                    Spacer()
+                    Button(role: .close) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
+                .buttonStyle(.glass)
+                .padding(12)
+            }
+            .frame(width: 520, height: 640)
+            #endif
+        }
+        .background(Color.nightNavy)
+        .onAppear(perform: start)
+        .sheet(item: $picking) { end in
+            GoToSongView(style: .sheet) { id in
+                if end == .from { fromID = id } else { toID = id }
+                seed = 1
+                seen = []
+                didSave = false
+            }
+            #if os(macOS)
+            .frame(width: 420, height: 520)
+            #endif
+        }
+    }
+
+    private func start() {
+        guard !didStart else { return }
+        didStart = true
+        fromID = request.fromID
+        toID = request.toID
+        if fromID == nil { picking = .from } else if toID == nil { picking = .to }
+    }
+
+    // MARK: - Content
+
+    private func content(_ route: Route?) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(spacing: 8) {
+                    endButton(.from)
+                    endButton(.to)
+                }
+                betweenPicker
+                if let route {
+                    path(route)
+                    actionsRow(route)
+                } else if fromID != nil, toID != nil {
+                    Text(fromID == toID ? .routeSameSong : .routeNone)
+                        .font(.subheadline)
+                        .foregroundStyle(.ink2)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 24)
+                }
+            }
+            .padding(16)
+        }
+        .scrollContentBackground(.hidden)
+    }
+
+    private func endButton(_ end: End) -> some View {
+        let song = (end == .from ? fromID : toID).flatMap { library.song($0) }
+        return Button {
+            picking = end
+        } label: {
+            HStack(spacing: 12) {
+                Text(end == .from ? .jotFrom : .routeTo)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.ink2)
+                    .frame(width: 44, alignment: .leading)
+                if let song {
+                    ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: song.display.title).font(.body.weight(.semibold)).lineLimit(1)
+                        Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    KeyBadge(song.effectiveKey, size: .small)
+                } else {
+                    Text(.routePickSong)
+                        .foregroundStyle(.ink3)
+                    Spacer(minLength: 0)
+                }
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.ink3)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 56)
+            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.hairline)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("route.\(end.rawValue)")
+    }
+
+    private var betweenPicker: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(.routeBetween)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.ink2)
+            Picker(selection: $between) {
+                Text(.routeBetweenAny).tag(0)
+                ForEach(1...4, id: \.self) { count in
+                    Text(verbatim: String(count)).tag(count)
+                }
+            } label: {
+                Text(.routeBetween)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .onChange(of: between) {
+                seed = 1
+                seen = []
+                didSave = false
+            }
+        }
+    }
+
+    /// The path, song by song, with each hop's chips between them.
+    private func path(_ route: Route) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(route.songIDs.enumerated()), id: \.offset) { index, id in
+                if let song = library.song(id) {
+                    RouteSongRow(song: song, isEnd: index == 0 || index == route.songIDs.count - 1)
+                }
+                if index < route.hops.count {
+                    RouteHopRow(hop: route.hops[index], from: library.song(route.hops[index].from), to: library.song(route.hops[index].to))
+                }
+            }
+        }
+        .padding(12)
+        .background(Color.surface1.opacity(0.6), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .id(route.id)
+        .transition(.opacity)
+        .animation(Motion.standard, value: route.id)
+    }
+
+    private func actionsRow(_ route: Route) -> some View {
+        VStack(spacing: 10) {
+            Button {
+                seen.append(route.songIDs)
+                withAnimation(Motion.standard.current) { seed &+= 1 }
+                didSave = false
+                Haptics.selection()
+            } label: {
+                Label { Text(.routeAnother) } icon: { Image(systemName: "shuffle") }
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+            .accessibilityIdentifier("route.another")
+            HStack(spacing: 10) {
+                Button {
+                    saveChain(route)
+                } label: {
+                    Label { Text(.routeSaveChain) } icon: { Image(systemName: "link") }
+                        .frame(maxWidth: .infinity)
+                }
+                Button {
+                    jotLinks(route)
+                } label: {
+                    Label { Text(didSave ? .jotSaved : .routeJotLinks) } icon: {
+                        Image(systemName: didSave ? "checkmark" : "square.and.pencil")
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .disabled(didSave || newLinks(route).isEmpty)
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+        }
+        .tint(.goldText)
+    }
+
+    // MARK: - Saving
+
+    /// The hops that aren't saved transitions yet.
+    private func newLinks(_ route: Route) -> [Route.Hop] {
+        route.hops.filter { hop in
+            !hop.reasons.contains { if case .savedTransition = $0 { true } else { false } }
+        }
+    }
+
+    /// Jot These Links: each new hop goes in as an idea, all in one undo step.
+    private func jotLinks(_ route: Route) {
+        actions.undoManager?.beginUndoGrouping()
+        for hop in newLinks(route) {
+            actions.addTransition(from: hop.from, to: hop.to)
+        }
+        actions.undoManager?.endUndoGrouping()
+        didSave = true
+        #if os(iOS)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        #endif
+    }
+
+    /// Save as Chain: a chain of the path's songs, named for its ends, opened.
+    private func saveChain(_ route: Route) {
+        guard let chain = actions.newSet(kind: .chain, songIDs: route.songIDs) else { return }
+        let first = library.song(route.songIDs.first ?? "")?.display.title ?? ""
+        let last = library.song(route.songIDs.last ?? "")?.display.title ?? ""
+        actions.renameSet(chain.id, to: String(localized: .routeChainName(first, last)))
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            app.showSet(chain.id)
+        }
+    }
+}
+
+/// A song on the path: art, title and artists, key and BPM; the two ends a little brighter.
+private struct RouteSongRow: View {
+    let song: Song
+    let isEnd: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            PreviewButton(song: song, style: .artwork, artSize: 44)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: song.display.title)
+                    .font(isEnd ? .body.weight(.semibold) : .body)
+                    .lineLimit(1)
+                Text(verbatim: song.display.artists)
+                    .font(.subheadline)
+                    .foregroundStyle(.ink2)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            KeyBadge(song.effectiveKey, size: .small)
+            BPMText(song.effectiveBPM)
+                .font(.subheadline)
+        }
+        .frame(minHeight: 52)
+    }
+}
+
+/// Between two songs on the path: the hop's line, and why it works.
+private struct RouteHopRow: View {
+    let hop: Route.Hop
+    let from: Song?
+    let to: Song?
+
+    private var saved: (flames: Int, status: TransitionStatus)? {
+        for reason in hop.reasons {
+            if case let .savedTransition(_, flames, status, _) = reason { return (flames, status) }
+        }
+        return nil
+    }
+
+    private var energyStep: Int? {
+        for reason in hop.reasons {
+            if case let .energy(step, _) = reason, step != 0 { return step }
+        }
+        return nil
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Rectangle()
+                .fill(saved != nil ? Color.goldText : Color.ink3)
+                .frame(width: 2, height: 28)
+                .padding(.leading, 21)
+                .accessibilityHidden(true)
+            if let from, let to {
+                RelationChips(from: from, to: to, proven: saved != nil, wraps: true)
+            }
+            if let step = energyStep {
+                Text(.routeEnergyStep(step > 0 ? "+\(step)" : "\(step)"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.ink2)
+            }
+            if let saved, saved.flames > 0 {
+                Flames(saved.flames)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// Puts Find a Path's sheet on a window.
+struct RouteHost: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        @Bindable var app = app
+        content
+            .sheet(item: $app.routeRequest) { request in
+                RouteSheet(request: request)
+                    #if os(iOS)
+                    .presentationDetents([.large])
+                    .presentationSizing(.form)
+                    #endif
+            }
+    }
+}

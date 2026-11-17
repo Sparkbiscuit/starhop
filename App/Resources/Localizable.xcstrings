@@ -721,6 +721,30 @@
         }
       }
     },
+    "command.findPath" : {
+      "comment" : "Song menu and a song's context menu: opens Find a Path from this song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a Path…"
+          }
+        }
+      }
+    },
+    "command.findPathBetween" : {
+      "comment" : "The Library table's context menu with two songs selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a Path Between Them"
+          }
+        }
+      }
+    },
     "command.fitMap" : {
       "comment" : "View menu: fit the map to the window (Command 0).",
       "extractionState" : "manual",
@@ -3301,6 +3325,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "up %lld on the wheel"
+          }
+        }
+      }
+    },
+    "route.another" : {
+      "comment" : "Find a Path: asks again for a different good path (it's a little random each time).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another Path"
+          }
+        }
+      }
+    },
+    "route.between" : {
+      "comment" : "Find a Path: how many songs the path passes through.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs Between"
+          }
+        }
+      }
+    },
+    "route.between.any" : {
+      "comment" : "Find a Path, Songs Between: the shortest good path, however long.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any"
+          }
+        }
+      }
+    },
+    "route.chainName" : {
+      "comment" : "Find a Path: the name of a chain saved from a path. The arguments are the first and last song titles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "route.energyStep" : {
+      "comment" : "Find a Path, between two songs: how the energy moves (\"Energy +1\"). The argument is the signed step.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy %@"
+          }
+        }
+      }
+    },
+    "route.jotLinks" : {
+      "comment" : "Find a Path: saves each hop that isn't a transition yet as an idea.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot the Links"
+          }
+        }
+      }
+    },
+    "route.none" : {
+      "comment" : "Find a Path: when the library has no good way between the two songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No path between these yet. Try more songs between, or add a few songs."
+          }
+        }
+      }
+    },
+    "route.pickSong" : {
+      "comment" : "Find a Path: an end with no song chosen yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a song"
+          }
+        }
+      }
+    },
+    "route.sameSong" : {
+      "comment" : "Find a Path: both ends are the same song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick two different songs."
+          }
+        }
+      }
+    },
+    "route.saveChain" : {
+      "comment" : "Find a Path: keeps the path's songs as a new chain and opens it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save as Chain"
+          }
+        }
+      }
+    },
+    "route.title" : {
+      "comment" : "Find a Path sheet title: a suggested way to hop between two songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a Path"
+          }
+        }
+      }
+    },
+    "route.to" : {
+      "comment" : "Find a Path: the label beside the song the path ends on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To"
           }
         }
       }

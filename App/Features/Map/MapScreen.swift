@@ -516,6 +516,13 @@ struct MapScreen: View {
         }
         Divider()
         fitButton
+        Divider()
+        Button {
+            app.findPath(from: app.focusID)
+        } label: {
+            Label { Text(.commandFindPath) } icon: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath") }
+        }
+        .disabled(library.isEmpty)
     }
 
     /// Show Unlinked Songs: the sky's All Songs, as a checked item.

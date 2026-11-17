@@ -51,6 +51,7 @@ struct RootView: View {
         #endif
         .modifier(PickerHost())
         .modifier(JotHost())
+        .modifier(RouteHost())
         .environment(app)
         .environment(actions)
         .environment(importer)

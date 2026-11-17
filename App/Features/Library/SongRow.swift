@@ -142,6 +142,16 @@ struct SongMenuItems: View {
         } label: {
             Label { Text(.commandAddNext) } icon: { Image(systemName: "plus") }
         }
+        Button {
+            app.jotRequest = AppModel.JotRequest(fromSongID: song.id)
+        } label: {
+            Label { Text(.jotTitle) } icon: { Image(systemName: "square.and.pencil") }
+        }
+        Button {
+            app.findPath(from: song.id)
+        } label: {
+            Label { Text(.commandFindPath) } icon: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath") }
+        }
         SongAddToSetMenu(songID: song.id, library: library, actions: actions)
         if let url = song.appleMusicURL {
             Button {

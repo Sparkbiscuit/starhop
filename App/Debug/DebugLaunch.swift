@@ -88,7 +88,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
-        "StarhopJot",
+        "StarhopJot", "StarhopRoute",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -186,6 +186,14 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(600))
                 app.isGoToSongPresented = true
             }
+        case "StarhopRoute":
+            // `-StarhopRoute "<title>|<title>"`: Find a Path between two songs.
+            let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            try? await Task.sleep(for: .milliseconds(500))
+            app.routeRequest = AppModel.RouteRequest(
+                fromID: titles.first.flatMap { library.song(titleContaining: $0)?.id },
+                toID: titles.count > 1 ? library.song(titleContaining: titles[1])?.id : nil
+            )
         case "StarhopJot":
             // `-StarhopJot open` opens Jot a Transition; any other value is typed into From.
             try? await Task.sleep(for: .milliseconds(500))

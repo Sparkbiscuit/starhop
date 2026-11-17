@@ -344,3 +344,17 @@ stat.correctHint
 stat.bpm.double
 stat.bpm.halve
 undo.correctSong
+route.title
+route.to
+route.pickSong
+route.between
+route.between.any
+route.none
+route.sameSong
+route.another
+route.saveChain
+route.jotLinks
+route.energyStep
+route.chainName
+command.findPath
+command.findPathBetween

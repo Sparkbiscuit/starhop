@@ -53,6 +53,20 @@ final class AppModel {
         let id: String
     }
 
+    /// Find a Path (`RouteSheet`), up while this is set: from a song, or between two.
+    var routeRequest: RouteRequest?
+
+    struct RouteRequest: Identifiable, Hashable, Sendable {
+        let id = UUID()
+        var fromID: String?
+        var toID: String?
+    }
+
+    /// Find a Path, from the song you're on (or the one song selected), to one you'll pick.
+    func findPath(from fromID: String? = nil, to toID: String? = nil) {
+        routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
+    }
+
     /// Add from Apple Music (`PlaylistImportView`): his library playlists, into the library and a set.
     var isPlaylistImportPresented = false
 

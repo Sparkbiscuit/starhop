@@ -261,6 +261,13 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("l")
             .disabled(commandSong == nil)
+            Button {
+                app?.findPath(from: commandSong?.id)
+            } label: {
+                Text(.commandFindPath)
+            }
+            .keyboardShortcut("p", modifiers: [.command, .option])
+            .disabled(app == nil || !hasLibrary)
             // In Network: the ringed star in the tree, as a tap on it does. Return, a plain key, is off while a
             // text field has focus.
             Button {
