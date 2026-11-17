@@ -20,6 +20,11 @@ struct AddButton: View {
             }
             Divider()
             Button {
+                app.isPlaylistImportPresented = true
+            } label: {
+                Label { Text(.addFromAppleMusic) } icon: { Image(systemName: "music.note.list") }
+            }
+            Button {
                 importer.presentImporter()
             } label: {
                 Label { Text(.addOpenBackup) } icon: { Image(systemName: "doc") }
@@ -29,7 +34,7 @@ struct AddButton: View {
             Button {
                 importer.importFromDjay()
             } label: {
-                Label { Text(.addFromDjay) } icon: { Image(systemName: "music.note.list") }
+                Label { Text(.addFromDjay) } icon: { Image(systemName: "dial.medium") }
             }
             .disabled(importer.isBusy)
             #endif
@@ -57,5 +62,6 @@ struct JotHost: ViewModifier {
                     .presentationSizing(.form)
                     #endif
             }
+            .playlistImportSheet(isPresented: $app.isPlaylistImportPresented)
     }
 }

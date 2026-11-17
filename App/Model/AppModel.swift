@@ -53,6 +53,9 @@ final class AppModel {
         let id: String
     }
 
+    /// Add from Apple Music (`PlaylistImportView`): his library playlists, into the library and a set.
+    var isPlaylistImportPresented = false
+
     /// Jot a Transition (`JotSheet`), up while this is set: Add's tap, ⌘N, the Home Screen quick action.
     var jotRequest: JotRequest?
 

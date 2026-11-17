@@ -338,3 +338,4 @@ appleMusicImport.songs.failed.title
 appleMusicImport.songs.loading
 appleMusicImport.songs.title
 appleMusicImport.title
+add.fromAppleMusic

@@ -83,6 +83,12 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("n")
             .disabled(!canEdit)
+            Button {
+                app?.isPlaylistImportPresented = true
+            } label: {
+                Text(.addFromAppleMusic)
+            }
+            .disabled(!canEdit)
             #if os(macOS)
             Button {
                 openWindow(id: StarhopApp.mainWindowID)

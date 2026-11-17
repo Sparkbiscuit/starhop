@@ -37,6 +37,18 @@
         }
       }
     },
+    "add.fromAppleMusic" : {
+      "comment" : "Add menu and File menu: opens your Apple Music playlists to add them to the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from Apple Music…"
+          }
+        }
+      }
+    },
     "add.fromDjay" : {
       "comment" : "Add menu on the Mac: reads the djay library on this Mac.",
       "extractionState" : "manual",
