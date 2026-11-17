@@ -2,6 +2,11 @@ import Observation
 import os
 import StarhopCore
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 /// The old chart, frozen where it was on screen, fading out over the new one when Show changes or the
 /// library does (docs/design/m1-network.md, Show): drawn outside the scroll view, so nothing in it moves.
@@ -12,6 +17,8 @@ struct NetworkGhost: Identifiable {
     let content: MapContent
     /// The scroll offset it was seen at.
     let offset: CGPoint
+    /// Its labels as they were.
+    let labels: [String: NetworkLabels.Side]
 }
 
 /// One window's Network (docs/design/m1-network.md): the chart (`NetworkLayout`, computed once per
@@ -61,8 +68,15 @@ final class NetworkModel {
     /// A pinch in progress, as a scale effect over the committed zoom.
     var liveScale: CGFloat = 1
     var liveAnchor: UnitPoint = .center
-    /// Every label shows (zoom 0.9 and up, off under 0.85), or only the bright stars' and those in play.
-    private(set) var showsAllLabels = false
+    /// The named stars and the side of each one's label (`NetworkLabels`), placed in screen space for the
+    /// committed zoom: again when a zoom is committed or the pinned stars change, not during a pinch.
+    private(set) var labels: [String: NetworkLabels.Side] = [:]
+    /// The ringed, playing and hovered stars, in that order: their labels are placed first and always show.
+    @ObservationIgnored private var labelPins: [String] = []
+    /// The labels' point size (11, growing with Dynamic Type to 15), as the canvas draws them.
+    @ObservationIgnored private var labelFontSize: CGFloat = 11
+    /// Labels measured in that size, by title.
+    @ObservationIgnored private var labelSizes: [String: MapSize] = [:]
     /// The chart's opacity (stars, lines and labels; not the sky): 0 while a new chart waits to fade in.
     private(set) var chartOpacity: Double = 1
     /// The old chart, fading out.
@@ -145,6 +159,8 @@ final class NetworkModel {
         self.titles = titles
         self.graph = graph
         update()
+        // A renamed song keeps its chart; its label is measured again.
+        relabel()
     }
 
     @ObservationIgnored private var graph = TransitionGraph([])
@@ -333,12 +349,12 @@ final class NetworkModel {
         let offset = clampedOffset(scrollOffset(centering: placement.center, in: layout, zoom: placement.zoom), in: layout, zoom: placement.zoom)
         withoutAnimation {
             zoom = placement.zoom
-            showsAllLabels = NetworkMetrics.showsAllLabels(zoom: zoom, before: false)
             extraContent = .zero
         }
         isFitted = true
         startOffset = offset
         isPlaced = true
+        relabel()
         placeSerial += 1
         let serial = placeSerial
         DispatchQueue.main.async { [self] in
@@ -347,11 +363,13 @@ final class NetworkModel {
         }
     }
 
-    /// The visible area changed (the bars settling, the player, the inspector, a rotation): on the next
-    /// turn, never inside the update that changed it, turn the chart if the canvas turned, and fit again if
-    /// it was fitted. A chart moved by hand keeps its middle without asking for anything: its offset already
-    /// does.
-    func viewportChanged() {
+    /// The visible area changed (the bars settling, the player, the inspector or the sidebar, a rotation):
+    /// on the next turn, never inside the update that changed it, turn the chart if the canvas turned; fit
+    /// again if the camera hasn't moved since the last Fit; otherwise pan just enough to bring the ringed
+    /// star `ringClearance` inside the visible area (docs/design/m1-network.md, Moving around). The visible
+    /// area is the viewport's, the one the tree's camera and the edge fade use.
+    func viewportChanged(ring: String?) {
+        reframeRing = ring
         guard !reframeScheduled else { return }
         reframeScheduled = true
         DispatchQueue.main.async { [self] in
@@ -359,6 +377,13 @@ final class NetworkModel {
             reframe()
         }
     }
+
+    /// How far inside the visible area's edges the ringed star is kept when the area changes under a chart
+    /// moved by hand.
+    static let ringClearance: CGFloat = 48
+
+    /// The ringed star when the visible area last changed.
+    @ObservationIgnored private var reframeRing: String?
 
     private func reframe() {
         guard isActive, !viewport.isEmpty, let computed else { return }
@@ -376,12 +401,39 @@ final class NetworkModel {
             placeWhenReady()
         } else if isFitted {
             let placement = fitPlacement(layout)
-            withoutAnimation {
-                zoom = placement.zoom
-                showsAllLabels = NetworkMetrics.showsAllLabels(zoom: zoom, before: showsAllLabels)
-            }
+            let zoomChanged = placement.zoom != zoom
+            withoutAnimation { zoom = placement.zoom }
+            if zoomChanged { relabel() }
             settle(at: clampedOffset(scrollOffset(centering: placement.center, in: layout, zoom: zoom), in: layout, zoom: zoom))
+        } else if let ring = reframeRing, let target = offset(bringing: ring, inside: Self.ringClearance, frame: .zero) {
+            settle(at: target)
         }
+    }
+
+    /// The visible area in the scroll content's coordinates, at the camera's offset now.
+    private var visibleContentRect: CGRect {
+        let insets = viewport.insets
+        return CGRect(
+            x: liveOffset.x + insets.leading, y: liveOffset.y + insets.top,
+            width: viewport.safeSize.width, height: viewport.safeSize.height
+        )
+    }
+
+    /// The scroll offset that brings `frame`, centred on a star, `clearance` inside the visible area, moving
+    /// as little as it can; nil when it's there already.
+    private func offset(bringing id: String, inside clearance: CGFloat, frame size: CGSize) -> CGPoint? {
+        guard let layout, let star = layout.star(id) else { return nil }
+        let origin = content(for: layout, zoom: zoom).origin
+        let p = CGPoint(x: star.position.x * zoom + origin.x, y: star.position.y * zoom + origin.y)
+        let frame = CGRect(x: p.x - size.width / 2, y: p.y - size.height / 2, width: size.width, height: size.height)
+        let visible = visibleContentRect.insetBy(dx: clearance, dy: clearance)
+        guard !visible.contains(frame) else { return nil }
+        var offset = liveOffset
+        if frame.minX < visible.minX { offset.x -= visible.minX - frame.minX }
+        if frame.maxX > visible.maxX { offset.x += frame.maxX - visible.maxX }
+        if frame.minY < visible.minY { offset.y -= visible.minY - frame.minY }
+        if frame.maxY > visible.maxY { offset.y += frame.maxY - visible.maxY }
+        return clampedOffset(offset, in: layout, zoom: zoom)
     }
 
     // MARK: - A new chart
@@ -403,7 +455,7 @@ final class NetworkModel {
         )
         let wasFitted = isFitted
         withoutAnimation {
-            ghost = NetworkGhost(id: serial, layout: old, zoom: zoom, content: oldContent, offset: liveOffset)
+            ghost = NetworkGhost(id: serial, layout: old, zoom: zoom, content: oldContent, offset: liveOffset, labels: labels)
             layout = new
             world.x += shift.x
             world.y += shift.y
@@ -412,6 +464,7 @@ final class NetworkModel {
             hovered = nil
             extraContent = .zero
         }
+        relabel()
         settle(at: offset)
         DispatchQueue.main.async { [self] in
             guard swapSerial == serial else { return }
@@ -455,12 +508,9 @@ final class NetworkModel {
     private func apply(zoom target: Double, center: MapPoint, animation: Animation?) {
         guard let layout else { return }
         let offset = clampedOffset(scrollOffset(centering: center, in: layout, zoom: target), in: layout, zoom: target)
-        let labels = NetworkMetrics.showsAllLabels(zoom: target, before: showsAllLabels)
         guard let animation else {
-            withoutAnimation {
-                zoom = target
-                showsAllLabels = labels
-            }
+            withoutAnimation { zoom = target }
+            relabel()
             settle(at: offset)
             return
         }
@@ -469,19 +519,18 @@ final class NetworkModel {
         }
         animate(to: offset, with: animation) {
             zoom = target
-            showsAllLabels = labels
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
+        // The labels for where the camera's going, fading as it moves.
+        relabel()
     }
 
-    /// A pinch in progress: the labels follow the zoom it shows.
+    /// A pinch in progress, shown as a scale effect: the labels stay as they were placed until it ends.
     func pinchChanged(magnification: CGFloat, anchor: UnitPoint) {
         let target = NetworkCamera.clampedZoom(zoom * magnification)
         liveScale = target / zoom
         liveAnchor = anchor
-        let labels = NetworkMetrics.showsAllLabels(zoom: target, before: showsAllLabels)
-        if labels != showsAllLabels { showsAllLabels = labels }
     }
 
     /// The pinch ended: the zoom goes into the chart so type and lines are sharp again, with the point under
@@ -503,15 +552,63 @@ final class NetworkModel {
         withoutAnimation {
             zoom = target
             liveScale = 1
-            showsAllLabels = NetworkMetrics.showsAllLabels(zoom: target, before: showsAllLabels)
             request(offset)
         }
+        relabel()
     }
 
     /// A finger, the trackpad or the keyboard moved the chart: from now on the camera keeps its middle.
     func userMoved() {
         scroll.userMoved()
         isFitted = false
+    }
+
+    // MARK: - Labels
+
+    /// The ringed, playing and hovered stars changed (the canvas, as they change): their labels go first.
+    func setLabelPins(_ pins: [String]) {
+        guard pins != labelPins else { return }
+        labelPins = pins
+        relabel()
+    }
+
+    /// The labels' point size, from the canvas's Dynamic Type.
+    func setLabelFontSize(_ size: CGFloat) {
+        guard size != labelFontSize else { return }
+        labelFontSize = size
+        labelSizes = [:]
+        relabel()
+    }
+
+    /// Places the labels for the chart at the committed zoom (`NetworkLabels`); the ones that change fade
+    /// with `Motion.standard`, whatever moves the camera.
+    private func relabel() {
+        guard let layout, isPlaced else {
+            if !labels.isEmpty { withoutAnimation { labels = [:] } }
+            return
+        }
+        var sizes: [String: MapSize] = [:]
+        for star in layout.stars {
+            sizes[star.id] = labelSize(titles[star.id] ?? "")
+        }
+        let placed = NetworkLabels.place(layout, zoom: zoom, sizes: sizes, pinned: labelPins, titles: titles)
+        guard placed != labels else { return }
+        withAnimation(Motion.standard.current) { labels = placed }
+    }
+
+    /// A title's label on screen: as wide as it's drawn (at most 120pt) and one line tall.
+    private func labelSize(_ title: String) -> MapSize {
+        if let size = labelSizes[title] { return size }
+        let font = NetworkFont.systemFont(ofSize: labelFontSize, weight: .medium)
+        let width = NSAttributedString(string: title, attributes: [.font: font])
+            .boundingRect(
+                with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin], context: nil
+            )
+            .width
+        let size = MapSize(width: min(ceil(width), NetworkLabels.maximumWidth), height: ceil(font.lineHeight))
+        labelSizes[title] = size
+        return size
     }
 
     // MARK: - The ring
@@ -555,23 +652,9 @@ final class NetworkModel {
 
     /// Scrolls just enough to bring a star (and its label) into view, as far as the chart scrolls.
     private func reveal(_ id: String) {
-        guard let layout, let star = layout.star(id) else { return }
-        let origin = content(for: layout, zoom: zoom).origin
-        let p = CGPoint(x: star.position.x * zoom + origin.x, y: star.position.y * zoom + origin.y)
-        let frame = CGRect(x: p.x - 60, y: p.y - 30, width: 120, height: 70)
-        let insets = viewport.insets
-        let visible = CGRect(
-            x: liveOffset.x + insets.leading, y: liveOffset.y + insets.top,
-            width: viewport.safeSize.width, height: viewport.safeSize.height
-        ).insetBy(dx: fitMargin, dy: fitMargin)
-        guard !visible.contains(frame) else { return }
-        var offset = liveOffset
-        if frame.minX < visible.minX { offset.x -= visible.minX - frame.minX }
-        if frame.maxX > visible.maxX { offset.x += frame.maxX - visible.maxX }
-        if frame.minY < visible.minY { offset.y -= visible.minY - frame.minY }
-        if frame.maxY > visible.maxY { offset.y += frame.maxY - visible.maxY }
+        // The star and its label, above or below it.
+        guard let target = offset(bringing: id, inside: fitMargin, frame: CGSize(width: 120, height: 70)) else { return }
         userMoved()
-        let target = clampedOffset(offset, in: layout, zoom: zoom)
         if let animation = cameraAnimation(.standard) {
             animate(to: target, with: animation)
         } else {
@@ -706,3 +789,13 @@ private extension MapPoint {
         self.init(x: point.x, y: point.y)
     }
 }
+
+#if canImport(UIKit)
+private typealias NetworkFont = UIFont
+#else
+private typealias NetworkFont = NSFont
+private extension NSFont {
+    /// One line of text, top to bottom.
+    var lineHeight: CGFloat { ascender - descender + leading }
+}
+#endif

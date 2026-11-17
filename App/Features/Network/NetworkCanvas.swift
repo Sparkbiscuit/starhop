@@ -34,7 +34,7 @@ private struct NetworkEmptyState: View {
             Label {
                 Text(.networkEmptyTitle)
             } icon: {
-                Image(systemName: "network")
+                Image(systemName: "sparkles")
             }
         } actions: {
             Button {
@@ -66,11 +66,18 @@ struct NetworkCanvas: View {
     @Environment(AppModel.self) private var app
     @Environment(PreviewPlayer.self) private var player
     @FocusState private var keyboardFocused: Bool
+    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
 
     /// The tree's sky seed: the same stars.
     private static let starSeed: UInt64 = 0x5354_4152_484F_5021
 
     private var ring: String? { model.ring(focus: app.focusID) }
+
+    /// The ringed star, the playing one and the hovered one, in that order.
+    private var labelPins: [String] {
+        let playing = player.song.flatMap { player.isPlaying($0.id) ? $0.id : nil }
+        return [ring, playing, model.hovered].compactMap { $0 }
+    }
 
     var body: some View {
         let content = model.content(for: layout, zoom: model.zoom)
@@ -79,8 +86,8 @@ struct NetworkCanvas: View {
             ZStack(alignment: .topLeading) {
                 sky(content)
                 NetworkChart(
-                    model: model, layout: layout, zoom: model.zoom, content: content, ring: ring, isLive: true,
-                    onTap: tap, onShowInTree: showInTree
+                    model: model, layout: layout, zoom: model.zoom, content: content, ring: ring,
+                    labels: model.labels, isLive: true, onTap: tap, onShowInTree: showInTree
                 )
                 .opacity(model.chartOpacity)
             }
@@ -135,6 +142,13 @@ struct NetworkCanvas: View {
         // Space in the Song menu plays the ringed star.
         .onChange(of: ring, initial: true) { _, ring in
             app.mapRingSongID = ring
+        }
+        // The ringed, playing and hovered stars are named first, whatever the room.
+        .onChange(of: labelPins, initial: true) { _, pins in
+            model.setLabelPins(pins)
+        }
+        .onChange(of: NetworkChart.labelFontSize(labelSize), initial: true) { _, size in
+            model.setLabelFontSize(size)
         }
         .onAppear {
             model.appeared()
@@ -215,6 +229,8 @@ struct NetworkChart: View {
     let zoom: Double
     let content: MapContent
     let ring: String?
+    /// The named stars and their sides (`NetworkModel.labels`, or the ghost's own).
+    let labels: [String: NetworkLabels.Side]
     let isLive: Bool
     var onTap: ((String) -> Void)?
     var onShowInTree: ((String) -> Void)?
@@ -224,6 +240,7 @@ struct NetworkChart: View {
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(LibraryActions.self) private var actions
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
 
@@ -254,7 +271,8 @@ struct NetworkChart: View {
             starView(star, key: keys[layout.index(of: star.id) ?? 0], scale: starScale, hovered: hovered)
         }
         ForEach(layout.stars) { star in
-            labelView(star, scale: starScale, hovered: hovered)
+            labelView(star, side: .below, scale: starScale, hovered: hovered)
+            labelView(star, side: .above, scale: starScale, hovered: hovered)
         }
     }
 
@@ -300,6 +318,7 @@ struct NetworkChart: View {
             .accessibilityAction { onShowInTree?(star.id) }
             .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
             .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
+            .accessibilityAction(named: Text(.commandAddNext)) { app.requestPicker(.next(from: song.id)) }
             .accessibilitySortPriority(-Double(model.readingRank[star.id] ?? Int.max / 2))
             .allowsHitTesting(isLive)
             .position(p)
@@ -328,6 +347,12 @@ struct NetworkChart: View {
         } label: {
             Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
         }
+        Button {
+            app.requestPicker(.next(from: song.id))
+        } label: {
+            Label { Text(.commandAddNext) } icon: { Image(systemName: "plus") }
+        }
+        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
         if let url = song.appleMusicURL {
             Button {
                 openURL(url)
@@ -337,28 +362,31 @@ struct NetworkChart: View {
         }
     }
 
-    /// The title, 5pt under the core, a fixed 11pt on screen (to 15 with Dynamic Type), one line in at most
-    /// 120pt. Every label shows at zoom 0.9 and up; below that only the bright stars', the ringed, hovered
-    /// and playing ones.
+    /// The labels' size on screen: 11pt, growing with Dynamic Type to 15.
+    static func labelFontSize(_ scaled: CGFloat) -> CGFloat {
+        min(scaled, 15)
+    }
+
+    /// The title, 5pt under the core or over it as `NetworkLabels` placed it, a fixed 11pt on screen (to 15
+    /// with Dynamic Type), one line in at most 120pt. It fades in and out as the placement changes (the model
+    /// changes `labels` with `Motion.standard`), and is gone, not just hidden, once it has faded.
     @ViewBuilder
-    private func labelView(_ star: NetworkLayout.Star, scale: Double, hovered: String?) -> some View {
-        if let song = library.song(star.id) {
+    private func labelView(_ star: NetworkLayout.Star, side: NetworkLabels.Side, scale: Double, hovered: String?) -> some View {
+        if labels[star.id] == side, let song = library.song(star.id) {
             let ringed = ring == star.id, isHovered = hovered == star.id
-            let shows = model.showsAllLabels || NetworkMetrics.isBright(links: star.links) || ringed || isHovered
-                || player.isPlaying(song.id)
             let core = NetworkMetrics.coreDiameter(links: star.links) * scale
             let p = point(star)
+            let offset = core / 2 + NetworkLabels.gap + Self.labelBox / 2
             Text(verbatim: song.display.title)
-                .font(.system(size: min(labelSize, 15), weight: .medium))
+                .font(.system(size: Self.labelFontSize(labelSize), weight: .medium))
                 .foregroundStyle(ringed || isHovered || highContrast ? Color.primary : Color.ink2)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .shadow(color: .nightNavy, radius: 2)
                 .shadow(color: .nightNavy, radius: 2)
-                .frame(width: 120, height: Self.labelBox, alignment: .top)
-                .position(x: p.x, y: p.y + core / 2 + 5 + Self.labelBox / 2)
-                .opacity(shows ? 1 : 0)
-                .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: shows)
+                .frame(width: NetworkLabels.maximumWidth, height: Self.labelBox, alignment: side == .below ? .top : .bottom)
+                .position(x: p.x, y: side == .below ? p.y + offset : p.y - offset)
+                .transition(.opacity)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -374,7 +402,7 @@ struct NetworkChart: View {
 struct NetworkStar: View {
     let links: Int
     let key: MusicalKey?
-    /// The zoom, held between 0.6 and 1.3.
+    /// The zoom, held between 0.85 and 1.3.
     let scale: Double
     let isRinged: Bool
     let isHovered: Bool
@@ -511,9 +539,8 @@ struct NetworkLines: View, Animatable {
 
     var body: some View {
         Canvas(opaque: false, rendersAsynchronously: false) { context, _ in
-            let scale = NetworkMetrics.starScale(zoom: zoom)
             for line in lines {
-                draw(line, scale: scale, in: &context)
+                draw(line, in: &context)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -521,21 +548,13 @@ struct NetworkLines: View, Animatable {
         .accessibilityHidden(true)
     }
 
-    private func draw(_ line: NetworkLayout.Line, scale: Double, in context: inout GraphicsContext) {
-        let from = layout.stars[line.from], to = layout.stars[line.to]
+    private func draw(_ line: NetworkLayout.Line, in context: inout GraphicsContext) {
+        // The curve `NetworkLabels` keeps labels off, moved onto the canvas.
+        guard let curve = layout.curve(line, zoom: zoom) else { return }
         let transition = transitions[line.id] ?? line.transition
-        let a = CGPoint(x: from.position.x * zoom + origin.x, y: from.position.y * zoom + origin.y)
-        let b = CGPoint(x: to.position.x * zoom + origin.x, y: to.position.y * zoom + origin.y)
-        let dx = b.x - a.x, dy = b.y - a.y
-        let length = max((dx * dx + dy * dy).squareRoot(), 0.001)
-        let ux = dx / length, uy = dy / length
-        let startOff = NetworkMetrics.coreDiameter(links: from.links) * scale / 2 + 3
-        let endOff = NetworkMetrics.coreDiameter(links: to.links) * scale / 2 + 3
-        guard length > startOff + endOff + 2 else { return }
-        let start = CGPoint(x: a.x + ux * startOff, y: a.y + uy * startOff)
-        let end = CGPoint(x: b.x - ux * endOff, y: b.y - uy * endOff)
-        // The web's bend: the middle of the trimmed line, 12% of the full length to its right.
-        let control = CGPoint(x: (start.x + end.x) / 2 - dy * 0.12, y: (start.y + end.y) / 2 + dx * 0.12)
+        let start = CGPoint(x: curve.start.x + origin.x, y: curve.start.y + origin.y)
+        let end = CGPoint(x: curve.end.x + origin.x, y: curve.end.y + origin.y)
+        let control = CGPoint(x: curve.control.x + origin.x, y: curve.control.y + origin.y)
         var path = Path()
         path.move(to: start)
         path.addQuadCurve(to: end, control: control)
@@ -582,7 +601,7 @@ private struct NetworkGhostView: View {
                 ZStack(alignment: .topLeading) {
                     NetworkChart(
                         model: model, layout: ghost.layout, zoom: ghost.zoom, content: ghost.content, ring: nil,
-                        isLive: false
+                        labels: ghost.labels, isLive: false
                     )
                 }
                 .frame(width: ghost.content.size.width, height: ghost.content.size.height, alignment: .topLeading)
@@ -654,5 +673,40 @@ enum NetworkText {
         ]
         if isPlaying { parts.append(String(localized: .mapPlaying)) }
         return parts.filter { !$0.isEmpty }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+}
+
+/// The Network's own mask (docs/design/m1-network.md, the sky): stars, lines and labels fade to nothing
+/// over `width` at the sides of the visible area and the canvas's bottom, never sliced. `leading` and
+/// `trailing` are how far in from the canvas's edges the visible area starts and ends (the floating sidebar
+/// on iPad), the same rect the camera frames in; nothing shows under a panel. Kept apart from the tree's
+/// `EdgeFade`, which fades only the edges a tree crosses: the sky runs on past every edge.
+struct NetworkEdgeFade: View {
+    let leading: CGFloat
+    let trailing: CGFloat
+    /// 24 on iPhone, 40 on iPad and the Mac (`MapDevice.edgeFade`).
+    let width: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: leading)
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: width)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: width)
+            Color.clear
+                .frame(width: trailing)
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: width)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

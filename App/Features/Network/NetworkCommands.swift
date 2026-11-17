@@ -17,6 +17,15 @@ extension FocusedValues {
     @Entry var mapMode: Binding<MapMode>?
     /// The window's Network Show (Linked Songs or All Songs), while its Map is on screen.
     @Entry var networkShow: Binding<NetworkShow>?
+    /// Song > Show in Tree (Return): while the window's Network shows a ringed star.
+    @Entry var networkShowInTree: NetworkShowInTree?
+}
+
+/// Show in Tree for the ringed star: it takes the focus and the tree comes back round it, as a tap on the
+/// star does (`MapScreen.showInTree`).
+struct NetworkShowInTree {
+    let songID: String
+    let perform: @MainActor () -> Void
 }
 
 /// The View menu's Tree (⌥⌘1) and Network (⌥⌘2), a checked pair, and All Songs, a checked item that works
