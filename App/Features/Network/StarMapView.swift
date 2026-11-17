@@ -625,7 +625,7 @@ private struct NameplateKey: View {
 
     var body: some View {
         Text(verbatim: key.map(KeyName.code) ?? "?")
-            .font(.caption2.weight(.semibold).monospaced())
+            .font(.system(.caption, design: .monospaced, weight: .semibold))
             .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink2)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
