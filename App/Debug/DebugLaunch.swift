@@ -186,6 +186,10 @@ enum DebugLaunch {
                 app.showSet(setlist.id)
             }
         case "StarhopTransition":
+            await waitForLibrary(library, songs: 1)
+            for _ in 0..<50 where library.transitions.isEmpty {
+                try? await Task.sleep(for: .milliseconds(40))
+            }
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             if titles.count == 2, let from = library.song(titleContaining: titles[0]),
                let to = library.song(titleContaining: titles[1]),
