@@ -361,6 +361,42 @@
         }
       }
     },
+    "flow.legend.bpm" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The flow chart's legend, beside the short dashed line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "BPM"
+          }
+        }
+      }
+    },
+    "flow.legend.energy" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The flow chart's legend, beside the short gold line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Energy"
+          }
+        }
+      }
+    },
+    "flow.spoken" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver for the set page's flow chart: one element, since each song's energy, BPM and key are already on its row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Set flow"
+          }
+        }
+      }
+    },
     "import.chooseAnother" : {
       "comment" : "Import sheet's gold button after a failure: opens the file picker again.",
       "extractionState" : "manual",
