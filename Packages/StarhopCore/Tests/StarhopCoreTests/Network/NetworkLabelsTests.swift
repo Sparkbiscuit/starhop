@@ -179,8 +179,9 @@ struct NetworkLabelsTests {
     func curve() {
         let a = Self.star("a", 0, 0, links: 4), b = Self.star("b", 100, 0, links: 1)
         let curve = NetworkLayout.curve(from: a, to: b, zoom: 1)!
-        #expect(curve.start == MapPoint(x: 15, y: 0))
-        #expect(abs(curve.end.x - (100 - 6.5 - 3)) < 1e-9)
+        // A magnitude 1 core is 15pt across, a magnitude 4 core 8pt.
+        #expect(curve.start == MapPoint(x: 7.5 + 3, y: 0))
+        #expect(abs(curve.end.x - (100 - 4 - 3)) < 1e-9)
         // To its right, going along +x on a y-down screen, is +y.
         #expect(curve.control.y > 0)
         #expect(curve.points(segments: 4).count == 5)
