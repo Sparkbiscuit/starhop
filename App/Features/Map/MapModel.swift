@@ -560,6 +560,12 @@ final class MapModel {
         }
         if ghost != nil { new.fades = new.fades.union(ghostFades) }
         guard new != edgeState else { return }
+        #if DEBUG
+        // For finding a fade that's missing on screen: where the fade's edges and the visible map are, and
+        // which edges it's on at (`log stream --predicate 'subsystem == "com.christoforakis.starhop"'`).
+        let f = fadeFrame
+        Self.log.debug("Map fade: on at leading \(new.fades.leading), trailing \(new.fades.trailing), bottom \(new.fades.bottom); fade rect x \(f.fade.minX) to \(f.fade.maxX), viewport \(self.viewport.size.width)x\(self.viewport.size.height), insets leading \(self.viewport.insets.leading) trailing \(self.viewport.insets.trailing) top \(self.viewport.insets.top)")
+        #endif
         // Each edge's fade grows from nothing to whole, or back, and a slot fades, with Motion.standard
         // (at once on the first placement), whatever transaction the camera moved in.
         var transaction = Transaction(animation: isPlaced ? Motion.standard.current : nil)

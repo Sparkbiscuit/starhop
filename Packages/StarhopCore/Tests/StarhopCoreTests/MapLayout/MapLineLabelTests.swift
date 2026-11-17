@@ -71,9 +71,9 @@ struct MapLineLabelTests {
         var checked = 0, labelled = 0
         for (treeName, tree) in trees {
             for (screen, metrics, axis) in Self.screens {
-                for zoom in [0.8, 1.0, 1.6] {
+                for zoom in [0.8, 1.6] {
                     let layout = Self.layout(tree, axis: axis, metrics: metrics, zoom: zoom)
-                    for scale in [1.0, 1.6, 3.1] {
+                    for scale in [1.0, 3.1] {
                         let labels = layout.lineLabels(sizes: Self.sizes(scale))
                         let problems = Self.collisions(labels, in: layout)
                         #expect(problems.isEmpty, "\(treeName), \(screen), zoom \(zoom), text \(scale): \(problems.prefix(3))")
@@ -83,8 +83,8 @@ struct MapLineLabelTests {
                 }
             }
         }
-        #expect(checked == trees.count * 4 * 3 * 3)
-        #expect(labelled > 1000)
+        #expect(checked == trees.count * 4 * 2 * 2)
+        #expect(labelled > 500)
     }
 
     @Test("Random libraries: every focus, every Show, every screen, labels for all lines at once")

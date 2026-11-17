@@ -48,14 +48,14 @@ public struct MapSpread: Sendable, Hashable {
         /// full of, keeps its look (the art director passed it).
         public static let none = Limits(along: 1, acrossGap: 0)
 
-        /// The iPhone in landscape is short, so only the width has room; the iPad and the Mac spread both
-        /// ways. A card's slot, 56 to 64pt tall, takes at most a gap of about one and a third of it.
+        /// The iPhone in landscape is short, so it spreads only a little; the iPad and the Mac spread both
+        /// ways. Cards sit at most a card's own height apart (56 and 64pt), so a fan is airy, not scattered.
         public static func standard(device: MapDevice, axis: MapAxis) -> Limits {
             guard axis == .horizontal else { return .none }
             switch device {
             case .phone: return Limits(along: 1.5, acrossGap: 24)
-            case .pad: return Limits(along: 1.8, acrossGap: 84)
-            case .mac: return Limits(along: 1.8, acrossGap: 76)
+            case .pad: return Limits(along: 1.8, acrossGap: 64)
+            case .mac: return Limits(along: 1.8, acrossGap: 56)
             }
         }
     }
