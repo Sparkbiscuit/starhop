@@ -73,6 +73,450 @@
         }
       }
     },
+    "appleMusicImport.access.continue" : {
+      "comment" : "Apple Music playlist import: the button that shows the system's Apple Music prompt.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "appleMusicImport.access.message" : {
+      "comment" : "Apple Music playlist import: the one line that says why, under the headline.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop needs access to your Apple Music library to list your playlists."
+          }
+        }
+      }
+    },
+    "appleMusicImport.access.title" : {
+      "comment" : "Apple Music playlist import: headline before the user has allowed Apple Music.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring in your playlists"
+          }
+        }
+      }
+    },
+    "appleMusicImport.add" : {
+      "comment" : "Apple Music playlist import: the button that adds the songs ticked that aren't in the library yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld Song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld Songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "appleMusicImport.addFailed" : {
+      "comment" : "Apple Music playlist import: the add didn't save.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't add those songs. Try again."
+          }
+        }
+      }
+    },
+    "appleMusicImport.addNone" : {
+      "comment" : "Apple Music playlist import: the button when there's nothing to add (disabled).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Songs"
+          }
+        }
+      }
+    },
+    "appleMusicImport.addSets" : {
+      "comment" : "Apple Music playlist import: the button when every song is in the library already and sets are to be made.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make a Set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make %lld Sets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "appleMusicImport.denied.message" : {
+      "comment" : "Apple Music playlist import: iPhone and iPad, under the headline when access is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it on for Starhop in Settings, then come back."
+          }
+        }
+      }
+    },
+    "appleMusicImport.denied.settings" : {
+      "comment" : "Apple Music playlist import: iPhone and iPad button that opens Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "appleMusicImport.denied.systemMessage" : {
+      "comment" : "Apple Music playlist import: Mac, under the headline when access is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it on for Starhop in System Settings, then come back."
+          }
+        }
+      }
+    },
+    "appleMusicImport.denied.systemSettings" : {
+      "comment" : "Apple Music playlist import: Mac button that opens System Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open System Settings"
+          }
+        }
+      }
+    },
+    "appleMusicImport.denied.title" : {
+      "comment" : "Apple Music playlist import: headline when the user said no.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music is off"
+          }
+        }
+      }
+    },
+    "appleMusicImport.done.added" : {
+      "comment" : "Apple Music playlist import: headline once the songs are in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "appleMusicImport.done.nothingNew" : {
+      "comment" : "Apple Music playlist import: headline when every song was in the library already.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in your library"
+          }
+        }
+      }
+    },
+    "appleMusicImport.done.set" : {
+      "comment" : "Apple Music playlist import: under the headline, the one set that was made, by name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made a set: %@"
+          }
+        }
+      }
+    },
+    "appleMusicImport.done.sets" : {
+      "comment" : "Apple Music playlist import: under the headline, how many sets were made from several playlists.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Made %lld set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Made %lld sets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "appleMusicImport.empty.message" : {
+      "comment" : "Apple Music playlist import: under No playlists yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlists you make in Music show up here."
+          }
+        }
+      }
+    },
+    "appleMusicImport.empty.title" : {
+      "comment" : "Apple Music playlist import: the library has no playlists.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No playlists yet"
+          }
+        }
+      }
+    },
+    "appleMusicImport.failed.title" : {
+      "comment" : "Apple Music playlist import: the playlists didn't load; Try Again sits under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your playlists"
+          }
+        }
+      }
+    },
+    "appleMusicImport.inLibrary" : {
+      "comment" : "Apple Music playlist import: on a song row, this song is in the Starhop library already.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In library"
+          }
+        }
+      }
+    },
+    "appleMusicImport.loading" : {
+      "comment" : "Apple Music playlist import: under the spinner while the playlists load.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading playlists"
+          }
+        }
+      }
+    },
+    "appleMusicImport.makeSet.many" : {
+      "comment" : "Apple Music playlist import: switch under the songs, more than one playlist picked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also make a set from each"
+          }
+        }
+      }
+    },
+    "appleMusicImport.makeSet.one" : {
+      "comment" : "Apple Music playlist import: switch under the songs, one playlist picked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also make a set from it"
+          }
+        }
+      }
+    },
+    "appleMusicImport.restricted.message" : {
+      "comment" : "Apple Music playlist import: under the headline when a restriction blocks it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device doesn't allow it."
+          }
+        }
+      }
+    },
+    "appleMusicImport.restricted.title" : {
+      "comment" : "Apple Music playlist import: headline when a restriction on the device blocks it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music isn't available"
+          }
+        }
+      }
+    },
+    "appleMusicImport.selectAll" : {
+      "comment" : "Apple Music playlist import: toolbar button on the songs page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select All"
+          }
+        }
+      }
+    },
+    "appleMusicImport.selectNone" : {
+      "comment" : "Apple Music playlist import: toolbar button on the songs page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select None"
+          }
+        }
+      }
+    },
+    "appleMusicImport.showSongs" : {
+      "comment" : "Apple Music playlist import: button under the playlists, to look at the songs in the ones picked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Songs"
+          }
+        }
+      }
+    },
+    "appleMusicImport.songs.empty.title" : {
+      "comment" : "Apple Music playlist import: the playlists picked have no songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No songs here"
+          }
+        }
+      }
+    },
+    "appleMusicImport.songs.failed.title" : {
+      "comment" : "Apple Music playlist import: the songs didn't load; Try Again sits under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the songs"
+          }
+        }
+      }
+    },
+    "appleMusicImport.songs.loading" : {
+      "comment" : "Apple Music playlist import: under the spinner while the songs load.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading songs"
+          }
+        }
+      }
+    },
+    "appleMusicImport.songs.title" : {
+      "comment" : "Apple Music playlist import: title of the songs page when more than one playlist is picked (one playlist shows its name).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs"
+          }
+        }
+      }
+    },
+    "appleMusicImport.title" : {
+      "comment" : "Apple Music playlist import: the sheet's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        }
+      }
+    },
     "bpm.spoken" : {
       "comment" : "VoiceOver for a tempo (\"112 BPM\").",
       "extractionState" : "manual",
