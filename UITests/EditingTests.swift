@@ -177,6 +177,8 @@ final class EditingTests: StarhopUITestCase {
         // The field capitalises the first letter of a sentence, so the first n arrives as N.
         XCTAssertEqual((notes.value as? String)?.lowercased(), "n 125 0 n", "what the notes field holds after typing n, Space, 1 2 5, Space, 0, Space, N")
         XCTAssertFalse(isPickerUp(app), "N opened the Song Picker instead of typing")
+        // The flames are out of the tree while the form is scrolled to the notes: drag it back to them.
+        scrollEditorToTop(app)
         XCTAssertEqual(ratingValue(app), "Not rated", "a digit rated the transition instead of typing")
         XCTAssertFalse(app.buttons["Pause Preview"].exists, "Space played a preview instead of typing")
     }

@@ -90,6 +90,22 @@ Real, and left to the screens' owners. They're recorded as expected failures, so
 - The iPad Library table: its rows, columns and header grow with the text and nothing overlaps at AX5 (gate round 3), but the audit still predicts clipping and partial Dynamic Type for cells at the default size, where names keep to one line, and for a few unnamed cells at AX5.
 - The iPad sidebar: the count is `ink2` and the selected label a deeper gold now, and the column widens at accessibility sizes so "Map" and "Library" stay whole on screen; the audit still reports those two words as clipped at every size.
 - The iPhone import sheet at the default size: the audit predicts its fitted detent clips a few unnamed elements at larger sizes. At accessibility sizes the tiles and buttons stack and the sheet scrolls; the iPad's sheet passes.
+- The set page's title menu (`toolbarTitleMenu`): UIKit draws its button at the title's height, 18pt, and the audit finds its hit region too small. The app can't resize it, so SmokeTests marks it known (`KnownIssue.titleMenu`, anything inside a navigation bar).
+
+## Failing on purpose
+
+These tests fail because the app does what they say it shouldn't. They stay red until it's fixed (they aren't marked known: they're the app's, not the system's). Each is the test that catches it:
+
+| Test | What the app does |
+|---|---|
+| `EditingTests/testTypingNamesANewSetOverItsPlaceholder` | New Set opens the rename field with "Untitled Set" in it, but what's typed lands after it: the set is called "Untitled SetFriday Late". The name isn't selected under the keyboard |
+| `EditingTests/testRenameFromTheSetPageTitleMenu` | The set page's title menu (iPhone and iPad) holds Duplicate and Delete Set and no Rename |
+| `EditingTests/testUndoPutsADeletedTransitionBack`, `testUndoPutsARemovedSongBackInTheSet` (iPad) | ⌘Z from a hardware keyboard, sent as the other ⌘ shortcuts are, does nothing: the deleted transition stays deleted and the removed song stays out. XCUITest can't tell the simulator's key handling from the app's undo wiring, so check by hand on an iPad with a keyboard |
+| `SmokeTests/testOpenSet` | The audit finds on the set page: 11 to 12 unnamed hit regions under 44pt, the three 3pt-wide key-colour rails between songs with no description (decorative, they should be hidden from VoiceOver), partly unsupported Dynamic Type on the flow chart's words and the After list, text predicted clipped on the After row's artists, and the After heading's contrast on iPad |
+| `SmokeTests/testNetwork` | The audit finds on the Network: every star's label "partially unsupported" for Dynamic Type, "Pretty Fly (For a White Guy)" and the toolbar's focus pill predicted clipped, and on iPhone contrast under 4.5:1 on about a dozen labels (those measured from their pixels read 1:1 to 3:1, some aren't drawn at all but are in the tree) |
+| `SmokeTests/testLaunchImportsTheLibrary` (iPhone) | The audit predicts the Map toolbar's focus pill clipped when the focus is "brand new chanel$" (the M0 tests use Wasted, whose name is short) |
+
+Found and fixed while writing these: the app crashed opening the iPhone set page at the largest text size (`Flames.body` ran on SwiftUI's async renderer queue; fixed in bd635ce). `GateShotVariants/testLargestTextSetPage` is the test that caught it.
 
 ## Not covered here
 

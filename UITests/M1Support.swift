@@ -130,11 +130,10 @@ extension StarhopUITestCase {
     func scrollEditor(_ app: XCUIApplication, to identifier: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let target = byID(app, identifier)
         let editor = byID(app, "transition.editor")
-        // Whole on screen, not just touching it: a row half under the sheet's edge is "hittable" but its middle
-        // isn't where a tap would land.
-        let screen = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 50)
+        // Whole inside the form, not just touching it: a row half under the sheet's bottom edge is "hittable"
+        // but its middle isn't where a tap would land.
         func isOnScreen() -> Bool {
-            target.exists && target.isHittable && screen.contains(target.frame)
+            target.exists && target.isHittable && editor.frame.contains(target.frame)
         }
         for _ in 0..<8 where !isOnScreen() {
             editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.45))
