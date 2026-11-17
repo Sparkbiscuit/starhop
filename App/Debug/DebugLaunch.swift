@@ -12,6 +12,9 @@ import SwiftUI
 ///   every Mac run that adds, resets or edits something passes this, and never touches the library Nick
 ///   tests with. `-StarhopReset` then clears only the scratch database.
 /// - `-StarhopReset YES`: start from an empty database, with the default Library sort.
+/// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
+///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
+///   values from djay, tags or the user stay.
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your

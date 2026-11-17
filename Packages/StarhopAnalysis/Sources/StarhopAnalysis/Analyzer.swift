@@ -64,6 +64,31 @@ public struct AnalysisResult: Sendable, Hashable {
     }
 }
 
+extension AnalysisResult {
+    /// The result as values for a song (`Song.applyingEstimates`): the BPM with its octave and rival
+    /// candidates, the key with its top three, and the energy, each stamped with `source` (a preview's by
+    /// default), `date` and this analyzer's version. Nothing from a silent clip, no BPM when no tempo was
+    /// found, and no key without a confidence. Energy carries no confidence, as the web's didn't.
+    public func estimates(source: ValueSource = .previewEstimate, at date: Date) -> AnalyzerEstimates {
+        guard !isSilent else { return AnalyzerEstimates() }
+        var estimates = AnalyzerEstimates()
+        if hasTempo {
+            estimates.bpm = ResolvedValue(
+                value: bpm, source: source, confidence: bpmConfidence, candidates: bpmCandidates.map(\.bpm),
+                date: date, analyzerVersion: analyzerVersion
+            )
+        }
+        if keyConfidence > 0 {
+            estimates.key = ResolvedValue(
+                value: key, source: source, confidence: keyConfidence, candidates: keyCandidates.map(\.key),
+                date: date, analyzerVersion: analyzerVersion
+            )
+        }
+        estimates.energy = ResolvedValue(value: energy, source: source, confidence: 0, date: date, analyzerVersion: analyzerVersion)
+        return estimates
+    }
+}
+
 /// The raw measures behind the energy rating, for diagnostics and calibration.
 public struct AnalysisFeatures: Sendable, Hashable {
     /// Integrated loudness, LUFS.

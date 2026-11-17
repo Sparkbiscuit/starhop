@@ -4,6 +4,8 @@ import SwiftUI
 struct StarhopApp: App {
     @State private var library: LibraryModel
     @State private var player = PreviewPlayer()
+    /// BPM, key and energy from previews, for every window (App/Analysis).
+    @State private var analysis: PreviewAnalysisQueue
     #if os(iOS)
     @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
     #endif
@@ -12,7 +14,9 @@ struct StarhopApp: App {
         #if DEBUG
         DebugLaunch.prepare()
         #endif
-        _library = State(initialValue: LibraryModel())
+        let library = LibraryModel()
+        _library = State(initialValue: library)
+        _analysis = State(initialValue: PreviewAnalysisQueue(library: library))
     }
 
     var body: some Scene {
@@ -20,6 +24,9 @@ struct StarhopApp: App {
             RootView(library: library)
                 .environment(library)
                 .environment(player)
+                .environment(analysis)
+                // Waits for the library to open, then a few seconds more, so launch never waits on it.
+                .task { analysis.start() }
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif

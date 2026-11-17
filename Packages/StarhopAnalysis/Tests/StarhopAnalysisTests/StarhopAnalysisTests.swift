@@ -128,6 +128,22 @@ struct RobustnessTests {
         #expect(abs(Analyzer.analyze(channels: [x, x], sampleRate: Synth.rate).loudness) < 0.3)
     }
 
+    @Test("A result becomes preview estimates stamped with this analyzer's version; silence becomes none")
+    func estimates() {
+        let date = Date(timeIntervalSince1970: 1_795_000_000)
+        let a = Analyzer.analyze(channels: stereo(Synth.kicks(bpm: 128, offset: 0.1, seconds: 12)), sampleRate: Synth.rate)
+        let e = a.estimates(at: date)
+        #expect(e.bpm?.value == a.bpm)
+        #expect(e.bpm?.source == .previewEstimate)
+        #expect(e.bpm?.analyzerVersion == Analyzer.version)
+        #expect(e.bpm?.candidates.first == a.bpm)
+        #expect(e.energy?.value == a.energy)
+        #expect(e.energy?.date == date)
+        #expect(a.estimates(source: .fullTrackAnalysis, at: date).bpm?.source == .fullTrackAnalysis)
+        let zero = [Float](repeating: 0, count: Int(Synth.rate) * 4)
+        #expect(Analyzer.analyze(channels: [zero, zero], sampleRate: Synth.rate).estimates(at: date).isEmpty)
+    }
+
     @Test("A full track outranks a preview, and neither outranks the user's DJ software")
     func valueSources() {
         let fullTrack = Analyzer.valueSource(fullTrack: true)
