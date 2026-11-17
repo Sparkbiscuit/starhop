@@ -395,6 +395,7 @@ extension View {
     func pasteNotesSheet(isPresented: Binding<Bool>) -> some View {
         sheet(isPresented: isPresented) {
             PasteNotesSheet { isPresented.wrappedValue = false }
+                .preferredColorScheme(.dark)
                 #if os(iOS)
                 .presentationDetents([.large])
                 .presentationSizing(.form)

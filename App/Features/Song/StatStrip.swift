@@ -119,7 +119,7 @@ struct StatStrip: View {
         .buttonStyle(.plain)
         .accessibilityHint(Text(.statCorrectHint))
         .accessibilityIdentifier("stat.bpm")
-        .sheet(isPresented: $isTapping) { TapTempoSheet(song: song) }
+        .sheet(isPresented: $isTapping) { TapTempoSheet(song: song).preferredColorScheme(.dark) }
     }
 
     private var energy: some View {

@@ -474,6 +474,7 @@ extension View {
     func playlistImportSheet(isPresented: Binding<Bool>) -> some View {
         sheet(isPresented: isPresented) {
             PlaylistImportView { isPresented.wrappedValue = false }
+                .preferredColorScheme(.dark)
                 #if os(iOS)
                 .presentationDetents([.large])
                 .presentationSizing(.form)

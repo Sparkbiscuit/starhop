@@ -419,6 +419,7 @@ struct RouteHost: ViewModifier {
         content
             .sheet(item: $app.routeRequest) { request in
                 RouteSheet(request: request)
+                    .preferredColorScheme(.dark)
                     #if os(iOS)
                     .presentationDetents([.large])
                     .presentationSizing(.form)

@@ -30,9 +30,21 @@ struct RegularRoot: View {
                 Section {
                     Label { Text(.navSetsAll) } icon: { Image(systemName: "square.grid.2x2") }
                         .tag(SidebarItem.section(.sets))
+                    // Buttons, not selectable rows: a change of the sidebar's selection resets the detail
+                    // column's stack in a split view, so selecting a set's row as its page opened popped the
+                    // page straight off again (iPad EditingTests). The open set's row draws its own highlight.
                     ForEach(sidebarSets) { setlist in
-                        SidebarSetRow(setlist: setlist)
-                            .tag(SidebarItem.set(setlist.id))
+                        Button {
+                            if app.currentSetID != setlist.id { app.showSet(setlist.id) }
+                        } label: {
+                            SidebarSetRow(setlist: setlist)
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(
+                            app.currentSetID == setlist.id
+                                ? RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.surface2)
+                                : nil
+                        )
                     }
                 } header: {
                     SidebarSetsHeader()
@@ -132,10 +144,7 @@ struct RegularRoot: View {
     /// The row for what's on screen: a set's own row while its page shows, otherwise its place's.
     private var sidebarSelection: Binding<SidebarItem?> {
         Binding(
-            get: {
-                if app.section == .sets, case let .set(id)? = app.setsPath.last { return .set(id) }
-                return .section(app.section)
-            },
+            get: { .section(app.section) },
             set: { item in
                 switch item {
                 case let .section(section)?:

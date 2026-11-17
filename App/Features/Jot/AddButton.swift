@@ -62,6 +62,8 @@ struct JotHost: ViewModifier {
         content
             .sheet(item: $app.jotRequest) { request in
                 JotSheet(request: request)
+                    // iPad form sheets don't take the window's dark: say it here (SprintTests contrast audit).
+                    .preferredColorScheme(.dark)
                     #if os(iOS)
                     .presentationDetents([.large])
                     .presentationSizing(.form)
