@@ -1591,6 +1591,42 @@
         }
       }
     },
+    "library.catalog.add" : {
+      "comment" : "Library, while searching: adds an Apple Music song to the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "library.catalog.added" : {
+      "comment" : "Library, while searching: an Apple Music song that's now in the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        }
+      }
+    },
+    "library.catalog.section" : {
+      "comment" : "Library, while searching: the header over Apple Music's songs that aren't in the library yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        }
+      }
+    },
     "library.column.added" : {
       "comment" : "Library table column: the day the song came into the library (\"Nov 15\").",
       "extractionState" : "manual",
@@ -3625,6 +3661,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transition"
+          }
+        }
+      }
+    },
+    "undo.addSongs" : {
+      "comment" : "Undo name after adding songs from Apple Music (\"Undo Add Song\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Song"
           }
         }
       }

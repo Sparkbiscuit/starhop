@@ -15,7 +15,10 @@ import SwiftUI
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+    @Environment(AppleMusic.self) private var appleMusic
     @FocusState private var isSearchFocused: Bool
+    @State private var catalog = LibraryCatalogSearch()
 
     var body: some View {
         @Bindable var app = app
@@ -28,13 +31,23 @@ struct LibraryScreen: View {
         Group {
             if app.isCompact {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
-                LibraryPhoneList(songs: songs, showsIdeas: query.isEmpty)
+                LibraryPhoneList(songs: songs, showsIdeas: query.isEmpty, catalog: query.isEmpty ? nil : catalog, onAdd: add)
             } else {
                 LibraryTable(songs: songs)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if !query.isEmpty {
+                            LibraryCatalogPanel(search: catalog, onAdd: add)
+                        }
+                    }
+                    .animation(Motion.standard, value: query.isEmpty)
             }
         }
+        // Apple Music, a beat after the search text settles.
+        .task(id: app.searchText) {
+            await catalog.search(app.searchText, in: appleMusic)
+        }
         .overlay {
-            if songs.isEmpty && !query.isEmpty {
+            if songs.isEmpty && !query.isEmpty && catalog.notInLibrary(library.songs).isEmpty && !catalog.isSearching {
                 ContentUnavailableView.search(text: app.searchText.trimmingCharacters(in: .whitespaces))
             }
         }
@@ -77,6 +90,12 @@ struct LibraryScreen: View {
     }
 
     /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".
+    /// Add: the song goes in with its art, from Apple Music, as a search would have found it.
+    private func add(_ candidate: CatalogCandidate) {
+        let song = Song(candidate: candidate, origin: SongOrigin(kind: .search, raw: catalog.query))
+        if actions.addSongs([song]) != nil { Haptics.lightImpact() }
+    }
+
     private func subtitle(showing shown: Int, searching: Bool) -> Text {
         searching
             ? Text(.libraryCountFiltered(shown, total: library.songs.count))
@@ -112,6 +131,11 @@ private struct LibrarySearch: ViewModifier {
 private struct LibraryPhoneList: View {
     let songs: [Song]
     let showsIdeas: Bool
+    /// While a search is on: Apple Music's songs that aren't in the library, under the library's.
+    let catalog: LibraryCatalogSearch?
+    let onAdd: (CatalogCandidate) -> Void
+
+    @Environment(LibraryModel.self) private var library
 
     var body: some View {
         List {
@@ -133,6 +157,21 @@ private struct LibraryPhoneList: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowSeparatorTint(.hairline)
+                }
+            }
+            if let catalog {
+                let results = catalog.notInLibrary(library.songs)
+                if !results.isEmpty || catalog.isSearching {
+                    Section {
+                        ForEach(results, id: \.appleMusicId) { candidate in
+                            CatalogSongRow(candidate: candidate) { onAdd(candidate) }
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                                .listRowSeparatorTint(.hairline)
+                        }
+                    } header: {
+                        CatalogSectionHeader(isSearching: catalog.isSearching)
+                    }
                 }
             }
         }

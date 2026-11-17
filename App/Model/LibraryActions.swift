@@ -290,6 +290,18 @@ final class LibraryActions {
         }
     }
 
+    /// Adds songs to the library (from Apple Music in the Library's search), merging any that match a song
+    /// already there. One undo step takes back the ones it added.
+    /// - Returns: each song's ID and the library song it landed on, or nil if it couldn't be saved.
+    @discardableResult
+    func addSongs(_ songs: [Song]) -> [String: String]? {
+        attempt("add songs") { editor in
+            let added = try editor.addSongs(songs)
+            register(added.undo, named: .undoAddSongs)
+            return added.songIDs
+        }
+    }
+
     // MARK: - Ideas
 
     /// Saves a new idea typed in the app (New Idea's row on Return). Leading and trailing spaces are

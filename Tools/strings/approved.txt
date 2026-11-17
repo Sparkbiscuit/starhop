@@ -299,3 +299,7 @@ starMap.showUnlinked
 nav.sets.all
 jot.saved
 jot.appleMusic
+library.catalog.section
+library.catalog.add
+library.catalog.added
+undo.addSongs
