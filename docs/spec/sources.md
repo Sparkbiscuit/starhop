@@ -27,6 +27,11 @@ Full research: `docs/research/bpm-key-program.md` section 6. Probe scripts: `Too
   Rank by how often the pair recurs across sessions, and always present them as suggestions to confirm.
 - **Fragility.** Fingerprint the schema and `yap2` version rows. Keep the key mapping and a kill switch in a small remotely updatable config. Add a fixtures test. Fall back to other sources if the format changes. Read Algoriddim's EULA, and name it only as "Import from djay" (plus a non-affiliation line).
 - **iPhone and iPad:** djay's library isn't reachable there. It arrives through Starhop's own iCloud sync once imported on a Mac.
+- **As built (2026-11-17, M1 step 4).** `StarhopSources/Djay` (reader, snapshot copy, key table, history), `TSAF/TSAF.swift` (the record format, with its tag table), and `StarhopStore/SourceImport.swift` (matching and merging). On Nick's Mac:
+  - Not every song resolves to the catalog: 173 of 277 have an `apple-music:catalog:track` ID. The other 104 are known only by an Apple Music library ID (`apple-music:library:track:i.…`) and have no ISRC, so they land as `local:` songs (an ID made from djay's title ID) and meet the library by title and artist. Resolving them to the catalog is follow-up work with MusicKit.
+  - The history gives 267 suggested transitions from 472 plays, 9 of them in two or more sessions. The review screen should lead with those and page the rest.
+  - Calibrating the key table: `python3 -I Tools/djay/key-check.py` lists songs per index beside the key Starhop reads; compare with the key djay shows.
+  - Not built yet: the suggestions review screen, the remote kill switch and key-table config, and the non-affiliation line in Settings (it's on the Import page).
 
 ## rekordbox collection XML
 

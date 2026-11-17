@@ -115,9 +115,13 @@ targets:
         # user picks (importing a backup), and the hardened runtime. Xcode writes these entitlements at
         # signing time from the settings, so there's no entitlements file yet; one arrives with iCloud in M2,
         # which needs a provisioning profile and so the App ID. Nothing for iOS until then.
+        # M1 adds read-only access to the Music folder, com.apple.security.assets.music.read-only: Import
+        # from djay reads (a copy of) djay's library in ~/Music/djay without a picker, and the Music app's
+        # library comes later (docs/spec/sources.md).
         "ENABLE_APP_SANDBOX[sdk=macosx*]": YES
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]": YES
         "ENABLE_USER_SELECTED_FILES[sdk=macosx*]": readonly
+        "ENABLE_FILE_ACCESS_MUSIC_FOLDER[sdk=macosx*]": readonly
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
     info:
       path: App/Supporting/Info.plist

@@ -3,7 +3,8 @@ import SwiftUI
 /// Import (docs/design/m1-screens.md, Import (iPad and Mac)): the sidebar's Import row. A drop zone and
 /// Open Backup…, in one centred column at most 520pt wide, sitting a third of the way down the page (the
 /// free room above the column is half the room below it). It follows the system appearance and is titled
-/// "Import". There are no other sources until they work (art bar, rule 11).
+/// "Import". Other sources show only once they work (art bar, rule 11): on the Mac, Import from djay
+/// (`DjayImportRow`).
 ///
 /// It adds no import logic: the zone and the gold button both ask the window's `ImportModel` for its file
 /// picker (`presentImporter`), a file dropped anywhere on the window imports through `RootView`'s drop
@@ -44,11 +45,108 @@ struct ImportScreen: View {
             OpenBackupProminentButton()
                 .disabled(importer.isBusy)
                 .accessibilityIdentifier("importHome.openBackup")
+            #if os(macOS)
+            DjayImportRow()
+                .padding(.top, 16)
+            #endif
         }
         .frame(maxWidth: 520)
         .padding(.horizontal, 20)
     }
 }
+
+#if os(macOS)
+/// Import from djay (Mac), the first source in the "From" list under Open Backup… (docs/design/m1-screens.md,
+/// Import: "a 'From' list under the zone as each source lands"). Plain and native: a full-width row on
+/// `surface1`, radius 16 with a hairline, lifting to `surface2` under the pointer; a glyph, "Import from djay"
+/// and one line on what comes in; the non-affiliation line under it (docs/spec/legal.md). A click reads the
+/// djay library on this Mac (`ImportModel.importFromDjay`) and the result shows in the import sheet; while it
+/// reads, a spinner fades in where the glyph was.
+private struct DjayImportRow: View {
+    @Environment(ImportModel.self) private var importer
+
+    private var isReading: Bool {
+        importer.isBusy && importer.origin == .djay
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                importer.importFromDjay()
+            } label: {
+                HStack(spacing: 12) {
+                    ZStack {
+                        if isReading {
+                            ProgressView()
+                                .controlSize(.small)
+                                .transition(.opacity)
+                        } else {
+                            Image(systemName: "music.note.list")
+                                .font(.title3)
+                                .foregroundStyle(.ink2)
+                                .transition(.opacity)
+                        }
+                    }
+                    .frame(width: 28, height: 28)
+                    .animation(Motion.standard, value: isReading)
+                    .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(.importHomeDjayTitle)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(.importHomeDjaySubtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(.ink2)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(SourceRowStyle())
+            .disabled(importer.isBusy)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("importHome.djay")
+
+            Text(.importHomeDjayNotAffiliated)
+                .font(.footnote)
+                .foregroundStyle(.ink2)
+                .padding(.horizontal, 16)
+        }
+    }
+}
+
+/// A source row's fill and outline: `surface1` with a hairline, `surface2` under the pointer or pressed.
+private struct SourceRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        SourceRowChrome(configuration: configuration)
+    }
+}
+
+private struct SourceRowChrome: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovering = false
+
+    private static let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+
+    private var isLifted: Bool {
+        isEnabled && (isHovering || configuration.isPressed)
+    }
+
+    var body: some View {
+        configuration.label
+            .background(isLifted ? Color.surface2 : Color.surface1, in: Self.shape)
+            .overlay(Self.shape.strokeBorder(Color.hairline))
+            .contentShape(Self.shape)
+            .onHover { isHovering = $0 }
+            .animation(Motion.standard, value: isLifted)
+    }
+}
+#endif
 
 /// The drop zone: a button, radius 24 and at least 220pt tall, with a 1.5pt dashed `ink3` outline and no
 /// fill. Under the pointer the outline goes `ink2` and the zone fills with `surface1` at 50%. A click runs
@@ -60,8 +158,9 @@ private struct ImportDropZone: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title3) private var glyphSize: CGFloat = 40
 
+    /// A backup being read: Import from djay shows its own spinner in its row.
     private var isReading: Bool {
-        importer.isBusy && importer.isReadingVisible
+        importer.isBusy && importer.isReadingVisible && importer.origin == .backup
     }
 
     var body: some View {

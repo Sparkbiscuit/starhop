@@ -193,7 +193,8 @@ public struct BackupImporter: Sendable {
         summary.songs.updated += 1
     }
 
-    private static func mergeTransition(_ transition: Transition, into db: Database, at date: Date, summary: inout ImportSummary) throws {
+    /// Also how a source import saves the transitions the user confirmed (`SourceImporter`).
+    static func mergeTransition(_ transition: Transition, into db: Database, at date: Date, summary: inout ImportSummary) throws {
         guard let existing = try TransitionRepository.row(db, id: transition.id) else {
             try TransitionRecord(transition).insert(db)
             summary.transitions.added += 1

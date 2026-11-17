@@ -12,6 +12,8 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../StarhopCore"),
+        // For the tests only: the djay importer's songs, from StarhopSources, going through the store.
+        .package(path: "../StarhopSources"),
         .package(url: "https://github.com/groue/GRDB.swift", from: "7.0.0"),
     ],
     targets: [
@@ -27,6 +29,7 @@ let package = Package(
             dependencies: [
                 "StarhopStore",
                 "StarhopCore",
+                "StarhopSources",
                 .product(name: "GRDB", package: "GRDB.swift"),
             ]
         ),

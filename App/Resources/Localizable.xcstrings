@@ -1111,6 +1111,114 @@
         }
       }
     },
+    "importHome.djay.done.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The import sheet's headline after the djay library imported. The song counts show under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Imported from djay"
+          }
+        }
+      }
+    },
+    "importHome.djay.error.notFound.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when there's no djay library in the Music folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No djay library on this Mac"
+          }
+        }
+      }
+    },
+    "importHome.djay.error.unreadable.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when the djay library couldn't be copied, opened or imported.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Couldn't read your djay library"
+          }
+        }
+      }
+    },
+    "importHome.djay.error.unrecognized.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Import sheet headline when djay's library format isn't one this Starhop reads. The approved \"Update Starhop, then try again.\" sits under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Starhop can't read this djay version yet"
+          }
+        }
+      }
+    },
+    "importHome.djay.notAffiliated" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Mac Import page, footnote under the djay row: the non-affiliation line legal.md asks for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Starhop isn't affiliated with djay or Algoriddim."
+          }
+        }
+      }
+    },
+    "importHome.djay.nothingNew.message" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Import sheet line under \"Already in your library\" when djay adds nothing new.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nothing new in your djay library."
+          }
+        }
+      }
+    },
+    "importHome.djay.reading" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The import sheet and the djay row while the djay library is read, after 300ms.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reading djay…"
+          }
+        }
+      }
+    },
+    "importHome.djay.subtitle" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Mac Import page, the djay row's second line, under \"Import from djay\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Songs, BPM and key from djay on this Mac."
+          }
+        }
+      }
+    },
+    "importHome.djay.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Mac Import page, the row under Open Backup…: reads the djay library on this Mac. Legal: name djay only as \"Import from djay\" (docs/spec/legal.md).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Import from djay"
+          }
+        }
+      }
+    },
     "importHome.dropZone.title" : {
       "comment" : "DRAFT: awaiting Nick's approval. Import page, inside the drop zone on iPad and Mac: the file goes here. The approved line about .starhop.json and .segue.json files sits under it.",
       "extractionState" : "manual",

@@ -231,10 +231,12 @@ enum StatSource {
     }
 
     /// The length's credit: "Apple Music" only when the song's length is recorded as Apple's
-    /// (`Song.durationSource`), never because the song has an Apple Music ID.
+    /// (`Song.durationSource`), never because the song has an Apple Music ID; "From your DJ app" when it
+    /// came from djay.
     static func resource(_ credit: LengthCredit) -> LocalizedStringResource {
         switch credit {
         case .appleMusic: .statSourceAppleMusic
+        case .djApp: .statSourceDjApp
         case .backup: .statSourceBackup
         }
     }
