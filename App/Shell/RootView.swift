@@ -1,5 +1,8 @@
 import StarhopCore
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// One window: picks the compact root (iPhone tabs) or the regular root (the split view on iPad and the
 /// Mac) by size class, and hosts what every screen shares: the three ways a backup comes in (Open Backup…,
@@ -97,9 +100,18 @@ struct RootView: View {
         #if os(macOS)
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         #endif
+        #if os(iOS)
+        // From UIKit, not `.sensoryFeedback`: SwiftUI's sends its feedback from the view's place on screen,
+        // read after the update, and an iPad launch crashed there reading a view the update had taken away
+        // (gate, 2026-11-17).
+        .onChange(of: importer.finishedCount) {
+            UINotificationFeedbackGenerator().notificationOccurred(importer.lastSucceeded ? .success : .error)
+        }
+        #else
         .sensoryFeedback(trigger: importer.finishedCount) { _, _ in
             importer.lastSucceeded ? .success : .error
         }
+        #endif
         .focusedSceneValue(app)
         .focusedSceneValue(actions)
         .focusedSceneValue(importer)
@@ -108,6 +120,11 @@ struct RootView: View {
         .preferredColorScheme(windowScheme)
         .onChange(of: isCompact, initial: true) { _, compact in
             app.isCompact = compact
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { width in
+            app.windowWidth = width
         }
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager

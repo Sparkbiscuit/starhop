@@ -1,0 +1,86 @@
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
+
+/// How much room the iPad and Mac Map toolbar leaves its title, so the subtitle shows only where it fits on
+/// one line, never cut (docs/design/m1-network.md, the title and subtitle). The bar's order is
+/// [Back Forward] [title] … [Tree | Network] [Show] [Fit Map, Go to Song, Inspector]; the room is what's left
+/// of the bar's width once the items and their gaps are taken out, with the items' words measured in the
+/// bar's fonts and their chrome as measured on the 11-inch iPad's shots (and estimated on the Mac).
+@MainActor
+enum MapToolbarRoom {
+    /// The inspector's width while it's open (its ideal width): the toolbar runs on over it.
+    static let inspectorWidth: CGFloat = 360
+
+    #if os(macOS)
+    /// The bar's ends, back and forward, the gaps round the title and between capsules, one button in the
+    /// trailing group, a segment's padding, Show's chrome round its words, and Show as an icon.
+    private static let ends: CGFloat = 40
+    private static let backForward: CGFloat = 72
+    private static let gap: CGFloat = 16
+    private static let button: CGFloat = 40
+    private static let symbolSegment: CGFloat = 40
+    private static let segmentPadding: CGFloat = 24
+    private static let showChrome: CGFloat = 40
+    private static let showIcon: CGFloat = 44
+    private static let itemFont = NSFont.systemFont(ofSize: 13)
+    private static let subtitleFont = NSFont.systemFont(ofSize: 12)
+    private static let titleFont = NSFont.systemFont(ofSize: 15, weight: .bold)
+    #else
+    private static let ends: CGFloat = 24
+    private static let backForward: CGFloat = 96
+    private static let gap: CGFloat = 12
+    private static let button: CGFloat = 56
+    private static let symbolSegment: CGFloat = 42
+    private static let segmentPadding: CGFloat = 32
+    private static let showChrome: CGFloat = 48
+    private static let showIcon: CGFloat = 56
+    private static let itemFont = UIFont.systemFont(ofSize: 17)
+    /// The subtitle's font, a size up from what the bar draws, so a near miss counts as a miss.
+    private static let subtitleFont = UIFont.systemFont(ofSize: 15)
+    private static let titleFont = UIFont.systemFont(ofSize: 17, weight: .semibold)
+    #endif
+
+    /// The room between back and forward and the switch, for a bar `barWidth` wide. `switchTitles` are the
+    /// segments' words, or nil when they show symbols; `showTitle` is Show's, or nil when it shows its icon.
+    static func titleRoom(barWidth: CGFloat, switchTitles: [String]?, showTitle: String?) -> CGFloat {
+        let switchWidth = switchTitles.map { titles in
+            titles.reduce(0) { $0 + width($1, font: itemFont) + segmentPadding }
+        } ?? 2 * symbolSegment
+        let showWidth = showTitle.map { width($0, font: itemFont) + showChrome } ?? showIcon
+        let trailing = switchWidth + gap + showWidth + gap + 3 * button
+        return barWidth - ends - backForward - 2 * gap - trailing
+    }
+
+    /// Whether `subtitle` fits on one line in `room`. The title takes what it needs on its own line above.
+    static func fits(_ subtitle: String, in room: CGFloat) -> Bool {
+        room > 0 && width(subtitle, font: subtitleFont) <= room
+    }
+
+    /// Whether `title` fits whole in `room`.
+    static func fits(title: String, in room: CGFloat) -> Bool {
+        room > 0 && width(title, font: titleFont) <= room
+    }
+
+    #if os(macOS)
+    private static func width(_ text: String, font: NSFont) -> CGFloat {
+        measure(text, font: font)
+    }
+    #else
+    private static func width(_ text: String, font: UIFont) -> CGFloat {
+        measure(text, font: font)
+    }
+    #endif
+
+    private static func measure(_ text: String, font: Any) -> CGFloat {
+        ceil(NSAttributedString(string: text, attributes: [.font: font])
+            .boundingRect(
+                with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin], context: nil
+            )
+            .width)
+    }
+}
