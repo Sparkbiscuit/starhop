@@ -1,0 +1,645 @@
+import StarhopCore
+import SwiftUI
+
+/// The Star Map in the Map (docs/design/star-map.md): the sky once the chart is laid out, or the empty state
+/// when Linked Songs has nothing to show.
+///
+/// What the shell gives it:
+/// - `show`: Linked Songs or All Songs.
+/// - `arrangement`: Constellations or the Wheel. Without one, the model keeps its own (the Wheel at first),
+///   and the View menu and the debug flag still switch it.
+/// - `route`: song IDs in order (Find a Path). Its stars light, the rest dim, the path draws on and the
+///   camera frames it.
+/// - `onShowInTree`: the fly-in, with the song's ID (the nameplate, a double tap on a star, Return).
+/// - `onPathTo`: with a star selected, a long press on a second star asks for a path (from, to).
+///
+/// The selection is the model's: read `NetworkModel.selection`, set it with `select(_:)`.
+struct NetworkLayer: View {
+    let model: NetworkModel
+    @Binding var show: NetworkShow
+    var arrangement: Binding<NetworkArrangement>?
+    var route: [String]?
+    let onShowInTree: (String) -> Void
+    var onPathTo: ((String, String) -> Void)?
+
+    init(
+        model: NetworkModel, show: Binding<NetworkShow>, arrangement: Binding<NetworkArrangement>? = nil,
+        route: [String]? = nil, onShowInTree: @escaping (String) -> Void, onPathTo: ((String, String) -> Void)? = nil
+    ) {
+        self.model = model
+        _show = show
+        self.arrangement = arrangement
+        self.route = route
+        self.onShowInTree = onShowInTree
+        self.onPathTo = onPathTo
+    }
+
+    private var arrangementBinding: Binding<NetworkArrangement> {
+        arrangement ?? Binding(get: { model.arrangement }, set: { model.setArrangement($0) })
+    }
+
+    var body: some View {
+        ZStack {
+            if model.isPlaced, let layout = model.layout {
+                if layout.isEmpty {
+                    NetworkEmptyState(show: $show)
+                        .transition(.opacity)
+                } else {
+                    StarMapCanvas(model: model, onShowInTree: onShowInTree)
+                }
+            }
+        }
+        .animation(Motion.standard, value: model.layout?.isEmpty)
+        .onChange(of: arrangement?.wrappedValue, initial: true) { _, value in
+            if let value { model.setArrangement(value, animated: model.isPlaced) }
+        }
+        .onChange(of: route, initial: true) { _, route in
+            model.setRoute(route)
+        }
+        .onChange(of: model.isPlaced) { _, placed in
+            // A route given before the chart was placed frames once it is.
+            if placed, let route, !route.isEmpty {
+                model.setRoute(nil)
+                model.setRoute(route)
+            }
+        }
+        .onAppear {
+            model.onShowInTree = onShowInTree
+            model.onPathTo = onPathTo
+            #if DEBUG
+            applyDebug()
+            #endif
+        }
+        .focusedSceneValue(\.starMapArrangement, arrangementBinding)
+        .focusedSceneValue(\.starMapTidyUp, model.hasPins ? StarMapAction { model.tidyUp() } : nil)
+    }
+
+    #if DEBUG
+    @MainActor private static var didApplyDebug = false
+
+    /// Debug flags for the shots (DebugLaunch lists them): `-StarhopNetworkArrangement wheel|constellations`,
+    /// `-StarhopNetworkSelect <title text>`, `-StarhopNetworkRoute "<title>|<title>|..."`,
+    /// `-StarhopNetworkMorph YES` (2s after placing, switch arrangement once), `-StarhopNetworkDrag <title
+    /// text>` (2s in, drag that star 120pt right and 70 down over a second, hold 2.5s, drop).
+    private func applyDebug() {
+        guard !Self.didApplyDebug else { return }
+        Self.didApplyDebug = true
+        if let value = DebugFlags.string("StarhopNetworkArrangement"),
+           let debugArrangement = NetworkArrangement(rawValue: value.lowercased()) {
+            arrangementBinding.wrappedValue = debugArrangement
+        }
+        let binding = arrangementBinding
+        Task { @MainActor in
+            for _ in 0..<100 where !model.isPlaced {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            try? await Task.sleep(for: .milliseconds(400))
+            if let title = DebugFlags.string("StarhopNetworkSelect"), let id = model.songID(matching: title) {
+                model.select(id)
+            }
+            if let text = DebugFlags.string("StarhopNetworkRoute") {
+                model.setRoute(text.split(separator: "|").compactMap { model.songID(matching: String($0)) })
+            }
+            if DebugFlags.bool("StarhopNetworkMorph") {
+                try? await Task.sleep(for: .seconds(2))
+                binding.wrappedValue = binding.wrappedValue.other
+            }
+            if let title = DebugFlags.string("StarhopNetworkDrag"), let id = model.songID(matching: title) {
+                try? await Task.sleep(for: .seconds(1.6))
+                await model.debugDrag(id)
+            }
+        }
+    }
+    #endif
+}
+
+/// Songs but no transitions, under Linked Songs: "No transitions yet", and a button that shows every song.
+private struct NetworkEmptyState: View {
+    @Binding var show: NetworkShow
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text(.networkEmptyTitle)
+            } icon: {
+                Image(systemName: "sparkles")
+            }
+        } actions: {
+            Button {
+                show = .all
+            } label: {
+                Text(.networkEmptyShowAll)
+            }
+            .buttonStyle(.bordered)
+            .goldToolbarTint()
+        }
+    }
+}
+
+/// The Star Map's sky (docs/design/star-map.md): the field, the vignette, the chart in one `Canvas`, a
+/// surface that takes every touch, pointer and click (the model hit-tests the stars), the nameplate of the
+/// selected star, and clear elements for VoiceOver where the stars are.
+///
+/// Touch: a tap selects, a double tap or the nameplate shows the song in the tree, a drag on a star moves
+/// it (Constellations: it stays, pinned; the Wheel: it springs home), a drag on the sky pans, a pinch zooms,
+/// a long press selects (or, with another star selected, asks for a path there). The Mac: the same with
+/// the pointer, hover lighting a star's lines, the scroll wheel panning (⌘ zooms), right click for the
+/// menu, Return, Space, Escape and the arrow keys.
+struct StarMapCanvas: View {
+    @Bindable var model: NetworkModel
+    let onShowInTree: (String) -> Void
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app
+    @Environment(PreviewPlayer.self) private var player
+    @Environment(LibraryActions.self) private var actions
+    @Environment(\.openURL) private var openURL
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
+    @FocusState private var keyboardFocused: Bool
+    @GestureState private var isTouching = false
+    @State private var nameplateSize = CGSize(width: 240, height: 64)
+
+    /// The tree's sky seed: the same stars.
+    private static let starSeed: UInt64 = 0x5354_4152_484F_5021
+
+    private var highContrast: Bool { contrast == .increased }
+
+    private var playingID: String? {
+        player.song.flatMap { player.isPlaying($0.id) ? $0.id : nil }
+    }
+
+    var body: some View {
+        let size = model.viewport.size
+        let scene = model.scene(size: size)
+        ZStack(alignment: .topLeading) {
+            StarField(
+                seed: Self.starSeed, size: size, origin: scene.origin, world: .zero, zoom: CGFloat(scene.zoom)
+            )
+            .opacity(0.5)
+            if !highContrast {
+                vignette(size)
+            }
+            chart(scene)
+            accessibilityStars
+            surface
+            nameplate(scene)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(.networkSpoken(NetworkText.counts(songs: scene.looks.count, transitions: scene.lines.count))))
+        .focusable()
+        .focused($keyboardFocused)
+        .focusEffectDisabled()
+        .onKeyPress(.upArrow) { arrow(.up) }
+        .onKeyPress(.downArrow) { arrow(.down) }
+        .onKeyPress(.leftArrow) { arrow(.left) }
+        .onKeyPress(.rightArrow) { arrow(.right) }
+        .onKeyPress(.return) {
+            guard let id = model.selection else { return .ignored }
+            onShowInTree(id)
+            return .handled
+        }
+        .onKeyPress(.space) {
+            guard let id = model.selection, let song = library.song(id), song.hasPreview else { return .ignored }
+            player.toggle(song)
+            return .handled
+        }
+        .onKeyPress(.escape) {
+            guard model.selection != nil else { return .ignored }
+            model.select(nil)
+            return .handled
+        }
+        .onChange(of: model.selection, initial: true) { _, id in
+            app.mapRingSongID = id
+            // iPad and the Mac: the inspector follows the selection, as a click did in the Network.
+            if let id, !app.isCompact, library.song(id) != nil { app.focus(on: id) }
+        }
+        .onChange(of: playingID, initial: true) { _, id in
+            model.setPlaying(id)
+        }
+        .onChange(of: min(labelSize, 15), initial: true) { _, size in
+            model.setLabelFontSize(size)
+        }
+        .onChange(of: highContrast, initial: true) { _, value in
+            model.highContrast = value
+        }
+        .onChange(of: reduceMotion, initial: true) { _, value in
+            model.reduceMotion = value
+        }
+        .onChange(of: isTouching) { _, touching in
+            if !touching { model.touchCancelled() }
+        }
+        .onAppear {
+            model.appeared()
+            #if os(macOS)
+            keyboardFocused = true
+            #endif
+        }
+        .onDisappear {
+            model.disappeared()
+            if app.mapRingSongID == model.selection { app.mapRingSongID = nil }
+        }
+    }
+
+    // MARK: - Layers
+
+    /// A radial darkening to the corners, static, over the field and under the chart.
+    private func vignette(_ size: CGSize) -> some View {
+        let half = hypot(size.width, size.height) / 2
+        return RadialGradient(
+            stops: [
+                .init(color: .clear, location: 0.55),
+                .init(color: Color.nightNavy.opacity(0.35), location: 1),
+            ],
+            center: .center, startRadius: 0, endRadius: max(half, 1)
+        )
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func chart(_ scene: StarMapScene) -> some View {
+        Canvas(opaque: false, rendersAsynchronously: false) { context, _ in
+            StarMapRenderer.draw(scene, in: &context)
+        } symbols: {
+            ForEach(scene.labels, id: \.index) { label in
+                labelText(label)
+                    .tag(StarMapSymbol.label(label.index))
+            }
+            if scene.wheelRadius != nil {
+                ForEach(Array(CamelotKey.all.enumerated()), id: \.offset) { k, key in
+                    codeText(key)
+                        .tag(StarMapSymbol.code(k))
+                }
+                if let song = model.hubSong, let key = song.key {
+                    Text(verbatim: KeyName.code(key))
+                        .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(KeyPalette.color(key, scheme: .dark).opacity(0.9))
+                        .tag(StarMapSymbol.hubCode)
+                    Text(verbatim: KeyName.long(key))
+                        .font(.footnote)
+                        .foregroundStyle(Color.ink2)
+                        .tag(StarMapSymbol.hubName)
+                    BPMText(song.bpm)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Color.ink2)
+                        .tag(StarMapSymbol.hubTempo)
+                }
+            }
+            if scene.playing != nil {
+                Image(systemName: "waveform")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(Color.goldInk)
+                    .frame(width: 14, height: 14)
+                    .background(Color.starGold, in: Circle())
+                    .tag(StarMapSymbol.badge)
+            }
+        }
+        .frame(width: scene.size.width, height: scene.size.height)
+        .drawingGroup()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func labelText(_ label: StarMapScene.Label) -> some View {
+        let id = label.index < model.looks.count ? model.looks[label.index].id : ""
+        let emphasized = highContrast || id == model.selection || id == model.hovered || id == model.dragged
+        let alignment: Alignment = switch label.spot.alignment {
+        case .leading: .leading
+        case .center: .center
+        case .trailing: .trailing
+        }
+        return Text(verbatim: model.titles[id] ?? "")
+            .font(.system(size: min(labelSize, 15), weight: .medium))
+            .foregroundStyle(emphasized ? Color.primary : Color.ink2)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(width: label.spot.size.width, height: label.spot.size.height, alignment: alignment)
+            .shadow(color: .nightNavy, radius: 2)
+            .shadow(color: .nightNavy, radius: 2)
+    }
+
+    private func codeText(_ key: CamelotKey) -> some View {
+        let musical = Camelot.fromCamelot(key)
+        let isOuter = key.letter == .b
+        let opacity = highContrast ? 1 : (isOuter ? 0.85 : 0.7)
+        return Text(verbatim: key.code)
+            .font(.system(size: isOuter ? 11 : 10, weight: .semibold, design: .monospaced))
+            .foregroundStyle(KeyPalette.color(musical, scheme: .dark).opacity(opacity))
+    }
+
+    /// Every touch, click and pointer move lands here; the model works out which star, if any.
+    private var surface: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .local)
+                    .updating($isTouching) { _, state, _ in state = true }
+                    .onChanged { value in
+                        model.touchChanged(location: value.location, start: value.startLocation)
+                    }
+                    .onEnded { value in
+                        model.touchEnded(location: value.location)
+                    }
+            )
+            .simultaneousGesture(
+                MagnifyGesture(minimumScaleDelta: 0)
+                    .onChanged { value in
+                        model.pinchChanged(magnification: value.magnification, anchor: value.startLocation)
+                    }
+                    .onEnded { _ in
+                        model.pinchEnded()
+                    }
+            )
+            .onContinuousHover(coordinateSpace: .local) { phase in
+                switch phase {
+                case let .active(point): model.hover(at: point)
+                case .ended: model.hover(at: nil)
+                }
+            }
+            #if os(macOS)
+            .contextMenu {
+                if let id = model.hovered, let song = library.song(id) {
+                    StarMenu(song: song, onShowInTree: onShowInTree)
+                }
+            }
+            .pointerStyle(model.dragged != nil ? .grabActive : (model.hovered != nil ? .grabIdle : nil))
+            .background {
+                StarMapScrollCatcher { delta, point, zooms in
+                    model.scrolled(by: delta, at: point, zooms: zooms)
+                }
+            }
+            #else
+            .overlay {
+                StarMapScrollCatcher { delta, point, zooms in
+                    model.scrolled(by: delta, at: point, zooms: zooms)
+                } onEnd: {}
+            }
+            #endif
+            .accessibilityHidden(true)
+    }
+
+    /// The stars for VoiceOver, Voice Control and Switch Control: clear 44pt elements where the stars were
+    /// when the map last came to rest, in reading order, under the touch surface.
+    private var accessibilityStars: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(model.accessibleStars) { star in
+                StarAccessibilityElement(star: star, onShowInTree: onShowInTree)
+            }
+        }
+        .frame(width: model.viewport.size.width, height: model.viewport.size.height, alignment: .topLeading)
+    }
+
+    // MARK: - The nameplate
+
+    @ViewBuilder
+    private func nameplate(_ scene: StarMapScene) -> some View {
+        if let id = model.selection, !model.isBusy, let i = model.index(of: id), i < scene.positions.count,
+           let info = model.songs[id] {
+            let p = scene.positions[i]
+            let point = CGPoint(x: scene.origin.x + p.x * scene.zoom, y: scene.origin.y + p.y * scene.zoom)
+            let core = model.looks[i].magnitude.coreDiameter / 2 * scene.starScale
+            StarNameplate(info: info, song: library.song(id), onShowInTree: { onShowInTree(id) })
+                .fixedSize()
+                .onGeometryChange(for: CGSize.self) { proxy in
+                    proxy.size
+                } action: { size in
+                    nameplateSize = size
+                }
+                .position(nameplatePosition(star: point, core: core))
+                .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
+                .id(id)
+        }
+    }
+
+    /// 10pt above the star's ring; below it if there's no room above; kept inside the visible area, clear
+    /// of the bars.
+    private func nameplatePosition(star: CGPoint, core: Double) -> CGPoint {
+        let visible = model.visibleRect.insetBy(dx: 8, dy: 8)
+        let w = nameplateSize.width, h = nameplateSize.height
+        let reach = core + 6 + 10
+        var y = star.y - reach - h / 2
+        if y - h / 2 < visible.minY { y = star.y + reach + h / 2 }
+        if y + h / 2 > visible.maxY { y = max(visible.minY + h / 2, star.y - reach - h / 2) }
+        let x = min(max(star.x, visible.minX + w / 2), max(visible.minX + w / 2, visible.maxX - w / 2))
+        return CGPoint(x: x, y: y)
+    }
+
+    private func arrow(_ direction: NetworkNavigation.Direction) -> KeyPress.Result {
+        model.moveSelection(direction)
+        return .handled
+    }
+}
+
+/// One star for VoiceOver: "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. 2 transitions." Its
+/// default action shows it in the tree; Play Preview, Show Song and Add Next are named actions.
+private struct StarAccessibilityElement: View {
+    let star: AccessibleStar
+    let onShowInTree: (String) -> Void
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app
+    @Environment(PreviewPlayer.self) private var player
+
+    var body: some View {
+        if let song = library.song(star.id) {
+            let playing = player.isPlaying(song.id)
+            Color.clear
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+                .position(star.point)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: NetworkText.starLabel(song, links: star.links, isPlaying: playing)))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { onShowInTree(star.id) }
+                .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
+                .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
+                .accessibilityAction(named: Text(.commandAddNext)) { app.requestPicker(.next(from: song.id)) }
+                .accessibilitySortPriority(-Double(star.rank))
+        }
+    }
+}
+
+/// The selected star's card (docs/design/star-map.md, The nameplate): art that plays, the title and
+/// artists, the key and tempo, and a chevron; a tap on it shows the song in the tree. Long press or right
+/// click for the star's menu.
+private struct StarNameplate: View {
+    let info: StarSong
+    let song: Song?
+    let onShowInTree: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let song {
+                PreviewButton(song: song, style: .artwork, artSize: 36)
+            }
+            Button(action: onShowInTree) {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: info.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.primary)
+                            .lineLimit(1)
+                        Text(verbatim: info.artists)
+                            .font(.caption)
+                            .foregroundStyle(Color.ink2)
+                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            KeyBadge(info.key, size: .small)
+                            BPMText(info.bpm)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color.ink2)
+                        }
+                        .padding(.top, 2)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.ink2)
+                        .frame(width: 24, height: 44)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityLabel(Text(verbatim: info.title))
+            .accessibilityHint(Text(.networkCommandShowInTree))
+        }
+        .padding(10)
+        .frame(minWidth: 200, maxWidth: 280, alignment: .leading)
+        .background(Color.surface2.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.hairline, lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+        .contextMenu {
+            if let song {
+                StarMenu(song: song, onShowInTree: { _ in onShowInTree() })
+            }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// A star's menu: Play Preview, Show in Tree, Show Song, Add Next…, Add to Set, Open in Apple Music.
+private struct StarMenu: View {
+    let song: Song
+    let onShowInTree: (String) -> Void
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app
+    @Environment(PreviewPlayer.self) private var player
+    @Environment(LibraryActions.self) private var actions
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button {
+            player.toggle(song)
+        } label: {
+            Label {
+                Text(player.isPlaying(song.id) ? .commandPausePreview : .commandPlayPreview)
+            } icon: {
+                Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
+            }
+        }
+        .disabled(!song.hasPreview)
+        Button {
+            onShowInTree(song.id)
+        } label: {
+            Label { Text(.networkCommandShowInTree) } icon: { Image(systemName: "point.3.connected.trianglepath.dotted") }
+        }
+        Button {
+            app.showSong(song.id)
+        } label: {
+            Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
+        }
+        Button {
+            app.requestPicker(.next(from: song.id))
+        } label: {
+            Label { Text(.commandAddNext) } icon: { Image(systemName: "plus") }
+        }
+        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
+        if let url = song.appleMusicURL {
+            Button {
+                openURL(url)
+            } label: {
+                Label { Text(.commandOpenInAppleMusic) } icon: { Image(systemName: "arrow.up.forward.app") }
+            }
+        }
+    }
+}
+
+/// An action for a menu command, while it can run.
+struct StarMapAction {
+    let perform: @MainActor () -> Void
+}
+
+extension FocusedValues {
+    /// The window's Star Map arrangement, while its Star Map shows.
+    @Entry var starMapArrangement: Binding<NetworkArrangement>?
+    /// Tidy Up, while the window's Star Map has stars placed by hand.
+    @Entry var starMapTidyUp: StarMapAction?
+}
+
+/// The words the Star Map says, mostly to VoiceOver. Every piece comes from the string catalog.
+@MainActor
+enum NetworkText {
+    /// "23 songs, 14 transitions".
+    static func counts(_ layout: NetworkLayout) -> String {
+        counts(songs: layout.stars.count, transitions: layout.lines.count)
+    }
+
+    static func counts(songs: Int, transitions: Int) -> String {
+        String(localized: .networkSubtitle(
+            String(localized: .libraryCount(songs)), String(localized: .networkCountTransitions(transitions))
+        ))
+    }
+
+    /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. 2 transitions."
+    static func starLabel(_ song: Song, links: Int, isPlaying: Bool) -> String {
+        var parts = [
+            song.display.title + ", " + song.display.artists,
+            KeyName.accessibilityLabel(song.effectiveKey),
+            BPMText.accessibilityLabel(song.effectiveBPM),
+            String(localized: .networkCountTransitions(links)),
+        ]
+        if isPlaying { parts.append(String(localized: .mapPlaying)) }
+        return parts.filter { !$0.isEmpty }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+}
+
+/// The Star Map's own mask (docs/design/m1-network.md, the sky): stars, lines and labels fade to nothing
+/// over `width` at the sides of the visible area and the canvas's bottom, never sliced. `leading` and
+/// `trailing` are how far in from the canvas's edges the visible area starts and ends (the floating sidebar
+/// on iPad), the same rect the camera frames in; nothing shows under a panel.
+struct NetworkEdgeFade: View {
+    let leading: CGFloat
+    let trailing: CGFloat
+    /// 24 on iPhone, 40 on iPad and the Mac (`MapDevice.edgeFade`).
+    let width: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: leading)
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: width)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: width)
+            Color.clear
+                .frame(width: trailing)
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: width)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}

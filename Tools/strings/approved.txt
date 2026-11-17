@@ -270,3 +270,8 @@ undo.moveSong
 undo.newIdea
 undo.renameChain
 undo.renameSet
+
+# Added 2026-11-17 evening: the Star Map's arrangement and Tidy Up.
+starmap.arrangement.constellations
+starmap.arrangement.wheel
+starmap.tidy

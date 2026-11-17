@@ -1,5 +1,6 @@
 import Observation
 import os
+import QuartzCore
 import StarhopCore
 import SwiftUI
 #if canImport(UIKit)
@@ -8,32 +9,88 @@ import UIKit
 import AppKit
 #endif
 
-/// The old chart, frozen where it was on screen, fading out over the new one when Show changes or the
-/// library does (docs/design/m1-network.md, Show): drawn outside the scroll view, so nothing in it moves.
-struct NetworkGhost: Identifiable {
-    let id: Int
-    let layout: NetworkLayout
-    let zoom: Double
-    let content: MapContent
-    /// The scroll offset it was seen at.
-    let offset: CGPoint
-    /// Its labels as they were.
-    let labels: [String: NetworkLabels.Side]
+/// What the Star Map draws for a song.
+struct StarSong: Equatable, Sendable {
+    let title: String
+    let artists: String
+    let key: MusicalKey?
+    let bpm: Double?
 }
 
-/// One window's Network (docs/design/m1-network.md): the chart (`NetworkLayout`, computed once per
-/// library and Show, then cached), the camera, and what's ringed, hovered and pressed.
+/// A star's look, worked out once per chart: its magnitude and its key's colours.
+struct StarLook: Sendable {
+    let id: String
+    let links: Int
+    let magnitude: StarMagnitude
+    let key: MusicalKey?
+    let camelot: CamelotKey?
+    /// The key's base colour (blooms, rims, lines), or `ink2` with no key.
+    let base: Color
+    /// The key's colour on dark (the core's middle), or `ink2`.
+    let glow: Color
+}
+
+/// A line's look: its ends, colours, keys and style.
+struct LineLook: Sendable {
+    enum Style {
+        /// Tested or played.
+        case solid
+        /// An idea or heard.
+        case dashed
+        /// A mashup: no arrival dot.
+        case dotted
+    }
+
+    let id: String
+    let from: Int
+    let to: Int
+    let fromColor: Color
+    let toColor: Color
+    let fromKey: CamelotKey?
+    let toKey: CamelotKey?
+    let rating: Int
+    let style: Style
+
+    /// docs/design/star-map.md, Lines: 0.8pt at no stars to 2.8 at five, in screen points.
+    var width: Double { 0.8 + 0.4 * Double(rating) }
+    /// 30% at no stars to 70% at five.
+    var restOpacity: Double { 0.30 + 0.08 * Double(rating) }
+}
+
+/// Where a placed label sits on screen, from its star's centre.
+struct LabelSpot: Equatable, Sendable {
+    /// The label rect's origin, from the star's centre.
+    var offset: CGPoint
+    var size: CGSize
+    var alignment: NetworkLabels.Alignment
+}
+
+/// The camera: the zoom and the layout point (zoom 1) in the middle of the visible area.
+struct StarMapCamera: Equatable {
+    var zoom: Double
+    var center: MapPoint
+}
+
+/// One star for VoiceOver and Voice Control: where it is on screen when the map last came to rest.
+struct AccessibleStar: Identifiable, Equatable {
+    let id: String
+    let point: CGPoint
+    let links: Int
+    let rank: Int
+}
+
+/// One window's Star Map (docs/design/star-map.md): the chart in both arrangements (Constellations, from
+/// `NetworkLayout`, and the Wheel, from `WheelLayout`), the camera, what's selected, hovered, pressed and
+/// dragged, and the motion between them.
 ///
-/// The camera works as the tree's does (`MapModel`), on the same ledger (`MapScrollRequests`), so the
-/// freeze can't come back: the canvas's `ScrollPosition` is the camera's latest request; what the scroll
-/// view writes back is kept only when the user moved it; the same point is never asked for twice while it's
-/// owed, and a second point waits for the next turn of the main queue; nothing is sent while the Network is
-/// off screen (it's held, and asked for again when it's back); and placements the visible area causes go
-/// out on a turn of their own, never inside the update that changed it.
+/// It draws through one `Canvas` the size of the screen, so the camera is its own: a zoom and a centre,
+/// moved by pan, pinch, the scroll wheel, Fit and the morph. Everything that moves runs off one display
+/// link (`StarMapClock`), stepped here a frame at a time: the camera's springs and the pan's momentum, the
+/// forces round a dragged star, the morph between the arrangements, the pluck back to the wheel, and the
+/// fades of selection and hover. When nothing moves the link pauses, so nothing moves at rest.
 ///
-/// Coordinates: a star's layout point times the zoom, plus the content's origin, is its place in the
-/// scroll content; the camera is the scroll offset. A camera centre is a layout point (zoom 1) in the
-/// middle of the visible area.
+/// Positions and the per-star effects live in plain arrays the drawing reads, outside observation; `frame`
+/// counts the steps so the canvas redraws once per frame.
 @Observable @MainActor
 final class NetworkModel {
     // MARK: Inputs, set by the screen
@@ -41,136 +98,286 @@ final class NetworkModel {
     let device: MapDevice
     var viewport = MapViewport()
     var accessibilitySize = false
+    /// Show in Tree, from the canvas: a double tap on a star, the nameplate, Return.
+    @ObservationIgnored var onShowInTree: ((String) -> Void)?
+    /// Reduce Motion and Increase Contrast, from the canvas's environment.
+    @ObservationIgnored var reduceMotion = false
+    var highContrast = false {
+        didSet { if highContrast != oldValue { updateEmphasis() } }
+    }
 
     // MARK: The chart
 
-    /// Linked Songs or All Songs.
     private(set) var show: NetworkShow = .linked
-    /// The chart as drawn: turned for a tall canvas (`NetworkLayout.oriented`). Nil until it's computed.
+    private(set) var arrangement: NetworkArrangement = .wheel
+    /// Constellations as drawn: turned for a tall canvas. Nil until it's computed.
     private(set) var layout: NetworkLayout?
-    /// The library's transitions by ID, as they are now: a cached chart's lines are styled from these, so a
-    /// new rating or status shows without laying the chart out again.
+    private(set) var isPlaced = false
+    /// The library's transitions by ID, as they are now.
     private(set) var transitions: [String: StarhopCore.Transition] = [:]
-    /// Display titles, for the reading order and the labels' measure.
+    /// What each song shows, by ID.
+    @ObservationIgnored private(set) var songs: [String: StarSong] = [:]
     @ObservationIgnored private(set) var titles: [String: String] = [:]
-    /// The chart as computed, before it's turned.
+    @ObservationIgnored private(set) var graph = TransitionGraph([])
+    /// The Wheel for this chart and screen.
+    @ObservationIgnored private(set) var wheel: WheelLayout?
+    @ObservationIgnored private(set) var looks: [StarLook] = []
+    @ObservationIgnored private(set) var lines: [LineLook] = []
+    @ObservationIgnored private var indexByID: [String: Int] = [:]
+    /// Each star's lines, by line index.
+    @ObservationIgnored private var linesOfStar: [[Int]] = []
+
+    // MARK: Drawn state (outside observation; `frame` says when it changed)
+
+    /// Bumped every step that changed what's drawn.
+    private(set) var frame = 0
+    /// Where each star is drawn now, in layout points.
+    @ObservationIgnored private(set) var positions: [MapPoint] = []
+    /// Each star's place in Constellations (turned for the canvas) and on the Wheel.
+    @ObservationIgnored private var constellation: [MapPoint] = []
+    @ObservationIgnored private var wheelTargets: [MapPoint] = []
+    /// How far each star is towards the Wheel (0 in Constellations, 1 on the Wheel): a line's bend follows.
+    @ObservationIgnored private(set) var wheelness: [Double] = []
+    /// Fading in after a library change (0 to 1).
+    @ObservationIgnored private(set) var appear: [Double] = []
+    /// Stars, lines and labels together, for the Reduce Motion crossfade.
+    @ObservationIgnored private(set) var chartAlpha = 1.0
+
+    /// Selection's dimming: 1, 0.8 for a harmonic neighbour, 0.4 for the rest.
+    @ObservationIgnored private(set) var starAlpha: [Double] = []
+    @ObservationIgnored private var starAlphaTarget: [Double] = []
+    /// The bloom's strength: 1, 1.4 hovered, 1.5 dragged.
+    @ObservationIgnored private(set) var glow: [Double] = []
+    @ObservationIgnored private var glowTarget: [Double] = []
+    /// The star's scale: 1, 0.92 pressed, 1.25 dragged (springing).
+    @ObservationIgnored private(set) var scale: [Double] = []
+    @ObservationIgnored private var scaleVelocity: [Double] = []
+    @ObservationIgnored private var scaleTarget: [Double] = []
+    /// The spikes: magnitude 1, the selected star and the dragged one.
+    @ObservationIgnored private(set) var spikes: [Double] = []
+    @ObservationIgnored private var spikesTarget: [Double] = []
+    /// The selected star's white ring, and the fainter hover ring.
+    @ObservationIgnored private(set) var ringSelected: [Double] = []
+    @ObservationIgnored private var ringSelectedTarget: [Double] = []
+    @ObservationIgnored private(set) var ringHover: [Double] = []
+    @ObservationIgnored private var ringHoverTarget: [Double] = []
+    @ObservationIgnored private(set) var lineAlpha: [Double] = []
+    @ObservationIgnored private var lineAlphaTarget: [Double] = []
+    /// The Wheel's 24 cells (`CamelotKey.all` order).
+    @ObservationIgnored private(set) var cellAlpha: [Double] = Array(repeating: 0, count: 24)
+    @ObservationIgnored private var cellAlphaTarget: [Double] = Array(repeating: 0, count: 24)
+    /// The dial: its rim drawn on from 12 o'clock (0 to 1), and its cells, codes and ticks faded in.
+    @ObservationIgnored private(set) var dialTrim = 0.0
+    @ObservationIgnored private(set) var dialFade = 0.0
+    @ObservationIgnored private(set) var hubAlpha = 0.0
+    @ObservationIgnored private var hubAlphaTarget = 0.0
+    /// The key the hub names (the selected star's, kept while it fades out).
+    @ObservationIgnored private(set) var hubStar: Int?
+    /// Placed labels by star, and how far each has faded in.
+    @ObservationIgnored private(set) var labelSpots: [Int: LabelSpot] = [:]
+    @ObservationIgnored private(set) var labelAlpha: [Int: Double] = [:]
+    @ObservationIgnored private var labelTarget: [Int: Double] = [:]
+
+    // MARK: The camera
+
+    private(set) var zoom: Double = 1
+    private(set) var center = MapPoint(x: 0, y: 0)
+    /// Fitted until the chart is moved by hand.
+    private(set) var isFitted = true
+
+    // MARK: Selection and touch
+
+    /// The selected star (docs/design/star-map.md, Tap): ringed, its neighbours lit, its nameplate shown.
+    private(set) var selection: String?
+    /// The star under the pointer.
+    private(set) var hovered: String?
+    /// The star under a finger that hasn't moved yet.
+    private(set) var pressed: String?
+    /// The star being dragged.
+    private(set) var dragged: String?
+    /// A pinch, a morph or a drag is under way: the nameplate waits.
+    private(set) var isBusy = false
+    /// The playing star, from the player.
+    @ObservationIgnored private var playing: String?
+    /// The stars for VoiceOver, where they were when the map last came to rest.
+    private(set) var accessibleStars: [AccessibleStar] = []
+    /// Whether any star in this Show has been placed by hand (Tidy Up clears them).
+    private(set) var hasPins = false
+
+    // MARK: A route
+
+    /// A route through the sky (Find a Path): song IDs in order. Its stars are lit and the rest dim, its
+    /// path draws on star to star, and the camera frames it.
+    private(set) var route: [String] = []
+    @ObservationIgnored private(set) var routeIndices: [Int] = []
+    /// How many hops of the route have drawn on (fractional while one draws).
+    @ObservationIgnored private(set) var routeProgress = 0.0
+    @ObservationIgnored private var routeStart: CFTimeInterval?
+    /// With a star selected, a long press on another asks for a path between them: (from, to).
+    @ObservationIgnored var onPathTo: ((String, String) -> Void)?
+
+    // MARK: Motion
+
+    @ObservationIgnored let clock = StarMapClock()
+    @ObservationIgnored private var lastStep: CFTimeInterval = 0
+    @ObservationIgnored private var cameraMove: CameraMove?
+    @ObservationIgnored private var momentum: CGVector?
+    @ObservationIgnored private var morph: Morph?
+    @ObservationIgnored private var pluck: Pluck?
+    @ObservationIgnored private var sim: NetworkSimulation?
+    @ObservationIgnored private var simTime = 0.0
+    @ObservationIgnored private var simFrame = 0
+    @ObservationIgnored private var simFreeCount = 0
+    @ObservationIgnored private var needsRest = false
+    @ObservationIgnored private var restScheduled = false
+
+    // MARK: Touch
+
+    @ObservationIgnored private var touch = Touch.idle
+    @ObservationIgnored private var touchIsDown = false
+    @ObservationIgnored private var lastTouchLocation: CGPoint = .zero
+    @ObservationIgnored private var panSamples: [(time: CFTimeInterval, point: CGPoint)] = []
+    @ObservationIgnored private var pinchStart: (camera: StarMapCamera, anchor: CGPoint)?
+    @ObservationIgnored private var lastTap: (star: Int?, time: CFTimeInterval, point: CGPoint)?
+    @ObservationIgnored private var longPressSerial = 0
+    @ObservationIgnored private var longPressed = false
+
+    // MARK: Layout bookkeeping
+
     @ObservationIgnored private var computed: NetworkLayout?
     @ObservationIgnored private var computedKey: LayoutKey?
     @ObservationIgnored private var wantedKey: LayoutKey?
     @ObservationIgnored private var songIDs: [String] = []
     @ObservationIgnored private var allTransitions: [StarhopCore.Transition] = []
-    /// The stars' reading order for VoiceOver (`NetworkOrder`), as each star's rank.
-    private(set) var readingRank: [String: Int] = [:]
-
-    // MARK: State
-
-    private(set) var zoom: Double = 1
-    /// A pinch in progress, as a scale effect over the committed zoom.
-    var liveScale: CGFloat = 1
-    var liveAnchor: UnitPoint = .center
-    /// The named stars and the side of each one's label (`NetworkLabels`), placed in screen space for the
-    /// committed zoom: again when a zoom is committed or the pinned stars change, not during a pinch.
-    private(set) var labels: [String: NetworkLabels.Side] = [:]
-    /// The ringed, playing and hovered stars, in that order: their labels are placed first and always show.
-    @ObservationIgnored private var labelPins: [String] = []
-    /// The labels' point size (11, growing with Dynamic Type to 15), as the canvas draws them.
-    @ObservationIgnored private var labelFontSize: CGFloat = 11
-    /// Labels measured in that size, by title.
-    @ObservationIgnored private var labelSizes: [String: MapSize] = [:]
-    /// The chart's opacity (stars, lines and labels; not the sky): 0 while a new chart waits to fade in.
-    private(set) var chartOpacity: Double = 1
-    /// The old chart, fading out.
-    private(set) var ghost: NetworkGhost?
-    /// Where the sky sits under the chart, in zoom-1 points: moved when a new chart replaces the old, so the
-    /// stars of the sky keep their place on screen.
-    private(set) var world: CGPoint = .zero
-    /// Extra content while an animated move runs, so the old scroll offset stays valid.
-    private(set) var extraContent: CGSize = .zero
-    /// The star the arrow keys moved the ring to, when it isn't the focus.
-    var keyRing: String?
-    /// The star under the pointer.
-    var hovered: String?
-    /// The star a tap is pressing, for `Motion.press`.
-    private(set) var pressed: String?
-    private(set) var isPlaced = false
-    /// Fitted until the chart is moved by hand, zoomed or centred on a song.
-    private(set) var isFitted = true
-
-    /// The canvas's scroll position (`.scrollPosition($model.position)`), as `MapModel.position`.
-    var position: ScrollPosition {
-        get {
-            access(keyPath: \.position)
-            return requested
-        }
-        set { scrollViewWrote(newValue) }
-    }
-    @ObservationIgnored private var requested = ScrollPosition()
-    /// The scroll offset as the scroll view reports it. Nothing draws from it.
-    @ObservationIgnored private(set) var liveOffset: CGPoint = .zero
-    @ObservationIgnored private var scroll = MapScrollRequests()
-    @ObservationIgnored private var startOffset: CGPoint = .zero
-    @ObservationIgnored private var requestSerial = 0
-    /// Counts chart swaps, so a fade scheduled for one is dropped once another has started.
-    @ObservationIgnored private var swapSerial = 0
-    /// A reframe for the visible area is scheduled for the next turn.
-    @ObservationIgnored private var reframeScheduled = false
-    /// Counts layouts asked for off the main actor, so only the latest is taken.
+    @ObservationIgnored private var pins: [String: MapPoint] = [:]
     @ObservationIgnored private var computeSerial = 0
-    /// The focus a click made, which moves the ring but not the camera.
-    @ObservationIgnored private var clickedFocus: String?
-    /// The Network is showing (or fading in): only then is a chart laid out.
     @ObservationIgnored private var isActive = false
-    /// A chart is being laid out off the main actor while the sky shows alone: it fades in when it comes.
-    @ObservationIgnored private var awaitingLayout = false
-    /// Counts placements, so one scheduled for the next turn is dropped once another has been made.
-    @ObservationIgnored private var placeSerial = 0
+    @ObservationIgnored private var readingRank: [String: Int] = [:]
+    @ObservationIgnored private var labelFontSize: CGFloat = 11
+    @ObservationIgnored private var labelSizes: [String: CGSize] = [:]
+    @ObservationIgnored private var codeSize = CGSize(width: 24, height: 13)
 
     init(device: MapDevice) {
         self.device = device
+        clock.onTick = { [weak self] now in self?.step(now) }
+        pins = Self.loadPins(.linked)
+        hasPins = !pins.isEmpty
     }
 
-    // MARK: - Layout
+    static let logger = Logger(subsystem: "com.christoforakis.starhop", category: "starmap")
 
-    /// What a chart is made from: the songs, the transitions that link them, and Show.
-    private struct LayoutKey: Hashable {
-        let songs: [String]
-        let transitions: [String]
-        let show: NetworkShow
+    // MARK: - Geometry
+
+    /// Where layout point (0, 0) lands on screen.
+    var origin: CGPoint {
+        CGPoint(x: viewport.safeCenter.x - center.x * zoom, y: viewport.safeCenter.y - center.y * zoom)
     }
 
-    /// Charts computed this run, by what they were made from, for every window (switching Show back, or a
-    /// second window, finds its chart here).
-    private static var cache: [LayoutKey: NetworkLayout] = [:]
-    private static var cacheOrder: [LayoutKey] = []
-    private static let cacheSize = 6
+    func screen(_ p: MapPoint) -> CGPoint {
+        let o = origin
+        return CGPoint(x: o.x + p.x * zoom, y: o.y + p.y * zoom)
+    }
 
-    /// A chart this small is laid out at once on the main actor (under a few milliseconds in Release); a
-    /// bigger one off it, while the sky shows alone.
-    private static let synchronousLimit = 120
+    /// A star's centre in the full-bleed canvas's own coordinates (the frame MapScreen measures as
+    /// `fullFrame`, origin at its top-left), with the camera as it is now; nil if the star isn't placed.
+    /// For the fly in and out of the tree.
+    func screenPoint(of id: String) -> CGPoint? {
+        guard isPlaced, let i = indexByID[id], i < positions.count else { return nil }
+        return screen(positions[i])
+    }
+
+    func layoutPoint(_ s: CGPoint) -> MapPoint {
+        let o = origin
+        return MapPoint(x: (s.x - o.x) / zoom, y: (s.y - o.y) / zoom)
+    }
+
+    var starScale: Double { NetworkMetrics.starScale(zoom: zoom) }
+
+    /// A star's core radius on screen now.
+    func coreRadius(_ i: Int) -> Double {
+        looks[i].magnitude.coreDiameter / 2 * starScale * scale[i]
+    }
+
+    func index(of id: String) -> Int? { indexByID[id] }
+
+    /// The visible area, in the canvas's coordinates.
+    var visibleRect: CGRect {
+        CGRect(
+            x: viewport.insets.leading, y: viewport.insets.top, width: viewport.safeSize.width, height: viewport.safeSize.height
+        )
+    }
 
     /// 24 on iPhone, 40 on iPad and the Mac.
     var fitMargin: Double { device == .phone ? 24 : 40 }
 
+    private var isTouchDevice: Bool { device != .mac }
+
+    // MARK: - The library
+
     /// The library's songs, transitions and titles, on every change to it.
     func setLibrary(songs: [Song], transitions: [StarhopCore.Transition], titles: [String: String], graph: TransitionGraph) {
+        var songs = songs
+        var transitions = transitions
+        var titles = titles
+        var graph = graph
+        #if DEBUG
+        if let count = DebugFlags.double("StarhopNetworkSynthetic").map(Int.init), count > 0 {
+            let synthetic = StarMapDebug.library(count: count)
+            songs = synthetic.songs
+            transitions = synthetic.transitions
+            titles = Dictionary(uniqueKeysWithValues: songs.map { ($0.id, $0.title) })
+            graph = TransitionGraph(transitions)
+        }
+        #endif
         songIDs = songs.map(\.id).sorted()
         allTransitions = transitions
         self.transitions = Dictionary(transitions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        self.songs = Dictionary(
+            songs.map { ($0.id, StarSong(title: $0.display.title, artists: $0.display.artists, key: $0.effectiveKey, bpm: $0.effectiveBPM)) },
+            uniquingKeysWith: { first, _ in first }
+        )
         self.titles = titles
         self.graph = graph
+        labelSizes = [:]
         update()
-        // A renamed song keeps its chart; its label is measured again.
-        relabel()
+        // A new rating, status or key restyles the chart in place.
+        if let layout { restyle(layout) }
     }
-
-    @ObservationIgnored private var graph = TransitionGraph([])
 
     /// Show changed (the toolbar, the View menu, the empty state's button).
     func setShow(_ newValue: NetworkShow) {
         guard newValue != show else { return }
         show = newValue
+        pins = Self.loadPins(newValue)
+        hasPins = !pins.isEmpty
         update()
     }
+
+    /// Constellations or the Wheel. A placed chart morphs from one to the other; one still waiting to be
+    /// placed opens in it.
+    func setArrangement(_ newValue: NetworkArrangement, animated: Bool = true) {
+        guard newValue != arrangement else { return }
+        arrangement = newValue
+        guard isPlaced, !looks.isEmpty else { return }
+        endDrag()
+        settleSimulationNow()
+        startMorph(to: newValue, animated: animated)
+    }
+
+    /// What a chart is made from.
+    private struct LayoutKey: Hashable {
+        let songs: [String]
+        let transitions: [String]
+        let show: NetworkShow
+        let pins: [String: MapPoint]
+    }
+
+    /// Charts computed this run, for every window.
+    private static var cache: [LayoutKey: NetworkLayout] = [:]
+    private static var cacheOrder: [LayoutKey] = []
+    private static let cacheSize = 8
+    /// A chart this small is laid out at once; a bigger one off the main actor.
+    private static let synchronousLimit = 120
 
     private func key() -> LayoutKey {
         let known = Set(songIDs)
@@ -178,11 +385,9 @@ final class NetworkModel {
             .filter { !$0.isDeleted && $0.from != $0.to && known.contains($0.from) && known.contains($0.to) }
             .map(\.id)
             .sorted()
-        return LayoutKey(songs: songIDs, transitions: linking, show: show)
+        return LayoutKey(songs: songIDs, transitions: linking, show: show, pins: pins)
     }
 
-    /// Lays the chart out again if what it's made from has changed: from the cache, at once if it's
-    /// small, or off the main actor. Only while the Network shows; `enter()` catches up.
     private func update() {
         guard isActive else { return }
         let key = key()
@@ -193,18 +398,17 @@ final class NetworkModel {
             return
         }
         if key.songs.count <= Self.synchronousLimit {
-            let layout = NetworkLayout.compute(songIDs: key.songs, transitions: allTransitions, show: key.show)
+            let layout = NetworkLayout.compute(songIDs: key.songs, transitions: allTransitions, show: key.show, pins: key.pins)
             Self.store(layout, key: key)
             take(layout, key: key)
             return
         }
         computeSerial += 1
         let serial = computeSerial
-        awaitingLayout = true
-        let songs = key.songs, transitions = allTransitions, show = key.show
+        let songs = key.songs, transitions = allTransitions, show = key.show, pins = key.pins
         Task { @MainActor [weak self] in
             let layout = await Task.detached(priority: .userInitiated) {
-                NetworkLayout.compute(songIDs: songs, transitions: transitions, show: show)
+                NetworkLayout.compute(songIDs: songs, transitions: transitions, show: show, pins: pins)
             }.value
             Self.store(layout, key: key)
             guard let self, self.computeSerial == serial, self.wantedKey == key else { return }
@@ -220,30 +424,47 @@ final class NetworkModel {
         cache[key] = layout
     }
 
-    /// A new chart: the first one is placed at Fit; one replacing another crossfades with it, then fits
-    /// if the chart was fitted.
+    /// A new chart: placed at once the first time, gliding from the old one after.
     private func take(_ new: NetworkLayout, key: LayoutKey) {
+        endDrag()
+        sim = nil
         computed = new
         computedKey = key
-        readingRank = Dictionary(
-            uniqueKeysWithValues: NetworkOrder.reading(new, graph: graph, titles: titles).enumerated().map { ($1, $0) }
-        )
+        let oldIDs = looks.map(\.id)
+        let oldPositions = positions
+        let wasPlaced = isPlaced && !looks.isEmpty
         let oriented = orient(new)
-        if awaitingLayout {
-            // Late, off the main actor: the stars fade in over the sky.
-            awaitingLayout = false
-            withoutAnimation { chartOpacity = 0 }
-            DispatchQueue.main.async { [self] in
-                withAnimation(.easeOut(duration: 0.25)) { chartOpacity = 1 }
-            }
-        }
-        guard isPlaced, let old = layout, !viewport.isEmpty else {
-            layout = oriented
+        layout = oriented
+        rebuild(oriented)
+        guard wasPlaced, isActive, !viewport.isEmpty else {
             isPlaced = false
             placeWhenReady()
             return
         }
-        swap(from: old, to: oriented)
+        // Glide: each star that stays moves from where it was; new ones fade in where they land.
+        var from = targets(for: arrangement)
+        var fresh: [Int] = []
+        let oldIndex = Dictionary(uniqueKeysWithValues: oldIDs.enumerated().map { ($1, $0) })
+        for (i, look) in looks.enumerated() {
+            if let j = oldIndex[look.id], j < oldPositions.count {
+                from[i] = oldPositions[j]
+            } else {
+                fresh.append(i)
+            }
+        }
+        for i in fresh { appear[i] = 0 }
+        positions = from
+        let wasFitted = isFitted
+        startGlide(from: from, to: targets(for: arrangement), fit: wasFitted)
+    }
+
+    /// Restyles the chart's looks (keys, ratings, status) without moving it.
+    private func restyle(_ layout: NetworkLayout) {
+        let positionsNow = positions
+        rebuildLooks(layout)
+        if positionsNow.count == looks.count { positions = positionsNow }
+        updateEmphasis()
+        bump()
     }
 
     private func orient(_ layout: NetworkLayout) -> NetworkLayout {
@@ -251,326 +472,570 @@ final class NetworkModel {
         return layout.oriented(width: viewport.size.width, height: viewport.size.height)
     }
 
-    func content(for layout: NetworkLayout, zoom: Double) -> MapContent {
-        let b = layout.bounds
-        let c = viewport.safeCenter
-        let size = CGSize(
-            width: max(b.width * zoom + viewport.size.width, extraContent.width),
-            height: max(b.height * zoom + viewport.size.height, extraContent.height)
-        )
-        return MapContent(origin: CGPoint(x: c.x - b.minX * zoom, y: c.y - b.minY * zoom), size: size)
+    /// Fresh per-star state for a new chart.
+    private func rebuild(_ layout: NetworkLayout) {
+        rebuildLooks(layout)
+        let n = looks.count
+        constellation = layout.stars.map(\.position)
+        computeWheel()
+        positions = targets(for: arrangement)
+        wheelness = Array(repeating: arrangement == .wheel ? 1 : 0, count: n)
+        appear = Array(repeating: 1, count: n)
+        starAlpha = Array(repeating: 1, count: n)
+        starAlphaTarget = starAlpha
+        glow = Array(repeating: 1, count: n)
+        glowTarget = glow
+        scale = Array(repeating: 1, count: n)
+        scaleVelocity = Array(repeating: 0, count: n)
+        scaleTarget = scale
+        spikes = looks.map { $0.magnitude.hasSpikes ? 1 : 0 }
+        spikesTarget = spikes
+        ringSelected = Array(repeating: 0, count: n)
+        ringSelectedTarget = ringSelected
+        ringHover = ringSelected
+        ringHoverTarget = ringSelected
+        lineAlpha = lines.map(\.restOpacity)
+        lineAlphaTarget = lineAlpha
+        labelSpots = [:]
+        labelAlpha = [:]
+        labelTarget = [:]
+        if let selection, indexByID[selection] == nil { self.selection = nil }
+        if let hovered, indexByID[hovered] == nil { self.hovered = nil }
+        pressed = nil
+        dragged = nil
+        hubStar = selection.flatMap { indexByID[$0] }
+        hubAlpha = 0
+        routeIndices = route.compactMap { indexByID[$0] }
+        let order: [String] = arrangement == .wheel
+            ? WheelLayout.readingOrder(wheelEntries())
+            : NetworkOrder.reading(layout, graph: graph, titles: titles)
+        readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        updateEmphasis(immediately: true)
     }
 
-    /// The scroll offset that puts layout point `center` (zoom 1) in the middle of the visible area.
-    private func scrollOffset(centering center: MapPoint, in layout: NetworkLayout, zoom: Double) -> CGPoint {
-        CGPoint(x: (center.x - layout.bounds.minX) * zoom, y: (center.y - layout.bounds.minY) * zoom)
+    private func rebuildLooks(_ layout: NetworkLayout) {
+        indexByID = [:]
+        looks = layout.stars.enumerated().map { i, star in
+            indexByID[star.id] = i
+            let key = songs[star.id]?.key
+            return StarLook(
+                id: star.id, links: star.links, magnitude: StarMagnitude(links: star.links), key: key,
+                camelot: key.map(Camelot.toCamelot),
+                base: key.map(KeyPalette.base) ?? Color.ink2,
+                glow: key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink2
+            )
+        }
+        linesOfStar = Array(repeating: [], count: looks.count)
+        lines = layout.lines.enumerated().map { index, line in
+            linesOfStar[line.from].append(index)
+            linesOfStar[line.to].append(index)
+            let transition = transitions[line.id] ?? line.transition
+            let style: LineLook.Style = if transition.kind == .mashup {
+                .dotted
+            } else {
+                switch transition.status {
+                case .idea, .heard: .dashed
+                case .tested, .played: .solid
+                }
+            }
+            return LineLook(
+                id: line.id, from: line.from, to: line.to, fromColor: looks[line.from].base, toColor: looks[line.to].base,
+                fromKey: looks[line.from].camelot, toKey: looks[line.to].camelot, rating: transition.rating.value, style: style
+            )
+        }
     }
 
-    private func clampedOffset(_ offset: CGPoint, in layout: NetworkLayout, zoom: Double) -> CGPoint {
-        CGPoint(
-            x: min(max(offset.x, 0), layout.bounds.width * zoom),
-            y: min(max(offset.y, 0), layout.bounds.height * zoom)
-        )
+    private func wheelEntries() -> [WheelLayout.Entry] {
+        looks.map { look in
+            WheelLayout.Entry(id: look.id, key: look.camelot, bpm: songs[look.id]?.bpm, links: look.links)
+        }
+        .sorted { (titles[$0.id] ?? $0.id).localizedStandardCompare(titles[$1.id] ?? $1.id) == .orderedAscending }
     }
 
-    /// The layout point (zoom 1) in the middle of the visible area now.
-    private var currentCenter: MapPoint? {
-        guard let layout else { return nil }
-        return MapPoint(x: liveOffset.x / zoom + layout.bounds.minX, y: liveOffset.y / zoom + layout.bounds.minY)
+    /// The dial's radius for this screen (docs/design/star-map.md, Geometry): Fit frames the dial and its
+    /// codes (or the halo) at zoom 1 with the usual margins.
+    private var wheelRadius: Double {
+        guard !viewport.isEmpty else { return 160 }
+        let half = Double(min(viewport.safeSize.width, viewport.safeSize.height)) / 2 - device.margin
+        let hasHalo = looks.contains { $0.camelot == nil }
+        let outside = hasHalo
+            ? WheelLayout.haloOffset + 14
+            : WheelLayout.outerCodeOffset + 10
+        return max(60, (half - outside) / WheelLayout.rimRadius)
     }
 
-    private func fitPlacement(_ layout: NetworkLayout) -> NetworkCamera.Placement {
-        NetworkCamera.fit(
-            layout.bounds, visible: MapSize(width: viewport.safeSize.width, height: viewport.safeSize.height),
-            margin: fitMargin, factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1
-        )
+    private func computeWheel() {
+        let wheel = WheelLayout.compute(wheelEntries(), radius: wheelRadius)
+        self.wheel = wheel
+        wheelTargets = looks.map { wheel.positions[$0.id] ?? MapPoint(x: 0, y: 0) }
+    }
+
+    private func targets(for arrangement: NetworkArrangement) -> [MapPoint] {
+        arrangement == .wheel ? wheelTargets : constellation
     }
 
     // MARK: - Showing
 
-    /// The Network is about to show (the switch, or a window opening on it): it opens on the whole sky,
-    /// with a camera of its own for its new scroll view.
+    /// The Star Map is about to show: it opens on the whole sky.
     func enter() {
         isActive = true
-        scroll = MapScrollRequests()
-        requested = ScrollPosition()
-        liveOffset = .zero
         isPlaced = false
-        ghost = nil
-        chartOpacity = 1
-        keyRing = nil
+        cameraMove = nil
+        momentum = nil
+        touch = .idle
         hovered = nil
         pressed = nil
-        swapSerial += 1
         let key = key()
         if let computed, computedKey == key {
             wantedKey = key
             layout = orient(computed)
+            rebuild(layout!)
             placeWhenReady()
         } else {
-            // Not laid out for this library yet: the sky shows alone until it is.
             layout = nil
             wantedKey = nil
             update()
         }
     }
 
-    /// The Network has gone (the switch back to Tree): its scroll view goes with it, and what was owed to
-    /// it is dropped. Nothing's laid out again until it's back.
+    /// The Star Map has gone: motion stops, a drag is dropped where it is.
     func leave() {
         isActive = false
+        endDrag()
+        settleSimulationNow()
+        morph = nil
+        pluck = nil
+        cameraMove = nil
+        momentum = nil
         isPlaced = false
-        scroll = MapScrollRequests()
-        scroll.hide()
-        swapSerial += 1
-        placeSerial += 1
-        ghost = nil
         hovered = nil
-        keyRing = nil
+        isBusy = false
+        clock.stop()
     }
 
-    /// Off screen (iPhone: another tab, a page pushed over the map): what the camera is owed is held.
     func disappeared() {
-        scroll.hide()
+        clock.stop()
     }
 
-    /// On screen again: whatever's still owed is asked for again, on the next turn.
     func appeared() {
-        guard scroll.show(live: MapPoint(liveOffset)) == .nextTurn else { return }
-        scheduleFlush()
+        if isMoving { clock.start() }
     }
 
-    /// Places the chart at Fit, without animation, once there's a chart and a visible area. The zoom and
-    /// where a new scroll view starts are set now (`startAnchor`); the request goes out on the next turn,
-    /// never inside the update that brings the scroll view on screen.
+    /// Places the chart at Fit once there's a chart and a visible area.
     private func placeWhenReady() {
         guard isActive, !isPlaced, let layout, !viewport.isEmpty else { return }
-        let placement = fitPlacement(layout)
-        let offset = clampedOffset(scrollOffset(centering: placement.center, in: layout, zoom: placement.zoom), in: layout, zoom: placement.zoom)
-        withoutAnimation {
-            zoom = placement.zoom
-            extraContent = .zero
+        if layout.isSwapped != orient(computed ?? layout).isSwapped {
+            self.layout = orient(computed ?? layout)
+            rebuild(self.layout!)
         }
+        computeWheel()
+        positions = targets(for: arrangement)
+        wheelness = Array(repeating: arrangement == .wheel ? 1 : 0, count: looks.count)
+        dialTrim = arrangement == .wheel ? 1 : 0
+        dialFade = dialTrim
+        chartAlpha = 1
+        let camera = fitCamera(for: arrangement)
+        zoom = camera.zoom
+        center = camera.center
         isFitted = true
-        startOffset = offset
         isPlaced = true
-        relabel()
-        placeSerial += 1
-        let serial = placeSerial
-        DispatchQueue.main.async { [self] in
-            guard placeSerial == serial, isActive else { return }
-            settle(at: offset)
-        }
+        updateEmphasis(immediately: true)
+        relabel(immediately: true)
+        refreshAccessibility()
+        bump()
     }
 
-    /// The visible area changed (the bars settling, the player, the inspector or the sidebar, a rotation):
-    /// on the next turn, never inside the update that changed it, turn the chart if the canvas turned; fit
-    /// again if the camera hasn't moved since the last Fit; otherwise pan just enough to bring the ringed
-    /// star `ringClearance` inside the visible area (docs/design/m1-network.md, Moving around). The visible
-    /// area is the viewport's, the one the tree's camera and the edge fade use.
-    func viewportChanged(ring: String?) {
-        reframeRing = ring
-        guard !reframeScheduled else { return }
-        reframeScheduled = true
-        DispatchQueue.main.async { [self] in
-            reframeScheduled = false
-            reframe()
-        }
-    }
-
-    /// How far inside the visible area's edges the ringed star is kept when the area changes under a chart
-    /// moved by hand.
-    static let ringClearance: CGFloat = 48
-
-    /// The ringed star when the visible area last changed.
-    @ObservationIgnored private var reframeRing: String?
-
-    private func reframe() {
-        guard isActive, !viewport.isEmpty, let computed else { return }
-        guard isPlaced, let layout else {
-            // Not for a chart that's still being laid out for a newer library.
-            guard computedKey == wantedKey else { return }
-            if self.layout == nil || self.layout?.isSwapped != orient(computed).isSwapped { self.layout = orient(computed) }
+    /// The visible area changed (the bars, the inspector, the sidebar, a rotation). Constellations turn for
+    /// a tall canvas, the Wheel resizes to the screen, and the camera fits again if it hadn't been moved.
+    func viewportChanged(ring: String? = nil) {
+        guard isActive, let computed else { return }
+        guard isPlaced else {
             placeWhenReady()
             return
         }
         let oriented = orient(computed)
-        if oriented.isSwapped != layout.isSwapped {
-            withoutAnimation { self.layout = oriented }
-            isPlaced = false
-            placeWhenReady()
-        } else if isFitted {
-            let placement = fitPlacement(layout)
-            let zoomChanged = placement.zoom != zoom
-            withoutAnimation { zoom = placement.zoom }
-            if zoomChanged { relabel() }
-            settle(at: clampedOffset(scrollOffset(centering: placement.center, in: layout, zoom: zoom), in: layout, zoom: zoom))
-        } else if let ring = reframeRing, let target = offset(bringing: ring, inside: Self.ringClearance, frame: .zero) {
-            settle(at: target)
+        if let layout, oriented.isSwapped != layout.isSwapped {
+            settleSimulationNow()
+            self.layout = oriented
+            constellation = oriented.stars.map(\.position)
+        }
+        computeWheel()
+        if morph == nil, sim == nil, dragged == nil, pluck == nil {
+            positions = targets(for: arrangement)
+        }
+        if isFitted {
+            let camera = fitCamera(for: arrangement)
+            zoom = camera.zoom
+            center = camera.center
+        } else {
+            center = clamped(center)
+            zoom = clampedZoom(zoom)
+        }
+        relabel(immediately: true)
+        refreshAccessibility()
+        bump()
+    }
+
+    // MARK: - The camera
+
+    /// The fitted camera for an arrangement.
+    func fitCamera(for arrangement: NetworkArrangement) -> StarMapCamera {
+        let safe = viewport.safeSize
+        switch arrangement {
+        case .constellations:
+            let bounds = Self.bounds(of: constellation)
+            let placement = NetworkCamera.fit(
+                bounds, visible: MapSize(width: safe.width, height: safe.height), margin: fitMargin,
+                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1
+            )
+            return StarMapCamera(zoom: placement.zoom, center: placement.center)
+        case .wheel:
+            let half = Double(min(safe.width, safe.height)) / 2 - device.margin
+            let extent = wheel?.extent ?? 200
+            return StarMapCamera(zoom: min(1, max(0.2, half / extent)), center: MapPoint(x: 0, y: 0))
         }
     }
 
-    /// The visible area in the scroll content's coordinates, at the camera's offset now.
-    private var visibleContentRect: CGRect {
-        let insets = viewport.insets
-        return CGRect(
-            x: liveOffset.x + insets.leading, y: liveOffset.y + insets.top,
-            width: viewport.safeSize.width, height: viewport.safeSize.height
-        )
-    }
-
-    /// The scroll offset that brings `frame`, centred on a star, `clearance` inside the visible area, moving
-    /// as little as it can; nil when it's there already.
-    private func offset(bringing id: String, inside clearance: CGFloat, frame size: CGSize) -> CGPoint? {
-        guard let layout, let star = layout.star(id) else { return nil }
-        let origin = content(for: layout, zoom: zoom).origin
-        let p = CGPoint(x: star.position.x * zoom + origin.x, y: star.position.y * zoom + origin.y)
-        let frame = CGRect(x: p.x - size.width / 2, y: p.y - size.height / 2, width: size.width, height: size.height)
-        let visible = visibleContentRect.insetBy(dx: clearance, dy: clearance)
-        guard !visible.contains(frame) else { return nil }
-        var offset = liveOffset
-        if frame.minX < visible.minX { offset.x -= visible.minX - frame.minX }
-        if frame.maxX > visible.maxX { offset.x += frame.maxX - visible.maxX }
-        if frame.minY < visible.minY { offset.y -= visible.minY - frame.minY }
-        if frame.maxY > visible.maxY { offset.y += frame.maxY - visible.maxY }
-        return clampedOffset(offset, in: layout, zoom: zoom)
-    }
-
-    // MARK: - A new chart
-
-    /// The old chart fades out where it was (a ghost) while the new one fades in under it at the same
-    /// zoom, the middle and the sky kept where they were; then, if the chart was fitted, it fits.
-    private func swap(from old: NetworkLayout, to new: NetworkLayout) {
-        swapSerial += 1
-        let serial = swapSerial
-        let reduceMotion = Motion.systemReduceMotion
-        let oldContent = content(for: old, zoom: zoom)
-        let center = currentCenter ?? MapPoint(x: new.bounds.midX, y: new.bounds.midY)
-        let offset = clampedOffset(scrollOffset(centering: center, in: new, zoom: zoom), in: new, zoom: zoom)
-        let newContent = content(for: new, zoom: zoom)
-        // A sky star is drawn at (its sky point − world) × zoom + the content's origin − the camera.
-        let shift = CGPoint(
-            x: (newContent.origin.x - offset.x - oldContent.origin.x + liveOffset.x) / zoom,
-            y: (newContent.origin.y - offset.y - oldContent.origin.y + liveOffset.y) / zoom
-        )
-        let wasFitted = isFitted
-        withoutAnimation {
-            ghost = NetworkGhost(id: serial, layout: old, zoom: zoom, content: oldContent, offset: liveOffset, labels: labels)
-            layout = new
-            world.x += shift.x
-            world.y += shift.y
-            chartOpacity = 0
-            keyRing = keyRing.flatMap { new.star($0) == nil ? nil : $0 }
-            hovered = nil
-            extraContent = .zero
-        }
-        relabel()
-        settle(at: offset)
-        DispatchQueue.main.async { [self] in
-            guard swapSerial == serial else { return }
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeOut(duration: 0.25).delay(0.1)) {
-                chartOpacity = 1
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.25 : 0.4)) { [self] in
-            guard swapSerial == serial else { return }
-            ghost = nil
-            if wasFitted { fit(animated: true) }
+    /// Pinch, ⌘+ and ⌘−.
+    var zoomRange: ClosedRange<Double> {
+        switch arrangement {
+        case .constellations: return NetworkCamera.zoomRange
+        case .wheel:
+            let fit = fitCamera(for: .wheel).zoom
+            return min(0.8, fit * 0.8)...3.0
         }
     }
 
-    // MARK: - Moving the camera
+    func clampedZoom(_ z: Double) -> Double {
+        min(max(z, zoomRange.lowerBound), zoomRange.upperBound)
+    }
+
+    /// What the camera's middle may come to: any star (or the dial's edge) to the middle, no further.
+    private var contentBounds: MapRect {
+        if arrangement == .wheel, let wheel {
+            let e = wheel.extent
+            return MapRect(x: -e, y: -e, width: 2 * e, height: 2 * e)
+        }
+        return Self.bounds(of: positions.isEmpty ? constellation : positions)
+    }
+
+    private func clamped(_ c: MapPoint) -> MapPoint {
+        let b = contentBounds
+        return MapPoint(x: min(max(c.x, b.minX), b.maxX), y: min(max(c.y, b.minY), b.maxY))
+    }
+
+    static func bounds(of points: [MapPoint]) -> MapRect {
+        guard let first = points.first else { return MapRect(x: 0, y: 0, width: 0, height: 0) }
+        var x0 = first.x, x1 = x0, y0 = first.y, y1 = y0
+        for p in points.dropFirst() {
+            x0 = min(x0, p.x)
+            x1 = max(x1, p.x)
+            y0 = min(y0, p.y)
+            y1 = max(y1, p.y)
+        }
+        return MapRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    }
 
     /// Fit (⌘0, Fit Map, a double tap on the sky).
     func fit(animated: Bool) {
-        guard let layout, isPlaced else { return }
-        let placement = fitPlacement(layout)
-        apply(zoom: placement.zoom, center: placement.center, animation: animated ? cameraAnimation(.refocus) : nil)
+        guard isPlaced else { return }
+        momentum = nil
+        let target = fitCamera(for: arrangement)
         isFitted = true
+        moveCamera(to: target, spring: animated && !Motion.systemReduceMotion ? .init(duration: 0.5, bounce: 0.12) : nil)
     }
 
-    /// ⌘+ and ⌘−: zoom about the middle of the visible area.
+    /// ⌘+ and ⌘−: about the middle of the visible area.
     func zoom(by factor: Double) {
-        guard let center = currentCenter else { return }
-        let target = NetworkCamera.clampedZoom(zoom * factor)
+        guard isPlaced else { return }
+        let target = clampedZoom(zoom * factor)
         guard target != zoom else { return }
-        userMoved()
-        apply(zoom: target, center: center, animation: cameraAnimation(.standard))
+        isFitted = false
+        moveCamera(
+            to: StarMapCamera(zoom: target, center: center),
+            spring: Motion.systemReduceMotion ? nil : .init(duration: 0.25, bounce: 0)
+        )
     }
 
-    /// Go to Song, Show on Map: the song's star comes to the middle, at the zoom the chart has.
+    /// Go to Song: the star comes to the middle, at the zoom the chart has, and is selected.
     func center(on id: String) {
-        guard let layout, isPlaced, let star = layout.star(id) else { return }
-        userMoved()
-        apply(zoom: zoom, center: star.position, animation: cameraAnimation(.refocus))
+        guard isPlaced, let i = indexByID[id] else { return }
+        isFitted = false
+        moveCamera(
+            to: StarMapCamera(zoom: zoom, center: positions[i]),
+            spring: Motion.systemReduceMotion ? nil : .init(duration: 0.5, bounce: 0.12)
+        )
     }
 
-    private func apply(zoom target: Double, center: MapPoint, animation: Animation?) {
-        guard let layout else { return }
-        let offset = clampedOffset(scrollOffset(centering: center, in: layout, zoom: target), in: layout, zoom: target)
-        guard let animation else {
-            withoutAnimation { zoom = target }
-            relabel()
-            settle(at: offset)
+    private func moveCamera(to target: StarMapCamera, spring: Spring?) {
+        guard let spring else {
+            cameraMove = nil
+            zoom = target.zoom
+            center = target.center
+            settleCamera()
             return
         }
-        withoutAnimation {
-            extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
-        }
-        animate(to: offset, with: animation) {
-            zoom = target
-        } completion: { [self] in
-            withoutAnimation { extraContent = .zero }
-        }
-        // The labels for where the camera's going, fading as it moves.
-        relabel()
-    }
-
-    /// A pinch in progress, shown as a scale effect: the labels stay as they were placed until it ends.
-    func pinchChanged(magnification: CGFloat, anchor: UnitPoint) {
-        let target = NetworkCamera.clampedZoom(zoom * magnification)
-        liveScale = target / zoom
-        liveAnchor = anchor
-    }
-
-    /// The pinch ended: the zoom goes into the chart so type and lines are sharp again, with the point under
-    /// the fingers kept where it is.
-    func pinchEnded() {
-        guard let layout else { return }
-        let target = NetworkCamera.clampedZoom(zoom * liveScale)
-        let oldContent = content(for: layout, zoom: zoom)
-        let anchor = CGPoint(x: liveAnchor.x * oldContent.size.width, y: liveAnchor.y * oldContent.size.height)
-        let point = MapPoint(x: (anchor.x - oldContent.origin.x) / zoom, y: (anchor.y - oldContent.origin.y) / zoom)
-        let newOrigin = CGPoint(
-            x: viewport.safeCenter.x - layout.bounds.minX * target, y: viewport.safeCenter.y - layout.bounds.minY * target
+        cameraMove = CameraMove(
+            start: CACurrentMediaTime(), from: StarMapCamera(zoom: zoom, center: center), to: target, spring: spring
         )
-        let moved = CGPoint(x: point.x * target + newOrigin.x, y: point.y * target + newOrigin.y)
-        let offset = clampedOffset(
-            CGPoint(x: moved.x - anchor.x + liveOffset.x, y: moved.y - anchor.y + liveOffset.y), in: layout, zoom: target
-        )
-        userMoved()
-        withoutAnimation {
-            zoom = target
-            liveScale = 1
-            request(offset)
-        }
-        relabel()
+        // Labels ride along and are placed again once the camera's there.
+        needsRest = true
+        kick()
     }
 
-    /// A finger, the trackpad or the keyboard moved the chart: from now on the camera keeps its middle.
-    func userMoved() {
-        scroll.userMoved()
+    /// The camera came to rest: labels are placed for it and VoiceOver's stars move to it.
+    private func settleCamera() {
+        relabel()
+        refreshAccessibility()
+        bump()
+    }
+
+    /// Pans by a screen distance (a drag, the scroll wheel, momentum).
+    func pan(by delta: CGSize) {
+        let next = clamped(MapPoint(x: center.x - delta.width / zoom, y: center.y - delta.height / zoom))
+        guard next != center else { return }
+        center = next
         isFitted = false
     }
 
-    // MARK: - Labels
+    /// Zooms to `target` keeping the point under `anchor` where it is.
+    func zoom(to target: Double, anchor: CGPoint) {
+        let z = clampedZoom(target)
+        let p = layoutPoint(anchor)
+        let c = viewport.safeCenter
+        zoom = z
+        center = clamped(MapPoint(x: p.x - (anchor.x - c.x) / z, y: p.y - (anchor.y - c.y) / z))
+        isFitted = false
+    }
 
-    /// The ringed, playing and hovered stars changed (the canvas, as they change): their labels go first.
-    func setLabelPins(_ pins: [String]) {
-        guard pins != labelPins else { return }
-        labelPins = pins
+    // MARK: - Selection
+
+    /// Selects a star (or clears the selection): it's ringed, its links and harmonic neighbours stay lit,
+    /// everything else dims, and its nameplate shows.
+    func select(_ id: String?) {
+        let id = id.flatMap { indexByID[$0] == nil ? nil : $0 }
+        guard id != selection else { return }
+        selection = id
+        if let id, let i = indexByID[id], looks[i].camelot != nil { hubStar = i }
+        updateEmphasis()
         relabel()
     }
+
+    /// The window's focus moved (Go to Song, Show on Map): its star is selected and comes to the middle.
+    func focusChanged(to id: String?) {
+        guard let id, id != selection, indexByID[id] != nil else { return }
+        select(id)
+        center(on: id)
+    }
+
+    /// The selected star, for Show in Tree and Space. (`focus` is ignored: the Star Map's ring is its own
+    /// selection now.)
+    func ring(focus: String? = nil) -> String? {
+        selection
+    }
+
+    /// The playing star, from the player: its ring is gold and its label always shows.
+    func setPlaying(_ id: String?) {
+        guard id != playing else { return }
+        playing = id
+        relabel()
+        bump()
+    }
+
+    var playingIndex: Int? { playing.flatMap { indexByID[$0] } }
+
+    /// Arrow keys: the selection goes to the nearest star that way, within 45°.
+    func moveSelection(_ direction: NetworkNavigation.Direction) {
+        guard isPlaced, !looks.isEmpty else { return }
+        let stars = looks.indices.map { NetworkLayout.Star(id: looks[$0].id, position: positions[$0], links: looks[$0].links) }
+        guard let from = selection else {
+            select(readingRank.min { $0.value < $1.value }?.key)
+            return
+        }
+        guard let next = NetworkNavigation.nearest(from: from, direction, among: stars) else { return }
+        select(next)
+        reveal(next)
+    }
+
+    /// Pans just enough to bring a star, and room for its label, into view.
+    private func reveal(_ id: String) {
+        guard let i = indexByID[id] else { return }
+        let p = screen(positions[i])
+        let visible = visibleRect.insetBy(dx: fitMargin + 60, dy: fitMargin + 30)
+        guard !visible.contains(p) else { return }
+        var dx = 0.0, dy = 0.0
+        if p.x < visible.minX { dx = visible.minX - p.x }
+        if p.x > visible.maxX { dx = visible.maxX - p.x }
+        if p.y < visible.minY { dy = visible.minY - p.y }
+        if p.y > visible.maxY { dy = visible.maxY - p.y }
+        isFitted = false
+        let target = clamped(MapPoint(x: center.x - dx / zoom, y: center.y - dy / zoom))
+        moveCamera(to: StarMapCamera(zoom: zoom, center: target), spring: Motion.systemReduceMotion ? nil : .init(duration: 0.25, bounce: 0))
+    }
+
+    // MARK: - A route
+
+    /// Shows a route (song IDs in order), or clears it with nil or an empty list.
+    func setRoute(_ ids: [String]?) {
+        let ids = ids ?? []
+        guard ids != route else { return }
+        route = ids
+        routeIndices = ids.compactMap { indexByID[$0] }
+        routeProgress = 0
+        routeStart = routeIndices.count > 1 ? CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.2) : nil
+        updateEmphasis()
+        relabel()
+        if routeIndices.count > 1, isPlaced { frameRoute() }
+        kick()
+    }
+
+    /// Frames the route's stars, as Fit frames the sky.
+    private func frameRoute() {
+        let points = routeIndices.map { targets(for: arrangement)[$0] }
+        let bounds = Self.bounds(of: points)
+        let safe = viewport.safeSize
+        let placement = NetworkCamera.fit(
+            bounds, visible: MapSize(width: safe.width, height: safe.height), margin: fitMargin + 24
+        )
+        isFitted = false
+        moveCamera(
+            to: StarMapCamera(zoom: clampedZoom(placement.zoom), center: placement.center),
+            spring: Motion.systemReduceMotion ? nil : .init(duration: 0.6, bounce: 0)
+        )
+    }
+
+    /// Each hop draws on in 0.22s, one after another; Reduce Motion shows it whole.
+    private func stepRoute(_ now: CFTimeInterval) -> Bool {
+        guard let start = routeStart else { return false }
+        let hops = Double(max(0, routeIndices.count - 1))
+        guard !Motion.systemReduceMotion else {
+            routeProgress = hops
+            routeStart = nil
+            return false
+        }
+        let t = max(0, now - start) / 0.22
+        routeProgress = min(hops, t)
+        if routeProgress >= hops {
+            routeStart = nil
+            return false
+        }
+        return true
+    }
+
+    // MARK: - Pins
+
+    /// Tidy Up: every pin goes, and the forces lay the chart out again; the stars glide there.
+    func tidyUp() {
+        guard !pins.isEmpty else { return }
+        pins = [:]
+        hasPins = false
+        Self.savePins(pins, show: show)
+        wantedKey = nil
+        update()
+    }
+
+    private static func pinsKey(_ show: NetworkShow) -> String { "starMap.pins.\(show.rawValue)" }
+
+    /// Pins are kept per device, by song ID, in the chart's own axes (`NetworkLayout.compute`'s `pins`).
+    private static func loadPins(_ show: NetworkShow) -> [String: MapPoint] {
+        guard let raw = UserDefaults.standard.dictionary(forKey: pinsKey(show)) as? [String: [Double]] else { return [:] }
+        return raw.compactMapValues { $0.count == 2 ? MapPoint(x: $0[0], y: $0[1]) : nil }
+    }
+
+    private static func savePins(_ pins: [String: MapPoint], show: NetworkShow) {
+        UserDefaults.standard.set(pins.mapValues { [$0.x, $0.y] }, forKey: pinsKey(show))
+    }
+
+    // MARK: - Emphasis
+
+    /// Sets what selection, hover, a press and a drag light and dim (docs/design/star-map.md, Selecting
+    /// lights the way): the values ease there over about 0.25s.
+    func updateEmphasis(immediately: Bool = false) {
+        let n = looks.count
+        guard n > 0, starAlphaTarget.count == n else { return }
+        let sel = selection.flatMap { indexByID[$0] }
+        let hov = hovered.flatMap { indexByID[$0] }
+        let prs = pressed.flatMap { indexByID[$0] }
+        let drg = dragged.flatMap { indexByID[$0] }
+        var linked: Set<Int> = []
+        var harmonic: Set<CamelotKey> = []
+        if let sel {
+            for l in linesOfStar[sel] {
+                linked.insert(lines[l].from)
+                linked.insert(lines[l].to)
+            }
+            if let key = looks[sel].key {
+                harmonic = Set(Camelot.compatibleKeys(key).prefix(4).map { Camelot.toCamelot($0.key) })
+            }
+        }
+        let onRoute = Set(routeIndices.count > 1 ? routeIndices : [])
+        for i in 0..<n {
+            if !onRoute.isEmpty {
+                // A route: its stars lit, the rest dim.
+                starAlphaTarget[i] = onRoute.contains(i) ? 1 : 0.3
+            } else if let sel {
+                if i == sel || linked.contains(i) {
+                    starAlphaTarget[i] = 1
+                } else if let c = looks[i].camelot, harmonic.contains(c) {
+                    starAlphaTarget[i] = 0.8
+                } else {
+                    starAlphaTarget[i] = 0.4
+                }
+            } else {
+                starAlphaTarget[i] = 1
+            }
+            glowTarget[i] = i == drg ? 1.5 : (i == hov ? 1.4 : 1)
+            scaleTarget[i] = i == drg ? 1.25 : (i == prs ? 0.92 : 1)
+            spikesTarget[i] = looks[i].magnitude.hasSpikes || i == sel || i == drg || onRoute.contains(i) ? 1 : 0
+            ringSelectedTarget[i] = i == sel ? 1 : 0
+            ringHoverTarget[i] = (i == hov || i == prs) && i != sel ? 1 : 0
+        }
+        let lit = Set([hov, prs, drg].compactMap { $0 })
+        for (l, line) in lines.enumerated() {
+            let rest = highContrast ? 1 : line.restOpacity
+            let touchesLit = lit.contains(line.from) || lit.contains(line.to)
+            if !onRoute.isEmpty {
+                // The route draws its own path over the lines.
+                lineAlphaTarget[l] = touchesLit ? 0.6 : 0.12
+            } else if let sel {
+                let touchesSelected = line.from == sel || line.to == sel
+                lineAlphaTarget[l] = touchesSelected || touchesLit ? 0.9 : 0.2
+            } else {
+                lineAlphaTarget[l] = touchesLit ? max(0.9, rest) : rest
+            }
+        }
+        let restA = highContrast ? 0.14 : 0.06, restB = highContrast ? 0.14 : 0.08
+        for (k, key) in CamelotKey.all.enumerated() {
+            var value = key.letter == .a ? restA : restB
+            if let sel, let c = looks[sel].camelot {
+                if key == c {
+                    value = 0.24
+                } else if harmonic.contains(key) {
+                    value = 0.16
+                }
+            }
+            cellAlphaTarget[k] = value
+        }
+        hubAlphaTarget = sel.map { looks[$0].camelot != nil ? 1 : 0 } ?? 0
+        if immediately || reduceMotion {
+            starAlpha = starAlphaTarget
+            glow = glowTarget
+            spikes = spikesTarget
+            ringSelected = ringSelectedTarget
+            ringHover = ringHoverTarget
+            lineAlpha = lineAlphaTarget
+            cellAlpha = cellAlphaTarget
+            hubAlpha = hubAlphaTarget
+            if immediately {
+                scale = scaleTarget
+                scaleVelocity = Array(repeating: 0, count: n)
+            }
+            bump()
+        }
+        kick()
+    }
+
+    // MARK: - Labels
 
     /// The labels' point size, from the canvas's Dynamic Type.
     func setLabelFontSize(_ size: CGFloat) {
@@ -580,222 +1045,986 @@ final class NetworkModel {
         relabel()
     }
 
-    /// Places the labels for the chart at the committed zoom (`NetworkLabels`); the ones that change fade
-    /// with `Motion.standard`, whatever moves the camera.
-    private func relabel() {
-        guard let layout, isPlaced else {
-            if !labels.isEmpty { withoutAnimation { labels = [:] } }
+    /// Places labels for the chart as it stands (docs/design/star-map.md, Labels): the selected, playing,
+    /// hovered and dragged stars always, then the selection's linked stars and harmonic neighbours, then
+    /// the most linked; each only where it fits, inside the visible area. In Constellations a label goes
+    /// under its star or over it; in the Wheel outward along its radius first, clear of the codes.
+    /// Changed labels fade. Waits while anything moves; the rest step calls it again.
+    func relabel(immediately: Bool = false) {
+        guard isPlaced, !looks.isEmpty else { return }
+        if !immediately, isRelocating {
+            needsRest = true
             return
         }
-        var sizes: [String: MapSize] = [:]
-        for star in layout.stars {
-            sizes[star.id] = labelSize(titles[star.id] ?? "")
+        let n = looks.count
+        let o = origin
+        let cores = positions.map { MapPoint(x: o.x + $0.x * zoom, y: o.y + $0.y * zoom) }
+        let radii = (0..<n).map { looks[$0].magnitude.coreDiameter / 2 * starScale }
+        let forcedIDs = [selection, playing, hovered, dragged].compactMap { $0 }
+        // A route's stars are all named.
+        let forced = Set(forcedIDs.compactMap { indexByID[$0] }).union(routeIndices.count > 1 ? routeIndices : [])
+        var priority: Set<Int> = []
+        if let sel = selection.flatMap({ indexByID[$0] }) {
+            for l in linesOfStar[sel] {
+                priority.insert(lines[l].from)
+                priority.insert(lines[l].to)
+            }
+            if let key = looks[sel].key {
+                let harmonic = Set(Camelot.compatibleKeys(key).prefix(4).map { Camelot.toCamelot($0.key) })
+                for i in 0..<n where looks[i].camelot.map(harmonic.contains) == true { priority.insert(i) }
+            }
         }
-        let placed = NetworkLabels.place(layout, zoom: zoom, sizes: sizes, pinned: labelPins, titles: titles)
-        guard placed != labels else { return }
-        withAnimation(Motion.standard.current) { labels = placed }
+        let order = (0..<n).sorted { a, b in
+            let pa = priority.contains(a), pb = priority.contains(b)
+            if pa != pb { return pa }
+            if looks[a].links != looks[b].links { return looks[a].links > looks[b].links }
+            let ta = titles[looks[a].id] ?? looks[a].id, tb = titles[looks[b].id] ?? looks[b].id
+            let c = ta.localizedStandardCompare(tb)
+            return c == .orderedSame ? looks[a].id < looks[b].id : c == .orderedAscending
+        }
+        let sizes = looks.map { look -> MapSize in
+            let size = labelSize(titles[look.id] ?? "")
+            return MapSize(width: size.width, height: size.height)
+        }
+        var spots: [[NetworkLabels.Spot]] = []
+        var obstacles: [MapRect] = []
+        if arrangement == .wheel, let wheel {
+            let dial = MapPoint(x: o.x, y: o.y)
+            spots = (0..<n).map { i in
+                NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: radii[i], size: sizes[i])
+            }
+            let r = wheel.radius * zoom
+            for key in CamelotKey.all {
+                let a = WheelLayout.angle(of: key.number)
+                let d = key.letter == .b
+                    ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
+                    : r * WheelLayout.innerBand.lowerBound - WheelLayout.innerCodeOffset
+                let p = WheelLayout.point(angle: a, radius: d)
+                obstacles.append(MapRect(
+                    x: dial.x + p.x - codeSize.width / 2, y: dial.y + p.y - codeSize.height / 2,
+                    width: codeSize.width, height: codeSize.height
+                ))
+            }
+        } else {
+            var curves = Array(repeating: [[MapPoint]](), count: n)
+            for line in lines {
+                let a = cores[line.from], b = cores[line.to]
+                let points = StarMapGeometry.constellationCurve(a: a, b: b, ra: radii[line.from], rb: radii[line.to])
+                    .map { $0.points(segments: 12) } ?? []
+                curves[line.from].append(points)
+                curves[line.to].append(points)
+            }
+            spots = (0..<n).map { i in
+                // Unlinked stars (All Songs) are named from zoom 1 up, unless forced.
+                if looks[i].links == 0, zoom < NetworkLabels.unlinkedMinimumZoom, !forced.contains(i) { return [] }
+                return NetworkLabels.constellationSpots(center: cores[i], coreRadius: radii[i], size: sizes[i], curves: curves[i])
+            }
+        }
+        let v = visibleRect.insetBy(dx: 4, dy: 4)
+        let placed = NetworkLabels.place(
+            spots: spots, cores: cores, coreRadii: radii, order: order, forced: forced, obstacles: obstacles,
+            bounds: MapRect(x: v.minX, y: v.minY, width: v.width, height: v.height)
+        )
+        // New spots fade in; gone ones fade out where they were.
+        for (i, spot) in placed {
+            let s = LabelSpot(
+                offset: CGPoint(x: spot.rect.minX - cores[i].x, y: spot.rect.minY - cores[i].y),
+                size: CGSize(width: spot.rect.width, height: spot.rect.height), alignment: spot.alignment
+            )
+            if labelSpots[i] == nil { labelAlpha[i] = 0 }
+            labelSpots[i] = s
+            labelTarget[i] = 1
+        }
+        for i in labelSpots.keys where placed[i] == nil {
+            labelTarget[i] = 0
+        }
+        if reduceMotion {
+            for (i, t) in labelTarget { labelAlpha[i] = t }
+        }
+        kick()
+        bump()
+    }
+
+    /// The camera or the stars are moving somewhere new: labels wait for them to stop. Fading and easing
+    /// alone don't count.
+    private var isRelocating: Bool {
+        cameraMove != nil || momentum != nil || morph != nil || pluck != nil || sim != nil || pinchStart != nil
+    }
+
+    /// While the stars fly somewhere new (a morph or a glide), labels fade out; they're placed again at
+    /// rest.
+    private func hideLabelsWhileMoving() {
+        for i in labelSpots.keys { labelTarget[i] = 0 }
+        needsRest = true
     }
 
     /// A title's label on screen: as wide as it's drawn (at most 120pt) and one line tall.
-    private func labelSize(_ title: String) -> MapSize {
+    func labelSize(_ title: String) -> CGSize {
         if let size = labelSizes[title] { return size }
-        let font = NetworkFont.systemFont(ofSize: labelFontSize, weight: .medium)
+        let font = StarMapFont.systemFont(ofSize: labelFontSize, weight: .medium)
         let width = NSAttributedString(string: title, attributes: [.font: font])
             .boundingRect(
                 with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin], context: nil
             )
             .width
-        let size = MapSize(width: min(ceil(width), NetworkLabels.maximumWidth), height: ceil(font.lineHeight))
+        let maximum = arrangement == .wheel ? NetworkLabels.wheelMaximumWidth : NetworkLabels.maximumWidth
+        let size = CGSize(width: min(ceil(width) + 1, maximum), height: ceil(StarMapFont.lineHeight(font)))
         labelSizes[title] = size
         return size
     }
 
-    // MARK: - The ring
-
-    /// The ringed star: where the arrow keys put it, else the window's focus.
-    func ring(focus: String?) -> String? {
-        if let keyRing, layout?.star(keyRing) != nil { return keyRing }
-        return focus.flatMap { layout?.star($0) == nil ? nil : $0 }
+    /// The codes' size, as the canvas measures them.
+    func setCodeSize(_ size: CGSize) {
+        codeSize = size
     }
 
-    /// The window's focus moved. Go to Song and Show on Map bring its star to the middle; a click, which
-    /// is on screen already, only moves the ring.
-    func focusChanged(to id: String?) {
-        keyRing = nil
-        guard let id else { return }
-        if clickedFocus == id {
-            clickedFocus = nil
+    // MARK: - VoiceOver
+
+    /// The stars for VoiceOver, where they sit on screen now, in reading order.
+    private func refreshAccessibility() {
+        guard isPlaced else {
+            if !accessibleStars.isEmpty { accessibleStars = [] }
             return
         }
-        center(on: id)
-    }
-
-    /// A click (the Mac) is about to make `id` the focus.
-    func clicked(_ id: String) {
-        clickedFocus = id
-        keyRing = nil
-    }
-
-    /// Arrow keys: the ring goes to the nearest star that way, within 45°, and the camera follows if it
-    /// leaves the screen.
-    func moveRing(_ direction: NetworkNavigation.Direction, focus: String?) {
-        guard let layout else { return }
-        guard let from = ring(focus: focus) else {
-            keyRing = NetworkOrder.reading(layout, graph: graph, titles: titles).first
-            return
+        let order: [String] = arrangement == .wheel
+            ? WheelLayout.readingOrder(wheelEntries())
+            : (layout.map { NetworkOrder.reading($0, graph: graph, titles: titles) } ?? [])
+        readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        let stars = looks.indices.map { i in
+            AccessibleStar(id: looks[i].id, point: screen(positions[i]), links: looks[i].links, rank: readingRank[looks[i].id] ?? i)
         }
-        guard let next = NetworkNavigation.nearest(from: from, direction, in: layout) else { return }
-        keyRing = next
-        reveal(next)
+        if stars != accessibleStars { accessibleStars = stars }
     }
 
-    /// Scrolls just enough to bring a star (and its label) into view, as far as the chart scrolls.
-    private func reveal(_ id: String) {
-        // The star and its label, above or below it.
-        guard let target = offset(bringing: id, inside: fitMargin, frame: CGSize(width: 120, height: 70)) else { return }
-        userMoved()
-        if let animation = cameraAnimation(.standard) {
-            animate(to: target, with: animation)
+    // MARK: - Hit testing
+
+    /// The nearest star to a screen point within `radius` of its centre (or its core's rim plus `slack`,
+    /// whichever reaches further).
+    func hitStar(at point: CGPoint, radius: Double, slack: Double = 0) -> Int? {
+        guard isPlaced else { return nil }
+        let o = origin
+        var best: (Int, Double)?
+        for i in looks.indices {
+            let x = o.x + positions[i].x * zoom - point.x
+            let y = o.y + positions[i].y * zoom - point.y
+            let d = (x * x + y * y).squareRoot()
+            let reach = max(radius, coreRadius(i) + slack)
+            guard d <= reach else { continue }
+            if best == nil || d < best!.1 { best = (i, d) }
+        }
+        return best?.0
+    }
+
+    /// A tap picks the nearest star within 22pt on touch (44pt across), 12 with a pointer.
+    var tapRadius: Double { isTouchDevice ? 22 : 12 }
+    /// A drag that starts within the core's rim + 10 (at least 16pt) moves the star; anywhere else pans.
+    var dragRadius: Double { isTouchDevice ? 16 : 10 }
+    var dragSlack: Double { isTouchDevice ? 10 : 4 }
+
+    // MARK: - Touch
+
+    enum Touch {
+        case idle
+        /// Down, not moved yet: on a star (within drag reach) or the sky.
+        case down(star: Int?, start: CGPoint)
+        /// Dragging a star; `offset` keeps it where it was under the finger.
+        case star(Int, offset: CGSize)
+        case panning(last: CGPoint)
+        case pinching
+    }
+
+    /// A finger or click went down or moved (a `DragGesture` with no minimum distance).
+    func touchChanged(location: CGPoint, start: CGPoint) {
+        lastTouchLocation = location
+        let now = CACurrentMediaTime()
+        if !touchIsDown {
+            touchIsDown = true
+            longPressed = false
+            momentum = nil
+            if cameraMove != nil {
+                cameraMove = nil
+                settleCamera()
+            }
+            if case .pinching = touch {} else {
+                let star = morph == nil ? hitStar(at: start, radius: dragRadius, slack: dragSlack) : nil
+                touch = .down(star: star, start: start)
+                panSamples = [(now, location)]
+                if let star {
+                    pressed = looks[star].id
+                    updateEmphasis()
+                    scheduleLongPress(star)
+                }
+            }
+        }
+        switch touch {
+        case .idle:
+            break
+        case let .down(star, start):
+            let threshold = isTouchDevice ? 6.0 : 3.0
+            guard hypot(location.x - start.x, location.y - start.y) > threshold else { return }
+            longPressSerial += 1
+            if let star, morph == nil {
+                pickUp(star, grabbedAt: start, finger: location)
+            } else {
+                setPressed(nil)
+                touch = .panning(last: start)
+                touchChanged(location: location, start: start)
+            }
+        case let .star(i, offset):
+            moveDragged(i, to: CGPoint(x: location.x + offset.width, y: location.y + offset.height))
+        case let .panning(last):
+            pan(by: CGSize(width: location.x - last.x, height: location.y - last.y))
+            touch = .panning(last: location)
+            panSamples.append((now, location))
+            if panSamples.count > 6 { panSamples.removeFirst(panSamples.count - 6) }
+            needsRest = true
+        case .pinching:
+            break
+        }
+    }
+
+    /// The finger or click came up.
+    func touchEnded(location: CGPoint) {
+        touchIsDown = false
+        longPressSerial += 1
+        switch touch {
+        case let .down(_, start):
+            if !longPressed { tap(at: start) }
+            setPressed(nil)
+            touch = .idle
+        case let .star(i, _):
+            drop(i)
+            touch = .idle
+        case .panning:
+            touch = .idle
+            startMomentum()
+        case .pinching:
+            // The pinch ends on its own.
+            break
+        case .idle:
+            break
+        }
+        longPressed = false
+    }
+
+    /// The gesture was cancelled (the system took it, a sheet came up): whatever it was doing ends where
+    /// it is.
+    func touchCancelled() {
+        guard touchIsDown else { return }
+        touchIsDown = false
+        longPressSerial += 1
+        if case let .star(i, _) = touch { drop(i) }
+        setPressed(nil)
+        touch = .idle
+        relabel()
+    }
+
+    private func setPressed(_ id: String?) {
+        guard pressed != id else { return }
+        pressed = id
+        updateEmphasis()
+    }
+
+    /// Touch: a long press selects the star (its nameplate holds the menu).
+    private func scheduleLongPress(_ star: Int) {
+        guard isTouchDevice else { return }
+        longPressSerial += 1
+        let serial = longPressSerial
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard let self, self.longPressSerial == serial, case let .down(down?, _) = self.touch, down == star,
+                  star < self.looks.count else { return }
+            self.longPressed = true
+            let id = self.looks[star].id
+            // With another star selected: a path from it to here.
+            if let from = self.selection, from != id, let onPathTo = self.onPathTo {
+                self.setPressed(nil)
+                Haptics.mediumImpact()
+                onPathTo(from, id)
+                return
+            }
+            self.select(id)
+            Haptics.mediumImpact()
+        }
+    }
+
+    /// A tap or click: on a star, select it (a second tap on it goes to the tree); on the sky, clear the
+    /// selection (a second tap fits).
+    private func tap(at point: CGPoint) {
+        let now = CACurrentMediaTime()
+        let star = hitStar(at: point, radius: tapRadius)
+        let isDouble = lastTap.map { last in
+            now - last.time < 0.35 && last.star == star && hypot(point.x - last.point.x, point.y - last.point.y) < 40
+        } ?? false
+        lastTap = (star, now, point)
+        if let star {
+            let id = looks[star].id
+            if isDouble {
+                lastTap = nil
+                onShowInTree?(id)
+                return
+            }
+            if selection != id {
+                select(id)
+                Haptics.selection()
+            }
         } else {
-            settle(at: target)
+            if isDouble {
+                lastTap = nil
+                fit(animated: true)
+                return
+            }
+            select(nil)
         }
     }
 
-    /// The camera's motion, or none with Reduce Motion: there the camera jumps.
-    private func cameraAnimation(_ motion: Motion) -> Animation? {
-        Motion.systemReduceMotion ? nil : motion.current
-    }
+    // MARK: - Pinch and scroll
 
-    /// A tap is pressing a star (`Motion.press`, none with Reduce Motion).
-    func press(_ id: String?) {
-        withAnimation(Motion.press.current) { pressed = id }
-    }
-
-    // MARK: - The scroll view
-
-    /// Scrolls there without animation, and again if the scroll view doesn't get there; not again while the
-    /// same point is owed, and on the next turn if another request is unanswered (`MapScrollRequests`).
-    private func settle(at offset: CGPoint) {
-        startOffset = offset
-        switch scroll.ask(MapPoint(offset), live: MapPoint(liveOffset)) {
-        case .now: send(offset)
-        case .nextTurn: scheduleFlush()
-        case .none: break
+    /// A pinch, about the point between the fingers.
+    func pinchChanged(magnification: CGFloat, anchor: CGPoint) {
+        if case .star = touch { return }
+        if pinchStart == nil {
+            pinchStart = (StarMapCamera(zoom: zoom, center: center), anchor)
+            touch = .pinching
+            longPressSerial += 1
+            setPressed(nil)
+            momentum = nil
+            cameraMove = nil
+            isBusy = true
+            needsRest = true
         }
-    }
-
-    /// A request sent now, inside the caller's transaction (a pinch's end).
-    private func request(_ offset: CGPoint) {
-        scroll.sent(MapPoint(offset))
-        post(offset)
-    }
-
-    /// `change` and a request for `offset` in one transaction animated by `animation`, so the chart, the
-    /// sky and the camera move together. Once the animation is done the request expires if the scroll view
-    /// never got there.
-    private func animate(
-        to offset: CGPoint, with animation: Animation, _ change: () -> Void = {}, completion: @escaping () -> Void = {}
-    ) {
-        let id = scroll.sent(MapPoint(offset))
-        withAnimation(animation) {
-            change()
-            post(offset)
-        } completion: { [self] in
-            _ = scroll.animationEnded(id, live: MapPoint(liveOffset))
-            completion()
-        }
-    }
-
-    /// The camera's request, into the binding the scroll view reads. Nothing while off screen: the ledger
-    /// holds it and it goes out when the Network is back.
-    private func post(_ offset: CGPoint) {
-        guard scroll.isShown else { return }
-        requestSerial += 1
-        withMutation(keyPath: \.position) { requested.scrollTo(point: offset) }
-    }
-
-    /// A placement, sent now, and looked at again shortly in case a scroll view that has only just appeared
-    /// dropped it.
-    private func send(_ offset: CGPoint) {
-        guard scroll.isShown else { return }
-        requestSerial += 1
-        let serial = requestSerial
-        withoutAnimation {
-            withMutation(keyPath: \.position) { requested.scrollTo(point: offset) }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [self] in
-            guard requestSerial == serial else { return }
-            lookAgain()
-        }
-    }
-
-    private func scheduleFlush() {
-        DispatchQueue.main.async { [self] in
-            if let offset = scroll.flush() { send(CGPoint(x: offset.x, y: offset.y)) }
-        }
-    }
-
-    /// The scroll view's offset, as it reports it.
-    func scrollReported(_ offset: CGPoint) {
-        liveOffset = offset
-        lookAgain()
-    }
-
-    private func lookAgain() {
-        switch scroll.reported(MapPoint(liveOffset)) {
-        case .resend: scheduleFlush()
-        case .gaveUp(let target):
-            Self.log.error("Network camera: the scroll view never reached \(target.x), \(target.y)")
-        case .reached, .waiting: break
-        }
-    }
-
-    /// What the scroll view writes back through `position`: only the user's moves are kept.
-    private func scrollViewWrote(_ new: ScrollPosition) {
-        let verdict = scroll.wroteBack(isLatest: new == requested, byUser: new.isPositionedByUser)
-        if scroll.isFirstWriteBackThisTurn {
-            DispatchQueue.main.async { [self] in scroll.turnEnded() }
-        }
-        switch verdict {
-        case .take: withMutation(keyPath: \.position) { requested = new }
-        case .drop: break
-        case .overLimit(let log):
-            guard log else { break }
-            Self.log.error("Network camera: the scroll view wrote its position back too often in one turn; ignoring it until the next")
-        }
-    }
-
-    /// Where a scroll view made now should start, as a point of its scrollable range.
-    func startAnchor(in layout: NetworkLayout) -> UnitPoint {
-        let w = layout.bounds.width * zoom, h = layout.bounds.height * zoom
-        return UnitPoint(
-            x: w > 0 ? min(max(startOffset.x / w, 0), 1) : 0.5,
-            y: h > 0 ? min(max(startOffset.y / h, 0), 1) : 0.5
+        guard let start = pinchStart else { return }
+        let z = clampedZoom(start.camera.zoom * Double(magnification))
+        let c = viewport.safeCenter
+        let p = MapPoint(
+            x: start.camera.center.x + (start.anchor.x - c.x) / start.camera.zoom,
+            y: start.camera.center.y + (start.anchor.y - c.y) / start.camera.zoom
         )
+        zoom = z
+        center = clamped(MapPoint(x: p.x - (start.anchor.x - c.x) / z, y: p.y - (start.anchor.y - c.y) / z))
+        isFitted = false
     }
 
-    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "network")
-
-    private func withoutAnimation(_ change: () -> Void) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction, change)
+    func pinchEnded() {
+        guard pinchStart != nil else { return }
+        pinchStart = nil
+        isBusy = false
+        // A finger still down pans on from where it is.
+        touch = touchIsDown ? .panning(last: lastTouchLocation) : .idle
+        settleCamera()
     }
-}
 
-private extension MapPoint {
-    init(_ point: CGPoint) {
-        self.init(x: point.x, y: point.y)
+    /// The Mac's scroll wheel and trackpad, and an iPad trackpad's two-finger scroll: pans, or zooms about
+    /// the pointer with ⌘ (or a pinch).
+    func scrolled(by delta: CGSize, at point: CGPoint?, zooms: Bool) {
+        guard isPlaced else { return }
+        momentum = nil
+        if cameraMove != nil { cameraMove = nil }
+        if zooms {
+            let anchor = point ?? viewport.safeCenter
+            zoom(to: zoom * exp(Double(delta.height) * 0.01), anchor: anchor)
+        } else {
+            pan(by: delta)
+        }
+        scheduleRest()
+    }
+
+    /// Settles the labels once the wheel has been still a moment.
+    private func scheduleRest() {
+        needsRest = true
+        guard !restScheduled else { return }
+        restScheduled = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(180))
+            guard let self else { return }
+            self.restScheduled = false
+            if !self.isMoving { self.rest() }
+        }
+    }
+
+    // MARK: - Hover
+
+    /// The pointer moved over the chart, or left it.
+    func hover(at point: CGPoint?) {
+        guard isPlaced else { return }
+        if case .star = touch { return }
+        let hit = point.flatMap { hitStar(at: $0, radius: tapRadius) }
+        let id = hit.map { looks[$0].id }
+        guard id != hovered else { return }
+        hovered = id
+        updateEmphasis()
+        relabel()
+    }
+
+    // MARK: - Dragging
+
+    private func pickUp(_ i: Int, grabbedAt start: CGPoint, finger: CGPoint) {
+        let p = screen(positions[i])
+        let offset = CGSize(width: p.x - start.x, height: p.y - start.y)
+        touch = .star(i, offset: offset)
+        pressed = nil
+        dragged = looks[i].id
+        isBusy = true
+        pluck = nil
+        Haptics.softImpact()
+        if arrangement == .constellations, morph == nil {
+            var sim = self.sim ?? simulationNow()
+            var free = reduceMotion ? Set<Int>() : sim.neighbourhood(of: i, hops: 2)
+            free.remove(i)
+            for (id, _) in pins {
+                if let j = indexByID[id] { free.remove(j) }
+            }
+            if self.sim != nil {
+                free.formUnion((0..<sim.count).filter { sim.free[$0] && sim.fixed[$0] == nil && $0 != i })
+            }
+            sim.setFree(free)
+            simFreeCount = free.count
+            sim.pin(i, at: layoutPoint(CGPoint(x: finger.x + offset.width, y: finger.y + offset.height)))
+            sim.alphaTarget = NetworkSimulation.dragAlphaTarget
+            sim.alphaDecay = NetworkSimulation.alphaDecay
+            self.sim = sim
+        }
+        moveDragged(i, to: CGPoint(x: finger.x + offset.width, y: finger.y + offset.height))
+        updateEmphasis()
+        needsRest = true
+    }
+
+    /// A live simulation of Constellations where the stars stand, the hand-placed ones held.
+    private func simulationNow() -> NetworkSimulation {
+        guard let layout else { return NetworkSimulation(count: 0, links: [], radii: []) }
+        var sim = layout.moving(to: positions).simulation()
+        for (id, _) in pins {
+            if let j = indexByID[id] { sim.pin(j, at: positions[j]) }
+        }
+        simTime = 0
+        return sim
+    }
+
+    private func moveDragged(_ i: Int, to point: CGPoint) {
+        let p = layoutPoint(point)
+        if sim != nil, arrangement == .constellations {
+            sim?.pin(i, at: p)
+        }
+        positions[i] = p
+        kick()
+        bump()
+    }
+
+    /// The drop (docs/design/star-map.md, Dragging): in Constellations the star stays and is pinned, and
+    /// the forces cool; on the Wheel it springs home.
+    private func drop(_ i: Int) {
+        dragged = nil
+        isBusy = false
+        Haptics.lightImpact()
+        if arrangement == .constellations, sim != nil, let layout {
+            sim?.alphaTarget = 0
+            sim?.alphaDecay = NetworkSimulation.dropAlphaDecay
+            let p = positions[i]
+            pins[looks[i].id] = layout.isSwapped ? MapPoint(x: p.y, y: p.x) : p
+            hasPins = true
+            Self.savePins(pins, show: show)
+            if reduceMotion { settleSimulationNow() }
+        } else if i < wheelTargets.count {
+            if reduceMotion {
+                positions[i] = wheelTargets[i]
+            } else {
+                pluck = Pluck(index: i, from: positions[i], start: CACurrentMediaTime())
+            }
+        }
+        updateEmphasis()
+        kick()
+    }
+
+    /// A drag that's still going when the chart changes ends where it is.
+    private func endDrag() {
+        if case let .star(i, _) = touch, i < looks.count { drop(i) }
+        if case .star = touch { touch = .idle }
+        pluck = nil
+    }
+
+    /// Runs the forces to rest at once and keeps where the stars land.
+    private func settleSimulationNow() {
+        guard var sim else { return }
+        sim.alphaTarget = 0
+        sim.alphaDecay = NetworkSimulation.dropAlphaDecay
+        var guardTicks = 0
+        while !sim.isSettled, guardTicks < 400 {
+            sim.tick()
+            guardTicks += 1
+        }
+        if sim.count == positions.count { positions = sim.positions }
+        self.sim = nil
+        commitConstellation()
+    }
+
+    /// Keeps the chart as the drag left it, for this run and the cache (the pins are saved already).
+    private func commitConstellation() {
+        guard arrangement == .constellations, let layout, positions.count == layout.stars.count else { return }
+        let moved = layout.moving(to: positions)
+        self.layout = moved
+        constellation = positions
+        let plain = moved.isSwapped ? moved.swappingAxes() : moved
+        computed = plain
+        let key = key()
+        computedKey = key
+        wantedKey = key
+        Self.store(plain, key: key)
+    }
+
+    // MARK: - The morph
+
+    /// Constellations to the Wheel or back (docs/design/star-map.md, Motion): each star travels on a smooth
+    /// spring (0.8s), clockwise from 12 o'clock over 140ms, the camera fitting on the same spring; the dial
+    /// draws on or fades. Reduce Motion crossfades.
+    private func startMorph(to target: NetworkArrangement, animated: Bool) {
+        let to = targets(for: target)
+        let camera = fitCamera(for: target)
+        isFitted = true
+        guard animated, isActive else {
+            positions = to
+            wheelness = Array(repeating: target == .wheel ? 1 : 0, count: looks.count)
+            dialTrim = target == .wheel ? 1 : 0
+            dialFade = dialTrim
+            zoom = camera.zoom
+            center = camera.center
+            relabel(immediately: true)
+            refreshAccessibility()
+            bump()
+            return
+        }
+        // The sweep: stars start in clockwise order of their place on the wheel.
+        let angles = wheelTargets.map { WheelLayout.angle(of: $0) }
+        let order = angles.indices.sorted { angles[$0] < angles[$1] }
+        var delays = Array(repeating: 0.0, count: looks.count)
+        let last = max(1, order.count - 1)
+        for (rank, i) in order.enumerated() { delays[i] = 0.14 * Double(rank) / Double(last) }
+        morph = Morph(
+            start: CACurrentMediaTime(), from: positions, to: to, fromWheelness: wheelness,
+            toWheel: target == .wheel, delays: delays, crossfade: reduceMotion,
+            spring: Spring(duration: 0.8, bounce: 0), fromCamera: StarMapCamera(zoom: zoom, center: center), toCamera: camera,
+            fit: true
+        )
+        cameraMove = nil
+        isBusy = true
+        hideLabelsWhileMoving()
+        kick()
+    }
+
+    /// A new chart (Show, the library, Tidy Up): the stars glide (0.5s), new ones fade in.
+    private func startGlide(from: [MapPoint], to: [MapPoint], fit: Bool) {
+        let camera = fit ? fitCameraAfter(to) : StarMapCamera(zoom: zoom, center: center)
+        morph = Morph(
+            start: CACurrentMediaTime(), from: from, to: to, fromWheelness: wheelness,
+            toWheel: arrangement == .wheel, delays: Array(repeating: 0, count: from.count), crossfade: reduceMotion,
+            spring: Spring(duration: 0.5, bounce: 0), fromCamera: StarMapCamera(zoom: zoom, center: center), toCamera: camera,
+            fit: fit
+        )
+        if fit { isFitted = true }
+        isBusy = true
+        hideLabelsWhileMoving()
+        kick()
+    }
+
+    /// Fit for the stars at `targets` (a glide's end).
+    private func fitCameraAfter(_ targets: [MapPoint]) -> StarMapCamera {
+        if arrangement == .wheel { return fitCamera(for: .wheel) }
+        let saved = constellation
+        constellation = targets
+        defer { constellation = saved }
+        return fitCamera(for: .constellations)
+    }
+
+    // MARK: - Stepping
+
+    var isMoving: Bool {
+        cameraMove != nil || momentum != nil || morph != nil || pluck != nil || sim != nil || routeStart != nil || isEasing
+    }
+
+    @ObservationIgnored private var isEasing = false
+
+    /// Starts the display link if it isn't running.
+    func kick() {
+        guard isActive else { return }
+        if !clock.isRunning {
+            lastStep = CACurrentMediaTime()
+            isEasing = true
+            clock.start()
+        }
+    }
+
+    /// One frame: everything that moves steps on; at rest the link pauses and labels settle.
+    private func step(_ now: CFTimeInterval) {
+        let dt = min(max(now - lastStep, 0), 1.0 / 20)
+        lastStep = now
+        var moving = false
+        if stepCamera(now) { moving = true }
+        if stepMomentum(dt) { moving = true }
+        if stepMorph(now) { moving = true }
+        if stepSimulation(dt) { moving = true }
+        if stepPluck(now) { moving = true }
+        if stepRoute(now) { moving = true }
+        let easing = stepEasing(dt)
+        isEasing = easing
+        if easing { moving = true }
+        frame &+= 1
+        if !moving {
+            clock.stop()
+            rest()
+        }
+    }
+
+    /// Everything has stopped: labels go where they fit, VoiceOver's stars move, the nameplate returns.
+    private func rest() {
+        let busy = dragged != nil || pinchStart != nil
+        if isBusy != busy { isBusy = busy }
+        guard needsRest else { return }
+        needsRest = false
+        relabel(immediately: true)
+        refreshAccessibility()
+    }
+
+    private func bump() {
+        frame &+= 1
+    }
+
+    /// This frame, as plain values for the canvas. Reading it in a view's body subscribes the view to the
+    /// frame count and the camera, so the canvas redraws once a frame while something moves.
+    func scene(size: CGSize) -> StarMapScene {
+        var s = StarMapScene()
+        _ = frame
+        s.size = size
+        s.visible = CGRect(origin: .zero, size: size)
+        s.origin = origin
+        s.zoom = zoom
+        s.starScale = starScale
+        s.chartAlpha = chartAlpha
+        guard isPlaced, positions.count == looks.count, starAlpha.count == looks.count else { return s }
+        s.positions = positions
+        s.looks = looks
+        s.lines = lines
+        s.starAlpha = starAlpha
+        s.glow = glow
+        s.scale = scale
+        s.spikes = spikes
+        s.ringSelected = ringSelected
+        s.ringHover = ringHover
+        s.appear = appear
+        s.wheelness = wheelness
+        s.lineAlpha = lineAlpha
+        s.labels = labelSpots.compactMap { i, spot in
+            i < looks.count ? StarMapScene.Label(index: i, spot: spot, alpha: labelAlpha[i] ?? 0) : nil
+        }
+        .sorted { $0.index < $1.index }
+        if dialTrim > 0 || dialFade > 0 { s.wheelRadius = wheel?.radius }
+        s.dialTrim = dialTrim
+        s.dialFade = dialFade
+        s.cellAlpha = cellAlpha
+        s.hubAlpha = hubAlpha
+        s.playing = playingIndex
+        s.highContrast = highContrast
+        s.route = routeIndices.count > 1 ? routeIndices : []
+        s.routeProgress = routeProgress
+        return s
+    }
+
+    /// The first charted song whose title holds `text` (any case), for the debug flags.
+    func songID(matching text: String) -> String? {
+        let needle = text.lowercased()
+        return looks.first { (titles[$0.id] ?? "").lowercased().contains(needle) }?.id
+    }
+
+    #if DEBUG
+    /// `-StarhopNetworkDrag` (Debug): picks a star up, drags it 120pt right and 70 down over a second, holds
+    /// it 2.5s (the "during" frame), then drops it (the "after" frame).
+    func debugDrag(_ id: String) async {
+        guard let i = indexByID[id], i < positions.count else { return }
+        let start = screen(positions[i])
+        touchChanged(location: start, start: start)
+        for k in 1...30 {
+            try? await Task.sleep(for: .milliseconds(33))
+            let t = Double(k) / 30
+            touchChanged(location: CGPoint(x: start.x + 120 * t, y: start.y + 70 * t), start: start)
+        }
+        try? await Task.sleep(for: .seconds(2.5))
+        touchEnded(location: CGPoint(x: start.x + 120, y: start.y + 70))
+    }
+    #endif
+
+    /// The hub's star: the selected one, kept while the hub fades.
+    var hubSong: StarSong? {
+        hubStar.flatMap { $0 < looks.count ? songs[looks[$0].id] : nil }
+    }
+
+    private func stepCamera(_ now: CFTimeInterval) -> Bool {
+        guard let move = cameraMove else { return false }
+        let t = now - move.start
+        let p = move.spring.value(target: 1.0, time: t)
+        let z0 = log(move.from.zoom), z1 = log(move.to.zoom)
+        zoom = exp(z0 + (z1 - z0) * p)
+        center = MapPoint(
+            x: move.from.center.x + (move.to.center.x - move.from.center.x) * p,
+            y: move.from.center.y + (move.to.center.y - move.from.center.y) * p
+        )
+        if t >= move.duration {
+            zoom = move.to.zoom
+            center = move.to.center
+            cameraMove = nil
+            needsRest = true
+            return false
+        }
+        return true
+    }
+
+    /// The pan's momentum, slowing as a scroll view's does.
+    private func startMomentum() {
+        defer { settleCamera() }
+        guard isTouchDevice, panSamples.count >= 2, let first = panSamples.first, let last = panSamples.last else { return }
+        let dt = last.time - first.time
+        guard dt > 0.005, CACurrentMediaTime() - last.time < 0.08 else { return }
+        let v = CGVector(dx: (last.point.x - first.point.x) / dt, dy: (last.point.y - first.point.y) / dt)
+        guard hypot(v.dx, v.dy) > 80 else { return }
+        momentum = v
+        kick()
+    }
+
+    private func stepMomentum(_ dt: Double) -> Bool {
+        guard var v = momentum else { return false }
+        let before = center
+        pan(by: CGSize(width: v.dx * dt, height: v.dy * dt))
+        let decay = exp(-2.2 * dt)
+        v.dx *= decay
+        v.dy *= decay
+        // Stopped at an edge, or slow enough.
+        if center == before || hypot(v.dx, v.dy) < 12 {
+            momentum = nil
+            needsRest = true
+            return false
+        }
+        momentum = v
+        return true
+    }
+
+    private func stepMorph(_ now: CFTimeInterval) -> Bool {
+        guard let morph else { return false }
+        let t = now - morph.start
+        let n = min(morph.from.count, positions.count)
+        if morph.crossfade {
+            // Reduce Motion: out over 0.1s, swap, in over 0.1s.
+            if t < 0.1 {
+                chartAlpha = 1 - t / 0.1
+            } else {
+                for i in 0..<n { positions[i] = morph.to[i] }
+                wheelness = Array(repeating: morph.toWheel ? 1 : 0, count: wheelness.count)
+                dialTrim = morph.toWheel ? 1 : 0
+                dialFade = dialTrim
+                if morph.fit {
+                    zoom = morph.toCamera.zoom
+                    center = morph.toCamera.center
+                }
+                chartAlpha = min(1, (t - 0.1) / 0.1)
+            }
+        } else {
+            let target = morph.toWheel ? 1.0 : 0.0
+            for i in 0..<n {
+                let p = morph.spring.value(target: 1.0, time: max(0, t - morph.delays[i]))
+                let a = morph.from[i], b = morph.to[i]
+                positions[i] = MapPoint(x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p)
+                if i < wheelness.count, i < morph.fromWheelness.count {
+                    wheelness[i] = morph.fromWheelness[i] + (target - morph.fromWheelness[i]) * p
+                }
+            }
+            if morph.fit {
+                let p = morph.spring.value(target: 1.0, time: t)
+                let z0 = log(morph.fromCamera.zoom), z1 = log(morph.toCamera.zoom)
+                zoom = exp(z0 + (z1 - z0) * p)
+                center = MapPoint(
+                    x: morph.fromCamera.center.x + (morph.toCamera.center.x - morph.fromCamera.center.x) * p,
+                    y: morph.fromCamera.center.y + (morph.toCamera.center.y - morph.fromCamera.center.y) * p
+                )
+            }
+            // The dial: drawn on from 12 o'clock (0.6s), cells and codes from 0.25s (0.35s); or faded (0.2s).
+            if morph.toWheel {
+                if dialTrim < 1 || dialFade < 1 {
+                    let u = min(1, t / 0.6)
+                    dialTrim = max(dialTrim, u < 0.5 ? 2 * u * u : 1 - pow(-2 * u + 2, 2) / 2)
+                    dialFade = max(dialFade, min(1, max(0, (t - 0.25) / 0.35)))
+                }
+            } else if dialFade > 0 {
+                dialFade = max(0, min(dialFade, 1 - t / 0.2))
+                if dialFade == 0 { dialTrim = 0 }
+            }
+        }
+        // Fresh stars fade in.
+        for i in appear.indices where appear[i] < 1 {
+            appear[i] = min(1, t / 0.35)
+        }
+        guard t >= morph.duration else { return true }
+        for i in 0..<n { positions[i] = morph.to[i] }
+        wheelness = Array(repeating: morph.toWheel ? 1 : 0, count: wheelness.count)
+        appear = Array(repeating: 1, count: appear.count)
+        dialTrim = morph.toWheel ? 1 : 0
+        dialFade = dialTrim
+        chartAlpha = 1
+        if morph.fit {
+            zoom = morph.toCamera.zoom
+            center = morph.toCamera.center
+        }
+        self.morph = nil
+        if arrangement == .constellations { constellation = positions }
+        needsRest = true
+        return false
+    }
+
+    private func stepSimulation(_ dt: Double) -> Bool {
+        guard var sim, sim.count == positions.count else {
+            if sim != nil { sim = nil }
+            return false
+        }
+        simTime += dt
+        var ticks = Int(simTime * 60)
+        simTime -= Double(ticks) / 60
+        ticks = min(ticks, 3)
+        // Over 120 free stars, a tick every other frame.
+        simFrame &+= 1
+        if simFreeCount > 120 { ticks = simFrame % 2 == 0 ? min(ticks, 1) : 0 }
+        for _ in 0..<ticks { sim.tick() }
+        positions = sim.positions
+        if sim.isSettled, dragged == nil {
+            self.sim = nil
+            commitConstellation()
+            needsRest = true
+            return false
+        }
+        self.sim = sim
+        return true
+    }
+
+    private func stepPluck(_ now: CFTimeInterval) -> Bool {
+        guard let pluck, pluck.index < positions.count, pluck.index < wheelTargets.count else {
+            pluck = nil
+            return false
+        }
+        let t = now - pluck.start
+        let spring = Spring(duration: 0.45, bounce: 0.35)
+        let p = spring.value(target: 1.0, time: t)
+        let home = wheelTargets[pluck.index]
+        positions[pluck.index] = MapPoint(x: pluck.from.x + (home.x - pluck.from.x) * p, y: pluck.from.y + (home.y - pluck.from.y) * p)
+        guard t >= 0.9 else { return true }
+        positions[pluck.index] = home
+        self.pluck = nil
+        needsRest = true
+        return false
+    }
+
+    /// Selection, hover and press values ease to their targets in about 0.25s; the scale springs.
+    private func stepEasing(_ dt: Double) -> Bool {
+        let k = 1 - exp(-dt / 0.06)
+        var moving = false
+        func ease(_ values: inout [Double], _ targets: [Double]) {
+            for i in values.indices where i < targets.count {
+                let d = targets[i] - values[i]
+                if abs(d) < 0.002 {
+                    values[i] = targets[i]
+                } else {
+                    values[i] += d * k
+                    moving = true
+                }
+            }
+        }
+        ease(&starAlpha, starAlphaTarget)
+        ease(&glow, glowTarget)
+        ease(&spikes, spikesTarget)
+        ease(&ringSelected, ringSelectedTarget)
+        ease(&ringHover, ringHoverTarget)
+        ease(&lineAlpha, lineAlphaTarget)
+        ease(&cellAlpha, cellAlphaTarget)
+        let hd = hubAlphaTarget - hubAlpha
+        if abs(hd) < 0.002 { hubAlpha = hubAlphaTarget } else { hubAlpha += hd * k; moving = true }
+        if hubAlpha == 0, hubAlphaTarget == 0 { hubStar = selection.flatMap { indexByID[$0] } }
+        for (i, target) in labelTarget {
+            let value = labelAlpha[i] ?? 0
+            let d = target - value
+            if abs(d) < 0.01 {
+                labelAlpha[i] = target
+                if target == 0 {
+                    labelSpots[i] = nil
+                    labelAlpha[i] = nil
+                    labelTarget[i] = nil
+                }
+            } else {
+                labelAlpha[i] = value + d * k
+                moving = true
+            }
+        }
+        // The pick-up's spring (0.3s, a little bounce), in small steps so it stays stable.
+        let spring = Spring(duration: 0.3, bounce: 0.3)
+        let stiffness = spring.stiffness, damping = spring.damping
+        var remaining = dt
+        while remaining > 0 {
+            let h = min(remaining, 1.0 / 240)
+            remaining -= h
+            for i in scale.indices where i < scaleTarget.count {
+                let x = scale[i] - scaleTarget[i]
+                if abs(x) < 0.0005, abs(scaleVelocity[i]) < 0.005 {
+                    scale[i] = scaleTarget[i]
+                    scaleVelocity[i] = 0
+                    continue
+                }
+                scaleVelocity[i] += (-stiffness * x - damping * scaleVelocity[i]) * h
+                scale[i] += scaleVelocity[i] * h
+                moving = true
+            }
+        }
+        return moving
+    }
+
+    struct CameraMove {
+        let start: CFTimeInterval
+        let from: StarMapCamera
+        let to: StarMapCamera
+        let spring: Spring
+        var duration: Double { min(spring.settlingDuration, 1.2) }
+    }
+
+    struct Morph {
+        let start: CFTimeInterval
+        let from: [MapPoint]
+        let to: [MapPoint]
+        let fromWheelness: [Double]
+        let toWheel: Bool
+        let delays: [Double]
+        let crossfade: Bool
+        let spring: Spring
+        let fromCamera: StarMapCamera
+        let toCamera: StarMapCamera
+        let fit: Bool
+        var duration: Double {
+            crossfade ? 0.2 : min(spring.settlingDuration, 1.1) + (delays.max() ?? 0)
+        }
+    }
+
+    struct Pluck {
+        let index: Int
+        let from: MapPoint
+        let start: CFTimeInterval
     }
 }
 
 #if canImport(UIKit)
-private typealias NetworkFont = UIFont
+enum StarMapFont {
+    static func systemFont(ofSize size: CGFloat, weight: UIFont.Weight) -> UIFont {
+        UIFont.systemFont(ofSize: size, weight: weight)
+    }
+
+    static func lineHeight(_ font: UIFont) -> CGFloat { font.lineHeight }
+}
 #else
-private typealias NetworkFont = NSFont
-private extension NSFont {
-    /// One line of text, top to bottom.
-    var lineHeight: CGFloat { ascender - descender + leading }
+enum StarMapFont {
+    static func systemFont(ofSize size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        NSFont.systemFont(ofSize: size, weight: weight)
+    }
+
+    static func lineHeight(_ font: NSFont) -> CGFloat { font.ascender - font.descender + font.leading }
 }
 #endif

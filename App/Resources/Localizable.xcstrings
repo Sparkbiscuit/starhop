@@ -2094,7 +2094,7 @@
       }
     },
     "network.command.showInTree" : {
-      "comment" : "Network: a star's menu item and VoiceOver action that makes the song the focus and shows it in the tree.",
+      "comment" : "Star Map: a star's menu item and VoiceOver action that makes the song the focus and shows it in the tree.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2106,7 +2106,7 @@
       }
     },
     "network.count.transitions" : {
-      "comment" : "Network: how many transitions, in the subtitle (\"14 transitions\") and in a star's VoiceOver label (\"2 transitions\").",
+      "comment" : "Star Map: how many transitions, in the subtitle (\"14 transitions\") and in a star's VoiceOver label (\"2 transitions\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2130,7 +2130,7 @@
       }
     },
     "network.empty.showAll" : {
-      "comment" : "Network: the button under \"No transitions yet\" that shows every song instead.",
+      "comment" : "Star Map: the button under \"No transitions yet\" that shows every song instead.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2154,7 +2154,7 @@
       }
     },
     "network.show.all" : {
-      "comment" : "Network: the Show choice, and the View menu item, for every song, linked or not.",
+      "comment" : "Star Map: the Show choice, and the View menu item, for every song, linked or not.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2166,7 +2166,7 @@
       }
     },
     "network.show.linked" : {
-      "comment" : "Network: the Show choice for the songs with at least one transition (the default).",
+      "comment" : "Star Map: the Show choice for the songs with at least one transition (the default).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2178,19 +2178,19 @@
       }
     },
     "network.spoken" : {
-      "comment" : "VoiceOver for the whole Network chart, with its counts (\"Network, 23 songs, 14 transitions\").",
+      "comment" : "Star Map: VoiceOver for the whole chart (\"Star Map, 23 songs, 14 transitions\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Network, %@"
+            "value" : "Star Map, %@"
           }
         }
       }
     },
     "network.subtitle" : {
-      "comment" : "Network: the subtitle under the title, the songs then the transitions (\"23 songs, 14 transitions\").",
+      "comment" : "Star Map: the subtitle under the title, the songs then the transitions (\"23 songs, 14 transitions\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2893,6 +2893,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "starmap.arrangement.constellations" : {
+      "comment" : "Star Map: the free layout the forces make, in the arrangement control and the View menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Constellations"
+          }
+        }
+      }
+    },
+    "starmap.arrangement.wheel" : {
+      "comment" : "Star Map: songs in their key's place on the Camelot wheel, in the arrangement control and the View menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheel"
+          }
+        }
+      }
+    },
+    "starmap.tidy" : {
+      "comment" : "Star Map: clears every star placed by hand and lays Constellations out again (More menu, View menu).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidy Up"
           }
         }
       }
