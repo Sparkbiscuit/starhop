@@ -11,12 +11,18 @@ struct Flames: View {
 
     @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 11
 
+    /// One flame. Nonisolated, not a closure inside `body`: SwiftUI can lay a row out on its async render
+    /// thread mid-animation (a ViewThatFits at the largest text sizes on the set page), and a closure
+    /// written in `body` is main-actor isolated, so its runtime isolation check trapped there (the M1 gate,
+    /// GateShotVariants/testLargestTextSetPage, EXC_BREAKPOINT in dispatch_assert_queue_fail).
+    private nonisolated static func flame(_: Int) -> Image {
+        Image(systemName: "flame.fill")
+    }
+
     var body: some View {
         if rating > 0 {
             HStack(spacing: 1) {
-                ForEach(0..<rating, id: \.self) { _ in
-                    Image(systemName: "flame.fill")
-                }
+                ForEach(0..<rating, id: \.self, content: Self.flame)
             }
             .font(.system(size: size, weight: .semibold))
             .foregroundStyle(.starGold)

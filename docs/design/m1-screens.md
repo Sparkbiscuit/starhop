@@ -62,7 +62,9 @@ Art director's calls; Nick may overrule. The lead logs them in docs/decisions.md
 
 ### The focus card's action row
 
-**Tonight.** Under the stats row, as m0-screens.md reserved: 8pt gap, then two equal buttons in one row, 32pt tall. The card grows 40pt; nothing else moves.
+**Follow** (moved from Tonight at the 2026-11-17 gate; it wasn't built, and it touches the hop's morph). Until it lands, the focus card's context menu carries Add Next…, Add Before… and Add to Set, and on iPhone a tap on the card opens the Song page with its add rows.
+
+Under the stats row, as m0-screens.md reserved: 8pt gap, then two equal buttons in one row, 32pt tall. The card grows 40pt; nothing else moves.
 
 - Each button is a capsule filled `surface3`, with a 13pt semibold glyph in `goldText` and a `.subheadline.weight(.semibold)` label in `.primary`, one line. Hover lifts the fill with white at 6%; a press is `Motion.press`. On touch the hit area is 44pt.
 - Left: `plus`, "Add Next…", which opens the Song Picker after this song. Right: `text.badge.plus`, "Add to Set", a `Menu` (see Add to Set).
@@ -145,7 +147,7 @@ One `SongPicker(mode:)` with three modes: `.next(from:)`, `.before(to:)` and `.a
 1. **Header,** no row background. Two equal columns, A and B, each with art (concentric corners) over the DisplayTitle title in `.subheadline.weight(.semibold)`, the artists in `.caption` `ink2` (one line each, centred), then KeyBadge(.small) and BPM in `.caption.monospacedDigit()`.
    - Between the arts, at their middle height, the hop: a 3pt line in a gradient from A's key colour to B's, round caps, ending in a 6pt dot in B's colour. A mashup shows `arrow.triangle.merge` 17pt `ink2` instead.
    - Under the line, between the titles: the star, a 22pt `star` in `ink2` or `star.fill` in `starGold`, with a 44pt hit area.
-   - Tapping A or B opens that song: on iPhone the sheet closes and the song is pushed; on iPad and Mac the inspector shows it.
+   - A or B's art plays its preview (`PreviewButton(.artwork)`, legal.md's one tap). The words under it open the song: on iPhone the sheet closes and the song is pushed; on iPad and Mac the inspector shows it. (Packet D's call, kept at the gate.)
 2. **Facts tile,** built like StatStrip: `surface1`, radius 16, three columns with hairline dividers.
    - Each column: the value in `.title3.weight(.semibold).monospacedDigit()`, its name in `.caption` `ink2` (Key, Tempo, Energy), then the from and to values in `.caption2.monospacedDigit()` `ink2`.
    - Key's value is the relation label ("Clash", "+1", "Relative") and Tempo's the change ("+2.7%", "×2"), in their band colour by RelationChips' thresholds, or `.primary` once the pair is proven. Energy's value is the change ("+2", "−1" with U+2212, "0") in `.primary`.

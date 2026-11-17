@@ -148,6 +148,9 @@ final class AppModel {
     /// The song under the map's keyboard ring, so Space previews it.
     var mapRingSongID: String?
 
+    /// The window's width, from the root: the Map's toolbar measures its room by it (`MapToolbarRoom`).
+    var windowWidth: CGFloat = 0
+
     struct MapRequest: Equatable, Sendable {
         enum Kind: Sendable {
             case zoomIn

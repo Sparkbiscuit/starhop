@@ -13,7 +13,8 @@ import UIKit
 /// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Open Backup… ⌘O.
 /// - **Edit:** Delete ⌫ removes the selected set song or deletes the selected idea: the Mac's own Delete
 ///   item (`RootView`'s `onDeleteCommand`), and on iPad this menu's (UIKit's comes out, MainMenuSetup.swift).
-/// - **Song:** Add Next… N, Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
+/// - **Song:** Show in Tree ↩ (in Network, for the ringed star), Add Next… N, Add Before… ⇧N, Add to Set ▸
+///   (New Set, then every set and chain).
 /// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Delete Transition ⌘⌫, for
 ///   the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
 /// - **Set:** Add Songs…, Move Up ⌥⌘↑, Move Down ⌥⌘↓, Remove from Set, Rename, Duplicate, Delete Set, on a
@@ -31,6 +32,7 @@ struct StarhopCommands: Commands {
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
     @FocusedValue(ImportModel.self) private var importer
+    @FocusedValue(\.networkShowInTree) private var networkShowInTree
 
     private var hasLibrary: Bool { !library.isEmpty }
 
@@ -208,6 +210,15 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("l")
             .disabled(commandSong == nil)
+            // In Network: the ringed star in the tree, as a tap on it does. Return, a plain key, is off while a
+            // text field has focus.
+            Button {
+                networkShowInTree?.perform()
+            } label: {
+                Text(.networkCommandShowInTree)
+            }
+            .keyboardShortcut(.return, modifiers: [])
+            .disabled(!plainKeysAllowed || networkShowInTree == nil)
             Button {
                 if let url = commandSong?.appleMusicURL { open(url) }
             } label: {

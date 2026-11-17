@@ -48,12 +48,13 @@ public enum NetworkCamera {
     }
 }
 
-/// The Network's drawing sizes (docs/design/m1-network.md, Stars and Labels), as numbers: the app draws
-/// them.
+/// The Network's drawing sizes (docs/design/m1-network.md, Stars), as numbers: the app draws them. Which
+/// labels show is `NetworkLabels`.
 public enum NetworkMetrics {
     /// A star's drawn size follows the zoom between these and holds outside them, so stars never balloon
-    /// or vanish.
-    public static let starScaleRange: ClosedRange<Double> = 0.6...1.3
+    /// or vanish. The floor was 0.6, which left a one-link star about 8pt at the iPhone's Fit (gate,
+    /// 2026-11-17); at 0.85 it's about 11.
+    public static let starScaleRange: ClosedRange<Double> = 0.85...1.3
 
     /// The core's diameter at zoom 1: 6pt with no links (All Songs only), 13, 17, 20, then 24pt for four
     /// or more.
@@ -74,20 +75,4 @@ public enum NetworkMetrics {
 
     /// The halo's diameter, as a multiple of the core's.
     public static let haloFactor = 2.2
-
-    /// A bright star (3 or more links) keeps its label when the rest are hidden, as a star chart names
-    /// its bright stars.
-    public static func isBright(links: Int) -> Bool {
-        links >= 3
-    }
-
-    /// Every label shows from this zoom up...
-    public static let labelsOnZoom = 0.9
-    /// ...and they hide again under this, so a pinch that hovers round 0.9 doesn't flicker them.
-    public static let labelsOffZoom = 0.85
-
-    /// Whether every label shows at `zoom`, given whether they did before (hysteresis).
-    public static func showsAllLabels(zoom: Double, before: Bool) -> Bool {
-        before ? zoom >= labelsOffZoom : zoom >= labelsOnZoom
-    }
 }

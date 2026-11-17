@@ -169,8 +169,12 @@ struct SongPicker: View {
                 .textInputAutocapitalization(.never)
                 .onSubmit(of: .search) { pickFirst(rows) }
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(role: .cancel) { dismiss() }
+                    // Adding to a set adds on every tap, so it has one way out, Done; a Cancel beside it
+                    // read as "discard what I added" (the M1 gate).
+                    if !request.isAddingToSet {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button(role: .cancel) { dismiss() }
+                        }
                     }
                     if request.isAddingToSet {
                         // Not `.confirmationAction`: its prominent fill in the app's gold would carry white.
@@ -226,12 +230,14 @@ struct SongPicker: View {
             Divider()
             HStack(spacing: 8) {
                 Spacer(minLength: 0)
-                Button(role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
                 if request.isAddingToSet {
+                    // One way out when every pick has already been added: Done, which Esc presses too.
+                    // Return picks the highlighted row, so Done isn't the default button.
                     Button { dismiss() } label: { Text(.actionDone) }
-                        // Return picks the highlighted row, so Done isn't the default button.
-                        .keyboardShortcut(.return, modifiers: .command)
+                        .keyboardShortcut(.cancelAction)
+                } else {
+                    Button(role: .cancel) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
             .buttonStyle(.glass)
