@@ -87,3 +87,13 @@ Rewritten each wake, 30 lines at most.
 - Accepted the new layout (children centred on their parents), as an art director's call.
 - Asked for landscape iPad shots, the inspector and Rivers, two iPhone hop recordings, and Mac snapshots.
 - The action row isn't in B; I'll gate it with A2.
+
+**Gate on the Network view, e974ae6** (shots/m1-network, 11 PNGs, iPad portrait, no Mac).
+- Sent back with five must-fixes:
+  - iPad switch moves into the trailing items (it was dropped in Tree; the subtitle was cut to "23 songs, 1…"); Open Backup… leaves the map toolbar;
+  - the iPhone capsule moved from centre to leading;
+  - labels placed by room, and the stars' size floor raised to 0.85;
+  - the sky refits when the inspector opens;
+  - `sparkles` replaces the globe that `network` draws.
+- Re-shoot ipad-network-contrast: it caught the home screen.
+- m1-network.md is updated to match (uncommitted).

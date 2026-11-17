@@ -23,7 +23,7 @@ Art director's calls; Nick may overrule. The lead logs them in docs/decisions.md
 |---|---|---|
 | Switch | iPhone toolbar button; iPad and Mac segmented control; View menu ⌥⌘1 and ⌥⌘2; remembered per window | |
 | Layout | `NetworkLayout` in StarhopCore (the web's forces, deterministic), with tests; turned to fit a tall iPhone screen | Stars glide to new places when the library changes |
-| Drawing | Stars, halos, labels, lines, the sky | Label collision avoidance; Canvas drawing and culling for libraries over 300 songs |
+| Drawing | Stars, halos, lines, the sky; labels placed by room (moved in from Follow at the gate) | Canvas drawing and culling for libraries over 300 songs; a label moving above its star when its own line leaves downward |
 | Show | Linked Songs (default) and All Songs | |
 | Moving around | Pinch, pan, ⌘+ and ⌘−, Fit (⌘0, double tap on the sky) | |
 | Picking | Tap to the tree (touch); click, double click and Return (Mac); hover; the context menu with a preview; Go to Song in Network | Lines as targets for their transitions |
@@ -33,19 +33,22 @@ Art director's calls; Nick may overrule. The lead logs them in docs/decisions.md
 ## Where the switch lives
 
 **iPhone.** The map's trailing toolbar becomes one glass group of two buttons: the switch, then More.
-- In Tree the switch shows `network`, labelled "Show Network"; in Network it shows `point.3.connected.trianglepath.dotted`, labelled "Show Tree". It changes with `.contentTransition(.symbolEffect(.replace))`.
-- The principal capsule (the focus song's art and title, which opens Go to Song) stays in both views. In Network it names the ringed star.
-- The leading back button hides in Network; the capsule stays centred, so nothing shifts.
+- In Tree the switch shows `sparkles`, labelled "Show Network"; in Network it shows `point.3.connected.trianglepath.dotted`, labelled "Show Tree". It changes with `.contentTransition(.symbolEffect(.replace))`.
+  - Not `network`: it draws a globe, which reads as the internet (gate, 2026-11-17).
+  - `sparkles` is three stars, like the Starhop mark.
+- The principal capsule (the focus song's art and title, which opens Go to Song) stays in both views, **centred**, as M0 passed it. In Network it names the ringed star.
+- The leading back button hides in Network. The capsule stays centred, so nothing shifts.
 - More, in Network: Show (Linked Songs, All Songs) and Fit Map.
 - The tab bar keeps its tabs. Network is a view of the Map tab, not a tab.
 
-**iPad and Mac.** A segmented `Picker` with "Tree" and "Network" as text, at `.principal`, centred in the toolbar.
-- On iPad, when the detail column is narrower than 700pt (the inspector is open), the segments show their symbols alone: `point.3.connected.trianglepath.dotted` and `network`. VoiceOver keeps the words.
-- **The Show slot** keeps its place and style. In Tree it's Before and After, Before, After; in Network it's Linked Songs or All Songs.
+**iPad and Mac.** A segmented `Picker` with Tree and Network, as **the first of the trailing items**, in both views. It's never at `.principal`: on iPad, a principal item dropped out of the Tree toolbar in portrait and squeezed the Network subtitle under itself as "23 songs, 1…" (gate, 2026-11-17).
+- The segments show symbols: `point.3.connected.trianglepath.dotted` and `sparkles`. VoiceOver and the tooltips say Tree and Network.
+- **Open Backup… leaves the map toolbar** on iPad and Mac, to make room. The Import row, File > Open Backup… (⌘O), the Library toolbar and the empty state all still have it.
+- **The Show slot** keeps its place and style. In Tree it's Before and After, Before, After; in Network it's Linked Songs or All Songs. When the detail column is narrower than 600pt, it shows `line.3.horizontal.decrease` alone.
 - **Back and Forward** stay, disabled in Network.
-- **Fit Map, Go to Song, Open Backup… and the inspector toggle** work in both views.
-- **The title and subtitle:** in Network, "Network" and "23 songs, 14 transitions". The words swap in sequence.
-- If iPadOS hides the navigation title when a principal item is present, the switch moves to the head of the trailing items, symbols only. The gate checks this.
+- **Fit Map, Go to Song and the inspector toggle** work in both views.
+- **The title and subtitle:** in Network, "Network" and "23 songs, 14 transitions", at the leading side where the system has room. When it hasn't, show nothing rather than a cut subtitle. The words swap in sequence.
+- **Order:** [Back Forward] [title] … [Tree | Network] [Show] [Fit Map, Go to Song, Inspector].
 
 **Both.** The view is remembered per window (`@SceneStorage`), and a new window opens in Tree. With an empty library the switch is hidden and the Map's empty state shows, as now. While the Map shows, the window is night in both views.
 
@@ -77,7 +80,7 @@ Art director's calls; Nick may overrule. The lead logs them in docs/decisions.md
 
 ### Stars
 
-Drawn at their layout positions × zoom. A star's size scales with zoom between 0.6 and 1.3 and holds outside that, so stars never balloon or vanish.
+Drawn at their layout positions × zoom. A star's size scales with zoom between 0.85 and 1.3 and holds outside that, so stars never balloon or vanish. The floor was 0.6, which left a one-link star about 8pt at the iPhone's Fit of 0.49 (gate, 2026-11-17).
 
 | Links | Core diameter at zoom 1 |
 |---|---|
@@ -101,10 +104,12 @@ Drawn at their layout positions × zoom. A star's size scales with zoom between 
 - Colour: `ink2`, or `.primary` for the ringed and hovered star.
 - Centred 5pt under the core, at most 120pt wide, one line, ending in an ellipsis.
 - A 2pt `nightNavy` shadow, drawn twice, keeps a label clean over lines.
-- **When labels show:**
-  - every label at zoom 0.9 and up;
-  - below that, only the bright stars (3 or more links), the ringed star, the hovered star and the playing one, the way a star chart names its bright stars.
-  - They fade in and out with `Motion.standard`. Hysteresis (on at 0.9, off under 0.85) stops flicker mid-pinch.
+- **When labels show:** name what fits, as a star chart or Maps does. This replaced a zoom-and-links rule that, on Nick's sparse library, named only the ringed star at Fit (gate, 2026-11-17).
+  - Every star gets a label if there's room. Place them in priority order: the ringed star, the playing one, the hovered one, then more links first, then by title.
+  - Each label goes 5pt under its core. If that rect (padded 4pt) overlaps a label already placed or another star's core, try 5pt above. If that fails too, the label is skipped.
+  - The ringed, playing and hovered stars are placed first, so they always show.
+  - Run the pass in screen space whenever the zoom is committed (after a pinch, a key zoom or Fit), not during a pinch. Changed labels fade with `Motion.standard`.
+  - Unlinked stars (All Songs) take labels only at zoom 1 and up.
 
 ### Lines
 
@@ -137,7 +142,12 @@ The same canvas machinery as the tree, so trackpads, wheels, keyboard zoom and t
 
 **Zoom** runs from 0.3 to 2.5. ⌘+ and ⌘− step by 1.25.
 
-**Fit** (⌘0, Fit Map, a double tap on the sky, and on opening) shows the whole sky with a 40pt margin (24 on iPhone), capped at 1.5. Unlike the tree it may go down to 0.3, because the sky is the point; labels hide below 0.9 anyway. Fit moves with `Motion.refocus`.
+**Fit** (⌘0, Fit Map, a double tap on the sky, and on opening) shows the whole sky with a 40pt margin (24 on iPhone), capped at 1.5. Unlike the tree it may go down to 0.3, because the sky is the point. Fit moves with `Motion.refocus`.
+
+**When the visible area changes** (the inspector opens or closes, the sidebar shows or hides, the device turns), the sky stays framed in it. Use the same visible rect as the tree's camera and edge fade.
+- If the camera hasn't been moved since the last Fit, fit again.
+- Otherwise, pan just enough to bring the ringed star inside the visible rect, 48pt clear of its edges.
+- The fade sits at the sidebar's and inspector's edges, not under them.
 
 ## Picking a star
 
@@ -178,7 +188,7 @@ Nothing moves when nothing happens: no twinkle, no drift, no pulsing halo.
 ## Empty and small
 
 - **No library:** the switch is hidden and the Map's empty state shows, as now.
-- **Songs but no transitions, Linked Songs:** `ContentUnavailableView` with the `network` symbol, "No transitions yet", and a bordered "Show All Songs" button that switches Show.
+- **Songs but no transitions, Linked Songs:** `ContentUnavailableView` with the `sparkles` symbol, "No transitions yet", and a bordered "Show All Songs" button that switches Show.
 - **One star, or one pair:** Fit's 1.5 cap keeps them modest in the middle of the sky, labels on.
 
 ## Keyboard and menus (Mac, and iPad with a keyboard)
@@ -270,10 +280,10 @@ New strings go into `Localizable.xcstrings` as DRAFT until Nick approves them. T
 
 | # | Key | Where | Proposed |
 |---|---|---|---|
-| 82 | `map.view.tree` | iPad and Mac segmented control, View menu (⌥⌘1) | Tree |
-| 83 | `map.view.network` | iPad and Mac segmented control, View menu (⌥⌘2), Network title | Network |
-| 84 | `map.view.showTree` | iPhone switch's VoiceOver label and tooltip, in Network | Show Tree |
-| 85 | `map.view.showNetwork` | iPhone switch's VoiceOver label and tooltip, in Tree | Show Network |
+| 82 | `network.view.tree` | iPad and Mac segmented control, View menu (⌥⌘1) | Tree |
+| 83 | `network.view.network` | iPad and Mac segmented control, View menu (⌥⌘2), Network title | Network |
+| 84 | `network.view.showTree` | iPhone switch's VoiceOver label and tooltip, in Network | Show Tree |
+| 85 | `network.view.showNetwork` | iPhone switch's VoiceOver label and tooltip, in Tree | Show Network |
 | 86 | `network.show.linked` | Show picker in Network | Linked Songs |
 | 87 | `network.show.all` | Show picker in Network, View menu item | All Songs |
 | 88 | `network.count.transitions` | Network subtitle, a star's VoiceOver | one: %lld transition / other: %lld transitions |
