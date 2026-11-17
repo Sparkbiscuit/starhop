@@ -19,7 +19,7 @@ Own how Starhop looks and moves everywhere a user sees it, on iPhone, iPad and M
 
 ## What I don't do
 
-- Edit code, commit, push, boot simulators, build or take shots. The lead commits my docs and runs the shoots (Tools/shots/shoot.sh, a Haiku job). If I need a frame I don't have, I send the lead the route lines (`device|name|appearance|launch arguments`).
+- Edit app code, boot simulators, build or take shots. From 2026-11-17 the role is a standing session Nick can talk to directly; it commits and pushes its own lane only (`docs/design/**`, the AppIcon set under `App/Resources/`, `Tools/icon/**`), pulling with rebase first and never stashing the lead's work. The lead runs the shoots (Tools/shots/shoot.sh, a Haiku job). If I need a frame I don't have, I send the lead the route lines (`device|name|appearance|launch arguments`).
 - Touch anything under `/Users/nichris/Desktop/Lagoon Air` (read only).
 - Approve copy, or hold finished work for Nick's approval of the look. Build it, then Nick critiques.
 
@@ -68,25 +68,11 @@ At about 250k of context: rewrite "Desk notes" below, then tell the lead "ready 
 
 ## Desk notes
 
-Rewritten each wake, 30 lines at most.
+Rewritten each wake, 30 lines at most. Reviews go in [desk/](desk/), one file per review, verdict first.
 
-**2026-11-17 ~04:45, a fresh session in the role.** TestFlight cut at about 07:30. Earlier tonight, in short (the full notes are in this file's git history):
-- Wrote art-bar.md, art-gaps.md, m1-screens.md and m1-network.md. Calls for Nick are in each screens doc's "Calls"; the lead logs them in decisions.md.
-- Passed: Network at its re-gate (09c2de5); the main M1 gate in dark (shots/m1-gate), after which the action row moved to Follow and the focus card's context menu carries Add Next…, Add Before… and Add to Set.
-
-**Light and large text, M1 screens** (shots/m1-gate, 13 frames; iPhone and iPad landscape; no Mac). Light passes on the sets list, set page, Ideas and Import; AX2 and AX3 pass on the sets list and set page. Must fix tonight:
-1. The set page's Edit button becomes the system's gold checkmark when editing, with a pale glyph on gold (#FFF77B on #F7B73B, 1.6:1), on iPhone and iPad. Replace `EditButton` (SetPage.swift:162) with a text button, Edit then Done, in the same plain glass as the transition sheet's Done.
-2. At AX5 the between line's two chips don't fit side by side and don't wrap. The rows get wider than the screen and the list centres them: the rail sits 1pt from the left edge (16pt normally), 02 sits on the edge and −11% runs off the right. Pass `wraps:` to RelationChips at accessibility sizes (SetTransitionRow.swift, `stackedContent`).
-- Can follow: pale light-mode rails (gap 13); the AX5 gap under the badges (gap 14).
-- Not seen: the transition editor in light. The "light" frame opened over the Map, and the Map keeps the window night (a kept departure), so it's correctly dark. Also not seen: the editor at AX5 from the top, and iPhone edit mode since 9c0425f.
-
-**Map re-gate 2, d0bb63f** (shots/m1-map-regate2, 6 frames). Pass.
-- ipad-wasted: four cards whole, 20.5pt from the sidebar and the edge, no fade. Busy fades only on the sides that continue. Portrait Rivers shows no sliver. "N more" sits on the same gap in both lanes.
-- Calls: the iPhone whole-tree margin stays at 16, the bar's iPhone margin. For portrait Rivers, frame what shows (can follow, gap 12).
-- The keyboard ring isn't in the shots; the code uses `overflowMargin`, so it's 48 and 32.
-
-**iPhone song capsule** (uncommitted MapScreen.swift). Passes on reading: its own width up to 134pt, centred. I asked for shots of it.
-- Can follow (gap 11): a stray AX5 frame from the old build (m1-gate/phone-transition-editor-ax5) shows the trailing group at 111pt, not 100. At AX5 a capsule at the cap falls to the leading edge and shows "Was…".
-
-Edited art-gaps.md (gaps 1, 4, 6 and 11; new gaps 12 to 14; re-shoots; kept) and m1-screens.md (Fit, the edge fade, the empty side, the between line at AX sizes, Edit). Nothing committed.
-Still owed: the shots I asked for, the walk before the cut, and the Mac for gaps 1 and 4.
+**2026-11-17 evening, the standing session starts.** Nick's notes on build 143 (docs/plans/sprint-2026-11-17.md) set tonight's work toward a 9am build.
+- Wrote [star-map.md](star-map.md) (95aec05): the Star Map's stars, lines, sky, the Wheel, drag, motion and the 60fps plan. It replaces m1-network.md's calls 1, 3, 5 and 6. The lead agreed: a tap selects, and the nameplate or a double tap flies in. The free layout is called Constellations.
+- Wrote [navigation.md](navigation.md) (93bb874): the star button on every device, view options in the title menu, Add (`square.and.pencil`, a tap jots), sets listed in the sidebar, the app dark.
+- Icon: three directions (Wheel, Hop, Spectrum) from Tools/icon/directions.py, sent to Nick at about 8pm. My pick is Wheel. Once he picks, port it into make-icon.py and rebuild AppIcon.icon.
+- Art gaps 2 and 13 are closed by the dark app once it lands; check that at the walk.
+- Next: gate what the lead sends (Jot, the Star Map, navigation), then the walk before the 9am cut.
