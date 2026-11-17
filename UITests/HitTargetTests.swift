@@ -6,7 +6,7 @@ final class HitTargetTests: StarhopUITestCase {
     @MainActor
     func testFirstLaunch() throws {
         let app = try launch(.empty)
-        waitFor(app.buttons["Open Backup…"].firstMatch, "Open Backup…")
+        waitFor(app.buttons["empty.jot"].firstMatch, "the empty state's Jot a Transition")
         try assertHitTargets(app, "first launch")
     }
 

@@ -10,9 +10,6 @@ final class QuickActions {
     static let shared = QuickActions()
     static let jotType = "com.christoforakis.starhop.jot"
 
-    /// Jot quick actions not yet taken by a window.
-    private(set) var pendingJots = 0
-
     static func register() {
         UIApplication.shared.shortcutItems = [
             UIApplicationShortcutItem(
@@ -25,14 +22,7 @@ final class QuickActions {
     @discardableResult
     func handle(_ item: UIApplicationShortcutItem) -> Bool {
         guard item.type == Self.jotType else { return false }
-        pendingJots += 1
-        return true
-    }
-
-    /// Takes a pending jot, once: true for the first window that asks.
-    func takeJot() -> Bool {
-        guard pendingJots > 0 else { return false }
-        pendingJots -= 1
+        JotRequests.shared.request()
         return true
     }
 }

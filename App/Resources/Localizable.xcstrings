@@ -1843,6 +1843,18 @@
         }
       }
     },
+    "jot.intentDescription" : {
+      "comment" : "The Jot a Transition shortcut's description in the Shortcuts app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Starhop on Jot a Transition, ready to type two songs."
+          }
+        }
+      }
+    },
     "jot.into" : {
       "comment" : "Jot sheet: the label beside the second song's field.",
       "extractionState" : "manual",
@@ -1911,6 +1923,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a note"
+          }
+        }
+      }
+    },
+    "jot.nowPlaying" : {
+      "comment" : "Jot sheet, the first row in From while Apple Music is playing: the song playing now. The argument is the artist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now playing · %@"
           }
         }
       }

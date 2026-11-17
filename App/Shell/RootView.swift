@@ -128,12 +128,10 @@ struct RootView: View {
         } action: { width in
             app.windowWidth = width
         }
-        #if os(iOS)
-        // The Home Screen's Jot a Transition.
-        .onChange(of: QuickActions.shared.pendingJots, initial: true) {
-            if QuickActions.shared.takeJot() { app.jotRequest = AppModel.JotRequest(fromSongID: nil) }
+        // Jot a Transition from outside: the Home Screen's quick action, Siri, Shortcuts, the Action button.
+        .onChange(of: JotRequests.shared.pending, initial: true) {
+            if JotRequests.shared.take() { app.jotRequest = AppModel.JotRequest(fromSongID: nil) }
         }
-        #endif
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager
         }

@@ -170,7 +170,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForLibrary(app)
         waitPastOffScreenHop(since: shown)
         expectMap(app, after: "the Map tab again, after the focus moved under the Library") {
-            app.buttons["Map"].firstMatch.tap()
+            app.buttons["Star Map"].firstMatch.tap()
         }
     }
 
@@ -264,7 +264,7 @@ private extension ShowOnMapTests {
 
     /// Minimized, the tab bar shows only the selected tab, so the other one's button is gone.
     func isTabBarExpanded(_ app: XCUIApplication) -> Bool {
-        app.buttons["Map"].firstMatch.exists && app.buttons["Library"].firstMatch.exists
+        app.buttons["Star Map"].firstMatch.exists && app.buttons["Library"].firstMatch.exists
     }
 
     func logTabBar(_ app: XCUIApplication, _ when: String) {

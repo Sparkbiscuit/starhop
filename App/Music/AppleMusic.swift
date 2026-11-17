@@ -106,6 +106,24 @@ final class AppleMusic {
         musicKitBackoffUntil = Date().addingTimeInterval(Self.musicKitBackoff)
     }
 
+    // MARK: - Now playing
+
+    #if os(iOS)
+    /// The song Apple Music is playing right now, for Jot to offer as From (Nick hears it, opens Starhop and
+    /// jots). Nil unless Starhop may read Apple Music and something is playing that the catalog has.
+    func nowPlaying() async -> CatalogCandidate? {
+        guard MusicAuthorization.currentStatus == .authorized else { return nil }
+        let player = SystemMusicPlayer.shared
+        guard player.state.playbackStatus == .playing,
+              let item = player.queue.currentEntry?.item, case let .song(song) = item,
+              let id = MusicKitCatalog.catalogID(of: song)
+        else { return nil }
+        // The catalog's own copy has the preview and art a library song may lack.
+        if let full = try? await MusicKitCatalog.songs(ids: [id]).first { return full }
+        return MusicKitCatalog.candidate(song, catalogID: id)
+    }
+    #endif
+
     // MARK: - Search
 
     /// Songs in the Apple Music catalog for free text, best first (what a search field sends). Empty text is
