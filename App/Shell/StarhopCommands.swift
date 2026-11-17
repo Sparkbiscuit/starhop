@@ -382,7 +382,8 @@ struct StarhopCommands: Commands {
         }
         .disabled(!onPage)
         Button {
-            if let set { actions?.duplicateSet(set.id) }
+            // Opens the copy, as the page's own Duplicate does.
+            if let set, let copy = actions?.duplicateSet(set.id) { app?.showSet(copy.id) }
         } label: {
             Text(.commandDuplicate)
         }

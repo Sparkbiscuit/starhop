@@ -335,8 +335,20 @@ final class AppModel {
     /// or the detail column on iPad and the Mac). The page may open a moment before `LibraryModel.setlists`
     /// holds a set created just now, since the observation delivers after the write.
     func showSet(_ id: String) {
+        guard section != .sets, !isCompact else {
+            section = .sets
+            setsPath = [.set(id)]
+            return
+        }
+        // On iPad and the Mac the detail stack drops a page pushed in the same turn as its section changes
+        // (packet E1 found it with New Set from the Map), so the page goes on once Sets is showing.
         section = .sets
-        setsPath = [.set(id)]
+        setsPath = []
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard let self, self.section == .sets, self.setsPath.isEmpty else { return }
+            self.setsPath = [.set(id)]
+        }
     }
 
     /// New Set and New Chain (⇧⌘N, ⌥⇧⌘N, the Sets list's New menu): makes "Untitled Set" or "Untitled
