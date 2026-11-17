@@ -68,14 +68,17 @@ public struct AnalysisResult: Sendable, Hashable {
 public struct AnalysisFeatures: Sendable, Hashable {
     /// Integrated loudness, LUFS.
     public var lufs = -70.0
+    /// The loudest stretch: the 90th percentile of 3-second loudness, LUFS.
+    public var peakLoudness = -70.0
+    /// The bass and kick where they're loudest: the 90th percentile of the level below 200 Hz over
+    /// one-second stretches, dBFS.
+    public var lowLevel = -100.0
+    /// The spectral centroid above 100 Hz, in Hz (up to about 5.5 kHz).
+    public var brightness = 0.0
     /// Detected onsets per second.
     public var onsetRate = 0.0
-    /// Mean log-compressed spectral flux per frame and band.
+    /// Mean log-compressed spectral flux per frame and band: how hard the onsets are.
     public var fluxMean = 0.0
-    /// Mean of the strongest tenth of flux frames, per band: how hard the hits land.
-    public var fluxPeak = 0.0
-    /// Mean low-band (below 160 Hz) flux per frame: kick punch.
-    public var lowFluxMean = 0.0
     /// Mean autocorrelation of the onsets at multiples of the beat: how steady and machine-like the pulse is.
     public var pulseClarity = 0.0
     /// How strong the double-time level is against the beat.
@@ -83,8 +86,8 @@ public struct AnalysisFeatures: Sendable, Hashable {
     /// Off-beat over on-beat onset strength, full band and low band.
     public var offbeatRatio = 0.0
     public var lowOffbeatRatio = 0.0
-    /// Mean kick strength on the four beats of a bar, strongest first.
-    public var kickSlots: [Double] = [0, 0, 0, 0]
+    /// How much of the bar's kick pattern sits on one sixteenth (`TempoResult.kickConcentration`).
+    public var kickConcentration = 0.0
     /// Shares of band power below 200 Hz, 200 Hz to 2 kHz, and above 2 kHz.
     public var lowShare = 0.0
     public var midShare = 0.0
@@ -93,8 +96,6 @@ public struct AnalysisFeatures: Sendable, Hashable {
     public var crestDB = 0.0
     /// How tightly the spectral peaks agree on a tuning.
     public var tuningStrength = 0.0
-    /// The sustained (time-median) share of the 50 Hz to 3 kHz spectrum.
-    public var sustainedShare = 0.0
     /// The detected BPM, 0 when none.
     public var bpm = 0.0
 
@@ -127,7 +128,8 @@ public enum Analyzer {
         let duration = fs > 0 ? Double(mono.count) / fs : 0
 
         let bands = Loudness.bands(channels, mono: mono, fs)
-        let lufs = Loudness.integratedLUFS(channels, fs)
+        let loudness = Loudness.measure(channels, fs)
+        let lufs = loudness.integrated
 
         let factor = fs > 0 ? max(1, Int(jsRound(fs / Params.targetRate))) : 1
         let x = Resample.decimate(mono, factor: factor)
@@ -140,21 +142,21 @@ public enum Analyzer {
 
         var features = AnalysisFeatures()
         features.lufs = lufs
+        features.peakLoudness = loudness.peakShortTerm
+        features.lowLevel = bands.lowLevel
+        features.brightness = onset.brightness
         features.onsetRate = onset.onsetRate
         features.fluxMean = onset.fluxMean
-        features.fluxPeak = onset.fluxPeak
-        features.lowFluxMean = onset.lowFluxMean
         features.pulseClarity = tempo.pulseClarity
         features.doubleRatio = tempo.doubleRatio
         features.offbeatRatio = tempo.offbeatRatio
         features.lowOffbeatRatio = tempo.lowOffbeatRatio
-        features.kickSlots = tempo.kickSlots
+        features.kickConcentration = tempo.kickConcentration
         features.lowShare = bands.lowShare
         features.midShare = bands.midShare
         features.highShare = bands.highShare
         features.crestDB = bands.crestDB
         features.tuningStrength = chroma.tuningStrength
-        features.sustainedShare = chroma.sustainedShare
         features.bpm = tempo.bpm
 
         let silent = lufs <= -69

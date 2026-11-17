@@ -14,9 +14,10 @@ struct TempoResult {
     /// Mean onset strength half a beat after the grid over that on the grid, full band and low band.
     var offbeatRatio = 0.0
     var lowOffbeatRatio = 0.0
-    /// Mean low-band (kick) strength on each of the four beats of a bar, the strongest first; all zero
-    /// under 16 beats. Energy v2 reads how many beats carry a kick from it.
-    var kickSlots: [Double] = [0, 0, 0, 0]
+    /// How much of the low band's (kick's) onset strength sits on one sixteenth of the bar: the peak of
+    /// the bar's sixteen-step low-band pattern over its mean. About 2 to 3.5 when kicks land on every beat,
+    /// 5 and up when one kick a bar carries it, a half-time feel. 0 under two bars (energy v2).
+    var kickConcentration = 0.0
 }
 
 enum Tempo {
@@ -200,23 +201,25 @@ enum Tempo {
         var beatOffset = o.t0 + ph.phase / fps
         beatOffset = (beatOffset.truncatingRemainder(dividingBy: periodSec) + periodSec).truncatingRemainder(dividingBy: periodSec)
 
-        // 5. Kick strength on each beat of the bar (the web's downbeat pass, which reports only the slot).
-        var kickSlots = [0.0, 0.0, 0.0, 0.0]
+        // 5. The kick pattern: low-band onsets averaged over the sixteen sixteenths of a bar. (The web's
+        //    downbeat pass, which only names a slot, isn't ported: nothing here reports a downbeat.)
+        var kickConcentration = 0.0
         do {
-            let lowS = smooth3(low, passes: 1)
-            var acc = [0.0, 0.0, 0.0, 0.0], cnt = [0.0, 0.0, 0.0, 0.0]
+            var steps = [Double](repeating: 0, count: 16), counts = [Double](repeating: 0, count: 16)
             var k = 0
             var p = ph.phase
             while p < Double(n - 1) {
                 var m = 0.0
-                for d in -2...2 { m = max(m, interp(lowS, p + Double(d))) }
-                acc[k & 3] += m
-                cnt[k & 3] += 1
-                p += period
+                for d in -1...1 { m = max(m, interp(low, p + Double(d))) }
+                steps[k % 16] += m
+                counts[k % 16] += 1
+                p += period / 4
                 k += 1
             }
-            if k >= 16 {
-                kickSlots = (0..<4).map { cnt[$0] > 0 ? acc[$0] / cnt[$0] : 0 }.sorted(by: >)
+            if k >= 32 {
+                for s in 0..<16 { steps[s] /= max(1, counts[s]) }
+                let mean = steps.reduce(0, +) / 16
+                if mean > 0 { kickConcentration = (steps.max() ?? 0) / mean }
             }
         }
 
@@ -253,7 +256,7 @@ enum Tempo {
         return TempoResult(
             bpm: bpm, confidence: confidence, candidates: [candidates[0]] + rest, beatOffset: beatOffset,
             pulseClarity: pulse, doubleRatio: doubleRatio, offbeatRatio: ob.full, lowOffbeatRatio: ob.low,
-            kickSlots: kickSlots
+            kickConcentration: kickConcentration
         )
     }
 

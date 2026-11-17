@@ -69,10 +69,23 @@ enum Loudness {
         return (shelf, highPass)
     }
 
+    struct Measured {
+        /// Integrated loudness in LUFS, BS.1770 gated. The floor is -70.
+        var integrated = -70.0
+        /// The 90th percentile of short-term loudness (3 second windows, 1 second apart), in LUFS: how loud
+        /// the loudest stretch is, so an intro or a breakdown in the clip doesn't hide the drop. The
+        /// integrated loudness when the clip is under 3 seconds.
+        var peakShortTerm = -70.0
+    }
+
     /// Integrated loudness in LUFS: BS.1770 gating over 400 ms blocks with 75% overlap. The floor is -70.
     static func integratedLUFS(_ channels: [[Float]], _ fs: Double) -> Double {
+        measure(channels, fs).integrated
+    }
+
+    static func measure(_ channels: [[Float]], _ fs: Double) -> Measured {
         let n = channels.map(\.count).min() ?? 0
-        guard n > 0, fs > 0 else { return -70 }
+        guard n > 0, fs > 0 else { return Measured() }
         let (shelf, highPass) = kWeighting(fs)
         let seg = max(1, Int(jsRound(0.1 * fs)))
         let nSeg = n / seg
@@ -95,7 +108,8 @@ enum Loudness {
                 for v in tmp { s += Double(v) * Double(v) }
                 ms += s / Double(n)
             }
-            return ms > 1e-7 ? max(-70, -0.691 + 10 * log10(ms)) : -70
+            let lufs = ms > 1e-7 ? max(-70, -0.691 + 10 * log10(ms)) : -70
+            return Measured(integrated: lufs, peakShortTerm: lufs)
         }
         var segPow = [Double](repeating: 0, count: nSeg)
         for channel in channels {
@@ -116,21 +130,40 @@ enum Loudness {
         var blk = [Double](repeating: 0, count: nBlk)
         for b in 0..<nBlk { blk[b] = (segPow[b] + segPow[b + 1] + segPow[b + 2] + segPow[b + 3]) / 4 }
         let absThr = pow(10, (-70 + 0.691) / 10)
+        var result = Measured()
         var sum = 0.0, cnt = 0
         for v in blk where v > absThr {
             sum += v
             cnt += 1
         }
-        guard cnt > 0 else { return -70 }
-        let relThr = sum / Double(cnt) * 0.1
-        sum = 0
-        cnt = 0
-        for v in blk where v > absThr && v > relThr {
-            sum += v
-            cnt += 1
+        if cnt > 0 {
+            let relThr = sum / Double(cnt) * 0.1
+            sum = 0
+            cnt = 0
+            for v in blk where v > absThr && v > relThr {
+                sum += v
+                cnt += 1
+            }
+            if cnt > 0 { result.integrated = max(-70, -0.691 + 10 * log10(sum / Double(cnt))) }
         }
-        guard cnt > 0 else { return -70 }
-        return max(-70, -0.691 + 10 * log10(sum / Double(cnt)))
+
+        // Short-term loudness: 30 segments (3 s), every 10 (1 s).
+        var shortTerm: [Double] = []
+        var start = 0
+        while start + 30 <= nSeg {
+            var p = 0.0
+            for s in start..<(start + 30) { p += segPow[s] }
+            shortTerm.append(p > 0 ? max(-70, -0.691 + 10 * log10(p / 30)) : -70)
+            start += 10
+        }
+        result.peakShortTerm = shortTerm.isEmpty ? result.integrated : percentile(shortTerm, 0.9)
+        return result
+    }
+
+    /// The value at `q` (0 to 1) of the sorted values, by nearest rank below.
+    static func percentile(_ values: [Double], _ q: Double) -> Double {
+        let sorted = values.sorted()
+        return sorted[min(sorted.count - 1, Int(q * Double(sorted.count - 1)))]
     }
 
     /// The whole clip's band shares and crest factor, the parts of the web's `computeWaveform` that feed
@@ -142,8 +175,9 @@ enum Loudness {
         var highShare = 0.0
         /// Peak over RMS in dB, the peak taken over every channel and the RMS of the mono mix.
         var crestDB = 0.0
-        /// The low band (below 200 Hz), kept for the energy's low-end measures.
-        var low: [Float] = []
+        /// The 90th percentile of the low band's level (below 200 Hz) over one-second stretches, in dBFS:
+        /// how heavy the bass and kick are where they're loudest. -100 when there's none.
+        var lowLevel = -100.0
     }
 
     static func bands(_ channels: [[Float]], mono: [Float], _ fs: Double) -> Bands {
@@ -185,7 +219,17 @@ enum Loudness {
         }
         let r = (totSq / Double(n)).squareRoot()
         result.crestDB = r > 0 && maxPeak > 0 ? 20 * log10(Double(maxPeak) / r) : 0
-        result.low = lo
+
+        let second = max(1, Int(fs))
+        var levels: [Double] = []
+        var start = 0
+        while start + second <= n {
+            var sq = 0.0
+            for i in start..<(start + second) { sq += Double(lo[i]) * Double(lo[i]) }
+            levels.append(sq > 0 ? max(-100, 10 * log10(sq / Double(second))) : -100)
+            start += second
+        }
+        if !levels.isEmpty { result.lowLevel = percentile(levels, 0.9) }
         return result
     }
 }

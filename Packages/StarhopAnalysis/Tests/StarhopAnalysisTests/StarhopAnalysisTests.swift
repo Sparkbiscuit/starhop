@@ -139,6 +139,116 @@ struct RobustnessTests {
     }
 }
 
+@Suite("Energy v2")
+struct EnergyTests {
+    /// The two songs Nick rated by ear, as the analyzer measured their previews.
+    static var friendsNow: AnalysisFeatures {
+        var f = AnalysisFeatures()
+        f.lufs = -6.38
+        f.peakLoudness = -5.97
+        f.lowLevel = -8.46
+        f.brightness = 408
+        f.onsetRate = 6.34
+        f.fluxMean = 0.174
+        f.pulseClarity = 0.738
+        f.doubleRatio = 0.932
+        f.lowOffbeatRatio = 0.152
+        f.kickConcentration = 5.56
+        f.highShare = 0.03
+        f.bpm = 145
+        return f
+    }
+
+    static var spring: AnalysisFeatures {
+        var f = AnalysisFeatures()
+        f.lufs = -5.98
+        f.peakLoudness = -4.37
+        f.lowLevel = -5.87
+        f.brightness = 687
+        f.onsetRate = 5.5
+        f.fluxMean = 0.157
+        f.pulseClarity = 0.673
+        f.doubleRatio = 0.866
+        f.lowOffbeatRatio = 0.56
+        f.kickConcentration = 3.76
+        f.highShare = 0.041
+        f.bpm = 155
+        return f
+    }
+
+    @Test("Friends Now is about a 5 and Spring a 10, where the web said 8 for both")
+    func anchors() {
+        #expect(Energy.webRating(Self.friendsNow) == 8)
+        #expect(Energy.webRating(Self.spring) == 8)
+        #expect(Energy.rating(Self.friendsNow) == 5)
+        #expect(Energy.rating(Self.spring) == 10)
+        // Not on a rounding edge.
+        #expect(abs(Energy.raw(Self.friendsNow) - 5) < 0.35)
+        #expect(Energy.raw(Self.spring) > 9.8)
+    }
+
+    @Test("One kick a bar halves the felt tempo; a fast track read at half is felt at double")
+    func feltTempo() {
+        #expect(Energy.feltBPM(Self.friendsNow) == 72.5)
+        #expect(Energy.feltBPM(Self.spring) == 155)
+        var slow = Self.spring
+        slow.bpm = 80
+        slow.lowOffbeatRatio = 0.9
+        slow.doubleRatio = 0.95
+        #expect(Energy.feltBPM(slow) == 160)
+        slow.lowOffbeatRatio = 0.3
+        #expect(Energy.feltBPM(slow) == 80)
+        // Half time only from 120 BPM.
+        var hipHop = Self.friendsNow
+        hipHop.bpm = 93
+        #expect(Energy.feltBPM(hipHop) == 93)
+    }
+
+    @Test("Silence is 1, and every rating is 1 to 10")
+    func bounds() {
+        var silent = Self.spring
+        silent.lufs = -70
+        #expect(Energy.rating(silent) == 1)
+        var loud = Self.spring
+        loud.peakLoudness = 0
+        loud.lowLevel = 0
+        loud.brightness = 4000
+        loud.onsetRate = 20
+        #expect(Energy.rating(loud) == 10)
+        var quiet = Self.friendsNow
+        quiet.lufs = -40
+        quiet.peakLoudness = -40
+        quiet.onsetRate = 0
+        quiet.pulseClarity = 0
+        #expect(Energy.rating(quiet) == 1)
+    }
+
+    @Test("A kick on every beat rates above the same loop with one kick a bar")
+    func halfTimeLoop() {
+        let fourOnTheFloor = Analyzer.analyze(samples: Synth.loop(bpm: 150, seconds: 20, kickBeats: [0, 1, 2, 3]), sampleRate: Synth.rate)
+        let halfTime = Analyzer.analyze(samples: Synth.loop(bpm: 150, seconds: 20, kickBeats: [0]), sampleRate: Synth.rate)
+        #expect(abs(fourOnTheFloor.bpm - 150) <= 0.5)
+        #expect(halfTime.features.kickConcentration > fourOnTheFloor.features.kickConcentration)
+        #expect(Energy.feltBPM(halfTime.features) < Energy.feltBPM(fourOnTheFloor.features))
+        #expect(Energy.raw(halfTime.features) < Energy.raw(fourOnTheFloor.features))
+    }
+
+    @Test("A heavier low end and a brighter mix both raise the energy")
+    func lowEndAndBrightness() {
+        func energy(sub: Double, cutoff: Double) -> (Double, AnalysisFeatures) {
+            let a = Analyzer.analyze(samples: Synth.loop(bpm: 128, seconds: 15, kickBeats: [0, 1, 2, 3], subLevel: sub, padCutoff: cutoff), sampleRate: Synth.rate)
+            return (Energy.raw(a.features), a.features)
+        }
+        let base = energy(sub: 0.1, cutoff: 600)
+        let heavy = energy(sub: 0.6, cutoff: 600)
+        let bright = energy(sub: 0.1, cutoff: 5000)
+        #expect(heavy.1.lowLevel > base.1.lowLevel + 6)
+        #expect(heavy.0 > base.0)
+        #expect(bright.1.brightness > base.1.brightness)
+        #expect(bright.0 > base.0)
+    }
+}
+
 @Suite("Preview decoder")
 struct PreviewDecoderTests {
     @Test("Decodes a stereo WAV from memory")

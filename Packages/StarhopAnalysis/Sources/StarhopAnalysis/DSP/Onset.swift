@@ -1,7 +1,7 @@
 import Foundation
 
-/// The onset envelope from the web's `dsp/tempo.ts` (`onsetEnvelope`), plus the raw measures energy v2
-/// reads, which the web didn't keep.
+/// The onset envelope from the web's `dsp/tempo.ts` (`onsetEnvelope`), plus the clip's brightness, which
+/// energy v2 reads from the same spectra.
 struct OnsetEnvelope {
     /// Full-band onset strength: local mean removed, half-wave rectified, unit RMS.
     var env: [Double]
@@ -15,16 +15,15 @@ struct OnsetEnvelope {
     var fluxMean: Double
     /// Detected onsets per second.
     var onsetRate: Double
-    /// Mean raw low-band flux per frame, before normalizing: how hard the kicks hit (energy v2).
-    var lowFluxMean: Double
-    /// Mean of the strongest tenth of the raw full-band flux frames, per band: how hard the hits are
-    /// (energy v2).
-    var fluxPeak: Double
+    /// The power-weighted spectral centroid above 100 Hz, in Hz (energy v2). Only up to half the analysis
+    /// rate (about 5.5 kHz), so it reads the body of the mix: dark pads and subs low, distortion and
+    /// bright synths high.
+    var brightness: Double
 
     static func empty(fps: Double, t0: Double, frames: Int) -> OnsetEnvelope {
         OnsetEnvelope(
             env: [Double](repeating: 0, count: frames), low: [Double](repeating: 0, count: frames),
-            fps: fps, t0: t0, fluxMean: 0, onsetRate: 0, lowFluxMean: 0, fluxPeak: 0
+            fps: fps, t0: t0, fluxMean: 0, onsetRate: 0, brightness: 0
         )
     }
 
@@ -47,17 +46,19 @@ struct OnsetEnvelope {
         let mLo = mel(fs / Double(win) / 2), mHi = mel(fs / 2)
         var bandOf = [Int](repeating: 0, count: half + 1)
         var isLow = [Bool](repeating: false, count: half + 1)
+        var hz = [Double](repeating: 0, count: half + 1)
         for k in 1...half {
             let f = Double(k) * fs / Double(win)
             bandOf[k] = min(nb - 1, max(0, Int(((mel(f) - mLo) / (mHi - mLo) * Double(nb)).rounded(.down))))
             isLow[k] = f <= Params.onsetLowHz
+            hz[k] = f
         }
         let lag = Params.onsetLag
         var hist = [Double](repeating: 0, count: (nb + 1) * (lag + 1))
         var cur = [Double](repeating: 0, count: nb + 1)
         var env = [Double](repeating: 0, count: nF), low = [Double](repeating: 0, count: nF)
         let gamma = Params.onsetGamma, scale = 2 / Double(win)
-        var fluxSum = 0.0, lowSum = 0.0
+        var fluxSum = 0.0, centroidSum = 0.0, powerSum = 0.0
         x.withUnsafeBufferPointer { x in
             for i in 0..<nF {
                 let off = i * hop
@@ -68,9 +69,14 @@ struct OnsetEnvelope {
                 fft.transform(&re, &im)
                 for b in 0...nb { cur[b] = 0 }
                 for k in 1...half {
-                    let m = (re[k] * re[k] + im[k] * im[k]).squareRoot() * scale
+                    let power = re[k] * re[k] + im[k] * im[k]
+                    let m = power.squareRoot() * scale
                     cur[bandOf[k]] += m
                     if isLow[k] { cur[nb] += m }
+                    if hz[k] >= 100 {
+                        centroidSum += hz[k] * power
+                        powerSum += power
+                    }
                 }
                 let slot = (i % (lag + 1)) * (nb + 1)
                 let prevSlot = ((i + 1) % (lag + 1)) * (nb + 1)
@@ -87,14 +93,10 @@ struct OnsetEnvelope {
                 }
                 env[i] = f
                 fluxSum += f
-                lowSum += low[i]
             }
         }
         let fluxMean = fluxSum / Double(nF) / Double(nb)
-        let lowFluxMean = lowSum / Double(nF)
-        let sorted = env.sorted(by: >)
-        let top = max(1, nF / 10)
-        let fluxPeak = sorted.prefix(top).reduce(0, +) / Double(top) / Double(nb)
+        let brightness = powerSum > 0 ? centroidSum / powerSum : 0
 
         let halfWin = max(2, Int(jsRound(0.4 * fps)))
         removeLocalMean(&env, half: halfWin)
@@ -113,7 +115,7 @@ struct OnsetEnvelope {
         }
         return OnsetEnvelope(
             env: env, low: low, fps: fps, t0: t0, fluxMean: fluxMean,
-            onsetRate: Double(count) / (Double(nF) / fps), lowFluxMean: lowFluxMean, fluxPeak: fluxPeak
+            onsetRate: Double(count) / (Double(nF) / fps), brightness: brightness
         )
     }
 

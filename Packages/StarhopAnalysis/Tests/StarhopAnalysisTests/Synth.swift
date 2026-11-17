@@ -45,6 +45,57 @@ enum Synth {
         return x
     }
 
+    /// A drum loop: a kick on the given beats of each four-beat bar, a hat on every eighth, over a held sub
+    /// note at `subLevel` and a saw pad low-passed at `padCutoff` Hz (brighter as it rises), normalized to
+    /// peak at -0.5 dBFS.
+    static func loop(
+        bpm: Double, seconds: Double, kickBeats: Set<Int>, subLevel: Double = 0.1, padCutoff: Double = 2000,
+        rate: Double = rate
+    ) -> [Float] {
+        let n = Int(seconds * rate)
+        var x = [Double](repeating: 0, count: n)
+        var rnd = LCG(11)
+        let beat = 60 / bpm
+        // Sub and pad: A1 and an A minor triad of saws, through a one-pole low-pass.
+        let sub = midiHz(33)
+        var lp = 0.0
+        let a = exp(-2 * Double.pi * padCutoff / rate)
+        for i in 0..<n {
+            let t = Double(i) / rate
+            var pad = 0.0
+            for m in [57.0, 60, 64] {
+                let ph = (t * midiHz(m)).truncatingRemainder(dividingBy: 1)
+                pad += 2 * ph - 1
+            }
+            lp = (1 - a) * pad * 0.2 + a * lp
+            x[i] = subLevel * sin(2 * Double.pi * sub * t) + lp
+        }
+        var k = 0
+        var t = 0.0
+        while t < seconds {
+            let start = Int((t * rate).rounded())
+            if kickBeats.contains(k % 4) {
+                var phase = 0.0
+                for j in 0..<Int(0.15 * rate) where start + j < n {
+                    let tt = Double(j) / rate
+                    phase += 2 * Double.pi * (45 + 120 * exp(-tt / 0.02)) / rate
+                    x[start + j] += 0.7 * sin(phase) * exp(-tt / 0.06)
+                }
+            }
+            for half in 0..<2 {
+                let hs = start + Int(Double(half) * beat / 2 * rate)
+                for j in 0..<Int(0.03 * rate) where hs + j < n {
+                    x[hs + j] += 0.12 * rnd.next() * exp(-Double(j) / rate / 0.008)
+                }
+            }
+            t += beat
+            k += 1
+        }
+        // Mastered loud, as club tracks are: peaks at -0.5 dBFS.
+        let peak = x.map(abs).max() ?? 1
+        return x.map { Float($0 * 0.944 / max(peak, 1e-9)) }
+    }
+
     static func midiHz(_ m: Double, cents: Double = 0) -> Double {
         440 * pow(2, (m - 69 + cents / 100) / 12)
     }

@@ -11,9 +11,6 @@ enum Key {
         var tuningCents = 0.0
         /// How tightly the peaks' tunings agree (0 to 1).
         var tuningStrength = 0.0
-        /// The share of the 50 Hz to 3 kHz spectrum that's sustained (the time-median), 0 to 1. Drums and
-        /// other short hits lower it (energy v2).
-        var sustainedShare = 0.0
     }
 
     static let krumhanslMajor = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
@@ -74,11 +71,6 @@ enum Key {
                     harm[i * nB + c] = buf[m >> 1]
                 }
             }
-        }
-        var specSum = 0.0, harmSum = 0.0
-        for i in spec.indices {
-            specSum += Double(spec[i])
-            harmSum += Double(harm[i])
         }
 
         // Spectral peaks: pitch (fractional MIDI), weight and frame.
@@ -172,7 +164,6 @@ enum Key {
         if mx > 0 { result.chroma = total.map { $0 / mx } }
         result.tuningCents = tuning * 100
         result.tuningStrength = tuningStrength
-        result.sustainedShare = specSum > 0 ? harmSum / specSum : 0
         return result
     }
 
