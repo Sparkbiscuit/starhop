@@ -884,39 +884,6 @@ private struct FocusPickerSwapLayout: Layout {
     }
 }
 
-/// The canvas's mask (m1-screens.md, the edge fade): its content fades to nothing over `width` at the
-/// leading, trailing and bottom edges of the visible map. `leading` and `trailing` are how far in from the
-/// canvas's edges the visible map starts and ends (the sidebar and the inspector, on iPad and the Mac):
-/// nothing shows under a panel, and the fade runs from nothing at the panel's edge to whole `width` in, so
-/// a card there dissolves the way one does at the screen's edge rather than being cut by the panel.
-private struct EdgeFade: View {
-    let leading: CGFloat
-    let trailing: CGFloat
-    /// 24 on iPhone, 40 on iPad and the Mac (`MapDevice.edgeFade`).
-    let width: CGFloat
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Color.clear
-                .frame(width: leading)
-            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                .frame(width: width)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: width)
-            Color.clear
-                .frame(width: trailing)
-        }
-        .mask {
-            VStack(spacing: 0) {
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: width)
-            }
-        }
-    }
-}
-
 /// The inspector toggle, last in the toolbar on iPad and the Mac.
 struct InspectorToolbarButton: View {
     @Environment(AppModel.self) private var app
