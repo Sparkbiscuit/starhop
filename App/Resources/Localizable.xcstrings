@@ -1505,6 +1505,90 @@
         }
       }
     },
+    "picker.empty.title" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song Picker: the library has no other songs to pick.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No other songs yet"
+          }
+        }
+      }
+    },
+    "picker.inSet" : {
+      "comment" : "DRAFT: awaiting Nick's approval. VoiceOver on a Song Picker row, adding to a set: the song is in the set already (a check shows). Tapping it does nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In this set"
+          }
+        }
+      }
+    },
+    "picker.saved" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song Picker row, and what VoiceOver adds: a transition between this pair is already saved. Picking the row opens it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saved"
+          }
+        }
+      }
+    },
+    "picker.section.best" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song Picker: the heading over the library ranked by how well each song mixes with the song in question. The song's key and BPM sit at the end of it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Best Matches"
+          }
+        }
+      }
+    },
+    "picker.title.addTo" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song Picker title when adding songs to a set or chain (\"Add to Friday Late\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add to %@"
+          }
+        }
+      }
+    },
+    "picker.title.after" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song Picker title for the song that comes next (\"After Wasted\"). The song's title, without a featured credit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "After %@"
+          }
+        }
+      }
+    },
+    "picker.title.before" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song Picker title for the song that leads in (\"Before Wasted\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Before %@"
+          }
+        }
+      }
+    },
     "player.openSongHint" : {
       "comment" : "VoiceOver hint on the player bar's song: tapping it opens the Song page.",
       "extractionState" : "manual",
