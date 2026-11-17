@@ -239,6 +239,8 @@ final class NetworkModel {
     /// How many hops of the route have drawn on (fractional while one draws).
     @ObservationIgnored private(set) var routeProgress = 0.0
     @ObservationIgnored private var routeStart: CFTimeInterval?
+    /// The route waits for its visitors to be charted before the camera frames it.
+    @ObservationIgnored private var routeNeedsFraming = false
     /// With a star selected, a long press on another asks for a path between them: (from, to).
     @ObservationIgnored var onPathTo: ((String, String) -> Void)?
 
@@ -396,6 +398,8 @@ final class NetworkModel {
         let transitions: [String]
         let show: NetworkShow
         let pins: [String: MapPoint]
+        /// A route's unlinked stops, charted while the route shows (Linked Songs only).
+        let visitors: [String]
     }
 
     /// Charts computed this run, for every window.
@@ -407,11 +411,15 @@ final class NetworkModel {
 
     private func key() -> LayoutKey {
         let known = Set(songIDs)
-        let linking = allTransitions
+        let kept = allTransitions
             .filter { !$0.isDeleted && $0.from != $0.to && known.contains($0.from) && known.contains($0.to) }
-            .map(\.id)
-            .sorted()
-        return LayoutKey(songs: songIDs, transitions: linking, show: show, pins: pins)
+        let linking = kept.map(\.id).sorted()
+        var visitors: [String] = []
+        if show == .linked, route.count > 1 {
+            let linked = Set(kept.flatMap { [$0.from, $0.to] })
+            visitors = Array(Set(route.filter { known.contains($0) && !linked.contains($0) })).sorted()
+        }
+        return LayoutKey(songs: songIDs, transitions: linking, show: show, pins: pins, visitors: visitors)
     }
 
     private func update() {
@@ -424,17 +432,19 @@ final class NetworkModel {
             return
         }
         if key.songs.count <= Self.synchronousLimit {
-            let layout = NetworkLayout.compute(songIDs: key.songs, transitions: allTransitions, show: key.show, pins: key.pins)
+            let layout = NetworkLayout.compute(
+                songIDs: key.songs, transitions: allTransitions, show: key.show, pins: key.pins, including: Set(key.visitors)
+            )
             Self.store(layout, key: key)
             take(layout, key: key)
             return
         }
         computeSerial += 1
         let serial = computeSerial
-        let songs = key.songs, transitions = allTransitions, show = key.show, pins = key.pins
+        let songs = key.songs, transitions = allTransitions, show = key.show, pins = key.pins, visitors = Set(key.visitors)
         Task { @MainActor [weak self] in
             let layout = await Task.detached(priority: .userInitiated) {
-                NetworkLayout.compute(songIDs: songs, transitions: transitions, show: show, pins: pins)
+                NetworkLayout.compute(songIDs: songs, transitions: transitions, show: show, pins: pins, including: visitors)
             }.value
             Self.store(layout, key: key)
             guard let self, self.computeSerial == serial, self.wantedKey == key else { return }
@@ -481,7 +491,12 @@ final class NetworkModel {
         for i in fresh { appear[i] = 0 }
         positions = from
         let wasFitted = isFitted
-        startGlide(from: from, to: targets(for: arrangement), fit: wasFitted)
+        startGlide(from: from, to: targets(for: arrangement), fit: wasFitted && !routeNeedsFraming)
+        // A route whose visitors just joined the chart frames now that they have places.
+        if routeNeedsFraming, routeIndices.count > 1 {
+            routeNeedsFraming = false
+            frameRoute()
+        }
     }
 
     /// Restyles the chart's looks (keys, ratings, status) in place. A new key or tempo moves its star on the
@@ -866,6 +881,13 @@ final class NetworkModel {
         relabel(immediately: true)
         refreshAccessibility()
         bump()
+        // A route given before the sky was placed frames once it is.
+        if routeIndices.count > 1 {
+            routeNeedsFraming = false
+            routeStart = CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.35)
+            routeProgress = 0
+            frameRoute()
+        }
     }
 
     /// The visible area changed (the bars, the inspector, the sidebar, a rotation). Constellations turn for
@@ -1100,16 +1122,25 @@ final class NetworkModel {
     // MARK: - A route
 
     /// Shows a route (song IDs in order), or clears it with nil or an empty list.
+    /// Under Linked Songs, a route's unlinked stops join the chart as visitors while it shows (they glide in,
+    /// and out again when it clears). Any selection clears, so no nameplate sits over the path.
     func setRoute(_ ids: [String]?) {
         let ids = ids ?? []
         guard ids != route else { return }
         route = ids
+        if ids.count > 1 { select(nil) }
+        routeNeedsFraming = ids.count > 1
+        // Visitors join or leave the chart: a new layout, which frames the route once it's taken.
+        update()
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = 0
         routeStart = routeIndices.count > 1 ? CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.2) : nil
         updateEmphasis()
         relabel()
-        if routeIndices.count > 1, isPlaced { frameRoute() }
+        if routeNeedsFraming, routeIndices.count > 1, isPlaced, computedKey == wantedKey {
+            routeNeedsFraming = false
+            frameRoute()
+        }
         kick()
     }
 

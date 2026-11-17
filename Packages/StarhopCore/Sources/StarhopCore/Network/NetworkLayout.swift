@@ -93,10 +93,13 @@ public struct NetworkLayout: Sendable, Equatable {
     /// isn't charted is ignored. With pins the forces don't re-centre the chart, which would pull everything
     /// else away from them.
     ///
+    /// `including` are songs charted whatever Show says: a route's unlinked stops join Linked Songs as
+    /// visitors while the route shows. One that isn't in `songIDs` is ignored.
+    ///
     /// Pure and deterministic. A few milliseconds for Nick's library; meant to run off the main actor.
     public static func compute(
         songIDs: some Sequence<String>, transitions: some Sequence<Transition>, show: NetworkShow,
-        pins: [String: MapPoint] = [:]
+        pins: [String: MapPoint] = [:], including: Set<String> = []
     ) -> NetworkLayout {
         let known = Set(songIDs)
         let kept = transitions
@@ -107,7 +110,7 @@ public struct NetworkLayout: Sendable, Equatable {
             links[transition.from, default: 0] += 1
             links[transition.to, default: 0] += 1
         }
-        let ids = known.filter { show == .all || links[$0] != nil }.sorted()
+        let ids = known.filter { show == .all || links[$0] != nil || including.contains($0) }.sorted()
         var indexByID: [String: Int] = [:]
         for (i, id) in ids.enumerated() { indexByID[id] = i }
         let lines = kept.map { Line(transition: $0, from: indexByID[$0.from]!, to: indexByID[$0.to]!) }

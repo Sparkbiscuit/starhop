@@ -56,13 +56,6 @@ struct NetworkLayer: View {
         .onChange(of: route, initial: true) { _, route in
             model.setRoute(route)
         }
-        .onChange(of: model.isPlaced) { _, placed in
-            // A route given before the chart was placed frames once it is.
-            if placed, let route, !route.isEmpty {
-                model.setRoute(nil)
-                model.setRoute(route)
-            }
-        }
         .onAppear {
             model.onShowInTree = onShowInTree
             model.onPathTo = onPathTo

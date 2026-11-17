@@ -154,7 +154,8 @@ enum StarMapRenderer {
             drawDial(s, radius: r * s.zoom, in: &context)
         }
         let points = s.positions.map { CGPoint(x: s.origin.x + $0.x * s.zoom, y: s.origin.y + $0.y * s.zoom) }
-        let cores = s.looks.indices.map { s.looks[$0].magnitude.coreDiameter / 2 * s.starScale * s.scale[$0] }
+        let onRoute = Set(s.route)
+        let cores = s.looks.indices.map { magnitude(s, $0, onRoute).coreDiameter / 2 * s.starScale * s.scale[$0] }
         drawLines(s, points: points, cores: cores, cull: cull, in: &context)
         if s.route.count > 1 { drawRoute(s, points: points, cores: cores, in: &context) }
         drawStars(s, points: points, cores: cores, cull: cull, in: &context)
@@ -379,13 +380,20 @@ enum StarMapRenderer {
 
     // MARK: - Stars
 
+    /// A star's magnitude as drawn: a route's unlinked stops (visitors) shine as one-link stars.
+    private static func magnitude(_ s: StarMapScene, _ i: Int, _ onRoute: Set<Int>) -> StarMagnitude {
+        let m = s.looks[i].magnitude
+        return m == .fifth && onRoute.contains(i) ? .fourth : m
+    }
+
     private static func drawStars(_ s: StarMapScene, points: [CGPoint], cores: [Double], cull: CGRect, in context: inout GraphicsContext) {
+        let onRoute = Set(s.route)
         let n = s.looks.count
         // Blooms first, under every core.
         if !s.highContrast {
             for i in 0..<n {
                 let look = s.looks[i]
-                let m = look.magnitude
+                let m = magnitude(s, i, onRoute)
                 guard m.bloomDiameter > 0 else { continue }
                 let p = points[i]
                 let radius = m.bloomDiameter / 2 * s.starScale * s.scale[i]
@@ -415,7 +423,7 @@ enum StarMapRenderer {
             let r = cores[i]
             guard cull.insetBy(dx: -r * 3, dy: -r * 3).contains(p) else { continue }
             var alpha = s.starAlpha[i] * s.appear[i] * s.chartAlpha
-            if look.magnitude == .fifth { alpha *= 0.55 }
+            if magnitude(s, i, onRoute) == .fifth { alpha *= 0.55 }
             guard alpha > 0.002 else { continue }
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
             if look.key != nil {
