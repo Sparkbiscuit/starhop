@@ -253,6 +253,24 @@ extension LibraryEditor {
         }
     }
 
+    /// Adds songs typed or found in the app (Jot, Add from Apple Music), merging each with a library song it
+    /// matches the way a source import does (`SourceImporter`): a match fills only its gaps, and a song with
+    /// no match goes in under its own ID.
+    /// - Returns: each incoming song's ID and the live library song it landed on, and the step that reverses
+    ///   the songs it added (deleting them), or nil when every one matched a song already there.
+    @discardableResult
+    public func addSongs(_ songs: [Song], at: Date = Date()) throws -> (songIDs: [String: String], undo: EditStep?) {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            let before = Set(try SongRecord.fetchAll(db).map(\.song.id))
+            let report = try SourceImporter.merge(songs, transitions: [], into: db, at: date)
+            var seen: Set<String> = []
+            let added = songs.compactMap { report.songIDs[$0.id] }
+                .filter { !before.contains($0) && seen.insert($0).inserted }
+            return (report.songIDs, added.isEmpty ? nil : .deleteSongs(ids: added))
+        }
+    }
+
     // MARK: Steps
 
     private func changeTransitionFields(id: String, from: Transition, to: Transition, at: Date) throws -> EditStep? {

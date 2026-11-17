@@ -38,6 +38,9 @@ struct RegularRoot: View {
         } detail: {
             NavigationStack(path: detailPath) {
                 SectionContent(section: app.section)
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) { AddButton() }
+                    }
                     .navigationDestination(for: AppRoute.self) { route in
                         RouteDestination(route: route)
                             .modifier(PlayerCapsuleInset())

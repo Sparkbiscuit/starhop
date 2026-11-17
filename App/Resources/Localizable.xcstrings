@@ -37,6 +37,30 @@
         }
       }
     },
+    "add.fromDjay" : {
+      "comment" : "Add menu on the Mac: reads the djay library on this Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from djay"
+          }
+        }
+      }
+    },
+    "add.openBackup" : {
+      "comment" : "Add menu: opens a .starhop.json backup file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a Starhop Backup…"
+          }
+        }
+      }
+    },
     "app.name" : {
       "comment" : "The app's name, over the iPad sidebar.",
       "extractionState" : "manual",
@@ -289,6 +313,18 @@
         }
       }
     },
+    "command.jot" : {
+      "comment" : "File menu item, ⌘N.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot a Transition"
+          }
+        }
+      }
+    },
     "command.moveDown" : {
       "comment" : "Set menu item, Option Command Down: moves the selected song down the set.",
       "extractionState" : "manual",
@@ -333,6 +369,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Set"
+          }
+        }
+      }
+    },
+    "command.newWindow" : {
+      "comment" : "File menu item on the Mac, ⌥⌘N.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Window"
           }
         }
       }
@@ -854,13 +902,13 @@
       }
     },
     "import.error.notBackup.message" : {
-      "comment" : "Import sheet line under \"That's not a Starhop backup\".",
+      "comment" : "Import sheet body when the file isn't a Starhop backup.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starhop opens .starhop.json and .segue.json files."
+            "value" : "Starhop opens .starhop.json backups."
           }
         }
       }
@@ -1227,6 +1275,258 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drop a backup here"
+          }
+        }
+      }
+    },
+    "jot.addTyped" : {
+      "comment" : "Jot sheet: a row that adds the typed text as a new song. The argument is the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add “%@”"
+          }
+        }
+      }
+    },
+    "jot.clear" : {
+      "comment" : "Jot sheet: clears a picked song (VoiceOver).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "jot.from" : {
+      "comment" : "Jot sheet: the label beside the first song's field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
+          }
+        }
+      }
+    },
+    "jot.hint" : {
+      "comment" : "Jot sheet, under the empty fields: the notes shorthand that fills From and Into at once.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type Ritual > Saving Up to fill both."
+          }
+        }
+      }
+    },
+    "jot.ideaSubtitle" : {
+      "comment" : "Jot sheet: under the Keep as an idea row.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to Ideas"
+          }
+        }
+      }
+    },
+    "jot.into" : {
+      "comment" : "Jot sheet: the label beside the second song's field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Into"
+          }
+        }
+      }
+    },
+    "jot.keepAsIdea" : {
+      "comment" : "Jot sheet: a row that saves the typed text to Ideas instead. The argument is the text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep “%@” as an idea"
+          }
+        }
+      }
+    },
+    "jot.mashup" : {
+      "comment" : "Jot sheet: toggle that saves the pair as a mashup instead of a transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mashup"
+          }
+        }
+      }
+    },
+    "jot.newSongBadge" : {
+      "comment" : "Jot sheet: under a typed song with no artist, once picked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New song"
+          }
+        }
+      }
+    },
+    "jot.newSongBy" : {
+      "comment" : "Jot sheet: under a typed song with an artist, once picked. The argument is the artist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New song by %@"
+          }
+        }
+      }
+    },
+    "jot.notePrompt" : {
+      "comment" : "Jot sheet: placeholder in the optional note field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a note"
+          }
+        }
+      }
+    },
+    "jot.prompt" : {
+      "comment" : "Jot sheet: placeholder in both song fields.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song or artist"
+          }
+        }
+      }
+    },
+    "jot.recent" : {
+      "comment" : "Jot sheet: header over the newest songs when the field is empty.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recently Added"
+          }
+        }
+      }
+    },
+    "jot.save" : {
+      "comment" : "Jot sheet: saves the transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "jot.saved.idea" : {
+      "comment" : "Note over the window after text was kept as an idea.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to Ideas"
+          }
+        }
+      }
+    },
+    "jot.saved.show" : {
+      "comment" : "Note over the window after a jot: shows the transition on the Star Map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "jot.saved.transition" : {
+      "comment" : "Note over the window after a jot is saved. The arguments are the two song titles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved %1$@ into %2$@"
+          }
+        }
+      }
+    },
+    "jot.swap" : {
+      "comment" : "Jot sheet: swaps From and Into (VoiceOver and tooltip).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap"
+          }
+        }
+      }
+    },
+    "jot.title" : {
+      "comment" : "Jot sheet title, the Add button's first item and the Home Screen quick action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot a Transition"
+          }
+        }
+      }
+    },
+    "jot.typedSubtitle" : {
+      "comment" : "Jot sheet: under the Add row when no artist was typed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not in your library yet"
+          }
+        }
+      }
+    },
+    "jot.typedSubtitleBy" : {
+      "comment" : "Jot sheet: under the Add row when an artist was typed (Title - Artist). The argument is the artist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By %@, not in your library yet"
           }
         }
       }
@@ -2089,6 +2389,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transition"
+          }
+        }
+      }
+    },
+    "nav.add" : {
+      "comment" : "The Add button in every toolbar (VoiceOver).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "nav.addHelp" : {
+      "comment" : "The Add button's tooltip.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot a Transition (⌘N)"
           }
         }
       }
@@ -3313,6 +3637,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Idea"
+          }
+        }
+      }
+    },
+    "undo.jot" : {
+      "comment" : "Undo name after a jot (\"Undo Jot a Transition\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot a Transition"
           }
         }
       }

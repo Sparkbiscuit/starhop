@@ -363,3 +363,36 @@ private extension EditStep {
         return .transitionFields(id: id, from: fromCopy, to: toCopy)
     }
 }
+
+// MARK: - Adding songs
+
+@Suite("Edit steps: adding songs from Jot")
+struct AddSongsTests {
+    @Test("New songs go in under their own IDs, and the undo deletes only them")
+    func addsAndUndoes() throws {
+        let database = try EditorFixture.library("A")
+        let editor = database.editor
+        let typed = Song(id: "local:typed-1", title: "Ritual", artist: "Tiësto", addedAt: date(1))
+        let again = Song(id: "local:typed-2", title: "A", artist: "", addedAt: date(1))
+        let result = try editor.addSongs([typed, again], at: date(1))
+        #expect(result.songIDs["local:typed-1"] == "local:typed-1")
+        #expect(result.songIDs["local:typed-2"] == a, "a song already in the library is matched, not added twice")
+        #expect(result.undo == .deleteSongs(ids: ["local:typed-1"]))
+        #expect(try database.songs.count() == 2)
+
+        let undo = try #require(result.undo)
+        let redo = try #require(try editor.perform(undo, at: date(2)))
+        #expect(try database.songs.count() == 1)
+        #expect(try database.songs.song(id: a) != nil)
+        try editor.perform(redo, at: date(3))
+        #expect(try database.songs.count() == 2)
+    }
+
+    @Test("Songs that all match the library have no undo")
+    func allMatchedHasNoUndo() throws {
+        let database = try EditorFixture.library("A", "B")
+        let result = try database.editor.addSongs([Song(id: "local:x", title: "B", artist: "", addedAt: date(1))], at: date(1))
+        #expect(result.undo == nil)
+        #expect(result.songIDs["local:x"] == b)
+    }
+}

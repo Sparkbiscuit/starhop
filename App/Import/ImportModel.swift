@@ -177,11 +177,22 @@ final class ImportModel {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = coordinatedRead(url) else { return .failure(.unreadable) }
+        #if !DEBUG
+        // Segue was the web prototype and never shipped, so a release build opens Starhop backups only
+        // (Nick, 2026-11-17: "Nobody's ever going to use that"). Debug builds keep it for the seed and tests.
+        if isSegueBackup(data) { return .failure(.notBackup) }
+        #endif
         do {
             return .success(try database.importer.open(data, fileName: url.lastPathComponent))
         } catch {
             return .failure(error)
         }
+    }
+
+    /// Whether `data` is a Segue (web prototype) library, by its `app` key.
+    nonisolated static func isSegueBackup(_ data: Data) -> Bool {
+        struct Header: Decodable { let app: String? }
+        return (try? JSONDecoder().decode(Header.self, from: data))?.app == BackupApp.segue.rawValue
     }
 
     private nonisolated static func coordinatedRead(_ url: URL) -> Data? {

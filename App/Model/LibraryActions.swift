@@ -238,6 +238,58 @@ final class LibraryActions {
         }
     }
 
+    // MARK: - Jot
+
+    /// One end of a jotted transition: a song already in the library, or a new one (typed, or found on
+    /// Apple Music) that goes in with it.
+    enum JotEnd: Hashable, Sendable {
+        case library(String)
+        case new(Song)
+
+        var newSong: Song? {
+            if case let .new(song) = self { song } else { nil }
+        }
+
+        /// The library ID once new songs have landed (`addSongs` maps each incoming ID to where it went).
+        func id(landing ids: [String: String]) -> String {
+            switch self {
+            case let .library(id): id
+            case let .new(song): ids[song.id] ?? song.id
+            }
+        }
+    }
+
+    /// Jot (docs/plans/sprint-2026-11-17.md): saves `from` into `to` in one go, adding either song first when
+    /// it's new, with the flames and a note if there are any. Flames mean it's been tried, so a rated jot is
+    /// Tested; otherwise it's an Idea. One undo step takes back the transition and any songs it added.
+    /// - Returns: the transition as stored, or nil if it couldn't be saved (the same song twice, say).
+    @discardableResult
+    func jot(from: JotEnd, to: JotEnd, kind: TransitionKind, rating: Int, notes: String) -> Transition? {
+        undoManager?.beginUndoGrouping()
+        defer {
+            undoManager?.endUndoGrouping()
+            undoManager?.setActionName(String(localized: .undoJot))
+        }
+        return attempt("jot a transition") { editor in
+            var landed: [String: String] = [:]
+            let newSongs = [from, to].compactMap(\.newSong)
+            if !newSongs.isEmpty {
+                let added = try editor.addSongs(newSongs)
+                register(added.undo, named: .undoJot)
+                landed = added.songIDs
+            }
+            let fromID = from.id(landing: landed), toID = to.id(landing: landed)
+            let note = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+            let details = Transition(
+                from: fromID, to: toID, kind: kind, rating: Rating(rating), notes: note,
+                status: rating > 0 ? .tested : .idea
+            )
+            let saved = try editor.saveTransition(from: fromID, to: toID, kind: kind, filling: details)
+            register(saved.undo, named: .undoJot)
+            return saved.transition
+        }
+    }
+
     // MARK: - Ideas
 
     /// Saves a new idea typed in the app (New Idea's row on Return). Leading and trailing spaces are

@@ -50,6 +50,7 @@ struct RootView: View {
         .onDeleteCommand(perform: actions.deletableSelection(in: app) == nil ? nil : { actions.deleteSelection(in: app) })
         #endif
         .modifier(PickerHost())
+        .modifier(JotHost())
         .environment(app)
         .environment(actions)
         .environment(importer)
@@ -115,9 +116,9 @@ struct RootView: View {
         .focusedSceneValue(app)
         .focusedSceneValue(actions)
         .focusedSceneValue(importer)
-        // The map is always night, so while it shows, the window is too: the status bar, the tab bar, the
-        // sidebar and the toolbar go dark with it rather than drawing dark text on the night sky.
-        .preferredColorScheme(windowScheme)
+        // Starhop is dark everywhere, always (Nick, 2026-11-17: the light and dark clash; he prefers dark). One
+        // appearance, the night the Star Map lives in (docs/design/navigation.md, Dark).
+        .preferredColorScheme(.dark)
         .onChange(of: isCompact, initial: true) { _, compact in
             app.isCompact = compact
         }
@@ -143,15 +144,6 @@ struct RootView: View {
 
     /// Dark while the Map shows (on iPhone, the Map tab with nothing pushed on it); otherwise the system's,
     /// or the debug harness's `-StarhopAppearance`.
-    private var windowScheme: ColorScheme? {
-        if app.section == .map && (!isCompact || app.mapPath.isEmpty) { return .dark }
-        #if DEBUG
-        return DebugLaunch.appearance
-        #else
-        return nil
-        #endif
-    }
-
     private var debugDropOverlay: Bool {
         #if DEBUG
         DebugLaunch.showsDropOverlay

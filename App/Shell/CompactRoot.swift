@@ -57,6 +57,12 @@ struct CompactRoot: View {
     private func tabStack(_ section: AppSection, path: Binding<[AppRoute]>) -> some View {
         NavigationStack(path: path) {
             SectionContent(section: section)
+                // Add, top leading in every tab, so the thumb learns one place (docs/design/navigation.md).
+                #if os(iOS)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { AddButton() }
+                }
+                #endif
                 .routeDestinations()
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                     contentFrames[section] = frame

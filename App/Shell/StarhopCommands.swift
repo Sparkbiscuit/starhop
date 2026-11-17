@@ -33,6 +33,9 @@ struct StarhopCommands: Commands {
     @FocusedValue(LibraryActions.self) private var actions
     @FocusedValue(ImportModel.self) private var importer
     @FocusedValue(\.networkShowInTree) private var networkShowInTree
+    #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+    #endif
 
     private var hasLibrary: Bool { !library.isEmpty }
 
@@ -70,6 +73,25 @@ struct StarhopCommands: Commands {
     }
 
     var body: some Commands {
+        // Jot a Transition takes ⌘N, as a new note does in Notes: it's the thing Starhop is for
+        // (docs/design/navigation.md, Menus). New Window moves to ⌥⌘N on the Mac.
+        CommandGroup(replacing: .newItem) {
+            Button {
+                app?.jot()
+            } label: {
+                Text(.commandJot)
+            }
+            .keyboardShortcut("n")
+            .disabled(!canEdit)
+            #if os(macOS)
+            Button {
+                openWindow(id: StarhopApp.mainWindowID)
+            } label: {
+                Text(.commandNewWindow)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            #endif
+        }
         CommandGroup(after: .newItem) {
             Button {
                 if let actions { app?.newSet(kind: .set, using: actions) }

@@ -15,8 +15,11 @@ struct StarhopApp: App {
         _library = State(initialValue: LibraryModel())
     }
 
+    /// The main window's scene ID, for New Window (⌥⌘N) on the Mac.
+    static let mainWindowID = "main"
+
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindowID) {
             RootView(library: library)
                 .environment(library)
                 .environment(player)

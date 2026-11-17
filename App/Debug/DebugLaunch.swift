@@ -88,6 +88,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
+        "StarhopJot",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -185,6 +186,10 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(600))
                 app.isGoToSongPresented = true
             }
+        case "StarhopJot":
+            // `-StarhopJot open` opens Jot a Transition; any other value is typed into From.
+            try? await Task.sleep(for: .milliseconds(500))
+            app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
         case "StarhopHop":
             if let song = library.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5

@@ -53,6 +53,49 @@ final class AppModel {
         let id: String
     }
 
+    /// Jot a Transition (`JotSheet`), up while this is set: Add's tap, ⌘N, the Home Screen quick action.
+    var jotRequest: JotRequest?
+
+    struct JotRequest: Identifiable, Hashable, Sendable {
+        let id = UUID()
+        /// The song the jot starts from: the one you're on, when there is one.
+        let fromSongID: String?
+        /// Text to start From with, as if typed (the debug harness; later, what Apple Music is playing).
+        var text: String?
+    }
+
+    /// What the last jot saved, for the window's "Saved" note (`JotSavedNote`); it clears itself.
+    var savedJot: SavedJot?
+
+    struct SavedJot: Identifiable, Hashable, Sendable {
+        enum Kind: Hashable, Sendable {
+            case transition(id: String, fromID: String, title: String, into: String)
+            case idea(String)
+        }
+
+        let id = UUID()
+        let kind: Kind
+    }
+
+    /// Opens Jot a Transition, starting from the song you're on: the map's focus while the tree shows, or
+    /// the one song selected in the Library.
+    func jot() {
+        jotRequest = JotRequest(fromSongID: jotStartSongID)
+    }
+
+    /// The song a jot starts from here, if any.
+    var jotStartSongID: String? {
+        switch section {
+        case .map: mapPath.isEmpty ? focusID : nil
+        case .library: selection.count == 1 ? selection.first : nil
+        case .sets, .ideas, .importing: nil
+        }
+    }
+
+    func noteJotSaved(_ kind: SavedJot.Kind) {
+        savedJot = SavedJot(kind: kind)
+    }
+
     /// The iPhone navigation stacks, one per tab. On iPad and the Mac only `setsPath` is used, by the
     /// detail column's stack while Sets shows; songs and transitions open in the inspector there.
     var mapPath: [AppRoute] = []
