@@ -33,7 +33,7 @@ struct SetEntryRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SetSongRow(entry: entry, setlist: setlist, setlists: setlists, isFirst: isFirst, isLast: isLast)
+            SetSongRow(entry: entry, setlist: setlist, setlists: setlists, isFirst: isFirst, isLast: isLast, isEditing: isEditing)
             if let next = entry.next {
                 SetTransitionRow(itemID: entry.id, from: entry.song, to: next, saved: entry.saved)
                     .frame(maxHeight: isEditing ? 0 : nil, alignment: .top)
@@ -61,6 +61,9 @@ struct SetSongRow: View {
     let setlists: [Setlist]
     let isFirst: Bool
     let isLast: Bool
+    /// Edit mode: on iPhone the "01" steps aside so the key and BPM keep their columns beside the
+    /// delete and reorder controls (the M1 gate), as iPad's edit mode already has room for.
+    var isEditing = false
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryActions.self) private var actions
@@ -77,6 +80,14 @@ struct SetSongRow: View {
 
     private var song: Song { entry.song }
 
+    private var hidesPosition: Bool {
+        #if os(iOS)
+        isEditing && app.isCompact
+        #else
+        false
+        #endif
+    }
+
     private var isSelected: Bool {
         !app.isCompact && app.selectedSetItemID == entry.id
     }
@@ -88,12 +99,15 @@ struct SetSongRow: View {
                 .frame(width: SetLayout.railWidth)
                 .accessibilityHidden(true)
             HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.positionGap) {
-                Text(verbatim: entry.position.formatted(.number.precision(.integerLength(2...))))
-                    .font(.subheadline.monospacedDigit())
-                    .setSecondaryText()
-                    .lineLimit(1)
-                    .frame(width: positionWidth, alignment: .leading)
-                    .accessibilityHidden(true)
+                if !hidesPosition {
+                    Text(verbatim: entry.position.formatted(.number.precision(.integerLength(2...))))
+                        .font(.subheadline.monospacedDigit())
+                        .setSecondaryText()
+                        .lineLimit(1)
+                        .frame(width: positionWidth, alignment: .leading)
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                }
                 HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.artGap) {
                     PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
                     songButton
@@ -146,10 +160,20 @@ struct SetSongRow: View {
         #endif
     }
 
+    /// One line each for the title and artists, with the key and BPM in their columns, in every mode;
+    /// only accessibility sizes stack them (the M1 gate: in iPhone edit mode a long artist line wrapped and
+    /// pushed the key and BPM to a third line).
+    @ViewBuilder
     private var songContent: some View {
-        ViewThatFits(in: .horizontal) {
-            columns
-            stacked
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    columns
+                    stacked
+                }
+            } else {
+                columns
+            }
         }
         // The line's full height opens the song, not just the two lines of text.
         .frame(maxWidth: .infinity, minHeight: SetLayout.songLine, alignment: .leading)

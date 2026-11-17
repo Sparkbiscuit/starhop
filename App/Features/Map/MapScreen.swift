@@ -8,13 +8,15 @@ import UIKit
 /// and where it goes on the other, four steps each way. Always night, in light mode too.
 ///
 /// It follows the window's `AppModel.focusID` (a tapped card, back and forward, Go to Song, Show on Map)
-/// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker, back once there's
-/// history, and a menu with Show and Fit Map; on iPad and the Mac, back and forward, the song as title and
-/// subtitle, then Show in a capsule of its own, and Fit Map, Go to Song, Open Backup and the inspector toggle.
+/// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker (centred), back once
+/// there's history, and the switch and More in one group; on iPad and the Mac, back and forward, the song as
+/// title and subtitle, then the Tree and Network switch, Show in a capsule of its own, and Fit Map, Go to
+/// Song and the inspector toggle. Open Backup… isn't in the Map's toolbar (the Import row, File > Open
+/// Backup…, the Library's toolbar and the empty state have it).
 ///
 /// The Map has two views (docs/design/m1-network.md): the tree, and the Network, the whole library as a star
 /// chart (`NetworkLayer`). The switch is a button beside More on iPhone and a Tree and Network segmented
-/// control in the middle of the toolbar on iPad and the Mac; in Network the Show slot holds Linked Songs and
+/// control, the first trailing item, on iPad and the Mac; in Network the Show slot holds Linked Songs and
 /// All Songs, and Back and Forward stay, disabled. The view is remembered per window. Switching crossfades:
 /// the tree stays in the window, faded out and asleep to touch and VoiceOver, so it comes back as it was.
 struct MapScreen: View {
@@ -47,6 +49,13 @@ struct MapScreen: View {
                 bottom: max(0, fullFrame.maxY - safeFrame.maxY), trailing: max(0, fullFrame.maxX - safeFrame.maxX)
             )
         )
+    }
+
+    /// The visible area changed: the Network takes the same one as the tree's camera and the edge fade
+    /// (`MapViewport`, the bars' and the floating sidebar's insets) and frames its sky in it.
+    private func networkViewportChanged(to new: MapViewport) {
+        network.viewport = new
+        if mode == .network { network.viewportChanged(ring: network.ring(focus: app.focusID)) }
     }
 
     private var focusSong: Song? {
@@ -102,11 +111,12 @@ struct MapScreen: View {
                             MapTreeFade(model: model)
                         }
                     }
-                    // The Network (docs/design/m1-network.md), over the faded tree, with the same edge fade.
+                    // The Network (docs/design/m1-network.md), over the faded tree, with its own mask on the same
+                    // visible rect.
                     if isNetworkPresent {
                         NetworkLayer(model: network, show: $networkShow, onShowInTree: showInTree)
                             .mask {
-                                EdgeFade(
+                                NetworkEdgeFade(
                                     leading: fadeInsets.leading, trailing: fadeInsets.trailing,
                                     width: model.device.edgeFade
                                 )
@@ -135,8 +145,7 @@ struct MapScreen: View {
                 model.viewport = new
                 model.viewportChanged(from: old, focus: app.focusID)
                 if !model.isPlaced { model.place(focus: app.focusID) }
-                network.viewport = new
-                if mode == .network { network.viewportChanged() }
+                networkViewportChanged(to: new)
                 handlePendingRequest()
             }
         .environment(\.colorScheme, .dark)
@@ -149,12 +158,21 @@ struct MapScreen: View {
         #else
         .mapWindowToolbar()
         #endif
-        .modifier(MapSubtitle(subtitle: subtitle))
+        .modifier(MapTitle(isCompact: app.isCompact, subtitle: shownTitle.subtitle, hidesTitle: !shownTitle.title))
         .toolbar { toolbar }
         .sheet(isPresented: compactGoToSong) {
             GoToSongView(style: .sheet, onPick: goTo)
         }
+        #if os(iOS)
+        // From UIKit, not `.sensoryFeedback`: SwiftUI's sends its feedback from the view's place on screen,
+        // read after the update, and an iPad launch crashed there reading a view the update had taken away
+        // (gate, 2026-11-17, Increase Contrast).
+        .onChange(of: model.focusID) {
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
+        #else
         .sensoryFeedback(.selection, trigger: model.focusID)
+        #endif
         .onChange(of: library.revision, initial: true) {
             let titles = titles
             model.setLibrary(graph: library.graph, titles: titles)
@@ -172,6 +190,7 @@ struct MapScreen: View {
         }
         .focusedSceneValue(\.mapMode, $mode)
         .focusedSceneValue(\.networkShow, $networkShow)
+        .focusedSceneValue(\.networkShowInTree, networkShowInTreeCommand)
         .onChange(of: app.mapRequest) {
             handlePendingRequest()
         }
@@ -274,6 +293,12 @@ struct MapScreen: View {
         mode = .tree
     }
 
+    /// Song > Show in Tree, while the Network shows a ringed star.
+    private var networkShowInTreeCommand: NetworkShowInTree? {
+        guard mode == .network, isNetworkPresent, let ring = network.ring(focus: app.focusID) else { return nil }
+        return NetworkShowInTree(songID: ring) { showInTree(ring) }
+    }
+
     /// "23 songs, 14 transitions": what the Network shows.
     private var networkCounts: String {
         if let layout = network.layout { return NetworkText.counts(layout) }
@@ -290,6 +315,38 @@ struct MapScreen: View {
     private var subtitle: String? {
         if app.isCompact { return nil }
         return mode == .network ? networkCounts : focusSong?.display.artists
+    }
+
+    /// The title and subtitle where the toolbar has room for them on one line each beside its items, and
+    /// nothing rather than a cut one (docs/design/m1-network.md, the title and subtitle): "Ne…" in iPad
+    /// portrait read as a mistake.
+    private var shownTitle: (title: Bool, subtitle: String?) {
+        guard !app.isCompact, !viewport.isEmpty else { return (true, subtitle) }
+        let room = MapToolbarRoom.titleRoom(
+            barWidth: toolbarWidth,
+            switchTitles: switchShowsSymbols ? nil : MapMode.allCases.map { String(localized: Self.title($0)) },
+            showTitle: showIsIconOnly ? nil : String(localized: mode == .network ? networkShowTitle : showTitle)
+        )
+        guard MapToolbarRoom.fits(title: navigationTitle, in: room) else { return (false, nil) }
+        return (true, subtitle.flatMap { MapToolbarRoom.fits($0, in: room) ? $0 : nil })
+    }
+
+    /// The toolbar's width on iPad and the Mac: the detail column's, and the inspector's too while it's open
+    /// beside the canvas (the canvas is then narrower than the window), since the bar runs on over it. In iPad
+    /// portrait the inspector covers the dimmed map instead, and the bar keeps the detail column's width.
+    private var toolbarWidth: CGFloat {
+        let besideInspector = app.isInspectorPresented && viewport.size.width < app.windowWidth - 1
+        return viewport.safeSize.width + (besideInspector ? MapToolbarRoom.inspectorWidth : 0)
+    }
+
+    /// The detail column is narrower than 700pt: the switch's segments show their symbols alone.
+    private var switchShowsSymbols: Bool {
+        !viewport.isEmpty && viewport.safeSize.width < 700
+    }
+
+    /// The detail column is narrower than 600pt: Show shows its icon alone.
+    private var showIsIconOnly: Bool {
+        !viewport.isEmpty && viewport.safeSize.width < 600
     }
 
     private var titles: [String: String] {
@@ -402,9 +459,6 @@ struct MapScreen: View {
                 .goldToolbarTint()
             }
         } else {
-            ToolbarItem(placement: .principal) {
-                regularSwitch
-            }
             ToolbarItemGroup(placement: .navigation) {
                 Group {
                     Button {
@@ -424,6 +478,15 @@ struct MapScreen: View {
                 }
                 .goldToolbarTint()
             }
+            // The switch, first of the trailing items in both views; never at the toolbar's centre, where
+            // on iPad it dropped out of the Tree toolbar in portrait and squeezed the Network's subtitle
+            // (gate, 2026-11-17).
+            ToolbarItem(placement: .primaryAction) {
+                regularSwitch
+            }
+            // The segmented control is glass already: a second capsule under it doubled its edge.
+            .sharedBackgroundVisibility(.hidden)
+            ToolbarSpacer(.fixed, placement: .primaryAction)
             // Show in a capsule of its own, reading what it shows, apart from the icons. In Network it holds
             // Linked Songs and All Songs, in the same place.
             ToolbarItem(placement: .primaryAction) {
@@ -450,8 +513,8 @@ struct MapScreen: View {
                     .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
                         GoToSongView(style: .popover, onPick: goTo)
                     }
-                    // The shell's two, after the Map's own; the inspector toggle last, as everywhere.
-                    OpenBackupToolbarButton()
+                    // The inspector toggle last, as everywhere. Open Backup… left the Map's toolbar to make
+                    // room for the switch.
                     InspectorToolbarButton()
                 }
                 .goldToolbarTint()
@@ -463,29 +526,52 @@ struct MapScreen: View {
     /// pop-up button. The Mac's own pop-up button is already that.
     @ViewBuilder
     private var showMenu: some View {
-        #if os(macOS)
-        // The pop-up button's own name was its symbol's, "chevron.popup" (Mac gate): it says Show, and
-        // what it shows, as the iPad's menu does.
-        showPicker
-            .fixedSize()
+        if showIsIconOnly {
+            showIconMenu(value: showTitle) { showPicker }
+        } else {
+            #if os(macOS)
+            // The pop-up button's own name was its symbol's, "chevron.popup" (Mac gate): it says Show, and
+            // what it shows, as the iPad's menu does.
+            showPicker
+                .fixedSize()
+                .accessibilityLabel(Text(.mapShow))
+                .accessibilityValue(Text(showTitle))
+            #else
+            Menu {
+                showPicker
+                    .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(showTitle)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.semibold))
+                }
+                .fixedSize()
+            }
+            .goldToolbarTint()
             .accessibilityLabel(Text(.mapShow))
             .accessibilityValue(Text(showTitle))
-        #else
+            #endif
+        }
+    }
+
+    /// Show in a detail column narrower than 600pt: its icon alone, opening the same choices. VoiceOver and
+    /// the tooltip say Show, and what it shows.
+    private func showIconMenu(value: LocalizedStringResource, @ViewBuilder picker: () -> some View) -> some View {
         Menu {
-            showPicker
+            picker()
                 .pickerStyle(.inline)
         } label: {
-            HStack(spacing: 6) {
-                Text(showTitle)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
-            }
-            .fixedSize()
+            Label { Text(.mapShow) } icon: { Image(systemName: "line.3.horizontal.decrease") }
+                .labelStyle(.iconOnly)
         }
+        #if os(macOS)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        #endif
         .goldToolbarTint()
         .accessibilityLabel(Text(.mapShow))
-        .accessibilityValue(Text(showTitle))
-        #endif
+        .accessibilityValue(Text(value))
     }
 
     private var showTitle: LocalizedStringResource {
@@ -529,24 +615,26 @@ struct MapScreen: View {
             Label {
                 Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree)
             } icon: {
+                // One width for both symbols, so the group, and the capsule beside it, never move.
                 Image(systemName: Self.symbol(mode.other))
                     .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 30)
             }
         }
         .help(Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree))
     }
 
-    /// iPad and the Mac: Tree and Network, segmented, in the middle of the toolbar. On an iPad detail
-    /// column narrower than 700pt (the inspector open) the segments show their symbols alone; VoiceOver
-    /// keeps the words.
+    /// iPad and the Mac: Tree and Network, segmented, the first of the trailing items. In a detail column
+    /// narrower than 700pt the segments show their symbols alone; VoiceOver and the tooltips keep the words.
     private var regularSwitch: some View {
-        let symbolsOnly = model.device == .pad && !viewport.isEmpty && viewport.safeSize.width < 700
+        let symbolsOnly = switchShowsSymbols
         return Picker(selection: $mode) {
             ForEach(MapMode.allCases, id: \.self) { option in
                 Group {
                     if symbolsOnly {
                         Image(systemName: Self.symbol(option))
                             .accessibilityLabel(Text(Self.title(option)))
+                            .help(Text(Self.title(option)))
                     } else {
                         Text(Self.title(option))
                     }
@@ -561,8 +649,10 @@ struct MapScreen: View {
         .labelsHidden()
     }
 
+    /// `sparkles` (three stars, like the Starhop mark) for the Network: `network` drew a globe, which reads
+    /// as the internet (gate, 2026-11-17).
     private static func symbol(_ mode: MapMode) -> String {
-        mode == .tree ? "point.3.connected.trianglepath.dotted" : "network"
+        mode == .tree ? "point.3.connected.trianglepath.dotted" : "sparkles"
     }
 
     private static func title(_ mode: MapMode) -> LocalizedStringResource {
@@ -586,30 +676,44 @@ struct MapScreen: View {
     /// iPad and the Mac, in Network: the Show slot, styled as the tree's.
     @ViewBuilder
     private var networkShowMenu: some View {
-        #if os(macOS)
-        networkShowPicker
-            .fixedSize()
+        if showIsIconOnly {
+            showIconMenu(value: networkShowTitle) { networkShowPicker }
+        } else {
+            #if os(macOS)
+            networkShowPicker
+                .fixedSize()
+                .accessibilityLabel(Text(.mapShow))
+                .accessibilityValue(Text(networkShowTitle))
+            #else
+            Menu {
+                networkShowPicker
+                    .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(networkShowTitle)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.semibold))
+                }
+                .fixedSize()
+            }
+            .goldToolbarTint()
             .accessibilityLabel(Text(.mapShow))
             .accessibilityValue(Text(networkShowTitle))
-        #else
-        Menu {
-            networkShowPicker
-                .pickerStyle(.inline)
-        } label: {
-            HStack(spacing: 6) {
-                Text(networkShowTitle)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
-            }
-            .fixedSize()
+            #endif
         }
-        .goldToolbarTint()
-        .accessibilityLabel(Text(.mapShow))
-        .accessibilityValue(Text(networkShowTitle))
-        #endif
     }
 
-    /// iPhone's principal item: the focus song's art, its title and a chevron; opens Go to Song.
+    /// The capsule's width on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
+    /// bar, clear of the switch and More (one 104pt glass group, 16pt from the edge) by 16pt. The bar centres
+    /// a title only with more than about 12pt to spare; with less it puts it at the leading edge, as the gate
+    /// found (2026-11-17), so 130pt on a 402pt iPhone. The back button, 44pt at the other side, comes and goes
+    /// without moving it.
+    private var capsuleWidth: CGFloat {
+        let width = viewport.isEmpty ? 402 : viewport.size.width
+        return min(220, max(120, width - 2 * (16 + 104 + 16)))
+    }
+
+    /// iPhone's principal item, centred: the focus song's art, its title and a chevron; opens Go to Song.
     @ViewBuilder
     private var focusPicker: some View {
         if let song = focusSong {
@@ -624,7 +728,7 @@ struct MapScreen: View {
                 }
                 .padding(.leading, 6)
                 .padding(.trailing, 10)
-                .frame(maxWidth: 220)
+                .frame(width: capsuleWidth)
                 .frame(height: 36)
                 .contentShape(Capsule())
             }
@@ -855,15 +959,22 @@ extension View {
     }
 }
 
-/// The song's artists under the title on iPad and the Mac.
-private struct MapSubtitle: ViewModifier {
+/// The song's artists or the Network's counts under the title on iPad and the Mac (empty where they don't
+/// fit), and the title left out of the bar where there's no room for it whole; it stays the window's name.
+/// The same views whatever fits, so the map under them is never made again when the room changes. iPhone
+/// has neither: its capsule is the title.
+private struct MapTitle: ViewModifier {
+    let isCompact: Bool
     let subtitle: String?
+    let hidesTitle: Bool
 
     func body(content: Content) -> some View {
-        if let subtitle {
-            content.navigationSubtitle(Text(verbatim: subtitle))
+        if isCompact {
+            content
         } else {
             content
+                .navigationSubtitle(Text(verbatim: subtitle ?? ""))
+                .toolbar(removing: hidesTitle ? .title : nil)
         }
     }
 }
