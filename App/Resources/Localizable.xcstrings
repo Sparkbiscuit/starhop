@@ -3089,6 +3089,474 @@
         }
       }
     },
+    "pasteNotes.done.ideas" : {
+      "comment" : "Paste Notes: under the headline, lines saved to Ideas.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld idea"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ideas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pasteNotes.done.nothing" : {
+      "comment" : "Paste Notes: headline when everything in the notes was in Starhop already.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing new to save"
+          }
+        }
+      }
+    },
+    "pasteNotes.done.showMap" : {
+      "comment" : "Paste Notes: the button that shows the first song of the notes on the Star Map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show on Star Map"
+          }
+        }
+      }
+    },
+    "pasteNotes.done.songs" : {
+      "comment" : "Paste Notes: under the headline, songs added to the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pasteNotes.done.transitions" : {
+      "comment" : "Paste Notes: headline once the notes are in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Saved %lld transition"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Saved %lld transitions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pasteNotes.empty" : {
+      "comment" : "Paste Notes: under the text box when the text has no songs in it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop didn't find any songs in that."
+          }
+        }
+      }
+    },
+    "pasteNotes.example" : {
+      "comment" : "Paste Notes: the grey example in the empty text box. Three lines: a rated transition, a mashup, and a line starting with > that carries on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritual > Saving Up 🔥🔥🔥\nWasted x Say My Name\n> Messy (in Gflat)"
+          }
+        }
+      }
+    },
+    "pasteNotes.failed" : {
+      "comment" : "Paste Notes review: the import didn't save.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't import those notes. Try again."
+          }
+        }
+      }
+    },
+    "pasteNotes.field" : {
+      "comment" : "Paste Notes: VoiceOver label for the text box the notes go in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        }
+      }
+    },
+    "pasteNotes.hint.link" : {
+      "comment" : "Paste Notes: first line of the explanation under the text box.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "> links songs. A line that starts with > carries on from the line before."
+          }
+        }
+      }
+    },
+    "pasteNotes.hint.mashup" : {
+      "comment" : "Paste Notes: second line of the explanation under the text box.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "x, vs or / makes a mashup. Each 🔥 rates the link."
+          }
+        }
+      }
+    },
+    "pasteNotes.import" : {
+      "comment" : "Paste Notes: the button that saves the reviewed songs and transitions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import"
+          }
+        }
+      }
+    },
+    "pasteNotes.link.idea" : {
+      "comment" : "Paste Notes review: under a transition with an end that isn't a song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept as an idea"
+          }
+        }
+      }
+    },
+    "pasteNotes.link.same" : {
+      "comment" : "Paste Notes review: under a transition whose two ends are one song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same song twice"
+          }
+        }
+      }
+    },
+    "pasteNotes.matching" : {
+      "comment" : "Paste Notes: title of the review page while lines are matched (\"Matching 3 of 12\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matching %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "pasteNotes.menu.choose" : {
+      "comment" : "Paste Notes review: VoiceOver hint on a line's menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a match"
+          }
+        }
+      }
+    },
+    "pasteNotes.menu.idea" : {
+      "comment" : "Paste Notes review, a line's menu: save the line to Ideas.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep as an Idea"
+          }
+        }
+      }
+    },
+    "pasteNotes.menu.search" : {
+      "comment" : "Paste Notes review, a line's menu: look for another song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search…"
+          }
+        }
+      }
+    },
+    "pasteNotes.menu.skip" : {
+      "comment" : "Paste Notes review, a line's menu: leave the line out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
+    "pasteNotes.menu.typed" : {
+      "comment" : "Paste Notes review, a line's menu: a new song with the words as they were typed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep as Typed"
+          }
+        }
+      }
+    },
+    "pasteNotes.note.key" : {
+      "comment" : "A transition's note made from \"in Gflat\" in pasted notes (\"In G♭\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@"
+          }
+        }
+      }
+    },
+    "pasteNotes.note.mix" : {
+      "comment" : "A transition's note made from \"mix\" in pasted notes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mix"
+          }
+        }
+      }
+    },
+    "pasteNotes.read" : {
+      "comment" : "Paste Notes: the button that reads the text and starts matching it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Notes"
+          }
+        }
+      }
+    },
+    "pasteNotes.review.title" : {
+      "comment" : "Paste Notes: title of the review page once every line is matched.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        }
+      }
+    },
+    "pasteNotes.row.check" : {
+      "comment" : "Paste Notes review: under a match that needs a look.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check this one"
+          }
+        }
+      }
+    },
+    "pasteNotes.row.matching" : {
+      "comment" : "Paste Notes review: under a line still being matched.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matching"
+          }
+        }
+      }
+    },
+    "pasteNotes.row.searchFailed" : {
+      "comment" : "Paste Notes review: under a line that could not be looked up, so it is kept as typed or as an idea.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't search Apple Music"
+          }
+        }
+      }
+    },
+    "pasteNotes.row.skipped" : {
+      "comment" : "Paste Notes review: under a line the user skipped.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped"
+          }
+        }
+      }
+    },
+    "pasteNotes.search.failed" : {
+      "comment" : "Paste Notes search: Apple Music didn't answer; the library's results still show.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't search Apple Music"
+          }
+        }
+      }
+    },
+    "pasteNotes.search.prompt" : {
+      "comment" : "Paste Notes: the search field's prompt.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song or artist"
+          }
+        }
+      }
+    },
+    "pasteNotes.search.title" : {
+      "comment" : "Paste Notes: title of the page that searches for a line's song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a Song"
+          }
+        }
+      }
+    },
+    "pasteNotes.section.skipped" : {
+      "comment" : "Paste Notes review: header over the lines left out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipped"
+          }
+        }
+      }
+    },
+    "pasteNotes.section.songs" : {
+      "comment" : "Paste Notes review: header over the lines and what each matched.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs"
+          }
+        }
+      }
+    },
+    "pasteNotes.section.transitions" : {
+      "comment" : "Paste Notes review: header over the transitions the notes make.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transitions"
+          }
+        }
+      }
+    },
+    "pasteNotes.skipped.reason" : {
+      "comment" : "Paste Notes review: under a skipped line, why.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read as the title of the note"
+          }
+        }
+      }
+    },
+    "pasteNotes.title" : {
+      "comment" : "Paste Notes sheet: its title, and the Add menu's item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste Notes"
+          }
+        }
+      }
+    },
     "picker.empty.title" : {
       "comment" : "Song Picker: the library has no other songs to pick.",
       "extractionState" : "manual",
@@ -4381,6 +4849,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Idea"
+          }
+        }
+      }
+    },
+    "undo.importNotes" : {
+      "comment" : "Undo name after Paste Notes imports (\"Undo Import Notes\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Notes"
           }
         }
       }

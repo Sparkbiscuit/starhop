@@ -1,0 +1,459 @@
+import StarhopCore
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+/// Paste Notes (docs/plans/sprint-2026-11-17.md; the web's Notes import): paste the rough notes he'd have
+/// kept in Notes ("Ritual > Saving Up 🔥🔥🔥"), check what Starhop made of them, and import.
+///
+/// 1. **The notes.** A text box, Paste (the system's paste button, so there's no permission banner), a
+///    two-line reminder of the shorthand (`>` links, a line starting with `>` carries on, `x`, `vs` and `/`
+///    make a mashup, each 🔥 rates the link) and Read Notes.
+/// 2. **The review.** Every line with what it matched: a library song, an Apple Music song (with its cover),
+///    or "New song" as typed. Library songs come first, so lines naming songs he has don't wait on Apple
+///    Music; the rest are matched three at a time ("Matching 3 of 12"). A line's menu changes it: the other
+///    matches, Search…, Keep as Typed, Keep as an Idea, Skip. Under the lines, the transitions the notes
+///    make (from, into, flames, notes) and the lines skipped as a title. Import saves it all as one undo
+///    step.
+/// 3. **The summary.** What came in, with Show on Star Map and Done. No toast: the sheet says it.
+///
+/// It reads `AppleMusic`, `LibraryModel`, `LibraryActions` and `AppModel` from the environment; `onDone`
+/// closes it. Present it with `.pasteNotesSheet(isPresented:)`.
+///
+/// - iPhone and iPad: a navigation stack in the sheet, the buttons in the bar and over the bottom.
+/// - Mac: a 520×640 sheet with its own header and footer, like Jot's.
+struct PasteNotesSheet: View {
+    let onDone: () -> Void
+
+    init(onDone: @escaping () -> Void) {
+        self.onDone = onDone
+    }
+
+    @Environment(AppleMusic.self) private var music
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+    @Environment(AppModel.self) private var app
+    @State private var model = PasteNotesModel()
+    /// The pages pushed over the text, last on top.
+    @State private var pages: [Page] = []
+    @FocusState private var isEditing: Bool
+
+    enum Page: Hashable {
+        case review
+        /// Search for another song for the line with this reference ID.
+        case search(String)
+        case summary
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        Group {
+            #if os(iOS)
+            phone
+            #else
+            mac
+            #endif
+        }
+        .background(Color.nightNavy)
+        // Delete and the arrow keys are for the text while the sheet is up.
+        .onAppear { app.isEditingText = true }
+        .onDisappear { app.isEditingText = false }
+        .onChange(of: model.result) { _, result in
+            guard result != nil else { return }
+            #if os(iOS)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            #endif
+            withAnimation(Motion.standard.current) { pages.append(.summary) }
+        }
+        // Back to the text: matching stops and the review goes.
+        .onChange(of: pages) { _, pages in
+            if pages.isEmpty { model.reset() }
+        }
+    }
+
+    // MARK: - iPhone and iPad
+
+    #if os(iOS)
+    private var phone: some View {
+        NavigationStack(path: $pages) {
+            notesPage
+                .navigationTitle(Text(.pasteNotesTitle))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .cancel) { onDone() }
+                    }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    NotesBottomBar {
+                        HStack(spacing: 12) {
+                            pasteButton
+                            readButton
+                        }
+                    }
+                }
+                .navigationDestination(for: Page.self) { page in
+                    switch page {
+                    case .review:
+                        reviewPage
+                            .navigationTitle(reviewTitle)
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar {
+                                ToolbarItem(placement: .primaryAction) { importButton }
+                            }
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                if model.importFailed {
+                                    NotesBottomBar { importFailedNote }
+                                }
+                            }
+                    case let .search(referenceID):
+                        NoteSearchPage(reference: model.parsed?.ref(referenceID)) { choice in
+                            model.choose(choice, for: referenceID)
+                            pages.removeAll { $0 == .search(referenceID) }
+                        }
+                    case .summary:
+                        summaryPage
+                            .navigationBarBackButtonHidden(true)
+                            .safeAreaInset(edge: .bottom, spacing: 0) {
+                                NotesBottomBar { summaryButtons }
+                            }
+                    }
+                }
+        }
+    }
+    #endif
+
+    // MARK: - Mac
+
+    #if os(macOS)
+    private var mac: some View {
+        VStack(spacing: 0) {
+            macHeader
+            Divider()
+            Group {
+                switch pages.last {
+                case nil: notesPage
+                case .review?: reviewPage
+                case let .search(referenceID)?:
+                    NoteSearchPage(reference: model.parsed?.ref(referenceID)) { choice in
+                        model.choose(choice, for: referenceID)
+                        pop()
+                    }
+                case .summary?: summaryPage
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            Divider()
+            macFooter
+        }
+        .frame(width: 520, height: 640)
+        .onAppear { isEditing = true }
+    }
+
+    private var macHeader: some View {
+        Group {
+            switch pages.last {
+            case nil: Text(.pasteNotesTitle)
+            case .review?: reviewTitle
+            case .search?: Text(.pasteNotesSearchTitle)
+            case .summary?: Text(.pasteNotesTitle)
+            }
+        }
+        .font(.headline)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 10)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var macFooter: some View {
+        HStack(spacing: 8) {
+            switch pages.last {
+            case nil:
+                pasteButton
+                Spacer(minLength: 0)
+                Button(role: .cancel) { onDone() }
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(.glass)
+                readButton
+            case .review?:
+                Button { pop() } label: { Text(.commandBack) }
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(.glass)
+                if model.importFailed { importFailedNote }
+                Spacer(minLength: 0)
+                NotesGoldButton(title: .pasteNotesImport) { model.performImport(actions: actions) }
+                    .disabled(!canImport)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .accessibilityIdentifier("pasteNotes.import")
+            case .search?:
+                Button { pop() } label: { Text(.commandBack) }
+                    .keyboardShortcut(.cancelAction)
+                    .buttonStyle(.glass)
+                Spacer(minLength: 0)
+            case .summary?:
+                Spacer(minLength: 0)
+                summaryButtons
+            }
+        }
+        .controlSize(.large)
+        .padding(12)
+    }
+
+    private func pop() {
+        withAnimation(Motion.standard.current) {
+            if !pages.isEmpty { pages.removeLast() }
+        }
+    }
+    #endif
+
+    // MARK: - 1. The notes
+
+    private var notesPage: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ZStack {
+                TextEditor(text: $model.text)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .focused($isEditing)
+                    .accessibilityLabel(Text(.pasteNotesField))
+                    .accessibilityIdentifier("pasteNotes.text")
+                    .padding(8)
+                if model.text.isEmpty {
+                    // Centred, so it needs no alignment with the text box's own insets.
+                    Text(.pasteNotesExample)
+                        .font(.body)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.ink3)
+                        .padding(24)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.hairline))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(.pasteNotesHintLink)
+                Text(.pasteNotesHintMashup)
+                if model.foundNoSongs {
+                    Text(.pasteNotesEmpty)
+                        .foregroundStyle(.goldText)
+                        .padding(.top, 4)
+                        .transition(.opacity)
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.ink2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(Motion.standard, value: model.foundNoSongs)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 12)
+        .onChange(of: model.text) { model.clearEmptyNote() }
+    }
+
+    private var pasteButton: some View {
+        PasteButton(payloadType: String.self) { strings in
+            let pasted = strings.joined(separator: "\n")
+            guard !pasted.isEmpty else { return }
+            model.text = model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? pasted : model.text + "\n\n" + pasted
+        }
+        .labelStyle(.titleAndIcon)
+        // Not gold: the system draws the words white, which would be white on gold.
+        .tint(Color.surface3)
+        .controlSize(.large)
+        .accessibilityIdentifier("pasteNotes.paste")
+    }
+
+    private var readButton: some View {
+        NotesGoldButton(title: .pasteNotesRead) {
+            if model.read(music: music, library: library) {
+                isEditing = false
+                withAnimation(Motion.standard.current) { pages = [.review] }
+            }
+        }
+        .disabled(model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .accessibilityIdentifier("pasteNotes.read")
+    }
+
+    // MARK: - 2. The review
+
+    private var reviewTitle: Text {
+        model.isMatching
+            ? Text(.pasteNotesMatching(model.matchedCount, model.total))
+            : Text(.pasteNotesReviewTitle)
+    }
+
+    @ViewBuilder
+    private var reviewPage: some View {
+        if let parsed = model.parsed {
+            NotesReview(
+                parsed: parsed,
+                rows: model.rows,
+                onChoose: { model.choose($0, for: $1) },
+                onSearch: { pages.append(.search($0)) }
+            )
+        }
+    }
+
+    private var canImport: Bool {
+        guard !model.isMatching, model.result == nil, let plan = model.plan() else { return false }
+        return !plan.isEmpty
+    }
+
+    private var importButton: some View {
+        Button {
+            model.performImport(actions: actions)
+        } label: {
+            Text(.pasteNotesImport)
+                .fontWeight(.semibold)
+        }
+        .disabled(!canImport)
+        .keyboardShortcut(.return, modifiers: .command)
+        .accessibilityIdentifier("pasteNotes.import")
+    }
+
+    private var importFailedNote: some View {
+        Text(.pasteNotesFailed)
+            .font(.footnote)
+            .foregroundStyle(.ink2)
+    }
+
+    // MARK: - 3. The summary
+
+    /// What came in, one line each: the first is the headline.
+    private var summaryLines: [LocalizedStringResource] {
+        guard let result = model.result else { return [] }
+        var lines: [LocalizedStringResource] = []
+        if result.transitions > 0 { lines.append(.pasteNotesDoneTransitions(result.transitions)) }
+        if result.newSongs > 0 { lines.append(.pasteNotesDoneSongs(result.newSongs)) }
+        if result.ideas > 0 { lines.append(.pasteNotesDoneIdeas(result.ideas)) }
+        return lines
+    }
+
+    private var summaryPage: some View {
+        let lines = summaryLines
+        return ContentUnavailableView {
+            Label {
+                Text(lines.first ?? .pasteNotesDoneNothing)
+                    .font(.emptyStateTitle)
+                    .foregroundStyle(.primary)
+            } icon: {
+                Image(systemName: "checkmark.circle")
+                    .foregroundStyle(.goldText)
+            }
+        } description: {
+            VStack(spacing: 4) {
+                ForEach(Array(lines.dropFirst().enumerated()), id: \.offset) { _, line in
+                    Text(line)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var summaryButtons: some View {
+        HStack(spacing: 12) {
+            Button { onDone() } label: {
+                Text(.actionDone)
+                    .font(.body.weight(.semibold))
+                    #if os(iOS)
+                    .frame(maxWidth: .infinity)
+                    #endif
+            }
+            .buttonStyle(.glass)
+            .keyboardShortcut(model.result?.showSongID == nil ? .defaultAction : .cancelAction)
+            .controlSize(.large)
+            .accessibilityIdentifier("pasteNotes.done")
+            if let songID = model.result?.showSongID {
+                NotesGoldButton(title: .pasteNotesDoneShowMap) {
+                    app.showOnMap(songID)
+                    onDone()
+                }
+                .keyboardShortcut(.defaultAction)
+                .accessibilityIdentifier("pasteNotes.showMap")
+            }
+        }
+    }
+}
+
+// MARK: - Presenting
+
+extension View {
+    /// Presents Paste Notes as a sheet: a form sheet on iPhone and iPad, a 520×640 sheet on the Mac.
+    /// `PasteNotesSheet.onDone` closes it.
+    func pasteNotesSheet(isPresented: Binding<Bool>) -> some View {
+        sheet(isPresented: isPresented) {
+            PasteNotesSheet { isPresented.wrappedValue = false }
+                #if os(iOS)
+                .presentationDetents([.large])
+                .presentationSizing(.form)
+                #endif
+        }
+    }
+}
+
+// MARK: - Parts
+
+/// A gold button (goldInk on starGold, never white on gold): full width on touch, its own width on the Mac.
+struct NotesGoldButton: View {
+    let title: LocalizedStringResource
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.goldInk)
+                #if os(iOS)
+                .frame(maxWidth: .infinity)
+                #endif
+                .padding(.horizontal, 6)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(.starGold)
+        .controlSize(.large)
+    }
+}
+
+#if os(iOS)
+/// What sits under the page on iPhone and iPad: a hairline, then the controls, 20pt from the sides.
+struct NotesBottomBar<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        content
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+            .background(Color.nightNavy)
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.hairline).frame(height: 1 / displayScale)
+            }
+    }
+}
+#endif
+
+#if DEBUG
+#Preview("Dark") {
+    let library = LibraryModel()
+    PasteNotesSheet(onDone: {})
+        .environment(AppleMusic())
+        .environment(library)
+        .environment(LibraryActions(library: library))
+        .environment(AppModel())
+        .environment(PreviewPlayer())
+        .preferredColorScheme(.dark)
+}
+#endif

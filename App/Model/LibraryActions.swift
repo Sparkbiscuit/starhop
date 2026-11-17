@@ -368,7 +368,7 @@ final class LibraryActions {
     /// Registers `step` as the undo of what just happened, named for the Edit menu. Performing it registers
     /// the step that reverses it, which lands on the redo stack while the manager is undoing, and back on the
     /// undo stack while it's redoing.
-    private func register(_ step: EditStep?, named name: LocalizedStringResource) {
+    func register(_ step: EditStep?, named name: LocalizedStringResource) {
         guard let step, let undoManager else { return }
         undoManager.registerUndo(withTarget: self) { actions in
             actions.replay(step, named: name)
@@ -426,7 +426,7 @@ final class LibraryActions {
     /// Runs an edit against the library's editor. A failure is logged and changes nothing on screen.
     /// - Returns: what `body` returns, or nil when it failed.
     @discardableResult
-    private func attempt<Result>(_ what: String, _ body: (LibraryEditor) throws -> Result) -> Result? {
+    func attempt<Result>(_ what: String, _ body: (LibraryEditor) throws -> Result) -> Result? {
         guard let editor = library.database?.editor else {
             Self.log.error("Couldn't \(what, privacy: .public): the library isn't open")
             return nil
