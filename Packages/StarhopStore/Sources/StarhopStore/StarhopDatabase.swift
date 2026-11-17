@@ -73,6 +73,11 @@ public struct StarhopDatabase: Sendable {
         SongAliasRepository(writer)
     }
 
+    /// The library's edits and their undo.
+    public var editor: LibraryEditor {
+        LibraryEditor(writer)
+    }
+
     public var importer: BackupImporter {
         BackupImporter(writer)
     }

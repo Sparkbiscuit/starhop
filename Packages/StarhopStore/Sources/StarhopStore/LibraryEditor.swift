@@ -1,0 +1,336 @@
+import Foundation
+import GRDB
+import StarhopCore
+
+/// Why an edit was refused.
+public enum LibraryEditorError: Error, Sendable, Hashable {
+    /// A transition needs two different songs.
+    case sameSong
+    /// No live song has this ID.
+    case missingSong(String)
+}
+
+/// The library's edits and their undo: the web's actions (web/src/lib/state.ts) on the database, with
+/// tombstones for sync (docs/plans/m1-step1.md, section 5).
+///
+/// - Every call is one transaction, so an edit lands whole or not at all.
+/// - Every date is kept to the millisecond, as the database stores it, so a returned value equals what a
+///   later read gives back.
+/// - Only destructive calls (deleting a transition, songs or a set, removing a slot from a set) return an
+///   `UndoEntry`, as on the web. A delete stamps `deletedAt` with one value, the call's date, on every row it
+///   removes, and `undo(_:at:)` clears it only where it's still that stamp.
+/// - An edit that changes nothing writes nothing, so observations don't fire and the map stays put.
+///
+/// A value over the shared, thread-safe GRDB writer, like the repositories: it's `Sendable`, holds no
+/// state, and its calls are synchronous, so the app calls it straight from the main actor. That's fine for
+/// single-row edits on a phone-sized library; bulk work (an importer) should run off the main actor.
+public struct LibraryEditor: Sendable {
+    let writer: any DatabaseWriter
+
+    init(_ writer: any DatabaseWriter) {
+        self.writer = writer
+    }
+
+    // MARK: - Transitions
+
+    /// Saves a transition from `from` to `to`, the web's `addLink`. Its ID is derived from the pair and
+    /// `kind`, so a mashup is found from either side.
+    ///
+    /// A live transition there already is never overwritten: `filling` only fills its gaps and moves its
+    /// status forward, never back (`Transition.adding`). Otherwise a fresh one is written with `filling`'s
+    /// details, under the same ID when the pair was deleted before.
+    /// - Returns: the transition as stored, and whether a live one already existed.
+    /// - Throws: `LibraryEditorError` when the ends are the same song or either isn't a live song.
+    @discardableResult
+    public func addTransition(
+        from: String,
+        to: String,
+        kind: TransitionKind = .transition,
+        filling: Transition? = nil,
+        at: Date = Date()
+    ) throws -> (transition: Transition, existed: Bool) {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard from != to else { throw LibraryEditorError.sameSong }
+            let live = try Self.liveSongIDs(db, among: [from, to])
+            if let missing = [from, to].first(where: { !live.contains($0) }) {
+                throw LibraryEditorError.missingSong(missing)
+            }
+            let existing = try TransitionRepository.row(db, id: TransitionID.make(from: from, to: to, kind: kind))
+            let addition = Transition.adding(from: from, to: to, kind: kind, filling: filling, existing: existing, at: date)
+            if addition.changed {
+                try TransitionRecord(addition.transition).save(db)
+            }
+            return (addition.transition, addition.existed)
+        }
+    }
+
+    /// Edits a live transition: its rating, technique, cue points, notes, status or star. The ID, ends and
+    /// kind can't change (reversing or making a mashup is a delete plus an add), and `updatedAt` is set here.
+    /// Edits make no undo entry, as on the web.
+    /// - Returns: the transition after the edit, or nil when there's no live transition `id`.
+    @discardableResult
+    public func updateTransition(id: String, at: Date = Date(), _ change: (inout Transition) -> Void) throws -> Transition? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let current = try TransitionRepository.transition(db, id: id) else { return nil }
+            guard let edited = current.edited(at: date, change) else { return current }
+            try TransitionRecord(edited).save(db)
+            return edited
+        }
+    }
+
+    /// Deletes a live transition, the web's `deleteLink`.
+    /// - Returns: its undo, or nil when there's no live transition `id`.
+    @discardableResult
+    public func deleteTransition(id: String, at: Date = Date()) throws -> UndoEntry? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let transition = try TransitionRepository.transition(db, id: id) else { return nil }
+            _ = try TransitionRepository.tombstone(db, ids: [id], at: date)
+            let titles = try Self.titles(db, of: [transition.from, transition.to])
+            return UndoEntry(
+                action: .deleteTransition(kind: transition.kind, fromTitle: titles[transition.from], toTitle: titles[transition.to]),
+                date: date,
+                transitionIDs: [id]
+            )
+        }
+    }
+
+    // MARK: - Songs
+
+    /// Deletes songs, the web's `deleteTracks`: each live song in `ids`, every live transition touching
+    /// one, and their slots in every live set, all stamped with `at`. IDs that aren't live songs are
+    /// skipped.
+    /// - Returns: its undo, or nil when none of `ids` is a live song.
+    @discardableResult
+    public func deleteSongs(ids: [String], at: Date = Date()) throws -> UndoEntry? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            var seen: Set<String> = []
+            let unique = ids.filter { seen.insert($0).inserted }
+            let found = try SongRepository.live.filter(keys: unique).fetchAll(db).map(\.song)
+            let byID = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let songs = unique.compactMap { byID[$0] }
+            guard !songs.isEmpty else { return nil }
+            let songIDs = songs.map(\.id)
+            let removing = Set(songIDs)
+
+            let transitionIDs = try TransitionRepository.touching(db, songIDs: songIDs).map(\.id).sorted()
+            _ = try SongRepository.tombstone(db, ids: songIDs, at: date)
+            _ = try TransitionRepository.tombstone(db, ids: transitionIDs, at: date)
+
+            var removedSlots: [String: [Setlist.RemovedItem]] = [:]
+            for setlist in try SetlistRepository.live.fetchAll(db).map(\.setlist) {
+                let removal = setlist.removingSongs(removing)
+                guard !removal.removed.isEmpty else { continue }
+                var changed = removal.setlist
+                changed.updatedAt = date
+                try SetlistRecord(changed).save(db)
+                removedSlots[setlist.id] = removal.removed
+            }
+
+            return UndoEntry(
+                action: .deleteSongs(titles: songs.map(\.title)),
+                date: date,
+                songIDs: songIDs,
+                transitionIDs: transitionIDs,
+                removedSlots: removedSlots
+            )
+        }
+    }
+
+    // MARK: - Sets and chains
+
+    /// Makes a set or chain, the web's `createSet`, with a slot for each of `songIDs` that's a live song.
+    @discardableResult
+    public func createSetlist(name: String, kind: Setlist.Kind, songIDs: [String] = [], at: Date = Date()) throws -> Setlist {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            let live = try Self.liveSongIDs(db, among: songIDs)
+            let setlist = Setlist(kind: kind, name: name, createdAt: date)
+                .inserting(songIDs: songIDs.filter(live.contains))
+            try SetlistRecord(setlist).insert(db)
+            return setlist
+        }
+    }
+
+    /// Edits a live set or chain: its name, kind, notes, venue, date, target length or energy shape. The ID
+    /// can't change, and `updatedAt` is set here. Edits make no undo entry; take slots out with
+    /// `removeFromSetlist(id:itemID:at:)`, which does.
+    /// - Returns: the set after the edit, or nil when there's no live set `id`.
+    @discardableResult
+    public func updateSetlist(id: String, at: Date = Date(), _ change: (inout Setlist) -> Void) throws -> Setlist? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let current = try SetlistRepository.setlist(db, id: id) else { return nil }
+            guard let edited = current.edited(at: date, change) else { return current }
+            try SetlistRecord(edited).save(db)
+            return edited
+        }
+    }
+
+    /// Adds a slot for each of `songIDs` that's a live song to a live set, the web's `addToSet`: at `index`,
+    /// clamped into the running order, or at the end when it's nil. Nothing happens for a set that isn't
+    /// live.
+    ///
+    /// Section 5 of the plan named the index parameter `at index:`, beside `at: Date`; Swift then binds a
+    /// lone `at: date` to the index and the call doesn't compile, so the index is `index:`.
+    public func addToSetlist(id: String, songIDs: [String], index: Int? = nil, at: Date = Date()) throws {
+        let date = EpochMilliseconds.normalized(at)
+        try writer.write { db in
+            guard let current = try SetlistRepository.setlist(db, id: id) else { return }
+            let live = try Self.liveSongIDs(db, among: songIDs)
+            let adding = songIDs.filter(live.contains)
+            guard !adding.isEmpty else { return }
+            var changed = current.inserting(songIDs: adding, at: index)
+            changed.updatedAt = date
+            try SetlistRecord(changed).save(db)
+        }
+    }
+
+    /// Moves the slot at `from` so it ends up at `to`, the web's `moveInSet`: `to` counts in the running
+    /// order without the moved slot (convert SwiftUI's `onMove` offset with
+    /// `Setlist.destination(movingFrom:toOffset:)`). Nothing happens for a set that isn't live, an index
+    /// outside the order, or a move that leaves it as it was.
+    public func moveInSetlist(id: String, from: Int, to: Int, at: Date = Date()) throws {
+        let date = EpochMilliseconds.normalized(at)
+        try writer.write { db in
+            guard let current = try SetlistRepository.setlist(db, id: id) else { return }
+            var changed = current.movingItem(from: from, to: to)
+            guard changed.items != current.items else { return }
+            changed.updatedAt = date
+            try SetlistRecord(changed).save(db)
+        }
+    }
+
+    /// Takes one slot out of a live set, the web's `removeFromSet`.
+    /// - Returns: its undo, or nil when there's no live set `id` or it has no slot `itemID`.
+    @discardableResult
+    public func removeFromSetlist(id: String, itemID: String, at: Date = Date()) throws -> UndoEntry? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let current = try SetlistRepository.setlist(db, id: id),
+                  let removal = current.removingItem(id: itemID)
+            else { return nil }
+            var changed = removal.setlist
+            let removed = removal.removed
+            changed.updatedAt = date
+            try SetlistRecord(changed).save(db)
+            let songTitle = try Self.titles(db, of: [removed.item.songID])[removed.item.songID]
+            return UndoEntry(
+                action: .removeFromSetlist(setlistName: current.name, kind: current.kind, songTitle: songTitle),
+                date: date,
+                removedSlots: [id: [removed]]
+            )
+        }
+    }
+
+    /// Deletes a live set or chain, the web's `deleteSet`.
+    /// - Returns: its undo, or nil when there's no live set `id`.
+    @discardableResult
+    public func deleteSetlist(id: String, at: Date = Date()) throws -> UndoEntry? {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            guard let current = try SetlistRepository.setlist(db, id: id) else { return nil }
+            try Self.tombstone(SetlistRepository.live.filter(key: id), db, at: date)
+            return UndoEntry(action: .deleteSetlist(name: current.name, kind: current.kind), date: date, setlistIDs: [id])
+        }
+    }
+
+    // MARK: - Ideas
+
+    /// Deletes a live idea, the web's `deleteIdea`. No undo, as on the web.
+    public func deleteIdea(id: String, at: Date = Date()) throws {
+        let date = EpochMilliseconds.normalized(at)
+        try writer.write { db in
+            _ = try Self.tombstone(IdeaRepository.live.filter(key: id), db, at: date)
+        }
+    }
+
+    // MARK: - Undo
+
+    /// Puts back what `entry`'s action removed, by the web's rules, never over anything newer:
+    /// - A song, transition or set comes back only while its tombstone is still the entry's stamp, so one
+    ///   added again or deleted again since is left alone.
+    /// - A transition comes back only when both its songs are live.
+    /// - A deleted set comes back with only the slots whose songs are live.
+    /// - A removed slot comes back, at its old index or the end of a shorter order, when its set is live,
+    ///   the slot isn't there already and its song is live.
+    ///
+    /// Everything restored is stamped as changed at `at`, so sync carries it.
+    /// - Returns: true when anything came back. Undoing the same entry again returns false.
+    @discardableResult
+    public func undo(_ entry: UndoEntry, at: Date = Date()) throws -> Bool {
+        let date = EpochMilliseconds.normalized(at)
+        let stamp = EpochMilliseconds.milliseconds(entry.date)
+        return try writer.write { db in
+            var restored = false
+
+            if !entry.songIDs.isEmpty {
+                let count = try SongRecord
+                    .filter(keys: entry.songIDs)
+                    .filter(StoreColumn.deletedAt == stamp)
+                    .updateAll(
+                        db, StoreColumn.deletedAt.set(to: nil),
+                        StoreColumn.updatedAt.set(to: EpochMilliseconds.milliseconds(date)),
+                        StoreColumn.v.set(to: StarhopSchema.recordVersion)
+                    )
+                restored = restored || count > 0
+            }
+
+            let transitions = try TransitionRecord.fetchAll(db, keys: entry.transitionIDs).map(\.transition)
+            let setlists = try SetlistRecord.fetchAll(db, keys: entry.setlistIDs).map(\.setlist)
+            var named = Set(transitions.flatMap { [$0.from, $0.to] })
+            named.formUnion(setlists.flatMap(\.songIDs))
+            named.formUnion(entry.removedSlots.values.flatMap { $0.map(\.item.songID) })
+            let live = try Self.liveSongIDs(db, among: named)
+
+            for transition in transitions {
+                guard let back = transition.restored(stamp: entry.date, liveSongIDs: live, at: date) else { continue }
+                try TransitionRecord(back).save(db)
+                restored = true
+            }
+
+            for setlist in setlists {
+                guard let back = setlist.restored(stamp: entry.date, liveSongIDs: live, at: date) else { continue }
+                try SetlistRecord(back).save(db)
+                restored = true
+            }
+
+            for (setlistID, removed) in entry.removedSlots.sorted(by: { $0.key < $1.key }) {
+                guard let current = try SetlistRepository.setlist(db, id: setlistID) else { continue }
+                var back = current.restoring(removed, liveSongIDs: live)
+                guard back.items != current.items else { continue }
+                back.updatedAt = date
+                try SetlistRecord(back).save(db)
+                restored = true
+            }
+            return restored
+        }
+    }
+
+    // MARK: - Helpers
+
+    /// Which of `ids` are live songs.
+    static func liveSongIDs(_ db: Database, among ids: some Collection<String>) throws -> Set<String> {
+        guard !ids.isEmpty else { return [] }
+        return try Set(String.fetchAll(db, SongRepository.live.filter(keys: Array(Set(ids))).select(StoreColumn.id)))
+    }
+
+    /// The titles of the songs with `ids`, deleted or not, by ID. A song the library doesn't have is left out.
+    static func titles(_ db: Database, of ids: [String]) throws -> [String: String] {
+        let songs = try SongRecord.fetchAll(db, keys: Array(Set(ids))).map(\.song)
+        return Dictionary(songs.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Tombstones the live rows `request` selects, stamped with `date`.
+    @discardableResult
+    static func tombstone<Record: TableRecord>(_ request: QueryInterfaceRequest<Record>, _ db: Database, at date: Date) throws -> Int {
+        let stamp = EpochMilliseconds.milliseconds(date)
+        return try request.updateAll(
+            db, StoreColumn.deletedAt.set(to: stamp), StoreColumn.updatedAt.set(to: stamp),
+            StoreColumn.v.set(to: StarhopSchema.recordVersion)
+        )
+    }
+}
