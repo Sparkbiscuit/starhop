@@ -298,3 +298,5 @@ add.openBackup
 add.fromDjay
 command.jot
 command.newWindow
+starMap.showUnlinked
+nav.sets.all

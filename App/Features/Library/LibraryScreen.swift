@@ -61,14 +61,15 @@ struct LibraryScreen: View {
                 ToolbarItem(placement: .primaryAction) {
                     LibrarySortMenu()
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    OpenBackupToolbarButton()
-                }
             } else {
-                // Open Backup…, Sort, then the inspector toggle last, as on the Map, in one capsule.
-                ToolbarItemGroup(placement: .primaryAction) {
-                    OpenBackupToolbarButton()
+                // The place's own control (Sort), then Add and the inspector, in the order every place
+                // keeps (docs/design/navigation.md, the toolbar). Open Backup… lives in Add's menu now.
+                ToolbarItem(placement: .primaryAction) {
                     LibrarySortMenu()
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItemGroup(placement: .primaryAction) {
+                    AddButton()
                     InspectorToolbarButton()
                 }
             }

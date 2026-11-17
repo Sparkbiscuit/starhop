@@ -72,6 +72,12 @@ struct IdeasScreen: View {
             ToolbarItem(placement: .primaryAction) {
                 newIdeaButton
             }
+            if !app.isCompact {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) {
+                    AddButton()
+                }
+            }
         }
         .sheet(isPresented: compactLookup) {
             if let idea = lookupIdea {

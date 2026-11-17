@@ -55,6 +55,15 @@ enum MapToolbarRoom {
         return barWidth - ends - backForward - 2 * gap - trailing
     }
 
+    /// The room for the Star Map's title (docs/design/navigation.md, the toolbar): back and forward only in
+    /// the tree, then the title menu's chevron, the star button alone, and Add, Search and the inspector in
+    /// one group.
+    static func starMapTitleRoom(barWidth: CGFloat, hasHistory: Bool) -> CGFloat {
+        let trailing = button + gap + 3 * button
+        let chevron: CGFloat = 24
+        return barWidth - ends - (hasHistory ? backForward + gap : 0) - gap - chevron - trailing
+    }
+
     /// Whether `subtitle` fits on one line in `room`. The title takes what it needs on its own line above.
     static func fits(_ subtitle: String, in room: CGFloat) -> Bool {
         room > 0 && width(subtitle, font: subtitleFont) <= room

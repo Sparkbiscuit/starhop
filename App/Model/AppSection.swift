@@ -18,9 +18,13 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
     /// pushed on it, as the Library's Ideas row does).
     static let compactTabs: [AppSection] = [.map, .library, .sets]
 
-    /// The iPad and Mac sidebar rows, in order, and the View menu's ⌘1 to ⌘5. One list: cutting a row is
-    /// deleting it here.
-    static let sidebar: [AppSection] = [.map, .library, .sets, .ideas, .importing]
+    /// The View menu's places, ⌘1 to ⌘4, in order (docs/design/navigation.md, Menus). The sidebar shows the
+    /// first three as places and Sets as its own section, with every set listed under All Sets. Import isn't
+    /// a place any more: Add holds the ways in.
+    static let sidebar: [AppSection] = [.map, .library, .ideas, .sets]
+
+    /// The sidebar's places, above the Sets section.
+    static let places: [AppSection] = [.map, .library, .ideas]
 
     /// Whether the iPhone has a tab for it.
     var isCompactTab: Bool {
@@ -48,7 +52,7 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
 
     var systemImage: String {
         switch self {
-        case .map: "point.3.connected.trianglepath.dotted"
+        case .map: "sparkles"
         case .library: "music.note.list"
         case .sets: "list.number"
         case .ideas: "lightbulb"

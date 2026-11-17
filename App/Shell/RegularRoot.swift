@@ -1,3 +1,4 @@
+import StarhopCore
 import SwiftUI
 
 /// iPad and the Mac (docs/design/m0-screens.md, Shell): a split view with the sections in the sidebar
@@ -20,9 +21,21 @@ struct RegularRoot: View {
         @Bindable var app = app
         NavigationSplitView {
             List(selection: sidebarSelection) {
-                ForEach(AppSection.sidebar) { section in
+                ForEach(AppSection.places) { section in
                     SidebarRow(section: section, count: sidebarCount(for: section))
-                        .tag(section)
+                        .tag(SidebarItem.section(section))
+                }
+                // Sets, the way Music lists playlists (docs/design/navigation.md, The sidebar): All Sets, then
+                // each set and chain by name, most recently edited first.
+                Section {
+                    Label { Text(.navSetsAll) } icon: { Image(systemName: "square.grid.2x2") }
+                        .tag(SidebarItem.section(.sets))
+                    ForEach(sidebarSets) { setlist in
+                        SidebarSetRow(setlist: setlist)
+                            .tag(SidebarItem.set(setlist.id))
+                    }
+                } header: {
+                    SidebarSetsHeader()
                 }
             }
             // At accessibility sizes the column widens, so "Map" and "Library" stay whole words.
@@ -38,9 +51,6 @@ struct RegularRoot: View {
         } detail: {
             NavigationStack(path: detailPath) {
                 SectionContent(section: app.section)
-                    .toolbar {
-                        ToolbarItem(placement: .primaryAction) { AddButton() }
-                    }
                     .navigationDestination(for: AppRoute.self) { route in
                         RouteDestination(route: route)
                             .modifier(PlayerCapsuleInset())
@@ -108,11 +118,109 @@ struct RegularRoot: View {
         return count > 0 ? count : nil
     }
 
-    private var sidebarSelection: Binding<AppSection?> {
+    /// Sets and chains, most recently edited first.
+    private var sidebarSets: [Setlist] {
+        library.setlists.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    /// The row for what's on screen: a set's own row while its page shows, otherwise its place's.
+    private var sidebarSelection: Binding<SidebarItem?> {
         Binding(
-            get: { app.section },
-            set: { section in if let section { app.section = section } }
+            get: {
+                if app.section == .sets, case let .set(id)? = app.setsPath.last { return .set(id) }
+                return .section(app.section)
+            },
+            set: { item in
+                switch item {
+                case let .section(section)?:
+                    if section == .sets { app.setsPath.removeAll() }
+                    app.section = section
+                case let .set(id)?:
+                    guard app.currentSetID != id else { return }
+                    app.showSet(id)
+                case nil:
+                    break
+                }
+            }
         )
+    }
+}
+
+/// A row in the sidebar: a place, or one set or chain.
+enum SidebarItem: Hashable {
+    case section(AppSection)
+    case set(String)
+}
+
+/// "Sets" over the sets, with New Set and New Chain behind its +.
+private struct SidebarSetsHeader: View {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
+
+    var body: some View {
+        HStack {
+            Text(.sectionSets)
+            Spacer(minLength: 0)
+            Menu {
+                Button { _ = app.newSet(kind: .set, using: actions) } label: { Text(.commandNewSet) }
+                Button { _ = app.newSet(kind: .chain, using: actions) } label: { Text(.commandNewChain) }
+            } label: {
+                Label { Text(.commandNewSet) } icon: { Image(systemName: "plus") }
+                    .labelStyle(.iconOnly)
+            } primaryAction: {
+                _ = app.newSet(kind: .set, using: actions)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            #if os(macOS)
+            .menuIndicator(.hidden)
+            #endif
+            .fixedSize()
+            .help(Text(.commandNewSet))
+            .accessibilityIdentifier("sidebar.newSet")
+        }
+    }
+}
+
+/// One set or chain in the sidebar: its glyph, name and song count, with Rename, Duplicate and Delete.
+private struct SidebarSetRow: View {
+    let setlist: Setlist
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryActions.self) private var actions
+
+    var body: some View {
+        Label {
+            HStack(spacing: 8) {
+                Text(verbatim: setlist.name)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                #if os(iOS)
+                if !setlist.items.isEmpty {
+                    Text(setlist.items.count, format: .number)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.ink2)
+                }
+                #endif
+            }
+        } icon: {
+            Image(systemName: setlist.kind.systemImage)
+        }
+        #if os(macOS)
+        .badge(setlist.items.count)
+        .listItemTint(.monochrome)
+        #endif
+        .contextMenu {
+            Button { app.requestRenameSet(setlist.id) } label: { Text(.commandRename) }
+            Button {
+                if let copy = actions.duplicateSet(setlist.id) { app.showSet(copy.id) }
+            } label: { Text(.commandDuplicate) }
+            Divider()
+            Button(role: .destructive) { app.requestDeleteSet(setlist.id) } label: {
+                Text(setlist.kind == .chain ? .commandDeleteChain : .commandDeleteSet)
+            }
+        }
+        .accessibilityIdentifier("sidebar.set.\(setlist.id)")
     }
 }
 

@@ -81,9 +81,13 @@ struct SetsScreen: View {
                     newMenu
                 }
             } else {
-                // New, then the inspector toggle last, in one capsule, as on the Library.
-                ToolbarItemGroup(placement: .primaryAction) {
+                // New Set, then Add and the inspector, in the order every place keeps.
+                ToolbarItem(placement: .primaryAction) {
                     newMenu
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItemGroup(placement: .primaryAction) {
+                    AddButton()
                     InspectorToolbarButton()
                 }
             }

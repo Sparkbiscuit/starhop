@@ -530,7 +530,7 @@
       }
     },
     "command.showOnMap" : {
-      "comment" : "Song menu item, Command L, and the Song page button: the song in the map's focus.",
+      "comment" : "Menu and button: the song's tree on the Star Map.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2417,6 +2417,18 @@
         }
       }
     },
+    "nav.sets.all" : {
+      "comment" : "Sidebar: the first row under Sets, the list of every set and chain.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Sets"
+          }
+        }
+      }
+    },
     "network.command.showInTree" : {
       "comment" : "Network: a star's menu item and VoiceOver action that makes the song the focus and shows it in the tree.",
       "extractionState" : "manual",
@@ -2526,31 +2538,31 @@
       }
     },
     "network.view.network" : {
-      "comment" : "The Map's view switch on iPad and the Mac (a segment), the View menu item (Option Command 2), and the Map's title in that view: every song as a star chart.",
+      "comment" : "The sky's title on iPad and the Mac, and what the star button calls it.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Network"
+            "value" : "Star Map"
           }
         }
       }
     },
     "network.view.showNetwork" : {
-      "comment" : "iPhone: the Map's view button, in the tree, as its VoiceOver label and tooltip.",
+      "comment" : "The star button in a song's tree: goes out to the sky (VoiceOver and tooltip).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Network"
+            "value" : "Show Star Map"
           }
         }
       }
     },
     "network.view.showTree" : {
-      "comment" : "iPhone: the Map's view button, in the Network, as its VoiceOver label and tooltip.",
+      "comment" : "The star button in the sky: flies into the selected star's tree (VoiceOver and tooltip).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2850,13 +2862,13 @@
       }
     },
     "section.map" : {
-      "comment" : "Tab, sidebar row and View menu item for the map.",
+      "comment" : "The Star Map: the iPhone tab, the sidebar row and the View menu item. The whole library as a sky, and each song's tree up close.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Map"
+            "value" : "Star Map"
           }
         }
       }
@@ -3217,6 +3229,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "starMap.showUnlinked" : {
+      "comment" : "Star Map view options (the title menu, More on iPhone): also shows songs with no transitions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Unlinked Songs"
           }
         }
       }

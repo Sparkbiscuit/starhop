@@ -60,7 +60,9 @@ struct CompactRoot: View {
                 // Add, top leading in every tab, so the thumb learns one place (docs/design/navigation.md).
                 #if os(iOS)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { AddButton() }
+                    if section != .map {
+                        ToolbarItem(placement: .topBarLeading) { AddButton() }
+                    }
                 }
                 #endif
                 .routeDestinations()

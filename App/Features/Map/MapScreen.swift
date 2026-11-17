@@ -26,8 +26,10 @@ struct MapScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
     @AppStorage("mapShow") private var showStorage = MapTree.Show.both.rawValue
-    /// Tree or Network, per window; a new window opens in Tree.
-    @SceneStorage("mapMode") private var mode: MapMode = .tree
+    /// The sky or a song's tree, per window; a new window opens on the sky (docs/design/navigation.md: the
+    /// Star Map is one place with two depths). A new key, so windows that remembered the tree open on the sky
+    /// once after the update.
+    @SceneStorage("starMapDepth") private var mode: MapMode = .network
     /// The Network's Show, per window.
     @SceneStorage("networkShow") private var networkShow: NetworkShow = .linked
     @State private var model = MapModel(device: .current)
@@ -160,6 +162,11 @@ struct MapScreen: View {
         #endif
         .modifier(MapTitle(isCompact: app.isCompact, subtitle: shownTitle.subtitle, hidesTitle: !shownTitle.title))
         .toolbar { toolbar }
+        // How what's on screen is shown, in the title's menu rather than the toolbar, so the toolbar keeps
+        // only actions (docs/design/navigation.md, Which toggles become what).
+        .toolbarTitleMenu {
+            if !app.isCompact { viewOptions }
+        }
         .sheet(isPresented: compactGoToSong) {
             GoToSongView(style: .sheet, onPick: goTo)
         }
@@ -322,11 +329,7 @@ struct MapScreen: View {
     /// portrait read as a mistake.
     private var shownTitle: (title: Bool, subtitle: String?) {
         guard !app.isCompact, !viewport.isEmpty else { return (true, subtitle) }
-        let room = MapToolbarRoom.titleRoom(
-            barWidth: toolbarWidth,
-            switchTitles: switchShowsSymbols ? nil : MapMode.allCases.map { String(localized: Self.title($0)) },
-            showTitle: showIsIconOnly ? nil : String(localized: mode == .network ? networkShowTitle : showTitle)
-        )
+        let room = MapToolbarRoom.starMapTitleRoom(barWidth: toolbarWidth, hasHistory: mode == .tree)
         guard MapToolbarRoom.fits(title: navigationTitle, in: room) else { return (false, nil) }
         return (true, subtitle.flatMap { MapToolbarRoom.fits($0, in: room) ? $0 : nil })
     }
@@ -337,16 +340,6 @@ struct MapScreen: View {
     private var toolbarWidth: CGFloat {
         let besideInspector = app.isInspectorPresented && viewport.size.width < app.windowWidth - 1
         return viewport.safeSize.width + (besideInspector ? MapToolbarRoom.inspectorWidth : 0)
-    }
-
-    /// The detail column is narrower than 700pt: the switch's segments show their symbols alone.
-    private var switchShowsSymbols: Bool {
-        !viewport.isEmpty && viewport.safeSize.width < 700
-    }
-
-    /// The detail column is narrower than 600pt: Show shows its icon alone.
-    private var showIsIconOnly: Bool {
-        !viewport.isEmpty && viewport.safeSize.width < 600
     }
 
     private var titles: [String: String] {
@@ -434,28 +427,22 @@ struct MapScreen: View {
             ToolbarItem(placement: .principal) {
                 focusPicker
             }
-            // Hidden in Network; the capsule stays centred.
-            if app.canGoBack && mode == .tree {
-                ToolbarItem(placement: .navigation) {
-                    Button {
-                        app.goBack()
-                    } label: {
-                        Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
+            // Leading: Back (in the tree, with history), then Add, as in every tab (navigation.md, iPhone).
+            ToolbarItemGroup(placement: .navigation) {
+                Group {
+                    if app.canGoBack && mode == .tree {
+                        backButton
                     }
-                    .goldToolbarTint()
+                    AddButton()
                 }
+                .goldToolbarTint()
             }
-            // One glass group: the switch, then More.
+            // Trailing: the star button, then More.
             ToolbarItemGroup(placement: .primaryAction) {
                 Group {
-                    compactSwitch
+                    starButton
                     Menu {
-                        if mode == .network {
-                            networkShowPicker
-                        } else {
-                            showPicker
-                        }
-                        fitButton
+                        viewOptions
                     } label: {
                         Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }
                     }
@@ -463,51 +450,32 @@ struct MapScreen: View {
                 .goldToolbarTint()
             }
         } else {
-            ToolbarItemGroup(placement: .navigation) {
-                Group {
-                    Button {
-                        app.goBack()
-                    } label: {
-                        Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
+            // Back and forward only in the tree, where there's song history.
+            if mode == .tree {
+                ToolbarItemGroup(placement: .navigation) {
+                    Group {
+                        backButton
+                        Button {
+                            app.goForward()
+                        } label: {
+                            Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
+                        }
+                        .disabled(!app.canGoForward)
+                        .help(Text(.commandForward))
                     }
-                    .disabled(!app.canGoBack || mode == .network)
-                    .help(Text(.commandBack))
-                    Button {
-                        app.goForward()
-                    } label: {
-                        Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
-                    }
-                    .disabled(!app.canGoForward || mode == .network)
-                    .help(Text(.commandForward))
+                    .goldToolbarTint()
                 }
-                .goldToolbarTint()
             }
-            // The switch, first of the trailing items in both views; never at the toolbar's centre, where
-            // on iPad it dropped out of the Tree toolbar in portrait and squeezed the Network's subtitle
-            // (gate, 2026-11-17).
+            // The place's own button, the star, alone; then Add, Search and the inspector, in the order every
+            // place keeps (navigation.md, the toolbar).
             ToolbarItem(placement: .primaryAction) {
-                regularSwitch
-            }
-            // The segmented control is glass already: a second capsule under it doubled its edge.
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            // Show in a capsule of its own, reading what it shows, apart from the icons. In Network it holds
-            // Linked Songs and All Songs, in the same place.
-            ToolbarItem(placement: .primaryAction) {
-                Group {
-                    if mode == .network {
-                        networkShowMenu
-                    } else {
-                        showMenu
-                    }
-                }
-                .help(Text(.mapShow))
+                starButton
+                    .goldToolbarTint()
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
                 Group {
-                    fitButton
-                        .help(Text(.mapFit))
+                    AddButton()
                     Button {
                         app.isGoToSongPresented = true
                     } label: {
@@ -517,8 +485,6 @@ struct MapScreen: View {
                     .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
                         GoToSongView(style: .popover, onPick: goTo)
                     }
-                    // The inspector toggle last, as everywhere. Open Backup… left the Map's toolbar to make
-                    // room for the switch.
                     InspectorToolbarButton()
                 }
                 .goldToolbarTint()
@@ -526,56 +492,38 @@ struct MapScreen: View {
         }
     }
 
-    /// iPad and the Mac: Show as a menu reading the current choice, with the up and down chevrons of a
-    /// pop-up button. The Mac's own pop-up button is already that.
-    @ViewBuilder
-    private var showMenu: some View {
-        if showIsIconOnly {
-            showIconMenu(value: showTitle) { showPicker }
-        } else {
-            #if os(macOS)
-            // The pop-up button's own name was its symbol's, "chevron.popup" (Mac gate): it says Show, and
-            // what it shows, as the iPad's menu does.
-            showPicker
-                .fixedSize()
-                .accessibilityLabel(Text(.mapShow))
-                .accessibilityValue(Text(showTitle))
-            #else
-            Menu {
-                showPicker
-                    .pickerStyle(.inline)
-            } label: {
-                HStack(spacing: 6) {
-                    Text(showTitle)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote.weight(.semibold))
-                }
-                .fixedSize()
-            }
-            .goldToolbarTint()
-            .accessibilityLabel(Text(.mapShow))
-            .accessibilityValue(Text(showTitle))
-            #endif
+    private var backButton: some View {
+        Button {
+            app.goBack()
+        } label: {
+            Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
         }
+        .disabled(!app.canGoBack)
+        .help(Text(.commandBack))
     }
 
-    /// Show in a detail column narrower than 600pt: its icon alone, opening the same choices. VoiceOver and
-    /// the tooltip say Show, and what it shows.
-    private func showIconMenu(value: LocalizedStringResource, @ViewBuilder picker: () -> some View) -> some View {
-        Menu {
-            picker()
+    /// How the Star Map is shown: the title menu on iPad and the Mac, More on iPhone. In the tree, Before
+    /// and After and Fit; in the sky, Show Unlinked Songs and Fit.
+    @ViewBuilder
+    private var viewOptions: some View {
+        if mode == .network {
+            Toggle(isOn: showsUnlinked) {
+                Text(.starMapShowUnlinked)
+            }
+        } else {
+            showPicker
                 .pickerStyle(.inline)
-        } label: {
-            Label { Text(.mapShow) } icon: { Image(systemName: "line.3.horizontal.decrease") }
-                .labelStyle(.iconOnly)
         }
-        #if os(macOS)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        #endif
-        .goldToolbarTint()
-        .accessibilityLabel(Text(.mapShow))
-        .accessibilityValue(Text(value))
+        Divider()
+        fitButton
+    }
+
+    /// Show Unlinked Songs: the sky's All Songs, as a checked item.
+    private var showsUnlinked: Binding<Bool> {
+        Binding(
+            get: { networkShow == .all },
+            set: { networkShow = $0 ? .all : .linked }
+        )
     }
 
     private var showTitle: LocalizedStringResource {
@@ -609,102 +557,31 @@ struct MapScreen: View {
         }
     }
 
-    // MARK: - The switch, and Show in Network
+    // MARK: - The star button
 
-    /// iPhone: one button beside More, showing the view it goes to, as Maps' 2D and 3D button does.
-    private var compactSwitch: some View {
+    /// The star button (navigation.md, The star button), on every device: in the tree it shows `sparkles`
+    /// and goes out to the sky; in the sky it shows the tree's glyph and goes into the selected star, or the
+    /// song you were last on. One width for both symbols, so nothing beside it moves.
+    private var starButton: some View {
         Button {
             mode = mode.other
         } label: {
             Label {
                 Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree)
             } icon: {
-                // One width for both symbols, so the group, and the capsule beside it, never move.
                 Image(systemName: Self.symbol(mode.other))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 30)
             }
         }
+        .disabled(library.isEmpty)
         .help(Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree))
+        .accessibilityIdentifier("map.starButton")
     }
 
-    /// iPad and the Mac: Tree and Network, segmented, the first of the trailing items. In a detail column
-    /// narrower than 700pt the segments show their symbols alone; VoiceOver and the tooltips keep the words.
-    private var regularSwitch: some View {
-        let symbolsOnly = switchShowsSymbols
-        return Picker(selection: $mode) {
-            ForEach(MapMode.allCases, id: \.self) { option in
-                Group {
-                    if symbolsOnly {
-                        Image(systemName: Self.symbol(option))
-                            .accessibilityLabel(Text(Self.title(option)))
-                            .help(Text(Self.title(option)))
-                    } else {
-                        Text(Self.title(option))
-                    }
-                }
-                .tag(option)
-            }
-        } label: {
-            Text(Self.title(mode))
-        }
-        .pickerStyle(.segmented)
-        .fixedSize()
-        .labelsHidden()
-    }
-
-    /// `sparkles` (three stars, like the Starhop mark) for the Network: `network` drew a globe, which reads
-    /// as the internet (gate, 2026-11-17).
+    /// `sparkles` (three stars, like the Starhop mark) for the sky; the tree's own glyph for a song's tree.
     private static func symbol(_ mode: MapMode) -> String {
         mode == .tree ? "point.3.connected.trianglepath.dotted" : "sparkles"
-    }
-
-    private static func title(_ mode: MapMode) -> LocalizedStringResource {
-        mode == .tree ? .networkViewTree : .networkViewNetwork
-    }
-
-    private var networkShowPicker: some View {
-        Picker(selection: $networkShow) {
-            Text(.networkShowLinked).tag(NetworkShow.linked)
-            Text(.networkShowAll).tag(NetworkShow.all)
-        } label: {
-            Text(.mapShow)
-        }
-        .pickerStyle(.menu)
-    }
-
-    private var networkShowTitle: LocalizedStringResource {
-        networkShow == .all ? .networkShowAll : .networkShowLinked
-    }
-
-    /// iPad and the Mac, in Network: the Show slot, styled as the tree's.
-    @ViewBuilder
-    private var networkShowMenu: some View {
-        if showIsIconOnly {
-            showIconMenu(value: networkShowTitle) { networkShowPicker }
-        } else {
-            #if os(macOS)
-            networkShowPicker
-                .fixedSize()
-                .accessibilityLabel(Text(.mapShow))
-                .accessibilityValue(Text(networkShowTitle))
-            #else
-            Menu {
-                networkShowPicker
-                    .pickerStyle(.inline)
-            } label: {
-                HStack(spacing: 6) {
-                    Text(networkShowTitle)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote.weight(.semibold))
-                }
-                .fixedSize()
-            }
-            .goldToolbarTint()
-            .accessibilityLabel(Text(.mapShow))
-            .accessibilityValue(Text(networkShowTitle))
-            #endif
-        }
     }
 
     /// The capsule's widest on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the

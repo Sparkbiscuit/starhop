@@ -179,6 +179,7 @@ private struct SetPageContent: View {
                     }
                     #endif
                     if !app.isCompact {
+                        AddButton()
                         InspectorToolbarButton()
                     }
                 }
