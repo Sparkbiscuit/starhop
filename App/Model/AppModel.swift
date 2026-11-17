@@ -57,7 +57,59 @@ final class AppModel {
     /// detail column's stack while Sets shows; songs and transitions open in the inspector there.
     var mapPath: [AppRoute] = []
     var libraryPath: [AppRoute] = []
-    var setsPath: [AppRoute] = []
+    var setsPath: [AppRoute] = [] {
+        didSet {
+            // A selected song belongs to the set page it was selected on.
+            if setsPath.last != oldValue.last { selectedSetItemID = nil }
+        }
+    }
+
+    /// The song selected on the set page on screen, by slot ID (`SetItem.itemID`), so the Set menu's Move
+    /// Up, Move Down and Remove from Set and the Edit menu's Delete (⌫) act on it. The set page (packet E1)
+    /// sets it from its List's selection; leaving the page clears it.
+    var selectedSetItemID: String?
+
+    /// The idea selected in Ideas, so Delete (⌫) deletes it. The Ideas screen (packet H) sets it from its
+    /// List's selection.
+    var selectedIdeaID: String?
+
+    /// Rename (Set menu, and New Set's "ready to rename"): a one-off request the set page answers by
+    /// starting its rename (`RenameButton`'s action, or focusing its title), then clears with
+    /// `clearRenameSetRequest()`.
+    private(set) var renameSetRequest: SetRequest?
+
+    /// Delete Set (Set menu): a one-off request the set page answers with its `confirmationDialog`, then
+    /// clears with `clearDeleteSetRequest()`. Deleting a set always asks (docs/design/m1-screens.md, Undo
+    /// and deleting), so nothing deletes one without the page.
+    private(set) var deleteSetRequest: SetRequest?
+
+    struct SetRequest: Equatable, Identifiable, Sendable {
+        /// The set or chain's ID.
+        let setID: String
+        let id = UUID()
+    }
+
+    /// The Song Picker this window shows, or nil. `PickerHost` presents it (packet D maps it to the
+    /// picker); anything can ask for one with `requestPicker(_:)`.
+    var pickerIntent: PickerIntent?
+
+    /// What the Song Picker is for (docs/design/m1-screens.md, Adding a transition).
+    enum PickerIntent: Hashable, Identifiable, Sendable {
+        /// Add Next…: a transition out of this song.
+        case next(from: String)
+        /// Add Before…: a transition into this song.
+        case before(to: String)
+        /// Add Songs…: slots at the end of this set or chain.
+        case addToSet(setID: String)
+
+        var id: Self { self }
+    }
+
+    /// What Delete (⌫, and Edit > Delete on the Mac) acts on (`LibraryActions.deletableSelection(in:)`).
+    enum DeletableSelection: Hashable, Sendable {
+        case setItem(setID: String, itemID: String)
+        case idea(String)
+    }
 
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
     var isGoToSongPresented = false
@@ -95,15 +147,6 @@ final class AppModel {
 
     /// The song under the map's keyboard ring, so Space previews it.
     var mapRingSongID: String?
-
-    /// New Transition (N): the song to add a transition from. PLACEHOLDER until packet A2 mounts the song
-    /// picker (packet F): its sheet opens on this, then calls `clearNewTransitionRequest`.
-    private(set) var newTransitionRequest: NewTransitionRequest?
-
-    struct NewTransitionRequest: Equatable, Sendable {
-        let songID: String
-        let id = UUID()
-    }
 
     struct MapRequest: Equatable, Sendable {
         enum Kind: Sendable {
@@ -199,6 +242,26 @@ final class AppModel {
         return inspectorSongID.map(InspectorItem.song)
     }
 
+    /// The transition the Transition menu acts on: the one the iPhone's sheet shows, or the one in the open
+    /// inspector (a line or a set page's between line selected shows it there too).
+    var currentTransitionID: String? {
+        if let presentedTransition { return presentedTransition.id }
+        guard !isCompact, isInspectorPresented, case let .transition(id)? = inspectorItem else { return nil }
+        return id
+    }
+
+    /// The set or chain whose page is on screen, for the Set menu: the top of the Sets stack while Sets
+    /// shows. Nil on the iPhone once a song is pushed over the page.
+    var currentSetID: String? {
+        guard section == .sets, case let .set(id)? = setsPath.last else { return nil }
+        return id
+    }
+
+    /// Whether the ideas list is on screen: the Ideas section, or pushed on the iPhone's Library.
+    var isIdeasShowing: Bool {
+        section == .ideas || (section == .library && libraryPath.last == .ideas)
+    }
+
     /// The navigation stack the section on screen pushes onto (the iPhone's; Sets' on iPad and the Mac).
     private var currentPath: [AppRoute] {
         switch section {
@@ -276,24 +339,48 @@ final class AppModel {
         setsPath = [.set(id)]
     }
 
-    /// New Set and New Chain: makes one with the next free name ("Set 3") and opens its page. Returns its
-    /// ID, or nil if the library isn't open or the write failed.
+    /// New Set and New Chain (⇧⌘N, ⌥⇧⌘N, the Sets list's New menu): makes "Untitled Set" or "Untitled
+    /// Chain" (one undo step) and opens its page with its title ready to rename. Returns its ID, or nil if
+    /// the library isn't open or the write failed.
     @discardableResult
-    func newSet(kind: Setlist.Kind = .set, in library: LibraryModel) -> String? {
-        guard let setlist = library.createSetlist(kind: kind) else { return nil }
+    func newSet(kind: Setlist.Kind = .set, using actions: LibraryActions) -> String? {
+        guard let setlist = actions.newSet(kind: kind) else { return nil }
         showSet(setlist.id)
+        requestRenameSet(setlist.id)
         return setlist.id
     }
 
-    /// New Transition (N): asks for the song picker over the song the Song menu acts on. PLACEHOLDER: only
-    /// records the request until packet A2 mounts the picker.
-    func requestNewTransition() {
-        guard let songID = commandSongID else { return }
-        newTransitionRequest = NewTransitionRequest(songID: songID)
+    /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows).
+    func requestPicker(_ intent: PickerIntent) {
+        pickerIntent = intent
     }
 
-    func clearNewTransitionRequest() {
-        newTransitionRequest = nil
+    /// Closes the Song Picker: Cancel, Done, a pick that closes it, or the sheet swiped away.
+    func dismissPicker() {
+        pickerIntent = nil
+    }
+
+    func requestRenameSet(_ setID: String) {
+        renameSetRequest = SetRequest(setID: setID)
+    }
+
+    func clearRenameSetRequest() {
+        renameSetRequest = nil
+    }
+
+    func requestDeleteSet(_ setID: String) {
+        deleteSetRequest = SetRequest(setID: setID)
+    }
+
+    func clearDeleteSetRequest() {
+        deleteSetRequest = nil
+    }
+
+    /// Closes a transition's sheet or inspector, as deleting it does (docs/design/m1-screens.md,
+    /// Transition). The inspector goes back to its song.
+    func closeTransition(_ id: String) {
+        if presentedTransition?.id == id { presentedTransition = nil }
+        if inspectedTransitionID == id { inspectedTransitionID = nil }
     }
 
     /// Show on Map (⌘L): the song becomes the focus and the map comes forward.

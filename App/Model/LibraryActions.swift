@@ -1,0 +1,369 @@
+import Foundation
+import Observation
+import os
+import StarhopCore
+import StarhopStore
+
+/// Every edit a window makes to the library, and its undo (docs/design/m1-screens.md, Undo and deleting).
+/// One per window, made beside its `AppModel` by `RootView`, in the environment and in the menus' focused
+/// values. Screens call it rather than `database.editor`, so every edit is an undo step on the window's
+/// `UndoManager`: ⌘Z and the Edit menu on iPad and the Mac, shake and the three-finger gestures on iPhone.
+/// No toasts or banners.
+///
+/// - **One step per committed change,** named for the Edit menu ("Undo Delete Transition"): a flame tap, a
+///   picker choice, a menu item, leaving a text field. Text fields keep typing out of the undo stack: they
+///   save drafts with `saveDraft(_:in:)` as they go and `commit(_:in:)` once when they're left, and the
+///   whole run undoes as one step.
+/// - **Each step puts back only what its action changed** (`EditStep`), so later work survives: an undone
+///   edit restores only the fields it changed, and only where they still hold its values; an undone delete
+///   clears only its own tombstones.
+/// - **Redo** is the system's: undoing a step registers the step that reverses it.
+/// - **Errors** are logged and change nothing on screen. The library's observations redraw every screen
+///   after a write, so nothing here holds a copy of the data.
+///
+/// Writes are synchronous on the main actor: single rows on a phone-sized library (docs/plans/m1-step1.md,
+/// section 5).
+@Observable @MainActor
+final class LibraryActions {
+    /// A text field whose drafts make one undo step when it's committed.
+    enum EditableText: Hashable, Sendable {
+        /// A transition's notes.
+        case notes(transitionID: String)
+        /// A set or chain's name.
+        case setName(setID: String)
+    }
+
+    /// The window's undo manager (`@Environment(\.undoManager)`), handed over by `RootView`. Without one,
+    /// edits still save; they just can't be undone.
+    @ObservationIgnored weak var undoManager: UndoManager? {
+        didSet {
+            guard let undoManager, undoManager !== oldValue else { return }
+            undoManager.levelsOfUndo = Self.levelsOfUndo
+        }
+    }
+
+    @ObservationIgnored private let library: LibraryModel
+    /// Text fields with drafts saved since they were last committed: the step reversing all of them.
+    @ObservationIgnored private var openDrafts: [EditableText: EditStep] = [:]
+
+    /// As many steps as the web kept.
+    static let levelsOfUndo = 40
+
+    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "edits")
+
+    init(library: LibraryModel) {
+        self.library = library
+    }
+
+    // MARK: - Transitions
+
+    /// Saves a transition from `from` to `to`, as the Song Picker's Add Next… and Add Before… do, or Save
+    /// Transition on a set page: status Idea, rating 0, source manual. A pair already saved comes back as
+    /// it is, with no undo step, so picking it can open it instead.
+    /// - Returns: the transition as stored, or nil if it couldn't be saved.
+    @discardableResult
+    func addTransition(from: String, to: String, kind: TransitionKind = .transition) -> Transition? {
+        attempt("save a transition") { editor in
+            let saved = try editor.saveTransition(from: from, to: to, kind: kind)
+            register(saved.undo, named: .undoAddTransition)
+            return saved.transition
+        }
+    }
+
+    /// Sets the flames, 0 to 5 (0 clears them). Rating an idea makes it Tested, since flames mean you tried
+    /// it (call 6), in the same undo step; the status never moves back by itself.
+    func setRating(_ rating: Int, for transitionID: String) {
+        editTransition(transitionID) { transition in
+            transition.rating = Rating(rating)
+            if transition.rating > .unrated, transition.status == .idea {
+                transition.status = .tested
+            }
+        }
+    }
+
+    func setStatus(_ status: TransitionStatus, for transitionID: String) {
+        editTransition(transitionID) { $0.status = status }
+    }
+
+    /// Nil is "None".
+    func setTechnique(_ technique: Technique?, for transitionID: String) {
+        editTransition(transitionID) { $0.technique = technique }
+    }
+
+    func setStarred(_ starred: Bool, for transitionID: String) {
+        editTransition(transitionID) { $0.starred = starred }
+    }
+
+    /// Where the mix leaves the first song, in seconds into it; nil clears it.
+    func setOutAt(_ seconds: Double?, for transitionID: String) {
+        editTransition(transitionID) { $0.outAt = seconds }
+    }
+
+    /// Where the mix lands in the second song, in seconds into it; nil clears it.
+    func setInAt(_ seconds: Double?, for transitionID: String) {
+        editTransition(transitionID) { $0.inAt = seconds }
+    }
+
+    /// Deletes a transition. The Transition menu's ⌘⌫ calls this straight away; the editor's button asks
+    /// first (call 5). Undo brings it back while both its songs are there.
+    func deleteTransition(_ transitionID: String) {
+        attempt("delete a transition") { editor in
+            register(try editor.deleteTransition(id: transitionID).map(EditStep.restore), named: .commandDeleteTransition)
+        }
+    }
+
+    // MARK: - Text fields
+
+    /// Saves a text field's draft without an undo step, for saving as the user types (the notes field's
+    /// 400ms pause). `commit(_:in:)` closes the run as one step. A blank set name isn't saved.
+    func saveDraft(_ text: String, in field: EditableText) {
+        if case .setName = field, Self.isBlank(text) { return }
+        attempt("save a draft") { editor in
+            guard let step = try write(text, in: field, with: editor) else { return }
+            // Drafts of one field always coalesce: the same row, field steps both.
+            openDrafts[field] = openDrafts[field].flatMap { $0.coalescing(step) } ?? step
+        }
+    }
+
+    /// Saves a text field's final value and makes everything since its last commit one undo step: call it
+    /// when the field loses focus, on Return, and when its screen goes away. A blank set name puts back the
+    /// name it had, with no step.
+    func commit(_ text: String, in field: EditableText) {
+        attempt("commit a text field") { editor in
+            let drafted = openDrafts.removeValue(forKey: field)
+            if case .setName = field, Self.isBlank(text) {
+                if let drafted { try editor.perform(drafted) }
+                return
+            }
+            let last = try write(text, in: field, with: editor)
+            let run: EditStep? = switch (drafted, last) {
+            case let (drafted?, last?): drafted.coalescing(last) ?? last
+            case let (drafted?, nil): drafted
+            case let (nil, last): last
+            }
+            register(run, named: undoName(for: field))
+        }
+    }
+
+    /// Renames a set or chain in one step, as a rename field's Return does. A blank name changes nothing.
+    func renameSet(_ setID: String, to name: String) {
+        commit(name, in: .setName(setID: setID))
+    }
+
+    // MARK: - Sets and chains
+
+    /// Makes a set ("Untitled Set") or chain ("Untitled Chain") holding `songIDs`, as New Set, New Chain
+    /// and Add to Set ▸ New Set do. `AppModel.newSet(kind:using:)` also opens it, ready to rename.
+    /// - Returns: the new set, or nil if it couldn't be saved.
+    @discardableResult
+    func newSet(kind: Setlist.Kind, songIDs: [String] = []) -> Setlist? {
+        let name = switch kind {
+        case .set: String(localized: .setDefaultName)
+        case .chain: String(localized: .chainDefaultName)
+        }
+        return attempt("make a set") { editor in
+            let setlist = try editor.createSetlist(name: name, kind: kind, songIDs: songIDs)
+            register(.deleteSetlist(id: setlist.id), named: kind == .set ? .commandNewSet : .commandNewChain)
+            return setlist
+        }
+    }
+
+    /// Duplicate: a copy named "Friday Late Copy", with the same songs and details.
+    /// - Returns: the copy, or nil if the set isn't there or it couldn't be saved.
+    @discardableResult
+    func duplicateSet(_ setID: String) -> Setlist? {
+        guard let setlist = library.setlist(setID) else { return nil }
+        let copy = attempt("duplicate a set") { editor in
+            try editor.duplicateSetlist(id: setID, name: String(localized: .setCopyName(setlist.name)))
+        } ?? nil
+        if let copy { register(.deleteSetlist(id: copy.id), named: .commandDuplicate) }
+        return copy
+    }
+
+    /// Deletes a set or chain. Every way to it asks first (`AppModel.deleteSetRequest`); this doesn't.
+    func deleteSet(_ setID: String) {
+        let kind = library.setlist(setID)?.kind ?? .set
+        attempt("delete a set") { editor in
+            register(try editor.deleteSetlist(id: setID).map(EditStep.restore), named: kind == .set ? .commandDeleteSet : .commandDeleteChain)
+        }
+    }
+
+    /// Adds a slot for each song, at `index` or the end, as Add to Set, the picker's add mode and the After
+    /// section's ⊕ do. One undo step takes them all out again.
+    func addSongs(_ songIDs: [String], toSet setID: String, at index: Int? = nil) {
+        attempt("add songs to a set") { editor in
+            let added = try editor.addToSetlist(id: setID, songIDs: songIDs, index: index)
+            guard !added.isEmpty else { return }
+            register(.removeSlots(setlistID: setID, itemIDs: added.map(\.itemID)), named: .commandAddToSet)
+        }
+    }
+
+    /// Takes one slot out of a set (Remove from Set, the edit-mode delete, ⌫). It never asks; undo puts it
+    /// back where it was.
+    func removeSong(itemID: String, fromSet setID: String) {
+        let kind = library.setlist(setID)?.kind ?? .set
+        attempt("remove a song from a set") { editor in
+            register(
+                try editor.removeFromSetlist(id: setID, itemID: itemID).map(EditStep.restore),
+                named: kind == .set ? .commandRemoveFromSet : .commandRemoveFromChain
+            )
+        }
+    }
+
+    /// Reorders a set from a List's `.onMove`. Several rows moved at once make one undo step: the moves
+    /// go one slot at a time, registered in one event, so the undo manager groups them.
+    func moveSongs(inSet setID: String, fromOffsets offsets: IndexSet, toOffset offset: Int) {
+        guard let setlist = library.setlist(setID) else { return }
+        var order = setlist.items.map(\.itemID)
+        let target = Self.moving(order, fromOffsets: offsets, toOffset: offset)
+        attempt("reorder a set") { editor in
+            for (index, itemID) in target.enumerated() where order[index] != itemID {
+                guard let source = order.firstIndex(of: itemID) else { continue }
+                register(try editor.perform(.moveSlot(setlistID: setID, itemID: itemID, index: index)), named: .undoMoveSong)
+                order.remove(at: source)
+                order.insert(itemID, at: index)
+            }
+        }
+    }
+
+    /// Move Up (-1) and Move Down (+1) for one slot.
+    func moveSong(itemID: String, inSet setID: String, by distance: Int) {
+        guard let setlist = library.setlist(setID),
+              let index = setlist.items.firstIndex(where: { $0.itemID == itemID })
+        else { return }
+        let destination = min(max(index + distance, 0), setlist.items.count - 1)
+        guard destination != index else { return }
+        attempt("move a song") { editor in
+            register(try editor.perform(.moveSlot(setlistID: setID, itemID: itemID, index: destination)), named: .undoMoveSong)
+        }
+    }
+
+    // MARK: - Ideas
+
+    /// Saves a new idea typed in the app (New Idea's row on Return). Leading and trailing spaces are
+    /// trimmed; a blank one isn't saved.
+    /// - Returns: the idea, or nil when it's blank or couldn't be saved.
+    @discardableResult
+    func newIdea(text: String) -> Idea? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return attempt("save an idea") { editor in
+            let idea = try editor.createIdea(text: trimmed)
+            register(.deleteIdea(id: idea.id), named: .undoNewIdea)
+            return idea
+        }
+    }
+
+    /// Deletes an idea without asking; undo brings it back.
+    func deleteIdea(_ ideaID: String) {
+        attempt("delete an idea") { editor in
+            register(try editor.deleteIdea(id: ideaID).map(EditStep.restore), named: .undoDeleteIdea)
+        }
+    }
+
+    // MARK: - Selection
+
+    /// What Delete (⌫, and Edit > Delete) acts on in `app`: the selected song on the set page on screen, or
+    /// the selected idea while Ideas shows. Nil while a text field has focus, so ⌫ deletes text.
+    func deletableSelection(in app: AppModel) -> AppModel.DeletableSelection? {
+        guard !app.isEditingText else { return nil }
+        if let setID = app.currentSetID, let itemID = app.selectedSetItemID,
+           library.setlist(setID)?.items.contains(where: { $0.itemID == itemID }) == true {
+            return .setItem(setID: setID, itemID: itemID)
+        }
+        if app.isIdeasShowing, let ideaID = app.selectedIdeaID, library.ideas.contains(where: { $0.id == ideaID }) {
+            return .idea(ideaID)
+        }
+        return nil
+    }
+
+    /// Delete: removes the selected set song or deletes the selected idea, without asking (both undo).
+    func deleteSelection(in app: AppModel) {
+        switch deletableSelection(in: app) {
+        case let .setItem(setID, itemID)?:
+            removeSong(itemID: itemID, fromSet: setID)
+            app.selectedSetItemID = nil
+        case let .idea(ideaID)?:
+            deleteIdea(ideaID)
+            app.selectedIdeaID = nil
+        case nil:
+            break
+        }
+    }
+
+    // MARK: - Undo
+
+    /// Registers `step` as the undo of what just happened, named for the Edit menu. Performing it registers
+    /// the step that reverses it, which lands on the redo stack while the manager is undoing, and back on the
+    /// undo stack while it's redoing.
+    private func register(_ step: EditStep?, named name: LocalizedStringResource) {
+        guard let step, let undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { actions in
+            actions.replay(step, named: name)
+        }
+        undoManager.setActionName(String(localized: name))
+    }
+
+    private func replay(_ step: EditStep, named name: LocalizedStringResource) {
+        attempt("undo or redo") { editor in
+            register(try editor.perform(step), named: name)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func editTransition(_ transitionID: String, _ change: (inout Transition) -> Void) {
+        attempt("edit a transition") { editor in
+            register(try editor.editTransition(id: transitionID, change), named: .commandEditTransition)
+        }
+    }
+
+    private func write(_ text: String, in field: EditableText, with editor: LibraryEditor) throws -> EditStep? {
+        switch field {
+        case let .notes(transitionID):
+            try editor.editTransition(id: transitionID) { $0.notes = text }
+        case let .setName(setID):
+            try editor.editSetlist(id: setID) { $0.name = text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+    }
+
+    private func undoName(for field: EditableText) -> LocalizedStringResource {
+        switch field {
+        case .notes: .commandEditTransition
+        case let .setName(setID): library.setlist(setID)?.kind == .chain ? .undoRenameChain : .undoRenameSet
+        }
+    }
+
+    /// `ids` after SwiftUI's `move(fromOffsets:toOffset:)`: the ones at `offsets`, in order, go in front of
+    /// the one at `offset`, counted before the move.
+    nonisolated static func moving(_ ids: [String], fromOffsets offsets: IndexSet, toOffset offset: Int) -> [String] {
+        var rest: [String] = []
+        var insertion = 0
+        for (index, id) in ids.enumerated() where !offsets.contains(index) {
+            if index < offset { insertion += 1 }
+            rest.append(id)
+        }
+        rest.insert(contentsOf: offsets.filter(ids.indices.contains).map { ids[$0] }, at: insertion)
+        return rest
+    }
+
+    private static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Runs an edit against the library's editor. A failure is logged and changes nothing on screen.
+    /// - Returns: what `body` returns, or nil when it failed.
+    @discardableResult
+    private func attempt<Result>(_ what: String, _ body: (LibraryEditor) throws -> Result) -> Result? {
+        guard let editor = library.database?.editor else {
+            Self.log.error("Couldn't \(what, privacy: .public): the library isn't open")
+            return nil
+        }
+        do {
+            return try body(editor)
+        } catch {
+            Self.log.error("Couldn't \(what, privacy: .public): \(String(describing: error), privacy: .public)")
+            return nil
+        }
+    }
+}

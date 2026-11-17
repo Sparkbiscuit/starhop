@@ -6,8 +6,9 @@ import StarhopStore
 
 /// The library on this device, shared by every window: the GRDB database at `StarhopDatabase.defaultURL`
 /// (in the app's container), observed with `ValueObservation`, so an import or an edit anywhere updates
-/// every screen. It exposes the songs, the transitions, an ID lookup and the transition graph, and the
-/// sets and chains and the ideas.
+/// every screen. It exposes the songs, the transitions, ID lookups and the transition graph, and the sets
+/// and chains and the ideas. It only reads: every edit goes through the window's `LibraryActions`, which
+/// registers its undo.
 ///
 /// Three observations, each its own: songs and transitions (they build the graph and bump `revision`, which
 /// the map re-lays out on), sets, and ideas. A set or idea edit never re-runs the graph or touches the map.
@@ -37,6 +38,7 @@ final class LibraryModel {
 
     @ObservationIgnored private(set) var database: StarhopDatabase?
     @ObservationIgnored private var songsByID: [String: Song] = [:]
+    @ObservationIgnored private var transitionsByID: [String: Transition] = [:]
     @ObservationIgnored private var observations: [Task<Void, Never>] = []
     @ObservationIgnored private var opening: Task<Void, Never>?
 
@@ -54,6 +56,11 @@ final class LibraryModel {
 
     func song(_ id: String) -> Song? {
         songsByID[id]
+    }
+
+    /// A live transition by ID.
+    func transition(_ id: String) -> Transition? {
+        transitionsByID[id]
     }
 
     func setlist(_ id: String) -> Setlist? {
@@ -133,6 +140,7 @@ final class LibraryModel {
         var graph: TransitionGraph
         var chainStartID: String?
         var songsByID: [String: Song]
+        var transitionsByID: [String: Transition]
     }
 
     private func observe(_ database: StarhopDatabase) {
@@ -159,7 +167,8 @@ final class LibraryModel {
                     transitions: fetched.transitions,
                     graph: graph,
                     chainStartID: graph.chainStart(among: inOrder),
-                    songsByID: Dictionary(fetched.songs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+                    songsByID: Dictionary(fetched.songs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+                    transitionsByID: Dictionary(fetched.transitions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 )
             }
             .values(in: database.reader)
@@ -208,36 +217,8 @@ final class LibraryModel {
         graph = contents.graph
         chainStartID = contents.chainStartID
         songsByID = contents.songsByID
+        transitionsByID = contents.transitionsByID
         revision += 1
         phase = .ready
-    }
-}
-
-// MARK: - Editing
-
-extension LibraryModel {
-    /// Makes a set or chain with the next free default name ("Set 3", "Chain 1"), at the top of the list.
-    ///
-    /// PLACEHOLDER until packet A's `database.editor` lands: writes through the existing repository
-    /// (`database.setlists.save`), so nothing registers an undo. Swap the body for
-    /// `database.editor.createSetlist(name:kind:)` when A merges; the signature can stay.
-    func createSetlist(kind: Setlist.Kind) -> Setlist? {
-        guard let database else { return nil }
-        let taken = Set(setlists.map(\.name))
-        var number = setlists.count { $0.kind == kind } + 1
-        func name(_ n: Int) -> String {
-            switch kind {
-            case .set: String(localized: .commandNewSetName(n))
-            case .chain: String(localized: .commandNewChainName(n))
-            }
-        }
-        while taken.contains(name(number)) { number += 1 }
-        let setlist = Setlist(kind: kind, name: name(number))
-        do {
-            try database.setlists.save(setlist)
-        } catch {
-            return nil
-        }
-        return setlist
     }
 }
