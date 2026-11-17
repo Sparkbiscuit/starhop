@@ -112,3 +112,8 @@ Rewritten each wake, 30 lines at most.
   - the focus card's context menu carries Add Next…, Add Before… and Add to Set (the action row moved to Follow; it was never built).
 - Kept engineers' calls: header art plays (D), mixed-case headers, 18pt flames, mosaics not play buttons (to confirm against legal.md).
 - Asked for light and AX5 shots before the cut. m1-screens.md is updated (the action row is Follow; the header art plays).
+
+**Network re-gate, 09c2de5** (shots/m1-network-regate). Pass.
+- All six fixes and item 7 are seen: labels by room, the toolbars, sparkles, the reframe with the inspector, Increase Contrast, and the crash fixed.
+- Accepted: no title beside the iPad landscape inspector (iPadOS drops it, nothing cut); the portrait inspector overlaying the sky (the system's, as in the tree).
+- Can follow, as gaps 10 and 11: Fit's bounds include labels; the iPhone capsule's width measured, not a fixed 130pt.

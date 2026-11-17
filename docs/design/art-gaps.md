@@ -17,6 +17,8 @@ Walked 2026-11-16 from the M0 shots that passed: shots/m0-final (iPhone, iPad), 
 | 7 | Import sheet, all three | The footnote ("32 songs with BPM and key.") is left-aligned under a centred headline and tiles (m0-final/shell/phone-import-done, m0-mac2/shell/mac-import-done). | Centred, like everything above it. | Next polish lane |
 | 8 | Drop overlay, iPad and Mac | The "Drop to open" panel lands on the dimmed focus card's art, so it reads as a panel tangled with a card (m0-mac2/shell/mac-drop-overlay). | The panel clearly on top: solid `surface2`, hairline and the focus card's shadow. Low; the scrim itself is a kept departure. | When the overlay is next touched |
 | 9 | Drop overlay, iPad Library, light | The dashed rect's bottom edge runs through a row ("Avril Lavigne"; m0-final/shell/ipad-drop-overlay-library-light). | The rect ends in the gap between rows, or above the bottom inset. Minor under a scrim. | When the overlay is next touched |
+| 10 | Network at Fit, iPhone | The leftmost labels (Open Hearts, Kein Kokain) start about 22pt from the edge, inside the 24pt fade: Fit frames the stars, not their labels (shots/m1-network-regate/phone-phone-network). | Fit's bounds include the placed labels, so the whole named sky sits clear of the fade. | Can follow (m1-network.md, Fit) |
+| 11 | Map toolbar, iPhone | The song capsule is a fixed 130pt so it stays centred, so "brand new chanel$" ends in an ellipsis where about 144pt is free. | The capsule's widest is measured from the trailing group's frame: as wide as it can be while centred, then an ellipsis. | Can follow (m1-network.md, the switch) |
 
 ## To re-shoot at the next walk
 

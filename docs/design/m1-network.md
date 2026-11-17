@@ -36,7 +36,7 @@ Art director's calls; Nick may overrule. The lead logs them in docs/decisions.md
 - In Tree the switch shows `sparkles`, labelled "Show Network"; in Network it shows `point.3.connected.trianglepath.dotted`, labelled "Show Tree". It changes with `.contentTransition(.symbolEffect(.replace))`.
   - Not `network`: it draws a globe, which reads as the internet (gate, 2026-11-17).
   - `sparkles` is three stars, like the Starhop mark.
-- The principal capsule (the focus song's art and title, which opens Go to Song) stays in both views, **centred**, as M0 passed it. In Network it names the ringed star.
+- The principal capsule (the focus song's art and title, which opens Go to Song) stays in both views, **centred**, as M0 passed it. In Network it names the ringed star. Its widest is the most it can be while staying centred clear of the trailing group, measured from that group's frame rather than a fixed number. A longer title ends in an ellipsis, as a navigation title does.
 - The leading back button hides in Network. The capsule stays centred, so nothing shifts.
 - More, in Network: Show (Linked Songs, All Songs) and Fit Map.
 - The tab bar keeps its tabs. Network is a view of the Map tab, not a tab.
@@ -142,7 +142,7 @@ The same canvas machinery as the tree, so trackpads, wheels, keyboard zoom and t
 
 **Zoom** runs from 0.3 to 2.5. ⌘+ and ⌘− step by 1.25.
 
-**Fit** (⌘0, Fit Map, a double tap on the sky, and on opening) shows the whole sky with a 40pt margin (24 on iPhone), capped at 1.5. Unlike the tree it may go down to 0.3, because the sky is the point. Fit moves with `Motion.refocus`.
+**Fit** (⌘0, Fit Map, a double tap on the sky, and on opening) shows the whole sky with a 40pt margin (24 on iPhone), capped at 1.5. Its bounds include each placed label's rect, not just the stars, so no label sits in the edge fade at Fit. Unlike the tree it may go down to 0.3, because the sky is the point. Fit moves with `Motion.refocus`.
 
 **When the visible area changes** (the inspector opens or closes, the sidebar shows or hides, the device turns), the sky stays framed in it. Use the same visible rect as the tree's camera and edge fade.
 - If the camera hasn't been moved since the last Fit, fit again.
