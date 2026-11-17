@@ -597,8 +597,12 @@ final class NetworkModel {
                 case .tested, .played: .solid
                 }
             }
+            // The ends take the keys the songs are played in for this hop, when set (as the tree's lines
+            // do); the stars, and the chord's shape, keep each song's own key.
+            let fromColor = transition.fromKey.map(KeyPalette.base) ?? looks[line.from].base
+            let toColor = transition.toKey.map(KeyPalette.base) ?? looks[line.to].base
             return LineLook(
-                id: line.id, from: line.from, to: line.to, fromColor: looks[line.from].base, toColor: looks[line.to].base,
+                id: line.id, from: line.from, to: line.to, fromColor: fromColor, toColor: toColor,
                 fromKey: looks[line.from].camelot, toKey: looks[line.to].camelot, rating: transition.rating.value, style: style
             )
         }
