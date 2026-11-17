@@ -174,6 +174,7 @@ struct RouteSheet: View {
             Text(.routeBetween)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.ink2)
+            HStack(spacing: 8) {
             Picker(selection: $between) {
                 Text(.routeBetweenAny).tag(0)
                 ForEach(1...4, id: \.self) { count in
@@ -188,6 +189,25 @@ struct RouteSheet: View {
                 seed = 1
                 seen = []
                 didSave = false
+            }
+                // Another Path changes what's above it, so it sits with Songs Between (nav gate, note 3).
+                Button {
+                    if let route { seen.append(route.songIDs) }
+                    withAnimation(Motion.standard.current) { seed &+= 1 }
+                    didSave = false
+                    Haptics.selection()
+                } label: {
+                    Label { Text(.routeAnother) } icon: { Image(systemName: "shuffle") }
+                        .labelStyle(.iconOnly)
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.goldText)
+                .disabled(route == nil)
+                .help(Text(.routeAnother))
+                .accessibilityIdentifier("route.another")
             }
         }
     }
@@ -211,41 +231,34 @@ struct RouteSheet: View {
         .animation(Motion.standard, value: route.id)
     }
 
+    /// Save as Chain leads (a `starGold` fill); Jot the Links is the quieter glass beside it.
     private func actionsRow(_ route: Route) -> some View {
-        VStack(spacing: 10) {
+        HStack(spacing: 10) {
             Button {
-                seen.append(route.songIDs)
-                withAnimation(Motion.standard.current) { seed &+= 1 }
-                didSave = false
-                Haptics.selection()
+                saveChain(route)
             } label: {
-                Label { Text(.routeAnother) } icon: { Image(systemName: "shuffle") }
-                    .frame(maxWidth: .infinity)
+                Label { Text(.routeSaveChain) } icon: { Image(systemName: "link") }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.goldInk)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Color.starGold, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .accessibilityIdentifier("route.saveChain")
+            Button {
+                jotLinks(route)
+            } label: {
+                Label { Text(didSave ? .jotSaved : .routeJotLinks) } icon: {
+                    Image(systemName: didSave ? "checkmark" : "square.and.pencil")
+                }
+                .frame(maxWidth: .infinity, minHeight: 36)
             }
             .buttonStyle(.glass)
             .controlSize(.large)
-            .accessibilityIdentifier("route.another")
-            HStack(spacing: 10) {
-                Button {
-                    saveChain(route)
-                } label: {
-                    Label { Text(.routeSaveChain) } icon: { Image(systemName: "link") }
-                        .frame(maxWidth: .infinity)
-                }
-                Button {
-                    jotLinks(route)
-                } label: {
-                    Label { Text(didSave ? .jotSaved : .routeJotLinks) } icon: {
-                        Image(systemName: didSave ? "checkmark" : "square.and.pencil")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .disabled(didSave || newLinks(route).isEmpty)
-            }
-            .buttonStyle(.glass)
-            .controlSize(.large)
+            .tint(.goldText)
+            .disabled(didSave || newLinks(route).isEmpty)
         }
-        .tint(.goldText)
     }
 
     // MARK: - Saving
@@ -330,10 +343,26 @@ private struct RouteHopRow: View {
         return nil
     }
 
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// Gold for a link he already has; otherwise the two keys' colours, the way Jot draws its hop.
+    @ViewBuilder
+    private var hopLine: some View {
+        if saved != nil {
+            Rectangle().fill(Color.goldText)
+        } else {
+            Rectangle().fill(LinearGradient(colors: [color(from), color(to)], startPoint: .top, endPoint: .bottom))
+        }
+    }
+
+    private func color(_ song: Song?) -> Color {
+        guard let key = song?.effectiveKey else { return .ink3 }
+        return KeyPalette.color(key, scheme: colorScheme)
+    }
+
     var body: some View {
         HStack(spacing: 10) {
-            Rectangle()
-                .fill(saved != nil ? Color.goldText : Color.ink3)
+            hopLine
                 .frame(width: 2, height: 28)
                 .padding(.leading, 21)
                 .accessibilityHidden(true)

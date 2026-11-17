@@ -38,6 +38,11 @@ struct MapScreen: View {
     @State private var isNetworkPresent = false
     /// The tree's opacity: 0 while the Network shows.
     @State private var treeOpacity: Double = 1
+    /// The tree's scale: it settles from 0.94 as you fly in, and shrinks back as you fly out
+    /// (docs/design/navigation.md, Flying in and out).
+    @State private var treeScale: CGFloat = 1
+    /// Where the sky grows from and shrinks to: the star you're flying into or out of.
+    @State private var skyAnchor: UnitPoint = .center
     @State private var safeFrame: CGRect = .zero
     @State private var fullFrame: CGRect = .zero
 
@@ -103,6 +108,7 @@ struct MapScreen: View {
                             }
                         }
                         // In Network the tree stays, faded out and asleep, so it comes back as it was.
+                        .scaleEffect(treeScale)
                         .opacity(treeOpacity)
                         .allowsHitTesting(mode == .tree)
                         .accessibilityHidden(mode == .network)
@@ -123,7 +129,12 @@ struct MapScreen: View {
                                     width: model.device.edgeFade
                                 )
                             }
-                            .transition(.opacity)
+                            // Flying in, the sky grows past you around the star; flying out, it settles back.
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .opacity.combined(with: .scale(scale: 1.4, anchor: skyAnchor))
+                            )
                     }
                 }
                 .ignoresSafeArea()
@@ -163,10 +174,10 @@ struct MapScreen: View {
         .modifier(MapTitle(isCompact: app.isCompact, subtitle: shownTitle.subtitle, hidesTitle: !shownTitle.title))
         .toolbar { toolbar }
         // How what's on screen is shown, in the title's menu rather than the toolbar, so the toolbar keeps
-        // only actions (docs/design/navigation.md, Which toggles become what).
-        .toolbarTitleMenu {
-            if !app.isCompact { viewOptions }
-        }
+        // only actions (docs/design/navigation.md, Which toggles become what). iPad and the Mac only: on
+        // iPhone the capsule is the title and More holds these, and an empty title menu still drew its
+        // chevron beside the capsule (nav gate, 2026-11-17).
+        .modifier(StarMapTitleMenu(isShown: !app.isCompact) { viewOptions })
         .sheet(isPresented: compactGoToSong) {
             GoToSongView(style: .sheet, onPick: goTo)
         }
@@ -268,27 +279,52 @@ struct MapScreen: View {
     /// over 0.15s as the Network fades in over 0.25s from 0.1s, or the reverse; with Reduce Motion, a 0.2s
     /// crossfade. The Network opens on the whole sky.
     private func modeChanged(from old: MapMode, to new: MapMode) {
-        let fadeOut: Animation = reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.15)
-        let fadeIn: Animation = reduceMotion ? .easeInOut(duration: 0.2) : .easeOut(duration: 0.25).delay(0.1)
+        let crossfade: Animation = .easeInOut(duration: 0.2)
         switch new {
         case .network:
             guard !isNetworkPresent else { return }
             network.enter()
             if old == new {
-                // The window opened on the Network.
+                // The window opened on the sky.
                 treeOpacity = 0
                 isNetworkPresent = true
                 return
             }
-            withAnimation(fadeOut) { treeOpacity = 0 }
-            withAnimation(fadeIn) { isNetworkPresent = true }
+            // Out: the tree shrinks to 0.94 and fades (0.25s); the sky settles from 1.4 around the star you
+            // were on.
+            skyAnchor = starAnchor(for: app.focusID)
+            withAnimation(reduceMotion ? crossfade : .easeOut(duration: 0.25)) {
+                treeOpacity = 0
+                if !reduceMotion { treeScale = 0.94 }
+            }
+            withAnimation(reduceMotion ? crossfade : Motion.refocus.animation(reduceMotion: false).delay(0.1)) {
+                isNetworkPresent = true
+            }
         case .tree:
             guard isNetworkPresent else { return }
+            // In: the sky grows past you around the star (0.35s) as the tree settles in from 0.94, its lines
+            // drawing on.
+            skyAnchor = starAnchor(for: network.ring(focus: app.focusID) ?? app.focusID)
             network.leave()
-            withAnimation(fadeOut) { isNetworkPresent = false }
-            withAnimation(fadeIn) { treeOpacity = 1 }
+            if !reduceMotion { treeScale = 0.94 }
+            withAnimation(reduceMotion ? crossfade : .easeIn(duration: 0.35)) {
+                isNetworkPresent = false
+            }
+            withAnimation(reduceMotion ? crossfade : Motion.refocus.animation(reduceMotion: false).delay(0.15)) {
+                treeOpacity = 1
+                treeScale = 1
+            }
             if app.mapRingSongID != nil { app.mapRingSongID = nil }
         }
+    }
+
+    /// Where a star sits in the window, as a unit point, for the sky to grow from: the centre until the
+    /// Star Map says where its stars are.
+    private func starAnchor(for id: String?) -> UnitPoint {
+        guard let id, let point = network.screenPoint(of: id), fullFrame.width > 0, fullFrame.height > 0 else {
+            return .center
+        }
+        return UnitPoint(x: point.x / fullFrame.width, y: point.y / fullFrame.height)
     }
 
     /// A star shown in the tree (a tap on touch, a double click or Return on the Mac, the star's menu, its
@@ -578,6 +614,7 @@ struct MapScreen: View {
             } icon: {
                 Image(systemName: Self.symbol(mode.other))
                     .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: mode)
                     .frame(width: 30)
             }
         }
@@ -849,5 +886,19 @@ extension MapDevice {
         #else
         UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
         #endif
+    }
+}
+
+/// The Star Map's title menu, on iPad and the Mac only.
+private struct StarMapTitleMenu<Items: View>: ViewModifier {
+    let isShown: Bool
+    @ViewBuilder let items: () -> Items
+
+    func body(content: Content) -> some View {
+        if isShown {
+            content.toolbarTitleMenu { items() }
+        } else {
+            content
+        }
     }
 }

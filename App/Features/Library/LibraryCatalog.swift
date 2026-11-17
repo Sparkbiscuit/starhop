@@ -65,21 +65,23 @@ struct CatalogSongRow: View {
             }
             Spacer(minLength: 8)
             if isAdded {
-                Label { Text(.libraryCatalogAdded) } icon: { Image(systemName: "checkmark") }
-                    .font(.subheadline.weight(.semibold))
+                Image(systemName: "checkmark.circle")
+                    .font(.title2)
                     .foregroundStyle(.ink2)
-                    .labelStyle(.titleAndIcon)
+                    .frame(width: 44, height: 44)
+                    .accessibilityLabel(Text(.libraryCatalogAdded))
             } else {
+                // As Music does in its own search: the glyph alone (nav gate, note 6).
                 Button(action: onAdd) {
-                    Label { Text(.libraryCatalogAdd) } icon: { Image(systemName: "plus") }
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .frame(height: 32)
-                        .background(Color.surface2, in: Capsule())
-                        .contentShape(Capsule())
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                        .symbolRenderingMode(.hierarchical)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.goldText)
+                .accessibilityLabel(Text(.libraryCatalogAdd))
                 .accessibilityIdentifier("library.catalog.add.\(candidate.appleMusicId)")
             }
         }
