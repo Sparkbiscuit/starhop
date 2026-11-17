@@ -703,14 +703,15 @@ struct MapScreen: View {
         }
     }
 
-    /// The capsule's width on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
-    /// bar, clear of the switch and More (one 104pt glass group, 16pt from the edge) by 16pt. The bar centres
+    /// The capsule's widest on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
+    /// bar, clear of the switch and More (one 104pt glass group, 16pt from the edge) by 14pt. The bar centres
     /// a title only with more than about 12pt to spare; with less it puts it at the leading edge, as the gate
-    /// found (2026-11-17), so 130pt on a 402pt iPhone. The back button, 44pt at the other side, comes and goes
-    /// without moving it.
+    /// found (2026-11-17), so 134pt on a 402pt iPhone. Below that the capsule takes its song's own width, as
+    /// in M0, so a short title is never cut (a fixed 130 clipped "Wasted": AuditTests.testMapWithWasted). The
+    /// back button, 44pt at the other side, comes and goes without moving it.
     private var capsuleWidth: CGFloat {
         let width = viewport.isEmpty ? 402 : viewport.size.width
-        return min(220, max(120, width - 2 * (16 + 104 + 16)))
+        return min(220, max(120, width - 2 * (16 + 104 + 14)))
     }
 
     /// iPhone's principal item, centred: the focus song's art, its title and a chevron; opens Go to Song.
@@ -728,12 +729,18 @@ struct MapScreen: View {
                 }
                 .padding(.leading, 6)
                 .padding(.trailing, 10)
-                .frame(width: capsuleWidth)
+                .frame(maxWidth: capsuleWidth)
                 .frame(height: 36)
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
+            // As the bar's own titles do: the text stops growing at xxxLarge, and a long press at the
+            // accessibility sizes shows the whole title in the Large Content Viewer.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityShowsLargeContentViewer {
+                Text(verbatim: song.display.title)
+            }
             .accessibilityLabel(Text(verbatim: song.display.title))
             .accessibilityHint(Text(.mapGoToTitle))
         }

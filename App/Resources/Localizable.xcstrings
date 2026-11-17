@@ -2525,6 +2525,18 @@
         }
       }
     },
+    "set.edit" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The set page's Edit button (iPhone, iPad), which turns into Done while reordering and removing songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "set.empty.chainTitle" : {
       "comment" : "DRAFT: awaiting Nick's approval. Chain page with no songs: the title over the Add Songs… button.",
       "extractionState" : "manual",

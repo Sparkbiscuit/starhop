@@ -185,10 +185,12 @@ struct SetTransitionRow: View {
         }
     }
 
-    /// Chips on one line, the rest under them.
+    /// Chips on one line where they fit, the rest under them. At accessibility sizes the chips stack when
+    /// two don't fit side by side, so the row never grows wider than the screen (the M1 gate: at AX5 the
+    /// "-11%" chip ran off the edge and the list centred the too-wide row, pulling the rail off its margin).
     private func stackedContent(_ line: Line) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            chips(line)
+            chips(line, wraps: dynamicTypeSize.isAccessibilitySize)
             if let transition = line.transition {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { marks(transition) }
@@ -202,8 +204,8 @@ struct SetTransitionRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func chips(_ line: Line) -> some View {
-        RelationChips(from: line.from, to: line.to, proven: line.transition.map(MapText.isProven) ?? false)
+    private func chips(_ line: Line, wraps: Bool = false) -> some View {
+        RelationChips(from: line.from, to: line.to, proven: line.transition.map(MapText.isProven) ?? false, wraps: wraps)
     }
 
     /// The star, the flames or the status, the technique, and the note's first line, when they fit.
