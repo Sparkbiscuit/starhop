@@ -13,6 +13,8 @@ struct KnownIssue {
         case sidebar
         /// The iPad inspector, beside the table.
         case inspector
+        /// Inside a navigation bar, bar buttons and titles the system draws.
+        case navigationBar
         case anywhere
     }
 
@@ -34,6 +36,13 @@ struct KnownIssue {
     /// screens count here too.
     static var sidebar: KnownIssue {
         KnownIssue(name: "the iPad sidebar's words as the audit predicts them", types: [.textClipped, .contrast], place: .sidebar)
+    }
+
+    /// A navigation bar's title menu (`toolbarTitleMenu`: the set page's title with its Rename, Duplicate and
+    /// Delete Set). UIKit draws the button around the title at the title's height, 18pt, and the audit finds
+    /// its hit region too small; the app can't resize it.
+    static var titleMenu: KnownIssue {
+        KnownIssue(name: "the system's title menu button in a navigation bar", types: .hitRegion, place: .navigationBar)
     }
 
     /// The iPhone import sheet at the default size: a detent fitted to its content, which the audit predicts
@@ -58,6 +67,9 @@ struct KnownIssue {
         case .inspector:
             guard let minX = screen.inspectorMinX, let frame else { return false }
             return frame.minX >= minX
+        case .navigationBar:
+            guard let frame else { return false }
+            return screen.elements.contains { $0.type == .navigationBar && $0.frame.contains(frame) }
         }
     }
 }

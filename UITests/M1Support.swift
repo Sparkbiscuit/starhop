@@ -40,6 +40,24 @@ extension StarhopUITestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title), \(artists). ")).firstMatch
     }
 
+    /// The Song Picker's rows, top to bottom as far as they're listed.
+    func pickerRows(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "picker.row."))
+    }
+
+    /// Taps the Song Picker's own search field. "picker.search" is the list's identifier, not the field's, and
+    /// on iPad the Library's search field is still in the tree behind the sheet, so the field is the one that
+    /// lies inside the picker's frame.
+    func tapPickerSearchField(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let list = byID(app, "picker.search")
+        guard let screen = try? screen(app),
+              let field = screen.elements.first(where: { $0.type == .searchField && list.frame.contains($0.frame) }) else {
+            return XCTFail("the picker's search field isn't on screen", file: file, line: line)
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: field.frame.midX, dy: field.frame.midY)).tap()
+        pause(0.8)
+    }
+
     /// Whether the Song Picker is up.
     func isPickerUp(_ app: XCUIApplication) -> Bool {
         byID(app, "picker.search").exists

@@ -122,10 +122,7 @@ final class GateShots: StarhopUITestCase {
         waitFor(byID(app, "picker.search"), "the Song Picker", settle: 1.5)
         attachShot("picker-add-next")
 
-        // "picker.search" is the list's identifier, not the search field's: the field is the system's search field.
-        let search = app.searchFields.firstMatch
-        search.tap()
-        pause(0.6)
+        tapPickerSearchField(app)
         app.typeText("spring")
         waitFor(pickerRow(app, titled: "Spring"), "Spring in the picker", settle: 1)
         attachShot("picker-search")

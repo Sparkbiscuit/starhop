@@ -235,11 +235,14 @@ private extension EditingTests {
         waitFor(addSongs, "Add Songs… on the empty set", settle: 0.5)
         addSongs.tap()
         waitFor(byID(app, "picker.search"), "the Song Picker", settle: 1)
-        for title in ["Wasted", "Ritual"] {
-            let row = pickerRow(app, titled: title)
-            waitFor(row, "\(title) in the picker", settle: 0.4)
+        // An empty set has no song to rank the library against, so the picker lists it in the Library's
+        // order; the first two songs listed go in.
+        waitFor(pickerRows(app).firstMatch, "songs in the picker", settle: 0.6)
+        for index in 0..<2 {
+            let row = pickerRows(app).element(boundBy: index)
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "song \(index + 1) in the picker")
             row.tap()
-            pause(0.6)
+            pause(0.8)
         }
         app.buttons["Done"].firstMatch.tap()
         let rows = elements(app, withIDPrefix: "set.row.")

@@ -28,6 +28,13 @@ final class SmokeTests: StarhopUITestCase {
         row.tap()
         waitForSong(app)
         XCTAssertTrue(byID(app, "song.add.next").waitForExistence(timeout: 5), "Song's Add Next… row")
+        // On iPad the Library is still beside the inspector with the search in its field, and the field's
+        // clear button is the system's, 20pt: put the search away so the audit sees what the M0 Song tests see.
+        let clear = app.buttons["Clear text"].firstMatch
+        if clear.exists {
+            clear.tap()
+            pause(1)
+        }
         try audit(app, "Song", known: isPad ? [.libraryTable, .sidebar] : [], checkedAtAX5: true)
     }
 
@@ -42,7 +49,7 @@ final class SmokeTests: StarhopUITestCase {
         waitFor(byID(app, "set.add.row"), "the set page")
         XCTAssertGreaterThanOrEqual(elements(app, withIDPrefix: "set.row.").count, 4, "the songs of the longest chain")
         XCTAssertTrue(byID(app, "set.flow").exists, "the set's flow chart")
-        try audit(app, "the set page", known: isPad ? [.sidebar] : [])
+        try audit(app, "the set page", known: isPad ? [.titleMenu, .sidebar] : [.titleMenu])
     }
 
     /// Ideas: pushed from the Library's Ideas row on iPhone, the sidebar's Ideas row on iPad.
