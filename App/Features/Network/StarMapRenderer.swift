@@ -112,6 +112,23 @@ struct StarMapScene: Sendable {
     /// A route's stars in order, and how many of its hops have drawn on.
     var route: [Int] = []
     var routeProgress: Double = 0
+
+    /// A selection's nebula overlay and how far it has faded in.
+    struct Lit: @unchecked Sendable {
+        let field: NebulaField
+        let alpha: Double
+    }
+
+    /// The nebulae, pre-rendered, and how far each shows.
+    var wheelField: NebulaField?
+    var constellationField: NebulaField?
+    var wheelFieldAlpha: Double = 0
+    var constellationFieldAlpha: Double = 0
+    var litFields: [Lit] = []
+    /// 1, 0.5 with Reduce Transparency, 0 with Increase Contrast (thin arcs instead).
+    var nebulaStrength: Double = 1
+    /// The Wheel's A codes (iPhone: from zoom 1.2).
+    var showsInnerCodes = true
 }
 
 /// The tags of the canvas's resolved text.
@@ -132,6 +149,7 @@ enum StarMapRenderer {
     static func draw(_ s: StarMapScene, in context: inout GraphicsContext) {
         guard !s.looks.isEmpty, s.positions.count == s.looks.count else { return }
         let cull = s.visible.insetBy(dx: -60, dy: -60)
+        drawNebulae(s, in: &context)
         if let r = s.wheelRadius, s.dialFade > 0.001 || s.dialTrim > 0.001 {
             drawDial(s, radius: r * s.zoom, in: &context)
         }
@@ -158,64 +176,68 @@ enum StarMapRenderer {
         }
     }
 
+    /// The nebulae (docs/design/desk/2026-11-17-nebula.md): pre-rendered images through the camera, added
+    /// together, under everything else. Off under Increase Contrast, half strength with Reduce Transparency.
+    private static func drawNebulae(_ s: StarMapScene, in context: inout GraphicsContext) {
+        guard s.nebulaStrength > 0 else { return }
+        func draw(_ field: NebulaField?, _ alpha: Double) {
+            guard let field, alpha > 0.003 else { return }
+            let rect = CGRect(
+                x: s.origin.x + field.minX * s.zoom, y: s.origin.y + field.minY * s.zoom,
+                width: field.width * s.zoom, height: field.height * s.zoom
+            )
+            guard rect.intersects(s.visible) else { return }
+            var ctx = context
+            ctx.blendMode = .plusLighter
+            ctx.opacity = alpha * s.nebulaStrength * s.chartAlpha
+            ctx.draw(Image(decorative: field.image, scale: 1), in: rect)
+        }
+        draw(s.constellationField, s.constellationFieldAlpha)
+        draw(s.wheelField, s.wheelFieldAlpha)
+        for lit in s.litFields { draw(lit.field, lit.alpha * s.wheelFieldAlpha) }
+    }
+
     private static func drawDial(_ s: StarMapScene, radius r: Double, in context: inout GraphicsContext) {
         let c = s.origin
         let fade = s.dialFade * s.chartAlpha
-        // Cells: 24 annular sectors, a 2pt gap between them.
-        if fade > 0.001 {
+        // Increase Contrast: no nebulae, so thin key-colour arcs along each band keep the wheel readable.
+        if s.nebulaStrength == 0, fade > 0.001 {
             for (k, key) in CamelotKey.all.enumerated() {
-                let band = WheelLayout.band(key.letter)
-                let r0 = band.lowerBound * r + 1, r1 = band.upperBound * r - 1
-                guard r1 > r0 else { continue }
+                let middle = (key.letter == .b ? 0.87 : 0.57) * r
                 let a = WheelLayout.angle(of: key.number)
-                let half = Double.pi / 12
-                let inset0 = 1 / max(r0, 1), inset1 = 1 / max(r1, 1)
+                let half = Double.pi / 12 - 2 / max(middle, 1)
                 var path = Path()
-                arc(&path, center: c, radius: r1, from: a - half + inset1, to: a + half - inset1, move: true)
-                arc(&path, center: c, radius: r0, from: a + half - inset0, to: a - half + inset0, move: false)
-                path.closeSubpath()
-                let color = KeyPalette.base(Camelot.fromCamelot(key))
-                let alpha = (k < s.cellAlpha.count ? s.cellAlpha[k] : 0.06) * fade
-                context.fill(path, with: .color(color.opacity(alpha)))
+                arc(&path, center: c, radius: middle, from: a - half, to: a + half, move: true)
+                let alpha = (k < s.cellAlpha.count ? s.cellAlpha[k] : 0.6) * fade
+                context.stroke(path, with: .color(KeyPalette.base(Camelot.fromCamelot(key)).opacity(alpha)), lineWidth: 1)
             }
         }
-        // The rim and its ticks, drawn on from 12 o'clock.
+        // The rim, a hairline at 1.04R, and a tick at each key, drawn on from 12 o'clock.
         let trim = s.dialTrim
         if trim > 0.001, s.chartAlpha > 0.001 {
             // Whole while it draws on; fading with the dial on the way out.
-            let rimFade = trim < 1 ? 1 : s.dialFade
-            let rimAlpha = (s.highContrast ? 0.4 : 0.16) * s.chartAlpha * rimFade
+            let rimFade = (trim < 1 ? 1 : s.dialFade) * s.chartAlpha
             var rim = Path()
             arc(&rim, center: c, radius: r * WheelLayout.rimRadius, from: 0, to: 2 * .pi * trim, move: true)
-            context.stroke(rim, with: .color(.white.opacity(rimAlpha)), lineWidth: 0.75)
-            var short = Path(), long = Path()
+            context.stroke(rim, with: .color(.white.opacity((s.highContrast ? 0.3 : 0.08) * rimFade)), lineWidth: 0.75)
+            var ticks = Path()
             let r0 = r * WheelLayout.rimRadius
-            for t in 0..<120 {
-                let angle = Double(t) * 3 * .pi / 180
+            for n in 0..<12 {
+                let angle = Double(n) * .pi / 6
                 guard angle <= 2 * .pi * trim else { break }
-                let isKey = t % 10 == 0
-                let length = isKey ? 6.0 : 2.0
-                let p0 = point(c, angle: angle, radius: r0), p1 = point(c, angle: angle, radius: r0 + length)
-                if isKey {
-                    long.move(to: p0)
-                    long.addLine(to: p1)
-                } else {
-                    short.move(to: p0)
-                    short.addLine(to: p1)
-                }
+                ticks.move(to: point(c, angle: angle, radius: r0))
+                ticks.addLine(to: point(c, angle: angle, radius: r0 + 6))
             }
-            let tickFade = s.chartAlpha * rimFade
-            context.stroke(short, with: .color(.white.opacity(0.10 * tickFade)), lineWidth: 0.75)
-            context.stroke(long, with: .color(.white.opacity(0.28 * tickFade)), lineWidth: 0.75)
+            context.stroke(ticks, with: .color(.white.opacity(0.18 * rimFade)), lineWidth: 0.75)
         }
-        // The codes: B outside the rim, A inside the inner ring, upright.
+        // The codes, upright: B outside the rim, A inside at 0.40R (iPhone: from zoom 1.2), under the lines.
         if fade > 0.001 {
-            for (k, key) in CamelotKey.all.enumerated() {
+            for (k, key) in CamelotKey.all.enumerated() where key.letter == .b || s.showsInnerCodes {
                 guard let symbol = context.resolveSymbol(id: StarMapSymbol.code(k)) else { continue }
                 let a = WheelLayout.angle(of: key.number)
                 let d = key.letter == .b
                     ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
-                    : r * WheelLayout.innerBand.lowerBound - WheelLayout.innerCodeOffset
+                    : r * NetworkModel.innerCodeRadius
                 var ctx = context
                 ctx.opacity = fade
                 ctx.draw(symbol, at: point(c, angle: a, radius: d), anchor: .center)

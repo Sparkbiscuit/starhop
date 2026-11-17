@@ -170,6 +170,32 @@ final class NetworkModel {
     @ObservationIgnored private(set) var dialTrim = 0.0
     @ObservationIgnored private(set) var dialFade = 0.0
     @ObservationIgnored private(set) var hubAlpha = 0.0
+    /// The nebulae (docs/design/desk/2026-11-17-nebula.md), pre-rendered off the main actor: the Wheel's,
+    /// the Constellations', and the selection's brighter overlays, crossfading as it moves.
+    @ObservationIgnored private(set) var wheelField: NebulaField?
+    @ObservationIgnored private(set) var constellationField: NebulaField?
+    @ObservationIgnored private(set) var wheelFieldAlpha = 0.0
+    @ObservationIgnored private(set) var constellationFieldAlpha = 0.0
+    @ObservationIgnored private(set) var litFields: [LitField] = []
+    @ObservationIgnored private var wantedWheelRecipe: NebulaRecipe?
+    @ObservationIgnored private var wantedConstellationRecipe: NebulaRecipe?
+    @ObservationIgnored private var wantedLitRecipe: NebulaRecipe?
+    /// The screen's scale, from the canvas: the fields render at half of it.
+    var displayScale: Double = 2 {
+        didSet { if displayScale != oldValue { requestNebulae() } }
+    }
+    /// Reduce Transparency: the nebulae at half strength.
+    var reduceTransparency = false {
+        didSet { if reduceTransparency != oldValue { bump() } }
+    }
+
+    /// A selection's overlay, fading in or out.
+    struct LitField {
+        let field: NebulaField
+        let recipe: NebulaRecipe
+        var alpha: Double
+        var target: Double
+    }
     @ObservationIgnored private var hubAlphaTarget = 0.0
     /// The key the hub names (the selected star's, kept while it fades out).
     @ObservationIgnored private(set) var hubStar: Int?
@@ -575,6 +601,195 @@ final class NetworkModel {
         let wheel = WheelLayout.compute(wheelEntries(), radius: wheelRadius)
         self.wheel = wheel
         wheelTargets = looks.map { wheel.positions[$0.id] ?? MapPoint(x: 0, y: 0) }
+        requestNebulae()
+    }
+
+    // MARK: - Nebulae
+
+    /// Fields rendered this run, by recipe, for every window: switching back and forth costs nothing.
+    private static var nebulaCache: [NebulaRecipe: NebulaField] = [:]
+    private static var nebulaCacheOrder: [NebulaRecipe] = []
+    private static let nebulaCacheSize = 10
+
+    /// Renders the Wheel's and the Constellations' fields for the chart as it stands (from where the stars
+    /// rest, not where a drag has them), off the main actor, from the cache when it has them.
+    private func requestNebulae() {
+        guard isActive, !viewport.isEmpty, !looks.isEmpty else { return }
+        let wheelRecipe = wheelNebulaRecipe()
+        if wheelRecipe != wantedWheelRecipe {
+            wantedWheelRecipe = wheelRecipe
+            render(wheelRecipe) { [weak self] field in
+                guard let self, self.wantedWheelRecipe == wheelRecipe else { return }
+                self.wheelField = field
+            }
+        }
+        let constellationRecipe = constellationNebulaRecipe()
+        if constellationRecipe != wantedConstellationRecipe {
+            wantedConstellationRecipe = constellationRecipe
+            render(constellationRecipe) { [weak self] field in
+                guard let self, self.wantedConstellationRecipe == constellationRecipe else { return }
+                self.constellationField = field
+            }
+        }
+        requestLitNebula()
+    }
+
+    /// The selection's overlay on the Wheel: its key's cloud brightened 1.6 times and its harmonic
+    /// neighbours' 1.3 times, crossfading as the selection moves.
+    private func requestLitNebula() {
+        let recipe = litNebulaRecipe()
+        guard recipe != wantedLitRecipe else { return }
+        wantedLitRecipe = recipe
+        for k in litFields.indices { litFields[k].target = 0 }
+        kick()
+        guard let recipe else { return }
+        render(recipe) { [weak self] field in
+            guard let self, self.wantedLitRecipe == recipe, let field else { return }
+            self.litFields.append(LitField(field: field, recipe: recipe, alpha: self.reduceMotion ? 1 : 0, target: 1))
+            self.kick()
+        }
+    }
+
+    private func render(_ recipe: NebulaRecipe?, then assign: @escaping @MainActor (NebulaField?) -> Void) {
+        guard let recipe else {
+            assign(nil)
+            bump()
+            return
+        }
+        if let cached = Self.nebulaCache[recipe] {
+            assign(cached)
+            bump()
+            return
+        }
+        Task { @MainActor [weak self] in
+            let field = await Task.detached(priority: .userInitiated) { NebulaRenderer.render(recipe) }.value
+            if let field {
+                if Self.nebulaCache[recipe] == nil {
+                    Self.nebulaCacheOrder.append(recipe)
+                    if Self.nebulaCacheOrder.count > Self.nebulaCacheSize {
+                        Self.nebulaCache[Self.nebulaCacheOrder.removeFirst()] = nil
+                    }
+                }
+                Self.nebulaCache[recipe] = field
+            }
+            assign(field)
+            self?.bump()
+        }
+    }
+
+    /// At rest, the arrangement's own clouds show and the other's don't.
+    private func setFieldsAtRest() {
+        wheelFieldAlpha = arrangement == .wheel ? 1 : 0
+        constellationFieldAlpha = arrangement == .constellations ? 1 : 0
+    }
+
+    /// The clouds dissolve and re-form rather than morph: the old arrangement's fade out over 0 to 0.35s,
+    /// the new one's in over 0.3 to 0.8s, as the stars arrive.
+    private func stepFields(_ t: Double, toWheel: Bool) {
+        let out = 1 - min(max(t / 0.35, 0), 1)
+        let into = min(max((t - 0.3) / 0.5, 0), 1)
+        let smoothIn = into * into * (3 - 2 * into)
+        if toWheel {
+            constellationFieldAlpha = min(constellationFieldAlpha, out)
+            wheelFieldAlpha = max(wheelFieldAlpha, smoothIn)
+        } else {
+            wheelFieldAlpha = min(wheelFieldAlpha, out)
+            constellationFieldAlpha = max(constellationFieldAlpha, smoothIn)
+        }
+    }
+
+    /// Half the screen's scale: the clouds are soft, so it doesn't show.
+    private var nebulaScale: Double { max(1, displayScale / 2) }
+
+    private func blob(at p: MapPoint, sigma: Double, color: SRGBColor, peak: Double) -> NebulaRecipe.Blob {
+        NebulaRecipe.Blob(x: p.x, y: p.y, sigma: sigma, red: color.red, green: color.green, blue: color.blue, peak: peak)
+    }
+
+    /// One key's cloud on the Wheel: a main blob at its cell's centre and two satellites, seeded by the key.
+    private func keyCloud(_ key: CamelotKey, index: Int, radius r: Double, peak: Double) -> [NebulaRecipe.Blob] {
+        let color = KeyPalette.color(key, scheme: .dark)
+        let angle = WheelLayout.angle(of: key.number)
+        let band = key.letter == .b ? 0.87 : 0.57
+        var blobs = [blob(at: WheelLayout.point(angle: angle, radius: band * r), sigma: 0.15 * r, color: color, peak: peak)]
+        var seed = UInt64(index + 1) &* 0x9E37_79B9_7F4A_7C15
+        func next() -> Double {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(seed >> 11) / Double(UInt64(1) << 53)
+        }
+        for side in [-1.0, 1.0] {
+            let offset = side * (6 + 4 * next()) * .pi / 180
+            let distance = band * r + (next() * 2 - 1) * 0.04 * r
+            blobs.append(blob(
+                at: WheelLayout.point(angle: angle + offset, radius: distance), sigma: (0.08 + 0.03 * next()) * r,
+                color: color, peak: peak * 0.7
+            ))
+        }
+        return blobs
+    }
+
+    /// The Wheel's clouds: one per key, its peak by how many songs it holds (4% empty to 25% at six, A at
+    /// 85% of B), and a small blob for each song where its star sits, so clusters glow.
+    private func wheelNebulaRecipe() -> NebulaRecipe? {
+        guard let wheel else { return nil }
+        let r = wheel.radius
+        var counts: [CamelotKey: Int] = [:]
+        for look in looks { if let c = look.camelot { counts[c, default: 0] += 1 } }
+        var blobs: [NebulaRecipe.Blob] = []
+        for (k, key) in CamelotKey.all.enumerated() {
+            let b = 0.04 + 0.035 * Double(min(counts[key] ?? 0, 6))
+            blobs += keyCloud(key, index: k, radius: r, peak: key.letter == .a ? 0.85 * b : b)
+        }
+        for (i, look) in looks.enumerated() {
+            guard let c = look.camelot, i < wheelTargets.count else { continue }
+            blobs.append(blob(at: wheelTargets[i], sigma: 0.07 * r, color: KeyPalette.color(c, scheme: .dark), peak: 0.04))
+        }
+        let half = 1.35 * r
+        return NebulaRecipe(
+            minX: -half, minY: -half, width: 2 * half, height: 2 * half, scale: nebulaScale, noisePeriod: 0.6 * r,
+            blobs: blobs, quietRadius: 0.3 * r
+        )
+    }
+
+    /// Constellations' clouds: each linked star a blob in its key's colour, so every group has a sky of its
+    /// own. Unlinked stars add nothing.
+    private func constellationNebulaRecipe() -> NebulaRecipe? {
+        let sigma = 23.0
+        var blobs: [NebulaRecipe.Blob] = []
+        var points: [MapPoint] = []
+        for (i, look) in looks.enumerated() where look.links > 0 && i < constellation.count {
+            let color = look.camelot.map { KeyPalette.color($0, scheme: .dark) } ?? SRGBColor(red: 1, green: 1, blue: 1)
+            blobs.append(blob(at: constellation[i], sigma: sigma, color: color, peak: look.camelot == nil ? 0.02 : 0.05))
+            points.append(constellation[i])
+        }
+        guard !blobs.isEmpty else { return nil }
+        let b = Self.bounds(of: points)
+        let pad = 3 * sigma + 8
+        return NebulaRecipe(
+            minX: b.minX - pad, minY: b.minY - pad, width: b.width + 2 * pad, height: b.height + 2 * pad,
+            scale: nebulaScale, noisePeriod: 100, blobs: blobs, quietRadius: nil
+        )
+    }
+
+    /// The selected key's cloud at 0.6 more and its harmonic neighbours' at 0.3 more, added over the Wheel's.
+    private func litNebulaRecipe() -> NebulaRecipe? {
+        guard let wheel, let sel = selection.flatMap({ indexByID[$0] }), let c = looks[sel].camelot,
+              let key = looks[sel].key else { return nil }
+        let r = wheel.radius
+        var counts: [CamelotKey: Int] = [:]
+        for look in looks { if let k = look.camelot { counts[k, default: 0] += 1 } }
+        var blobs: [NebulaRecipe.Blob] = []
+        let harmonic = Camelot.compatibleKeys(key).prefix(4).map { Camelot.toCamelot($0.key) }
+        for target in harmonic {
+            guard let k = CamelotKey.all.firstIndex(of: target) else { continue }
+            let b = 0.04 + 0.035 * Double(min(counts[target] ?? 0, 6))
+            let peak = (target.letter == .a ? 0.85 * b : b) * (target == c ? 0.6 : 0.3)
+            blobs += keyCloud(target, index: k, radius: r, peak: peak)
+        }
+        let half = 1.35 * r
+        return NebulaRecipe(
+            minX: -half, minY: -half, width: 2 * half, height: 2 * half, scale: nebulaScale, noisePeriod: 0.6 * r,
+            blobs: blobs, quietRadius: 0.3 * r
+        )
     }
 
     private func targets(for arrangement: NetworkArrangement) -> [MapPoint] {
@@ -640,6 +855,7 @@ final class NetworkModel {
         wheelness = Array(repeating: arrangement == .wheel ? 1 : 0, count: looks.count)
         dialTrim = arrangement == .wheel ? 1 : 0
         dialFade = dialTrim
+        setFieldsAtRest()
         chartAlpha = 1
         let camera = fitCamera(for: arrangement)
         zoom = camera.zoom
@@ -825,6 +1041,7 @@ final class NetworkModel {
         selection = id
         if let id, let i = indexByID[id], looks[i].camelot != nil { hubStar = i }
         updateEmphasis()
+        requestLitNebula()
         relabel()
     }
 
@@ -1011,14 +1228,15 @@ final class NetworkModel {
                 lineAlphaTarget[l] = touchesLit ? max(0.9, rest) : rest
             }
         }
-        let restA = highContrast ? 0.14 : 0.06, restB = highContrast ? 0.14 : 0.08
+        // Increase Contrast draws the Wheel as thin key-colour arcs (no nebulae): 60%, the selected key's at
+        // 100% and its harmonic neighbours' at 80%. (The nebulae light up through their own overlay.)
         for (k, key) in CamelotKey.all.enumerated() {
-            var value = key.letter == .a ? restA : restB
+            var value = 0.6
             if let sel, let c = looks[sel].camelot {
                 if key == c {
-                    value = 0.24
+                    value = 1
                 } else if harmonic.contains(key) {
-                    value = 0.16
+                    value = 0.8
                 }
             }
             cellAlphaTarget[k] = value
@@ -1101,11 +1319,11 @@ final class NetworkModel {
                 NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: radii[i], size: sizes[i])
             }
             let r = wheel.radius * zoom
-            for key in CamelotKey.all {
+            for key in CamelotKey.all where key.letter == .b || showsInnerCodes {
                 let a = WheelLayout.angle(of: key.number)
                 let d = key.letter == .b
                     ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
-                    : r * WheelLayout.innerBand.lowerBound - WheelLayout.innerCodeOffset
+                    : r * Self.innerCodeRadius
                 let p = WheelLayout.point(angle: a, radius: d)
                 obstacles.append(MapRect(
                     x: dial.x + p.x - codeSize.width / 2, y: dial.y + p.y - codeSize.height / 2,
@@ -1577,6 +1795,8 @@ final class NetworkModel {
         computedKey = key
         wantedKey = key
         Self.store(plain, key: key)
+        // The Constellations' clouds re-form round where the stars came to rest.
+        requestNebulae()
     }
 
     // MARK: - The morph
@@ -1593,6 +1813,7 @@ final class NetworkModel {
             wheelness = Array(repeating: target == .wheel ? 1 : 0, count: looks.count)
             dialTrim = target == .wheel ? 1 : 0
             dialFade = dialTrim
+            setFieldsAtRest()
             zoom = camera.zoom
             center = camera.center
             relabel(immediately: true)
@@ -1610,7 +1831,7 @@ final class NetworkModel {
             start: CACurrentMediaTime(), from: positions, to: to, fromWheelness: wheelness,
             toWheel: target == .wheel, delays: delays, crossfade: reduceMotion,
             spring: Spring(duration: 0.8, bounce: 0), fromCamera: StarMapCamera(zoom: zoom, center: center), toCamera: camera,
-            fit: true
+            fit: true, dissolves: true
         )
         cameraMove = nil
         isBusy = true
@@ -1625,7 +1846,7 @@ final class NetworkModel {
             start: CACurrentMediaTime(), from: from, to: to, fromWheelness: wheelness,
             toWheel: arrangement == .wheel, delays: Array(repeating: 0, count: from.count), crossfade: reduceMotion,
             spring: Spring(duration: 0.5, bounce: 0), fromCamera: StarMapCamera(zoom: zoom, center: center), toCamera: camera,
-            fit: fit
+            fit: fit, dissolves: false
         )
         if fit { isFitted = true }
         isBusy = true
@@ -1732,6 +1953,13 @@ final class NetworkModel {
         s.highContrast = highContrast
         s.route = routeIndices.count > 1 ? routeIndices : []
         s.routeProgress = routeProgress
+        s.wheelField = wheelField
+        s.constellationField = constellationField
+        s.wheelFieldAlpha = wheelFieldAlpha
+        s.constellationFieldAlpha = constellationFieldAlpha
+        s.litFields = litFields.map { StarMapScene.Lit(field: $0.field, alpha: $0.alpha) }
+        s.nebulaStrength = highContrast ? 0 : (reduceTransparency ? 0.5 : 1)
+        s.showsInnerCodes = showsInnerCodes
         return s
     }
 
@@ -1757,6 +1985,28 @@ final class NetworkModel {
         touchEnded(location: CGPoint(x: start.x + 120, y: start.y + 70))
     }
     #endif
+
+    /// How far the Wheel reaches from its centre on screen (the codes, or the halo), while it shows.
+    var dialExtentOnScreen: Double? {
+        guard arrangement == .wheel, let wheel else { return nil }
+        return wheel.extent * zoom
+    }
+
+    /// The visible area less the shell's floating chrome: the arrangement control at the bottom, and the
+    /// route chip at the top while a route shows (MapScreen).
+    var clearRect: CGRect {
+        var r = visibleRect
+        let bottom: CGFloat = device == .phone ? 62 : 70
+        let top: CGFloat = route.count > 1 ? 56 : 0
+        r.origin.y += top
+        r.size.height = max(1, r.size.height - top - bottom)
+        return r
+    }
+
+    /// The A codes sit inside the inner ring at 0.40R. On iPhone they show only from zoom 1.2, where there's
+    /// room for them beside the chords and labels.
+    var showsInnerCodes: Bool { device != .phone || zoom >= 1.2 }
+    nonisolated static let innerCodeRadius = 0.40
 
     /// The hub's star: the selected one, kept while the hub fades.
     var hubSong: StarSong? {
@@ -1825,6 +2075,7 @@ final class NetworkModel {
                 wheelness = Array(repeating: morph.toWheel ? 1 : 0, count: wheelness.count)
                 dialTrim = morph.toWheel ? 1 : 0
                 dialFade = dialTrim
+                if morph.dissolves { setFieldsAtRest() }
                 if morph.fit {
                     zoom = morph.toCamera.zoom
                     center = morph.toCamera.center
@@ -1832,6 +2083,7 @@ final class NetworkModel {
                 chartAlpha = min(1, (t - 0.1) / 0.1)
             }
         } else {
+            if morph.dissolves { stepFields(t, toWheel: morph.toWheel) }
             let target = morph.toWheel ? 1.0 : 0.0
             for i in 0..<n {
                 let p = morph.spring.value(target: 1.0, time: max(0, t - morph.delays[i]))
@@ -1873,6 +2125,7 @@ final class NetworkModel {
         dialTrim = morph.toWheel ? 1 : 0
         dialFade = dialTrim
         chartAlpha = 1
+        if morph.dissolves { setFieldsAtRest() }
         if morph.fit {
             zoom = morph.toCamera.zoom
             center = morph.toCamera.center
@@ -1964,6 +2217,17 @@ final class NetworkModel {
                 moving = true
             }
         }
+        // The selection's nebula overlays crossfade.
+        for index in litFields.indices.reversed() {
+            let d = litFields[index].target - litFields[index].alpha
+            if abs(d) < 0.01 {
+                litFields[index].alpha = litFields[index].target
+                if litFields[index].target == 0 { litFields.remove(at: index) }
+            } else {
+                litFields[index].alpha += d * k
+                moving = true
+            }
+        }
         // The pick-up's spring (0.3s, a little bounce), in small steps so it stays stable.
         let spring = Spring(duration: 0.3, bounce: 0.3)
         let stiffness = spring.stiffness, damping = spring.damping
@@ -2006,8 +2270,10 @@ final class NetworkModel {
         let fromCamera: StarMapCamera
         let toCamera: StarMapCamera
         let fit: Bool
+        /// Switching arrangement: the clouds dissolve and re-form (a glide keeps them).
+        let dissolves: Bool
         var duration: Double {
-            crossfade ? 0.2 : min(spring.settlingDuration, 1.1) + (delays.max() ?? 0)
+            crossfade ? 0.2 : max(min(spring.settlingDuration, 1.1) + (delays.max() ?? 0), dissolves ? 0.8 : 0)
         }
     }
 

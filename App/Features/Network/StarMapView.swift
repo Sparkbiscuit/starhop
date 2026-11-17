@@ -154,6 +154,8 @@ struct StarMapCanvas: View {
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.displayScale) private var displayScale
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
     @FocusState private var keyboardFocused: Bool
     @GestureState private var isTouching = false
@@ -219,6 +221,12 @@ struct StarMapCanvas: View {
         }
         .onChange(of: reduceMotion, initial: true) { _, value in
             model.reduceMotion = value
+        }
+        .onChange(of: reduceTransparency, initial: true) { _, value in
+            model.reduceTransparency = value
+        }
+        .onChange(of: displayScale, initial: true) { _, value in
+            model.displayScale = Double(value)
         }
         .onChange(of: isTouching) { _, touching in
             if !touching { model.touchCancelled() }
@@ -399,7 +407,8 @@ private struct StarMapChart: View {
     private func codeText(_ key: CamelotKey) -> some View {
         let musical = Camelot.fromCamelot(key)
         let isOuter = key.letter == .b
-        let opacity = highContrast ? 1 : (isOuter ? 0.85 : 0.7)
+        // Quiet: the nebulae carry the colour (docs/design/desk/2026-11-17-nebula.md).
+        let opacity = highContrast ? 1 : (isOuter ? 0.6 : 0.4)
         return Text(verbatim: key.code)
             .font(.system(size: isOuter ? 11 : 10, weight: .semibold, design: .monospaced))
             .foregroundStyle(KeyPalette.color(musical, scheme: .dark).opacity(opacity))
@@ -447,12 +456,39 @@ private struct StarNameplateLayer: View {
         }
     }
 
-    /// 10pt above the star's ring; below it if there's no room above; kept inside the visible area, clear
-    /// of the bars.
+    /// On the Wheel, off the dial (docs/design/desk/2026-11-17-nebula.md, blocker 1): just above its top
+    /// codes or just below its bottom ones, on the side away from the star, centred on the dial; where the
+    /// screen is wider than tall and there's no room above or below, beside the dial, away from the star.
+    /// Elsewhere (Constellations, or a Wheel zoomed past the room), 10pt above the star's ring, or below it.
+    /// Always inside the visible area and clear of the arrangement control and the route chip.
     private func position(star: CGPoint, core: Double) -> CGPoint {
         _ = model.frame
-        let visible = model.visibleRect.insetBy(dx: 8, dy: 8)
+        let visible = model.clearRect.insetBy(dx: 12, dy: 8)
         let w = nameplateSize.width, h = nameplateSize.height
+        func clampX(_ x: Double) -> Double { min(max(x, visible.minX + w / 2), max(visible.minX + w / 2, visible.maxX - w / 2)) }
+        func clampY(_ y: Double) -> Double { min(max(y, visible.minY + h / 2), max(visible.minY + h / 2, visible.maxY - h / 2)) }
+        if let extent = model.dialExtentOnScreen {
+            let c = model.origin
+            let gap = 10.0
+            let top = c.y - extent, bottom = c.y + extent
+            let starAbove = star.y < c.y
+            let vertical: [Bool] = starAbove ? [false, true] : [true, false]
+            for above in vertical {
+                let room = above ? top - visible.minY : visible.maxY - bottom
+                if room >= h + gap {
+                    return CGPoint(x: clampX(c.x), y: above ? top - gap - h / 2 : bottom + gap + h / 2)
+                }
+            }
+            let left = c.x - extent, right = c.x + extent
+            let starLeft = star.x < c.x
+            let sides: [Bool] = starLeft ? [false, true] : [true, false]
+            for onLeft in sides {
+                let room = onLeft ? left - visible.minX : visible.maxX - right
+                if room >= w + gap {
+                    return CGPoint(x: onLeft ? left - gap - w / 2 : right + gap + w / 2, y: clampY(star.y))
+                }
+            }
+        }
         let reach = core + 6 + 10
         var y = star.y - reach - h / 2
         if y - h / 2 < visible.minY { y = star.y + reach + h / 2 }
@@ -537,7 +573,8 @@ private struct StarNameplate: View {
         }
         .padding(10)
         .frame(minWidth: 200, maxWidth: 280, alignment: .leading)
-        .background(Color.surface2.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        // Opaque: it's content, and the dial mustn't show through it.
+        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Color.hairline, lineWidth: 1)
