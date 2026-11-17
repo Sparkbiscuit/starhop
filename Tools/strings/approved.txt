@@ -397,3 +397,4 @@ pasteNotes.section.transitions
 pasteNotes.skipped.reason
 pasteNotes.title
 undo.importNotes
+add.pasteNotes
