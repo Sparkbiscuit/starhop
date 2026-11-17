@@ -458,11 +458,18 @@ final class NetworkModel {
         startGlide(from: from, to: targets(for: arrangement), fit: wasFitted)
     }
 
-    /// Restyles the chart's looks (keys, ratings, status) without moving it.
+    /// Restyles the chart's looks (keys, ratings, status) in place. A new key or tempo moves its star on the
+    /// Wheel, gliding there.
     private func restyle(_ layout: NetworkLayout) {
         let positionsNow = positions
+        let oldWheel = wheelTargets
         rebuildLooks(layout)
         if positionsNow.count == looks.count { positions = positionsNow }
+        if !viewport.isEmpty { computeWheel() }
+        if isPlaced, arrangement == .wheel, wheelTargets != oldWheel, wheelTargets.count == positions.count,
+           morph == nil, dragged == nil, sim == nil {
+            startGlide(from: positions, to: wheelTargets, fit: isFitted)
+        }
         updateEmphasis()
         bump()
     }
@@ -671,7 +678,7 @@ final class NetworkModel {
             center = clamped(center)
             zoom = clampedZoom(zoom)
         }
-        relabel(immediately: true)
+        relabel()
         refreshAccessibility()
         bump()
     }
