@@ -10,6 +10,7 @@ struct StatStrip: View {
 
     @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var isTapping = false
     @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 30
 
     var body: some View {
@@ -104,6 +105,9 @@ struct StatStrip: View {
                     Text(.statBpmHalve(BPMText.format(value / 2)))
                 }
             }
+            Button { isTapping = true } label: {
+                Label { Text(.tapTempoMenu) } icon: { Image(systemName: "hand.tap") }
+            }
             if song.bpmOverride != nil {
                 Divider()
                 Button { actions.correctSong(song.id) { $0.bpmOverride = nil } } label: { Text(.statUseEstimate) }
@@ -113,9 +117,9 @@ struct StatStrip: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .disabled(song.effectiveBPM == nil && song.bpmOverride == nil)
         .accessibilityHint(Text(.statCorrectHint))
         .accessibilityIdentifier("stat.bpm")
+        .sheet(isPresented: $isTapping) { TapTempoSheet(song: song) }
     }
 
     private var energy: some View {

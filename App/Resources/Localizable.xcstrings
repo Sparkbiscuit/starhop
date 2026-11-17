@@ -4733,6 +4733,66 @@
         }
       }
     },
+    "tapTempo.hint" : {
+      "comment" : "Tap Tempo, under the big number before four taps.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap along with the beat"
+          }
+        }
+      }
+    },
+    "tapTempo.menu" : {
+      "comment" : "Song page, the BPM menu: opens Tap Tempo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Tempo…"
+          }
+        }
+      }
+    },
+    "tapTempo.tap" : {
+      "comment" : "Tap Tempo: VoiceOver name of the big pad you tap on each beat.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap"
+          }
+        }
+      }
+    },
+    "tapTempo.title" : {
+      "comment" : "Tap Tempo sheet title: tap along with the song to count its BPM.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Tempo"
+          }
+        }
+      }
+    },
+    "tapTempo.use" : {
+      "comment" : "Tap Tempo: sets the counted BPM as the song's. The argument is the BPM.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@ BPM"
+          }
+        }
+      }
+    },
     "tempo.spoken.double" : {
       "comment" : "VoiceOver, after the tempo change, for \"×2\".",
       "extractionState" : "manual",

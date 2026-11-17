@@ -416,3 +416,8 @@ transition.section.keys
 transition.key.own
 transition.key.plays
 jot.keyLabel
+tapTempo.title
+tapTempo.hint
+tapTempo.tap
+tapTempo.use
+tapTempo.menu

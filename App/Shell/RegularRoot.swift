@@ -173,6 +173,9 @@ private struct SidebarSetsHeader: View {
             } label: {
                 Label { Text(.commandNewSet) } icon: { Image(systemName: "plus") }
                     .labelStyle(.iconOnly)
+                    // A full 44pt target, not the glyph's own 18pt (SprintTests audit).
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             } primaryAction: {
                 _ = app.newSet(kind: .set, using: actions)
             }
