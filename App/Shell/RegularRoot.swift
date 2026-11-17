@@ -41,6 +41,7 @@ struct RegularRoot: View {
                     .navigationDestination(for: AppRoute.self) { route in
                         RouteDestination(route: route)
                             .modifier(PlayerCapsuleInset())
+                            .modifier(PushedPageInspector())
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         if player.isLoaded {
@@ -145,6 +146,26 @@ private struct SidebarRow: View {
 
     private var label: some View {
         Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
+    }
+}
+
+/// The inspector on a page pushed onto the detail stack (a set's page), on iPad: the stack's own inspector
+/// shows only over the stack's root, so on a set page a song or a transition opened nothing (the M1 gate's
+/// EditingTests.testTappingABetweenLineOpensItsTransition). The Mac's stays on the stack.
+private struct PushedPageInspector: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        @Bindable var app = app
+        content
+            .inspector(isPresented: $app.isInspectorPresented) {
+                RegularInspector()
+                    .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
+            }
+        #else
+        content
+        #endif
     }
 }
 

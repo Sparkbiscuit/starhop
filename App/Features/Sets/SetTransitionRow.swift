@@ -274,15 +274,17 @@ struct SetTransitionRow: View {
         .fixedSize()
     }
 
+    /// "+ Save Transition" on one line; at accessibility sizes it may wrap rather than run off the screen
+    /// (the M1 gate's AX5 shot: "Save Transiti").
     private var save: some View {
-        HStack(spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
             Image(systemName: "plus")
             Text(.setBetweenSave)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(Color.goldText)
-        .lineLimit(1)
-        .fixedSize()
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 
     /// The first non-empty line of a note, trimmed.
