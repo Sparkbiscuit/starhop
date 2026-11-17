@@ -100,3 +100,20 @@ Nick: "Let's resume, and see what we can do in a 12-hour sprint ... By 11am tomo
 - **New strings no longer wait for approval.** Nick: "In fact, in the future, you needn't even ask for approval on that." New words go straight into Tools/strings/approved.txt, still in his style and with no dashes, and the status note lists them. A copy pass that rewords existing strings still goes to him first.
 - **Sessions may test on the Mac with full control when the screen is on.** Nick: "If you need to do any testing on the Mac, the screen is on now. And you can take screenshots or try DJ and just generally take control of my computer if you need."
 
+
+## 2026-11-17, evening: Nick's notes on build 143
+
+Nick played with 143 on iPhone and Mac and wrote a long list (docs/plans/sprint-2026-11-17.md maps every point). "Magic, gorgeousity, beauty, intentionality, but also remember functionality."
+
+- **Jotting comes first.** "I started this project with the aim of replacing my tons of notes app notes." Jot a Transition is the + (Notes' compose glyph) in every toolbar, ⌘N, and a Home Screen quick action. Typing his notes shorthand ("Ritual > Saving Up") fills both songs.
+- **The app is dark,** everywhere. Nick: "I actually prefer having the app by default dark." One appearance, the Star Map's night.
+- **Network is Star Map, and the Map place opens on it.** "Map for me implies the network view." The tree is a song's close-up: select a star, then fly in (nameplate, double tap, Return), and fly out with the star button. The iPad and Mac Tree | Network segmented control is gone; the star button is on every device ("that's a cooler touch than the tree network text slider").
+- **The Wheel** is a Star Map arrangement beside Constellations, the default the first time: songs where they'd sit on the Camelot wheel, coloured by key ("we would get to display the chromatic wheel, but at the same time add our own artistic touch").
+- **Nebulae, not a diagram.** Nick, mid-sprint: "rather than overlay the appearance of the camelot wheel, why not stylize it as vague colored nebulae?" The Wheel's cells become soft nebulae in each key's colour; the codes stay faint at the rim.
+- **Import is an action, not a place.** Add's menu holds Jot a Transition, Paste Notes, Add from Apple Music and a Starhop backup (and djay on the Mac). The Import sidebar row is gone, and the sidebar lists sets like Music's playlists.
+- **Segue backups** aren't offered in release builds. "It's not going to be a released thing, so we can just remove that."
+- **Apple Music:** search the catalog from the Library and from Jot, and bring in library playlists (optionally as a set). The iTunes Search API stands in when MusicKit isn't allowed.
+- **Energy:** set it yourself on the Song page (Key, BPM and Energy are menus; Use the Estimate clears it). Energy v2 reads the loudest stretch, low end, brightness and felt tempo: Friends Now goes from 8 to 5 and Spring from 8 to 10, as Nick heard them.
+- **Find a Path:** any two songs, a little random each time, with Songs Between set or Any. "Don't overweight that." It ships as a sheet with Save as Chain, Jot the Links and Show in the Sky.
+- **No toasts** (art-bar rule 13): saves confirm inside their sheet.
+- **A standing art director session** Nick can talk to directly, in his session list. Building stays in one lead loop with parallel builders on separable pieces (the article Nick shared: split by context, not by problem type).
