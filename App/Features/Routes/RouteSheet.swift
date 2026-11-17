@@ -29,6 +29,10 @@ struct RouteSheet: View {
     @State private var didSave = false
     /// The paths already shown for these ends: Another Path skips them while there's anything else.
     @State private var seen: [[String]] = []
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the names wrap rather than clip.
+    private var wraps: Bool { dynamicTypeSize.isAccessibilitySize }
 
     enum End: String, Identifiable {
         case from
@@ -139,12 +143,13 @@ struct RouteSheet: View {
                 Text(end == .from ? .jotFrom : .routeTo)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.ink2)
-                    .frame(width: 44, alignment: .leading)
+                    .fixedSize()
+                    .frame(minWidth: 44, alignment: .leading)
                 if let song {
                     ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: song.display.title).font(.body.weight(.semibold)).lineLimit(1)
-                        Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2).lineLimit(1)
+                        Text(verbatim: song.display.title).font(.body.weight(.semibold)).lineLimit(wraps ? nil : 1)
+                        Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2).lineLimit(wraps ? nil : 1)
                     }
                     Spacer(minLength: 0)
                     KeyBadge(song.effectiveKey, size: .small)
@@ -158,7 +163,8 @@ struct RouteSheet: View {
                     .foregroundStyle(.ink3)
             }
             .padding(.horizontal, 12)
-            .frame(height: 56)
+            .padding(.vertical, wraps ? 8 : 0)
+            .frame(minHeight: 56)
             .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.hairline)
@@ -321,17 +327,19 @@ private struct RouteSongRow: View {
     let song: Song
     let isEnd: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         HStack(spacing: 12) {
             PreviewButton(song: song, style: .artwork, artSize: 44)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: song.display.title)
                     .font(isEnd ? .body.weight(.semibold) : .body)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 Text(verbatim: song.display.artists)
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
             Spacer(minLength: 8)
             KeyBadge(song.effectiveKey, size: .small)

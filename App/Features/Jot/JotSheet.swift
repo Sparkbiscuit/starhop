@@ -192,8 +192,9 @@ struct JotSheet: View {
                 Text(.jotHint)
                     .font(.footnote)
                     .foregroundStyle(.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
-                    .padding(.leading, Self.artCentre - 8)
+                    .padding(.leading, artCentre - 8)
                     .transition(.opacity)
             }
         }
@@ -201,11 +202,13 @@ struct JotSheet: View {
         .animation(Motion.standard, value: into == nil)
     }
 
-    private static let labelWidth: CGFloat = 44
-    /// Each field's row is 56pt, empty or filled, so Into never moves when From fills (art-bar rule 4).
+    /// The From and Into column, growing with the text so the words never clip.
+    @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 44
+    /// Each field's row is at least 56pt, empty or filled, so Into never moves when From fills (art-bar
+    /// rule 4); larger text makes it taller.
     private static let rowHeight: CGFloat = 56
     /// The art column's centre, from the field's leading edge: padding, the label, the gap, half the art.
-    private static let artCentre: CGFloat = 12 + labelWidth + 12 + 20
+    private var artCentre: CGFloat { 12 + labelWidth + 12 + 20 }
 
     @ViewBuilder
     private func slot(_ field: Field) -> some View {
@@ -214,7 +217,7 @@ struct JotSheet: View {
             Text(field == .from ? .jotFrom : .jotInto)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.ink2)
-                .frame(width: Self.labelWidth, alignment: .leading)
+                .frame(width: labelWidth, alignment: .leading)
                 .accessibilityHidden(true)
             if let pick {
                 JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
@@ -246,7 +249,7 @@ struct JotSheet: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(height: Self.rowHeight)
+        .frame(minHeight: Self.rowHeight)
         .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -263,7 +266,7 @@ struct JotSheet: View {
                 if let from, let into, !from.isSame(as: into) {
                     // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
                     RelationChips(from: from.song, to: into.song, proven: false, wraps: true)
-                        .padding(.leading, Self.artCentre + 12)
+                        .padding(.leading, artCentre + 12)
                         .transition(.opacity)
                 }
                 Spacer(minLength: 0)
@@ -288,7 +291,7 @@ struct JotSheet: View {
                 reduceMotion: reduceMotion
             )
             .frame(width: 8)
-            .padding(.leading, Self.artCentre - 4)
+            .padding(.leading, artCentre - 4)
             .accessibilityHidden(true)
         }
         .animation(Motion.standard, value: both)
