@@ -338,11 +338,77 @@ def finder_chart_layers():
 
 # Direction 2: Rose Window ----------------------------------------------------------------------------
 
-def rose_window_layers(heart="star", full=False):
+def limestone_frame(cx, cy, r_glass):
+    """Carved limestone round the window: a roll moulding against the glass, a fillet, then a slab cut into
+    voussoirs that runs out to the corners. Warm, pitted, lit from the top left; joints chiselled, grime
+    gathered against the glass."""
+    r0 = r_glass + 2          # the stone meets the glass here
+    r_roll = r0 + 16          # the roll moulding's middle
+    r_slab = r0 + 34          # the slab starts outside the fillet
+
+    def ring_path(r):
+        return f"M {cx - r} {cy} A {r} {r} 0 1 0 {cx + r} {cy} A {r} {r} 0 1 0 {cx - r} {cy} Z"
+
+    stone_filter = (
+        '<filter id="lime" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">'
+        '<feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="5" seed="71" result="n"/>'
+        '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="na"/>'
+        '<feGaussianBlur in="SourceAlpha" stdDeviation="7" result="bev"/>'
+        '<feComposite in="bev" in2="na" operator="arithmetic" k2="1" k3="0.4" result="h"/>'
+        '<feDiffuseLighting in="h" surfaceScale="5" diffuseConstant="1.18" lighting-color="#FFF6EA" result="d">'
+        '<feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>'
+        '<feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="lit"/>'
+        '<feTurbulence type="fractalNoise" baseFrequency="0.32" numOctaves="2" seed="72" result="p"/>'
+        '<feColorMatrix in="p" type="matrix" values="0 0 0 0 0.08  0 0 0 0 0.07  0 0 0 0 0.06  -40 0 0 0 14.6" result="pits"/>'
+        '<feTurbulence type="fractalNoise" baseFrequency="0.006" numOctaves="3" seed="73" result="w"/>'
+        '<feColorMatrix in="w" type="matrix" values="0 0 0 0 0.12  0 0 0 0 0.11  0 0 0 0 0.10  1.6 0 0 0 -0.75" result="weather"/>'
+        '<feMerge result="all"><feMergeNode in="lit"/><feMergeNode in="weather"/><feMergeNode in="pits"/></feMerge>'
+        '<feComposite in="all" in2="SourceAlpha" operator="in"/>'
+        "</filter>"
+        '<linearGradient id="limestone" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0" stop-color="#CFC4B0"/><stop offset="0.5" stop-color="#ADA391"/><stop offset="1" stop-color="#857C6C"/></linearGradient>'
+        f'<radialGradient id="grime" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" r="{r_slab + 120}">'
+        f'<stop offset="{r0 / (r_slab + 120):.3f}" stop-color="#0A0907" stop-opacity="0.32"/>'
+        f'<stop offset="{(r_slab + 8) / (r_slab + 120):.3f}" stop-color="#0A0907" stop-opacity="0.1"/>'
+        '<stop offset="1" stop-color="#0A0907" stop-opacity="0"/></radialGradient>'
+        '<radialGradient id="nightfall" cx="0.5" cy="0.5" r="0.75"><stop offset="0.6" stop-color="#05070D" stop-opacity="0"/>'
+        '<stop offset="1" stop-color="#05070D" stop-opacity="0.38"/></radialGradient>'
+    )
+    slab = f'<path d="M 0 0 H 1024 V 1024 H 0 Z {ring_path(r_slab)}" fill="url(#limestone)" fill-rule="evenodd"/>'
+    fillet = f'<path d="{ring_path(r_slab)} {ring_path(r_roll + 9)}" fill="url(#limestone)" fill-rule="evenodd"/>'
+    roll = f'<circle cx="{cx}" cy="{cy}" r="{r_roll}" fill="none" stroke="url(#limestone)" stroke-width="18"/>'
+    # Voussoirs: radial joints through the slab, and the corner blocks' own joints.
+    joints = ""
+    for i in range(16):
+        a = math.radians(i * 22.5 + 11.25)
+        x0, y0 = cx + r_slab * math.cos(a), cy + r_slab * math.sin(a)
+        x1, y1 = cx + 760 * math.cos(a), cy + 760 * math.sin(a)
+        joints += f'<line x1="{f1(x0)}" y1="{f1(y0)}" x2="{f1(x1)}" y2="{f1(y1)}"/>'
+    for i in range(32):
+        a = math.radians(i * 11.25)
+        x0, y0 = cx + (r_roll - 9) * math.cos(a), cy + (r_roll - 9) * math.sin(a)
+        x1, y1 = cx + r_slab * math.cos(a), cy + r_slab * math.sin(a)
+        joints += f'<line x1="{f1(x0)}" y1="{f1(y0)}" x2="{f1(x1)}" y2="{f1(y1)}" stroke-width="1.6"/>'
+    highlights = joints.replace("<line ", '<line transform="translate(1.6 1.6)" ')
+    return (
+        "<defs>" + stone_filter + "</defs>"
+        f'<g filter="url(#lime)">{slab}</g><g filter="url(#lime)">{fillet}</g><g filter="url(#lime)">{roll}</g>'
+        f'<g stroke="#EFE7DA" stroke-opacity="0.35" stroke-width="1.4">{highlights}</g>'
+        f'<g stroke="#2A251F" stroke-opacity="0.9" stroke-width="3.6">{joints}</g>'
+        f'<path d="M 0 0 H 1024 V 1024 H 0 Z {ring_path(r0)}" fill="url(#grime)" fill-rule="evenodd"/>'
+        f'<rect width="1024" height="1024" fill="url(#nightfall)"/>'
+    )
+
+
+def rose_window_layers(heart="star", full=False, stone=False):
     cx = cy = 512
     # Full: the window fills the icon. Its rings are remapped outward (the heart grows by about 43%) and the
     # four corners are glazed as spandrels, the way a rose window sits in a square frame.
     stops = [(0, 0), (144, 206), (150, 214), (236, 296), (243, 304), (248, 308), (402, 484), (408, 492), (424, 506), (460, 546)]
+    if stone:
+        # Framed: the window a little smaller than full bleed, set in carved limestone that runs to the edges.
+        full = True
+        stops = [(0, 0), (144, 186), (150, 193), (236, 270), (243, 277), (248, 282), (402, 426), (408, 432), (424, 446), (460, 480)]
 
     def M(r):
         if not full:
@@ -429,7 +495,7 @@ def rose_window_layers(heart="star", full=False):
     panes += f'<circle cx="{cx}" cy="{cy}" r="{f1(M(142))}" fill="url(#heart)"/>'
     panes += f'<circle cx="{cx}" cy="{cy}" r="{f1(M(243))}" fill="none" stroke="#1A2C5C" stroke-width="12"/>'
     lead += f'<circle cx="{cx}" cy="{cy}" r="{f1(M(144))}"/><circle cx="{cx}" cy="{cy}" r="{f1(M(243))}"/><circle cx="{cx}" cy="{cy}" r="{f1(M(408))}"/>'
-    if full:
+    if full and not stone:
         # The spandrels: night glass in the four corners, each split by a lead from the circle to the corner.
         ro = M(408)
         panes = (f'<path d="M 0 0 H 1024 V 1024 H 0 Z M {cx - ro} {cy} A {ro} {ro} 0 1 0 {cx + ro} {cy} A {ro} {ro} 0 1 0 {cx - ro} {cy} Z" '
@@ -452,7 +518,8 @@ def rose_window_layers(heart="star", full=False):
         f'<g filter="url(#glass)"><g filter="url(#cut)">{panes}</g></g>'
         f'<g fill="none" stroke="#0A0806" stroke-opacity="0.32" stroke-width="2.5" filter="url(#brushpaint)">{paint}</g>'
         f'<g filter="url(#cut)"><g fill="none" stroke="#07080B" stroke-width="11" stroke-linejoin="round">{lead}</g>'
-        f'<g fill="none" stroke="#3A4152" stroke-opacity="0.55" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1.2 -1.2)">{lead}</g></g>',
+        f'<g fill="none" stroke="#3A4152" stroke-opacity="0.55" stroke-width="1.6" stroke-linejoin="round" transform="translate(-1.2 -1.2)">{lead}</g></g>'
+        + (limestone_frame(cx, cy, M(408)) if stone else ""),
         gdefs,
     )
 
@@ -567,6 +634,7 @@ DIRECTIONS = [
     ("rose", "Rose Window", rose_window_layers),
     ("rosehop", "Rose Window, the hop", lambda: rose_window_layers("hop")),
     ("rosefull", "Rose Window, full bleed", lambda: rose_window_layers("hop", full=True)),
+    ("rosestone", "Rose Window, in stone", lambda: rose_window_layers("hop", stone=True)),
     ("gilded", "Gilded Sky", gilded_sky_layers),
     ("finder", "Finder Chart", finder_chart_layers),
 ]

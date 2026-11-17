@@ -119,7 +119,9 @@ The constellation lines keep the tree's language, with direction and rating made
 
 **Geometry.** R = half the smaller side of the visible rect minus 44pt (28 on iPhone), so the codes fit. Key n sits at angle (n mod 12) × 30°, clockwise from 12 o'clock, as on the web.
 
-**The dial**, drawn under everything else on the chart:
+**Superseded 2026-11-17 night (Nick): the dial's cells become nebulae.** The cells, separators and minor ticks below are replaced by key-coloured clouds; the rim, codes and hub change as [desk/2026-11-17-nebula.md](desk/2026-11-17-nebula.md) says, and Constellations' nebulae use the same renderer. The rest of this section (geometry, where songs sit, Fit) stands.
+
+**The dial (before nebulae)**, drawn under everything else on the chart:
 - **Cells:** 24 annular sectors (12 per ring), each inset 1pt on every side so a 2pt gap separates them. Fill `KeyPalette.base(key)` at 6% (A) and 8% (B).
 - **Lit cells:** when a star is selected, its own cell goes to 24% and its harmonic neighbours' cells to 16% (0.25s).
 - **Rim:** a circle at 1.04R, 0.75pt, white at 16%.
