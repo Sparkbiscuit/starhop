@@ -951,6 +951,13 @@ final class MapModel {
         }
     }
 
+    /// The tree comes back into view (flown into from the sky): its fade and slots are worked out again
+    /// for the viewport as it is now. While the sky showed, the tree could be laid out before the sidebar
+    /// had its width, and an edge under the sidebar then went without its fade (nav gate, 2026-11-17).
+    func shown() {
+        updateEdges(at: edgeOffset)
+    }
+
     /// The ghost `id` has faded out (MapGhostView): it goes. Once its fade is done rather than on a clock
     /// from `open`, which runs before the swap's frame and so came too soon after a slow one.
     func ghostFaded(_ id: Int) {
