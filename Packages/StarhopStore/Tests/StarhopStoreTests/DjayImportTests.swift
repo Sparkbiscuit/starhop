@@ -216,6 +216,96 @@ struct DjayImportTests {
         #expect(try database.songs.count() == 3)
     }
 
+    @Test("Names in other scripts are compared as written, never as empty")
+    func otherScripts() throws {
+        let database = try Self.database(withBackup: false)
+        try database.songs.save(Song(id: "am:1", title: "Love", artist: "宇多田ヒカル", appleMusicId: "1", addedAt: StoreFixture.date(0)))
+        let library = DjayLibrary(songs: [
+            DjaySong(titleID: Self.titleID(21), title: "Love", artist: "少女時代", bpm: 120),
+            DjaySong(titleID: Self.titleID(22), title: "Love", artist: "宇多田ヒカル", bpm: 98),
+        ])
+        let report = try Self.importDjay(library, into: database)
+        #expect(report.matches == [.titleAndArtist: 1])
+        #expect(report.summary.songs == ImportSummary.Counts(added: 1, updated: 1))
+        #expect(try database.songs.song(id: "am:1")?.bpm?.value == 98)
+
+        #expect(LibrarySongIndex.nameKey("Tiësto") == LibrarySongIndex.nameKey("TIESTO"))
+        // TextNormalizer would drop the Æ, so the key keeps the text, folded.
+        #expect(LibrarySongIndex.nameKey("Ærger & Glück") == LibrarySongIndex.nameKey("ÆRGER & GLUCK"))
+        #expect(LibrarySongIndex.nameKey("Ærger & Glück") != LibrarySongIndex.nameKey("Rger & Glück"))
+        #expect(LibrarySongIndex.nameKey("Straße") == "strasse", "ß is one TextNormalizer knows")
+        #expect(LibrarySongIndex.nameKey("少女時代") != LibrarySongIndex.nameKey("宇多田ヒカル"))
+        #expect(!LibrarySongIndex.nameKey("Кино").isEmpty)
+        #expect(LibrarySongIndex.nameKey("Кино") == LibrarySongIndex.nameKey("КИНО"))
+        #expect(LibrarySongIndex.nameKey("") == "" && LibrarySongIndex.nameKey(" - ") == "")
+    }
+
+    @Test("Two djay titles on one library song: the first one's values hold, and a re-import is nothing new")
+    func twoTitlesOneSong() throws {
+        let database = try Self.database(withBackup: false)
+        let library = DjayLibrary(songs: [
+            DjaySong(titleID: Self.titleID(31), title: "Stream", artist: "A", appleMusicCatalogID: "31", bpm: 120, keyIndex: 0, key: Self.key(0)),
+            DjaySong(titleID: Self.titleID(32), title: "Stream (file)", artist: "A", appleMusicCatalogID: "31", bpm: 121, keyIndex: 2, key: Self.key(2)),
+        ])
+        let first = try Self.importDjay(library, into: database)
+        #expect(first.summary.songs == ImportSummary.Counts(added: 1, unchanged: 1))
+        let song = try #require(try database.songs.song(id: "am:31"))
+        #expect(song.bpm?.value == 120 && song.refs.djayTitleID == Self.titleID(31))
+
+        let again = try Self.importDjay(library, into: database, at: Self.laterDate)
+        #expect(again.openingReport(named: "djay").isNothingNew)
+        #expect(try database.songs.song(id: "am:31") == song)
+    }
+
+    @Test("A deleted song under the same ID doesn't hide the live one this djay title already landed on")
+    func liveMatchBeatsDeleted() throws {
+        let database = try Self.database(withBackup: false)
+        // The first import: no catalog ID yet, so a local ID from the title.
+        var song = DjaySong(titleID: Self.titleID(41), title: "Later Linked", artist: "B", bpm: 110, keyIndex: 4, key: Self.key(4))
+        try Self.importDjay(DjayLibrary(songs: [song]), into: database)
+        let localID = song.preferredSongID
+        // A duplicate am:41 the user added and deleted.
+        try database.songs.save(Song(id: "am:41", title: "Later Linked", artist: "B", appleMusicId: "41", addedAt: StoreFixture.date(10)))
+        try database.songs.delete(id: "am:41", at: StoreFixture.date(20))
+
+        song.appleMusicCatalogID = "41"
+        song.bpm = 111
+        let report = try Self.importDjay(DjayLibrary(songs: [song]), into: database, at: Self.laterDate)
+        #expect(report.keptDeleted == 0)
+        #expect(report.matches == [.djayTitleID: 1])
+        #expect(report.songIDs["am:41"] == localID)
+        let live = try #require(try database.songs.song(id: localID))
+        #expect(live.bpm?.value == 111, "the same djay title's newer word")
+        #expect(live.appleMusicId == "41")
+        #expect(try database.songs.song(id: "am:41") == nil)
+    }
+
+    @Test("A djay song the user re-keyed still takes djay's newer values")
+    func rekeyedDjaySong() throws {
+        let database = try Self.database(withBackup: false)
+        let bare = Self.djay.songs[5]
+        try Self.importDjay(DjayLibrary(songs: [bare]), into: database)
+        let localID = bare.preferredSongID
+        // The user matched it to Apple Music: re-keyed to am:606.
+        let current = try #require(try database.songs.song(id: localID))
+        var matched = current
+        matched.id = "am:606"
+        matched.appleMusicId = "606"
+        try database.songs.replace(localID, with: matched, at: StoreFixture.date(86_500))
+
+        var analyzed = bare
+        analyzed.bpm = 124
+        analyzed.keyIndex = 9
+        analyzed.key = Self.key(9)
+        let report = try Self.importDjay(DjayLibrary(songs: [analyzed]), into: database, at: Self.laterDate)
+        #expect(report.matches == [.songID: 1])
+        #expect(report.songIDs[localID] == "am:606")
+        let song = try #require(try database.songs.song(id: "am:606"))
+        #expect(song.bpm?.value == 124 && song.bpm?.source == .djay)
+        #expect(song.key?.value == Self.key(9))
+        #expect(try database.songs.count() == 1)
+    }
+
     @Test("Two djay titles with one name stay two songs")
     func djayDuplicates() throws {
         let database = try Self.database(withBackup: false)

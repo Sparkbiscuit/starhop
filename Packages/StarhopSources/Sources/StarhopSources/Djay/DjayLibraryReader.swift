@@ -111,7 +111,7 @@ public struct DjayLibraryReader: Sendable {
                 titleID: titleID,
                 title: title,
                 artist: object.string("artist") ?? "",
-                duration: Self.positive(object.number("duration")),
+                duration: Self.length(object.number("duration")),
                 isrc: object.string("isrc").flatMap(Self.isrc)
             ))
         }
@@ -204,7 +204,7 @@ public struct DjayLibraryReader: Sendable {
                 titleID: titleID,
                 deck: object.integer("deckNumber"),
                 startTime: Date(timeIntervalSinceReferenceDate: start),
-                duration: Self.positive(title.number("duration"))
+                duration: Self.length(title.number("duration"))
             ))
         }
         return plays.sorted { ($0.startTime, $0.itemID) < ($1.startTime, $1.itemID) }
@@ -260,8 +260,13 @@ public struct DjayLibraryReader: Sendable {
         value.isFinite && value > 0 && value < 1000 ? value : nil
     }
 
-    static func positive(_ value: Double?) -> Double? {
-        guard let value, value.isFinite, value > 0 else { return nil }
+    /// The longest length a song may have: a day. Anything longer is a broken record, and would overflow
+    /// when turned into milliseconds.
+    static let longestLength: TimeInterval = 86_400
+
+    /// A song's length in seconds: above 0 and at most a day.
+    static func length(_ value: Double?) -> Double? {
+        guard let value, value.isFinite, value > 0, value <= longestLength else { return nil }
         return value
     }
 }

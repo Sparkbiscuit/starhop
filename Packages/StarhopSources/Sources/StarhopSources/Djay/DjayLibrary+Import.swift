@@ -25,7 +25,7 @@ extension DjaySong {
             id: preferredSongID,
             title: title,
             artist: artist,
-            durationMs: duration.map { Int(($0 * 1000).rounded()) },
+            durationMs: duration.flatMap { Self.milliseconds($0) },
             durationSource: .djay,
             isrc: isrc,
             appleMusicId: appleMusicCatalogID,
@@ -39,6 +39,14 @@ extension DjaySong {
 
     /// A tier 1 value matches what the decks show, as rekordbox's does in a web bundle.
     static let confidence = 1.0
+
+    /// Seconds as whole milliseconds; nil for a length no song has (the reader already drops those, and
+    /// this never traps on one made by hand).
+    static func milliseconds(_ seconds: TimeInterval) -> Int? {
+        let value = (seconds * 1000).rounded()
+        guard value.isFinite, value > 0, value <= Double(Int32.max) else { return nil }
+        return Int(value)
+    }
 
     /// The title ID's 32 hex characters as a UUID, 8-4-4-4-12. Any other text (the reader never gives one)
     /// goes through SHA-256 first, so the same title always makes the same UUID.

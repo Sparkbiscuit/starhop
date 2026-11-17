@@ -65,6 +65,28 @@ struct DjaySnapshotTests {
         #expect(!FileManager.default.fileExists(atPath: snapshot.folder.path))
     }
 
+    @Test("A copy that fails part way (djay removing its WAL as it quits) is made again")
+    func retriesAFailedCopy() throws {
+        let library = try SyntheticDjayLibrary()
+        try library.write(songs: DjayLibraryReaderTests.songs)
+        let work = try Self.workFolder()
+        defer { try? FileManager.default.removeItem(at: work) }
+
+        let flaky = FlakyFileManager(failures: 2)
+        let snapshot = try DjayLibrarySnapshot.copy(libraryFolder: library.folder, into: work, fileManager: flaky)
+        #expect(flaky.copies == 3)
+        #expect(try DjayLibraryReader().read(databaseAt: snapshot.databaseURL).songs.count == 4)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: work.path).count == 1, "the failed copies are gone")
+        snapshot.remove()
+
+        let broken = FlakyFileManager(failures: 99)
+        #expect(throws: DjayLibraryError.unreadable) {
+            try DjayLibrarySnapshot.copy(libraryFolder: library.folder, into: work, fileManager: broken)
+        }
+        #expect(broken.copies == 3, "three tries, then it gives up")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: work.path).isEmpty)
+    }
+
     @Test("No library folder is not found, and leaves nothing behind")
     func notFound() throws {
         let work = try Self.workFolder()
@@ -92,6 +114,28 @@ struct DjaySnapshotTests {
     func libraryPath() {
         let music = URL(fileURLWithPath: "/Users/someone/Music", isDirectory: true)
         #expect(DjayLibrarySnapshot.libraryFolder(inMusicFolder: music).path == "/Users/someone/Music/djay/djay Media Library.djayMediaLibrary")
+    }
+}
+
+/// A file manager whose first `failures` copies throw, as when djay removes its WAL between the check and the
+/// copy. Used by one test at a time.
+final class FlakyFileManager: FileManager, @unchecked Sendable {
+    private var failuresLeft: Int
+    private(set) var copies = 0
+
+    init(failures: Int) {
+        failuresLeft = failures
+        super.init()
+    }
+
+    override func copyItem(at srcURL: URL, to dstURL: URL) throws {
+        // Count each attempt at the database, the first file of every copy.
+        if srcURL.lastPathComponent == DjayLibrarySnapshot.databaseName { copies += 1 }
+        if failuresLeft > 0 {
+            failuresLeft -= 1
+            throw CocoaError(.fileNoSuchFile)
+        }
+        try super.copyItem(at: srcURL, to: dstURL)
     }
 }
 

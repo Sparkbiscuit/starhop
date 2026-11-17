@@ -62,12 +62,15 @@ public struct SourceImportReport: Sendable, Hashable {
 /// 5. its title and artist, loosely compared, when exactly one library song has them and no Apple Music ID,
 ///    ISRC or djay title ID on either side says they're different recordings.
 ///
+/// A live song found by any step wins over a deleted one found by an earlier step. A song that matches only
+/// one the user deleted stays deleted. A song with no match is added under its own ID.
+///
 /// Then it merges as a backup does: a match keeps everything already set and only has its gaps filled
 /// (`Song.fillingGaps(from:)`), a BPM or key is replaced only from a better tier of the source ladder, and
-/// the user's own overrides are never touched. One addition: a value from the same source as the one held
-/// (djay's BPM over djay's BPM) is that source's newer word and replaces it, so re-importing after djay
-/// re-analyzes a song, or after the djay key table is calibrated, corrects it. A song that matches one the
-/// user deleted stays deleted. A song with no match is added under its own ID.
+/// the user's own overrides are never touched. One addition: the same djay title's newer values replace its
+/// older ones (`refreshingValues`), so re-importing after djay re-analyzes a song, or after the djay key table
+/// is calibrated, corrects it. An ID the user re-keyed brings only the DJ's own details, as in a backup,
+/// unless the song under the old ID was this same djay title.
 ///
 /// Transitions come only when the user confirmed them (djay's history is suggestions), between incoming
 /// song IDs; they're moved onto the library songs those landed on, and skipped when either end isn't a live
@@ -121,12 +124,16 @@ public struct SourceImporter: Sendable {
             var anchored = incoming
             anchored.id = existing.id
             var merged: Song
-            if match.kind == .songID && match.id != incoming.id {
+            if match.kind == .songID, match.id != incoming.id, !(index.song(id: incoming.id)?.isSameSourceRecord(as: incoming) ?? false) {
                 // An ID the user's re-key moved on: the old ID may have been a wrong match, so only the DJ's
-                // own details cross, as in a backup (`BackupImporter`).
+                // own details cross, as in a backup (`BackupImporter`). When the song under the old ID was this
+                // same djay title, the user moved the djay song itself, and it's a full match.
                 merged = existing.fillingDJDetails(from: anchored)
             } else {
-                merged = existing.fillingGaps(from: anchored).refreshingValues(from: anchored)
+                merged = existing.fillingGaps(from: anchored)
+                if existing.isSameSourceRecord(as: anchored) {
+                    merged = merged.refreshingValues(from: anchored)
+                }
             }
             guard merged != existing else {
                 report.summary.songs.unchanged += 1
@@ -153,8 +160,17 @@ public struct SourceImporter: Sendable {
 }
 
 extension Song {
-    /// This song with a BPM, key or energy replaced where `incoming` has a different value from the same
-    /// source: that source's newer word. Only the value counts, not the date it was read.
+    /// True when both came from the same record of the same source: the same djay title. Two djay titles
+    /// can land on one library song (a stream and a file of one recording); only the first one's values are
+    /// refreshed, so the two never take turns on every import.
+    func isSameSourceRecord(as incoming: Song) -> Bool {
+        guard let titleID = refs.djayTitleID, !titleID.isEmpty else { return false }
+        return incoming.refs.djayTitleID == titleID
+    }
+
+    /// This song with a BPM, key or energy replaced where `incoming`, the same source record
+    /// (`isSameSourceRecord`), has a different value from the same source: that source's newer word. Only
+    /// the value counts, not the date it was read.
     func refreshingValues(from incoming: Song) -> Song {
         var song = self
         if let new = incoming.bpm, let old = song.bpm, new.source == old.source, new.value != old.value {
@@ -177,10 +193,29 @@ struct LibrarySongIndex {
         var artist: String
 
         init?(_ song: Song) {
-            title = TextNormalizer.normalize(song.title)
-            artist = TextNormalizer.normalize(song.artist)
+            title = LibrarySongIndex.nameKey(song.title)
+            artist = LibrarySongIndex.nameKey(song.artist)
             guard !title.isEmpty else { return nil }
         }
+    }
+
+    /// A loose key for a title or an artist: `TextNormalizer.normalize` ("Tiësto" and "TIESTO" meet), unless
+    /// that would drop letters or digits it doesn't know (Japanese, Cyrillic, Greek…). Then it's the text
+    /// itself, folded for case, accents and width, so two names in another script never both become "" and
+    /// meet. An empty key means the text has no letters or digits at all.
+    static func nameKey(_ text: String) -> String {
+        let normalized = TextNormalizer.normalize(text)
+        let handled: Set<UInt32> = [0x00DF, 0x00D8, 0x00F8, 0x0141, 0x0142]
+        let dropsLetters = text.decomposedStringWithCompatibilityMapping.unicodeScalars.contains { scalar in
+            !scalar.isASCII
+                && (scalar.properties.isAlphabetic || scalar.properties.numericType != nil)
+                && !(0x0300...0x036F).contains(scalar.value)
+                && !handled.contains(scalar.value)
+        }
+        guard dropsLetters else { return normalized }
+        return text
+            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private let aliases: SongAliasMap
@@ -215,25 +250,27 @@ struct LibrarySongIndex {
         add(Name(song), to: &byName)
     }
 
-    /// The library song `incoming` is, and how it was found; nil when it's new.
+    /// The library song `incoming` is, and how it was found; nil when it's new. The first live song the steps
+    /// find; failing that, the first deleted one.
     func match(_ incoming: Song) -> (id: String, kind: SongMatchKind)? {
+        var hits: [(id: String, kind: SongMatchKind)] = []
         let resolved = aliases.resolve(incoming.id)
         if songs[resolved] != nil {
-            return (resolved, .songID)
+            hits.append((resolved, .songID))
         }
         if let id = first(incoming.refs.djayTitleID.flatMap { byDjayTitleID[$0] }) {
-            return (id, .djayTitleID)
+            hits.append((id, .djayTitleID))
         }
         if let id = first(incoming.appleMusicId.flatMap { byAppleMusicID[$0] }) {
-            return (id, .appleMusicID)
+            hits.append((id, .appleMusicID))
         }
         if let id = first(incoming.isrc.flatMap { byISRC[SongID.normalizedISRC($0)] }) {
-            return (id, .isrc)
+            hits.append((id, .isrc))
         }
         if let name = Name(incoming), let id = onlyCompatible(byName[name] ?? [], with: incoming) {
-            return (id, .titleAndArtist)
+            hits.append((id, .titleAndArtist))
         }
-        return nil
+        return hits.first { songs[$0.id]?.isDeleted == false } ?? hits.first
     }
 
     /// Of `ids`, a live song first, then a deleted one; each followed through the aliases to where it lives.

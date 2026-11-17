@@ -91,6 +91,10 @@ final class ImportModel {
     /// but no sheet comes up.
     func importFile(at url: URL, showSheet: Bool = true) {
         guard !isBusy else { return }
+        // Busy at once, so nothing else (a second drop, Import from djay) starts in the meantime.
+        origin = .backup
+        state = .reading(fileName: url.lastPathComponent)
+        isReadingVisible = false
         Task { _ = await run(url, showSheet: showSheet) }
     }
 

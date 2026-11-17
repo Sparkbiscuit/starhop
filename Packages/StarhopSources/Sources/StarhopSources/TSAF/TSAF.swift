@@ -226,7 +226,8 @@ public enum TSAFDecoder {
                 // Each value takes at least a byte, so a count past the end is corrupt, not a big array.
                 guard count <= bytes.count - offset else { throw .truncated(offset: offset) }
                 var values: [TSAFValue] = []
-                values.reserveCapacity(count)
+                // Capped, so a hostile count can't reserve much before the decode fails.
+                values.reserveCapacity(min(count, 256))
                 for _ in 0..<count {
                     values.append(try value(depth: depth + 1))
                 }

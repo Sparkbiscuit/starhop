@@ -127,6 +127,29 @@ struct DjayLibraryReaderTests {
         #expect(read.song(titleID: titleID(1))?.appleMusicCatalogID == "1440833098")
     }
 
+    @Test("A length no song has is dropped, not trusted, and never traps on the way to milliseconds")
+    func absurdLength() throws {
+        let library = try SyntheticDjayLibrary()
+        try library.write(
+            songs: [
+                Song(titleID: titleID(1), title: "Huge", artist: "Broken", duration: .greatestFiniteMagnitude, bpm: 120, keyIndex: 0),
+                Song(titleID: titleID(2), title: "Day", artist: "Long", duration: 86_400),
+            ],
+            plays: [Play(itemID: "p1", session: "s1", titleID: titleID(1), deck: 1, start: 815_000_000)],
+            sessions: ["s1"]
+        )
+        let read = try DjayLibraryReader().read(databaseAt: library.databaseURL)
+        #expect(read.songs.count == 2)
+        #expect(read.song(titleID: titleID(1))?.duration == nil)
+        #expect(read.song(titleID: titleID(1))?.bpm == 120)
+        #expect(read.song(titleID: titleID(2))?.duration == 86_400)
+        #expect(read.plays.first?.duration == nil)
+
+        let made = DjaySong(titleID: titleID(3), title: "By hand", artist: "", duration: 1e300).song(importedAt: Date())
+        #expect(made.durationMs == nil && made.durationSource == nil)
+        #expect(DjaySong(titleID: titleID(4), title: "Nan", artist: "", duration: .nan).song(importedAt: Date()).durationMs == nil)
+    }
+
     @Test("An analysis with a key index outside 0 to 23 keeps its BPM and loses its key")
     func keyIndexOutOfRange() throws {
         let library = try SyntheticDjayLibrary()

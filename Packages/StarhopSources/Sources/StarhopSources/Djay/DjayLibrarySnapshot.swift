@@ -31,7 +31,8 @@ public struct DjayLibrarySnapshot: Sendable, Hashable {
 
     /// Copies the database in `libraryFolder` (with its `-wal` and `-shm`) into a new folder inside
     /// `parent`. djay may be running and writing, so the files' sizes and dates are compared before and after
-    /// the copy; a copy that raced a write is thrown away and made again, up to three times.
+    /// the copy; a copy that raced a write, or failed because djay removed its WAL as it closed, is thrown
+    /// away and made again, up to three times.
     /// - Throws: `.notFound` when there's no database there, `.unreadable` when it can't be copied.
     public static func copy(
         libraryFolder: URL,
@@ -59,11 +60,11 @@ public struct DjayLibrarySnapshot: Sendable, Hashable {
                     return snapshot
                 }
             } catch {
-                snapshot.remove(fileManager: fileManager)
-                throw .unreadable
+                // Tried again below: a file can vanish between the check and the copy.
             }
             snapshot.remove(fileManager: fileManager)
         }
+        guard fileManager.fileExists(atPath: source.path) else { throw .notFound }
         throw .unreadable
     }
 
