@@ -54,7 +54,7 @@ Newest at the top.
 1. The three failing UI tests above.
 2. The export screens (set page share menu, File > Export Backup), from the engine already in StarhopCore/Exports; the art director writes their look first.
 3. djay: the suggested-transitions review screen (472 plays became 267 suggestions, none saved yet), and calibrating the key table with Nick.
-4. Fable's should-fix list (docs/plans or the session transcript): undo after delete and re-add, notes undo while the field has focus, `isEditingText` with one owner, Mac arrow keys after Network, the map jumping when a transition is added on a fitted map.
+4. Fable's should-fix list ([docs/plans/m1-followups.md](plans/m1-followups.md)): undo after delete and re-add, notes undo while the field has focus, `isEditingText` with one owner, Mac arrow keys after Network, the map jumping when a transition is added on a fitted map.
 5. The art gaps (docs/design/art-gaps.md): tappable map lines and the focus card's Add buttons first.
 6. Usage: the weekly limit went from about 70% to 84% overnight. The 5-hour limit paused every agent from 01:05 to 03:20, and a stale simulator lock cost the final UI run two hours (fixed: the lock now notices a dead holder).
 
