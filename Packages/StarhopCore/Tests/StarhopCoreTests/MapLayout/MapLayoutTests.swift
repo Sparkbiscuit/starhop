@@ -217,7 +217,7 @@ struct MapLayoutLimitTests {
         #expect(step2.allSatisfy { $0.frame.minY == rootMore.frame.maxY + 40 })
     }
 
-    @Test("Top to bottom, a lane's 'N more' keeps off the lines crossing it, nearest the middle of its row")
+    @Test("Top to bottom, a lane's 'N more' keeps off the lines crossing it, on the gap after the middle card")
     func laneMoreClearOfLines() throws {
         // Three after the focus (and two more): the first leads on to two songs, the middle one to one, the
         // last to none, as on the debug map around Spring.
@@ -239,9 +239,42 @@ struct MapLayoutLimitTests {
                 #expect(!(p.y > lane.minY && p.y < lane.maxY && p.x > lane.minX && p.x < lane.maxX), "\(edge.id) at \(p)")
             }
         }
-        // The middle card's line runs straight down the middle, so the slot sits just beside it.
+        // Three shown: centred on the gap after the middle card, between b and c.
         let middle = try #require(layout.cards.first { $0.songID == "b" })
-        #expect(abs(lane.midX - middle.frame.midX) <= 50 + 6)
+        let next = try #require(layout.cards.first { $0.songID == "c" })
+        #expect(abs(lane.midX - (middle.frame.maxX + next.frame.minX) / 2) < 1e-9)
+    }
+
+    @Test("Top to bottom, 'N more' centres on the gap nearest its row's middle, before the focus and after it")
+    func laneMoreOnTheMiddleGap() throws {
+        // Two shown at step 2 (the centre gap), three at step 1 (after the middle card), on both sides; the
+        // lanes above the rows before the focus follow the same rule as those below the rows after it.
+        let busy = MapFixtures.busy(after: 5, before: 5, fanout: 4)
+        let layout = MapLayout.compute(
+            tree: MapTree(graph: busy.graph, focusID: "f", titles: busy.titles), axis: .vertical, metrics: .phonePortrait
+        )
+        let lanes = layout.more.filter { $0.step <= 2 }
+        #expect(lanes.count == 8)
+        for more in lanes {
+            let siblings = layout.cards
+                .filter { $0.step == more.step && $0.side == more.side && $0.key.hasPrefix(more.parentKey + "/") }
+                .sorted { $0.frame.minX < $1.frame.minX }
+            #expect(siblings.count == (more.step == 1 ? 3 : 2), "\(more.id)")
+            let left = siblings[(siblings.count - 1) / 2], right = siblings[(siblings.count - 1) / 2 + 1]
+            #expect(abs(more.frame.midX - (left.frame.maxX + right.frame.minX) / 2) < 1e-9, "\(more.id)")
+        }
+    }
+
+    @Test("Left to right, 'N more' sits where it did: under the last shown card, down their column")
+    func horizontalMoreUnchanged() throws {
+        let busy = MapFixtures.busy(after: 8, before: 8, fanout: 0)
+        let tree = MapTree(graph: busy.graph, focusID: "f", titles: busy.titles)
+        let layout = MapLayout.compute(tree: tree, axis: .horizontal, metrics: .pad)
+        for side in [MapLayout.Side.after, .before] {
+            let more = try #require(layout.more.first { $0.side == side && $0.step == 1 })
+            let last = try #require(layout.cards.filter { $0.side == side && $0.step == 1 }.max { $0.frame.midY < $1.frame.midY })
+            #expect(more.frame.minY == last.frame.maxY + MapMetrics.pad.siblingGap, "\(side)")
+        }
     }
 
     @Test("Left to right, 'N more' still follows the shown ones down their column")

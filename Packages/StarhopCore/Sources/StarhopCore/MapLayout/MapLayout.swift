@@ -16,8 +16,8 @@
 /// Siblings come sorted from `MapTree`, and each parent shows up to its step's limit; the rest go into
 /// one "N more" slot, unless that parent is expanded. Left to right, the slot follows the shown ones down
 /// their column. Top to bottom, where a row across the screen is the narrow way, it sits in a lane of its
-/// own just past the row, under the shown ones and clear of the lines leaving the row, and the next step
-/// moves out to make room. A card alone in its row can be wider (`loneNodeAcross`, on iPhone portrait). A
+/// own just past the row, centred on the gap between the two shown siblings nearest their middle and clear
+/// of the lines leaving the row, and the next step moves out to make room. A card alone in its row can be wider (`loneNodeAcross`, on iPhone portrait). A
 /// side with nothing on it gets an empty slot at step 1, the size of the card that would land there alone
 /// in its row (or `emptyLength` long, when given).
 public struct MapLayout: Sendable, Hashable {
@@ -497,6 +497,7 @@ private struct SideLayout {
                     }
                     let center = Self.laneCenter(
                         under: (first.center - first.across / 2 - slack, last.center + last.across / 2 + slack),
+                        at: Self.middleGap(column.cards[extra.first...extra.last]),
                         width: moreAcross,
                         clearOf: lines ?? []
                     )
@@ -581,10 +582,24 @@ private struct SideLayout {
         return starts
     }
 
-    /// Where a lane's "N more" goes: under the middle of the siblings it follows (`row`, edge to edge),
-    /// or as near it as it can sit without covering a line, and never past the row's ends.
-    static func laneCenter(under row: (Double, Double), width: Double, clearOf lines: [(Double, Double)]) -> Double {
-        let ideal = (row.0 + row.1) / 2
+    /// Across the axis, the middle of the gap between the two shown siblings nearest their row's centre
+    /// (art director, M1 re-gate): after the middle card when there's an odd number, the centre gap when
+    /// there's an even number. Nil for a card alone, which has no gap.
+    private static func middleGap(_ siblings: ArraySlice<Slot>) -> Double? {
+        guard siblings.count >= 2 else { return nil }
+        let left = siblings[siblings.startIndex + (siblings.count - 1) / 2]
+        let right = siblings[siblings.startIndex + (siblings.count - 1) / 2 + 1]
+        return ((left.center + left.across / 2) + (right.center - right.across / 2)) / 2
+    }
+
+    /// Where a lane's "N more" goes: centred on `gap` (the gap between the two siblings nearest their row's
+    /// centre, `middleGap`), or under a lone sibling's middle, or as near that as it can sit without covering
+    /// a line, and never past the row's ends (`row`, the siblings edge to edge). A lone sibling's line runs
+    /// straight down its middle, so there the slot sits just beside it.
+    static func laneCenter(
+        under row: (Double, Double), at gap: Double? = nil, width: Double, clearOf lines: [(Double, Double)]
+    ) -> Double {
+        let ideal = gap ?? (row.0 + row.1) / 2
         let half = width / 2, pad = 6.0
         let low = row.0 + half, high = row.1 - half
         guard low <= high else { return ideal }

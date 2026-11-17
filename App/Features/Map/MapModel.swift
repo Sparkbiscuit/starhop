@@ -226,8 +226,9 @@ final class MapModel {
     /// 20 on iPad and the Mac round a tree framed whole, which then has no fade; the edge fade plus 8 (32
     /// and 48) round the focus and step 1 when the tree overflows, so they sit clear of the fade.
     var fitMargins: MapCamera.Margins { device.fitMargins }
-    /// How far the keyboard ring's reveal keeps a card from the edge: 16 on iPhone, 20 on iPad and the Mac.
-    var margin: Double { device == .phone ? 16 : 20 }
+    /// How far the keyboard ring's reveal keeps a card from the edge: Fit's overflow margin, 32 on iPhone and
+    /// 48 on iPad and the Mac, so a ringed card is never left in the fade (art director, M1 re-gate).
+    var ringMargin: Double { device.overflowMargin }
     var maximumFitZoom: Double { accessibilitySize ? MapCamera.accessibilityZoom : MapCamera.fitMaximumZoom }
 
     /// The layout at `zoom`. Its hero card is sized for its text drawn at `textZoom` (the same zoom unless
@@ -1119,7 +1120,7 @@ final class MapModel {
     private func reveal(_ card: MapLayout.Card, in layout: MapLayout) {
         let origin = content(for: layout).origin
         let frame = CGRect(x: card.frame.minX + origin.x, y: card.frame.minY + origin.y, width: card.frame.width, height: card.frame.height)
-            .insetBy(dx: -margin, dy: -margin)
+            .insetBy(dx: -ringMargin, dy: -ringMargin)
         let insets = viewport.insets
         let visible = CGRect(
             x: liveOffset.x + insets.leading, y: liveOffset.y + insets.top,
