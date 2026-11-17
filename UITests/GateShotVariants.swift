@@ -68,8 +68,21 @@ final class GateShotVariants: StarhopUITestCase {
     func testLargestTextSetPage() throws {
         try XCTSkipIf(isPad, "the largest text size shots are iPhone's")
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", largestText: true)
-        waitFor(byID(app, "set.add.row"), "the set page", settle: 2.5)
+        waitFor(byIDPrefix(app, "set.row."), "the set page, its first song", settle: 2.5)
         attachShot("set-page-ax5")
+    }
+
+    /// iPhone at accessibility size L (the category the lead called AX3): the Sets list, then its first set's
+    /// page pushed from it. A look for the crash AX5 found, and the shots for the record.
+    @MainActor
+    func testSetsListAndSetPageAtAccessibilityL() throws {
+        try setsListAndSetPage(category: "UICTContentSizeCategoryAccessibilityL", suffix: "accL")
+    }
+
+    /// The same at accessibility size XL, the third accessibility size (AX3 in Settings).
+    @MainActor
+    func testSetsListAndSetPageAtAccessibilityXL() throws {
+        try setsListAndSetPage(category: "UICTContentSizeCategoryAccessibilityXL", suffix: "accXL")
     }
 
     /// iPhone at AX5: Wasted to Ritual in the editor, rated 3, starred, Blend.
@@ -79,12 +92,30 @@ final class GateShotVariants: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopTransition", "Wasted|Ritual", largestText: true)
         waitForTransitionEditor(app)
         rateStarAndBlend(app)
+        // The form is taller than the sheet here: where the rating, status and technique are, then the top.
+        attachShot("transition-editor-ax5-rating")
+        scrollEditorToTop(app)
         attachShot("transition-editor-ax5")
     }
 }
 
 @MainActor
 private extension GateShotVariants {
+    /// The Sets list (a set and a chain) and the first set's page, at one text size.
+    func setsListAndSetPage(category: String, suffix: String) throws {
+        try XCTSkipIf(isPad, "the text size shots are iPhone's")
+        let app = try launch(
+            .nicks, arguments: ["-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopDemoChain", "YES",
+                                "-UIPreferredContentSizeCategoryName", category]
+        )
+        let row = byIDPrefix(app, "sets.row.")
+        waitFor(row, "the Sets list's rows", settle: 2)
+        attachShot("sets-list-\(suffix)")
+        row.tap()
+        waitFor(byIDPrefix(app, "set.row."), "the set page, its first song", settle: 2.5)
+        attachShot("set-page-\(suffix)")
+    }
+
     /// From the set page: Add Songs…, Cops & Robbers (no transition leads to it from Saving Up), Done.
     func addCopsAndRobbersToTheSet(_ app: XCUIApplication) {
         byID(app, "set.add").tap()
@@ -100,12 +131,12 @@ private extension GateShotVariants {
 
     /// Three flames, the star, and Blend from the technique menu: the state GateShots' "transition-editor" has.
     func rateStarAndBlend(_ app: XCUIApplication) {
-        tapFlame(3, in: app)
-        XCTAssertEqual(ratingValue(app), "Rated 3 of 5")
         byID(app, "transition.star").tap()
         pause(0.6)
         XCTAssertTrue(isStarOn(app), "the star")
-        byID(app, "transition.technique").tap()
+        tapFlame(3, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 3 of 5")
+        scrollEditor(app, to: "transition.technique").tap()
         let blend = app.buttons["Blend"].firstMatch
         waitFor(blend, "Blend in the technique menu", settle: 0.4, timeout: 5)
         blend.tap()

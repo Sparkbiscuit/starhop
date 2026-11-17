@@ -94,6 +94,8 @@ extension StarhopUITestCase {
     /// is tapped where it sits: the five 44pt buttons that lie inside the flames' frame, left to right.
     func tapFlame(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let flames = byID(app, "transition.flames")
+        // At accessibility sizes the flames are below the fold, where the form doesn't list them.
+        if !(flames.exists && flames.isHittable) { scrollEditor(app, to: "transition.flames", file: file, line: line) }
         XCTAssertTrue(flames.waitForExistence(timeout: 10), "the flames never showed", file: file, line: line)
         guard let screen = try? screen(app), let row = screen.elements.first(where: { $0.identifier == "transition.flames" }) else {
             return XCTFail("couldn't read the flames' place", file: file, line: line)
@@ -128,6 +130,16 @@ extension StarhopUITestCase {
         }
         XCTAssertTrue(target.exists && target.isHittable, "\(identifier) never came on screen as the editor scrolled", file: file, line: line)
         return target
+    }
+
+    /// Back to the top of the editor's form.
+    func scrollEditorToTop(_ app: XCUIApplication) {
+        let editor = byID(app, "transition.editor")
+        for _ in 0..<5 {
+            editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.15))
+                .press(forDuration: 0.05, thenDragTo: editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.7)))
+            pause(0.4)
+        }
     }
 
     /// Whether the transition's star is on: it's a toggle, whose value is "1" when it's on.
