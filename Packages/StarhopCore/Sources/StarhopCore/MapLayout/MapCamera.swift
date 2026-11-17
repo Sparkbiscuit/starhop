@@ -28,14 +28,31 @@ public enum MapCamera {
         }
     }
 
-    /// Fit: the whole tree if that needs zoom 0.8 or more, capped at `maximumZoom` (1.0, or 1.25 at
-    /// accessibility sizes); otherwise the focus plus step 1, at the zoom that needs but never below
-    /// `fitMinimumZoom` (0.8). `layout` is computed at zoom 1; `visible` is the area the map can be seen in
-    /// (the canvas minus the bars and the player), and `margin` stays clear round the edge.
+    /// What Fit and the camera keep clear round the visible area (art director, M1 re-gate): a tree that
+    /// fits is framed whole with the art bar's margins and no fade; one that doesn't is framed so its focus
+    /// and step 1 clear the fade, which is on where the tree runs on past an edge (`MapEdgeFade`).
+    public struct Margins: Sendable, Hashable {
+        /// Round a tree framed whole: 16 on iPhone, 20 on iPad and the Mac (`MapDevice.margin`).
+        public var whole: Double
+        /// Round the focus and step 1 when the tree overflows: the fade plus 8, 32 on iPhone and 48 on iPad
+        /// and the Mac (`MapDevice.overflowMargin`).
+        public var overflow: Double
+
+        public init(whole: Double, overflow: Double) {
+            self.whole = whole
+            self.overflow = overflow
+        }
+    }
+
+    /// Fit: the whole tree if that needs zoom 0.8 or more with `margins.whole` round it, capped at
+    /// `maximumZoom` (1.0, or 1.25 at accessibility sizes); otherwise the focus plus step 1 with
+    /// `margins.overflow` round them, at the zoom that needs but never below `fitMinimumZoom` (0.8).
+    /// `layout` is computed at zoom 1; `visible` is the area the map can be seen in (the canvas minus the
+    /// bars and the player).
     public static func fit(
-        _ layout: MapLayout, visible: MapSize, margin: Double, maximumZoom: Double = fitMaximumZoom
+        _ layout: MapLayout, visible: MapSize, margins: Margins, maximumZoom: Double = fitMaximumZoom
     ) -> Placement {
-        let room = available(visible, margin)
+        let room = available(visible, margins.whole)
         let whole = layout.bounds
         let wholeZoom = min(room.width / max(whole.width, 1), room.height / max(whole.height, 1))
         let zoom: Double
@@ -43,40 +60,41 @@ public enum MapCamera {
             zoom = min(wholeZoom, maximumZoom)
         } else {
             let near = layout.bounds(throughStep: 1)
-            let nearZoom = min(room.width / max(near.width, 1), room.height / max(near.height, 1))
+            let nearRoom = available(visible, margins.overflow)
+            let nearZoom = min(nearRoom.width / max(near.width, 1), nearRoom.height / max(near.height, 1))
             zoom = min(max(nearZoom, fitMinimumZoom), maximumZoom)
         }
-        return Placement(zoom: zoom, center: center(for: layout, zoom: zoom, visible: visible, margin: margin))
+        return Placement(zoom: zoom, center: center(for: layout, zoom: zoom, visible: visible, margins: margins))
     }
 
-    /// The camera at `zoom`: the whole tree centred when it fits; otherwise the focus along the axis at 42%
-    /// of the visible length, kept clear of empty sky past the tree's ends, and never cutting off the focus
-    /// and step 1 when they fit, nor the focus and the step after it when only they fit.
-    public static func center(for layout: MapLayout, zoom: Double, visible: MapSize, margin: Double) -> MapPoint {
+    /// The camera at `zoom`: the whole tree centred when it fits inside `margins.whole`; otherwise the
+    /// focus along the axis at 42% of the visible length, kept clear of empty sky past the tree's ends, and
+    /// never cutting off the focus and step 1 when they fit inside `margins.overflow`, nor the focus and the
+    /// step after it when only they fit. Each dimension on its own: a tree that runs off left and right but
+    /// fits top to bottom is centred top to bottom.
+    public static func center(for layout: MapLayout, zoom: Double, visible: MapSize, margins: Margins) -> MapPoint {
         let whole = layout.bounds
         let near = layout.bounds(throughStep: 1)
         let ahead = aheadBounds(layout)
         let focus = layout.focus?.frame.center ?? .zero
-        let halfWidth = (visible.width / 2 - margin) / zoom
-        let halfHeight = (visible.height / 2 - margin) / zoom
         let alongX = layout.axis == .horizontal
         // Where the camera would put the focus if the tree overflows: 42% along the axis, centred across.
         let shiftX = alongX ? (0.5 - overflowFocusFraction) * visible.width / zoom : 0
         let shiftY = alongX ? 0 : (0.5 - overflowFocusFraction) * visible.height / zoom
         let x = place(
             desired: focus.x + shiftX, whole: (whole.minX, whole.maxX), near: (near.minX, near.maxX),
-            ahead: alongX ? (ahead.minX, ahead.maxX) : nil, half: halfWidth, edge: (visible.width / 2) / zoom
+            ahead: alongX ? (ahead.minX, ahead.maxX) : nil, length: visible.width, zoom: zoom, margins: margins
         )
         let y = place(
             desired: focus.y + shiftY, whole: (whole.minY, whole.maxY), near: (near.minY, near.maxY),
-            ahead: alongX ? nil : (ahead.minY, ahead.maxY), half: halfHeight, edge: (visible.height / 2) / zoom
+            ahead: alongX ? nil : (ahead.minY, ahead.maxY), length: visible.height, zoom: zoom, margins: margins
         )
         return MapPoint(x: x, y: y)
     }
 
-    /// One dimension: centre the tree if it fits; otherwise start from `desired`, keep the view inside the
-    /// tree, and keep `near` (the focus and step 1) in view when it fits. `half` is half the visible length
-    /// less the margin, `edge` half of all of it.
+    /// One dimension: centre the tree if it fits inside the whole tree's margins; otherwise start from
+    /// `desired`, keep the view inside the tree, and keep `near` (the focus and step 1) in view when it fits
+    /// inside the overflow margins. `length` is the visible length on screen.
     ///
     /// When `near` fits only into the margins, it's centred, so both sides of step 1 show whole with what's
     /// left split evenly, rather than the focus going to 42% and the step before it losing its art past the
@@ -85,12 +103,15 @@ public enum MapCamera {
     /// the step after it) is kept inside the margins when it fits there, so that step, often the empty
     /// side's "Add Next…", never sits in the edge fade (art director, M1 gate: an iPad in portrait).
     private static func place(
-        desired: Double, whole: (Double, Double), near: (Double, Double), ahead: (Double, Double)?, half: Double,
-        edge: Double
+        desired: Double, whole: (Double, Double), near: (Double, Double), ahead: (Double, Double)?, length: Double,
+        zoom: Double, margins: Margins
     ) -> Double {
-        if whole.1 - whole.0 <= 2 * half {
+        if whole.1 - whole.0 <= (length / 2 - margins.whole) / zoom * 2 {
             return (whole.0 + whole.1) / 2
         }
+        // Half the visible length less the overflow margin, and half of all of it, in layout points.
+        let half = (length / 2 - margins.overflow) / zoom
+        let edge = (length / 2) / zoom
         var c = min(max(desired, whole.0 + half), whole.1 - half)
         if near.1 - near.0 <= 2 * half {
             c = min(max(c, near.1 - half), near.0 + half)
@@ -127,13 +148,13 @@ public enum MapCamera {
     /// the camera is now (`center` in zoom-1 layout points).
     public static func reframe(
         _ framing: Framing, layout: MapLayout, zoom: Double, center current: MapPoint, visible: MapSize,
-        margin: Double, maximumZoom: Double = fitMaximumZoom
+        margins: Margins, maximumZoom: Double = fitMaximumZoom
     ) -> Placement {
         switch framing {
         case .fitted:
-            return fit(layout, visible: visible, margin: margin, maximumZoom: maximumZoom)
+            return fit(layout, visible: visible, margins: margins, maximumZoom: maximumZoom)
         case .focused:
-            return Placement(zoom: zoom, center: center(for: layout, zoom: zoom, visible: visible, margin: margin))
+            return Placement(zoom: zoom, center: center(for: layout, zoom: zoom, visible: visible, margins: margins))
         case .moved:
             return Placement(zoom: zoom, center: current)
         }

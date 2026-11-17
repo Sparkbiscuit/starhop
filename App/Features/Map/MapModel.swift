@@ -49,6 +49,8 @@ struct MapGhost: Identifiable {
     let undrawn: Set<String>
     /// What was held back from it (`MapModel.held`), so a card still waiting to fade in stays hidden.
     let held: Set<String>
+    /// Its empty sides whose add slot was hidden (`MapModel.edgeState`): they stay hidden in the copy.
+    let hiddenEmpties: Set<String>
     /// The opacity it's drawn at first: what the live tree had dimmed to before the swap (a jump's lead).
     let startOpacity: Double
     /// How long it takes to fade out, from when it's first drawn.
@@ -133,6 +135,11 @@ final class MapModel {
     /// What the camera keeps when the visible area changes (`MapCamera.Framing`): fitted until the map is
     /// moved by hand or refocused.
     private(set) var framing: MapCamera.Framing = .fitted
+    /// Where the edge fade is on and which empty sides' add slots are hidden, for the map as it's seen
+    /// (`MapEdgeFade`; art director, M1 re-gate): a tree that fits is crisp with no fade, one that doesn't
+    /// fades only where it runs on, and a slot shows only whole. Written only when an edge or a slot flips,
+    /// with `Motion.standard`; only the mask and the slots read it, so a pan never redraws the canvas for it.
+    private(set) var edgeState = MapEdgeFade.State()
 
     /// What the camera has asked the scroll view for and what's still owed (`MapScrollRequests`). A placement
     /// made without animation is given again until the scroll view reports it has got there: one that has
@@ -155,6 +162,17 @@ final class MapModel {
     @ObservationIgnored private var recentFoci: [String] = []
     /// What the map was last drawn from (`setLibrary`).
     @ObservationIgnored private var libraryShape = MapLibraryShape.empty
+    /// The scroll offset `edgeState` was last worked out for: where the camera was going, or where the scroll
+    /// view reported it.
+    @ObservationIgnored private var edgeOffset: CGPoint = .zero
+    /// Where the fade was on as a jump's ghost was made: it stays on there until the ghost has faded, so the
+    /// old tree never shows cut at an edge the new one doesn't need faded.
+    @ObservationIgnored private var ghostFades = MapFadeEdges.none
+    /// The animated camera move in flight (`animate`), counted. Its reports come from between two layouts,
+    /// so until it ends, or the user takes over, the fade and the slots keep what they were given as it
+    /// started.
+    @ObservationIgnored private var cameraMove: Int?
+    @ObservationIgnored private var cameraMoves = 0
 
     init(device: MapDevice) {
         self.device = device
@@ -204,10 +222,10 @@ final class MapModel {
         heroLineCache[key] = n
         return n
     }
-    /// What Fit and the camera keep clear round the visible area (`MapDevice.fitMargin`): the edge fade
-    /// plus 8, 32 on iPhone and 48 on iPad and the Mac, so a tree framed whole, or the focus and step 1
-    /// framed together, sits clear of the fade.
-    var fitMargin: Double { device.fitMargin }
+    /// What Fit and the camera keep clear round the visible area (`MapDevice.fitMargins`): 16 on iPhone and
+    /// 20 on iPad and the Mac round a tree framed whole, which then has no fade; the edge fade plus 8 (32
+    /// and 48) round the focus and step 1 when the tree overflows, so they sit clear of the fade.
+    var fitMargins: MapCamera.Margins { device.fitMargins }
     /// How far the keyboard ring's reveal keeps a card from the edge: 16 on iPhone, 20 on iPad and the Mac.
     var margin: Double { device == .phone ? 16 : 20 }
     var maximumFitZoom: Double { accessibilitySize ? MapCamera.accessibilityZoom : MapCamera.fitMaximumZoom }
@@ -290,12 +308,12 @@ final class MapModel {
         if accessibilitySize && !isPlaced {
             let zoom = MapCamera.accessibilityZoom
             let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: zoom)
-            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margin: fitMargin))
+            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margins: fitMargins))
         }
         return settledPlacement(from: zoom) { textZoom in
             layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: textZoom)
         } place: { one in
-            MapCamera.fit(one, visible: visible, margin: fitMargin, maximumZoom: maximumFitZoom)
+            MapCamera.fit(one, visible: visible, margins: fitMargins, maximumZoom: maximumFitZoom)
         }
     }
 
@@ -392,7 +410,7 @@ final class MapModel {
             layout(focus: focus, zoom: 1, expanded: expanded, claim: claim, textZoom: textZoom)
         } place: { one in
             MapCamera.reframe(
-                framing, layout: one, zoom: zoom, center: center, visible: visible, margin: fitMargin,
+                framing, layout: one, zoom: zoom, center: center, visible: visible, margins: fitMargins,
                 maximumZoom: maximumFitZoom
             )
         }
@@ -408,6 +426,7 @@ final class MapModel {
     /// app (`MapScrollRequests`).
     private func settle(at offset: CGPoint) {
         startOffset = offset
+        updateEdges(at: offset)
         switch scroll.ask(MapPoint(offset), live: MapPoint(liveOffset)) {
         case .now: send(offset)
         case .nextTurn: scheduleFlush()
@@ -420,24 +439,89 @@ final class MapModel {
     private func request(_ offset: CGPoint) {
         scroll.sent(MapPoint(offset))
         post(offset)
+        updateEdges(at: offset)
     }
 
     /// `change` and a request for `offset` in one transaction animated by `animation`, so the camera moves
     /// with the rest of the change (a hop, a zoom, the Show picker, "N more", the keyboard ring). The scroll
     /// view reports every step, so the request isn't re-sent; once the animation is done, it expires if the
     /// scroll view never got there (`animationEnded(_:)`), then `completion` runs.
+    ///
+    /// The edge fade and the slots go to where the camera is going as it starts, keeping on any fade and
+    /// hidden any slot the map needs either side of the move (`updateEdges(at:during:)`), and settle on what
+    /// the scroll view reports once it's done.
     private func animate(
         to offset: CGPoint, with animation: Animation, _ change: () -> Void = {},
         completion: @escaping () -> Void = {}
     ) {
         let id = scroll.sent(MapPoint(offset))
+        cameraMoves += 1
+        let move = cameraMoves
+        cameraMove = move
         withAnimation(animation) {
             change()
             post(offset)
+            updateEdges(at: offset, during: true)
         } completion: { [self] in
             animationEnded(id)
+            cameraMoveEnded(move)
             completion()
         }
+        // In case the completion never comes: no camera move takes a second.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [self] in
+            cameraMoveEnded(move)
+        }
+    }
+
+    /// The animated camera move `move` is done: the fade and the slots follow the scroll view again.
+    private func cameraMoveEnded(_ move: Int) {
+        guard cameraMove == move else { return }
+        cameraMove = nil
+        updateEdges(at: liveOffset)
+    }
+
+    // MARK: - The edge fade and the add slots
+
+    /// The canvas for `MapEdgeFade`: the fade's leading and trailing edges at the visible map's on iPad and
+    /// the Mac (the camera's rect: the floating sidebar's edge, the inspector's), at the screen's on iPhone;
+    /// its bottom at the canvas's; and the visible map the bars leave uncovered.
+    var fadeFrame: MapEdgeFade.Frame {
+        let insets = viewport.insets
+        let leading = device == .phone ? 0 : insets.leading
+        let trailing = device == .phone ? 0 : insets.trailing
+        return MapEdgeFade.Frame(
+            fade: MapRect(
+                x: leading, y: 0, width: max(0, viewport.size.width - leading - trailing),
+                height: viewport.size.height
+            ),
+            visible: MapRect(
+                x: insets.leading, y: insets.top, width: viewport.safeSize.width, height: viewport.safeSize.height
+            ),
+            width: device.edgeFade
+        )
+    }
+
+    /// Works out the fade and the slots for the canvas scrolled to `offset`, with the layout drawn now, and
+    /// stores them if they've changed. `during` a camera move, a fade on now stays on and a slot hidden now
+    /// stays hidden until the move ends, so nothing shows cut or partial on the way.
+    private func updateEdges(at offset: CGPoint, during move: Bool = false) {
+        edgeOffset = offset
+        guard let layout = current, !viewport.isEmpty else { return }
+        let origin = content(for: layout).origin
+        var new = MapEdgeFade.state(
+            layout, shift: MapPoint(x: origin.x - offset.x, y: origin.y - offset.y), in: fadeFrame
+        )
+        if move {
+            new.fades = new.fades.union(edgeState.fades)
+            new.hiddenEmpties.formUnion(edgeState.hiddenEmpties.intersection(layout.empties.map(\.id)))
+        }
+        if ghost != nil { new.fades = new.fades.union(ghostFades) }
+        guard new != edgeState else { return }
+        // Each edge's fade grows from nothing to whole, or back, and a slot fades, with Motion.standard
+        // (at once on the first placement), whatever transaction the camera moved in.
+        var transaction = Transaction(animation: isPlaced ? Motion.standard.current : nil)
+        transaction.disablesAnimations = !isPlaced
+        withTransaction(transaction) { edgeState = new }
     }
 
     /// The animation that carried request `id` is done: nothing is owed for it now, even if the scroll view
@@ -483,9 +567,14 @@ final class MapModel {
     }
 
     /// The scroll view's offset, as it reports it.
+    ///
+    /// A pan moves the edge fade and the slots with it: each report is worked out against the layout (a few
+    /// comparisons), and `edgeState` is written only when an edge or a slot flips. While the camera is on its
+    /// way somewhere (an animated move, or a placement not yet reached) they already show where it's going.
     func scrollReported(_ offset: CGPoint) {
         liveOffset = offset
         lookAgain()
+        if cameraMove == nil, scroll.pending == nil { updateEdges(at: offset) }
     }
 
     /// Whether the scroll view is where the camera asked: re-sent if not, within the limit.
@@ -496,6 +585,7 @@ final class MapModel {
             Self.log.error(
                 "Map camera: the scroll view never reached \(target.x), \(target.y) after \(MapScrollRequests.resendLimit) re-sends; it stays at \(self.liveOffset.x), \(self.liveOffset.y)"
             )
+            updateEdges(at: liveOffset)
         case .reached, .waiting: break
         }
     }
@@ -537,6 +627,8 @@ final class MapModel {
     func userMoved() {
         scroll.userMoved()
         framing = .moved
+        // A camera move the user takes over: the fade and the slots follow the scroll view from here.
+        cameraMove = nil
     }
 
     /// The map has gone off screen (iPhone: the Library tab, or a Song page pushed over it). Its scroll view
@@ -627,7 +719,7 @@ final class MapModel {
 
         let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil, textZoom: zoom)
         let new = layout(focus: id, zoom: zoom, expanded: [], claim: nil)
-        let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margin: fitMargin)
+        let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margins: fitMargins)
         let offset = scrollOffset(centering: camera.scaled(zoom), in: new)
 
         framing = .focused
@@ -754,10 +846,12 @@ final class MapModel {
             y: (newOrigin.y - offset.y - oldContent.origin.y + liveOffset.y) / zoom
         )
         let edges = Set(new.edges.map(\.id))
+        // The fade stays on where the old tree needs it while its ghost fades out over the new one.
+        ghostFades = edgeState.fades
         withoutAnimation {
             ghost = MapGhost(
                 id: serial, layout: old, content: oldContent, offset: liveOffset, undrawn: undrawn, held: held,
-                startOpacity: reduceMotion ? 1 : Self.jumpLeadOpacity,
+                hiddenEmpties: edgeState.hiddenEmpties, startOpacity: reduceMotion ? 1 : Self.jumpLeadOpacity,
                 fade: reduceMotion ? Self.fadeOut : Self.jumpFadeOut, isJump: !reduceMotion
             )
             setFocus(id)
@@ -805,7 +899,10 @@ final class MapModel {
     /// The ghost `id` has faded out (MapGhostView): it goes. Once its fade is done rather than on a clock
     /// from `open`, which runs before the swap's frame and so came too soon after a slow one.
     func ghostFaded(_ id: Int) {
-        if ghost?.id == id { ghost = nil }
+        guard ghost?.id == id else { return }
+        ghost = nil
+        // The old tree's fade comes off where the new one doesn't need it.
+        updateEdges(at: edgeOffset)
     }
 
     private func setFocus(_ id: String) {

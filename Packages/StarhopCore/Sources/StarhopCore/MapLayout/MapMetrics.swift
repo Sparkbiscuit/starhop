@@ -20,12 +20,22 @@ public enum MapDevice: String, Sendable, Hashable, CaseIterable {
     case mac
 
     /// The edge fade (docs/design/m1-screens.md): the map's content fades to nothing over this at the
-    /// leading, trailing and bottom edges of the visible map, 24 on iPhone and 40 on iPad and the Mac.
+    /// leading, trailing and bottom edges of the visible map where the tree runs on past them
+    /// (`MapEdgeFade`), 24 on iPhone and 40 on iPad and the Mac.
     public var edgeFade: Double { self == .phone ? 24 : 40 }
 
-    /// What Fit and the camera keep clear round the visible area: the fade plus 8, so 32 on iPhone and 48
-    /// on iPad and the Mac. Nothing you can tap sits in the fade at Fit (art director, M1 gate).
-    public var fitMargin: Double { edgeFade + 8 }
+    /// What Fit keeps clear round a tree it frames whole: the art bar's margins, 16 on iPhone and 20 on
+    /// iPad and the Mac. Nothing crosses an edge then, so there's no fade and the tree is crisp (art
+    /// director, M1 re-gate: Wasted's whole chain at 0.805 on an iPad in landscape, as in M0).
+    public var margin: Double { self == .phone ? 16 : 20 }
+
+    /// What Fit and the camera keep clear when the tree overflows, where the fade is on: the fade plus 8,
+    /// so 32 on iPhone and 48 on iPad and the Mac. Nothing you can tap at step 1 sits in the fade at Fit
+    /// (art director, M1 gate). The keyboard ring's reveal keeps the same.
+    public var overflowMargin: Double { edgeFade + 8 }
+
+    /// Fit's two margins: `margin` round a whole tree, `overflowMargin` round one that runs off.
+    public var fitMargins: MapCamera.Margins { MapCamera.Margins(whole: margin, overflow: overflowMargin) }
 }
 
 /// The map's sizes for one kind of screen, from the spec's table (docs/design/m0-screens.md, Map). Every

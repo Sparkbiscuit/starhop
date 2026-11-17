@@ -127,6 +127,9 @@ public struct MapLayout: Sendable, Hashable {
     public let empties: [EmptySlot]
     /// Everything drawn: cards, "N more" slots and empty slots.
     public let bounds: MapRect
+    /// The cards and "N more" slots, without the empty sides' slots: what the edge fade fades where it runs
+    /// on past an edge (`MapEdgeFade`). An empty side's slot never needs the fade: it shows only whole.
+    public let treeBounds: MapRect
 
     public var focus: Card? { cards.first(where: \.isFocus) }
 
@@ -210,12 +213,16 @@ public struct MapLayout: Sendable, Hashable {
             .sorted { ($0.step, breadth($0.frame, axis)) < ($1.step, breadth($1.frame, axis)) }
         let cards = before + [focusCard] + after
 
-        var bounds = focusFrame
-        for card in nodeCards { bounds = bounds.union(card.frame) }
-        for slot in more { bounds = bounds.union(slot.frame) }
+        var treeBounds = focusFrame
+        for card in nodeCards { treeBounds = treeBounds.union(card.frame) }
+        for slot in more { treeBounds = treeBounds.union(slot.frame) }
+        var bounds = treeBounds
         for empty in empties { bounds = bounds.union(empty.frame) }
 
-        return MapLayout(axis: axis, metrics: metrics, cards: cards, edges: edges, more: more, empties: empties, bounds: bounds)
+        return MapLayout(
+            axis: axis, metrics: metrics, cards: cards, edges: edges, more: more, empties: empties, bounds: bounds,
+            treeBounds: treeBounds
+        )
     }
 
     /// The card identities: song ID at a song's first appearance (step by step, after before before,
