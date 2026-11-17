@@ -449,7 +449,16 @@ struct MapScreen: View {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(app.isCompact ? 320 : 120))
             app.focus(on: id)
+            // In the sky, Go to Song selects the star where it shines, rather than leaving for the tree.
+            if mode == .network { network.select(id) }
         }
+    }
+
+    /// The song the iPhone's capsule names: the selected star in the sky (or the song you were last on),
+    /// the focus in the tree.
+    private var capsuleSong: Song? {
+        if mode == .network, let id = network.selection, let song = library.song(id) { return song }
+        return focusSong
     }
 
     /// The focus card's cover for every card a hop could grow into the focus (steps 1 and 2; a tap further
@@ -666,7 +675,7 @@ struct MapScreen: View {
     /// iPhone's principal item, centred: the focus song's art, its title and a chevron; opens Go to Song.
     @ViewBuilder
     private var focusPicker: some View {
-        if let song = focusSong {
+        if let song = capsuleSong {
             Button {
                 app.isGoToSongPresented = true
             } label: {

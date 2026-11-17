@@ -7,7 +7,7 @@ final class AuditTests: StarhopUITestCase {
     @MainActor
     func testFirstLaunch() throws {
         let app = try launch(.empty)
-        waitFor(app.buttons["Open Backup…"].firstMatch, "Open Backup…")
+        waitFor(app.buttons["empty.jot"].firstMatch, "the empty state's Jot a Transition")
         try audit(app, "first launch", known: isPad ? [.sidebar] : [])
     }
 

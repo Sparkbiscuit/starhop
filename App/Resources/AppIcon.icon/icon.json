@@ -1,19 +1,19 @@
 {
   "fill": {
-    "solid": "srgb:0.02353,0.03529,0.06667,1.00000"
+    "solid": "srgb:0.01961,0.02745,0.05098,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
-          "glass": false,
+          "glass": true,
           "image-name": "front.png",
-          "name": "Stars"
+          "name": "Heart"
         }
       ],
       "shadow": {
-        "kind": "none",
-        "opacity": 0
+        "kind": "neutral",
+        "opacity": 0.5
       },
       "translucency": {
         "enabled": false,
@@ -25,12 +25,12 @@
         {
           "glass": false,
           "image-name": "middle.png",
-          "name": "Hop"
+          "name": "Window"
         }
       ],
       "shadow": {
-        "kind": "none",
-        "opacity": 0
+        "kind": "neutral",
+        "opacity": 0.5
       },
       "translucency": {
         "enabled": false,
@@ -42,7 +42,7 @@
         {
           "glass": false,
           "image-name": "background.png",
-          "name": "Sky"
+          "name": "Wall"
         }
       ],
       "shadow": {

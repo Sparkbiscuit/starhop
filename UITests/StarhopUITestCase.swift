@@ -142,6 +142,11 @@ extension StarhopUITestCase {
         case .nicks: launchArguments += ["-StarhopImport", try Self.nicksLibrary()]
         case .madeUp: launchArguments += ["-StarhopImport", try Self.madeUpLibrary()]
         }
+        // The Star Map opens on the sky now (2026-11-17); the tests written for the tree open on the tree
+        // unless they ask for the sky with their own -StarhopMapMode.
+        if !arguments.contains("-StarhopMapMode") {
+            launchArguments += ["-StarhopMapMode", "tree"]
+        }
         launchArguments += arguments
         if largestText {
             launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

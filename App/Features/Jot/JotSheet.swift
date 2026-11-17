@@ -38,6 +38,8 @@ struct JotSheet: View {
     @State private var didStart = false
     /// Apple Music's songs for the active field's text, and the text they're for.
     @State private var catalog: (query: String, results: [CatalogCandidate]) = ("", [])
+    /// What Apple Music is playing as the sheet opens, offered first in From (iPhone and iPad).
+    @State private var playing: JotPick?
     /// Saved: Save shows a checkmark and the sheet leaves half a second later (no toast; art-bar rule 13).
     @State private var isSaved = false
     /// The ">" hint shows until the first jot is saved.
@@ -77,6 +79,9 @@ struct JotSheet: View {
             #endif
         }
         .onAppear(perform: start)
+        #if os(iOS)
+        .task { await findNowPlaying() }
+        #endif
         .onAppear { app.isEditingText = true }
         .onDisappear { app.isEditingText = false }
         // The split waits for a pause in typing, so letters typed while focus moves to Into aren't lost.
@@ -212,9 +217,7 @@ struct JotSheet: View {
                 .frame(width: Self.labelWidth, alignment: .leading)
                 .accessibilityHidden(true)
             if let pick {
-                JotChip(pick: pick, onClear: { clear(field) })
-                    .accessibilityLabel(Text(field == .from ? .jotFrom : .jotInto))
-                    .accessibilityValue(Text(verbatim: pick.song.display.title))
+                JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
             } else {
                 TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(.jotPrompt)) {
                     Text(field == .from ? .jotFrom : .jotInto)
@@ -391,6 +394,11 @@ struct JotSheet: View {
         // A line that links two songs is about to split; it isn't a song to search for.
         if slot == .from, JotText.split(query) != nil { return [] }
         if query.isEmpty {
+            if slot == .from, let playing, playing.song.id != into?.song.id {
+                let recent = library.songs.sorted { $0.addedAt > $1.addedAt }
+                    .filter { $0.id != playing.song.id && $0.id != other?.song.id }
+                return [.playing(playing)] + recent.prefix(11).map { JotRow.song($0) }
+            }
             if slot == .into, let base = from?.song, !(from?.isNew ?? true) {
                 let ranked = NextSongRanking.ranked(library.songs, relativeTo: base, direction: .next)
                 return ranked.prefix(12).map { JotRow.song($0) }
@@ -422,6 +430,18 @@ struct JotSheet: View {
     }
 
     // MARK: - Apple Music
+
+    #if os(iOS)
+    /// Apple Music's now playing, as the library's song when he has it.
+    private func findNowPlaying() async {
+        guard let candidate = await appleMusic.nowPlaying() else { return }
+        if let have = library.songs.first(where: { $0.appleMusicId == candidate.appleMusicId }) {
+            playing = JotPick(song: have, source: .library)
+        } else {
+            playing = JotPick(song: Song(candidate: candidate, origin: SongOrigin(kind: .search)), source: .appleMusic)
+        }
+    }
+    #endif
 
     private var activeQuery: String {
         guard let slot = activeSlot else { return "" }
@@ -456,6 +476,8 @@ struct JotSheet: View {
         case let .catalog(candidate):
             let song = Song(candidate: candidate, origin: SongOrigin(kind: .search, raw: activeQuery))
             fill(slot, with: JotPick(song: song, source: .appleMusic))
+        case let .playing(pick):
+            fill(slot, with: pick)
         case let .typed(title, artist):
             let song = Song(
                 id: SongID.local(), title: title, artist: artist,
@@ -617,6 +639,8 @@ struct JotPick: Hashable {
 enum JotRow: Identifiable, Hashable {
     case song(Song)
     case catalog(CatalogCandidate)
+    /// What Apple Music is playing now.
+    case playing(JotPick)
     case typed(title: String, artist: String)
     case idea(String)
 
@@ -624,6 +648,7 @@ enum JotRow: Identifiable, Hashable {
         switch self {
         case let .song(song): "song." + song.id
         case let .catalog(candidate): "am." + candidate.appleMusicId
+        case let .playing(pick): "playing." + pick.song.id
         case let .typed(title, artist): "typed." + title + "." + artist
         case let .idea(text): "idea." + text
         }
@@ -664,11 +689,14 @@ enum JotText {
 /// A picked song in its field: art, title and artist, the key, and a clear button.
 private struct JotChip: View {
     let pick: JotPick
+    /// "From" or "Into", for VoiceOver: the song reads as "From, Wasted", and Clear stays its own button.
+    let label: LocalizedStringResource
     let onClear: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
             ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: pick.song.display.title)
                     .font(.body.weight(.semibold))
@@ -684,9 +712,13 @@ private struct JotChip: View {
                 .foregroundStyle(.ink2)
                 .lineLimit(1)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(label))
+            .accessibilityValue(Text(verbatim: pick.song.display.title + ", " + pick.song.display.artists))
             Spacer(minLength: 0)
             if !pick.isNew {
                 KeyBadge(pick.song.effectiveKey, size: .small)
+                    .accessibilityHidden(true)
             }
             Button(action: onClear) {
                 Image(systemName: "xmark.circle.fill")
@@ -735,6 +767,8 @@ private struct JotRowView: View {
             ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
         case let .catalog(candidate):
             ArtworkView(template: candidate.artworkURL, size: 40, key: nil, cornerRadius: 6)
+        case let .playing(pick):
+            ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
         case .typed:
             glyph("plus")
         case .idea:
@@ -758,6 +792,8 @@ private struct JotRowView: View {
             Text(verbatim: song.display.title).font(.body).lineLimit(1)
         case let .catalog(candidate):
             Text(verbatim: candidate.title).font(.body).lineLimit(1)
+        case let .playing(pick):
+            Text(verbatim: pick.song.display.title).font(.body.weight(.semibold)).lineLimit(1)
         case let .typed(title, _):
             Text(.jotAddTyped(title)).font(.body).lineLimit(1)
         case let .idea(text):
@@ -787,6 +823,16 @@ private struct JotRowView: View {
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
                 .lineLimit(1)
+        case let .playing(pick):
+            Label {
+                Text(.jotNowPlaying(pick.song.display.artists))
+            } icon: {
+                Image(systemName: "waveform")
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
+            }
+            .font(.subheadline)
+            .foregroundStyle(.goldText)
+            .lineLimit(1)
         case let .typed(_, artist):
             Text(artist.isEmpty ? .jotTypedSubtitle : .jotTypedSubtitleBy(artist))
                 .font(.subheadline)
@@ -812,6 +858,8 @@ private struct JotRowView: View {
             Text(.jotAppleMusic)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.ink3)
+        case let .playing(pick):
+            KeyBadge(pick.song.effectiveKey, size: .small)
         case .typed, .idea:
             EmptyView()
         }

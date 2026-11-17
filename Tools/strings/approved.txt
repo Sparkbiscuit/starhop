@@ -409,3 +409,5 @@ starMap.wheel
 starMap.tidyUp
 route.showInSky
 route.clear
+jot.nowPlaying
+jot.intentDescription

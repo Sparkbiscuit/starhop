@@ -12,7 +12,20 @@ Nick turned down round 1 ("very generic and AI... I really need this to look pas
 | **Gilded Sky** | Gilding on ultramarine | Giotto's Scrovegni Chapel vault (1305) | A painted night strewn with gilded stars; three are joined, which is the hop |
 | **Finder Chart** | Chart making, as a cyanotype | Star-hopping finder charts; Anna Atkins's cyanotypes | α to β to the faint target in an eyepiece field, stamped in gold foil |
 
-Waiting on Nick's pick. Then: finish the chosen one at 1024 (its fine detail), port it into `make-icon.py`, rebuild `App/Resources/AppIcon.icon` (three layers, so iOS 26 derives dark, clear and tinted), and check it at 29pt.
+Rounds after that, all Rose Window, all rendered through Xcode's own Icon Composer renderer (`ictool`, every iOS 26 look):
+- **Round 3:** cleaner leading; one star at the heart, or the hop (three gold-glass stars on a painted line). The hop wins small: it becomes a rising gold stroke.
+- **Round 4, full bleed:** the round wheel grows to the edges, the corners are glazed as spandrels, and the heart is 43% bigger. My pick so far.
+- **Round 5, in stone:** a slightly smaller window set in carved limestone voussoirs running out to the corners. More romantic; warm grey is the one colour that isn't night, gold or a key.
+
+The layers for Liquid Glass: Wall (flat), Window (panes and lead, flat), Heart (gold glass, Liquid Glass on). `directions.py rose rosehop rosefull rosestone` writes each as a real `.icon` under build/icon/ and its six looks under build/icon/glass/.
+
+The other crafts become feature art (the canvas's "One craft per feature"): nebulae for the Star Map (Nick's idea), the finder chart for Find a Path, gilding for first launch and empty states.
+
+**Chosen: round 4, full bleed** (Nick, 2026-11-17: "Let's go with full bleed"). `Tools/icon/make-icon.py` renders it from `directions.py` into `App/Resources/AppIcon.icon` (Heart with Liquid Glass, Window and Wall flat); `--preview DIR` renders all six looks for iOS and macOS with ictool. Checked at 29pt: a ring of key colours with a rising gold hop.
+
+Follow-ups this choice makes:
+- `StarhopMark` (first launch, the about screen) still draws build 143's three four-point sparkles. It should become the icon's heart: three eight-point gold stars on a painted line.
+- The star button and the Star Map tab use the `sparkles` symbol, which is the four-point sparkle. Nick loves the button, so keep the button and change its glyph: a custom SF Symbol of the hop (three eight-point stars rising), when there's time.
 
 ## What the process taught (keep this)
 
