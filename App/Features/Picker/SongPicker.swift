@@ -60,7 +60,7 @@ struct SongPicker: View {
     private var setlist: Setlist? {
         guard case let .addToSet(setID) = request.mode else { return nil }
         if !memo.isSetLoaded {
-            memo.setlist = try? library.database?.setlists.setlist(id: setID)
+            memo.setlist = library.setlist(setID)
             memo.isSetLoaded = true
         }
         return memo.setlist
