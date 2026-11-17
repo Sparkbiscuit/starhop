@@ -15,6 +15,14 @@ import UIKit
 /// UIKit hands the app delegate the menu after SwiftUI has put its commands in, so this one swaps UIKit's
 /// two groups for Open Backup… and Find…, in the same places, and sends each to the key window's models.
 /// The Mac's menu is AppKit's: StarhopCommands has these two there.
+///
+/// **Delete (⌫)** (docs/design/m1-screens.md, Keyboard and menus): StarhopCommands puts its own Delete,
+/// with ⌫, in the Edit menu on iPad, since SwiftUI maps the backspace key. UIKit's Edit menu has a Delete
+/// of its own (`delete:`), which would list a second "Delete"; when UIKit's holds no key, this takes it out.
+/// If it ever holds ⌫ itself, the builder throws out StarhopCommands' as a duplicate, so UIKit's stays and
+/// its `delete:` comes here, at the end of the responder chain, and does the same thing. A text field
+/// earlier in the chain still deletes its own selection. (Not yet seen on a device or simulator: watch the
+/// MenuBuilder log, docs/lessons.md.)
 @MainActor
 final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
     override func buildMenu(with builder: any UIMenuBuilder) {
@@ -30,6 +38,11 @@ final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
         )
         place(openBackup, replacing: .open, orAtStartOf: .file, in: builder)
         place(find, replacing: .find, orAtStartOf: .edit, in: builder)
+
+        let systemDelete = #selector(UIResponderStandardEditActions.delete(_:))
+        if let command = builder.command(for: systemDelete), (command as? UIKeyCommand)?.input == nil {
+            builder.remove(command: systemDelete)
+        }
     }
 
     @objc func openBackup(_ sender: Any?) {
@@ -38,6 +51,18 @@ final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
 
     @objc func findInWindow(_ sender: Any?) {
         MenuCommandTarget.inKeyWindow?.find()
+    }
+
+    /// UIKit's Delete, should it stay in the menu: the key window's selected set song or idea.
+    override func delete(_ sender: Any?) {
+        MenuCommandTarget.inKeyWindow?.delete()
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(delete(_:)) {
+            return MenuCommandTarget.inKeyWindow?.canDelete() ?? false
+        }
+        return super.canPerformAction(action, withSender: sender)
     }
 
     private func place(_ command: UIKeyCommand, replacing group: UIMenu.Identifier, orAtStartOf menu: UIMenu.Identifier, in builder: any UIMenuBuilder) {
@@ -50,11 +75,13 @@ final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-/// Where the menu's Open Backup… and Find… go: each window puts one of these behind its content, and the
-/// app delegate picks the key window's.
+/// Where the menu's Open Backup…, Find… and UIKit's Delete go: each window puts one of these behind its
+/// content, and the app delegate picks the key window's.
 final class MenuCommandTarget: UIView {
     var openBackup: () -> Void = {}
     var find: () -> Void = {}
+    var canDelete: () -> Bool = { false }
+    var delete: () -> Void = {}
 
     private static let all = NSHashTable<MenuCommandTarget>.weakObjects()
 
@@ -79,6 +106,8 @@ final class MenuCommandTarget: UIView {
 struct MenuCommandTargetView: UIViewRepresentable {
     var openBackup: () -> Void
     var find: () -> Void
+    var canDelete: () -> Bool
+    var delete: () -> Void
 
     func makeUIView(context: Context) -> MenuCommandTarget {
         MenuCommandTarget()
@@ -87,6 +116,8 @@ struct MenuCommandTargetView: UIViewRepresentable {
     func updateUIView(_ target: MenuCommandTarget, context: Context) {
         target.openBackup = openBackup
         target.find = find
+        target.canDelete = canDelete
+        target.delete = delete
     }
 }
 #endif

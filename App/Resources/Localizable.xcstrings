@@ -85,6 +85,66 @@
         }
       }
     },
+    "chain.defaultName" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The name a new chain starts with, ready to rename.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Untitled Chain"
+          }
+        }
+      }
+    },
+    "command.addBefore" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song menu (Shift N), empty-side slot, Song page add row, focus card context menu: opens the Song Picker for a transition into the song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Before…"
+          }
+        }
+      }
+    },
+    "command.addNext" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song menu (N), focus card button, empty-side slot, Song page add row, context menus: opens the Song Picker for a transition out of the song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Next…"
+          }
+        }
+      }
+    },
+    "command.addSongs" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: opens the Song Picker to add songs to the set on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Songs…"
+          }
+        }
+      }
+    },
+    "command.addToSet" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Song menu submenu, focus card button, context menus, iPhone Song toolbar: New Set, then every set and chain. Also the undo name after adding songs to a set (\"Undo Add to Set\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add to Set"
+          }
+        }
+      }
+    },
     "command.back" : {
       "comment" : "Go menu item, Command [: the map's previous focus.",
       "extractionState" : "manual",
@@ -93,6 +153,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back"
+          }
+        }
+      }
+    },
+    "command.delete" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Edit menu item on iPad, Delete key: removes the selected song from a set, or deletes the selected idea.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "command.deleteChain" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item on a chain (asks first); also the undo name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Delete Chain"
+          }
+        }
+      }
+    },
+    "command.deleteSet" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item (asks first); also the undo name (\"Undo Delete Set\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Delete Set"
+          }
+        }
+      }
+    },
+    "command.deleteTransition" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu item, Command Delete; also the undo name (\"Undo Delete Transition\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Delete Transition"
+          }
+        }
+      }
+    },
+    "command.duplicate" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: copy the set or chain; also the undo name (\"Undo Duplicate\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
+    "command.editTransition" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Context menus and VoiceOver action that open a transition; also the undo name after a rating, status, technique, star, cue point or notes change (\"Undo Edit Transition\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Edit Transition"
           }
         }
       }
@@ -157,8 +289,32 @@
         }
       }
     },
+    "command.moveDown" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item, Option Command Down: moves the selected song down the set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Move Down"
+          }
+        }
+      }
+    },
+    "command.moveUp" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item, Option Command Up: moves the selected song up the set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Move Up"
+          }
+        }
+      }
+    },
     "command.newChain" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: make a new chain, a saved run of a few songs.",
+      "comment" : "DRAFT: awaiting Nick's approval. File menu item (Option Shift Command N) and the Sets list's New menu: make a new chain, a saved run of a few songs. Also the undo name.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -169,50 +325,14 @@
         }
       }
     },
-    "command.newChain.name" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The name a new chain starts with, before it's renamed; the number is the next free one (\"Chain 1\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Chain %lld"
-          }
-        }
-      }
-    },
     "command.newSet" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: make a new set.",
+      "comment" : "DRAFT: awaiting Nick's approval. File menu item (Shift Command N), the Sets list's New menu, Add to Set's first item and the Sets empty state: make a new set. Also the undo name (\"Undo New Set\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "New Set"
-          }
-        }
-      }
-    },
-    "command.newSet.name" : {
-      "comment" : "DRAFT: awaiting Nick's approval. The name a new set starts with, before it's renamed; the number is the next free one (\"Set 3\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Set %lld"
-          }
-        }
-      }
-    },
-    "command.newTransition" : {
-      "comment" : "DRAFT: awaiting Nick's approval. Transition menu item, N: add a transition from the selected song.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "New Transition"
           }
         }
       }
@@ -265,6 +385,90 @@
         }
       }
     },
+    "command.rating" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu submenu: the flames.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rating"
+          }
+        }
+      }
+    },
+    "command.rating.flames" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu, Rating submenu, keys 1 to 5 (\"3 Flames\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Flame"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Flames"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "command.rating.none" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu, Rating submenu, key 0: clears the flames.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No Rating"
+          }
+        }
+      }
+    },
+    "command.removeFromChain" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item on a chain: takes the selected song out of the chain; also the undo name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remove from Chain"
+          }
+        }
+      }
+    },
+    "command.removeFromSet" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: takes the selected song out of the set; also the undo name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Remove from Set"
+          }
+        }
+      }
+    },
+    "command.rename" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: rename the set or chain on screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
     "command.showInspector" : {
       "comment" : "View menu item and toolbar button, Option Command I: the Song inspector on iPad and Mac.",
       "extractionState" : "manual",
@@ -285,6 +489,162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show on Map"
+          }
+        }
+      }
+    },
+    "command.star" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu item: star the transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Star"
+          }
+        }
+      }
+    },
+    "command.status" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu submenu: Idea, Heard, Tested, Played.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Status"
+          }
+        }
+      }
+    },
+    "command.technique" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu submenu: how the DJ means to mix it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Technique"
+          }
+        }
+      }
+    },
+    "command.technique.acapella" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Acapella"
+          }
+        }
+      }
+    },
+    "command.technique.blend" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Blend"
+          }
+        }
+      }
+    },
+    "command.technique.cut" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cut"
+          }
+        }
+      }
+    },
+    "command.technique.drop" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Drop Swap"
+          }
+        }
+      }
+    },
+    "command.technique.echo" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Echo Out"
+          }
+        }
+      }
+    },
+    "command.technique.filter" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Filter"
+          }
+        }
+      }
+    },
+    "command.technique.loop" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Loop"
+          }
+        }
+      }
+    },
+    "command.technique.none" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice: no technique picked.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "command.technique.spinback" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Technique choice.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spinback"
+          }
+        }
+      }
+    },
+    "command.unstar" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu item while the transition is starred.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unstar"
           }
         }
       }
@@ -1721,6 +2081,30 @@
         }
       }
     },
+    "set.copyName" : {
+      "comment" : "DRAFT: awaiting Nick's approval. A duplicated set or chain's name (\"Friday Late Copy\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ Copy"
+          }
+        }
+      }
+    },
+    "set.defaultName" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The name a new set starts with, ready to rename.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Untitled Set"
+          }
+        }
+      }
+    },
     "song.action.appleMusic" : {
       "comment" : "Song page button that opens the song in Apple Music.",
       "extractionState" : "manual",
@@ -2053,6 +2437,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idea"
+          }
+        }
+      }
+    },
+    "undo.addTransition" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Undo name after saving a transition from the Song Picker or a set page (\"Undo Add Transition\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Transition"
+          }
+        }
+      }
+    },
+    "undo.deleteIdea" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Undo name after deleting an idea (\"Undo Delete Idea\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Delete Idea"
+          }
+        }
+      }
+    },
+    "undo.moveSong" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Undo name after reordering a set (\"Undo Move Song\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Move Song"
+          }
+        }
+      }
+    },
+    "undo.newIdea" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Undo name after adding an idea (\"Undo New Idea\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New Idea"
+          }
+        }
+      }
+    },
+    "undo.renameChain" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Undo name after renaming a chain (\"Undo Rename Chain\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rename Chain"
+          }
+        }
+      }
+    },
+    "undo.renameSet" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Undo name after renaming a set (\"Undo Rename Set\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rename Set"
           }
         }
       }

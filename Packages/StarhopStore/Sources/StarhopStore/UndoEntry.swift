@@ -3,8 +3,8 @@ import StarhopCore
 
 /// One destructive edit, and what undoing it puts back (`LibraryEditor.undo(_:at:)`).
 ///
-/// Only destructive actions make one, as on the web: deleting a transition, songs or a set, and removing a
-/// slot from a set. Edits don't. An entry keeps IDs and the delete's tombstone stamp, never copies of the
+/// Only destructive actions make one, as on the web: deleting a transition, songs, a set or an idea, and
+/// removing slots from a set. Edits don't; the app reverses those with `EditStep`s. An entry keeps IDs and the delete's tombstone stamp, never copies of the
 /// rows, so undo restores the rows the database still holds: it clears `deletedAt` only where it still
 /// equals the stamp. A row added again or deleted again since is left alone, as the web's `putBack` never
 /// writes over newer records, which also makes undoing an entry a second time do nothing.
@@ -22,6 +22,9 @@ public struct UndoEntry: Sendable, Hashable, Identifiable {
         case removeFromSetlist(setlistName: String, kind: Setlist.Kind, songTitle: String?)
         /// A set or chain deleted.
         case deleteSetlist(name: String, kind: Setlist.Kind)
+        /// An idea deleted. The web had no undo for this; the M1 look does (docs/design/m1-screens.md, Undo
+        /// and deleting).
+        case deleteIdea(text: String)
     }
 
     /// Unique per entry, for the banner and the undo stack.
@@ -38,6 +41,8 @@ public struct UndoEntry: Sendable, Hashable, Identifiable {
     public let setlistIDs: [String]
     /// Slots the action took out of live sets, by set ID, each with its old index, in running order.
     public let removedSlots: [String: [Setlist.RemovedItem]]
+    /// Ideas the action tombstoned.
+    public let ideaIDs: [String]
 
     init(
         action: Action,
@@ -45,7 +50,8 @@ public struct UndoEntry: Sendable, Hashable, Identifiable {
         songIDs: [String] = [],
         transitionIDs: [String] = [],
         setlistIDs: [String] = [],
-        removedSlots: [String: [Setlist.RemovedItem]] = [:]
+        removedSlots: [String: [Setlist.RemovedItem]] = [:],
+        ideaIDs: [String] = []
     ) {
         self.id = UUID()
         self.action = action
@@ -54,5 +60,6 @@ public struct UndoEntry: Sendable, Hashable, Identifiable {
         self.transitionIDs = transitionIDs
         self.setlistIDs = setlistIDs
         self.removedSlots = removedSlots
+        self.ideaIDs = ideaIDs
     }
 }

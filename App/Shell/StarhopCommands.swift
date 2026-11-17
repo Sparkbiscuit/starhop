@@ -6,15 +6,30 @@ import AppKit
 import UIKit
 #endif
 
-/// The menu bar (docs/design/m0-screens.md, Keyboard and menus), on the Mac and on iPad with a keyboard.
-/// Each command acts on the key window's `AppModel`. The Map and Library screens fill in what's theirs
-/// (zoom, fit, find) through `AppModel`. On iPad and iPhone, Open Backup… and Find… come from
-/// `StarhopAppDelegate` instead: UIKit's own Open... and Find hold ⌘O and ⌘F there, and throw these out.
+/// The menu bar (docs/design/m1-screens.md, Keyboard and menus), on the Mac and on iPad with a keyboard.
+/// Each command acts on the key window's `AppModel` and edits through its `LibraryActions`, so every edit
+/// is an undo step named in the Edit menu ("Undo Delete Transition"). Undo and Redo are the system's.
+///
+/// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Open Backup… ⌘O.
+/// - **Edit:** Delete ⌫ removes the selected set song or deletes the selected idea: the Mac's own Delete
+///   item (`RootView`'s `onDeleteCommand`), and on iPad this menu's (UIKit's comes out, MainMenuSetup.swift).
+/// - **Song:** Add Next… N, Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
+/// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Delete Transition ⌘⌫, for
+///   the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
+/// - **Set:** Add Songs…, Move Up ⌥⌘↑, Move Down ⌥⌘↓, Remove from Set, Rename, Duplicate, Delete Set, on a
+///   set page (`AppModel.currentSetID`); Move and Remove need a selected song.
+///
+/// Plain keys (Space, N, ⇧N, 0 to 5, ⌫) and ⌘⌫ are off while a text field has focus
+/// (`AppModel.isEditingText`), so the field gets them, and while the import sheet is up. No global key
+/// monitor. On iPad and iPhone, Open Backup… and Find… come from `StarhopAppDelegate` instead: UIKit's own
+/// Open... and Find hold ⌘O and ⌘F there, and throw these out.
+@MainActor
 struct StarhopCommands: Commands {
     let library: LibraryModel
     let player: PreviewPlayer
 
     @FocusedValue(AppModel.self) private var app
+    @FocusedValue(LibraryActions.self) private var actions
     @FocusedValue(ImportModel.self) private var importer
 
     private var hasLibrary: Bool { !library.isEmpty }
@@ -26,9 +41,50 @@ struct StarhopCommands: Commands {
         app?.commandSongID.flatMap { library.song($0) }
     }
 
+    /// Edits need a window and an open library.
+    private var canEdit: Bool {
+        app != nil && actions != nil && library.phase == .ready
+    }
+
+    /// Whether a plain-key shortcut may fire: not while a text field has focus or the import sheet is up.
+    private var plainKeysAllowed: Bool {
+        app?.isEditingText != true && importer?.isSheetPresented != true
+    }
+
+    private var currentTransition: StarhopCore.Transition? {
+        app?.currentTransitionID.flatMap { library.transition($0) }
+    }
+
+    private var currentSet: Setlist? {
+        app?.currentSetID.flatMap { library.setlist($0) }
+    }
+
+    /// The selected song on the set page, by slot, and where it sits.
+    private var selectedSlot: (setID: String, itemID: String, index: Int, count: Int)? {
+        guard let set = currentSet, let itemID = app?.selectedSetItemID,
+              let index = set.items.firstIndex(where: { $0.itemID == itemID })
+        else { return nil }
+        return (set.id, itemID, index, set.items.count)
+    }
+
     var body: some Commands {
-        #if os(macOS)
         CommandGroup(after: .newItem) {
+            Button {
+                if let actions { app?.newSet(kind: .set, using: actions) }
+            } label: {
+                Text(.commandNewSet)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .disabled(!canEdit)
+            Button {
+                if let actions { app?.newSet(kind: .chain, using: actions) }
+            } label: {
+                Text(.commandNewChain)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift, .option])
+            .disabled(!canEdit)
+            #if os(macOS)
+            Divider()
             Button {
                 importer?.presentImporter()
             } label: {
@@ -36,8 +92,10 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("o")
             .disabled(importer == nil || importer?.isBusy == true)
+            #endif
         }
 
+        #if os(macOS)
         CommandGroup(after: .textEditing) {
             Button {
                 app?.find()
@@ -46,6 +104,16 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("f")
             .disabled(app == nil || !hasLibrary || app?.canFind != true)
+        }
+        #else
+        CommandGroup(after: .pasteboard) {
+            Button {
+                if let app { actions?.deleteSelection(in: app) }
+            } label: {
+                Text(.commandDelete)
+            }
+            .keyboardShortcut(.delete, modifiers: [])
+            .disabled(app.flatMap { actions?.deletableSelection(in: $0) } == nil)
         }
         #endif
 
@@ -132,8 +200,7 @@ struct StarhopCommands: Commands {
             .keyboardShortcut(.space, modifiers: [])
             // Off while a text field has focus, so Space types a space, and while the import sheet is up,
             // so Space presses its focused button.
-            .disabled(app?.isEditingText == true || importer?.isSheetPresented == true
-                || !(commandSong?.hasPreview ?? player.isLoaded))
+            .disabled(!plainKeysAllowed || !(commandSong?.hasPreview ?? player.isLoaded))
             Button {
                 if let id = commandSong?.id { app?.showOnMap(id) }
             } label: {
@@ -147,46 +214,233 @@ struct StarhopCommands: Commands {
                 Text(.commandOpenInAppleMusic)
             }
             .disabled(commandSong?.appleMusicURL == nil)
+            Divider()
+            songAddCommands
         }
 
         CommandMenu(Text(.menuTransition)) {
-            Button {
-                app?.requestNewTransition()
-            } label: {
-                Text(.commandNewTransition)
-            }
-            .keyboardShortcut("n", modifiers: [])
-            // Off while a text field has focus, so N types an n, and while the import sheet is up.
-            .disabled(app?.isEditingText == true || importer?.isSheetPresented == true || commandSong == nil)
+            transitionCommands
         }
 
         CommandMenu(Text(.menuSet)) {
-            Button {
-                app?.newSet(kind: .set, in: library)
-            } label: {
-                Text(.commandNewSet)
-            }
-            .disabled(app == nil || library.phase != .ready)
-            Button {
-                app?.newSet(kind: .chain, in: library)
-            } label: {
-                Text(.commandNewChain)
-            }
-            .disabled(app == nil || library.phase != .ready)
+            setCommands
         }
     }
+
+    // MARK: - Song
+
+    @ViewBuilder
+    private var songAddCommands: some View {
+        let songID = commandSong?.id
+        let canPick = canEdit && plainKeysAllowed && songID != nil && app?.pickerIntent == nil
+        Button {
+            if let songID { app?.requestPicker(.next(from: songID)) }
+        } label: {
+            Text(.commandAddNext)
+        }
+        .keyboardShortcut("n", modifiers: [])
+        .disabled(!canPick)
+        Button {
+            if let songID { app?.requestPicker(.before(to: songID)) }
+        } label: {
+            Text(.commandAddBefore)
+        }
+        .keyboardShortcut("n", modifiers: .shift)
+        .disabled(!canPick)
+        Menu {
+            Button {
+                if let songID { actions?.newSet(kind: .set, songIDs: [songID]) }
+            } label: {
+                Label { Text(.commandNewSet) } icon: { Image(systemName: "plus") }
+            }
+            Divider()
+            // Newest change first, as the Sets list orders them.
+            ForEach(library.setlists) { setlist in
+                Button {
+                    if let songID { actions?.addSongs([songID], toSet: setlist.id) }
+                } label: {
+                    Label { Text(verbatim: setlist.name) } icon: { Image(systemName: setlist.kind.systemImage) }
+                }
+            }
+        } label: {
+            Text(.commandAddToSet)
+        }
+        .disabled(!canEdit || songID == nil)
+    }
+
+    // MARK: - Transition
+
+    @ViewBuilder
+    private var transitionCommands: some View {
+        let transition = currentTransition
+        let id = transition?.id
+        let actions = actions
+        let canChange = canEdit && transition != nil
+        Menu {
+            ForEach(Rating.range, id: \.self) { value in
+                Toggle(isOn: Binding(
+                    get: { transition?.rating.value == value },
+                    set: { isOn in if isOn, let id { actions?.setRating(value, for: id) } }
+                )) {
+                    if value == 0 { Text(.commandRatingNone) } else { Text(.commandRatingFlames(value)) }
+                }
+                .keyboardShortcut(KeyEquivalent(Character(String(value))), modifiers: [])
+                .disabled(!canChange || !plainKeysAllowed)
+            }
+        } label: {
+            Text(.commandRating)
+        }
+        .disabled(!canChange)
+        Menu {
+            ForEach(TransitionStatus.allCases, id: \.self) { status in
+                Toggle(isOn: Binding(
+                    get: { transition?.status == status },
+                    set: { isOn in if isOn, let id { actions?.setStatus(status, for: id) } }
+                )) {
+                    Text(status.title)
+                }
+            }
+        } label: {
+            Text(.commandStatus)
+        }
+        .disabled(!canChange)
+        Menu {
+            ForEach(Technique.menuOrder, id: \.self) { technique in
+                Toggle(isOn: Binding(
+                    get: { transition.map { $0.technique == technique } ?? false },
+                    set: { isOn in if isOn, let id { actions?.setTechnique(technique, for: id) } }
+                )) {
+                    Text(Technique.title(technique))
+                }
+            }
+        } label: {
+            Text(.commandTechnique)
+        }
+        .disabled(!canChange)
+        Button {
+            if let transition { actions?.setStarred(!transition.starred, for: transition.id) }
+        } label: {
+            Text(transition?.starred == true ? .commandUnstar : .commandStar)
+        }
+        .disabled(!canChange)
+        Divider()
+        // ⌘⌫ deletes without asking (call 5); the editor's button asks. Off while a text field has focus,
+        // where ⌘⌫ deletes to the start of the line.
+        Button {
+            guard let id else { return }
+            actions?.deleteTransition(id)
+            app?.closeTransition(id)
+        } label: {
+            Text(.commandDeleteTransition)
+        }
+        .keyboardShortcut(.delete, modifiers: .command)
+        .disabled(!canChange || !plainKeysAllowed)
+    }
+
+    // MARK: - Set
+
+    @ViewBuilder
+    private var setCommands: some View {
+        let set = currentSet
+        let slot = selectedSlot
+        let isChain = set?.kind == .chain
+        let onPage = canEdit && set != nil
+        Button {
+            if let set { app?.requestPicker(.addToSet(setID: set.id)) }
+        } label: {
+            Text(.commandAddSongs)
+        }
+        .disabled(!onPage || app?.pickerIntent != nil)
+        Divider()
+        Button {
+            if let slot { actions?.moveSong(itemID: slot.itemID, inSet: slot.setID, by: -1) }
+        } label: {
+            Text(.commandMoveUp)
+        }
+        .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+        .disabled(!onPage || (slot?.index ?? 0) == 0)
+        Button {
+            if let slot { actions?.moveSong(itemID: slot.itemID, inSet: slot.setID, by: 1) }
+        } label: {
+            Text(.commandMoveDown)
+        }
+        .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+        .disabled(!onPage || slot.map { $0.index >= $0.count - 1 } ?? true)
+        Button {
+            guard let slot else { return }
+            actions?.removeSong(itemID: slot.itemID, fromSet: slot.setID)
+            app?.selectedSetItemID = nil
+        } label: {
+            Text(isChain ? .commandRemoveFromChain : .commandRemoveFromSet)
+        }
+        .disabled(!onPage || slot == nil)
+        Divider()
+        Button {
+            if let set { app?.requestRenameSet(set.id) }
+        } label: {
+            Text(.commandRename)
+        }
+        .disabled(!onPage)
+        Button {
+            if let set { actions?.duplicateSet(set.id) }
+        } label: {
+            Text(.commandDuplicate)
+        }
+        .disabled(!onPage)
+        Button {
+            if let set { app?.requestDeleteSet(set.id) }
+        } label: {
+            Text(isChain ? .commandDeleteChain : .commandDeleteSet)
+        }
+        .disabled(!onPage)
+    }
+
+    // MARK: - Helpers
 
     private var isPlayingCommandSong: Bool {
         guard let song = commandSong else { return player.state.songID.map(player.isPlaying) ?? false }
         return player.isPlaying(song.id)
     }
 
-    @MainActor
     private func open(_ url: URL) {
         #if os(macOS)
         NSWorkspace.shared.open(url)
         #else
         UIApplication.shared.open(url)
         #endif
+    }
+}
+
+// MARK: - Names
+
+extension TransitionStatus {
+    /// Its name in menus and pickers: Idea, Heard, Tested, Played (the approved words).
+    var title: LocalizedStringResource {
+        switch self {
+        case .idea: .mapStatusIdea
+        case .heard: .mapStatusHeard
+        case .tested: .mapStatusTested
+        case .played: .mapStatusPlayed
+        }
+    }
+}
+
+extension Technique {
+    /// The Technique menu's order (docs/design/m1-screens.md, Transition): None first, then the web's.
+    static let menuOrder: [Technique?] = [nil] + allCases
+
+    /// A technique's name in menus and pickers; nil is "None".
+    static func title(_ technique: Technique?) -> LocalizedStringResource {
+        switch technique {
+        case nil: .commandTechniqueNone
+        case .blend: .commandTechniqueBlend
+        case .cut: .commandTechniqueCut
+        case .echo: .commandTechniqueEcho
+        case .filter: .commandTechniqueFilter
+        case .loop: .commandTechniqueLoop
+        case .drop: .commandTechniqueDrop
+        case .acapella: .commandTechniqueAcapella
+        case .spinback: .commandTechniqueSpinback
+        }
     }
 }

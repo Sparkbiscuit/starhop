@@ -235,7 +235,7 @@ struct SetlistEditorTests {
         #expect(row?.deletedAt == date(4) && row?.songIDs == [a])
     }
 
-    @Test("Deleting an idea tombstones it, with no undo")
+    @Test("Deleting an idea tombstones it; deleting it again does nothing")
     func deletingIdea() throws {
         let database = try StarhopDatabase.inMemory()
         try database.ideas.save(Idea(id: "idea:1", text: "Mystery Artist", kind: .artist, createdAt: date(0)), at: date(0))

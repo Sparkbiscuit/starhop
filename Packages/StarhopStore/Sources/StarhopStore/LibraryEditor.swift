@@ -16,10 +16,12 @@ public enum LibraryEditorError: Error, Sendable, Hashable {
 /// - Every call is one transaction, so an edit lands whole or not at all.
 /// - Every date is kept to the millisecond, as the database stores it, so a returned value equals what a
 ///   later read gives back.
-/// - Only destructive calls (deleting a transition, songs or a set, removing a slot from a set) return an
-///   `UndoEntry`, as on the web. A delete stamps `deletedAt` with one value, the call's date, on every row it
-///   removes, and `undo(_:at:)` clears it only where it's still that stamp.
+/// - Only destructive calls (deleting a transition, songs, a set or an idea, removing slots from a set)
+///   return an `UndoEntry`, as on the web. A delete stamps `deletedAt` with one value, the call's date, on
+///   every row it removes, and `undo(_:at:)` clears it only where it's still that stamp.
 /// - An edit that changes nothing writes nothing, so observations don't fire and the map stays put.
+/// - The app's undo and redo go through `EditStep`s (EditStep.swift): the calls there hand back the step
+///   that reverses them, edits included, and `perform(_:at:)` runs one.
 ///
 /// A value over the shared, thread-safe GRDB writer, like the repositories: it's `Sendable`, holds no
 /// state, and its calls are synchronous, so the app calls it straight from the main actor. That's fine for
@@ -49,20 +51,8 @@ public struct LibraryEditor: Sendable {
         filling: Transition? = nil,
         at: Date = Date()
     ) throws -> (transition: Transition, existed: Bool) {
-        let date = EpochMilliseconds.normalized(at)
-        return try writer.write { db in
-            guard from != to else { throw LibraryEditorError.sameSong }
-            let live = try Self.liveSongIDs(db, among: [from, to])
-            if let missing = [from, to].first(where: { !live.contains($0) }) {
-                throw LibraryEditorError.missingSong(missing)
-            }
-            let existing = try TransitionRepository.row(db, id: TransitionID.make(from: from, to: to, kind: kind))
-            let addition = Transition.adding(from: from, to: to, kind: kind, filling: filling, existing: existing, at: date)
-            if addition.changed {
-                try TransitionRecord(addition.transition).save(db)
-            }
-            return (addition.transition, addition.existed)
-        }
+        let saved = try saveTransition(from: from, to: to, kind: kind, filling: filling, at: at)
+        return (saved.transition, saved.existed)
     }
 
     /// Edits a live transition: its rating, technique, cue points, notes, status or star. The ID, ends and
@@ -176,16 +166,21 @@ public struct LibraryEditor: Sendable {
     ///
     /// Section 5 of the plan named the index parameter `at index:`, beside `at: Date`; Swift then binds a
     /// lone `at: date` to the index and the call doesn't compile, so the index is `index:`.
-    public func addToSetlist(id: String, songIDs: [String], index: Int? = nil, at: Date = Date()) throws {
+    /// - Returns: the slots added, in running order (empty when nothing was added), so the app can take
+    ///   them out again on undo (`EditStep.removeSlots`).
+    @discardableResult
+    public func addToSetlist(id: String, songIDs: [String], index: Int? = nil, at: Date = Date()) throws -> [SetItem] {
         let date = EpochMilliseconds.normalized(at)
-        try writer.write { db in
-            guard let current = try SetlistRepository.setlist(db, id: id) else { return }
+        return try writer.write { db in
+            guard let current = try SetlistRepository.setlist(db, id: id) else { return [] }
             let live = try Self.liveSongIDs(db, among: songIDs)
             let adding = songIDs.filter(live.contains)
-            guard !adding.isEmpty else { return }
+            guard !adding.isEmpty else { return [] }
             var changed = current.inserting(songIDs: adding, at: index)
             changed.updatedAt = date
             try SetlistRecord(changed).save(db)
+            let before = Set(current.items.map(\.itemID))
+            return changed.items.filter { !before.contains($0.itemID) }
         }
     }
 
@@ -208,20 +203,35 @@ public struct LibraryEditor: Sendable {
     /// - Returns: its undo, or nil when there's no live set `id` or it has no slot `itemID`.
     @discardableResult
     public func removeFromSetlist(id: String, itemID: String, at: Date = Date()) throws -> UndoEntry? {
+        try removeFromSetlist(id: id, itemIDs: [itemID], at: at)
+    }
+
+    /// Takes slots out of a live set in one go, as undoing "Add to Set" does. Slot IDs the set doesn't hold
+    /// are skipped.
+    /// - Returns: one undo for all of them (its `songTitle` is the slot's song when there's one slot), or nil
+    ///   when there's no live set `id` or it holds none of `itemIDs`.
+    @discardableResult
+    public func removeFromSetlist(id: String, itemIDs: [String], at: Date = Date()) throws -> UndoEntry? {
         let date = EpochMilliseconds.normalized(at)
         return try writer.write { db in
-            guard let current = try SetlistRepository.setlist(db, id: id),
-                  let removal = current.removingItem(id: itemID)
-            else { return nil }
-            var changed = removal.setlist
-            let removed = removal.removed
+            guard let current = try SetlistRepository.setlist(db, id: id) else { return nil }
+            let removing = Set(itemIDs)
+            // Old indices in running order, so `Setlist.restoring` puts each back where it was.
+            let removed = current.items.enumerated()
+                .filter { removing.contains($0.element.itemID) }
+                .map { Setlist.RemovedItem(index: $0.offset, item: $0.element) }
+            guard !removed.isEmpty else { return nil }
+            var changed = current
+            changed.items.removeAll { removing.contains($0.itemID) }
             changed.updatedAt = date
             try SetlistRecord(changed).save(db)
-            let songTitle = try Self.titles(db, of: [removed.item.songID])[removed.item.songID]
+            let songTitle = removed.count == 1
+                ? try Self.titles(db, of: [removed[0].item.songID])[removed[0].item.songID]
+                : nil
             return UndoEntry(
                 action: .removeFromSetlist(setlistName: current.name, kind: current.kind, songTitle: songTitle),
                 date: date,
-                removedSlots: [id: [removed]]
+                removedSlots: [id: removed]
             )
         }
     }
@@ -240,19 +250,24 @@ public struct LibraryEditor: Sendable {
 
     // MARK: - Ideas
 
-    /// Deletes a live idea, the web's `deleteIdea`. No undo, as on the web.
-    public func deleteIdea(id: String, at: Date = Date()) throws {
+    /// Deletes a live idea, the web's `deleteIdea`. The web had no undo for it; the M1 look does, so this
+    /// returns one like the other deletes.
+    /// - Returns: its undo, or nil when there's no live idea `id`.
+    @discardableResult
+    public func deleteIdea(id: String, at: Date = Date()) throws -> UndoEntry? {
         let date = EpochMilliseconds.normalized(at)
-        try writer.write { db in
-            _ = try Self.tombstone(IdeaRepository.live.filter(key: id), db, at: date)
+        return try writer.write { db in
+            guard let idea = try IdeaRepository.live.filter(key: id).fetchOne(db)?.idea else { return nil }
+            try Self.tombstone(IdeaRepository.live.filter(key: id), db, at: date)
+            return UndoEntry(action: .deleteIdea(text: idea.text), date: date, ideaIDs: [id])
         }
     }
 
     // MARK: - Undo
 
     /// Puts back what `entry`'s action removed, by the web's rules, never over anything newer:
-    /// - A song, transition or set comes back only while its tombstone is still the entry's stamp, so one
-    ///   added again or deleted again since is left alone.
+    /// - A song, transition, set or idea comes back only while its tombstone is still the entry's stamp, so
+    ///   one added again or deleted again since is left alone.
     /// - A transition comes back only when both its songs are live.
     /// - A deleted set comes back with only the slots whose songs are live.
     /// - A removed slot comes back, at its old index or the end of a shorter order, when its set is live,
@@ -268,14 +283,11 @@ public struct LibraryEditor: Sendable {
             var restored = false
 
             if !entry.songIDs.isEmpty {
-                let count = try SongRecord
-                    .filter(keys: entry.songIDs)
-                    .filter(StoreColumn.deletedAt == stamp)
-                    .updateAll(
-                        db, StoreColumn.deletedAt.set(to: nil),
-                        StoreColumn.updatedAt.set(to: EpochMilliseconds.milliseconds(date)),
-                        StoreColumn.v.set(to: StarhopSchema.recordVersion)
-                    )
+                let count = try Self.clearTombstones(SongRecord.filter(keys: entry.songIDs), stamp: stamp, db, at: date)
+                restored = restored || count > 0
+            }
+            if !entry.ideaIDs.isEmpty {
+                let count = try Self.clearTombstones(IdeaRecord.filter(keys: entry.ideaIDs), stamp: stamp, db, at: date)
                 restored = restored || count > 0
             }
 
@@ -322,6 +334,17 @@ public struct LibraryEditor: Sendable {
     static func titles(_ db: Database, of ids: [String]) throws -> [String: String] {
         let songs = try SongRecord.fetchAll(db, keys: Array(Set(ids))).map(\.song)
         return Dictionary(songs.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Brings back the rows `request` selects whose tombstone is still `stamp`, stamped as changed at `date`.
+    static func clearTombstones<Record: TableRecord>(
+        _ request: QueryInterfaceRequest<Record>, stamp: Int64, _ db: Database, at date: Date
+    ) throws -> Int {
+        try request.filter(StoreColumn.deletedAt == stamp).updateAll(
+            db, StoreColumn.deletedAt.set(to: nil),
+            StoreColumn.updatedAt.set(to: EpochMilliseconds.milliseconds(date)),
+            StoreColumn.v.set(to: StarhopSchema.recordVersion)
+        )
     }
 
     /// Tombstones the live rows `request` selects, stamped with `date`.

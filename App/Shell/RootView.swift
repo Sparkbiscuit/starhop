@@ -3,12 +3,15 @@ import SwiftUI
 
 /// One window: picks the compact root (iPhone tabs) or the regular root (the split view on iPad and the
 /// Mac) by size class, and hosts what every screen shares: the three ways a backup comes in (Open Backup…,
-/// a drop anywhere on the window, a file opened from another app), the import sheet, and the menu commands'
-/// view of this window. The window's `AppModel` survives a size-class change.
+/// a drop anywhere on the window, a file opened from another app), the import sheet, the Song Picker
+/// (`PickerHost`), and the menu commands' view of this window. The window's `AppModel` and
+/// `LibraryActions` survive a size-class change; the actions register undo on the window's `UndoManager`.
 struct RootView: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
+    @Environment(\.undoManager) private var undoManager
     @State private var app = AppModel()
+    @State private var actions: LibraryActions
     @State private var importer: ImportModel
     /// Where a dropped file lands, in global coordinates: the tab's content on iPhone, the detail column on
     /// iPad and the Mac.
@@ -18,6 +21,7 @@ struct RootView: View {
     #endif
 
     init(library: LibraryModel) {
+        _actions = State(initialValue: LibraryActions(library: library))
         _importer = State(initialValue: ImportModel(library: library))
     }
 
@@ -37,15 +41,24 @@ struct RootView: View {
                 RegularRoot(dropTarget: $dropTarget)
             }
         }
+        #if os(macOS)
+        // Edit > Delete and ⌫ in a focused list: the selected set song or idea. The Mac's own Delete item
+        // does it, so the Edit menu doesn't list two.
+        .onDeleteCommand(perform: actions.deletableSelection(in: app) == nil ? nil : { actions.deleteSelection(in: app) })
+        #endif
+        .modifier(PickerHost())
         .environment(app)
+        .environment(actions)
         .environment(importer)
         #if os(iOS)
         .tint(.goldText)
-        // Where the iPad menu's Open Backup… and Find… land (StarhopAppDelegate).
+        // Where the iPad menu's Open Backup…, Find… and Delete land (StarhopAppDelegate).
         .background {
             MenuCommandTargetView(
                 openBackup: { importer.presentImporter() },
-                find: { if !library.isEmpty { app.find() } }
+                find: { if !library.isEmpty { app.find() } },
+                canDelete: { actions.deletableSelection(in: app) != nil },
+                delete: { actions.deleteSelection(in: app) }
             )
             .accessibilityHidden(true)
         }
@@ -88,12 +101,16 @@ struct RootView: View {
             importer.lastSucceeded ? .success : .error
         }
         .focusedSceneValue(app)
+        .focusedSceneValue(actions)
         .focusedSceneValue(importer)
         // The map is always night, so while it shows, the window is too: the status bar, the tab bar, the
         // sidebar and the toolbar go dark with it rather than drawing dark text on the night sky.
         .preferredColorScheme(windowScheme)
         .onChange(of: isCompact, initial: true) { _, compact in
             app.isCompact = compact
+        }
+        .onChange(of: undoManager, initial: true) { _, manager in
+            actions.undoManager = manager
         }
         .onChange(of: library.revision) {
             app.ensureFocus(in: library)
