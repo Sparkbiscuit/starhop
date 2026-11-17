@@ -2849,6 +2849,18 @@
         }
       }
     },
+    "map.spoken.playedIn" : {
+      "comment" : "VoiceOver, a tree card whose incoming transition plays the song in another key. The argument is the key, spoken.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "played in %@"
+          }
+        }
+      }
+    },
     "map.status.heard" : {
       "comment" : "VoiceOver on a map card: its transition was heard at a party.",
       "extractionState" : "manual",

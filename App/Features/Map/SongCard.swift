@@ -191,6 +191,15 @@ struct SongCard: View, Animatable {
         }
     }
 
+    /// The key the hop into this card plays it in, when not its own (desk 2026-11-17-keys, note 1): only the
+    /// card a shifted hop arrives at says so; its rim and own badge stay its own key.
+    private var arrivingPlayedKey: MusicalKey? {
+        guard let edge = card.edge, edge.to == card.songID, let key = edge.toPlayedKey, key != song.effectiveKey else {
+            return nil
+        }
+        return key
+    }
+
     /// A node's key and tempo: under the names when the map runs top to bottom, trailing when left to right.
     @ViewBuilder
     private func nodeStats(s: CGFloat) -> some View {
@@ -198,12 +207,16 @@ struct SongCard: View, Animatable {
         case .vertical:
             HStack(spacing: 5 * s) {
                 MapKeyBadge(key: song.effectiveKey, size: .small, scale: s)
+                if let played = arrivingPlayedKey { MapPlayedKeyBadge(key: played, scale: s) }
                 MapBPM(bpm: song.effectiveBPM, prominent: false, scale: s, compactSize: nodeDetailSize)
             }
             .fixedSize()
         case .horizontal:
             VStack(alignment: .trailing, spacing: 3 * s) {
-                MapKeyBadge(key: song.effectiveKey, size: .small, scale: s)
+                HStack(spacing: 4 * s) {
+                    if let played = arrivingPlayedKey { MapPlayedKeyBadge(key: played, scale: s) }
+                    MapKeyBadge(key: song.effectiveKey, size: .small, scale: s)
+                }
                 MapBPM(bpm: song.effectiveBPM, prominent: false, scale: s, compactSize: nodeDetailSize)
             }
             .fixedSize()
@@ -718,3 +731,25 @@ struct MapArtwork: View {
     }
 }
 
+
+/// "⑂ 2B" on a tree card: the key a hop plays the song in, in that key's colour on its 16% tint, as the
+/// "in 2B" chip and Jot's capsule (the tuning fork means "played in" everywhere).
+struct MapPlayedKeyBadge: View {
+    let key: MusicalKey
+    let scale: CGFloat
+
+    var body: some View {
+        let colour = KeyPalette.color(key, scheme: ColorScheme.dark)
+        HStack(spacing: 2 * scale) {
+            Image(systemName: "tuningfork")
+                .font(.system(size: 9 * scale, weight: .semibold))
+            Text(verbatim: KeyName.code(key))
+                .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
+        }
+        .foregroundStyle(colour)
+        .padding(.horizontal, 5 * scale)
+        .frame(height: 18 * scale)
+        .background(colour.opacity(0.16), in: Capsule())
+        .accessibilityHidden(true)
+    }
+}

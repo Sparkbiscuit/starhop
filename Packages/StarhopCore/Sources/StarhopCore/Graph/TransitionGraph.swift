@@ -106,3 +106,12 @@ public struct TransitionGraph: Sendable {
         1 + Double(5 - edge.transition.rating.value) * 0.08 + (edge.transition.status == .idea ? 0.05 : 0)
     }
 }
+
+extension TransitionGraph.Edge {
+    /// The key this edge's `from` song is played in for the hop, when not its own: a mashup's backwards edge
+    /// swaps the transition's ends, and so its keys.
+    public var fromPlayedKey: MusicalKey? { reversed ? transition.toKey : transition.fromKey }
+
+    /// The key this edge's `to` song is played in for the hop, when not its own.
+    public var toPlayedKey: MusicalKey? { reversed ? transition.fromKey : transition.toKey }
+}

@@ -273,8 +273,8 @@ struct MapLayers: View {
         MapEdgeView(
             edge: edge, axis: layout.axis, origin: content.origin, zoom: layout.metrics.zoom,
             // A song played in another key for this hop arrives (or leaves) in that key's colour.
-            fromKey: edge.transition.fromKey ?? library.song(edge.fromSongID)?.effectiveKey,
-            toKey: edge.transition.toKey ?? library.song(edge.toSongID)?.effectiveKey,
+            fromKey: edge.edge.fromPlayedKey ?? library.song(edge.fromSongID)?.effectiveKey,
+            toKey: edge.edge.toPlayedKey ?? library.song(edge.toSongID)?.effectiveKey,
             isDrawn: !undrawn.contains(edge.id),
             isHovered: isLive && model.hoveredEdge == edge.id,
             onHover: { inside in
@@ -452,11 +452,16 @@ struct MapLayers: View {
 
     private func label(_ card: MapLayout.Card, song: Song, isPlaying: Bool) -> String {
         guard !card.isFocus else { return MapText.focusLabel(song, isPlaying: isPlaying) }
-        return MapText.nodeLabel(
+        let base = MapText.nodeLabel(
             card, song: song, parent: card.parentSongID.flatMap { library.song($0) },
             from: card.edge.flatMap { library.song($0.from) }, to: card.edge.flatMap { library.song($0.to) },
             isPlaying: isPlaying
         )
+        // A hop that plays this song in another key says so (desk 2026-11-17-keys).
+        if let edge = card.edge, edge.to == card.songID, let key = edge.toPlayedKey, key != song.effectiveKey {
+            return base + ". " + String(localized: .mapSpokenPlayedIn(KeyName.accessibilityLabel(key)))
+        }
+        return base
     }
 
     /// Play order: before step 4 to before step 1, the focus, after step 1 to after step 4; across each

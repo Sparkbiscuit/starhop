@@ -428,3 +428,4 @@ share.playlist
 share.rekordbox
 share.backup
 backup.nameStem
+map.spoken.playedIn
