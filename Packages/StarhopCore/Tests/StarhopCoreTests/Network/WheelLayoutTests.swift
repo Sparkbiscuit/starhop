@@ -254,3 +254,50 @@ struct NetworkSimulationTests {
         #expect(moved.lines == layout.lines)
     }
 }
+
+@Suite("Star Map labels in any arrangement")
+struct StarMapLabelTests {
+    private let size = MapSize(width: 60, height: 14)
+
+    @Test("In the Wheel a label goes outward: leading on the right, trailing on the left, centred at the top and bottom")
+    func wheelSpots() {
+        let c = MapPoint(x: 0, y: 0)
+        let right = NetworkLabels.wheelSpots(center: MapPoint(x: 100, y: 10), dialCenter: c, coreRadius: 5, size: size)[0]
+        #expect(right.alignment == .leading)
+        #expect(right.rect.minX > 100 + 5)
+        let left = NetworkLabels.wheelSpots(center: MapPoint(x: -100, y: 10), dialCenter: c, coreRadius: 5, size: size)[0]
+        #expect(left.alignment == .trailing)
+        #expect(left.rect.maxX < -100 - 5)
+        let top = NetworkLabels.wheelSpots(center: MapPoint(x: 10, y: -100), dialCenter: c, coreRadius: 5, size: size)[0]
+        #expect(top.alignment == .center)
+        #expect(top.rect.maxY < -100 - 5)
+        let bottom = NetworkLabels.wheelSpots(center: MapPoint(x: -10, y: 100), dialCenter: c, coreRadius: 5, size: size)[0]
+        #expect(bottom.alignment == .center)
+        #expect(bottom.rect.minY > 100 + 5)
+        // At most 96pt wide.
+        let long = NetworkLabels.wheelSpots(center: MapPoint(x: 100, y: 0), dialCenter: c, coreRadius: 5, size: MapSize(width: 300, height: 14))
+        #expect(long.allSatisfy { $0.rect.width == NetworkLabels.wheelMaximumWidth })
+    }
+
+    @Test("Placing: forced labels always show, others only where they fit, never over an obstacle or out of bounds")
+    func place() {
+        let cores = [MapPoint(x: 0, y: 0), MapPoint(x: 4, y: 0), MapPoint(x: 300, y: 0), MapPoint(x: 600, y: 0)]
+        let radii = [5.0, 5, 5, 5]
+        let spots = cores.map { NetworkLabels.constellationSpots(center: $0, coreRadius: 5, size: size, curves: []) }
+        let obstacle = MapRect(x: 260, y: -40, width: 80, height: 80)
+        let result = NetworkLabels.place(
+            spots: spots, cores: cores, coreRadii: radii, order: [0, 1, 2, 3], forced: [1], obstacles: [obstacle],
+            bounds: MapRect(x: -100, y: -100, width: 650, height: 200)
+        )
+        // Star 1 is forced, so it's placed first, under itself; star 0, beside it, has to go over.
+        #expect(result[1]?.rect.minY ?? 0 > 0)
+        #expect(result[0]?.rect.maxY ?? 0 < 0)
+        // Star 2's spots are under the obstacle; star 3's label would leave the bounds.
+        #expect(result[2] == nil)
+        #expect(result[3] == nil)
+        let placed = Array(result.values)
+        for (i, a) in placed.enumerated() {
+            for b in placed[(i + 1)...] { #expect(!a.rect.overlaps(b.rect)) }
+        }
+    }
+}
