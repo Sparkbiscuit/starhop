@@ -47,7 +47,7 @@ final class SmokeTests: StarhopUITestCase {
         waitFor(row, "the demo set in the Sets list", settle: 0.5)
         row.tap()
         waitFor(byID(app, "set.add.row"), "the set page")
-        XCTAssertGreaterThanOrEqual(elements(app, withIDPrefix: "set.row.").count, 4, "the songs of the longest chain")
+        XCTAssertGreaterThanOrEqual(setRows(app).count, 4, "the songs of the longest chain")
         XCTAssertTrue(byID(app, "set.flow").exists, "the set's flow chart")
         try audit(app, "the set page", known: isPad ? [.titleMenu, .sidebar] : [.titleMenu])
     }

@@ -22,6 +22,13 @@ extension StarhopUITestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
+    /// The set page's song lines. Each is one element that isn't a button (`set.row.<itemID>`); asking for that
+    /// type is much cheaper than for any type, which on the iPad's set page, with its chart and every line's
+    /// parts in the tree, took a minute a query.
+    func setRows(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "set.row."))
+    }
+
     /// The first element, of any type, whose identifier starts with `prefix`.
     func byIDPrefix(_ app: XCUIApplication, _ prefix: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
@@ -123,21 +130,29 @@ extension StarhopUITestCase {
     func scrollEditor(_ app: XCUIApplication, to identifier: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let target = byID(app, identifier)
         let editor = byID(app, "transition.editor")
-        for _ in 0..<6 where !(target.exists && target.isHittable) {
+        // Whole on screen, not just touching it: a row half under the sheet's edge is "hittable" but its middle
+        // isn't where a tap would land.
+        let screen = app.windows.firstMatch.frame.insetBy(dx: 0, dy: 50)
+        func isOnScreen() -> Bool {
+            target.exists && target.isHittable && screen.contains(target.frame)
+        }
+        for _ in 0..<8 where !isOnScreen() {
             editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.45))
-                .press(forDuration: 0.05, thenDragTo: editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.1)))
+                .press(forDuration: 0.05, thenDragTo: editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.2)))
             pause(0.6)
         }
-        XCTAssertTrue(target.exists && target.isHittable, "\(identifier) never came on screen as the editor scrolled", file: file, line: line)
+        XCTAssertTrue(isOnScreen(), "\(identifier) never came on screen as the editor scrolled", file: file, line: line)
         return target
     }
 
     /// Back to the top of the editor's form.
     func scrollEditorToTop(_ app: XCUIApplication) {
-        let editor = byID(app, "transition.editor")
+        // Dragged on the window, not the form: at accessibility sizes the form's own element isn't in the
+        // tree right after a menu closes.
+        let window = app.windows.firstMatch
         for _ in 0..<5 {
-            editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.15))
-                .press(forDuration: 0.05, thenDragTo: editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.7)))
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.25))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.75)))
             pause(0.4)
         }
     }

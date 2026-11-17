@@ -68,7 +68,7 @@ final class GateShotVariants: StarhopUITestCase {
     func testLargestTextSetPage() throws {
         try XCTSkipIf(isPad, "the largest text size shots are iPhone's")
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", largestText: true)
-        waitFor(byIDPrefix(app, "set.row."), "the set page, its first song", settle: 2.5)
+        waitFor(setRows(app).firstMatch, "the set page, its first song", settle: 2.5)
         attachShot("set-page-ax5")
     }
 
@@ -112,7 +112,7 @@ private extension GateShotVariants {
         waitFor(row, "the Sets list's rows", settle: 2)
         attachShot("sets-list-\(suffix)")
         row.tap()
-        waitFor(byIDPrefix(app, "set.row."), "the set page, its first song", settle: 2.5)
+        waitFor(setRows(app).firstMatch, "the set page, its first song", settle: 2.5)
         attachShot("set-page-\(suffix)")
     }
 
@@ -126,7 +126,7 @@ private extension GateShotVariants {
         pause(0.8)
         app.buttons["Done"].firstMatch.tap()
         waitFor(byID(app, "set.add.row"), "the set page after Done", settle: 1.5)
-        XCTAssertGreaterThanOrEqual(elements(app, withIDPrefix: "set.row.").count, 5, "the added song")
+        XCTAssertGreaterThanOrEqual(setRows(app).count, 5, "the added song")
     }
 
     /// Three flames, the star, and Blend from the technique menu: the state GateShots' "transition-editor" has.
@@ -138,8 +138,15 @@ private extension GateShotVariants {
         XCTAssertEqual(ratingValue(app), "Rated 3 of 5")
         scrollEditor(app, to: "transition.technique").tap()
         let blend = app.buttons["Blend"].firstMatch
-        waitFor(blend, "Blend in the technique menu", settle: 0.4, timeout: 5)
-        blend.tap()
-        pause(0.8)
+        if blend.waitForExistence(timeout: 5) {
+            blend.tap()
+            pause(0.8)
+        } else {
+            // Keep the shots coming, and say what the tap did.
+            attachShot("technique-menu-missing")
+            continueAfterFailure = true
+            XCTFail("Blend never showed in the technique menu")
+            continueAfterFailure = false
+        }
     }
 }

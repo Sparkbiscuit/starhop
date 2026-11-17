@@ -33,7 +33,7 @@ final class GateShots: StarhopUITestCase {
     func testSetPage() throws {
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
         waitFor(byID(app, "set.add.row"), "the set page", settle: 2)
-        XCTAssertGreaterThanOrEqual(elements(app, withIDPrefix: "set.row.").count, 4, "the songs of the longest chain")
+        XCTAssertGreaterThanOrEqual(setRows(app).count, 4, "the songs of the longest chain")
         attachShot("set-page")
 
         byID(app, "set.add").tap()
@@ -45,7 +45,7 @@ final class GateShots: StarhopUITestCase {
         pause(0.8)
         app.buttons["Done"].firstMatch.tap()
         waitFor(byID(app, "set.add.row"), "the set page after Done", settle: 1.5)
-        XCTAssertGreaterThanOrEqual(elements(app, withIDPrefix: "set.row.").count, 5, "the added song")
+        XCTAssertGreaterThanOrEqual(setRows(app).count, 5, "the added song")
         attachShot("set-page-unsaved")
     }
 

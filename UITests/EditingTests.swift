@@ -66,7 +66,7 @@ final class EditingTests: StarhopUITestCase {
 
         connectHardwareKeyboard(app)
         undoWithKeyboard(app)
-        XCTAssertEqual(elements(app, withIDPrefix: "set.row.").count, 2, "⌘Z didn't put the song back")
+        XCTAssertEqual(setRows(app).count, 2, "⌘Z didn't put the song back")
     }
 
     /// New Set opens the page with the name field up and "Untitled Set" selected, so what's typed replaces it
@@ -250,19 +250,22 @@ private extension EditingTests {
         }
         mark("set: Done")
         app.buttons["Done"].firstMatch.tap()
-        let rows = elements(app, withIDPrefix: "set.row.")
+        let rows = setRows(app)
         waitFor(rows.firstMatch, "the set's songs", settle: 1)
         XCTAssertEqual(rows.count, 2, "two songs should be in the set")
         XCTAssertFalse(isPickerUp(app), "the picker should have closed on Done")
 
-        mark("set: the two rows are there; pressing the second")
-        rows.element(boundBy: 1).press(forDuration: 1.2)
-        let remove = app.buttons["Remove from Set"].firstMatch
-        waitFor(remove, "Remove from Set in the row's context menu", settle: 0.4, timeout: 5)
-        mark("set: Remove from Set")
+        // Remove the second with the row's trailing swipe, which never asks. (The context menu's Remove from
+        // Set holds the iPad's set page up: the app reports no end to its animations while the menu is up and
+        // XCUITest waits out 60 seconds, twice. The swipe doesn't.)
+        mark("set: the two rows are there; swiping the second")
+        rows.element(boundBy: 1).swipeLeft()
+        let remove = app.buttons["Delete"].firstMatch
+        waitFor(remove, "the row's Delete swipe action", settle: 0.4, timeout: 5)
+        mark("set: Delete")
         remove.tap()
         pause(1.2)
-        XCTAssertEqual(elements(app, withIDPrefix: "set.row.").count, 1, "one song should be left after Remove from Set")
+        XCTAssertEqual(setRows(app).count, 1, "one song should be left after removing one")
     }
 
     /// The delete dialog's own button (the row that asked is called the same, and has an identifier).
