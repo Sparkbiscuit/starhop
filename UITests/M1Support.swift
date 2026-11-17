@@ -1,0 +1,258 @@
+import UIKit
+import UniformTypeIdentifiers
+import XCTest
+
+/// What the M1 screens' tests share (SmokeTests, EditingTests, GateShots): finding things by the accessibility
+/// identifiers the app sets, the picker and the flames, the hardware keyboard on iPad, whole-map checks, and
+/// attaching a full-screen shot. Identifiers are listed in UITests/README.md.
+@MainActor
+extension StarhopUITestCase {
+    /// "phone" or "ipad": the prefix of every gate shot's name.
+    var deviceName: String { isPad ? "ipad" : "phone" }
+
+    /// A line in the log with the clock (seconds within the last 1000), to find where a slow test spends its time.
+    func mark(_ step: String) {
+        print("STEP \(String(format: "%7.1f", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1000))) \(step)")
+    }
+
+    // MARK: - Finding
+
+    /// The element, of any type, with this accessibility identifier.
+    func byID(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// The set page's song lines. Each is one element that isn't a button (`set.row.<itemID>`); asking for that
+    /// type is much cheaper than for any type, which on the iPad's set page, with its chart and every line's
+    /// parts in the tree, took a minute a query.
+    func setRows(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH %@", "set.row."))
+    }
+
+    /// The first element, of any type, whose identifier starts with `prefix`.
+    func byIDPrefix(_ app: XCUIApplication, _ prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// Every element, of any type, whose identifier starts with `prefix`: the rows of a set (VoiceOver reads
+    /// each as one element that isn't a button), of the Sets list and of Ideas.
+    func elements(_ app: XCUIApplication, withIDPrefix prefix: String) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
+    }
+
+    /// A song's row in the Song Picker, found by its title: the row's label reads "Title, Artists. Key. ...".
+    func pickerRow(_ app: XCUIApplication, titled title: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@", "picker.row.", title + ", "))
+            .firstMatch
+    }
+
+    /// A transition's row on a Song page: "Title, Artists. Key. BPM. ..." (the Library's rows have a comma
+    /// where this one has the full stop after the artists).
+    func transitionRow(_ app: XCUIApplication, titled title: String, artists: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title), \(artists). ")).firstMatch
+    }
+
+    /// The Song Picker's rows, top to bottom as far as they're listed.
+    func pickerRows(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "picker.row."))
+    }
+
+    /// Taps the Song Picker's own search field. "picker.search" is the list's identifier, not the field's, and
+    /// on iPad the Library's search field is still in the tree behind the sheet, so the field is the one that
+    /// lies inside the picker's frame.
+    func tapPickerSearchField(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let list = byID(app, "picker.search")
+        guard let screen = try? screen(app),
+              let field = screen.elements.first(where: { $0.type == .searchField && list.frame.contains($0.frame) }) else {
+            return XCTFail("the picker's search field isn't on screen", file: file, line: line)
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: field.frame.midX, dy: field.frame.midY)).tap()
+        pause(0.8)
+    }
+
+    /// Whether the Song Picker is up.
+    func isPickerUp(_ app: XCUIApplication) -> Bool {
+        byID(app, "picker.search").exists
+    }
+
+    // MARK: - Keyboard
+
+    /// The simulator takes XCUITest's first key event as a keyboard being plugged in and drops it, so a lone
+    /// Shift goes first (KeyboardTests does the same).
+    func connectHardwareKeyboard(_ app: XCUIApplication) {
+        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+        pause(0.5)
+    }
+
+    /// ⌘Z, and ⇧⌘Z for redo, as a hardware keyboard sends them to the window's undo manager.
+    func undoWithKeyboard(_ app: XCUIApplication, redo: Bool = false) {
+        app.typeKey("z", modifierFlags: redo ? [.command, .shift] : .command)
+        pause(1.2)
+    }
+
+    // MARK: - The transition editor
+
+    /// The flames control's value: "Rated 3 of 5" or "Not rated".
+    func ratingValue(_ app: XCUIApplication) -> String? {
+        byID(app, "transition.flames").value as? String
+    }
+
+    /// Taps flame `number` (1 to 5). The five flames are one VoiceOver element ("Rating", adjustable), so each
+    /// is tapped where it sits: the five 44pt buttons that lie inside the flames' frame, left to right.
+    func tapFlame(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let flames = byID(app, "transition.flames")
+        // At accessibility sizes the flames are below the fold, where the form doesn't list them.
+        if !(flames.exists && flames.isHittable) { scrollEditor(app, to: "transition.flames", file: file, line: line) }
+        XCTAssertTrue(flames.waitForExistence(timeout: 10), "the flames never showed", file: file, line: line)
+        guard let screen = try? screen(app), let row = screen.elements.first(where: { $0.identifier == "transition.flames" }) else {
+            return XCTFail("couldn't read the flames' place", file: file, line: line)
+        }
+        let each = screen.elements
+            .filter { $0.type == .button && row.frame.insetBy(dx: -1, dy: -1).contains($0.frame) && $0.frame.width >= 40 }
+            .sorted { $0.frame.minX < $1.frame.minX }
+        guard each.count == 5 else {
+            return XCTFail("expected five flames, found \(each.count)", file: file, line: line)
+        }
+        let target = each[number - 1].frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: target.midX, dy: target.midY)).tap()
+        pause(0.8)
+    }
+
+    /// The transition editor on screen: the sheet on iPhone, the inspector on iPad.
+    func waitForTransitionEditor(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        waitFor(byID(app, "transition.editor"), "the transition editor", file: file, line: line)
+    }
+
+    /// The editor's form is longer than the sheet or the inspector (the notes and Delete Transition sit below
+    /// the fold, where the form doesn't list them): drags it up from its scroll bar's edge until the element
+    /// with this identifier is on screen, and returns it.
+    @discardableResult
+    func scrollEditor(_ app: XCUIApplication, to identifier: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let target = byID(app, identifier)
+        let editor = byID(app, "transition.editor")
+        // Whole inside the form, not just touching it: a row half under the sheet's bottom edge is "hittable"
+        // but its middle isn't where a tap would land.
+        func isOnScreen() -> Bool {
+            target.exists && target.isHittable && editor.frame.contains(target.frame)
+        }
+        for _ in 0..<8 where !isOnScreen() {
+            editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.45))
+                .press(forDuration: 0.05, thenDragTo: editor.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.2)))
+            pause(0.6)
+        }
+        XCTAssertTrue(isOnScreen(), "\(identifier) never came on screen as the editor scrolled", file: file, line: line)
+        return target
+    }
+
+    /// Back to the top of the editor's form.
+    func scrollEditorToTop(_ app: XCUIApplication) {
+        // Dragged on the window, not the form: at accessibility sizes the form's own element isn't in the
+        // tree right after a menu closes.
+        let window = app.windows.firstMatch
+        for _ in 0..<5 {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.25))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.75)))
+            pause(0.4)
+        }
+    }
+
+    /// Whether the transition's star is on: it's a toggle, whose value is "1" when it's on.
+    func isStarOn(_ app: XCUIApplication) -> Bool {
+        (byID(app, "transition.star").value as? String) == "1"
+    }
+
+    /// The status the editor shows: the selected segment of "transition.status" (Idea, Heard, Tested, Played).
+    func statusSelected(_ app: XCUIApplication) -> String? {
+        ["Idea", "Heard", "Tested", "Played"].first { byID(app, "transition.status").buttons[$0].isSelected }
+    }
+
+    // MARK: - Whole-map checks
+
+    /// The share of `image`'s pixels brighter than the night sky: under 1% where only stars show, 10% or more
+    /// where a card's art and text are drawn.
+    func brightShare(of image: UIImage) -> Double {
+        guard let crop = image.cgImage, crop.width > 0, crop.height > 0 else { return 0 }
+        let width = crop.width, height = crop.height
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return 0 }
+        var bright = 0
+        for i in stride(from: 0, to: pixels.count, by: 4) {
+            let luma = 0.2126 * Double(pixels[i]) + 0.7152 * Double(pixels[i + 1]) + 0.0722 * Double(pixels[i + 2])
+            if luma > 70 { bright += 1 }
+        }
+        return Double(bright) / Double(width * height)
+    }
+
+    /// What's wrong with the map around `title`, or nothing: the map is there, its focus card is drawn (read
+    /// from its pixels: the card is in the accessibility tree even at opacity 0) and whole on screen, and at
+    /// least `minimumCards` cards are on it, each drawn inside the window. A card is a button inside the
+    /// map's element.
+    func mapShortfalls(_ app: XCUIApplication, around title: String, focusCard: String, minimumCards: Int) throws -> [String] {
+        var problems: [String] = []
+        let map = element(app, label: "Map around \(title)")
+        guard map.waitForExistence(timeout: 8) else { return ["no map around \(title)"] }
+        pause(1.5)
+        let screen = try screen(app)
+        let window = screen.window
+        guard let canvas = screen.map else { return ["no map around \(title) in the snapshot"] }
+        let cards = screen.elements.filter { $0.type == .button && $0.isInside(canvas) }
+        if cards.count < minimumCards {
+            problems.append("only \(cards.count) cards on the map, expected at least \(minimumCards)")
+        }
+        let focus = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", focusCard)).firstMatch
+        if !focus.exists {
+            problems.append("no \(title) focus card")
+        } else {
+            let frame = focus.frame
+            let share = brightShare(of: focus.screenshot().image)
+            if share < 0.05 {
+                problems.append("the map is blank: \(title)'s focus card isn't drawn (\(Int(share * 100))% of its pixels brighter than the sky)")
+            }
+            if !window.contains(frame) {
+                problems.append("\(title)'s focus card \(NSCoder.string(for: frame)) isn't whole on screen \(NSCoder.string(for: window))")
+            }
+        }
+        return problems
+    }
+
+    /// The app answers: it's running and a snapshot comes back within `limit` seconds, `times` times over.
+    func appAnswers(_ app: XCUIApplication, times: Int = 3, limit: TimeInterval = 2) -> String? {
+        for check in 1...times {
+            pause(1)
+            guard app.state == .runningForeground else { return "the app stopped running (state \(app.state.rawValue)) by check \(check)" }
+            let asked = Date()
+            let answered = (try? app.snapshot()) != nil
+            let took = Date().timeIntervalSince(asked)
+            if !answered || took > limit {
+                return "the app froze: check \(check), a snapshot \(answered ? "took" : "failed after") \(String(format: "%.1fs", took))"
+            }
+        }
+        return nil
+    }
+
+    // MARK: - Shots
+
+    /// Attaches the whole screen, upright, as "<device>-<name>" (XCTAttachment, kept always), after a moment
+    /// for whatever just moved to settle. Tools/uitests/extract-shots.sh pulls them out of the result bundle.
+    func attachShot(_ name: String, settle: TimeInterval = 1.2) {
+        pause(settle)
+        let shot = XCUIScreen.main.screenshot().image
+        // In landscape the bitmap is portrait with an orientation flag; drawing it applies the flag.
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = shot.scale
+        let upright = UIGraphicsImageRenderer(size: shot.size, format: format).image { _ in shot.draw(at: .zero) }
+        let attachment = XCTAttachment(data: upright.pngData() ?? Data(), uniformTypeIdentifier: UTType.png.identifier)
+        attachment.name = "\(deviceName)-\(name)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("SHOT \(deviceName)-\(name) \(Int(shot.size.width))x\(Int(shot.size.height))")
+    }
+}
