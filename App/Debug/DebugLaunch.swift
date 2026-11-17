@@ -213,6 +213,7 @@ enum DebugLaunch {
             )
         case "StarhopJot":
             // `-StarhopJot open` opens Jot a Transition; any other value is typed into From.
+            await waitForLibrary(library, songs: 1)
             try? await Task.sleep(for: .milliseconds(500))
             app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
         case "StarhopHop":

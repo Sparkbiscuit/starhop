@@ -103,3 +103,25 @@ public struct ParsedNotes: Sendable, Hashable {
         refs.first { $0.id == id }
     }
 }
+
+extension ParsedNotes.Link {
+    /// The key a note says the second song is played in ("Wasted in Gflat"): the link's first key note,
+    /// read as a key. Nil when the note names none, or none this reads.
+    public var playedKey: MusicalKey? {
+        for note in notes {
+            if case let .key(spelled) = note, let key = Camelot.parseKey(spelled) { return key }
+        }
+        return nil
+    }
+}
+
+extension Transition {
+    /// The key a web note names for the second song: the web kept "Wasted in Gflat" as "In G♭", joined with
+    /// " · " to any other notes. Nil when there's none.
+    public static func playedKey(inNotes notes: String) -> MusicalKey? {
+        for part in notes.components(separatedBy: " · ") where part.hasPrefix("In ") {
+            if let key = Camelot.parseKey(String(part.dropFirst(3))) { return key }
+        }
+        return nil
+    }
+}

@@ -43,6 +43,12 @@ struct RegularRoot: View {
                 min: 200, ideal: dynamicTypeSize.isAccessibilitySize ? 320 : 220,
                 max: dynamicTypeSize.isAccessibilitySize ? 360 : 240
             )
+            #if os(macOS)
+            // One night across the window (art gap 2, navigation.md): the sidebar on navy, not the system's
+            // flat grey panel beside the sky.
+            .scrollContentBackground(.hidden)
+            .background(Color.nightNavy)
+            #endif
             #if os(iOS)
             .navigationTitle(Text(.appName))
             // The selected row's label: goldText was 4.0:1 on iPadOS's light selection.

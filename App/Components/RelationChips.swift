@@ -12,16 +12,29 @@ struct RelationChips: View {
     /// Where the two don't fit side by side (Song's transitions at accessibility sizes), the tempo goes
     /// under the key rather than past the row's edge.
     var wraps: Bool
+    /// The keys the songs are played in for this hop, when a transition plays one in another key
+    /// (`Transition.fromKey`, `toKey`): the chips compare those, and a chip says the key Into is played in.
+    var fromKey: MusicalKey?
+    var toKey: MusicalKey?
 
-    init(from: Song, to: Song, proven: Bool, wraps: Bool = false) {
+    init(from: Song, to: Song, proven: Bool, wraps: Bool = false, fromKey: MusicalKey? = nil, toKey: MusicalKey? = nil) {
         self.from = from
         self.to = to
         self.proven = proven
         self.wraps = wraps
+        self.fromKey = fromKey
+        self.toKey = toKey
+    }
+
+    /// The pair as a saved transition plays it.
+    init(from: Song, to: Song, transition: StarhopCore.Transition?, proven: Bool, wraps: Bool = false) {
+        self.init(
+            from: from, to: to, proven: proven, wraps: wraps, fromKey: transition?.fromKey, toKey: transition?.toKey
+        )
     }
 
     var body: some View {
-        let key = Camelot.keyRelation(from.effectiveKey, to.effectiveKey)
+        let key = Camelot.keyRelation(fromKey ?? from.effectiveKey, toKey ?? to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
         Group {
             if wraps {
@@ -39,6 +52,17 @@ struct RelationChips: View {
 
     @ViewBuilder
     private func chips(key: KeyRelation, tempo: TempoRelation?) -> some View {
+        if let toKey, toKey != to.effectiveKey {
+            // "in 2B": Into is played in another key for this hop, in that key's colour.
+            Text(.relationPlayedIn(KeyName.code(toKey)))
+                .font(.caption2.monospaced().weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .foregroundStyle(KeyPalette.color(toKey, scheme: .dark))
+                .background(KeyPalette.color(toKey, scheme: .dark).opacity(0.16), in: Capsule())
+        }
         if key.kind != .unknown {
             chip(Self.keyLabel(key), score: key.score)
         }

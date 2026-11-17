@@ -176,6 +176,8 @@ struct TransitionRecord: FetchableRecord, PersistableRecord {
         stored.outAt = try row.decode(Double?.self, forColumn: "outAt")
         stored.inAt = try row.decode(Double?.self, forColumn: "inAt")
         stored.notes = try row.decode(String.self, forColumn: "notes")
+        stored.fromKey = try row.jsonIfPresent(MusicalKey.self, "fromKey")
+        stored.toKey = try row.jsonIfPresent(MusicalKey.self, "toKey")
         stored.status = status
         stored.source = source
         stored.starred = try row.decode(Bool.self, forColumn: "starred")
@@ -204,6 +206,8 @@ struct TransitionRecord: FetchableRecord, PersistableRecord {
         container["outAt"] = transition.outAt
         container["inAt"] = transition.inAt
         container["notes"] = transition.notes
+        container["fromKey"] = try ColumnJSON.textIfPresent(transition.fromKey)
+        container["toKey"] = try ColumnJSON.textIfPresent(transition.toKey)
         container["status"] = transition.status.rawValue
         container["source"] = transition.source.rawValue
         container["starred"] = transition.starred

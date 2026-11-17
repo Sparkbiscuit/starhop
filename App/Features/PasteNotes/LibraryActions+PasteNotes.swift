@@ -43,7 +43,7 @@ extension LibraryActions {
                 let to = landed[planned.to] ?? planned.to
                 let details = Transition(
                     from: from, to: to, kind: planned.kind, rating: Rating(planned.rating), notes: planned.notes,
-                    status: planned.status, source: .notes
+                    toKey: planned.toKey, status: planned.status, source: .notes
                 )
                 // Two lines that were one song, or a song that's gone, skip that transition and nothing else.
                 guard let saved = try? editor.saveTransition(from: from, to: to, kind: planned.kind, filling: details) else { continue }

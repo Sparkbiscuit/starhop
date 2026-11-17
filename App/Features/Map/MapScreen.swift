@@ -314,6 +314,7 @@ struct MapScreen: View {
             // drawing on.
             skyAnchor = starAnchor(for: network.ring(focus: app.focusID) ?? app.focusID)
             network.leave()
+            model.shown()
             if !reduceMotion { treeScale = 0.94 }
             withAnimation(reduceMotion ? crossfade : .easeIn(duration: 0.35)) {
                 isNetworkPresent = false

@@ -1879,6 +1879,18 @@
         }
       }
     },
+    "jot.keyLabel" : {
+      "comment" : "Jot sheet: VoiceOver name of the key capsule that sets the key the second song is played in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Into plays in"
+          }
+        }
+      }
+    },
     "jot.mashup" : {
       "comment" : "Jot sheet: toggle that saves the pair as a mashup instead of a transition.",
       "extractionState" : "manual",
@@ -3785,6 +3797,18 @@
         }
       }
     },
+    "relation.playedIn" : {
+      "comment" : "A chip beside the key chips when a transition plays the second song in another key (\"in 2B\"). The argument is the key code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in %@"
+          }
+        }
+      }
+    },
     "relation.relative" : {
       "comment" : "Chip: the relative major or minor (same Camelot number, other letter).",
       "extractionState" : "manual",
@@ -4841,6 +4865,30 @@
         }
       }
     },
+    "transition.key.own" : {
+      "comment" : "Transition editor, a song's key menu: play it as it is. The argument is its key code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its Own Key (%@)"
+          }
+        }
+      }
+    },
+    "transition.key.plays" : {
+      "comment" : "Transition editor: the label of a song's key row. The argument is the song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ plays in"
+          }
+        }
+      }
+    },
     "transition.kind.mashup" : {
       "comment" : "VoiceOver for the merge arrows on a transition row: the two songs play over each other.",
       "extractionState" : "manual",
@@ -4897,6 +4945,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How It Went"
+          }
+        }
+      }
+    },
+    "transition.section.keys" : {
+      "comment" : "Transition editor: the section where each song can be played in another key for this transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keys"
           }
         }
       }

@@ -34,12 +34,17 @@ struct JotSheet: View {
     @State private var rating = 0
     @State private var notes = ""
     @State private var isMashup = false
+    /// The key Into is played in for this hop, when not its own ("Wasted in Gflat").
+    @State private var toKey: MusicalKey?
     @State private var highlight = 0
     @State private var didStart = false
     /// Apple Music's songs for the active field's text, and the text they're for.
     @State private var catalog: (query: String, results: [CatalogCandidate]) = ("", [])
     /// What Apple Music is playing as the sheet opens, offered first in From (iPhone and iPad).
     @State private var playing: JotPick?
+    /// The notes matcher over the library, for text that mixes title and artist ("wasted tiesto"), which
+    /// Go to Song's search, matching one field at a time, misses. Rebuilt when the library changes.
+    @State private var matcher = NoteMatching(librarySongs: [])
     /// Saved: Save shows a checkmark and the sheet leaves half a second later (no toast; art-bar rule 13).
     @State private var isSaved = false
     /// The ">" hint shows until the first jot is saved.
@@ -77,6 +82,9 @@ struct JotSheet: View {
             #else
             mac(rows)
             #endif
+        }
+        .onChange(of: library.revision, initial: true) {
+            matcher = NoteMatching(librarySongs: library.songs)
         }
         .onAppear(perform: start)
         #if os(iOS)
@@ -192,8 +200,9 @@ struct JotSheet: View {
                 Text(.jotHint)
                     .font(.footnote)
                     .foregroundStyle(.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
-                    .padding(.leading, Self.artCentre - 8)
+                    .padding(.leading, artCentre - 8)
                     .transition(.opacity)
             }
         }
@@ -201,11 +210,13 @@ struct JotSheet: View {
         .animation(Motion.standard, value: into == nil)
     }
 
-    private static let labelWidth: CGFloat = 44
-    /// Each field's row is 56pt, empty or filled, so Into never moves when From fills (art-bar rule 4).
+    /// The From and Into column, growing with the text so the words never clip.
+    @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 44
+    /// Each field's row is at least 56pt, empty or filled, so Into never moves when From fills (art-bar
+    /// rule 4); larger text makes it taller.
     private static let rowHeight: CGFloat = 56
     /// The art column's centre, from the field's leading edge: padding, the label, the gap, half the art.
-    private static let artCentre: CGFloat = 12 + labelWidth + 12 + 20
+    private var artCentre: CGFloat { 12 + labelWidth + 12 + 20 }
 
     @ViewBuilder
     private func slot(_ field: Field) -> some View {
@@ -214,7 +225,7 @@ struct JotSheet: View {
             Text(field == .from ? .jotFrom : .jotInto)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.ink2)
-                .frame(width: Self.labelWidth, alignment: .leading)
+                .frame(width: labelWidth, alignment: .leading)
                 .accessibilityHidden(true)
             if let pick {
                 JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
@@ -242,11 +253,11 @@ struct JotSheet: View {
                 .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
                 #endif
                 .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
-                .frame(maxHeight: .infinity)
+                .frame(minHeight: 44)
             }
         }
         .padding(.horizontal, 12)
-        .frame(height: Self.rowHeight)
+        .frame(minHeight: Self.rowHeight)
         .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -262,8 +273,8 @@ struct JotSheet: View {
         return HStack(spacing: 0) {
                 if let from, let into, !from.isSame(as: into) {
                     // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
-                    RelationChips(from: from.song, to: into.song, proven: false, wraps: true)
-                        .padding(.leading, Self.artCentre + 12)
+                    RelationChips(from: from.song, to: into.song, proven: false, wraps: true, toKey: toKey)
+                        .padding(.leading, artCentre + 12)
                         .transition(.opacity)
                 }
                 Spacer(minLength: 0)
@@ -284,11 +295,11 @@ struct JotSheet: View {
         .frame(minHeight: 28)
         .background(alignment: .leading) {
             JotHopLine(
-                fromColor: keyColor(from?.song), intoColor: keyColor(into?.song), isDrawn: both,
+                fromColor: keyColor(from?.song), intoColor: toKey.map { KeyPalette.color($0, scheme: colorScheme) } ?? keyColor(into?.song), isDrawn: both,
                 reduceMotion: reduceMotion
             )
             .frame(width: 8)
-            .padding(.leading, Self.artCentre - 4)
+            .padding(.leading, artCentre - 4)
             .accessibilityHidden(true)
         }
         .animation(Motion.standard, value: both)
@@ -299,17 +310,37 @@ struct JotSheet: View {
         return KeyPalette.color(key, scheme: colorScheme)
     }
 
+    /// Into's key for this hop, and Mashup.
+    @ViewBuilder
+    private var pairOptions: some View {
+        if let into {
+            JotKeyMenu(song: into.song, key: $toKey)
+        }
+        Toggle(isOn: $isMashup) {
+            Label { Text(.jotMashup) } icon: { Image(systemName: "square.on.square") }
+        }
+        .toggleStyle(JotCapsuleToggleStyle())
+        .accessibilityIdentifier("jot.mashup")
+    }
+
     /// Flames, mashup and a note, once both songs are in.
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                FlameRating(rating: rating) { rating = $0 }
-                Spacer(minLength: 0)
-                Toggle(isOn: $isMashup) {
-                    Label { Text(.jotMashup) } icon: { Image(systemName: "square.on.square") }
+            // Flames, then Into's key and Mashup: on one line where they fit (iPad, the Mac), under the
+            // flames on a phone, so nothing pushes the sheet past the screen.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    FlameRating(rating: rating) { rating = $0 }
+                    Spacer(minLength: 0)
+                    pairOptions
                 }
-                .toggleStyle(JotCapsuleToggleStyle())
-                .accessibilityIdentifier("jot.mashup")
+                VStack(alignment: .leading, spacing: 10) {
+                    FlameRating(rating: rating) { rating = $0 }
+                    HStack(spacing: 10) {
+                        pairOptions
+                        Spacer(minLength: 0)
+                    }
+                }
             }
             TextField(text: $notes, prompt: Text(.jotNotePrompt), axis: .vertical) {
                 Text(.jotNotePrompt)
@@ -406,8 +437,13 @@ struct JotSheet: View {
             let recent = library.songs.sorted { $0.addedAt > $1.addedAt }
             return recent.filter { $0.id != other?.song.id }.prefix(12).map { JotRow.song($0) }
         }
-        var rows = GoToSongSearch.results(library.songs, query: query)
-            .filter { $0.id != other?.song.id }
+        // The notes matcher's sure match and near ones first ("wasted tiesto" is Wasted by Tiësto), then Go to
+        // Song's results by title and artist.
+        let noted = libraryMatches(query)
+        let searched = GoToSongSearch.results(library.songs, query: query)
+        var seen: Set<String> = []
+        var rows = (noted + searched)
+            .filter { $0.id != other?.song.id && seen.insert($0.id).inserted }
             .prefix(8)
             .map { JotRow.song($0) }
         let typed = JotText.song(from: query)
@@ -547,17 +583,32 @@ struct JotSheet: View {
         guard let parts = JotText.split(text) else { return }
         isMashup = parts.isMashup
         if parts.rating > 0 { rating = parts.rating }
+        if let key = parts.toKey { toKey = key }
         fromQuery = parts.from
         intoQuery = parts.into
         if let song = autoPick(parts.from) {
             from = JotPick(song: song, source: .library)
             fromQuery = ""
         }
-        focus = .into
+        // A whole line from his notes can fill both: Into too, when the library is sure of it.
+        if parts.into.count > 2, let song = autoPick(parts.into), song.id != from?.song.id {
+            into = JotPick(song: song, source: .library)
+            intoQuery = ""
+        }
+        focus = from == nil ? .from : (into == nil ? .into : nil)
     }
 
-    /// A song the text names without doubt: the only match, or one whose title is exactly the text.
+    /// The library songs the notes matcher finds for text: its sure match, then its near ones.
+    private func libraryMatches(_ text: String) -> [Song] {
+        guard let ref = NotesParser.parse(text).refs.first else { return [] }
+        let match = matcher.libraryMatch(for: ref)
+        return (match.song.map { [$0] } ?? []) + match.candidates
+    }
+
+    /// A song the text names without doubt: the notes matcher's sure match, the only search result, or one
+    /// whose title is exactly the text.
     private func autoPick(_ text: String) -> Song? {
+        if let ref = NotesParser.parse(text).refs.first, let sure = matcher.libraryMatch(for: ref).song { return sure }
         let matches = GoToSongSearch.results(library.songs, query: text)
         if matches.count == 1 { return matches[0] }
         let typed = TextNormalizer.normalize(JotText.song(from: text).title)
@@ -584,7 +635,8 @@ struct JotSheet: View {
     private func save() {
         guard canSave, let from, let into else { return }
         let saved = actions.jot(
-            from: from.end, to: into.end, kind: isMashup ? .mashup : .transition, rating: rating, notes: notes
+            from: from.end, to: into.end, kind: isMashup ? .mashup : .transition, rating: rating, notes: notes,
+            toKey: toKey == into.song.effectiveKey ? nil : toKey
         )
         guard saved != nil else { return }
         confirmAndLeave()
@@ -673,6 +725,8 @@ enum JotText {
         let into: String
         let isMashup: Bool
         let rating: Int
+        /// "in Gflat": the key Into is played in.
+        let toKey: MusicalKey?
     }
 
     /// One line that links two songs ("Ritual > Saving Up", "A → B 🔥🔥", "A x B"), split into its two
@@ -682,7 +736,12 @@ enum JotText {
         guard let link = parsed.links.first, let from = parsed.ref(link.from), let into = parsed.ref(link.to) else {
             return nil
         }
-        return Split(from: from.raw, into: into.raw, isMashup: link.kind == .mashup, rating: link.rating)
+        // The second song's text without its "in Gflat": the key is kept apart, not searched for.
+        let intoText = into.query.isEmpty ? into.raw : into.query
+        return Split(
+            from: from.raw, into: link.playedKey == nil ? into.raw : intoText, isMashup: link.kind == .mashup,
+            rating: link.rating, toKey: link.playedKey
+        )
     }
 }
 
@@ -941,5 +1000,47 @@ private struct JotCapsuleLabelStyle: LabelStyle {
             configuration.title
                 .foregroundStyle(isOn ? Color.primary : Color.ink2)
         }
+    }
+}
+
+/// Into's key for this hop, as a capsule beside Mashup: its own key until another is picked ("in Gflat"
+/// picks one too). The same 24 keys as the transition editor's.
+private struct JotKeyMenu: View {
+    let song: Song
+    @Binding var key: MusicalKey?
+
+    private var played: MusicalKey? { key ?? song.effectiveKey }
+    private var isShifted: Bool { key != nil && key != song.effectiveKey }
+
+    var body: some View {
+        Menu {
+            Button { key = nil } label: { Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? "?")) }
+            Divider()
+            ForEach(CamelotKey.all, id: \.self) { camelot in
+                let musical = Camelot.fromCamelot(camelot)
+                Button { key = musical == song.effectiveKey ? nil : musical } label: {
+                    Text(verbatim: camelot.code + "  " + KeyName.long(musical))
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "tuningfork")
+                    .foregroundStyle(isShifted ? Color.goldText : Color.ink2)
+                Text(verbatim: played.map(KeyName.code) ?? "?")
+                    .font(.subheadline.monospaced().weight(.semibold))
+                    .foregroundStyle(isShifted ? Color.primary : Color.ink2)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(isShifted ? Color.surface3 : Color.surface2, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(Color.starGold.opacity(isShifted ? 0.45 : 0), lineWidth: 1)
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(.jotKeyLabel))
+        .accessibilityValue(Text(verbatim: played.map(KeyName.long) ?? ""))
+        .accessibilityIdentifier("jot.key")
     }
 }

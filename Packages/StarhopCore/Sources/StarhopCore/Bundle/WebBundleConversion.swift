@@ -204,6 +204,7 @@ extension WebLink {
             outAt: outAt,
             inAt: inAt,
             notes: notes ?? "",
+            toKey: Transition.playedKey(inNotes: notes ?? ""),
             status: status,
             source: source,
             starred: highlighted ?? false,

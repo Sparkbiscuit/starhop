@@ -183,8 +183,8 @@ struct TransitionRow: View {
     private func chips(wrapping: Bool) -> some View {
         if let this {
             switch direction {
-            case .into: RelationChips(from: this, to: other, proven: isProven, wraps: wrapping)
-            case .from: RelationChips(from: other, to: this, proven: isProven, wraps: wrapping)
+            case .into: RelationChips(from: this, to: other, transition: transition, proven: isProven, wraps: wrapping)
+            case .from: RelationChips(from: other, to: this, transition: transition, proven: isProven, wraps: wrapping)
             }
         }
     }

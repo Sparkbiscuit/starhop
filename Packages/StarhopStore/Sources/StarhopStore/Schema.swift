@@ -19,12 +19,13 @@ public enum StarhopSchema {
     public static let recordVersion = 1
 
     /// The registered migrations, oldest first.
-    public static let migrationIDs = ["v1", "v2"]
+    public static let migrationIDs = ["v1", "v2", "v3"]
 
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1", migrate: createV1)
         migrator.registerMigration("v2", migrate: addDurationSource)
+        migrator.registerMigration("v3", migrate: addTransitionKeys)
         return migrator
     }
 
@@ -139,6 +140,30 @@ public enum StarhopSchema {
     /// a v1 library only ever got songs from backups, and every length in one traces back to a web backup,
     /// where a length on a song with an Apple Music ID came from Apple's catalog. So those rows get
     /// `appleMusic`, and any other length stays unknown (a rekordbox length, on a song with no catalog ID).
+    /// v3 (2026-11-17): the key each song is played in for a transition (`Transition.fromKey`, `toKey`), as
+    /// JSON like `song.keyOverride`; none on every transition saved before.
+    ///
+    /// A web library kept "Wasted in Gflat" as the note "In G♭" (joined with " · " to any others), so each
+    /// transition with such a note gets that key as its `toKey`; the note stays as it was.
+    private static func addTransitionKeys(_ db: Database) throws {
+        try db.alter(table: TransitionRecord.databaseTableName) { t in
+            t.add(column: "fromKey", .jsonText)
+            t.add(column: "toKey", .jsonText)
+        }
+        let rows = try Row.fetchAll(db, sql: "SELECT id, notes FROM transition WHERE notes LIKE '%In %'")
+        for row in rows {
+            let id: String = row["id"]
+            let notes: String = row["notes"] ?? ""
+            guard let key = playedKey(inNotes: notes), let json = try ColumnJSON.textIfPresent(key) else { continue }
+            try db.execute(sql: "UPDATE transition SET toKey = ? WHERE id = ?", arguments: [json, id])
+        }
+    }
+
+    /// The key in a web note's "In G♭" part, if it has one (`Transition.playedKey(inNotes:)`).
+    static func playedKey(inNotes notes: String) -> MusicalKey? {
+        Transition.playedKey(inNotes: notes)
+    }
+
     private static func addDurationSource(_ db: Database) throws {
         try db.alter(table: SongRecord.databaseTableName) { t in
             t.add(column: "durationSource", .text)

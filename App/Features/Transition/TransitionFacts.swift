@@ -11,6 +11,9 @@ struct TransitionFacts: View {
     let to: Song
     /// Rated, tested or played: the values go neutral.
     let isProven: Bool
+    /// The keys the songs are played in for this transition, when one is played in another key.
+    var fromKey: MusicalKey?
+    var toKey: MusicalKey?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -85,15 +88,15 @@ struct TransitionFacts: View {
     }
 
     private var keyFact: Fact {
-        let relation = Camelot.keyRelation(from.effectiveKey, to.effectiveKey)
+        let relation = Camelot.keyRelation((fromKey ?? from.effectiveKey), (toKey ?? to.effectiveKey))
         let known = relation.kind != .unknown
         return Fact(
             name: .key,
             value: known ? RelationChips.keyLabel(relation) : "?",
             tone: known && !isProven ? RelationChips.band(relation.score) : nil,
-            change: Self.change(from.effectiveKey.map(KeyName.code), to.effectiveKey.map(KeyName.code)),
+            change: Self.change((fromKey ?? from.effectiveKey).map(KeyName.code), (toKey ?? to.effectiveKey).map(KeyName.code)),
             spoken: known
-                ? Self.spoken(.key, RelationChips.accessibilityLabel(key: relation, tempo: nil), from: from.effectiveKey.map(KeyName.code), to: to.effectiveKey.map(KeyName.code))
+                ? Self.spoken(.key, RelationChips.accessibilityLabel(key: relation, tempo: nil), from: (fromKey ?? from.effectiveKey).map(KeyName.code), to: (toKey ?? to.effectiveKey).map(KeyName.code))
                 : String(localized: .keyUnknown)
         )
     }
