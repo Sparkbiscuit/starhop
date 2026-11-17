@@ -89,6 +89,10 @@ final class MapModel {
     private(set) var focusID: String?
     /// The committed zoom: it's in the layout's metrics, so type is drawn at size and stays sharp.
     private(set) var zoom: Double = 1
+    /// How far the tree spreads to fill the window (`MapSpread`): worked out when the camera frames something
+    /// new (Fit, a refocus, a window that changed shape), then left alone, so a pinch scales the layout
+    /// as it is and never moves a card relative to another. It's in the layout's key and its metrics.
+    private(set) var spread = MapSpread.none
     /// A pinch in progress, as a scale effect over the committed zoom.
     var liveScale: CGFloat = 1
     var liveAnchor: UnitPoint = .center
@@ -229,7 +233,13 @@ final class MapModel {
     /// How far the keyboard ring's reveal keeps a card from the edge: Fit's overflow margin, 32 on iPhone and
     /// 48 on iPad and the Mac, so a ringed card is never left in the fade (art director, M1 re-gate).
     var ringMargin: Double { device.overflowMargin }
-    var maximumFitZoom: Double { accessibilitySize ? MapCamera.accessibilityZoom : MapCamera.fitMaximumZoom }
+    /// The most Fit zooms in: 1.0 on iPhone and 1.25 on iPad and the Mac (`MapDevice.fitMaximumZoom`), and
+    /// 1.25 at accessibility sizes wherever.
+    var maximumFitZoom: Double {
+        accessibilitySize ? max(MapCamera.accessibilityZoom, device.fitMaximumZoom) : device.fitMaximumZoom
+    }
+    /// How far the tree may spread on this screen, for the axis it runs along.
+    private var spreadLimits: MapSpread.Limits { device.spreadLimits(axis: axis) }
 
     /// The layout at `zoom`. Its hero card is sized for its text drawn at `textZoom` (the same zoom unless
     /// said): a zoom-1 layout the camera works on is given the zoom the map will be drawn at, so its
@@ -240,22 +250,42 @@ final class MapModel {
     /// standing in for the library, and reading it registers the same observation a fresh layout would.
     func layout(
         focus: String, zoom: Double, expanded: Set<String>, claim: String?, show: MapTree.Show? = nil,
-        textZoom: Double? = nil
+        textZoom: Double? = nil, spread: MapSpread? = nil
     ) -> MapLayout {
         let key = LayoutKey(
             focus: focus, zoom: zoom, textZoom: textZoom ?? zoom, expanded: expanded, claim: claim,
-            show: show ?? self.show, axis: axis, library: libraryRevision
+            show: show ?? self.show, axis: axis, library: libraryRevision, spread: spread ?? self.spread
         )
         if let cached = layoutCache.first(where: { $0.key == key }) { return cached.layout }
-        let metrics = metrics(focus: focus, textZoom: key.textZoom)
-        let tree = MapTree(
-            graph: graph, focusID: focus, steps: metrics.steps, limits: metrics.limits, show: key.show,
-            titles: titles, expanded: expanded, claim: claim
-        )
+        let metrics = metrics(focus: focus, textZoom: key.textZoom).spread(key.spread)
+        let tree = tree(focus: focus, metrics: metrics, expanded: expanded, claim: claim, show: key.show)
         let layout = MapLayout.compute(tree: tree, axis: key.axis, metrics: zoom == 1 ? metrics : metrics.scaled(zoom))
         layoutCache.insert((key, layout), at: 0)
         if layoutCache.count > Self.layoutCacheSize { layoutCache.removeLast() }
         return layout
+    }
+
+    /// The tree around `focus` for a map laid out with `metrics`: its steps and limits, the library's links.
+    private func tree(
+        focus: String, metrics: MapMetrics, expanded: Set<String> = [], claim: String? = nil, show: MapTree.Show? = nil
+    ) -> MapTree {
+        MapTree(
+            graph: graph, focusID: focus, steps: metrics.steps, limits: metrics.limits, show: show ?? self.show,
+            titles: titles, expanded: expanded, claim: claim
+        )
+    }
+
+    /// How far the tree around `focus` spreads at `zoom` in the visible area now (`MapSpread.solve`), for a
+    /// camera that frames a new tree at a zoom it already has: a refocus, or a window that changed shape.
+    private func spreadFor(
+        focus: String, zoom: Double, expanded: Set<String> = [], show: MapTree.Show? = nil
+    ) -> MapSpread {
+        let metrics = metrics(focus: focus, textZoom: zoom)
+        return MapSpread.solve(
+            tree: tree(focus: focus, metrics: metrics, expanded: expanded, show: show), axis: axis, metrics: metrics,
+            zoom: zoom,
+            visible: mapSize(viewport.safeSize), margins: fitMargins, limits: spreadLimits
+        )
     }
 
     /// What a layout is made from.
@@ -268,6 +298,7 @@ final class MapModel {
         let show: MapTree.Show
         let axis: MapAxis
         let library: Int
+        let spread: MapSpread
     }
 
     @ObservationIgnored private var layoutCache: [(key: LayoutKey, layout: MapLayout)] = []
@@ -304,31 +335,27 @@ final class MapModel {
         )
     }
 
-    private func fitPlacement(focus: String, show: MapTree.Show? = nil) -> MapCamera.Placement {
+    /// Fit for `focus`: the zoom and camera, and how far the tree spreads into the room the zoom leaves
+    /// (`MapFit`). The camera is placed on the spread tree, so what Fit frames is what's drawn.
+    private func fitPlacement(
+        focus: String, show: MapTree.Show? = nil
+    ) -> (placement: MapCamera.Placement, spread: MapSpread) {
         let visible = mapSize(viewport.safeSize)
         if accessibilitySize && !isPlaced {
             let zoom = MapCamera.accessibilityZoom
-            let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: zoom)
-            return MapCamera.Placement(zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margins: fitMargins))
+            let spread = spreadFor(focus: focus, zoom: zoom, show: show)
+            let one = layout(
+                focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: zoom, spread: spread
+            )
+            let center = MapCamera.center(for: one, zoom: zoom, visible: visible, margins: fitMargins)
+            return (MapCamera.Placement(zoom: zoom, center: center), spread)
         }
-        return settledPlacement(from: zoom) { textZoom in
-            layout(focus: focus, zoom: 1, expanded: expanded, claim: nil, show: show, textZoom: textZoom)
-        } place: { one in
-            MapCamera.fit(one, visible: visible, margins: fitMargins, maximumZoom: maximumFitZoom)
-        }
-    }
-
-    /// A camera worked out on a zoom-1 layout whose hero is sized for `textZoom`, and worked out again if
-    /// the zoom it picks sizes the hero differently (its lines are measured at the zoom they're drawn at,
-    /// `MapTextFit`), so Fit fits the card that's drawn.
-    private func settledPlacement(
-        from textZoom: Double, layoutAt: (Double) -> MapLayout, place: (MapLayout) -> MapCamera.Placement
-    ) -> MapCamera.Placement {
-        let one = layoutAt(textZoom)
-        let first = place(one)
-        guard first.zoom != textZoom else { return first }
-        let again = layoutAt(first.zoom)
-        return again.bounds == one.bounds ? first : place(again)
+        let result = MapFit.fit(
+            tree: tree(focus: focus, metrics: baseMetrics, expanded: expanded, claim: nil, show: show), axis: axis,
+            metricsAt: { metrics(focus: focus, textZoom: $0) }, startZoom: zoom, visible: visible,
+            margins: fitMargins, limits: spreadLimits, maximumZoom: maximumFitZoom
+        )
+        return (result.placement, result.spread)
     }
 
     private func mapSize(_ size: CGSize) -> MapSize {
@@ -350,8 +377,10 @@ final class MapModel {
         hopSerial += 1
         ghost = nil
         treeOpacity = 1
-        let placement = fitPlacement(focus: focus)
+        let fit = fitPlacement(focus: focus)
+        let placement = fit.placement
         zoom = placement.zoom
+        spread = fit.spread
         let layout = layout(focus: focus, zoom: zoom, expanded: [], claim: nil)
         framing = .fitted
         settle(at: scrollOffset(centering: placement.center.scaled(zoom), in: layout))
@@ -404,20 +433,33 @@ final class MapModel {
         settle(at: offset)
     }
 
-    /// The camera for the current framing in the current viewport, without animation.
+    /// The camera for the current framing in the current viewport, without animation. A fitted map fits again
+    /// (and spreads again); one put by a refocus keeps its zoom and spreads for what's in the window now; one
+    /// moved by hand keeps its spread and the point in the middle.
     private func reframe(focus: String, center: MapPoint) {
         let visible = mapSize(viewport.safeSize)
-        let placement = settledPlacement(from: zoom) { textZoom in
-            layout(focus: focus, zoom: 1, expanded: expanded, claim: claim, textZoom: textZoom)
-        } place: { one in
-            MapCamera.reframe(
-                framing, layout: one, zoom: zoom, center: center, visible: visible, margins: fitMargins,
-                maximumZoom: maximumFitZoom
+        let placement: MapCamera.Placement
+        let newSpread: MapSpread
+        switch framing {
+        case .fitted:
+            let fit = fitPlacement(focus: focus)
+            (placement, newSpread) = (fit.placement, fit.spread)
+        case .focused:
+            newSpread = spreadFor(focus: focus, zoom: zoom)
+            let one = layout(focus: focus, zoom: 1, expanded: expanded, claim: claim, textZoom: zoom, spread: newSpread)
+            placement = MapCamera.Placement(
+                zoom: zoom, center: MapCamera.center(for: one, zoom: zoom, visible: visible, margins: fitMargins)
             )
+        case .moved:
+            newSpread = spread
+            placement = MapCamera.Placement(zoom: zoom, center: center)
         }
-        let new = layout(focus: focus, zoom: placement.zoom, expanded: expanded, claim: claim)
+        let new = layout(focus: focus, zoom: placement.zoom, expanded: expanded, claim: claim, spread: newSpread)
         let offset = scrollOffset(centering: placement.center.scaled(placement.zoom), in: new)
-        withoutAnimation { zoom = placement.zoom }
+        withoutAnimation {
+            zoom = placement.zoom
+            spread = newSpread
+        }
         settle(at: framing == .moved ? clampedOffset(offset, in: new) : offset)
     }
 
@@ -518,6 +560,12 @@ final class MapModel {
         }
         if ghost != nil { new.fades = new.fades.union(ghostFades) }
         guard new != edgeState else { return }
+        #if DEBUG
+        // For finding a fade that's missing on screen: where the fade's edges and the visible map are, and
+        // which edges it's on at (`log stream --predicate 'subsystem == "com.christoforakis.starhop"'`).
+        let f = fadeFrame
+        Self.log.debug("Map fade: on at leading \(new.fades.leading), trailing \(new.fades.trailing), bottom \(new.fades.bottom); fade rect x \(f.fade.minX) to \(f.fade.maxX), viewport \(self.viewport.size.width)x\(self.viewport.size.height), insets leading \(self.viewport.insets.leading) trailing \(self.viewport.insets.trailing) top \(self.viewport.insets.top)")
+        #endif
         // Each edge's fade grows from nothing to whole, or back, and a slot fades, with Motion.standard
         // (at once on the first placement), whatever transaction the camera moved in.
         var transaction = Transaction(animation: isPlaced ? Motion.standard.current : nil)
@@ -718,8 +766,11 @@ final class MapModel {
         let hopCard = (tapped ?? old.cards.first { $0.id == id } ?? old.cards.first { $0.songID == id })
             .flatMap { $0.step <= Self.morphSteps ? $0 : nil }
 
-        let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil, textZoom: zoom)
-        let new = layout(focus: id, zoom: zoom, expanded: [], claim: nil)
+        // The new tree spreads for the room it has at this zoom, so a quiet song's few cards fan out and a
+        // busy one's don't crowd the window.
+        let newSpread = spreadFor(focus: id, zoom: zoom)
+        let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil, textZoom: zoom, spread: newSpread)
+        let new = layout(focus: id, zoom: zoom, expanded: [], claim: nil, spread: newSpread)
         let camera = MapCamera.center(for: newOne, zoom: zoom, visible: mapSize(viewport.safeSize), margins: fitMargins)
         let offset = scrollOffset(centering: camera.scaled(zoom), in: new)
 
@@ -733,7 +784,7 @@ final class MapModel {
             if reduceMotion {
                 DispatchQueue.main.async { [self] in
                     guard hopSerial == serial else { return }
-                    jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: true)
+                    jump(to: id, from: old, to: new, spread: newSpread, offset: offset, serial: serial, reduceMotion: true)
                 }
             } else {
                 // The swap waits for the dim to be drawn: on a timer, its heavy frame could start before the
@@ -747,12 +798,12 @@ final class MapModel {
                     // moved the focus.
                     DispatchQueue.main.async { [self] in
                         guard hopSerial == serial, focusID != id else { return }
-                        jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: false)
+                        jump(to: id, from: old, to: new, spread: newSpread, offset: offset, serial: serial, reduceMotion: false)
                     }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.jumpLead + 0.25) { [self] in
                     guard hopSerial == serial, focusID != id else { return }
-                    jump(to: id, from: old, to: new, offset: offset, serial: serial, reduceMotion: false)
+                    jump(to: id, from: old, to: new, spread: newSpread, offset: offset, serial: serial, reduceMotion: false)
                 }
             }
             return
@@ -782,7 +833,7 @@ final class MapModel {
         DispatchQueue.main.async { [self] in
             guard hopSerial == serial else { return }
             animate(to: offset, with: Motion.refocus.animation(reduceMotion: false)) {
-                setFocus(id)
+                setFocus(id, spread: newSpread)
                 world.x += p.x / zoom
                 world.y += p.y / zoom
                 undrawn = newEdges
@@ -838,7 +889,10 @@ final class MapModel {
     /// With Reduce Motion: a crossfade, the ghost out in 0.15s and the whole new tree in over 0.2s,
     /// overlapping by 60ms, so the sky never shows empty (gate round 3: a fade through it blinked). No card
     /// moves, no line traces.
-    private func jump(to id: String, from old: MapLayout, to new: MapLayout, offset: CGPoint, serial: Int, reduceMotion: Bool) {
+    private func jump(
+        to id: String, from old: MapLayout, to new: MapLayout, spread newSpread: MapSpread, offset: CGPoint,
+        serial: Int, reduceMotion: Bool
+    ) {
         let oldContent = content(for: old)
         let newOrigin = CGPoint(x: viewport.safeCenter.x - new.bounds.minX, y: viewport.safeCenter.y - new.bounds.minY)
         // A star is drawn at (its sky point − world) × zoom + the content's origin − the camera.
@@ -855,7 +909,7 @@ final class MapModel {
                 hiddenEmpties: edgeState.hiddenEmpties, startOpacity: reduceMotion ? 1 : Self.jumpLeadOpacity,
                 fade: reduceMotion ? Self.fadeOut : Self.jumpFadeOut, isJump: !reduceMotion
             )
-            setFocus(id)
+            setFocus(id, spread: newSpread)
             world.x += starShift.x
             world.y += starShift.y
             hopShift = .zero
@@ -906,11 +960,12 @@ final class MapModel {
         updateEdges(at: edgeOffset)
     }
 
-    private func setFocus(_ id: String) {
+    private func setFocus(_ id: String, spread newSpread: MapSpread) {
         if let old = focusID, old != id {
             recentFoci = Array(([old] + recentFoci.filter { $0 != old && $0 != id }).prefix(2))
         }
         focusID = id
+        spread = newSpread
         expanded = []
         claim = nil
         if ring != nil { ring = id }
@@ -940,8 +995,11 @@ final class MapModel {
     /// Fit (toolbar, ⌘0, double tap on the sky).
     func fit(animated: Bool) {
         guard let focus = focusID, !viewport.isEmpty else { return }
-        let placement = fitPlacement(focus: focus)
-        apply(zoom: placement.zoom, center: placement.center, animation: animated ? Motion.standard.current : nil)
+        let fit = fitPlacement(focus: focus)
+        apply(
+            zoom: fit.placement.zoom, center: fit.placement.center, spread: fit.spread,
+            animation: animated ? Motion.standard.current : nil
+        )
         framing = .fitted
     }
 
@@ -961,16 +1019,19 @@ final class MapModel {
         guard let center = currentCenter else { return }
         let target = MapCamera.clampedZoom(zoom * factor)
         guard target != zoom else { return }
-        apply(zoom: target, center: center, animation: Motion.standard.current)
+        apply(zoom: target, center: center, spread: spread, animation: Motion.standard.current)
         framing = .moved
     }
 
-    private func apply(zoom target: Double, center: MapPoint, animation: Animation?) {
+    private func apply(zoom target: Double, center: MapPoint, spread newSpread: MapSpread, animation: Animation?) {
         guard let focus = focusID else { return }
-        let new = layout(focus: focus, zoom: target, expanded: expanded, claim: nil)
+        let new = layout(focus: focus, zoom: target, expanded: expanded, claim: nil, spread: newSpread)
         let offset = clampedOffset(scrollOffset(centering: center.scaled(target), in: new), in: new)
         guard let animation else {
-            withoutAnimation { zoom = target }
+            withoutAnimation {
+                zoom = target
+                spread = newSpread
+            }
             settle(at: offset)
             return
         }
@@ -979,6 +1040,7 @@ final class MapModel {
         }
         animate(to: offset, with: animation) {
             zoom = target
+            spread = newSpread
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }
@@ -1017,10 +1079,13 @@ final class MapModel {
     func expand(_ parentKey: String) {
         guard let focus = focusID else { return }
         let next = expanded.union([parentKey])
-        let new = layout(focus: focus, zoom: zoom, expanded: next, claim: nil)
+        // More cards in a column take more of the room, so the spread is worked out for them.
+        let newSpread = spreadFor(focus: focus, zoom: zoom, expanded: next)
+        let new = layout(focus: focus, zoom: zoom, expanded: next, claim: nil, spread: newSpread)
         userMoved()
         keepFocusOnScreen(in: new, animation: Motion.standard.current) {
             self.expanded = next
+            self.spread = newSpread
         }
     }
 
@@ -1032,8 +1097,11 @@ final class MapModel {
             if isPlaced { fit(animated: false) }
             return
         }
-        let placement = fitPlacement(focus: focus, show: newValue)
-        let new = layout(focus: focus, zoom: placement.zoom, expanded: expanded, claim: nil, show: newValue)
+        let fit = fitPlacement(focus: focus, show: newValue)
+        let placement = fit.placement
+        let new = layout(
+            focus: focus, zoom: placement.zoom, expanded: expanded, claim: nil, show: newValue, spread: fit.spread
+        )
         let offset = clampedOffset(scrollOffset(centering: placement.center.scaled(placement.zoom), in: new), in: new)
         withoutAnimation {
             extraContent = CGSize(width: liveOffset.x + viewport.size.width, height: liveOffset.y + viewport.size.height)
@@ -1042,6 +1110,7 @@ final class MapModel {
         animate(to: offset, with: Motion.standard.current) {
             show = newValue
             zoom = placement.zoom
+            spread = fit.spread
         } completion: { [self] in
             withoutAnimation { extraContent = .zero }
         }

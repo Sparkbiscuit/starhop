@@ -1,0 +1,24 @@
+# The tree: Fit spreading into the window and the line labels (the tree pass, 2026-11-17; docs/design/m1-screens.md,
+# Map: four steps). Nick's library, dark. device|name|appearance|launch arguments (see Tools/shots/shoot.sh).
+#
+# -StarhopMapMode tree opens the tree where the Map opens on the sky. -StarhopMapHover "<from>,<to>" makes that
+# line look hovered, so its label shows (no pointer on the simulators): the label sits on the line, clear of
+# the cards, in the largest of its three styles that fits. -StarhopWindowSize WxH is the Mac window. The iPad
+# lines want landscape, as map.txt says; the portrait ones are shot with the iPad turned.
+#
+# A busy focus (made-up links around Spring): the first column fans out over the height, the steps spread.
+phone|tree-busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring -StarhopMapMode tree
+ipad|tree-busy|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring -StarhopMapMode tree
+mac|tree-busy|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring -StarhopMapMode tree -StarhopWindowSize 1280x800
+mac|tree-busy-wide|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring -StarhopMapMode tree -StarhopWindowSize 1800x1100
+# A small tree in a big window: zoomed in to 1.25 and spread, not left small in the middle.
+mac|tree-wasted-wide|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree -StarhopWindowSize 1800x1100
+mac|tree-saving-wide|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopFocus Saving -StarhopMapMode tree -StarhopWindowSize 1800x1100
+ipad|tree-wasted|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree
+phone|tree-wasted|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree
+# The labels: a hovered line's, on iPad and the Mac.
+ipad|tree-wasted-label|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree -StarhopMapHover Wasted,Ritual
+mac|tree-wasted-label|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree -StarhopMapHover Wasted,Ritual -StarhopWindowSize 1280x800
+mac|tree-busy-label|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoLinks Spring -StarhopFocus Spring -StarhopMapMode tree -StarhopMapHover Spring,Friends -StarhopWindowSize 1800x1100
+# iPad in portrait beside the sidebar: the leading card runs under it, so the fade is on at the sidebar's edge.
+ipad|tree-wasted-portrait|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree

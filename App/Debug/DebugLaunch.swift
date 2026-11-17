@@ -45,6 +45,8 @@ import SwiftUI
 ///   launch, as a tap on its card would, for recording the hop.
 /// - `-StarhopGoToSong YES`: open Go to Song; `-StarhopGoToQuery <text>` types into it.
 /// - `-StarhopMapZoom <zoom>`: two seconds in, the map zooms to that (read by `MapScreen`).
+/// - `-StarhopMapHover "<from title text>,<to title text>"`: that line of the tree looks hovered, so its label
+///   shows (read by `MapCanvas`).
 /// - `-StarhopMapMode network|tree`: the Map opens in that view, whatever the window remembered (read by
 ///   `MapScreen`). `-StarhopNetworkShow linked|all` picks the Network's Show; `-StarhopNetworkNoLinks YES`
 ///   draws the Network as if there were no transitions, for its empty state.

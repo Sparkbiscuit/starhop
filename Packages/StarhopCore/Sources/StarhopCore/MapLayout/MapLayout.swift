@@ -452,7 +452,7 @@ private struct SideLayout {
                 column.groups.append(Group(cards: start..<column.cards.count, extra: extra, ideal: center))
             }
             guard !column.cards.isEmpty else { break }
-            place(&column, inLane: inLane)
+            place(&column, inLane: inLane, step: step)
             parents = column.cards.map { ($0.node, $0.center) }
             columns.append(column)
         }
@@ -473,8 +473,10 @@ private struct SideLayout {
                 ))
             }
             let moreAcross = metrics.moreBreadth(axis)
-            // The lines leaving this row, where they cross the lane past it (top to bottom only).
+            // The lines leaving this row, where they cross the lane past it (top to bottom only), and where the
+            // lane's other capsules already sit.
             var lines: [(Double, Double)]?
+            var taken: [(Double, Double)] = []
             for extra in column.extras {
                 let frame: MapRect
                 if inLane {
@@ -499,8 +501,10 @@ private struct SideLayout {
                         under: (first.center - first.across / 2 - slack, last.center + last.across / 2 + slack),
                         at: Self.middleGap(column.cards[extra.first...extra.last]),
                         width: moreAcross,
-                        clearOf: lines ?? []
+                        clearOf: lines ?? [],
+                        avoiding: taken
                     )
+                    taken.append((center - moreAcross / 2, center + moreAcross / 2))
                     frame = geometry.laneFrame(step: step, breadthCenter: center, across: moreAcross)
                 } else {
                     frame = geometry.frame(step: step, breadthCenter: extra.center, across: moreAcross)
@@ -516,9 +520,10 @@ private struct SideLayout {
 
     /// Places one column across the axis: each group centred on its parent where there's room, groups that
     /// would collide pushed apart evenly, in order. Left to right, a group's "N more" follows its cards.
-    private func place(_ column: inout Column, inLane: Bool) {
+    private func place(_ column: inout Column, inLane: Bool, step: Int) {
         let geometry = Geometry(axis: axis, metrics: metrics, side: side)
-        let gap = metrics.siblingGap
+        // Step 1 may be spread out to fill a wide window (`MapSpread`); the steps past it keep their gap.
+        let gap = step == 1 ? metrics.nearSiblingGap : metrics.siblingGap
         let moreAcross = metrics.moreBreadth(axis)
         // A card alone in its row (no sibling, shown or hidden) may be wider, about its own middle.
         let isLone = column.cards.count == 1 && column.extras.isEmpty
@@ -596,20 +601,31 @@ private struct SideLayout {
     /// centre, `middleGap`), or under a lone sibling's middle, or as near that as it can sit without covering
     /// a line, and never past the row's ends (`row`, the siblings edge to edge). A lone sibling's line runs
     /// straight down its middle, so there the slot sits just beside it.
+    ///
+    /// When the lines leave no clear place inside the row (a row of many cards, each with children pushed
+    /// far to the side, as when "N more" has opened), it sits at the nearest place along the lane that is
+    /// clear of them and of the lane's other capsules (`taken`), past the row's end if need be: beside its
+    /// siblings is better than under a line (art director, build 143: "the labels are overlapping a bit").
     static func laneCenter(
-        under row: (Double, Double), at gap: Double? = nil, width: Double, clearOf lines: [(Double, Double)]
+        under row: (Double, Double), at gap: Double? = nil, width: Double, clearOf lines: [(Double, Double)],
+        avoiding taken: [(Double, Double)] = []
     ) -> Double {
         let ideal = gap ?? (row.0 + row.1) / 2
         let half = width / 2, pad = 6.0
-        let low = row.0 + half, high = row.1 - half
-        guard low <= high else { return ideal }
+        let blocked = lines + taken
         func isClear(_ c: Double) -> Bool {
             // The candidates sit exactly a pad off a line, give or take rounding.
-            lines.allSatisfy { c + half + pad <= $0.0 + 1e-9 || c - half - pad >= $0.1 - 1e-9 }
+            blocked.allSatisfy { c + half + pad <= $0.0 + 1e-9 || c - half - pad >= $0.1 - 1e-9 }
         }
-        let candidates = [ideal] + lines.flatMap { [$0.0 - half - pad, $0.1 + half + pad] }
-        return candidates
-            .filter { $0 >= low - 1e-9 && $0 <= high + 1e-9 && isClear($0) }
-            .min { abs($0 - ideal) < abs($1 - ideal) } ?? ideal
+        let candidates = [ideal] + blocked.flatMap { [$0.0 - half - pad, $0.1 + half + pad] }
+        func nearest(_ options: [Double]) -> Double? {
+            options.min { abs($0 - ideal) < abs($1 - ideal) }
+        }
+        let low = row.0 + half, high = row.1 - half
+        if low <= high,
+           let inside = nearest(candidates.filter { $0 >= low - 1e-9 && $0 <= high + 1e-9 && isClear($0) }) {
+            return inside
+        }
+        return nearest(candidates.filter(isClear)) ?? ideal
     }
 }
