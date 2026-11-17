@@ -139,6 +139,7 @@ private struct SetPageContent: View {
                 } label: {
                     SetLabel(.commandDuplicate, "plus.square.on.square")
                 }
+                SetShareMenu(setlist: setlist)
                 Button(role: .destructive) {
                     app.requestDeleteSet(setlist.id)
                 } label: {

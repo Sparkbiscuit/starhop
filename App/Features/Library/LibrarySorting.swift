@@ -90,7 +90,9 @@ struct LibrarySortMenu: View {
                 ForEach(keys, id: \.self) { key in
                     Text(key.title).tag(key)
                 }
-            } label: {
+                Divider()
+            BackupShareLink()
+        } label: {
                 Text(.librarySort)
             }
             .pickerStyle(.inline)

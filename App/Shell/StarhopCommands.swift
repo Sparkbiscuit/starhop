@@ -122,6 +122,7 @@ struct StarhopCommands: Commands {
             .disabled(!canEdit)
             #if os(macOS)
             Divider()
+            BackupShareLink()
             Button {
                 importer?.presentImporter()
             } label: {

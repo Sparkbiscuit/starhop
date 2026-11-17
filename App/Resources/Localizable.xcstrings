@@ -541,6 +541,18 @@
         }
       }
     },
+    "backup.nameStem" : {
+      "comment" : "The start of a backup file's name, before its date (\"Starhop Library 2026-11-17.starhop.json\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Library"
+          }
+        }
+      }
+    },
     "bpm.spoken" : {
       "comment" : "VoiceOver for a tempo (\"112 BPM\").",
       "extractionState" : "manual",
@@ -4345,6 +4357,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chains"
+          }
+        }
+      }
+    },
+    "share.backup" : {
+      "comment" : "The Library's menu and the File menu: saves the whole library as a .starhop.json file you can keep or open later.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back Up Library"
+          }
+        }
+      }
+    },
+    "share.csv" : {
+      "comment" : "Share a set: as a CSV file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spreadsheet (CSV)"
+          }
+        }
+      }
+    },
+    "share.playlist" : {
+      "comment" : "Share a set: as an M3U8 playlist for DJ apps and players.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist (M3U8)"
+          }
+        }
+      }
+    },
+    "share.rekordbox" : {
+      "comment" : "Share a set: as a rekordbox collection XML file with a playlist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rekordbox (XML)"
+          }
+        }
+      }
+    },
+    "share.set" : {
+      "comment" : "A set page's title menu: the ways to share the set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "share.setSheet" : {
+      "comment" : "Share a set: its songs, keys, BPMs and transitions as plain text.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Sheet (Text)"
           }
         }
       }

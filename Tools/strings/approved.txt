@@ -421,3 +421,10 @@ tapTempo.hint
 tapTempo.tap
 tapTempo.use
 tapTempo.menu
+share.set
+share.setSheet
+share.csv
+share.playlist
+share.rekordbox
+share.backup
+backup.nameStem
