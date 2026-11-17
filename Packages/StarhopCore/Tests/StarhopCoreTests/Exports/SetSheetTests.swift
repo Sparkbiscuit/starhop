@@ -11,9 +11,9 @@ struct SetSheetTests {
         let expected = """
         Friday · 2026-11-20
 
-        01  Glass Harbor – Night Drive  [8A · 124 BPM]
+        01  Glass Harbor - Night Drive  [8A · 124 BPM]
             ↳ Blend · In G♭ 🔥🔥🔥
-        02  Glass Harbor – Low Tide  [10B · 126 BPM]
+        02  Glass Harbor - Low Tide  [10B · 126 BPM]
             ↳ Echo out
         03  Warehouse Edit
 
@@ -28,9 +28,9 @@ struct SetSheetTests {
         let expected = """
         Friday · 2026-11-20
 
-        01  0:00  Glass Harbor – Night Drive  [8A · 124 BPM]
+        01  0:00  Glass Harbor - Night Drive  [8A · 124 BPM]
             ↳ Blend · In G♭ 🔥🔥🔥
-        02  3:21  Glass Harbor – Low Tide  [10B · 126 BPM]
+        02  3:21  Glass Harbor - Low Tide  [10B · 126 BPM]
             ↳ Echo out
         03  6:25  Warehouse Edit
 
@@ -78,9 +78,9 @@ struct SetSheetTests {
         let expected = """
         Mix
 
-        01  A – One  [8A]
-        02  B – Two  [100 BPM]
-        03  C – Three
+        01  A - One  [8A]
+        02  B - Two  [100 BPM]
+        03  C - Three
 
         """
         #expect(SetSheet.text(Fixture.plain([noBPM, noKey, neither], name: "Mix")) == expected)
@@ -104,12 +104,12 @@ struct SetSheetTests {
         let expected = """
         Mix
 
-        01  A – One
+        01  A - One
             ↳ 🔥🔥🔥🔥🔥
-        02  B – Two
+        02  B - Two
             ↳ Wait for the vocal
-        03  C – Three
-        04  D – Four
+        03  C - Three
+        04  D - Four
 
         """
         #expect(SetSheet.text(set) == expected, "a saved transition with nothing to say adds no line")
@@ -124,13 +124,13 @@ struct SetSheetTests {
             setlist: Fixture.setlist("Late\nnight", date: nil, songs: [a, b]), songs: [a, b],
             transitions: [transition], untitledName: "Untitled"
         )
-        #expect(SetSheet.text(set) == "Late night\n\n01  A – One Edit\n    ↳ Loop · Line one line two\n02  B – Two\n")
+        #expect(SetSheet.text(set) == "Late night\n\n01  A - One Edit\n    ↳ Loop · Line one line two\n02  B - Two\n")
     }
 
     @Test("Names keep their accents and symbols")
     func nonASCII() {
         let a = Song(id: "a", title: "Łaszewo", artist: "Tiësto & Friends", addedAt: Fixture.added)
-        let expected = "Wieczór\n\n01  Tiësto & Friends – Łaszewo\n"
+        let expected = "Wieczór\n\n01  Tiësto & Friends - Łaszewo\n"
         #expect(SetSheet.text(Fixture.plain([a], name: "Wieczór")) == expected)
     }
 
@@ -148,7 +148,7 @@ struct SetSheetTests {
     func numbering() {
         let songs = (1...100).map { Song(id: "s\($0)", title: "T\($0)", artist: $0 == 100 ? "" : "A", addedAt: Fixture.added) }
         let lines = SetSheet.text(Fixture.plain(songs)).split(separator: "\n", omittingEmptySubsequences: false)
-        #expect(lines[2] == "01  A – T1")
+        #expect(lines[2] == "01  A - T1")
         #expect(lines[101] == "100  T100")
     }
 
@@ -162,7 +162,7 @@ struct SetSheetTests {
     func chain() {
         let chain = Fixture.friday(name: "Warm up", kind: .chain, date: nil)
         let text = SetSheet.text(chain)
-        #expect(text.hasPrefix("Warm up\n\n01  Glass Harbor – Night Drive  [8A · 124 BPM]\n    ↳ Blend · In G♭ 🔥🔥🔥\n"))
+        #expect(text.hasPrefix("Warm up\n\n01  Glass Harbor - Night Drive  [8A · 124 BPM]\n    ↳ Blend · In G♭ 🔥🔥🔥\n"))
         #expect(text.hasSuffix("03  Warehouse Edit\n"))
     }
 }

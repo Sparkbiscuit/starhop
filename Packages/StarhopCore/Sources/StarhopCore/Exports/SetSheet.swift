@@ -48,8 +48,9 @@ public enum SetSheet {
         .spinback: "Spinback",
     ]
 
-    /// Between the artist and the title, as in the web. A single place to change it.
-    static let titleSeparator = " – "
+    /// Between the artist and the title: a spaced hyphen, where the web had an en dash (Nick's copy has no
+    /// em or en dashes).
+    static let titleSeparator = " - "
 
     public static func text(_ set: ExportedSet, options: Options = Options()) -> String {
         var lines = [header(set, options)]
