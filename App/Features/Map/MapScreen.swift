@@ -30,6 +30,8 @@ struct MapScreen: View {
     /// Star Map is one place with two depths). A new key, so windows that remembered the tree open on the sky
     /// once after the update.
     @SceneStorage("starMapDepth") private var mode: MapMode = .network
+    /// Constellations or the Wheel, per window; the Wheel the first time (star-map.md).
+    @SceneStorage("starMapArrangement") private var arrangement: NetworkArrangement = .wheel
     /// The Network's Show, per window.
     @SceneStorage("networkShow") private var networkShow: NetworkShow = .linked
     @State private var model = MapModel(device: .current)
@@ -122,7 +124,11 @@ struct MapScreen: View {
                     // The Network (docs/design/m1-network.md), over the faded tree, with its own mask on the same
                     // visible rect.
                     if isNetworkPresent {
-                        NetworkLayer(model: network, show: $networkShow, onShowInTree: showInTree)
+                        NetworkLayer(
+                            model: network, show: $networkShow, arrangement: $arrangement, route: app.skyRoute,
+                            onShowInTree: showInTree,
+                            onPathTo: { from, to in app.findPath(from: from, to: to) }
+                        )
                             .mask {
                                 NetworkEdgeFade(
                                     leading: fadeInsets.leading, trailing: fadeInsets.trailing,
@@ -144,6 +150,7 @@ struct MapScreen: View {
             } action: { frame in
                 safeFrame = frame
             }
+            .modifier(SkyOverlays(mode: mode, isNetworkPresent: isNetworkPresent, arrangement: $arrangement))
             // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
             // it's owed, and asks again once the map is back.
             .onAppear {
@@ -203,6 +210,7 @@ struct MapScreen: View {
         .onChange(of: mode, initial: true) { old, new in
             modeChanged(from: old, to: new)
         }
+        .modifier(SkyState(mode: $mode, selection: network.selection))
         .onChange(of: networkShow, initial: true) { _, show in
             network.setShow(show)
         }
@@ -543,8 +551,24 @@ struct MapScreen: View {
     @ViewBuilder
     private var viewOptions: some View {
         if mode == .network {
+            Picker(selection: $arrangement) {
+                Label { Text(.starMapConstellations) } icon: { Image(systemName: "sparkles") }
+                    .tag(NetworkArrangement.constellations)
+                Label { Text(.starMapWheel) } icon: { Image(systemName: "circle.circle") }
+                    .tag(NetworkArrangement.wheel)
+            } label: {
+                Text(.starMapArrangement)
+            }
+            .pickerStyle(.inline)
             Toggle(isOn: showsUnlinked) {
                 Text(.starMapShowUnlinked)
+            }
+            if network.hasPins {
+                Button {
+                    network.tidyUp()
+                } label: {
+                    Label { Text(.starMapTidyUp) } icon: { Image(systemName: "wand.and.stars") }
+                }
             }
         } else {
             showPicker
@@ -900,5 +924,140 @@ private struct StarMapTitleMenu<Items: View>: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// How the sky is arranged (docs/design/navigation.md, The arrangement control): a floating glass capsule,
+/// bottom centre, with Constellations and the Wheel as two icon segments. The chosen one is a lifted pill
+/// with a gold glyph; VoiceOver and the tooltips say their names.
+private struct StarMapArrangementControl: View {
+    @Binding var arrangement: NetworkArrangement
+    @Namespace private var pill
+
+    var body: some View {
+        GlassEffectContainer(spacing: 0) {
+            HStack(spacing: 0) {
+                segment(.constellations, symbol: "sparkles", title: .starMapConstellations)
+                segment(.wheel, symbol: "circle.circle", title: .starMapWheel)
+            }
+            .padding(3)
+            .glassEffect(.regular, in: Capsule())
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(.starMapArrangement))
+    }
+
+    private func segment(_ value: NetworkArrangement, symbol: String, title: LocalizedStringResource) -> some View {
+        let isOn = arrangement == value
+        return Button {
+            withAnimation(Motion.standard.current) { arrangement = value }
+            Haptics.selection()
+        } label: {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isOn ? Color.goldText : Color.ink2)
+                .frame(width: 52, height: 36)
+                .background {
+                    if isOn {
+                        Capsule()
+                            .fill(Color.surface3.opacity(0.9))
+                            .matchedGeometryEffect(id: "pill", in: pill)
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(Text(title))
+        .accessibilityLabel(Text(title))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("starMap.arrangement.\(value.rawValue)")
+    }
+}
+
+/// The path the sky is showing (Find a Path's Show in the Sky): its two ends and how many songs between, with
+/// a way to clear it.
+private struct SkyRouteChip: View {
+    let route: [String]
+    let onClear: () -> Void
+
+    @Environment(LibraryModel.self) private var library
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                .foregroundStyle(.goldText)
+                .accessibilityHidden(true)
+            Text(.routeChainName(title(route.first), title(route.last)))
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+            Button(action: onClear) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.ink3)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(.routeClear))
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: Capsule())
+    }
+
+    private func title(_ id: String?) -> String {
+        id.flatMap { library.song($0)?.display.title } ?? ""
+    }
+}
+
+/// Over the sky: how it's arranged (bottom centre) and the path it's showing, if any (top).
+private struct SkyOverlays: ViewModifier {
+    let mode: MapMode
+    let isNetworkPresent: Bool
+    @Binding var arrangement: NetworkArrangement
+
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if mode == .network && isNetworkPresent {
+                    StarMapArrangementControl(arrangement: $arrangement)
+                        .padding(.bottom, app.isCompact ? 12 : 20)
+                        .transition(.opacity)
+                }
+            }
+            .overlay(alignment: .top) {
+                if mode == .network, isNetworkPresent, let route = app.skyRoute, route.count > 1 {
+                    SkyRouteChip(route: route) {
+                        withAnimation(Motion.standard.current) { app.skyRoute = nil }
+                    }
+                    .padding(.top, 12)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(Motion.standard, value: app.skyRoute)
+    }
+}
+
+/// Keeps the window's model told what the Star Map shows (the sky, and its selected star), so Jot and Find a
+/// Path start from that star; and goes out to the sky when Find a Path shows a path there.
+private struct SkyState: ViewModifier {
+    @Binding var mode: MapMode
+    let selection: String?
+
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: mode, initial: true) { _, new in
+                app.isSkyShowing = new == .network
+            }
+            .onChange(of: selection, initial: true) { _, id in
+                app.skySelectionID = id
+            }
+            .onChange(of: app.skyRoute) { _, route in
+                if route != nil, mode != .network { mode = .network }
+            }
     }
 }

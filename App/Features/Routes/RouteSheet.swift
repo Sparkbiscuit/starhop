@@ -231,8 +231,22 @@ struct RouteSheet: View {
         .animation(Motion.standard, value: route.id)
     }
 
-    /// Save as Chain leads (a `starGold` fill); Jot the Links is the quieter glass beside it.
+    /// Save as Chain leads (a `starGold` fill); Jot the Links is the quieter glass beside it, and Show in
+    /// the Sky draws the path on the Star Map.
     private func actionsRow(_ route: Route) -> some View {
+        VStack(spacing: 10) {
+        Button {
+            app.skyRoute = route.songIDs
+            app.showOnMap(route.songIDs.first ?? "")
+            dismiss()
+        } label: {
+            Label { Text(.routeShowInSky) } icon: { Image(systemName: "sparkles") }
+                .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .tint(.goldText)
+        .accessibilityIdentifier("route.showInSky")
         HStack(spacing: 10) {
             Button {
                 saveChain(route)
@@ -258,6 +272,7 @@ struct RouteSheet: View {
             .controlSize(.large)
             .tint(.goldText)
             .disabled(didSave || newLinks(route).isEmpty)
+        }
         }
     }
 

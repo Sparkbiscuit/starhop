@@ -53,6 +53,13 @@ final class AppModel {
         let id: String
     }
 
+    /// A path shown in the sky (Find a Path's Show in the Sky): its stars lit, the rest dim. Nil for none.
+    var skyRoute: [String]?
+    /// The Star Map is showing the sky (not a song's tree), and the star selected there, if any. MapScreen
+    /// keeps these, so Jot and Find a Path start from the selected star.
+    var isSkyShowing = false
+    var skySelectionID: String?
+
     /// Find a Path (`RouteSheet`), up while this is set: from a song, or between two.
     var routeRequest: RouteRequest?
 
@@ -93,7 +100,7 @@ final class AppModel {
     /// The song a jot starts from here, if any.
     var jotStartSongID: String? {
         switch section {
-        case .map: mapPath.isEmpty ? focusID : nil
+        case .map: !mapPath.isEmpty ? nil : (isSkyShowing ? skySelectionID : focusID)
         case .library: selection.count == 1 ? selection.first : nil
         case .sets, .ideas, .importing: nil
         }

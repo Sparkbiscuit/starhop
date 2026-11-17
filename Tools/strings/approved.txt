@@ -403,3 +403,9 @@ add.pasteNotes
 starmap.arrangement.constellations
 starmap.arrangement.wheel
 starmap.tidy
+starMap.arrangement
+starMap.constellations
+starMap.wheel
+starMap.tidyUp
+route.showInSky
+route.clear

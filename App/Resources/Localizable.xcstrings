@@ -3857,6 +3857,18 @@
         }
       }
     },
+    "route.clear" : {
+      "comment" : "Star Map: clears the path shown in the sky (VoiceOver).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Path"
+          }
+        }
+      }
+    },
     "route.energyStep" : {
       "comment" : "Find a Path, between two songs: how the energy moves (\"Energy +1\"). The argument is the signed step.",
       "extractionState" : "manual",
@@ -3925,6 +3937,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save as Chain"
+          }
+        }
+      }
+    },
+    "route.showInSky" : {
+      "comment" : "Find a Path: draws the path on the Star Map, lighting its stars.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in the Sky"
           }
         }
       }
@@ -4361,6 +4385,30 @@
         }
       }
     },
+    "starMap.arrangement" : {
+      "comment" : "Star Map: how the sky is laid out, Constellations or the Wheel (the title menu, More, and the floating control's VoiceOver name).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrange"
+          }
+        }
+      }
+    },
+    "starMap.constellations" : {
+      "comment" : "Star Map arrangement: songs placed by how they link, like constellations.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Constellations"
+          }
+        }
+      }
+    },
     "starMap.showUnlinked" : {
       "comment" : "Star Map view options (the title menu, More on iPhone): also shows songs with no transitions.",
       "extractionState" : "manual",
@@ -4369,6 +4417,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show Unlinked Songs"
+          }
+        }
+      }
+    },
+    "starMap.tidyUp" : {
+      "comment" : "Star Map, Constellations: lets the stars you dragged settle back into place.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidy Up"
+          }
+        }
+      }
+    },
+    "starMap.wheel" : {
+      "comment" : "Star Map arrangement: songs placed around the Camelot wheel by their key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wheel"
           }
         }
       }

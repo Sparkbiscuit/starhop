@@ -264,12 +264,14 @@ struct StarMapCanvas: View {
         Canvas(opaque: false, rendersAsynchronously: false) { context, _ in
             StarMapRenderer.draw(scene, in: &context)
         } symbols: {
-            ForEach(scene.labels, id: \.index) { label in
+            // Canvas symbols need IDs unique across all of them: the labels and the codes once both used
+            // plain Ints, and Canvas trapped ("child view IDs must be unique") on every launch into the sky.
+            ForEach(scene.labels, id: \.symbolID) { label in
                 labelText(label)
                     .tag(StarMapSymbol.label(label.index))
             }
             if scene.wheelRadius != nil {
-                ForEach(Array(CamelotKey.all.enumerated()), id: \.offset) { k, key in
+                ForEach(Array(CamelotKey.all.enumerated()), id: \.element) { k, key in
                     codeText(key)
                         .tag(StarMapSymbol.code(k))
                 }
@@ -642,4 +644,9 @@ struct NetworkEdgeFade: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+}
+
+extension StarMapScene.Label {
+    /// The label's ID among the Canvas's symbols, apart from the codes' and the hub's.
+    var symbolID: String { "label-\(index)" }
 }
