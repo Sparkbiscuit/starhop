@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// iPhone (docs/design/m0-screens.md, Shell): a tab bar with Map and Library, each a navigation stack that
-/// pushes Song. The tab bar minimizes as you scroll down. The player rides in the tab bar's bottom
-/// accessory, shown only while a preview is loaded; before iOS 26.1, which can't hide an accessory, it's a
-/// glass capsule above the tab bar instead.
+/// iPhone (docs/design/m0-screens.md, Shell): a tab bar with Map, Library and Sets, each a navigation stack
+/// that pushes Song, the transition editor and set pages. Ideas and Import have no tab. The tab bar
+/// minimizes as you scroll down. The player rides in the tab bar's bottom accessory, shown only while a
+/// preview is loaded; before iOS 26.1, which can't hide an accessory, it's a glass capsule above the tab
+/// bar instead.
 struct CompactRoot: View {
     /// Where a dropped file lands: the selected tab's content, between its navigation bar and the tab
     /// bar, in global coordinates. RootView draws the drop overlay over the whole window with it.
@@ -14,32 +15,21 @@ struct CompactRoot: View {
 
     var body: some View {
         @Bindable var app = app
-        TabView(selection: $app.section) {
+        TabView(selection: tabSelection) {
             Tab(value: AppSection.map) {
-                NavigationStack(path: $app.mapPath) {
-                    SectionContent(section: .map)
-                        .songDestination()
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                            contentFrames[.map] = frame
-                            updateDropTarget()
-                        }
-                }
-                .modifier(CapsulePlayerFallback())
+                tabStack(.map, path: $app.mapPath)
             } label: {
-                Label { Text(AppSection.map.title) } icon: { Image(systemName: AppSection.map.systemImage) }
+                tabLabel(.map)
             }
             Tab(value: AppSection.library) {
-                NavigationStack(path: $app.libraryPath) {
-                    SectionContent(section: .library)
-                        .songDestination()
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-                            contentFrames[.library] = frame
-                            updateDropTarget()
-                        }
-                }
-                .modifier(CapsulePlayerFallback())
+                tabStack(.library, path: $app.libraryPath)
             } label: {
-                Label { Text(AppSection.library.title) } icon: { Image(systemName: AppSection.library.systemImage) }
+                tabLabel(.library)
+            }
+            Tab(value: AppSection.sets) {
+                tabStack(.sets, path: $app.setsPath)
+            } label: {
+                tabLabel(.sets)
             }
         }
         #if os(iOS)
@@ -51,17 +41,56 @@ struct CompactRoot: View {
         }
     }
 
+    /// The selected tab. A window that has just gone compact on Ideas or Import (which have no tab) shows
+    /// Library for the moment before `AppModel.isCompact` moves the section there.
+    private var tabSelection: Binding<AppSection> {
+        Binding(
+            get: { app.section.isCompactTab ? app.section : .library },
+            set: { app.section = $0 }
+        )
+    }
+
+    private func tabStack(_ section: AppSection, path: Binding<[AppRoute]>) -> some View {
+        NavigationStack(path: path) {
+            SectionContent(section: section)
+                .routeDestinations()
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    contentFrames[section] = frame
+                    updateDropTarget()
+                }
+        }
+        .modifier(CapsulePlayerFallback())
+    }
+
+    private func tabLabel(_ section: AppSection) -> some View {
+        Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
+    }
+
     private func updateDropTarget() {
         let frame = contentFrames[app.section]
         if dropTarget != frame { dropTarget = frame }
     }
 }
 
+/// What each `AppRoute` opens when pushed onto a stack: Song and the transition editor as pages, and a
+/// set's page. Shared by the iPhone's tab stacks and the Sets section's stack on iPad and the Mac.
+struct RouteDestination: View {
+    let route: AppRoute
+
+    var body: some View {
+        switch route {
+        case let .song(id): SongDetail(id: id, layout: .page)
+        case let .transition(id): TransitionEditor(id: id, layout: .page)
+        case let .set(id): SetPage(id: id)
+        }
+    }
+}
+
 extension View {
-    /// Song pushed onto an iPhone stack.
-    func songDestination() -> some View {
-        navigationDestination(for: SongRoute.self) { route in
-            SongDetail(id: route.id, layout: .page)
+    /// Registers `RouteDestination` for every `AppRoute` pushed onto this stack.
+    func routeDestinations() -> some View {
+        navigationDestination(for: AppRoute.self) { route in
+            RouteDestination(route: route)
         }
     }
 }

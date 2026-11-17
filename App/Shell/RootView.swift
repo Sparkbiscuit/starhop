@@ -156,7 +156,8 @@ struct RootView: View {
 }
 
 /// What a section shows: a spinner while the library opens (after 300ms), the failure, the empty state,
-/// or the screen itself.
+/// or the screen itself. Sets, Ideas and Import show their own screens with no songs too (Import is how
+/// the first ones arrive), and each handles its own empty state.
 struct SectionContent: View {
     let section: AppSection
     @Environment(LibraryModel.self) private var library
@@ -169,15 +170,17 @@ struct SectionContent: View {
                 .forcingDarkScheme(section == .map)
         case .failed:
             LibraryFailedState()
-        case .ready where library.isEmpty:
-            switch section {
-            case .map: MapEmptyState()
-            case .library: LibraryEmptyState()
-            }
+        case .ready where library.isEmpty && section == .map:
+            MapEmptyState()
+        case .ready where library.isEmpty && section == .library:
+            LibraryEmptyState()
         case .ready:
             switch section {
             case .map: MapScreen()
             case .library: LibraryScreen()
+            case .sets: SetsScreen()
+            case .ideas: IdeasScreen()
+            case .importing: ImportScreen()
             }
         }
     }

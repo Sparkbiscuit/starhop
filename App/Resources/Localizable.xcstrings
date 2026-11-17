@@ -157,6 +157,66 @@
         }
       }
     },
+    "command.newChain" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: make a new chain, a saved run of a few songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New Chain"
+          }
+        }
+      }
+    },
+    "command.newChain.name" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The name a new chain starts with, before it's renamed; the number is the next free one (\"Chain 1\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chain %lld"
+          }
+        }
+      }
+    },
+    "command.newSet" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Set menu item: make a new set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New Set"
+          }
+        }
+      }
+    },
+    "command.newSet.name" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The name a new set starts with, before it's renamed; the number is the next free one (\"Set 3\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Set %lld"
+          }
+        }
+      }
+    },
+    "command.newTransition" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Transition menu item, N: add a transition from the selected song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "New Transition"
+          }
+        }
+      }
+    },
     "command.openBackup" : {
       "comment" : "File menu item, Command O.",
       "extractionState" : "manual",
@@ -1409,6 +1469,18 @@
         }
       }
     },
+    "menu.set" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Menu bar menu with the set commands.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Set"
+          }
+        }
+      }
+    },
     "menu.song" : {
       "comment" : "Menu bar menu with the song commands.",
       "extractionState" : "manual",
@@ -1417,6 +1489,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Song"
+          }
+        }
+      }
+    },
+    "menu.transition" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Menu bar menu with the transition commands.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Transition"
           }
         }
       }
@@ -1577,6 +1661,30 @@
         }
       }
     },
+    "section.ideas" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sidebar row and View menu item for the ideas list (iPad and Mac).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ideas"
+          }
+        }
+      }
+    },
+    "section.import" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Sidebar row and View menu item for the import page (iPad and Mac).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Import"
+          }
+        }
+      }
+    },
     "section.library" : {
       "comment" : "Tab, sidebar row and View menu item for the song list.",
       "extractionState" : "manual",
@@ -1597,6 +1705,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Map"
+          }
+        }
+      }
+    },
+    "section.sets" : {
+      "comment" : "DRAFT: awaiting Nick's approval. Tab, sidebar row and View menu item for sets and chains.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sets"
           }
         }
       }

@@ -1,20 +1,32 @@
 import Foundation
 import Observation
+import StarhopCore
 
 /// What one window shows (docs/design/m0-screens.md, Shell): the section, the map's focus and its
 /// history, the Library's selection, sort and search, and whether the inspector is open. Both roots read
 /// it, so resizing between compact and regular loses nothing. Each window has its own.
 @Observable @MainActor
 final class AppModel {
-    var section: AppSection = .map
+    var section: AppSection = .map {
+        didSet {
+            guard section != oldValue else { return }
+            // A transition open in the inspector belongs to the section it was opened in.
+            inspectedTransitionID = nil
+        }
+    }
 
     /// The song in the middle of the map.
     private(set) var focusID: String?
     private(set) var backHistory: [String] = []
     private(set) var forwardHistory: [String] = []
 
-    /// The Library's selected rows (iPad and Mac).
-    var selection: Set<String> = []
+    /// The Library's selected rows (iPad and Mac). Choosing a row shows its song in the inspector, so it
+    /// also closes a transition the inspector was showing.
+    var selection: Set<String> = [] {
+        didSet {
+            if selection != oldValue { inspectedTransitionID = nil }
+        }
+    }
     var sort: SongSort {
         didSet { UserDefaults.standard.set(sort.storageValue, forKey: Self.sortKey) }
     }
@@ -22,14 +34,20 @@ final class AppModel {
     /// Bumped to ask the Library to focus its search field (⌘F).
     private(set) var searchFocusRequest = 0
 
-    /// The Song inspector on iPad and Mac. Never open at launch.
+    /// The inspector on iPad and Mac: a song or a transition. Never open at launch.
     var isInspectorPresented = false
     /// The song the inspector shows when nothing in the Library is selected, such as the focus card tapped.
     var inspectedSongID: String?
+    /// The transition the inspector shows instead of a song, set by `editTransition`. It lasts until
+    /// another section or Library row is chosen, or something sets it back to nil (the editor's way back
+    /// to the song).
+    var inspectedTransitionID: String?
 
-    /// The iPhone navigation stacks, one per tab.
-    var mapPath: [SongRoute] = []
-    var libraryPath: [SongRoute] = []
+    /// The iPhone navigation stacks, one per tab. On iPad and the Mac only `setsPath` is used, by the
+    /// detail column's stack while Sets shows; songs and transitions open in the inspector there.
+    var mapPath: [AppRoute] = []
+    var libraryPath: [AppRoute] = []
+    var setsPath: [AppRoute] = []
 
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
     var isGoToSongPresented = false
@@ -45,11 +63,25 @@ final class AppModel {
     /// the space. Screens with text fields set it from their `@FocusState`.
     var isEditingText = false
 
-    /// Set by the root from the size class: compact pushes Song, regular opens the inspector.
-    var isCompact = false
+    /// Set by the root from the size class: compact pushes Song, regular opens the inspector. The iPhone
+    /// has no tab for Ideas or Import, so going compact on either moves to Library.
+    var isCompact = false {
+        didSet {
+            if isCompact, !section.isCompactTab { section = .library }
+        }
+    }
 
     /// The song under the map's keyboard ring, so Space previews it.
     var mapRingSongID: String?
+
+    /// New Transition (N): the song to add a transition from. PLACEHOLDER until packet A2 mounts the song
+    /// picker (packet F): its sheet opens on this, then calls `clearNewTransitionRequest`.
+    private(set) var newTransitionRequest: NewTransitionRequest?
+
+    struct NewTransitionRequest: Equatable, Sendable {
+        let songID: String
+        let id = UUID()
+    }
 
     struct MapRequest: Equatable, Sendable {
         enum Kind: Sendable {
@@ -123,8 +155,12 @@ final class AppModel {
     /// shows.
     var commandSongID: String? {
         if section == .library, selection.count == 1, let selected = selection.first { return selected }
-        if section == .library, let last = libraryPath.last { return last.id }
-        if section == .map, let last = mapPath.last { return last.id }
+        if let top = currentPath.last {
+            if let id = top.songID { return id }
+            // On the iPhone a transition or set page is on screen, with no song to act on. Beside the
+            // inspector the page is just the detail, and the inspector's song still counts.
+            if isCompact { return nil }
+        }
         if section == .map, let ring = mapRingSongID { return ring }
         return section == .map ? (inspectedSongID ?? focusID) : inspectedSongID
     }
@@ -135,18 +171,90 @@ final class AppModel {
         return inspectedSongID ?? (section == .map ? focusID : nil)
     }
 
+    /// What the inspector shows: the transition `editTransition` opened, else the song.
+    var inspectorItem: InspectorItem? {
+        if let id = inspectedTransitionID { return .transition(id) }
+        return inspectorSongID.map(InspectorItem.song)
+    }
+
+    /// The navigation stack the section on screen pushes onto (the iPhone's; Sets' on iPad and the Mac).
+    private var currentPath: [AppRoute] {
+        switch section {
+        case .map: mapPath
+        case .library: libraryPath
+        case .sets: setsPath
+        case .ideas, .importing: []
+        }
+    }
+
+    /// Pushes onto the current tab's stack. The iPhone has no tab for Ideas or Import, so those go to
+    /// Library, which is also where `isCompact` moves a window that was on one.
+    private func push(_ route: AppRoute) {
+        switch section {
+        case .map: mapPath.append(route)
+        case .library: libraryPath.append(route)
+        case .sets: setsPath.append(route)
+        case .ideas, .importing:
+            section = .library
+            libraryPath.append(route)
+        }
+    }
+
+    /// Goes to a section. A compact window moves to Library instead of a section it has no tab for.
+    func show(_ section: AppSection) {
+        self.section = isCompact && !section.isCompactTab ? .library : section
+    }
+
+    // MARK: - Intents
+
     /// Opens Song: pushed on iPhone, in the inspector on iPad and Mac.
     func showSong(_ id: String) {
         if isCompact {
-            switch section {
-            case .map: mapPath.append(SongRoute(id: id))
-            case .library: libraryPath.append(SongRoute(id: id))
-            }
+            push(.song(id))
         } else {
+            inspectedTransitionID = nil
             inspectedSongID = id
             if section == .library { selection = [id] }
             isInspectorPresented = true
         }
+    }
+
+    /// Opens a transition's editor: pushed on iPhone, in the inspector on iPad and Mac.
+    func editTransition(_ id: String) {
+        if isCompact {
+            push(.transition(id))
+        } else {
+            inspectedTransitionID = id
+            isInspectorPresented = true
+        }
+    }
+
+    /// Opens a set or chain's page: the Sets section, with the page on its stack (the iPhone's Sets tab,
+    /// or the detail column on iPad and the Mac). The page may open a moment before `LibraryModel.setlists`
+    /// holds a set created just now, since the observation delivers after the write.
+    func showSet(_ id: String) {
+        section = .sets
+        setsPath = [.set(id)]
+    }
+
+    /// New Set and New Chain: makes one with the next free name ("Set 3") and opens its page. Returns its
+    /// ID, or nil if the library isn't open or the write failed.
+    @discardableResult
+    func newSet(kind: Setlist.Kind = .set, in library: LibraryModel) -> String? {
+        guard let setlist = library.createSetlist(kind: kind) else { return nil }
+        showSet(setlist.id)
+        return setlist.id
+    }
+
+    /// New Transition (N): asks for the song picker over the song the Song menu acts on. PLACEHOLDER: only
+    /// records the request until packet A2 mounts the picker.
+    func requestNewTransition() {
+        guard let songID = commandSongID else { return }
+        newTransitionRequest = NewTransitionRequest(songID: songID)
+    }
+
+    func clearNewTransitionRequest() {
+        newTransitionRequest = nil
     }
 
     /// Show on Map (⌘L): the song becomes the focus and the map comes forward.
@@ -156,11 +264,17 @@ final class AppModel {
         section = .map
     }
 
+    /// Whether Find… (⌘F) has anything to find: the Library's search, or Go to Song on the map.
+    var canFind: Bool {
+        section == .library || section == .map
+    }
+
     /// Find… (⌘F): the Library's search, or Go to Song on the map.
     func find() {
         switch section {
         case .library: searchFocusRequest += 1
         case .map: isGoToSongPresented = true
+        case .sets, .ideas, .importing: break
         }
     }
 

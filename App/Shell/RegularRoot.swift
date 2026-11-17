@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// iPad and the Mac (docs/design/m0-screens.md, Shell): a split view with Map and Library in the sidebar
-/// (the Library with its count), the section in the detail, the player as a glass capsule along the
-/// detail's bottom, and Song in the inspector, which never opens at launch.
+/// iPad and the Mac (docs/design/m0-screens.md, Shell): a split view with the sections in the sidebar
+/// (`AppSection.sidebar`; the Library with its count), the section in the detail, the player as a glass
+/// capsule along the detail's bottom, and a song or a transition in the inspector, which never opens at
+/// launch. The detail's stack holds a set's page while Sets shows (`AppModel.setsPath`).
 struct RegularRoot: View {
     /// Where a dropped file lands: the detail column below the toolbar (on the Library, from its column
     /// header's rule), in global coordinates. RootView draws the drop overlay over the whole window with it.
@@ -19,7 +20,7 @@ struct RegularRoot: View {
         @Bindable var app = app
         NavigationSplitView {
             List(selection: sidebarSelection) {
-                ForEach(AppSection.allCases) { section in
+                ForEach(AppSection.sidebar) { section in
                     SidebarRow(section: section, count: section == .library && !library.isEmpty ? library.songs.count : nil)
                         .tag(section)
                 }
@@ -35,8 +36,12 @@ struct RegularRoot: View {
             .tint(.sidebarGold)
             #endif
         } detail: {
-            NavigationStack {
+            NavigationStack(path: detailPath) {
                 SectionContent(section: app.section)
+                    .navigationDestination(for: AppRoute.self) { route in
+                        RouteDestination(route: route)
+                            .modifier(PlayerCapsuleInset())
+                    }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         if player.isLoaded {
                             NowPlayingBar(style: .capsule)
@@ -59,11 +64,20 @@ struct RegularRoot: View {
             // On the stack, not inside it: inside, iPadOS keeps the screens' titles, search fields and
             // toolbar items out of the navigation bar.
             .inspector(isPresented: $app.isInspectorPresented) {
-                SongInspector()
+                RegularInspector()
                     .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
         }
         .navigationSplitViewStyle(.balanced)
+    }
+
+    /// The detail stack's path: the set pages while Sets shows, and nothing for the other sections, which
+    /// open songs and transitions in the inspector instead.
+    private var detailPath: Binding<[AppRoute]> {
+        Binding(
+            get: { app.section == .sets ? app.setsPath : [] },
+            set: { path in if app.section == .sets { app.setsPath = path } }
+        )
     }
 
     /// Below a column header, the dashed rect's top edge lies along the header's bottom rule: 16pt lower,
@@ -122,18 +136,42 @@ private struct SidebarRow: View {
     }
 }
 
-/// The inspector's content: Song for the selected or inspected song. On iPad a hairline runs down its
-/// leading edge, so the map's washed sky (or the table) meets it at an edge rather than stopping dead
-/// against the flat night. The Mac's split view draws its own divider there.
-private struct SongInspector: View {
+/// What a pushed page on the detail stack carries that its root content does too: the player's glass
+/// capsule along the bottom (the root's own is in `RegularRoot`, left as it was).
+private struct PlayerCapsuleInset: ViewModifier {
+    @Environment(PreviewPlayer.self) private var player
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if player.isLoaded {
+                    NowPlayingBar(style: .capsule)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(Motion.standard, value: player.isLoaded)
+    }
+}
+
+/// The inspector's content: Song for the selected or inspected song, or the transition editor for the
+/// transition `editTransition` opened. On iPad a hairline runs down its leading edge, so the map's washed
+/// sky (or the table) meets it at an edge rather than stopping dead against the flat night. The Mac's
+/// split view draws its own divider there.
+private struct RegularInspector: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         Group {
-            if let id = app.inspectorSongID {
+            switch app.inspectorItem {
+            case let .song(id):
                 SongDetail(id: id, layout: .inspector)
                     .id(id)
-            } else {
+            case let .transition(id):
+                TransitionEditor(id: id, layout: .inspector)
+                    .id(id)
+            case nil:
                 Color.clear
             }
         }
