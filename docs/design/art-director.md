@@ -74,4 +74,8 @@ Rewritten each wake, 30 lines at most.
 - Walked M0 from shots/m0-final (iPhone, iPad), shots/m0-mac2 (Mac, iPad) and, for iPhone screens not re-shot since, shots/m0-gate3. The references in art-bar.md are local, gitignored files; they'd be lost if shots/ is cleaned (ask the lead whether to commit reduced copies to docs/design/art-bar/).
 - Top gaps: cards sliced at the map's edges (worse with four steps, so the edge fade is in tonight's Look); the grey sidebar beside the night; iPad Go to Song behind the on-screen keyboard.
 - Calls in m1-screens.md, "Calls", all "art director's call; Nick may overrule". The lead should log them in decisions.md. The ones Nick should see first: a Song page transition row opens the transition; four steps with no Steps control; Ideas as a row at the top of the iPhone Library.
-- Owed to me: tonight's M1 step 1 shots (m1-screens.md, "What the gate checks") and the walk before the ~10:00 cut.
+- Owed to me: tonight's M1 step 1 shots (m1-screens.md, "What the gate checks") and the walk before the cut.
+
+**Later that night.** The lead pulled the Network view into tonight (Nick: "if we're ahead of schedule and if usage permits"); the cut is now 11:00. Wrote m1-network.md (uncommitted), built from the web's NetworkView.tsx and its 11-15 shots in shots/web/.
+- Calls there for Nick: songs drawn as key-coloured stars with a static halo, not album covers; a tap goes to the tree on touch, while on the Mac a click selects and a double click goes; the iPhone switch is one toolbar button showing the other view (as Maps' 2D and 3D button does); stars never move (the layout runs once, deterministically).
+- Packet B (four steps, fades, edge fade, slots) merged as 5464fa7; I haven't seen its shots yet.
