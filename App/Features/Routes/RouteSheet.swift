@@ -236,8 +236,10 @@ struct RouteSheet: View {
     private func actionsRow(_ route: Route) -> some View {
         VStack(spacing: 10) {
         Button {
+            // To the sky, not the tree: the path draws on there, across the stars.
+            app.mapPath.removeAll()
+            app.section = .map
             app.skyRoute = route.songIDs
-            app.showOnMap(route.songIDs.first ?? "")
             dismiss()
         } label: {
             Label { Text(.routeShowInSky) } icon: { Image(systemName: "sparkles") }

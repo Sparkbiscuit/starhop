@@ -451,11 +451,13 @@ final class AppModel {
         if inspectedTransitionID == id { inspectedTransitionID = nil }
     }
 
-    /// Show on Map (⌘L): the song becomes the focus and the map comes forward.
+    /// Show on Map (⌘L): the song becomes the focus and the map comes forward, on its tree: from the sky
+    /// too, since the Star Map opens on the sky now (the reveal brings the tree in).
     func showOnMap(_ id: String) {
         focus(on: id)
         mapPath.removeAll()
         section = .map
+        requestMap(.reveal)
     }
 
     /// Whether Find… (⌘F) has anything to find: the Library's search, or Go to Song on the map.
