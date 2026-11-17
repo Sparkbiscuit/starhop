@@ -204,6 +204,9 @@ struct MapLayers: View {
     var onAdd: ((_ songID: String, _ side: MapLayout.Side) -> Void)?
     /// VoiceOver's "Add to Set" action on a card (the canvas lists the sets); nil in the ghost.
     var onAddToSet: ((_ songID: String) -> Void)?
+    /// The ghost's hidden add slots, as they were when it was made; nil for the live map, whose slots follow
+    /// `MapModel.edgeState`.
+    var hiddenEmpties: Set<String>?
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
@@ -226,9 +229,11 @@ struct MapLayers: View {
         }
         ForEach(layout.empties) { slot in
             let isHeld = held.contains(MapModel.heldKey(empty: slot))
-            emptyView(slot)
-                .opacity(isHeld ? 0 : 1)
-                .transition(isHeld ? .identity : .opacity)
+            MapWholeSlot(model: model, id: slot.id, frozen: hiddenEmpties) {
+                emptyView(slot)
+                    .opacity(isHeld ? 0 : 1)
+            }
+            .transition(isHeld ? .identity : .opacity)
         }
     }
 
@@ -435,6 +440,70 @@ struct MapLayers: View {
     }
 }
 
+/// An empty side's add slot while it's whole on screen (art director, M1 re-gate: a dashed sliver under the
+/// sidebar read as broken). It shows only while all of it is inside the visible map and clear of the fade
+/// (`MapModel.edgeState`), fades out with `Motion.standard` when a pan or a camera move would leave part of
+/// it hidden, and back in once it's whole again; gone, it takes no tap and VoiceOver doesn't meet it (the
+/// focus card's Add Next… and Add Before… actions still reach it). It reads the model itself, so a slot
+/// flipping redraws only this, not the canvas.
+private struct MapWholeSlot<Content: View>: View {
+    let model: MapModel
+    let id: String
+    /// The ghost's hidden slots; nil for the live map.
+    let frozen: Set<String>?
+    let content: Content
+
+    init(model: MapModel, id: String, frozen: Set<String>?, @ViewBuilder content: () -> Content) {
+        self.model = model
+        self.id = id
+        self.frozen = frozen
+        self.content = content()
+    }
+
+    var body: some View {
+        if !(frozen ?? model.edgeState.hiddenEmpties).contains(id) {
+            content
+                .transition(.opacity)
+        }
+    }
+}
+
+/// The tree's mask (m1-screens.md, the edge fade; art director, M1 re-gate): its content fades to nothing
+/// over `MapDevice.edgeFade` at the leading, trailing and bottom edges of the visible map, but only where
+/// the tree runs on past that edge (`MapModel.edgeState`): a tree that fits is crisp with no fade, and one
+/// that doesn't trails off only where it continues. Each edge's fade grows from nothing to its full width,
+/// or back, with `Motion.standard`. On iPad and the Mac the leading and trailing edges are the visible
+/// map's (the floating sidebar's edge, the inspector's), with nothing under the panel; on iPhone, the
+/// screen's. The top has the toolbar's own scroll edge effect. It reads the model itself, so an edge
+/// flipping redraws only the mask.
+struct MapTreeFade: View {
+    let model: MapModel
+
+    var body: some View {
+        let frame = model.fadeFrame
+        let fades = model.edgeState.fades
+        let width = frame.width
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: frame.fade.minX)
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: fades.leading ? width : 0)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: fades.trailing ? width : 0)
+            Color.clear
+                .frame(width: max(0, model.viewport.size.width - frame.fade.maxX))
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: fades.bottom ? width : 0)
+            }
+        }
+    }
+}
+
 /// An empty side's slot (m1-screens.md, Empty side): a node card's size, radius 16, no fill, a 1.5pt `ink3`
 /// stroke dashed [5, 4], and in the middle a gold `plus` and "Add Next…" or "Add Before…" in `ink2`. With a
 /// pointer over it, the stroke turns `ink2` and it fills `surface1` at 50%. Fixed sizes scaled by the zoom,
@@ -499,7 +568,7 @@ struct MapGhostView: View {
                 ZStack(alignment: .topLeading) {
                     MapLayers(
                         model: model, layout: ghost.layout, content: ghost.content, undrawn: ghost.undrawn,
-                        held: ghost.held, ring: nil, isLive: false
+                        held: ghost.held, ring: nil, isLive: false, hiddenEmpties: ghost.hiddenEmpties
                     )
                 }
                 .frame(width: ghost.content.size.width, height: ghost.content.size.height, alignment: .topLeading)

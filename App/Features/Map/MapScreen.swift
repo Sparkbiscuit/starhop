@@ -104,19 +104,11 @@ struct MapScreen: View {
                         .opacity(treeOpacity)
                         .allowsHitTesting(mode == .tree)
                         .accessibilityHidden(mode == .network)
-                        // The map's edges fade into the night (m1-screens.md, the edge fade): the stars,
-                        // lines and cards fade out over the last 24pt on iPhone and 40pt on iPad and the
-                        // Mac at the leading, trailing and bottom edges, so a long tree trails off rather
-                        // than being cut. On iPad and the Mac the fade starts at the edge of the visible
-                        // map, the camera's own rect: at the floating sidebar's edge, and at the
-                        // inspector's while it's open, with nothing under the panel, so a card there
-                        // dissolves into the night rather than being cut by the panel. The navy and the
-                        // wash run on underneath. The top has the toolbar's own scroll edge effect.
+                        // The map's edges fade into the night where the tree runs on past them
+                        // (m1-screens.md, the edge fade; MapTreeFade): a long tree trails off rather than
+                        // being cut, and one that fits is crisp. The navy and the wash run on underneath.
                         .mask {
-                            EdgeFade(
-                                leading: fadeInsets.leading, trailing: fadeInsets.trailing,
-                                width: model.device.edgeFade
-                            )
+                            MapTreeFade(model: model)
                         }
                     }
                     // The Network (docs/design/m1-network.md), over the faded tree, with its own mask on the same
@@ -889,39 +881,6 @@ private struct FocusPickerSwapLayout: Layout {
         let ideal = subview.sizeThatFits(.unspecified)
         guard let width = proposal.width, width < ideal.width else { return ideal }
         return subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
-    }
-}
-
-/// The canvas's mask (m1-screens.md, the edge fade): its content fades to nothing over `width` at the
-/// leading, trailing and bottom edges of the visible map. `leading` and `trailing` are how far in from the
-/// canvas's edges the visible map starts and ends (the sidebar and the inspector, on iPad and the Mac):
-/// nothing shows under a panel, and the fade runs from nothing at the panel's edge to whole `width` in, so
-/// a card there dissolves the way one does at the screen's edge rather than being cut by the panel.
-private struct EdgeFade: View {
-    let leading: CGFloat
-    let trailing: CGFloat
-    /// 24 on iPhone, 40 on iPad and the Mac (`MapDevice.edgeFade`).
-    let width: CGFloat
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Color.clear
-                .frame(width: leading)
-            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                .frame(width: width)
-            Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: width)
-            Color.clear
-                .frame(width: trailing)
-        }
-        .mask {
-            VStack(spacing: 0) {
-                Color.black
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: width)
-            }
-        }
     }
 }
 
