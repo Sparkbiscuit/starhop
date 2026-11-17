@@ -6,11 +6,13 @@ import SwiftUI
 /// 1. The header: art, title, artist, album and year.
 /// 2. Three actions: Preview, Show on Map, Apple Music.
 /// 3. The stat strip, each value with its source.
-/// 4. "Mixes Into" and "Comes From", each with its count, highest rated first.
+/// 4. "Mixes Into" and "Comes From", each with its count, highest rated first, and each ending in an add
+///    row ("Add Next…", "Add Before…") that opens the Song Picker. A row opens its transition.
 /// 5. The song's notes, only when it has some.
 ///
 /// One scroll view on every platform, drawn as inset groups over the night (or the light background). On
-/// the page the title comes into the navigation bar once the header's title scrolls under it.
+/// the page the title comes into the navigation bar once the header's title scrolls under it, and Add to
+/// Set sits in the bar's trailing corner (iPhone).
 struct SongDetail: View {
     enum Layout: Sendable {
         case page
@@ -80,6 +82,7 @@ private struct SongScroll: View {
     let links: SongLinks
     let layout: SongDetail.Layout
 
+    @Environment(AppModel.self) private var app
     /// The header title's bottom edge, measured in the header.
     @State private var titleBottom: CGFloat = .infinity
     /// How far the page has scrolled from the top.
@@ -118,10 +121,20 @@ private struct SongScroll: View {
                     StatStrip(song: song)
                         .padding(.top, 14)
                         .id(Self.stripID)
-                    group(links.into, direction: .into, title: .songSectionMixesInto, empty: .songSectionEmptyAfter)
-                        .padding(.top, 28)
-                    group(links.from, direction: .from, title: .songSectionComesFrom, empty: .songSectionEmptyBefore)
-                        .padding(.top, 24)
+                    group(
+                        links.into, direction: .into, title: .songSectionMixesInto,
+                        add: SongAddRow(title: .commandAddNext, identifier: "song.add.next") {
+                            app.requestPicker(.next(from: song.id))
+                        }
+                    )
+                    .padding(.top, 28)
+                    group(
+                        links.from, direction: .from, title: .songSectionComesFrom,
+                        add: SongAddRow(title: .commandAddBefore, identifier: "song.add.before") {
+                            app.requestPicker(.before(to: song.id))
+                        }
+                    )
+                    .padding(.top, 24)
                     notes
                 }
                 .padding(.horizontal, margin)
@@ -153,34 +166,38 @@ private struct SongScroll: View {
         #endif
     }
 
+    /// A section: its rows, each opening its transition, then the add row. An empty section is the add row
+    /// alone.
     private func group(
         _ links: [SongLinks.Link], direction: TransitionRow.Direction,
-        title: LocalizedStringResource, empty: LocalizedStringResource
+        title: LocalizedStringResource, add: SongAddRow
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SongSectionHeader(title: title, count: links.count)
                 .padding(.leading, 4)
             VStack(spacing: 0) {
-                if links.isEmpty {
-                    Text(empty)
-                        .font(.body)
-                        .foregroundStyle(.ink2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
-                } else {
-                    ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
-                        if index > 0 {
-                            Rectangle()
-                                .fill(Color.hairline)
-                                .frame(height: 1)
-                                .padding(.leading, 12 + 44 + 12)
-                        }
-                        TransitionRow(transition: link.transition, other: link.other, direction: direction)
-                            .buttonStyle(RowButtonStyle())
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
+                ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
+                    if index > 0 {
+                        Rectangle()
+                            .fill(Color.hairline)
+                            .frame(height: 1)
+                            .padding(.leading, 12 + 44 + 12)
                     }
+                    TransitionRow(transition: link.transition, other: link.other, direction: direction)
+                        .buttonStyle(RowButtonStyle())
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
                 }
+                if !links.isEmpty {
+                    Rectangle()
+                        .fill(Color.hairline)
+                        .frame(height: 1)
+                        .padding(.leading, 12 + 44 + 12)
+                }
+                add
+                    .buttonStyle(RowButtonStyle())
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
             }
             .groupBackground()
         }
@@ -220,6 +237,33 @@ private extension View {
     }
 }
 
+/// The add row that ends a section (docs/design/m1-screens.md, Song page and Library): `plus` and "Add
+/// Next…" or "Add Before…" in `goldText`, opening the Song Picker. The glyph sits under the rows' art and
+/// the words under their titles; at least 44pt tall.
+private struct SongAddRow: View {
+    let title: LocalizedStringResource
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.body)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .foregroundStyle(Color.goldText)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 /// A transition row's button: `surface3` while pressed, and under the pointer on iPad and the Mac.
 private struct RowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -253,6 +297,9 @@ private struct PageChrome: ViewModifier {
     let layout: SongDetail.Layout
     let showsInlineTitle: Bool
 
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+
     func body(content: Content) -> some View {
         if layout == .page {
             content
@@ -266,6 +313,10 @@ private struct PageChrome: ViewModifier {
                             .opacity(showsInlineTitle ? 1 : 0)
                             .animation(Motion.standard, value: showsInlineTitle)
                             .accessibilityHidden(!showsInlineTitle)
+                    }
+                    // Add to Set, the glyph alone, in the trailing corner.
+                    ToolbarItem(placement: .primaryAction) {
+                        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
                     }
                 }
         } else {

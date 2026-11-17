@@ -11,6 +11,8 @@ struct SongRow: View {
 
     @Environment(AppModel.self) private var app
     @Environment(PreviewPlayer.self) private var player
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .footnote) private var keyColumn: CGFloat = 40
     @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 48
@@ -52,7 +54,7 @@ struct SongRow: View {
             .tint(.swipeSlate)
         }
         .contextMenu {
-            SongMenuItems(song: song, app: app, player: player)
+            SongMenuItems(song: song, app: app, player: player, library: library, actions: actions)
         }
     }
 
@@ -102,12 +104,15 @@ struct SongRow: View {
     }
 }
 
-/// What a song's context menu offers, in a row or the table: Show on Map, the preview, Apple Music.
-/// The models come in as values: the Mac builds a table's menu where the scene's models can't be found.
+/// What a song's context menu offers, in a row or the table: Show on Map, the preview, Add Next… (the Song
+/// Picker), Add to Set ▸, Apple Music. The models come in as values: the Mac builds a table's menu where the
+/// scene's models can't be found.
 struct SongMenuItems: View {
     let song: Song
     let app: AppModel
     let player: PreviewPlayer
+    let library: LibraryModel
+    let actions: LibraryActions
 
     @Environment(\.openURL) private var openURL
 
@@ -132,6 +137,12 @@ struct SongMenuItems: View {
             }
         }
         .disabled(!song.hasPreview)
+        Button {
+            app.requestPicker(.next(from: song.id))
+        } label: {
+            Label { Text(.commandAddNext) } icon: { Image(systemName: "plus") }
+        }
+        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
         if let url = song.appleMusicURL {
             Button {
                 openURL(url)
