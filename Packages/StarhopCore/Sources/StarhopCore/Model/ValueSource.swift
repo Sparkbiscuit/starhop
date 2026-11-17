@@ -83,13 +83,21 @@ public struct ResolvedValue<Value: Codable & Sendable & Hashable>: Codable, Send
     public let candidates: [Value]
     /// When the source produced the value.
     public let date: Date
+    /// For Starhop's own analyzer (`previewEstimate`, `fullTrackAnalysis`): the analyzer version that
+    /// made it, so a newer analyzer knows to estimate again. Nil for every other source, and for estimates
+    /// from before versions were recorded, which were the web's analyzer, version 1.
+    public let analyzerVersion: Int?
 
-    public init(value: Value, source: ValueSource, confidence: Double, candidates: [Value] = [], date: Date) {
+    public init(
+        value: Value, source: ValueSource, confidence: Double, candidates: [Value] = [], date: Date,
+        analyzerVersion: Int? = nil
+    ) {
         self.value = value
         self.source = source
         self.confidence = Self.clamped(confidence)
         self.candidates = Array(candidates.prefix(Self.maxCandidates))
         self.date = date
+        self.analyzerVersion = analyzerVersion
     }
 
     /// Decoded values keep the same promises as constructed ones.
@@ -100,7 +108,8 @@ public struct ResolvedValue<Value: Codable & Sendable & Hashable>: Codable, Send
             source: try container.decode(ValueSource.self, forKey: .source),
             confidence: try container.decode(.confidence, default: 0),
             candidates: try container.decode(.candidates, default: []),
-            date: try container.decode(Date.self, forKey: .date)
+            date: try container.decode(Date.self, forKey: .date),
+            analyzerVersion: try container.decodeIfPresent(Int.self, forKey: .analyzerVersion)
         )
     }
 

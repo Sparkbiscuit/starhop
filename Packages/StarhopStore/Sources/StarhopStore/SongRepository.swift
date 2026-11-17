@@ -108,6 +108,45 @@ public struct SongRepository: Sendable {
         )
     }
 
+    // MARK: Analyzer estimates
+
+    /// Live songs the preview analyzer has something to add to (`Song.wantsPreviewAnalysis`), oldest first,
+    /// so a library fills in the order it came in.
+    public static func wantingPreviewAnalysis(_ db: Database, versions: AnalyzerVersions) throws -> [Song] {
+        try live.filter(Column("previewURL") != nil).order(Column("addedAt"), StoreColumn.id).fetchAll(db)
+            .map(\.song).filter { $0.wantsPreviewAnalysis(versions) }
+    }
+
+    /// The IDs of `wantingPreviewAnalysis`, again whenever the songs change: an import, an edit or sync.
+    public func observeWantingPreviewAnalysis(versions: AnalyzerVersions) -> ValueObservation<ValueReducers.Fetch<[String]>> {
+        ValueObservation.tracking { db in
+            try Self.wantingPreviewAnalysis(db, versions: versions).map(\.id)
+        }
+    }
+
+    /// Writes the analyzer's estimates over the live song `id`, keeping the source ladder
+    /// (`Song.applyingEstimates`): a value from a better source stays, the user's overrides are never
+    /// touched, and an estimate from before its measure's current version gives way to the new one. It
+    /// reads the song inside the write, so an edit made while the analysis ran is kept. `updatedAt` moves
+    /// only when a value changed. Not undoable: it's the analyzer's, not the user's. `refresh` also replaces
+    /// a current estimate that reads differently (the debug harness's re-analysis).
+    /// - Returns: the song as stored, or nil when there's no live song `id`.
+    @discardableResult
+    public func applyEstimates(
+        _ estimates: AnalyzerEstimates, toSong id: String, versions: AnalyzerVersions, refresh: Bool = false,
+        at date: Date = Date()
+    ) throws -> Song? {
+        let stamp = EpochMilliseconds.normalized(date)
+        return try writer.write { db in
+            guard let current = try Self.song(db, id: id) else { return nil }
+            var updated = current.applyingEstimates(estimates, versions: versions, refresh: refresh)
+            guard updated != current else { return current }
+            updated.updatedAt = max(current.updatedAt, stamp)
+            try SongRecord(updated).save(db)
+            return try Self.song(db, id: id)
+        }
+    }
+
     /// Re-keys the song `oldID` as `incoming`, the web's `replaceTrack` (see `SongRekey`), in one
     /// transaction: the song is saved under its new ID, its transitions and set slots move, the old song and
     /// old transitions are tombstoned, and an alias records the move. Returns nil when there's no live song
