@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// iPad and the Mac (docs/design/m0-screens.md, Shell): a split view with the sections in the sidebar
-/// (`AppSection.sidebar`; the Library with its count), the section in the detail, the player as a glass
-/// capsule along the detail's bottom, and a song or a transition in the inspector, which never opens at
-/// launch. The detail's stack holds a set's page while Sets shows (`AppModel.setsPath`).
+/// (`AppSection.sidebar`; Library, Sets and Ideas with their counts), the section in the detail, the player
+/// as a glass capsule along the detail's bottom, and a song or a transition in the inspector, which never
+/// opens at launch. The detail's stack holds a set's page while Sets shows (`AppModel.setsPath`).
 struct RegularRoot: View {
     /// Where a dropped file lands: the detail column below the toolbar (on the Library, from its column
     /// header's rule), in global coordinates. RootView draws the drop overlay over the whole window with it.
@@ -21,7 +21,7 @@ struct RegularRoot: View {
         NavigationSplitView {
             List(selection: sidebarSelection) {
                 ForEach(AppSection.sidebar) { section in
-                    SidebarRow(section: section, count: section == .library && !library.isEmpty ? library.songs.count : nil)
+                    SidebarRow(section: section, count: sidebarCount(for: section))
                         .tag(section)
                 }
             }
@@ -93,6 +93,17 @@ struct RegularRoot: View {
         if dropTarget != frame { dropTarget = frame }
     }
 
+    /// A row's count: songs, sets and chains together, ideas. None on Map or Import, and none at 0.
+    private func sidebarCount(for section: AppSection) -> Int? {
+        let count = switch section {
+        case .library: library.songs.count
+        case .sets: library.setlists.count
+        case .ideas: library.ideas.count
+        case .map, .importing: 0
+        }
+        return count > 0 ? count : nil
+    }
+
     private var sidebarSelection: Binding<AppSection?> {
         Binding(
             get: { app.section },
@@ -101,10 +112,11 @@ struct RegularRoot: View {
     }
 }
 
-/// A sidebar row: the section, and the Library's song count. The Mac shows the count as the system's badge.
-/// On iPad the count is drawn in `ink2` beside the label, since the system's badge is the tint at low
-/// opacity (3.1:1 on the dark selection, 1.9:1 on the light; gate round 3); at accessibility sizes it's
-/// left out so the words keep whole in the column, and the Library's own title still says how many.
+/// A sidebar row: the section, and a count (Library songs, sets and chains, ideas). The Mac shows the
+/// count as the system's badge. On iPad the count is drawn in `ink2` beside the label, since the system's
+/// badge is the tint at low opacity (3.1:1 on the dark selection, 1.9:1 on the light; gate round 3); at
+/// accessibility sizes it's left out so the words keep whole in the column, and each screen's own
+/// subtitle still says how many.
 private struct SidebarRow: View {
     let section: AppSection
     let count: Int?

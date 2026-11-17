@@ -9,9 +9,10 @@ struct SetPage: View {
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
-        let name = library.setlist(id)?.name ?? ""
+        let setlist = library.setlist(id)
+        let name = setlist?.name ?? ""
         ContentUnavailableView {
-            Label { Text(verbatim: name) } icon: { Image(systemName: AppSection.sets.systemImage) }
+            Label { Text(verbatim: name) } icon: { Image(systemName: (setlist?.kind ?? .set).systemImage) }
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(verbatim: name))

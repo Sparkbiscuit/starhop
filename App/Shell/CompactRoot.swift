@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// iPhone (docs/design/m0-screens.md, Shell): a tab bar with Map, Library and Sets, each a navigation stack
-/// that pushes Song, the transition editor and set pages. Ideas and Import have no tab. The tab bar
-/// minimizes as you scroll down. The player rides in the tab bar's bottom accessory, shown only while a
-/// preview is loaded; before iOS 26.1, which can't hide an accessory, it's a glass capsule above the tab
-/// bar instead.
+/// that pushes Song and set pages, and the Library's Ideas. A transition opens as a sheet over whichever tab
+/// opened it. Ideas and Import have no tab. The tab bar minimizes as you scroll down. The player rides in
+/// the tab bar's bottom accessory, shown only while a preview is loaded; before iOS 26.1, which can't hide
+/// an accessory, it's a glass capsule above the tab bar instead.
 struct CompactRoot: View {
     /// Where a dropped file lands: the selected tab's content, between its navigation bar and the tab
     /// bar, in global coordinates. RootView draws the drop overlay over the whole window with it.
@@ -39,6 +39,10 @@ struct CompactRoot: View {
         .onChange(of: app.section) {
             updateDropTarget()
         }
+        // A transition is a sheet from whichever tab opened it, since editing is a modal task.
+        .sheet(item: $app.presentedTransition) { presented in
+            TransitionEditor(id: presented.id, layout: .sheet)
+        }
     }
 
     /// The selected tab. A window that has just gone compact on Ideas or Import (which have no tab) shows
@@ -72,16 +76,16 @@ struct CompactRoot: View {
     }
 }
 
-/// What each `AppRoute` opens when pushed onto a stack: Song and the transition editor as pages, and a
-/// set's page. Shared by the iPhone's tab stacks and the Sets section's stack on iPad and the Mac.
+/// What each `AppRoute` opens when pushed onto a stack: Song, a set's page and the ideas list. Shared by
+/// the iPhone's tab stacks and the Sets section's stack on iPad and the Mac.
 struct RouteDestination: View {
     let route: AppRoute
 
     var body: some View {
         switch route {
         case let .song(id): SongDetail(id: id, layout: .page)
-        case let .transition(id): TransitionEditor(id: id, layout: .page)
         case let .set(id): SetPage(id: id)
+        case .ideas: IdeasScreen()
         }
     }
 }

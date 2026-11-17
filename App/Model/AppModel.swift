@@ -43,6 +43,16 @@ final class AppModel {
     /// to the song).
     var inspectedTransitionID: String?
 
+    /// The transition the iPhone's sheet shows, set by `editTransition` and cleared by the sheet's Done (or
+    /// by anything that sets it back to nil). A sheet, since editing is a modal task, from whichever tab
+    /// opened it. Going regular moves it to the inspector.
+    var presentedTransition: PresentedTransition?
+
+    struct PresentedTransition: Identifiable, Hashable, Sendable {
+        /// The transition's ID.
+        let id: String
+    }
+
     /// The iPhone navigation stacks, one per tab. On iPad and the Mac only `setsPath` is used, by the
     /// detail column's stack while Sets shows; songs and transitions open in the inspector there.
     var mapPath: [AppRoute] = []
@@ -63,11 +73,23 @@ final class AppModel {
     /// the space. Screens with text fields set it from their `@FocusState`.
     var isEditingText = false
 
-    /// Set by the root from the size class: compact pushes Song, regular opens the inspector. The iPhone
-    /// has no tab for Ideas or Import, so going compact on either moves to Library.
+    /// Set by the root from the size class: compact pushes Song and presents a transition as a sheet,
+    /// regular opens the inspector. The iPhone has no tab for Ideas or Import, so going compact on Ideas
+    /// moves to Library with Ideas pushed on it, and on Import to Library. Going regular moves a transition
+    /// the sheet was showing to the inspector.
     var isCompact = false {
         didSet {
-            if isCompact, !section.isCompactTab { section = .library }
+            if isCompact {
+                switch section {
+                case .ideas: showIdeas()
+                case .importing: section = .library
+                case .map, .library, .sets: break
+                }
+            } else if let presented = presentedTransition {
+                presentedTransition = nil
+                inspectedTransitionID = presented.id
+                isInspectorPresented = true
+            }
         }
     }
 
@@ -157,7 +179,7 @@ final class AppModel {
         if section == .library, selection.count == 1, let selected = selection.first { return selected }
         if let top = currentPath.last {
             if let id = top.songID { return id }
-            // On the iPhone a transition or set page is on screen, with no song to act on. Beside the
+            // On the iPhone a set page or the ideas list is on screen, with no song to act on. Beside the
             // inspector the page is just the detail, and the inspector's song still counts.
             if isCompact { return nil }
         }
@@ -200,9 +222,14 @@ final class AppModel {
         }
     }
 
-    /// Goes to a section. A compact window moves to Library instead of a section it has no tab for.
+    /// Goes to a section. A compact window has no tab for Ideas or Import: Ideas opens pushed on the
+    /// Library, and Import shows Library.
     func show(_ section: AppSection) {
-        self.section = isCompact && !section.isCompactTab ? .library : section
+        if section == .ideas {
+            showIdeas()
+        } else {
+            self.section = isCompact && !section.isCompactTab ? .library : section
+        }
     }
 
     // MARK: - Intents
@@ -219,13 +246,25 @@ final class AppModel {
         }
     }
 
-    /// Opens a transition's editor: pushed on iPhone, in the inspector on iPad and Mac.
+    /// Opens a transition's editor: a sheet on iPhone, from wherever it's opened, and the inspector on iPad
+    /// and Mac.
     func editTransition(_ id: String) {
         if isCompact {
-            push(.transition(id))
+            presentedTransition = PresentedTransition(id: id)
         } else {
             inspectedTransitionID = id
             isInspectorPresented = true
+        }
+    }
+
+    /// Opens the ideas list: pushed on the Library on iPhone (from its Ideas row), the Ideas section on
+    /// iPad and the Mac.
+    func showIdeas() {
+        if isCompact {
+            section = .library
+            if libraryPath.last != AppRoute.ideas { libraryPath = [.ideas] }
+        } else {
+            section = .ideas
         }
     }
 

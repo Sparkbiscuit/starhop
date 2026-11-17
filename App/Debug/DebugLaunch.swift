@@ -19,7 +19,7 @@ import SwiftUI
 /// - `-StarhopImportWrong YES`: import a JSON file that isn't a backup, with the sheet ("That's not a
 ///   Starhop backup").
 /// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
-///   shows Library for those.
+///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
 ///   `-StarhopSongDelay <seconds>` opens it that long after launch instead, so the map shows first.
@@ -27,7 +27,7 @@ import SwiftUI
 ///   chain" through the existing repository (once: not again if the database already has it).
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
-/// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (pushed on iPhone,
+/// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
 ///   the inspector on iPad and the Mac).
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.

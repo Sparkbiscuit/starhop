@@ -3,29 +3,29 @@
 # The Library: full, sorted by key (1A first), searched, no results, and light.
 phone|library|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library
 ipad|library|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library
-mac|library|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library
+mac|library|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library
 phone|library-by-key|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSort key
 ipad|library-by-key|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSort key
-mac|library-by-key|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSort key
+mac|library-by-key|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSort key
 phone|search-tiesto|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSearch tiesto
 ipad|search-tiesto|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSearch tiesto
-mac|search-tiesto|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSearch tiesto
+mac|search-tiesto|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSearch tiesto
 phone|search-none|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSearch beyonce
 ipad|search-none|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSearch beyonce
-mac|search-none|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSearch beyonce
+mac|search-none|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSearch beyonce
 phone|library-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library
 ipad|library-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library
-mac|library-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library
+mac|library-light|light|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library
 # Song: the iPhone page at the top and scrolled to its sections; the inspector on iPad and the Mac.
 phone|song|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
 phone|song-sections|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopSongScroll sections
 phone|song-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
 ipad|song-inspector|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
-mac|song-inspector|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
-mac|song-inspector-light|light|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
+mac|song-inspector|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
+mac|song-inspector-light|light|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
 # A preview playing (silent): the player bar with pause, the Apple Music link and the gold line.
 phone|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopPlay Wasted -StarhopMute YES
-mac|playing|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopPlay Wasted -StarhopMute YES
+mac|playing|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopPlay Wasted -StarhopMute YES
 # The largest accessibility text size (AX5).
 phone|library-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
 phone|song-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
