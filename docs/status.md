@@ -2,6 +2,56 @@
 
 Newest at the top.
 
+## 2026-11-17, morning: M1 step 1, the Network view and a first djay import, build 143
+
+### Only Nick can do these
+
+1. **Approve the copy:** 104 new words in one table, [docs/copy/m1-step1-copy.md](copy/m1-step1-copy.md), plus 9 for the djay row (`importHome.djay.*`). Approve all, or name the ones to change. They ship as drafts until then.
+2. **Keep or overrule the art director's calls** (docs/decisions.md, "2026-11-16, night"). The ones you'll notice: tapping a transition on a Song page now opens the transition; the map always shows four steps; iPhone has three tabs (Ideas is a row at the top of the Library); in the Network, songs are key-coloured stars, not covers.
+3. **Try djay on the Mac:** Import, then Import from djay. It reads a copy of your djay library (never the live one): 277 songs from your Mac, 25 matching your notes and 252 new. Nobody could run it in the app tonight, so tell me if it errors. Also check the key table: `python3 -I Tools/djay/key-check.py` lists songs per djay key index next to the key Starhop reads; it's provisional (11 of 17 matched).
+4. **The Mac hand check** (its screen was locked all night, so nothing new was seen on the Mac): on a set page, click a song and the line between two songs (the inspector should open; the fix for iPad was applied to the Mac unseen); type n, N, 0 to 5, Space and ⌫ in every text field (notes, cue points, set name, New Idea, searches) and confirm they type; ⌘Z and ⇧⌘Z after a rating and a delete; Space in Tree, Network and Library; Return on a star in Network, then the arrow keys in the tree.
+5. **iPhone:** shake to undo after a rating. It isn't verified, and may not work (iPad's ⌘Z didn't until a fix tonight).
+6. Still open: Push Notifications before M2, domains and handles, about ten DJs for external TestFlight, the privacy label before 1.1.
+
+### What's in build 143
+
+- **Editing:** a transition's flames, status, technique, cue points, notes and star, saved as you go; add a transition from a Song page, the map's empty side or a context menu, through the song picker (best key and tempo matches first).
+- **Sets and chains:** the list, the set page with its key rail, the line between each pair (saved, or Save Transition), reorder, remove, rename, duplicate, delete, Add Songs, "After the last song", and the flow chart.
+- **Ideas** (a sidebar row on iPad and Mac, a Library row on iPhone) and the **Import page** (iPad and Mac).
+- **Undo and redo** for every edit, named in the Edit menu (⌘Z on iPad and Mac).
+- **The map at four steps:** far steps fainter, single best next card, "N more" at every step, the edges fading only where the tree runs on, Add Before and Add Next slots on an empty side.
+- **The Network view:** a Tree/Network switch on the Map; the whole library as a star chart, coloured by key, with labels that fit; tap a star to go to it in the tree.
+- **Mac:** Space plays from the Library again, the focus card's artists on one line, and Import from djay (first try).
+- **Not yet:** tapping a line on the map, the focus card's Add buttons, the export screens (the engine is in), Apple Music.
+
+### How it was checked
+
+- **Design gate:** the art director (a standing Opus role from tonight) passed the map, the Network view and every new screen on iPhone and iPad, dark, light and at large text, after three rounds of fixes. The Mac couldn't be shot.
+- **Fable's look before the cut: GO**, with two patches it asked for (haptics off `.sensoryFeedback`, the focus card's energy bars), both in.
+- **Crashes found and fixed tonight:** a haptic reading a removed view after an import, and the flames' row trapping on SwiftUI's background renderer at the largest text size.
+- **Found by the new UI tests and fixed:** the iPad set page opened no inspector; ⌘Z did nothing on iPad; a new set's name appended to "Untitled Set"; no Rename in the set's title menu.
+
+### Tests
+
+- StarhopCore: 459 tests in 59 suites, pass. StarhopStore: 132 in 19, pass. StarhopSources: 65 in 8, pass. StarhopAnalysis: 1, pass.
+- Strings: 261, every one approved or a draft, no dashes (`Tools/strings/check.py`).
+- Builds: iOS Simulator and Mac Debug, 0 warnings in our code.
+- UI tests: the full suites passed on iPhone and iPad mid-night (48 run each, 0 failures) with the four-step map, shell, picker and flow chart. Since then targeted runs passed (audit, Show on Map, Dynamic Type, keyboard). The final full run of all 6 goes, with the new Smoke, Editing and gate-shot tests, is running alongside the release; its counts go in the next note. Known failing before tonight's last fixes: accessibility audit findings on the set page and Network (decorative key rails, small hit regions, star labels and Dynamic Type), listed in UITests/README.md.
+
+### Only a device or a person can check
+
+- A far hop at four steps at 120Hz; drag to reorder on a set page; the keyboard over the notes field; shake to undo.
+- Everything new on the Mac (item 4), and djay end to end.
+- rekordbox opening the exported XML, once the export screens land.
+
+### Next
+
+1. The export screens (set page share menu, File > Export Backup), from the engine already in StarhopCore/Exports; the art director writes their look first.
+2. djay: the suggested-transitions review screen (472 plays became 267 suggestions, none saved yet), and calibrating the key table with Nick.
+3. Fable's should-fix list (docs/plans or the session transcript): undo after delete and re-add, notes undo while the field has focus, `isEditingText` with one owner, Mac arrow keys after Network, the map jumping when a transition is added on a fitted map.
+4. The art gaps (docs/design/art-gaps.md): tappable map lines and the focus card's Add buttons first.
+5. Usage: the weekly limit went from about 70% to 84% overnight. The 5-hour limit paused every agent from 01:05 to 03:20, and a stale simulator lock cost the final UI run two hours (fixed: the lock now notices a dead holder).
+
 ## 2026-11-16, evening: the Mac hand check, and build 65 on Nick's phone
 
 ### Only Nick can do these

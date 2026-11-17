@@ -8,10 +8,11 @@ A DJ transition map and set planner for iPhone, iPad and Mac. Save the transitio
 
 Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop and German party rap in djay Pro. He doesn't write code. His time goes to device testing, sign-ins, App Store Connect and decisions. Plan accordingly, and never hand him code to write.
 
-## Status on 2026-11-16
+## Status on 2026-11-17
 
-- **M0 is built** and on internal TestFlight (0.1.0 build 65, iPhone, iPad and Mac), with Nick's approved copy and the fix for build 40's Show on Map freeze. It passed the design gate on all three, and Nick confirmed the freeze fix on his iPhone. The Mac hand check found two small Mac bugs: Space doesn't play from the Library, and the Library art button has no VoiceOver label. [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
-- **Next:** the two Mac bugs and one-line artists on the Mac focus card (docs/status.md, "Next session"), set up the art director, then M1 (docs/milestones.md), which now includes the Network view.
+- **M1 step 1 and the Network view are built** and go to internal TestFlight this morning (0.1.0, the build after 65; docs/status.md has the number). Editing transitions, sets and chains with a flow chart, the song picker, Ideas, the Import page, undo and redo, the map at four steps, and the Network star chart, on iPhone, iPad and Mac. 104 new strings wait for Nick's approval (docs/copy/m1-step1-copy.md). [docs/status.md](docs/status.md) has the details, the test counts and what's waiting on Nick.
+- **The art director** is a standing role from M1 (docs/design/art-director.md, its bar art-bar.md, its backlog art-gaps.md); its looks for M1 are docs/design/m1-screens.md and m1-network.md. Taste calls are logged in docs/decisions.md as "art director's call; Nick may overrule".
+- **Next:** Nick's device checks and copy approval; the follow-ups in docs/status.md ("Next"); then the djay importer (M1 step 4, started on a branch), the export screens (the engine is in StarhopCore/Exports), and Apple Music (M1 step 2, which needs Nick's devices).
 - **The web prototype** (`web/`) works and is live at https://christoforakis.com/segue (still named Segue there). It is the reference for logic and feel; port its tested logic rather than re-deriving it.
 - **The repo** is https://github.com/Sparkbiscuit/starhop (private), branch main. Commit often, with messages ending in a Co-Authored-By line naming your model, and push to main.
 

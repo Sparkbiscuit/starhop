@@ -54,6 +54,14 @@ fi
 mkdir -p "$main/build"
 waited=0
 until mkdir "$lock" 2>/dev/null; do
+  # A holder that died without freeing the lock (stopped from outside) leaves it behind: take it over
+  # rather than wait 20 minutes for nobody (2026-11-17: three runs gave up behind a dead pid).
+  holder_pid=$(cat "$lock/pid" 2>/dev/null || true)
+  if [[ -n "$holder_pid" ]] && ! kill -0 "$holder_pid" 2>/dev/null; then
+    log "the lock's holder (pid $holder_pid) is gone; taking the lock"
+    rm -rf "$lock"
+    continue
+  fi
   (( waited == 0 )) && log "waiting for $lock (held by pid $(cat "$lock/pid" 2>/dev/null || echo '?'))"
   sleep 10; waited=$((waited + 10))
   (( waited >= 1200 )) && { log "gave up after 20 minutes waiting for the lock"; exit 1; }
