@@ -34,6 +34,14 @@ public enum MapDevice: String, Sendable, Hashable, CaseIterable {
     /// (art director, M1 gate). The keyboard ring's reveal keeps the same.
     public var overflowMargin: Double { edgeFade + 8 }
 
+    /// The most Fit zooms in on a tree that has room to spare: 1.0 on iPhone, 1.25 on iPad and the Mac,
+    /// where a small tree in a big window sat small in the middle of it (Nick, build 143: "doesn't take
+    /// advantage of the space"). What zoom leaves over, `MapSpread` spreads.
+    public var fitMaximumZoom: Double { self == .phone ? MapCamera.fitMaximumZoom : 1.25 }
+
+    /// How far the tree may spread on this screen on a map running along `axis` (`MapSpread.Limits`).
+    public func spreadLimits(axis: MapAxis) -> MapSpread.Limits { .standard(device: self, axis: axis) }
+
     /// Fit's two margins: `margin` round a whole tree, `overflowMargin` round one that runs off.
     public var fitMargins: MapCamera.Margins { MapCamera.Margins(whole: margin, overflow: overflowMargin) }
 }
@@ -57,6 +65,9 @@ public struct MapMetrics: Sendable, Hashable {
     public var stepGap: Double
     /// Between neighbouring cards in one step that share a parent, across the axis.
     public var siblingGap: Double
+    /// Between neighbouring cards at step 1, where one parent (the focus) has all the children: the sibling
+    /// gap, or more on a wide window (`MapSpread`), so the first column fills the height there is.
+    public var nearSiblingGap: Double
     /// Between neighbouring cards in one step whose parents differ: twice the sibling gap by default, so
     /// each parent's children read as one group as the steps fan out.
     public var groupGap: Double
@@ -86,7 +97,8 @@ public struct MapMetrics: Sendable, Hashable {
 
     public init(
         focusStyle: FocusStyle, focusSize: MapSize, focusArt: Double, nodeSize: MapSize, nodeArt: Double,
-        stepGap: Double, siblingGap: Double, groupGap: Double? = nil, limits: [Int], steps: Int = 4,
+        stepGap: Double, siblingGap: Double, groupGap: Double? = nil, nearSiblingGap: Double? = nil,
+        limits: [Int], steps: Int = 4,
         moreBreadthHorizontal: Double = 32, moreBreadthVertical: Double = 88, moreThickness: Double = 28,
         moreGap: Double = 8, minimumControlOffset: Double = 40, loneNodeAcross: Double? = nil,
         emptyLength: Double? = nil
@@ -98,6 +110,7 @@ public struct MapMetrics: Sendable, Hashable {
         self.nodeArt = nodeArt
         self.stepGap = stepGap
         self.siblingGap = siblingGap
+        self.nearSiblingGap = nearSiblingGap ?? siblingGap
         self.groupGap = groupGap ?? 2 * siblingGap
         self.limits = limits
         self.steps = steps
@@ -201,6 +214,7 @@ public struct MapMetrics: Sendable, Hashable {
         m.nodeArt = nodeArt * factor
         m.stepGap = stepGap * factor
         m.siblingGap = siblingGap * factor
+        m.nearSiblingGap = nearSiblingGap * factor
         m.groupGap = groupGap * factor
         m.moreBreadthHorizontal = moreBreadthHorizontal * factor
         m.moreBreadthVertical = moreBreadthVertical * factor
@@ -210,6 +224,16 @@ public struct MapMetrics: Sendable, Hashable {
         m.loneNodeAcross = loneNodeAcross.map { $0 * factor }
         m.emptyLength = emptyLength.map { $0 * factor }
         m.zoom = zoom * factor
+        return m
+    }
+
+    /// These metrics with `spread` applied: every gap between steps multiplied by `along`, and the gap
+    /// between step 1's cards set to `across` times the sibling gap. Apply it to the zoom-1 table, then
+    /// `scaled(_:)`, so a zoomed layout stays the zoom-1 layout scaled.
+    public func spread(_ spread: MapSpread) -> MapMetrics {
+        var m = self
+        m.stepGap = stepGap * max(1, spread.along)
+        m.nearSiblingGap = siblingGap * max(1, spread.across)
         return m
     }
 

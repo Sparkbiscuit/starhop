@@ -452,7 +452,7 @@ private struct SideLayout {
                 column.groups.append(Group(cards: start..<column.cards.count, extra: extra, ideal: center))
             }
             guard !column.cards.isEmpty else { break }
-            place(&column, inLane: inLane)
+            place(&column, inLane: inLane, step: step)
             parents = column.cards.map { ($0.node, $0.center) }
             columns.append(column)
         }
@@ -516,9 +516,10 @@ private struct SideLayout {
 
     /// Places one column across the axis: each group centred on its parent where there's room, groups that
     /// would collide pushed apart evenly, in order. Left to right, a group's "N more" follows its cards.
-    private func place(_ column: inout Column, inLane: Bool) {
+    private func place(_ column: inout Column, inLane: Bool, step: Int) {
         let geometry = Geometry(axis: axis, metrics: metrics, side: side)
-        let gap = metrics.siblingGap
+        // Step 1 may be spread out to fill a wide window (`MapSpread`); the steps past it keep their gap.
+        let gap = step == 1 ? metrics.nearSiblingGap : metrics.siblingGap
         let moreAcross = metrics.moreBreadth(axis)
         // A card alone in its row (no sibling, shown or hidden) may be wider, about its own middle.
         let isLone = column.cards.count == 1 && column.extras.isEmpty
