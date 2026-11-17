@@ -21,7 +21,11 @@ The layers for Liquid Glass: Wall (flat), Window (panes and lead, flat), Heart (
 
 The other crafts become feature art (the canvas's "One craft per feature"): nebulae for the Star Map (Nick's idea), the finder chart for Find a Path, gilding for first launch and empty states.
 
-Waiting on Nick's pick. Then: finish the chosen one at 1024 (its fine detail), port it into `make-icon.py`, rebuild `App/Resources/AppIcon.icon` (three layers, so iOS 26 derives dark, clear and tinted), and check it at 29pt.
+**Chosen: round 4, full bleed** (Nick, 2026-11-17: "Let's go with full bleed"). `Tools/icon/make-icon.py` renders it from `directions.py` into `App/Resources/AppIcon.icon` (Heart with Liquid Glass, Window and Wall flat); `--preview DIR` renders all six looks for iOS and macOS with ictool. Checked at 29pt: a ring of key colours with a rising gold hop.
+
+Follow-ups this choice makes:
+- `StarhopMark` (first launch, the about screen) still draws build 143's three four-point sparkles. It should become the icon's heart: three eight-point gold stars on a painted line.
+- The star button and the Star Map tab use the `sparkles` symbol, which is the four-point sparkle. Nick loves the button, so keep the button and change its glyph: a custom SF Symbol of the hop (three eight-point stars rising), when there's time.
 
 ## What the process taught (keep this)
 
