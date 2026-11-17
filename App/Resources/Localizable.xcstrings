@@ -1085,6 +1085,30 @@
         }
       }
     },
+    "map.addBefore" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: the empty side before the focus song, a dashed slot where the first card would land; a tap opens the Song Picker for what leads in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Before…"
+          }
+        }
+      }
+    },
+    "map.addNext" : {
+      "comment" : "DRAFT: awaiting Nick's approval. The Map: the empty side after the focus song, a dashed slot where the first card would land; a tap opens the Song Picker for what comes next.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Add Next…"
+          }
+        }
+      }
+    },
     "map.empty.message" : {
       "comment" : "The Map with no library yet, under the title.",
       "extractionState" : "manual",

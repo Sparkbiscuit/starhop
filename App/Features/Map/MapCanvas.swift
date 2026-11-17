@@ -11,6 +11,9 @@ import SwiftUI
 struct MapCanvas: View {
     @Bindable var model: MapModel
     let layout: MapLayout
+    /// An empty side's "Add Next…" or "Add Before…" was tapped: the focus song's ID, and the side to add to
+    /// (`.after` for what comes next, `.before` for what leads in).
+    let onAdd: (_ songID: String, _ side: MapLayout.Side) -> Void
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
@@ -27,7 +30,7 @@ struct MapCanvas: View {
                 sky(content)
                 MapLayers(
                     model: model, layout: layout, content: content, undrawn: model.undrawn, held: model.held,
-                    ring: keyboardFocused ? model.ring : nil, isLive: true
+                    ring: keyboardFocused ? model.ring : nil, isLive: true, onAdd: onAdd
                 )
                 .modifier(TreeOpacity(model: model))
                 hoverPill(content)
@@ -174,6 +177,8 @@ struct MapLayers: View {
     /// The card the keyboard ring is on, while the map has the keyboard.
     let ring: String?
     let isLive: Bool
+    /// An empty side's add slot was tapped (`MapCanvas.onAdd`); nil in the ghost, which takes no touch.
+    var onAdd: ((_ songID: String, _ side: MapLayout.Side) -> Void)?
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
@@ -183,6 +188,8 @@ struct MapLayers: View {
     var body: some View {
         ForEach(layout.edges) { edge in
             edgeView(edge)
+                // A line takes the opacity of the card it reaches out to (m1-screens.md).
+                .opacity(MapMetrics.opacity(atStep: edge.step))
                 .transition(leaving)
         }
         ForEach(layout.cards) { card in
@@ -303,23 +310,18 @@ struct MapLayers: View {
         .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
     }
 
+    /// An empty side: "Add Next…" or "Add Before…" in a dashed slot where the first card would land, with no
+    /// line to it (m1-screens.md, Empty side). It says the same when the library has no transitions at all.
     private func emptyView(_ slot: MapLayout.EmptySlot) -> some View {
-        let z = layout.metrics.zoom
-        let text: LocalizedStringResource = switch (slot.reason, slot.side) {
-        case (.noTransitions, _): .mapSideNothingSaved
-        case (_, .before): .mapSideNothingBefore
-        default: .mapSideNothingAfter
+        let focus = layout.focus?.songID
+        return MapAddSlot(
+            side: slot.side, zoom: layout.metrics.zoom,
+            size: CGSize(width: slot.frame.width, height: slot.frame.height), isLive: isLive && onAdd != nil
+        ) {
+            if let focus { onAdd?(focus, slot.side) }
         }
-        // Left to right the slot is as long as its text (MapModel measures it), so keep it on one line.
-        return Text(text)
-            .font(.system(size: 14 * z))
-            .foregroundStyle(Color.ink2)
-            .multilineTextAlignment(.center)
-            .lineLimit(layout.axis == .horizontal ? 1 : nil)
-            .fixedSize(horizontal: layout.axis == .horizontal, vertical: false)
-            .frame(width: slot.frame.width, height: slot.frame.height)
-            .accessibilitySortPriority(priority(side: slot.side, step: 1, frame: slot.frame))
-            .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
+        .accessibilitySortPriority(priority(side: slot.side, step: 1, frame: slot.frame))
+        .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
     }
 
     // MARK: - Transitions
@@ -355,8 +357,8 @@ struct MapLayers: View {
         )
     }
 
-    /// Play order: before step 2, before step 1, the focus, after step 1, after step 2; across each step in
-    /// breadth order. A higher priority is read first.
+    /// Play order: before step 4 to before step 1, the focus, after step 1 to after step 4; across each
+    /// step in breadth order. A higher priority is read first.
     private func priority(side: MapLayout.Side, step: Int, frame: MapRect) -> Double {
         let steps = Double(layout.metrics.steps)
         let rank: Double = switch side {
@@ -366,6 +368,53 @@ struct MapLayers: View {
         }
         let breadth = layout.axis == .horizontal ? frame.midY : frame.midX
         return -(rank * 1_000_000 + breadth)
+    }
+}
+
+/// An empty side's slot (m1-screens.md, Empty side): a node card's size, radius 16, no fill, a 1.5pt `ink3`
+/// stroke dashed [5, 4], and in the middle a gold `plus` and "Add Next…" or "Add Before…" in `ink2`. With a
+/// pointer over it, the stroke turns `ink2` and it fills `surface1` at 50%. Fixed sizes scaled by the zoom,
+/// as the cards are.
+private struct MapAddSlot: View {
+    let side: MapLayout.Side
+    let zoom: CGFloat
+    let size: CGSize
+    /// False in the ghost: it takes no touch or pointer.
+    let isLive: Bool
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        let z = zoom
+        let shape = RoundedRectangle(cornerRadius: 16 * z, style: .continuous)
+        Button(action: action) {
+            HStack(spacing: 6 * z) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15 * z, weight: .semibold))
+                    .foregroundStyle(Color.goldText)
+                    .accessibilityHidden(true)
+                Text(side == .before ? .mapAddBefore : .mapAddNext)
+                    .font(.system(size: 15 * z, weight: .semibold))
+                    .foregroundStyle(Color.ink2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(.horizontal, 10 * z)
+            .frame(width: size.width, height: size.height)
+            .background(Color.surface1.opacity(isHovering ? 0.5 : 0), in: shape)
+            .overlay {
+                shape.strokeBorder(
+                    isHovering ? Color.ink2 : Color.ink3,
+                    style: StrokeStyle(lineWidth: 1.5 * z, dash: [5 * z, 4 * z])
+                )
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .onHover { isHovering = isLive && $0 }
+        .animation(Motion.standard, value: isHovering)
+        .allowsHitTesting(isLive)
     }
 }
 

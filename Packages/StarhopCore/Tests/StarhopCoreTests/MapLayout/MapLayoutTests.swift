@@ -57,7 +57,8 @@ struct MapLayoutNickTests {
     @Test("Saving Up has nothing after it: an empty slot at after step 1")
     func emptyAfter() throws {
         let layout = MapLayout.compute(tree: MapFixtures.nickTree("saving"), axis: .vertical, metrics: .phonePortrait)
-        #expect(layout.cards.map(\.songID) == ["wasted", "ritual", "saving"])
+        // Four steps reach back to brand new chanel$, three before (M1; two steps stopped at Wasted).
+        #expect(layout.cards.map(\.songID) == ["chanel", "wasted", "ritual", "saving"])
         let empty = try #require(layout.empties.first)
         #expect(layout.empties.count == 1)
         #expect(empty.side == .after && empty.reason == .nothingOnThisSide)
@@ -78,7 +79,7 @@ struct MapLayoutNickTests {
     @Test("Show: Before draws only the before side, with no slot after")
     func showBefore() {
         let layout = MapLayout.compute(tree: MapFixtures.nickTree("saving", show: .before), axis: .vertical, metrics: .phonePortrait)
-        #expect(layout.cards.map(\.songID) == ["wasted", "ritual", "saving"])
+        #expect(layout.cards.map(\.songID) == ["chanel", "wasted", "ritual", "saving"])
         #expect(layout.empties.isEmpty)
         let afterOnly = MapLayout.compute(tree: MapFixtures.nickTree("wasted", show: .after), axis: .vertical, metrics: .phonePortrait)
         #expect(afterOnly.cards.map(\.songID) == ["wasted", "ritual", "saving"])
@@ -285,7 +286,9 @@ struct MapLayoutLimitTests {
         #expect(MapMetrics.phonePortrait.limit(atStep: 1) == 3)
         #expect(MapMetrics.phonePortrait.limit(atStep: 2) == 2)
         #expect(MapMetrics.pad.limit(atStep: 1) == 6)
-        #expect(MapMetrics.pad.limit(atStep: 3) == 3)
+        // M1: 6, 3, 1, 1 on iPad and the Mac (it was 6, 3 and the 3 carrying on).
+        #expect(MapMetrics.pad.limit(atStep: 3) == 1)
+        #expect(MapMetrics.pad.limit(atStep: 5) == 1)
     }
 }
 
