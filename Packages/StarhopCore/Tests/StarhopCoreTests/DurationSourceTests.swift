@@ -11,7 +11,9 @@ struct DurationSourceTests {
     @Test("Apple Music is credited only for a length recorded as Apple's")
     func creditFollowsTheRecordedSource() {
         #expect(LengthCredit(durationMs: 201_000, source: .appleMusic) == .appleMusic)
+        #expect(LengthCredit(durationMs: 201_000, source: .djay) == .djApp)
         #expect(LengthCredit(durationMs: 201_000, source: nil) == .backup)
+        #expect(LengthCredit(durationMs: nil, source: .djay) == nil)
     }
 
     @Test("A song with an Apple Music ID but no recorded source says From your backup")
@@ -80,9 +82,11 @@ struct DurationSourceTests {
 
     @Test("A source this build doesn't know reads as none, and the song still decodes")
     func unknownSource() throws {
-        let song = try JSON.decode(Song.self, #"{"id":"am:1","title":"A","artist":"B","durationMs":200000,"durationSource":"djay","addedAt":0,"updatedAt":0}"#)
+        let song = try JSON.decode(Song.self, #"{"id":"am:1","title":"A","artist":"B","durationMs":200000,"durationSource":"rekordboxXML","addedAt":0,"updatedAt":0}"#)
         #expect(song.durationMs == 200_000)
         #expect(song.durationSource == nil)
+        let djay = try JSON.decode(Song.self, #"{"id":"am:1","title":"A","artist":"B","durationMs":200000,"durationSource":"djay","addedAt":0,"updatedAt":0}"#)
+        #expect(djay.durationSource == .djay)
         #expect(throws: DecodingError.self) {
             try JSON.decode(Song.self, #"{"id":"am:1","title":"A","artist":"B","durationMs":1,"durationSource":7,"addedAt":0,"updatedAt":0}"#)
         }

@@ -8,6 +8,8 @@ import Foundation
 public enum DurationSource: String, Codable, Sendable, Hashable, CaseIterable {
     /// Apple's catalog: the iTunes Search API's `trackTimeMillis` or MusicKit's `durationInMillis`.
     case appleMusic
+    /// The user's djay library (Mac), read by the djay importer (StarhopSources).
+    case djay
 
     /// The source of a length in a web (Segue) backup, which doesn't record one, from what the web app does:
     /// - A catalog song's length only ever came from Apple: `trackTimeMillis` (`web/src/lib/itunes.ts`,
@@ -25,10 +27,11 @@ public enum DurationSource: String, Codable, Sendable, Hashable, CaseIterable {
 }
 
 /// What the Song page's stat strip says under a song's length: "Apple Music" when the length is recorded
-/// as Apple's, "From your backup" for any other (every other length so far came in a backup that didn't
-/// say where it came from).
+/// as Apple's, "From your DJ app" when it came from djay, "From your backup" for any other (every other
+/// length so far came in a backup that didn't say where it came from).
 public enum LengthCredit: Sendable, Hashable, CaseIterable {
     case appleMusic
+    case djApp
     case backup
 
     /// The credit for a length, or nil when there's no length to show: none, or none above zero.
@@ -36,6 +39,7 @@ public enum LengthCredit: Sendable, Hashable, CaseIterable {
         guard let durationMs, durationMs > 0 else { return nil }
         switch source {
         case .appleMusic: self = .appleMusic
+        case .djay: self = .djApp
         case nil: self = .backup
         }
     }

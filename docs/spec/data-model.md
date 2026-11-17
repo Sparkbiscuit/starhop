@@ -9,7 +9,7 @@ Ported from the web prototype (`web/src/lib/model.ts`, `state.ts`) with the chan
 | id | String | Stable, and the CloudKit record name (see IDs below) |
 | title, artist, album | String | |
 | durationMs | Int? | |
-| durationSource | String? | Where `durationMs` came from: `appleMusic` (Apple's catalog), or nil when unknown. Recorded when the length comes in, never worked out later from the Apple Music ID; nil whenever there's no length. Add values, never rename one; a value a build doesn't know reads as nil. The Song page credits "Apple Music" only for `appleMusic`, and "From your backup" for any other length |
+| durationSource | String? | Where `durationMs` came from: `appleMusic` (Apple's catalog), `djay` (the djay importer, 2026-11-17), or nil when unknown. Recorded when the length comes in, never worked out later from the Apple Music ID; nil whenever there's no length. Add values, never rename one; a value a build doesn't know reads as nil. The Song page credits "Apple Music" only for `appleMusic`, "From your DJ app" for `djay`, and "From your backup" for any other length |
 | isrc | String? | The join between sources (Apple Music, djay, Spotify CSV, the shared knowledge base) |
 | appleMusicId | String? | Catalog ID |
 | artworkURL | String? | Template with {w} and {h}, as Apple returns it |
