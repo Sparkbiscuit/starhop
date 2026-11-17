@@ -33,13 +33,22 @@ struct LibraryScreen: View {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
                 LibraryPhoneList(songs: songs, showsIdeas: query.isEmpty, catalog: query.isEmpty ? nil : catalog, onAdd: add)
             } else {
-                LibraryTable(songs: songs)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if !query.isEmpty {
-                            LibraryCatalogPanel(search: catalog, onAdd: add)
-                        }
+                if songs.isEmpty && !query.isEmpty {
+                    // Nothing of his matches: Apple Music's songs take the whole page, not a strip under an
+                    // empty table.
+                    ScrollView {
+                        LibraryCatalogPanel(search: catalog, limit: 15, onAdd: add)
                     }
-                    .animation(Motion.standard, value: query.isEmpty)
+                    .background(Color.nightNavy)
+                } else {
+                    LibraryTable(songs: songs)
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            if !query.isEmpty {
+                                LibraryCatalogPanel(search: catalog, onAdd: add)
+                            }
+                        }
+                        .animation(Motion.standard, value: query.isEmpty)
+                }
             }
         }
         // Apple Music, a beat after the search text settles.

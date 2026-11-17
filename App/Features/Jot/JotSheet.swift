@@ -212,9 +212,7 @@ struct JotSheet: View {
                 .frame(width: Self.labelWidth, alignment: .leading)
                 .accessibilityHidden(true)
             if let pick {
-                JotChip(pick: pick, onClear: { clear(field) })
-                    .accessibilityLabel(Text(field == .from ? .jotFrom : .jotInto))
-                    .accessibilityValue(Text(verbatim: pick.song.display.title))
+                JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
             } else {
                 TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(.jotPrompt)) {
                     Text(field == .from ? .jotFrom : .jotInto)
@@ -664,11 +662,14 @@ enum JotText {
 /// A picked song in its field: art, title and artist, the key, and a clear button.
 private struct JotChip: View {
     let pick: JotPick
+    /// "From" or "Into", for VoiceOver: the song reads as "From, Wasted", and Clear stays its own button.
+    let label: LocalizedStringResource
     let onClear: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
             ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: pick.song.display.title)
                     .font(.body.weight(.semibold))
@@ -684,9 +685,13 @@ private struct JotChip: View {
                 .foregroundStyle(.ink2)
                 .lineLimit(1)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(label))
+            .accessibilityValue(Text(verbatim: pick.song.display.title + ", " + pick.song.display.artists))
             Spacer(minLength: 0)
             if !pick.isNew {
                 KeyBadge(pick.song.effectiveKey, size: .small)
+                    .accessibilityHidden(true)
             }
             Button(action: onClear) {
                 Image(systemName: "xmark.circle.fill")

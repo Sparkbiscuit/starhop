@@ -113,12 +113,13 @@ struct CatalogSectionHeader: View {
 /// iPad and the Mac: Apple Music's songs in a panel under the table while a search is on.
 struct LibraryCatalogPanel: View {
     let search: LibraryCatalogSearch
+    var limit = 4
     let onAdd: (CatalogCandidate) -> Void
 
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
-        let results = search.notInLibrary(library.songs, limit: 4)
+        let results = search.notInLibrary(library.songs, limit: limit)
         if !results.isEmpty || search.isSearching {
             VStack(alignment: .leading, spacing: 4) {
                 CatalogSectionHeader(isSearching: search.isSearching)
