@@ -37,12 +37,15 @@ public struct MapMetrics: Sendable, Hashable {
     public var nodeArt: Double
     /// Between the facing edges of one step and the next, along the axis.
     public var stepGap: Double
-    /// Between neighbouring cards in one step, across the axis.
+    /// Between neighbouring cards in one step that share a parent, across the axis.
     public var siblingGap: Double
+    /// Between neighbouring cards in one step whose parents differ: twice the sibling gap by default, so
+    /// each parent's children read as one group as the steps fan out.
+    public var groupGap: Double
     /// How many cards show under one parent at step 1, 2, and so on; the last carries on. The rest go into
     /// an "N more" slot.
     public var limits: [Int]
-    /// How many steps each side shows. Two in M0; M1 raises it to four.
+    /// How many steps each side shows: four (two in M0).
     public var steps: Int
     /// The "N more" slot's size across the axis, when the map runs left to right and top to bottom.
     public var moreBreadthHorizontal: Double
@@ -65,7 +68,7 @@ public struct MapMetrics: Sendable, Hashable {
 
     public init(
         focusStyle: FocusStyle, focusSize: MapSize, focusArt: Double, nodeSize: MapSize, nodeArt: Double,
-        stepGap: Double, siblingGap: Double, limits: [Int], steps: Int = 2,
+        stepGap: Double, siblingGap: Double, groupGap: Double? = nil, limits: [Int], steps: Int = 4,
         moreBreadthHorizontal: Double = 32, moreBreadthVertical: Double = 88, moreThickness: Double = 28,
         moreGap: Double = 8, minimumControlOffset: Double = 40, loneNodeAcross: Double? = nil,
         emptyLength: Double? = nil
@@ -77,6 +80,7 @@ public struct MapMetrics: Sendable, Hashable {
         self.nodeArt = nodeArt
         self.stepGap = stepGap
         self.siblingGap = siblingGap
+        self.groupGap = groupGap ?? 2 * siblingGap
         self.limits = limits
         self.steps = steps
         self.moreBreadthHorizontal = moreBreadthHorizontal
@@ -89,18 +93,34 @@ public struct MapMetrics: Sendable, Hashable {
         self.zoom = 1
     }
 
+    /// Cards a parent shows at steps 1 to 4 (docs/design/m1-screens.md, Map: four steps): 3, 2, 1, 1 on
+    /// iPhone and 6, 3, 1, 1 on iPad and the Mac. Steps 3 and 4 show each card's single best next card,
+    /// the rest behind "N more", so far steps read as trails rather than a wall.
+    public static let phoneLimits = [3, 2, 1, 1]
+    public static let wideLimits = [6, 3, 1, 1]
+
+    /// A card's opacity at steps 1 to 4, the last carrying on: it fades with distance (m1-screens.md). A
+    /// line takes the opacity of the card it reaches out to.
+    public static let stepOpacities: [Double] = [1, 0.85, 0.7, 0.55]
+
+    /// The opacity of a card at `step`, or of the line out to it; 1 for the focus.
+    public static func opacity(atStep step: Int) -> Double {
+        guard step > 0, let last = stepOpacities.last else { return 1 }
+        return step <= stepOpacities.count ? stepOpacities[step - 1] : last
+    }
+
     /// iPhone portrait: top to bottom, the compact focus card (338×148, art 132), nodes 176×72 with art 56,
     /// or 260 wide when a card is alone in its row.
     public static let phonePortrait = MapMetrics(
         focusStyle: .compact, focusSize: MapSize(width: 338, height: 148), focusArt: 132,
-        nodeSize: MapSize(width: 176, height: 72), nodeArt: 56, stepGap: 40, siblingGap: 12, limits: [3, 2],
+        nodeSize: MapSize(width: 176, height: 72), nodeArt: 56, stepGap: 40, siblingGap: 12, limits: phoneLimits,
         loneNodeAcross: 260
     )
 
     /// iPhone landscape: left to right, the compact focus card, nodes 208×56 with art 40.
     public static let phoneLandscape = MapMetrics(
         focusStyle: .compact, focusSize: MapSize(width: 338, height: 148), focusArt: 132,
-        nodeSize: MapSize(width: 208, height: 56), nodeArt: 40, stepGap: 56, siblingGap: 10, limits: [3, 2]
+        nodeSize: MapSize(width: 208, height: 56), nodeArt: 40, stepGap: 56, siblingGap: 10, limits: phoneLimits
     )
 
     /// iPad: the hero focus card, 256 wide with art 240; nodes 240×64 with art 48. The step gap is 64, not
@@ -108,14 +128,22 @@ public struct MapMetrics: Sendable, Hashable {
     /// The hero is as tall as a one-line title needs; `withHeroTitle(lines:)` makes room for two.
     public static let pad = MapMetrics(
         focusStyle: .hero, focusSize: MapSize(width: 256, height: heroHeight(art: 240)), focusArt: 240,
-        nodeSize: MapSize(width: 240, height: 64), nodeArt: 48, stepGap: 64, siblingGap: 12, limits: [6, 3]
+        nodeSize: MapSize(width: 240, height: 64), nodeArt: 48, stepGap: 64, siblingGap: 12, limits: wideLimits
     )
 
     /// Mac: the hero focus card, 240 wide with art 224; nodes 224×56 with art 40.
     public static let mac = MapMetrics(
         focusStyle: .hero, focusSize: MapSize(width: 240, height: heroHeight(art: 224)), focusArt: 224,
-        nodeSize: MapSize(width: 224, height: 56), nodeArt: 40, stepGap: 72, siblingGap: 10, limits: [6, 3]
+        nodeSize: MapSize(width: 224, height: 56), nodeArt: 40, stepGap: 72, siblingGap: 10, limits: wideLimits
     )
+
+    /// The most cards any screen shows under a parent at each step: what `MapTree` builds by default, so
+    /// one tree lays out for every screen.
+    public static var widestLimits: [Int] {
+        let all = [phonePortrait, phoneLandscape, pad, mac].map(\.limits).filter { !$0.isEmpty }
+        let count = all.map(\.count).max() ?? 0
+        return (0..<count).map { i in all.map { $0[min(i, $0.count - 1)] }.max() ?? 1 }
+    }
 
     /// The hero card's height for its art, its title's lines and its artists' lines (1 or 2 each): padding
     /// 8, the art, 10, the 17pt title (21 a line), 2, the 14pt artists (18 a line), 10, the stats row (the
@@ -155,6 +183,7 @@ public struct MapMetrics: Sendable, Hashable {
         m.nodeArt = nodeArt * factor
         m.stepGap = stepGap * factor
         m.siblingGap = siblingGap * factor
+        m.groupGap = groupGap * factor
         m.moreBreadthHorizontal = moreBreadthHorizontal * factor
         m.moreBreadthVertical = moreBreadthVertical * factor
         m.moreThickness = moreThickness * factor

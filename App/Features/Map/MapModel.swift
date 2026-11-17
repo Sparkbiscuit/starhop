@@ -70,9 +70,11 @@ struct MapGhost: Identifiable {
 final class MapModel {
     // MARK: Inputs, set by the screen
 
-    var graph = TransitionGraph([])
-    /// Display titles, the siblings' sort key.
-    var titles: [String: String] = [:]
+    /// The library's transitions and display titles (the siblings' sort key), from `setLibrary`.
+    private(set) var graph = TransitionGraph([])
+    private(set) var titles: [String: String] = [:]
+    /// Counts the libraries `setLibrary` has stored, so a cached layout is never one of an older library.
+    private(set) var libraryRevision = 0
     var show: MapTree.Show = .both
     let device: MapDevice
     var viewport = MapViewport()
@@ -148,8 +150,11 @@ final class MapModel {
     @ObservationIgnored private var hopSerial = 0
     /// Lines a hero card's title takes, by its text and the zoom it's drawn at (`MapTextFit`).
     @ObservationIgnored private var heroLineCache: [HeroLineKey: Int] = [:]
-    /// The empty side's text, measured once (`MapTextFit`).
-    @ObservationIgnored private lazy var emptyTextLength: Double = MapTextFit.emptySideLength()
+    /// The last two songs that had the focus: their cards may still be shrinking from the hero card, so
+    /// their titles keep its lines (`heroTitleLines`).
+    @ObservationIgnored private var recentFoci: [String] = []
+    /// What the map was last drawn from (`setLibrary`).
+    @ObservationIgnored private var libraryShape = MapLibraryShape.empty
 
     init(device: MapDevice) {
         self.device = device
@@ -165,22 +170,29 @@ final class MapModel {
 
     /// The table's sizes for a map around `focus` drawn at `textZoom`: the hero card as tall as the focus's
     /// title needs at that zoom (its artists take one line, scaled down to fit: Nick, 2026-11-16, "It's
-    /// cleaner"), and left to right, an empty side's slot only as long as its text, so a small tree fits
-    /// bigger.
+    /// cleaner"). An empty side's slot is a node card's size, where the first card would land (its "Add
+    /// Next…", m1-screens.md, Empty side).
     private func metrics(focus: String, textZoom: Double) -> MapMetrics {
         var m = baseMetrics
         if m.focusStyle == .hero {
-            m = m.withHeroTitle(lines: heroTitleLines(focus, zoom: textZoom))
+            m = m.withHeroTitle(lines: measuredHeroTitleLines(focus, zoom: textZoom))
         }
-        if axis == .horizontal { m.emptyLength = emptyTextLength }
         return m
+    }
+
+    /// Lines (1 or 2) the hero card gives `songID`'s title at `zoom`, for `SongCard`. Only a focus card
+    /// uses them, or one that was the focus a hop or two ago and is still shrinking into its slot, so the
+    /// many node cards at four steps get 1 without measuring their titles at every new zoom.
+    func heroTitleLines(_ songID: String, zoom: Double) -> Int {
+        guard songID == focusID || recentFoci.contains(songID) else { return 1 }
+        return measuredHeroTitleLines(songID, zoom: zoom)
     }
 
     /// Lines (1 or 2) the hero card gives `songID`'s title at `zoom`: the card's height is fitted to them,
     /// and `SongCard` draws the title in no more, so the two always agree (Mac gate: "Pretty Fly (For a
     /// White Guy)" was measured as one line at zoom 1 and wrapped to two at Fit's 0.8, under the stats).
     /// Always 1 for the compact card, which has room for its own.
-    func heroTitleLines(_ songID: String, zoom: Double) -> Int {
+    private func measuredHeroTitleLines(_ songID: String, zoom: Double) -> Int {
         let base = baseMetrics
         guard base.focusStyle == .hero, let text = titles[songID], !text.isEmpty else { return 1 }
         let width = base.focusSize.width - 20
@@ -199,17 +211,44 @@ final class MapModel {
     /// The layout at `zoom`. Its hero card is sized for its text drawn at `textZoom` (the same zoom unless
     /// said): a zoom-1 layout the camera works on is given the zoom the map will be drawn at, so its
     /// bounds, scaled, are the drawn map's.
+    ///
+    /// The last few are kept (a hop asks for the same ones several times over, and at four steps a busy
+    /// map is over a hundred cards). The key holds everything a layout is made from, `libraryRevision`
+    /// standing in for the library, and reading it registers the same observation a fresh layout would.
     func layout(
         focus: String, zoom: Double, expanded: Set<String>, claim: String?, show: MapTree.Show? = nil,
         textZoom: Double? = nil
     ) -> MapLayout {
-        let metrics = metrics(focus: focus, textZoom: textZoom ?? zoom)
-        let tree = MapTree(
-            graph: graph, focusID: focus, steps: metrics.steps, show: show ?? self.show, titles: titles,
-            expanded: expanded, claim: claim
+        let key = LayoutKey(
+            focus: focus, zoom: zoom, textZoom: textZoom ?? zoom, expanded: expanded, claim: claim,
+            show: show ?? self.show, axis: axis, library: libraryRevision
         )
-        return MapLayout.compute(tree: tree, axis: axis, metrics: zoom == 1 ? metrics : metrics.scaled(zoom))
+        if let cached = layoutCache.first(where: { $0.key == key }) { return cached.layout }
+        let metrics = metrics(focus: focus, textZoom: key.textZoom)
+        let tree = MapTree(
+            graph: graph, focusID: focus, steps: metrics.steps, limits: metrics.limits, show: key.show,
+            titles: titles, expanded: expanded, claim: claim
+        )
+        let layout = MapLayout.compute(tree: tree, axis: key.axis, metrics: zoom == 1 ? metrics : metrics.scaled(zoom))
+        layoutCache.insert((key, layout), at: 0)
+        if layoutCache.count > Self.layoutCacheSize { layoutCache.removeLast() }
+        return layout
     }
+
+    /// What a layout is made from.
+    private struct LayoutKey: Equatable {
+        let focus: String
+        let zoom: Double
+        let textZoom: Double
+        let expanded: Set<String>
+        let claim: String?
+        let show: MapTree.Show
+        let axis: MapAxis
+        let library: Int
+    }
+
+    @ObservationIgnored private var layoutCache: [(key: LayoutKey, layout: MapLayout)] = []
+    private static let layoutCacheSize = 8
 
     /// What the canvas draws now.
     var current: MapLayout? {
@@ -312,12 +351,24 @@ final class MapModel {
         reframe(focus: focus, center: center)
     }
 
-    /// The library's transitions or titles, from the screen. When they change under a placed map
-    /// (an import, an edit), a fitted map fits again; otherwise the focus keeps its place on screen.
+    /// The library's transitions or titles, from the screen, on every change to the library.
+    ///
+    /// When nothing the map draws from has changed (`MapLibraryShape`: a transition's notes or cue points,
+    /// a song's tempo), the new transitions are kept for what reads them and the camera is left alone, so
+    /// an edit in the inspector beside the map never moves it. When the shape changes under a placed map
+    /// (an import, a new transition, a rating that reorders cards), a fitted map fits again, and otherwise
+    /// the focus keeps its place on screen: one request to the scroll view either way.
     func setLibrary(graph: TransitionGraph, titles: [String: String]) {
-        let oldOrigin = current.map { content(for: $0).origin }
+        let shape = MapLibraryShape(graph: graph, titles: titles)
+        let reshaped = shape != libraryShape
+        let oldOrigin = reshaped ? current.map { content(for: $0).origin } : nil
+        libraryShape = shape
+        // Stored either way, so a layout's transitions are never older than the library's (their notes and
+        // cues); the same shape lays out the same map, so the canvas draws what it did.
         self.graph = graph
-        self.titles = titles
+        if reshaped { self.titles = titles }
+        libraryRevision += 1
+        guard reshaped else { return }
         guard isPlaced, let oldOrigin, let focus = focusID, let new = current else { return }
         guard framing == .moved else {
             reframe(focus: focus, center: .zero)
@@ -515,6 +566,9 @@ final class MapModel {
         app.focus(on: card.songID)
     }
 
+    /// The farthest step a card morphs into the focus from; a hop to a card farther out jumps.
+    static let morphSteps = 2
+
     /// When a neighbour hop's new lines start to draw on, after the tap: as the cards land (gate round 3:
     /// from the spring's completion they started at about 850ms, with the new map sitting lineless for
     /// almost half a second). A two-step hop's held-back arrivals fade in then too, over `arrivalFade`.
@@ -544,15 +598,16 @@ final class MapModel {
     /// Then, a moment later and in one transaction: the new layout, the camera, and the sky. The tapped
     /// card and its art grow into the focus card, the old focus shrinks into its slot, cards that stay
     /// glide, leavers fade and shrink to 96%, new cards fade in. As they land, 0.4s after the tap, the new
-    /// lines draw on, step 1 then step 2.
+    /// lines draw on, a step at a time outward.
     ///
     /// A hop to a card two steps out moves the cards twice as far, right through the places new cards take
     /// (gate final check: "Batman Theme" faded in under the gliding "brand new chanel$"), so there the new
     /// cards, "N more" slots and empty sides are held back (`held`): drawn at 0 where they'll be, with no
     /// travel, and faded in with the lines once the movers have landed.
     ///
-    /// To a song that isn't on the map (a jump: Go to Song, back or forward), see `jump`. With Reduce Motion
-    /// every refocus is a crossfade, the same way.
+    /// To a song that isn't on the map, or only three or four steps out (a morph that far crosses the whole
+    /// map, m1-screens.md), see `jump`: Go to Song, back or forward, a tap on a far card. With Reduce
+    /// Motion every refocus is a crossfade, the same way.
     func refocus(to id: String?, reduceMotion: Bool) {
         guard let id, isPlaced, let oldFocus = focusID, let old = current else {
             place(focus: id)
@@ -561,7 +616,10 @@ final class MapModel {
         guard id != oldFocus else { return }
         let tapped = pendingTap.flatMap { $0.songID == id ? $0 : nil }
         pendingTap = nil
-        let hopCard = tapped ?? old.cards.first { $0.id == id } ?? old.cards.first { $0.songID == id }
+        // The tapped card, else the song's nearest card (its identity is its song ID where it first
+        // appears, nearest first); a hop morphs only from step 1 or 2.
+        let hopCard = (tapped ?? old.cards.first { $0.id == id } ?? old.cards.first { $0.songID == id })
+            .flatMap { $0.step <= Self.morphSteps ? $0 : nil }
 
         let newOne = layout(focus: id, zoom: 1, expanded: [], claim: nil, textZoom: zoom)
         let new = layout(focus: id, zoom: zoom, expanded: [], claim: nil)
@@ -747,6 +805,9 @@ final class MapModel {
     }
 
     private func setFocus(_ id: String) {
+        if let old = focusID, old != id {
+            recentFoci = Array(([old] + recentFoci.filter { $0 != old && $0 != id }).prefix(2))
+        }
         focusID = id
         expanded = []
         claim = nil
@@ -754,19 +815,21 @@ final class MapModel {
         hoveredEdge = nil
     }
 
-    /// Lines trace on: step 1, then step 2 50ms later (`Motion.drawOn`).
+    /// Lines trace on outward, a step at a time, 50ms apart: step 1 to step 4 (`Motion.drawOn`).
     private func trace(_ ids: Set<String>, in layout: MapLayout) {
         guard !ids.isEmpty else { return }
-        for step in 1...max(1, layout.metrics.steps) {
-            let batch = Set(layout.edges.filter { $0.step == step && ids.contains($0.id) }.map(\.id))
-            guard !batch.isEmpty else { continue }
+        let steps = max(1, layout.metrics.steps)
+        var byStep: [Int: Set<String>] = [:]
+        for edge in layout.edges where ids.contains(edge.id) { byStep[edge.step, default: []].insert(edge.id) }
+        for step in 1...steps {
+            guard let batch = byStep[step] else { continue }
             withAnimation(Motion.drawOn(step: step - 1, reduceMotion: false)) {
                 undrawn.subtract(batch)
             }
         }
         // Anything left (a line that moved steps) draws with the last step.
         if !undrawn.isEmpty {
-            withAnimation(Motion.drawOn(step: 1, reduceMotion: false)) { undrawn.removeAll() }
+            withAnimation(Motion.drawOn(step: steps - 1, reduceMotion: false)) { undrawn.removeAll() }
         }
     }
 
@@ -981,7 +1044,7 @@ final class MapModel {
 }
 
 /// Text the map's layout needs measured before it draws: whether the hero card's title takes one line or
-/// two, and how long the empty side's text is. With the same fonts the cards use.
+/// two. With the same font the card uses.
 @MainActor
 enum MapTextFit {
     /// Lines (1 or 2) the hero card's title takes drawn at `zoom`: 17pt semibold in `width` (both at zoom
@@ -1000,18 +1063,6 @@ enum MapTextFit {
     private static func lines(_ text: String, font: PlatformFont, width: Double) -> Int {
         guard !text.isEmpty else { return 1 }
         return self.width(text, font: font) <= width * oneLineAllowance ? 1 : 2
-    }
-
-    /// The longest of the empty side's three texts at 14pt, plus 8, so "Nothing before this yet" gets a slot
-    /// of its own length.
-    static func emptySideLength() -> Double {
-        let font = PlatformFont.systemFont(ofSize: 14, weight: .regular)
-        let texts = [
-            String(localized: .mapSideNothingBefore), String(localized: .mapSideNothingAfter),
-            String(localized: .mapSideNothingSaved),
-        ]
-        let widest = texts.map { width($0, font: font) }.max() ?? 0
-        return (widest + 8).rounded(.up)
     }
 
     private static func width(_ text: String, font: PlatformFont) -> Double {

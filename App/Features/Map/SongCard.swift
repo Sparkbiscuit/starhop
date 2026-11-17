@@ -122,7 +122,9 @@ struct SongCard: View, Animatable {
         // the card opens rather than hanging out of it.
         .clipShape(shape)
         .background { background(shape: shape, t: t, s: s) }
-        .opacity(card.step >= 2 ? 0.85 : 1)
+        // Fainter with distance, 100, 85, 70 and 55% at steps 1 to 4 (m1-screens.md); it animates with a
+        // hop, as a card moves a step nearer or farther. The playing ring and the keyboard ring stay whole.
+        .opacity(MapMetrics.opacity(atStep: card.step))
         .overlay { if isPlaying { PlayingRing(cornerRadius: radius, scale: s) } }
         .overlay {
             if isRinged {
@@ -431,7 +433,8 @@ private struct CardArt: View {
     let isFocus: Bool
     /// How much the focus's glass button shows; the scrim glyph shows the rest of the time.
     let glassParts: CGFloat
-    /// Step 2's art is dimmed to 80% as well as the card's 85%, so one step further reads further away.
+    /// From step 2 out the art is dimmed to 80% as well as the card's own fade, so a step further reads
+    /// further away.
     let isDimmed: Bool
 
     @Environment(PreviewPlayer.self) private var player

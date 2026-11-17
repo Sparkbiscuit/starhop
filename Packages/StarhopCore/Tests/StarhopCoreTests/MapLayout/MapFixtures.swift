@@ -80,6 +80,34 @@ enum MapFixtures {
         return (TransitionGraph(links), titles)
     }
 
+    /// A deep, busy focus: every song has `fanout` songs after it (and, on the before side, into it), down
+    /// to `depth` steps, each its own song, so each side is a full tree. Ratings, stars and statuses vary.
+    static func deep(fanout: Int, depth: Int) -> (graph: TransitionGraph, titles: [String: String]) {
+        var links: [Transition] = []
+        var titles: [String: String] = ["f": "Focus"]
+        var n = 0.0
+        let statuses: [TransitionStatus] = [.idea, .tested, .played, .heard]
+        func grow(_ parent: String, prefix: String, level: Int, after: Bool) {
+            guard level <= depth else { return }
+            for i in 0..<fanout {
+                let id = "\(prefix)\(i)"
+                titles[id] = (after ? "After " : "Before ") + id.dropFirst()
+                n += 1
+                let rating = (i + level) % 4, status = statuses[(i * 3 + level) % 4]
+                let made = after
+                    ? link(parent, id, rating: rating, status: status, createdAt: n)
+                    : link(id, parent, rating: rating, status: status, createdAt: n)
+                var starred = made
+                starred.starred = i == fanout - 1
+                links.append(starred)
+                grow(id, prefix: id + ".", level: level + 1, after: after)
+            }
+        }
+        grow("f", prefix: "a", level: 1, after: true)
+        grow("f", prefix: "b", level: 1, after: false)
+        return (TransitionGraph(links), titles)
+    }
+
     /// A seeded random library for the overlap sweep: a deterministic generator, so a failure repeats.
     static func random(seed: UInt64, songs: Int, links count: Int) -> TransitionGraph {
         var rng = SplitMix64(seed: seed)

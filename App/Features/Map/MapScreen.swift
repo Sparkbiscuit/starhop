@@ -5,7 +5,7 @@ import UIKit
 #endif
 
 /// The Map (docs/design/m0-screens.md, Map): the focus song in the middle, what leads into it on one side
-/// and where it goes on the other, two steps each way. Always night, in light mode too.
+/// and where it goes on the other, four steps each way. Always night, in light mode too.
 ///
 /// It follows the window's `AppModel.focusID` (a tapped card, back and forward, Go to Song, Show on Map)
 /// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker, back once there's
@@ -76,7 +76,8 @@ struct MapScreen: View {
                     ArtworkWash(song: focusSong)
                     if model.isPlaced, let layout = model.current {
                         ZStack {
-                            MapCanvas(model: model, layout: layout)
+                            // "Add Next…" and "Add Before…" on an empty side: the Song Picker, from packet D.
+                            MapCanvas(model: model, layout: layout, onAdd: { _, _ in })
                             // The old tree, fading out over the new one after a jump or a Reduce Motion
                             // refocus.
                             if let ghost = model.ghost {
@@ -85,13 +86,18 @@ struct MapScreen: View {
                                     .id(ghost.id)
                             }
                         }
-                        // Where the map meets the sidebar or the inspector (iPad and the Mac), the stars,
-                        // lines and cards fade over 24pt rather than being cut by the panel's edge, and
-                        // nothing shows under the panel, so no sliver of a card peeks past a floating
-                        // sidebar. The sky itself runs on underneath. The screen's own edges stay sharp:
-                        // cards run off them to be panned to.
+                        // The map's edges fade into the night (m1-screens.md, the edge fade): the stars,
+                        // lines and cards fade out over the last 24pt on iPhone and 40pt on iPad and the
+                        // Mac at the leading, trailing and bottom edges, so a long tree trails off rather
+                        // than being cut. Beside the sidebar or the inspector the fade sits at the panel's
+                        // edge and nothing shows under the panel, so no sliver of a card peeks past a
+                        // floating sidebar. The navy and the wash run on underneath. The top has the
+                        // toolbar's own scroll edge effect.
                         .mask {
-                            EdgeFade(leading: leadingPanelEdge, trailing: trailingPanelEdge)
+                            EdgeFade(
+                                leading: leadingPanelEdge, trailing: trailingPanelEdge,
+                                width: model.device == .phone ? 24 : 40
+                            )
                         }
                     }
                 }
@@ -531,14 +537,16 @@ private struct FocusPickerSwapLayout: Layout {
     }
 }
 
-/// The canvas's mask at a panel's edge (`leading` and `trailing`: how far in from the canvas's edges the
-/// panels reach; nil where there's none): nothing under the panel, then a 24pt fade that starts 4pt under
-/// the panel and ends 20pt into the map, the Fit margin, so a fitted map is never faded.
+/// The canvas's mask (m1-screens.md, the edge fade): its content fades to nothing over `width` at the
+/// leading, trailing and bottom edges. `leading` and `trailing` say how far in from the canvas's edges a
+/// panel reaches (nil where there's none): there nothing shows under the panel, and the fade starts 4pt
+/// under it, so a card dissolves at the panel's edge rather than being sliced by it.
 private struct EdgeFade: View {
     let leading: CGFloat?
     let trailing: CGFloat?
+    /// 24 on iPhone, 40 on iPad and the Mac.
+    let width: CGFloat
 
-    private static let width: CGFloat = 24
     private static let under: CGFloat = 4
 
     var body: some View {
@@ -546,15 +554,22 @@ private struct EdgeFade: View {
             if let leading {
                 Color.clear
                     .frame(width: max(0, leading - Self.under))
-                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: Self.width)
             }
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: width)
             Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: width)
             if let trailing {
-                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: Self.width)
                 Color.clear
                     .frame(width: max(0, trailing - Self.under))
+            }
+        }
+        .mask {
+            VStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: width)
             }
         }
     }

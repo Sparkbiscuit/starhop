@@ -84,11 +84,14 @@ struct MapCameraTests {
 
     @Test("The default iPad map (brand new chanel$) fits bigger once its empty side is only as long as its text")
     func defaultMapOnPad() {
-        let plain = MapLayout.compute(tree: MapFixtures.nickTree("chanel"), axis: .horizontal, metrics: .pad)
+        // M0's map, at two steps: M1's four reach Saving Up, too long to fit whole, and the app's empty side
+        // is now a node card's size ("Add Before…", m1-screens.md). This keeps `emptyLength` tested.
+        let tree = MapTree(graph: MapFixtures.nickGraph, focusID: "chanel", steps: 2, titles: MapFixtures.nickTitles)
+        let plain = MapLayout.compute(tree: tree, axis: .horizontal, metrics: .pad)
         var measured = MapMetrics.pad
         // "Nothing before this yet" at 14pt is about 150pt.
         measured.emptyLength = 150
-        let sized = MapLayout.compute(tree: MapFixtures.nickTree("chanel"), axis: .horizontal, metrics: measured)
+        let sized = MapLayout.compute(tree: tree, axis: .horizontal, metrics: measured)
         let before = MapCamera.fit(plain, visible: pad, margin: 20)
         let after = MapCamera.fit(sized, visible: pad, margin: 20)
         #expect(sized.bounds.width == plain.bounds.width - 90)
@@ -144,7 +147,10 @@ struct MapCameraTests {
             #expect(placement.center == layout.bounds.center)
             #expect(layout.bounds.height * placement.zoom <= area.height - 32)
         }
-        #expect(placement.zoom == 1)
+        // Four steps show the whole chain, chanel$ to Saving Up (M0's two stopped at Ritual): with the
+        // player up it fits just under zoom 1.
+        #expect(placement.zoom > 0.95 && placement.zoom <= 1)
+        #expect(layout.cards.map(\.songID) == ["chanel", "wasted", "ritual", "saving"])
     }
 
     @Test("Moved by hand, the camera keeps its middle; after a hop, it puts the focus back")

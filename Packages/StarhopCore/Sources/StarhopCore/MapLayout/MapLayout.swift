@@ -1,19 +1,25 @@
-/// Where everything on the map goes (docs/design/m0-screens.md, Map): a port of the web's `layoutSide`
-/// (`web/src/views/MapView.tsx`) with an axis. Pure and deterministic, in plain Doubles.
+/// Where everything on the map goes (docs/design/m0-screens.md and m1-screens.md, Map). Pure and
+/// deterministic, in plain Doubles.
 ///
-/// Each side is laid out in step and breadth: the step runs away from the focus along the axis, and
-/// siblings stack across it, a parent centred on its children, as the web does. Then step and breadth map
-/// to x and y: left to right for a horizontal map (before on the left), top to bottom for a vertical one
-/// (before above). The focus card is centred on the origin, so a point's coordinates say where it sits
-/// relative to the focus.
+/// Each side is laid out in step and breadth: the step runs away from the focus along the axis, and the
+/// cards of one step stack across it. Then step and breadth map to x and y: left to right for a
+/// horizontal map (before on the left), top to bottom for a vertical one (before above). The focus card is
+/// centred on the origin, so a point's coordinates say where it sits relative to the focus.
 ///
-/// Siblings sort by rating, then status, then title, and each parent shows up to its step's limit; the
-/// rest go into one "N more" slot, unless that parent is expanded. Left to right, the slot follows the
-/// shown ones down their column. Top to bottom, where a row across the screen is the narrow way, it sits
-/// in a lane of its own just past the row, under the shown ones and clear of the lines leaving the row,
-/// and the next step moves out to make room. A card alone in its row can be wider (`loneNodeAcross`, on
-/// iPhone portrait). A side with nothing on it gets an empty slot at step 1, for its "Nothing after this
-/// yet" text, as long as that text when the app measures it (`emptyLength`).
+/// The side fans out from the focus a step at a time. Step 1 is centred on the focus; at each step after
+/// it, each parent's children sit centred on their parent as one group, and where groups would collide
+/// they're pushed apart evenly, in order, so no line crosses another. So a step is only as broad as its
+/// own cards, however deep the tree goes: four steps leave the focus and step 1 as compact as two did
+/// (the web's `layoutSide` centred each parent on all its descendants, which at four steps spread step 1
+/// over thousands of points), and the far steps trail out from their parents.
+///
+/// Siblings come sorted from `MapTree`, and each parent shows up to its step's limit; the rest go into
+/// one "N more" slot, unless that parent is expanded. Left to right, the slot follows the shown ones down
+/// their column. Top to bottom, where a row across the screen is the narrow way, it sits in a lane of its
+/// own just past the row, under the shown ones and clear of the lines leaving the row, and the next step
+/// moves out to make room. A card alone in its row can be wider (`loneNodeAcross`, on iPhone portrait). A
+/// side with nothing on it gets an empty slot at step 1, a node card's size where the first card would
+/// land (or `emptyLength` long, when given).
 public struct MapLayout: Sendable, Hashable {
     /// Where a card sits relative to the focus.
     public enum Side: String, Sendable, Hashable {
@@ -24,7 +30,7 @@ public struct MapLayout: Sendable, Hashable {
 
     public struct Card: Sendable, Hashable, Identifiable {
         /// The card's identity across layouts, for animating a refocus: the song ID where the song first
-        /// appears (the focus, then step 1 after, step 1 before, step 2 after, step 2 before, each in
+        /// appears (the focus, then step 1 after, step 1 before, step 2 after, and so on, each in
         /// breadth order), and the tree key for a repeat. A claimed key (`MapTree.claim`) takes its song's
         /// ID instead.
         public let id: String
@@ -32,7 +38,7 @@ public struct MapLayout: Sendable, Hashable {
         /// The ported tree's path-unique key ("out/<transition id>/..."); "focus" for the focus.
         public let key: String
         public let side: Side
-        /// 0 for the focus, 1 next to it, 2 one further.
+        /// 0 for the focus, 1 next to it, up to 4 farthest out.
         public let step: Int
         public let frame: MapRect
         /// The edge joining this card to its parent: from the parent for an after card, into it for a
@@ -112,10 +118,10 @@ public struct MapLayout: Sendable, Hashable {
 
     public let axis: MapAxis
     public let metrics: MapMetrics
-    /// Every card, in play order: before step 2 to before step 1, the focus, then after step 1 to after
-    /// step 2, each step in breadth order. VoiceOver reads them this way.
+    /// Every card, in play order: before step 4 to before step 1, the focus, then after step 1 to after
+    /// step 4, each step in breadth order. VoiceOver reads them this way.
     public let cards: [Card]
-    /// Step 1 before step 2, each in breadth order, after side first.
+    /// Step 1 first, then outward a step at a time, each in breadth order, after side first.
     public let edges: [Edge]
     public let more: [More]
     public let empties: [EmptySlot]
@@ -321,15 +327,41 @@ private struct Geometry {
         }
     }
 
-    /// An empty side's slot at step 1, on the focus's middle: as long as its text (`emptyLength`) when the
-    /// app gives one, starting a step gap from the focus.
+    /// An empty side's slot at step 1, on the focus's middle, where the first card would land: a node
+    /// card's size, or `emptyLength` long when given.
     func emptyFrame() -> MapRect {
         frame(step: 1, breadthCenter: 0, across: nodeAcross, along: metrics.emptyLength)
     }
+
+    /// Across the axis, where the line from a card at `step` (breadth `from`) to its child at the next step
+    /// (breadth `to`) runs as it crosses the lane past the card's row: the curve `MapLayout` draws, between
+    /// the lane's near and far edges. The curve leaves its card straight along the axis, so near the row it
+    /// is still close to the card's middle, however far over its child sits.
+    func laneCrossing(step: Int, from: Double, to: Double) -> (Double, Double) {
+        let start = near(step) + nodeAlong, end = near(step + 1)
+        let offset = max(metrics.minimumControlOffset, (end - start) / 2)
+        let c1 = start + offset, c2 = end - offset
+        func along(_ t: Double) -> Double {
+            let u = 1 - t
+            return u * u * u * start + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * end
+        }
+        // Along the axis the curve only moves outward, so the lane's edges are found by halving.
+        func t(at distance: Double) -> Double {
+            var low = 0.0, high = 1.0
+            for _ in 0..<48 {
+                let mid = (low + high) / 2
+                if along(mid) < distance { low = mid } else { high = mid }
+            }
+            return (low + high) / 2
+        }
+        func breadth(_ t: Double) -> Double { from + (to - from) * t * t * (3 - 2 * t) }
+        let laneStart = start + metrics.moreGap
+        let a = breadth(t(at: laneStart)), b = breadth(t(at: laneStart + metrics.moreThickness))
+        return (min(a, b), max(a, b))
+    }
 }
 
-/// The web's `layoutSide`: leaves stack along a cursor, a parent sits at the middle of its first and last
-/// child, a "more" slot follows the shown children, and the side is centred on its step-1 cards.
+/// One side fanned out from the focus, a step at a time (see `MapLayout`).
 private struct SideLayout {
     let tree: MapTree
     let side: MapLayout.Side
@@ -341,129 +373,200 @@ private struct SideLayout {
         var more: [MapLayout.More] = []
     }
 
-    private struct RawCard {
+    /// A card in a step's column.
+    private struct Slot {
         let node: TransitionGraph.TreeNode
+        /// The parent's tree key; nil at step 1, whose parent is the focus.
         let parentKey: String?
-        let breadth: Double
+        var across = 0.0
+        var center = 0.0
     }
 
-    private struct RawMore {
+    /// One parent's "N more": the children past its limit.
+    private struct Extra {
         let parentKey: String
-        let step: Int
         let count: Int
         let hiddenIDs: [String]
-        /// Across the axis: where the slot starts in its column (left to right), or the breadth centres of
-        /// the first and last shown siblings it sits under (top to bottom).
-        let start: Double
-        var first = 0.0
-        var last = 0.0
+        /// The parent's first and last shown children, in the column's cards.
+        let first: Int
+        let last: Int
+        var center = 0.0
+    }
+
+    /// One parent's shown children (and, left to right, its "N more" after them) in a column.
+    private struct Group {
+        let cards: Range<Int>
+        let extra: Int?
+        /// Where the middle of its first and last cards wants to be: its parent's middle.
+        let ideal: Double
+        /// Its length across the axis, and how far in from its start that middle is.
+        var length = 0.0
+        var anchor = 0.0
+    }
+
+    private struct Column {
+        var cards: [Slot] = []
+        var extras: [Extra] = []
+        var groups: [Group] = []
     }
 
     func run(_ root: TransitionGraph.TreeNode) -> Result {
         let inLane = axis == .vertical
         var geometry = Geometry(axis: axis, metrics: metrics, side: side)
-        let across = geometry.nodeAcross
-        let moreAcross = metrics.moreBreadth(axis)
-        let gap = metrics.siblingGap
-        var cursor = 0.0
-        var cards: [RawCard] = []
-        var mores: [RawMore] = []
+        var columns: [Column] = []
 
-        /// Places `node`'s shown children (and its "more" slot), then returns its breadth centre.
-        func place(_ node: TransitionGraph.TreeNode, parentKey: String?) -> Double {
-            let step = node.depth + 1
-            let sorted = tree.sortedChildren(node)
-            let limit = tree.expanded.contains(node.key) ? Int.max : metrics.limit(atStep: step)
-            let shown = Array(sorted.prefix(limit))
-            let hidden = Array(sorted.dropFirst(shown.count))
-            let center: Double
-            if shown.isEmpty {
-                center = cursor + across / 2
-                cursor += across + gap
-            } else {
-                let centers = shown.map { place($0, parentKey: node.depth == 0 ? nil : node.key) }
-                if !hidden.isEmpty {
-                    mores.append(RawMore(
-                        parentKey: node.key, step: step, count: hidden.count, hiddenIDs: hidden.map(\.songID),
-                        start: cursor, first: centers[0], last: centers[centers.count - 1]
-                    ))
-                    if !inLane { cursor += moreAcross + gap }
+        // Column by column outward, each placed on the one before.
+        var parents: [(node: TransitionGraph.TreeNode, center: Double)] = [(root, 0)]
+        for step in 1...max(1, tree.steps) {
+            var column = Column()
+            for (node, center) in parents {
+                let limit = tree.expanded.contains(node.key) ? Int.max : metrics.limit(atStep: step)
+                let shown = node.children.prefix(limit)
+                guard !shown.isEmpty else { continue }
+                let extraNodes = node.children.dropFirst(shown.count)
+                let start = column.cards.count
+                for child in shown {
+                    column.cards.append(Slot(node: child, parentKey: step == 1 ? nil : node.key))
                 }
-                center = (centers[0] + centers[centers.count - 1]) / 2
+                var extra: Int?
+                let hidden = extraNodes.count + node.hidden
+                if hidden > 0 {
+                    extra = column.extras.count
+                    column.extras.append(Extra(
+                        parentKey: node.key, count: hidden, hiddenIDs: extraNodes.map(\.songID) + node.hiddenIDs,
+                        first: start, last: column.cards.count - 1
+                    ))
+                }
+                column.groups.append(Group(cards: start..<column.cards.count, extra: extra, ideal: center))
             }
-            if node.depth > 0 {
-                cards.append(RawCard(node: node, parentKey: parentKey, breadth: center))
-            }
-            return center
+            guard !column.cards.isEmpty else { break }
+            place(&column, inLane: inLane)
+            parents = column.cards.map { ($0.node, $0.center) }
+            columns.append(column)
         }
-
-        // The root is laid out like any parent; only its children become cards.
-        let sorted = tree.sortedChildren(root)
-        guard !sorted.isEmpty else { return Result() }
-        let rootLimit = tree.expanded.contains(root.key) ? Int.max : metrics.limit(atStep: 1)
-        let shown = Array(sorted.prefix(rootLimit))
-        let hidden = Array(sorted.dropFirst(shown.count))
-        let centers = shown.map { place($0, parentKey: nil) }
-        if !hidden.isEmpty {
-            mores.append(RawMore(
-                parentKey: root.key, step: 1, count: hidden.count, hiddenIDs: hidden.map(\.songID), start: cursor,
-                first: centers[0], last: centers[centers.count - 1]
-            ))
-            if !inLane { cursor += moreAcross + gap }
+        guard !columns.isEmpty else { return Result() }
+        if inLane {
+            geometry.lanes = Set(columns.indices.filter { !columns[$0].extras.isEmpty }.map { $0 + 1 })
         }
-        // Centre the side on its step-1 cards.
-        let mid = (centers[0] + centers[centers.count - 1]) / 2
-        if inLane { geometry.lanes = Set(mores.map(\.step)) }
-
-        // A card alone in its row (no sibling at its step, shown or hidden) may be wider, about its own
-        // middle, where nothing else on this side sits beside it.
-        var perStep: [Int: Int] = [:]
-        for raw in cards { perStep[raw.node.depth, default: 0] += 1 }
-        let stepsWithMore = Set(mores.map(\.step))
-        let lone = metrics.loneNodeAcross.map { max($0, across) } ?? across
 
         var result = Result()
-        for raw in cards {
-            let step = raw.node.depth
-            let b = raw.breadth - mid
-            let isLone = perStep[step] == 1 && !stepsWithMore.contains(step)
-            result.placed.append(Placed(
-                key: raw.node.key, songID: raw.node.songID, side: side, step: step,
-                frame: geometry.frame(step: step, breadthCenter: b, across: isLone ? lone : across), breadth: b,
-                edge: raw.node.edge, parentKey: raw.parentKey,
-                continues: raw.node.children.isEmpty ? raw.node.hidden : 0
-            ))
-        }
-        let lines = inLane ? lineSpans(cards) : [:]
-        for raw in mores {
-            let frame: MapRect
-            if inLane {
-                let b = Self.laneCenter(
-                    under: (raw.first - across / 2, raw.last + across / 2), width: moreAcross, clearOf: lines[raw.step] ?? []
-                ) - mid
-                frame = geometry.laneFrame(step: raw.step, breadthCenter: b, across: moreAcross)
-            } else {
-                frame = geometry.frame(step: raw.step, breadthCenter: raw.start - mid + moreAcross / 2, across: moreAcross)
+        for (index, column) in columns.enumerated() {
+            let step = index + 1
+            for slot in column.cards {
+                result.placed.append(Placed(
+                    key: slot.node.key, songID: slot.node.songID, side: side, step: step,
+                    frame: geometry.frame(step: step, breadthCenter: slot.center, across: slot.across),
+                    breadth: slot.center, edge: slot.node.edge, parentKey: slot.parentKey,
+                    continues: slot.node.children.isEmpty ? slot.node.hidden : 0
+                ))
             }
-            result.more.append(MapLayout.More(
-                id: raw.parentKey + "#more", parentKey: raw.parentKey, side: side, step: raw.step,
-                count: raw.count, hiddenIDs: raw.hiddenIDs, frame: frame
-            ))
+            let moreAcross = metrics.moreBreadth(axis)
+            // The lines leaving this row, where they cross the lane past it (top to bottom only).
+            var lines: [(Double, Double)]?
+            for extra in column.extras {
+                let frame: MapRect
+                if inLane {
+                    // In the lane past the row: under the shown siblings, clear of the lines crossing it. It
+                    // may reach half the group gap past them: under one card (steps 3 and 4 show one), its
+                    // line runs straight down the middle, and the slot sits just beside it.
+                    let first = column.cards[extra.first], last = column.cards[extra.last]
+                    let slack = metrics.groupGap / 2
+                    if lines == nil {
+                        let centers = Dictionary(
+                            column.cards.map { ($0.node.key, $0.center) }, uniquingKeysWith: { first, _ in first }
+                        )
+                        lines = index + 1 < columns.count
+                            ? columns[index + 1].cards.compactMap { child in
+                                child.parentKey.flatMap { centers[$0] }.map {
+                                    geometry.laneCrossing(step: step, from: $0, to: child.center)
+                                }
+                            }
+                            : []
+                    }
+                    let center = Self.laneCenter(
+                        under: (first.center - first.across / 2 - slack, last.center + last.across / 2 + slack),
+                        width: moreAcross,
+                        clearOf: lines ?? []
+                    )
+                    frame = geometry.laneFrame(step: step, breadthCenter: center, across: moreAcross)
+                } else {
+                    frame = geometry.frame(step: step, breadthCenter: extra.center, across: moreAcross)
+                }
+                result.more.append(MapLayout.More(
+                    id: extra.parentKey + "#more", parentKey: extra.parentKey, side: side, step: step,
+                    count: extra.count, hiddenIDs: extra.hiddenIDs, frame: frame
+                ))
+            }
         }
         return result
     }
 
-    /// The breadth each card's lines to its children cover as they cross the lane past its row, by the
-    /// card's step.
-    private func lineSpans(_ cards: [RawCard]) -> [Int: [(Double, Double)]] {
-        let byKey = Dictionary(cards.map { ($0.node.key, $0) }, uniquingKeysWith: { first, _ in first })
-        var spans: [Int: [(Double, Double)]] = [:]
-        for child in cards {
-            guard let key = child.parentKey, let parent = byKey[key] else { continue }
-            let span = (min(parent.breadth, child.breadth), max(parent.breadth, child.breadth))
-            spans[parent.node.depth, default: []].append(span)
+    /// Places one column across the axis: each group centred on its parent where there's room, groups that
+    /// would collide pushed apart evenly, in order. Left to right, a group's "N more" follows its cards.
+    private func place(_ column: inout Column, inLane: Bool) {
+        let geometry = Geometry(axis: axis, metrics: metrics, side: side)
+        let gap = metrics.siblingGap
+        let moreAcross = metrics.moreBreadth(axis)
+        // A card alone in its row (no sibling, shown or hidden) may be wider, about its own middle.
+        let isLone = column.cards.count == 1 && column.extras.isEmpty
+        let across = isLone ? max(metrics.loneNodeAcross ?? 0, geometry.nodeAcross) : geometry.nodeAcross
+        for i in column.cards.indices { column.cards[i].across = across }
+        for g in column.groups.indices {
+            let count = Double(column.groups[g].cards.count)
+            var length = count * across + (count - 1) * gap
+            // The middle of the first and last cards: the group's own middle, before its "N more".
+            column.groups[g].anchor = length / 2
+            if !inLane, column.groups[g].extra != nil { length += gap + moreAcross }
+            column.groups[g].length = length
         }
-        return spans
+
+        let starts = Self.pack(column.groups, gap: metrics.groupGap)
+        for (g, group) in column.groups.enumerated() {
+            var cursor = starts[g]
+            for i in group.cards {
+                column.cards[i].center = cursor + across / 2
+                cursor += across + gap
+            }
+            if !inLane, let extra = group.extra {
+                column.extras[extra].center = cursor + moreAcross / 2
+            }
+        }
+    }
+
+    /// Where each group starts: at its ideal place when it's clear of the others, else in a run of groups
+    /// packed `gap` apart and centred so its first and last groups are pushed equally far from where they
+    /// want to be. (Halving rather than a weighted mean keeps a zoomed layout exactly the zoom-1 one scaled.)
+    private static func pack(_ groups: [Group], gap: Double) -> [Double] {
+        struct Run {
+            var first: Int
+            var last: Int
+            var start: Double
+            var length: Double
+        }
+        var runs: [Run] = []
+        for (g, group) in groups.enumerated() {
+            var run = Run(first: g, last: g, start: group.ideal - group.anchor, length: group.length)
+            while let previous = runs.last, previous.start + previous.length + gap > run.start + 1e-9 {
+                runs.removeLast()
+                let length = previous.length + gap + run.length
+                let head = groups[previous.first], tail = groups[run.last]
+                // Where the first group's middle and the last's sit from the run's start.
+                let firstMiddle = head.anchor
+                let lastMiddle = length - tail.length + tail.anchor
+                let start = ((head.ideal - firstMiddle) + (tail.ideal - lastMiddle)) / 2
+                run = Run(first: previous.first, last: run.last, start: start, length: length)
+            }
+            runs.append(run)
+        }
+        var starts = [Double](repeating: 0, count: groups.count)
+        for run in runs {
+            var cursor = run.start
+            for g in run.first...run.last {
+                starts[g] = cursor
+                cursor += groups[g].length + gap
+            }
+        }
+        return starts
     }
 
     /// Where a lane's "N more" goes: under the middle of the siblings it follows (`row`, edge to edge),
@@ -474,7 +577,8 @@ private struct SideLayout {
         let low = row.0 + half, high = row.1 - half
         guard low <= high else { return ideal }
         func isClear(_ c: Double) -> Bool {
-            lines.allSatisfy { c + half + pad <= $0.0 || c - half - pad >= $0.1 }
+            // The candidates sit exactly a pad off a line, give or take rounding.
+            lines.allSatisfy { c + half + pad <= $0.0 + 1e-9 || c - half - pad >= $0.1 - 1e-9 }
         }
         let candidates = [ideal] + lines.flatMap { [$0.0 - half - pad, $0.1 + half + pad] }
         return candidates
