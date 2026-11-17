@@ -11,7 +11,9 @@ Tools/uitests/extract-shots.sh build/uitests/phone-<stamp>.xcresult shots/m1-gat
 
 On iPad every launch turns the simulator to landscape first, as the shots are: in portrait the Library beside the inspector is a compact table with no column header, and the table's known issues aren't matched. A fresh boot can still come up in portrait, so iPad shots need it turned first (Tools/shots/routes/map.txt). `run.sh` builds, takes the shots lock that `Tools/shots/shoot.sh` uses, boots and holds the simulator, runs the tests (14 minutes at most), then shuts down what it booted. The log and the result bundle land in `build/uitests/`. The tests need Nick's library, `DJ notes.enriched.segue.json`, at the root of this checkout or the main one (or `SEED=path`); without it they skip. `Fixtures/made-up-library.json` is a three-song library with a song that has no key.
 
-Each test is one launch with the `-Starhop*` debug flags and one screen.
+The M0 tests are one launch with the `-Starhop*` debug flags and one screen each. The M1 ones (SmokeTests, EditingTests, GateShots) start from a flag too, but then tap through the screens as a person does, and read them by the accessibility identifiers below (`UITests/M1Support.swift` has the finders).
+
+The whole suite no longer fits in `run.sh`'s 14 minutes, so run it in two goes: `-skip-testing:StarhopUITests/ShowOnMapTests -skip-testing:StarhopUITests/GateShots`, then `-only-testing:StarhopUITests/ShowOnMapTests -only-testing:StarhopUITests/GateShots`.
 
 | Suite | Checks |
 |---|---|
@@ -24,6 +26,50 @@ Each test is one launch with the `-Starhop*` debug flags and one screen.
 | EditingTests | M1, through the real screens. A transition added from a Song page through the picker, rated, starred and deleted (asked once); a set made, two songs added through the picker, one removed; iPad: ⌘Z puts the transition back with its flames and star, and the song back in the set. New Set's name is selected so typing replaces it; the set page's title menu renames. Space, N and the digits type in the notes field. iPad: Wasted to Ritual rated in the inspector beside the map while Wasted plays (the app answers, the map is whole). iPhone: a transition edited from a Song page pushed over the map, closed, and the map whole after going back |
 | GateShots | Not checks: the art director's shots (below). Every new screen and state, attached as full-screen PNGs |
 | ShowOnMapTests | TestFlight build 40's freeze and blank map, the iPad's camera beside the inspector, and the camera after an off-screen focus change. Show on Map on Wayside while its preview plays: iPhone's Song tile (and the tile after scrolling the Song page a little), the row's context menu and leading swipe (from the top of the Library, and from a Library scrolled down so the tab bar has minimized), iPad's inspector; and the map opened on Wayside as it starts playing. iPhone also: the hop to Wasted from a Library scrolled until the tab bar has minimized (asserted) while Wayside plays; Show on Map from a Song page pushed on the Map tab, playing and not; and the map coming back after the focus moved under the Library tab, and under a pushed Song page. The app goes idle after the tap and answers a snapshot, the map comes up around the song within 5 seconds with its focus card drawn (read from its own pixels), whole on screen and where the camera puts it (within 30pt of the map's middle, or of where the tree, centred, has it), and it keeps answering |
+
+## What the M1 tests read
+
+Accessibility identifiers the app sets, and what each lands on (`byID` and `byIDPrefix` find them by identifier, of any element type):
+
+| Identifier | Is |
+|---|---|
+| `transition.editor` | The editor's form (the sheet's, or the inspector's). Its length is why the tests scroll it: the notes field and Delete Transition aren't in the tree until they've scrolled in |
+| `transition.flames` | One adjustable element, "Rating", valued "Rated 3 of 5" or "Not rated". The five flames are buttons beside it, found by where they sit |
+| `transition.star` | A switch, valued "1" when starred |
+| `transition.status` | The segmented control: Idea, Heard, Tested, Played |
+| `transition.technique`, `transition.notes`, `transition.delete` | The technique menu, the notes field, the Delete Transition row (which asks once; the dialog's own button has no identifier) |
+| `song.add.next`, `song.add.before`, `song.addToSet` | The Song page's two add rows and the Add to Set menu |
+| `picker.search`, `picker.row.<songID>` | The picker's list (not its search field, which is the system's), and a song's row, labelled "Title, Artists. Key. BPM. How the pair mixes." |
+| `sets.new`, `sets.new.empty`, `sets.row.<id>` | The Sets list's New menu, the empty list's New Set button, a row |
+| `set.add`, `set.add.row`, `set.add.empty`, `set.rename`, `set.flow` | The set page's toolbar Add Songs…, the row after the songs, the empty set's button, the name field, the flow chart |
+| `set.row.<itemID>`, `set.between.<itemID>`, `set.after.add.<songID>` | A song's line (one element, not a button), the line under it, the After list's add button |
+| `ideas.libraryRow`, `ideas.list`, `ideas.new`, `ideas.field`, `ideas.row.<id>` | iPhone's Ideas row in the Library, the list, New Idea, its field, a row |
+| `importHome.dropZone`, `importHome.openBackup` | The Import page's two buttons (iPad) |
+
+How undo is tested: ⌘Z from a hardware keyboard, which XCUITest sends to the simulator. The iPhone's undo is a shake or a three-finger swipe, which XCUITest can't send, so the two undo tests (`EditingTests/testUndo...`) skip on iPhone and the flows before the undo run on both.
+
+## Gate shots
+
+`GateShots` isn't a check: it walks every new screen and state on the device it runs on and attaches a full-screen PNG of each, upright (landscape on iPad), named `<phone|ipad>-<screen>`. It fails only if a screen never turns up. Run it alone, then pull the shots out of the result bundle:
+
+```
+Tools/uitests/run.sh phone -only-testing:StarhopUITests/GateShots
+Tools/uitests/extract-shots.sh build/uitests/phone-<stamp>.xcresult shots/m1-gate
+```
+
+`extract-shots.sh` uses `xcrun xcresulttool export attachments` and names each file for its attachment (`--all` takes the Show on Map tests' pictures too). `shots/` is gitignored; the gate's shots go in the main checkout's `shots/m1-gate/`.
+
+The shots, dark, on Nick's library with `-StarhopDemoSet` ("Longest chain": brand new chanel$, Wasted, Ritual, Saving Up, every pair saved) and `-StarhopDemoChain` ("Into Ritual"):
+
+| Name | Shows |
+|---|---|
+| `sets-list`, `sets-empty` | The Sets list with a set and a chain; the empty list |
+| `set-page`, `set-page-unsaved`, `set-page-edit`, `set-rename` | The set page with every pair saved; the same after Cops & Robbers was added through the picker, so the last pair says Save Transition; Edit mode; the rename field (from the Sets list's context menu) |
+| `picker-add-songs`, `picker-add-next`, `picker-search` | The picker adding to the set (its songs checked); After Wasted with Ritual marked Saved; a search for "spring" |
+| `transition-unrated`, `transition-editor`, `transition-editor-note` | Wasted to Ritual as it starts; rated 3, Blend and starred; scrolled to its note. On iPad these are the inspector beside the map around Wasted |
+| `song-mixes-into` | Wasted's page scrolled to Mixes Into and its add row |
+| `ideas`, `ideas-new`, `import` | Ideas; New Idea's field; Import (iPad only) |
+| `map-after-import`, `map-empty-slot`, `map-empty-slots-both`, `network-fit` | The map as it first opens; Saving Up's Add Next… slot; I Follow Rivers with both; the Network at Fit |
 
 ## What the audit leaves alone, and why
 

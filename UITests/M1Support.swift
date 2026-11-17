@@ -10,6 +10,11 @@ extension StarhopUITestCase {
     /// "phone" or "ipad": the prefix of every gate shot's name.
     var deviceName: String { isPad ? "ipad" : "phone" }
 
+    /// A line in the log with the clock (seconds within the last 1000), to find where a slow test spends its time.
+    func mark(_ step: String) {
+        print("STEP \(String(format: "%7.1f", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1000))) \(step)")
+    }
+
     // MARK: - Finding
 
     /// The element, of any type, with this accessibility identifier.

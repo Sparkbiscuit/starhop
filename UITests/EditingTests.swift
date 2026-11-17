@@ -226,33 +226,40 @@ private extension EditingTests {
     func makeASetWithTwoSongsAndRemoveOne(_ app: XCUIApplication) {
         let new = byID(app, "sets.new.empty")
         waitFor(new, "New Set on the empty Sets list", settle: 0.5)
+        mark("set: New Set")
         new.tap()
         waitFor(byID(app, "set.rename"), "the rename field", settle: 1.5)
+        mark("set: typing the name")
         app.typeText("Friday Late\n")
         pause(1)
 
         let addSongs = byID(app, "set.add.empty")
         waitFor(addSongs, "Add Songs… on the empty set", settle: 0.5)
+        mark("set: Add Songs")
         addSongs.tap()
         waitFor(byID(app, "picker.search"), "the Song Picker", settle: 1)
         // An empty set has no song to rank the library against, so the picker lists it in the Library's
         // order; the first two songs listed go in.
         waitFor(pickerRows(app).firstMatch, "songs in the picker", settle: 0.6)
+        mark("set: picking")
         for index in 0..<2 {
             let row = pickerRows(app).element(boundBy: index)
             XCTAssertTrue(row.waitForExistence(timeout: 5), "song \(index + 1) in the picker")
             row.tap()
             pause(0.8)
         }
+        mark("set: Done")
         app.buttons["Done"].firstMatch.tap()
         let rows = elements(app, withIDPrefix: "set.row.")
         waitFor(rows.firstMatch, "the set's songs", settle: 1)
         XCTAssertEqual(rows.count, 2, "two songs should be in the set")
         XCTAssertFalse(isPickerUp(app), "the picker should have closed on Done")
 
+        mark("set: the two rows are there; pressing the second")
         rows.element(boundBy: 1).press(forDuration: 1.2)
         let remove = app.buttons["Remove from Set"].firstMatch
         waitFor(remove, "Remove from Set in the row's context menu", settle: 0.4, timeout: 5)
+        mark("set: Remove from Set")
         remove.tap()
         pause(1.2)
         XCTAssertEqual(elements(app, withIDPrefix: "set.row.").count, 1, "one song should be left after Remove from Set")
