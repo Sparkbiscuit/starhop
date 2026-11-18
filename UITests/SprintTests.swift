@@ -4,8 +4,7 @@ import XCTest
 /// Transition, Paste Notes, Find a Path and the Star Map's sky. Each one is reached, used once, and passes
 /// the accessibility audit. Apple Music isn't touched: the tests pick and type songs from Nick's library.
 final class SprintTests: StarhopUITestCase {
-    /// Jot: Add's tap opens it, the notes shorthand fills both songs, Save saves, and the new link is on the
-    /// first song's page.
+    /// Jot: Add's tap opens it, the notes shorthand fills both songs, and Save saves.
     @MainActor
     func testJotATransition() throws {
         let app = try launch(.nicks, "-StarhopSection", "library")
@@ -17,10 +16,11 @@ final class SprintTests: StarhopUITestCase {
         waitFor(from, "Jot's From field", settle: 0.8)
         try audit(app, "Jot a Transition", modal: true)
         from.typeText("Language > Outsi")
-        // The shorthand splits after a pause: Language is picked and Into has "Outsi".
-        let outside = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'jot.row.song.' AND label CONTAINS 'Outside'")).firstMatch
-        waitFor(outside, "Outside in Into's results")
-        outside.tap()
+        // The shorthand splits after a pause: Language is picked, and so is Outside, the library's only song
+        // "Outsi" names (JotSheet's `split`: a whole line from the notes fills both when the library is sure).
+        let into = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Into' AND value BEGINSWITH 'Outside'")).firstMatch
+        waitFor(into, "Outside in Into")
         let save = byID(app, "jot.save")
         XCTAssertTrue(save.waitForExistence(timeout: 5) && save.isEnabled, "Save, once both songs are in")
         save.tap()
@@ -50,7 +50,7 @@ final class SprintTests: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopRoute", "Ritual|Spring")
         let save = byID(app, "route.saveChain")
         waitFor(save, "Find a Path's Save as Chain")
-        try audit(app, "Find a Path", modal: true)
+        try audit(app, "Find a Path", known: [.chips], modal: true)
         byID(app, "route.another").tap()
         XCTAssertTrue(save.waitForExistence(timeout: 5), "a path after Another Path")
     }

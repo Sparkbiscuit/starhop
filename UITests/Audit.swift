@@ -15,6 +15,8 @@ struct KnownIssue {
         case inspector
         /// Inside a navigation bar, bar buttons and titles the system draws.
         case navigationBar
+        /// An element whose whole label matches the regular expression, wherever it is.
+        case labels(String)
         case anywhere
     }
 
@@ -33,9 +35,18 @@ struct KnownIssue {
     /// The sidebar. Its count is `ink2` and the selected label a deeper gold now (gate round 3), and the
     /// column widens at accessibility sizes so "Map" and "Library" stay whole on screen; the audit still
     /// reports those two words as clipped, at every size. Contrast issues the audit can't name on these iPad
-    /// screens count here too.
+    /// screens count here too. With the inspector open beside the Library, the audit also reads the
+    /// sidebar's system type ("Ideas", the "Sets" header, "All Sets") as partial Dynamic Type, as the column
+    /// re-lays out between sizes (2026-11-18); the same words pass on the Map and the Library.
     static var sidebar: KnownIssue {
-        KnownIssue(name: "the iPad sidebar's words as the audit predicts them", types: [.textClipped, .contrast], place: .sidebar)
+        KnownIssue(name: "the iPad sidebar's words as the audit predicts them", types: [.textClipped, .contrast, .dynamicType], place: .sidebar)
+    }
+
+    /// The iPad inspector's song title (SongHeader, `.title3`, up to four lines, then unlimited at
+    /// accessibility sizes, where the header stacks). The audit reads it as partial Dynamic Type while the
+    /// header switches layout between sizes; DynamicTypeTests' Song page at AX5 shows it whole and grown.
+    static var inspectorTitle: KnownIssue {
+        KnownIssue(name: "the iPad inspector's song title as the audit reads it across sizes", types: .dynamicType, place: .inspector)
     }
 
     /// A navigation bar's title menu (`toolbarTitleMenu`: the set page's title with its Rename, Duplicate and
@@ -52,11 +63,24 @@ struct KnownIssue {
         KnownIssue(name: "the iPhone import sheet's fitted detent", types: .textClipped, place: .anywhere)
     }
 
-    func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, on screen: Screen) -> Bool {
+    /// The key badge and the relation chips. Their sizes are set in points and scaled with Dynamic Type by
+    /// `@ScaledMetric` (KeyBadge), or are `.caption2`, which keeps 11pt from the smallest size to the default
+    /// (RelationChips); both grow at every larger size, and the audit reads either as partial Dynamic Type,
+    /// as it reads Booth's (BoothTests). VoiceOver reads each as words ("2B, F sharp major", "down 1 on the
+    /// wheel, up 15 percent").
+    static var chips: KnownIssue {
+        KnownIssue(name: "key badges and relation chips, scaled by @ScaledMetric or .caption2", types: .dynamicType,
+                   place: .labels(#"^([0-9]{1,2}[AB]|[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
+    }
+
+    func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, label: String? = nil, on screen: Screen) -> Bool {
         guard types.contains(type) else { return false }
         switch place {
         case .anywhere:
             return true
+        case let .labels(pattern):
+            guard let label else { return false }
+            return label.range(of: pattern, options: .regularExpression) != nil
         case .table:
             // The table's collection view runs under the sidebar, so what's in the sidebar is the sidebar's.
             guard let table = screen.table else { return false }
@@ -103,11 +127,11 @@ extension StarhopUITestCase {
                 ignored[why, default: 0] += 1
                 return true
             }
-            if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, on: screen) }) {
+            if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, on: screen) }) {
                 knownHits[index, default: []].append(what)
                 return true
             }
-            print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "")")
+            print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "") \(element.map { "\($0.elementType.rawValue)" } ?? ""): \(issue.detailedDescription)")
             return false
         }
         if let unreadable, !unreadable.isEmpty {
@@ -164,6 +188,11 @@ extension StarhopUITestCase {
         if type == .textClipped, element?.elementType == .searchField {
             return "the search field's placeholder (system)"
         }
+        // A one-line text field scrolls its text sideways as it's typed; what the audit predicts clipped at
+        // larger sizes is its prompt, drawn by the system (Jot's From and Into, "Song or artist").
+        if type == .textClipped, element?.elementType == .textField {
+            return "a one-line text field's prompt (system)"
+        }
         // The keyboard's QuickType bar, the system's own.
         if type == .sufficientElementDescription, issue.detailedDescription.contains("TUIPredictionViewCell") {
             return "the keyboard's QuickType bar (system)"
@@ -185,6 +214,10 @@ extension StarhopUITestCase {
         }
         if type == .contrast, let frame, screen.bars.contains(where: { $0.intersects(frame) }) {
             return "contrast of text under or in a bar's glass"
+        }
+        // A row the keyboard covers (Jot's list under the keys): what's measured there is the keyboard.
+        if type == .contrast, let frame, screen.keyboard?.intersects(frame) ?? false {
+            return "contrast of text under the keyboard"
         }
         if type == .textClipped, element == nil, checkedAtAX5, screen.table == nil {
             return "clipping predicted on an unnamed element; DynamicTypeTests checks this screen at AX5"

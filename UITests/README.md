@@ -84,8 +84,8 @@ The shots, dark, on Nick's library with `-StarhopDemoSet` ("Longest chain": bran
 - Map card text: fixed type scaled by zoom, as the spec says; each card's VoiceOver label has every word.
 - A map card's other stats row: each card carries both the node's and the focus's key and tempo, so it can morph from one to the other through a hop. The row it isn't showing sits at opacity 0 and VoiceOver reads the card as one element, so only key, tempo or "BPM" text that isn't drawn at all is let off.
 - Text in a navigation bar: the bar caps its size and offers the Large Content Viewer.
-- The system's search field placeholder, the keyboard's QuickType bar, its key caps, and the iPad table's column headers.
-- Text seen through a bar's glass, or behind a sheet or popover: VoiceOver stays in the sheet on purpose.
+- The system's search field placeholder, a one-line text field's prompt (it scrolls sideways as it's typed: Jot's From and Into), the keyboard's QuickType bar, its key caps, and the iPad table's column headers.
+- Text seen through a bar's glass, or behind a sheet or popover: VoiceOver stays in the sheet on purpose. The contrast of rows the keyboard covers (what's measured there is the keys).
 - Map card text under the iPad sidebar or the inspector: the map fades out under a panel's edge on purpose.
 - Contrast the audit misreads on Liquid Glass and selection pills: each element it names is measured again from its pixels, and an unnamed one only passes when every piece of text on screen measures 4.5:1 or better.
 
@@ -94,7 +94,9 @@ The shots, dark, on Nick's library with `-StarhopDemoSet` ("Longest chain": bran
 Real, and left to the screens' owners. They're recorded as expected failures, so a run says "with N failures (0 unexpected)"; the log prints `KNOWN ISSUE NOT SEEN` once one is fixed, and its entry can go.
 
 - The iPad Library table: its rows, columns and header grow with the text and nothing overlaps at AX5 (gate round 3), but the audit still predicts clipping and partial Dynamic Type for cells at the default size, where names keep to one line, and for a few unnamed cells at AX5.
-- The iPad sidebar: the count is `ink2` and the selected label a deeper gold now, and the column widens at accessibility sizes so "Map" and "Library" stay whole on screen; the audit still reports those two words as clipped at every size.
+- The iPad sidebar: the count is `ink2` and the selected label a deeper gold now, and the column widens at accessibility sizes so "Map" and "Library" stay whole on screen; the audit still reports those two words as clipped at every size. With the inspector open beside the Library it also reads the sidebar's system type ("Ideas", the "Sets" header, "All Sets") as partial Dynamic Type (2026-11-18); the same words pass on the Map and the Library.
+- The iPad inspector's song title (`KnownIssue.inspectorTitle`): `.title3`, up to four lines, unlimited at accessibility sizes where the header stacks; the audit reads it as partial Dynamic Type while the header changes layout between sizes.
+- Key badges and relation chips (`KnownIssue.chips`, by their words: "11B", "−1", "+15%"): KeyBadge's sizes are points scaled by `@ScaledMetric`, and the chips are `.caption2`, which keeps 11pt from the smallest size to the default; both grow at every larger size, and the audit reads them as partial Dynamic Type, as it reads Booth's (`KnownIssue.boothType`, now on Booth's end sheet too). Find a Path and the set page.
 - The iPhone import sheet at the default size: the audit predicts its fitted detent clips a few unnamed elements at larger sizes. At accessibility sizes the tiles and buttons stack and the sheet scrolls; the iPad's sheet passes.
 - The set page's title menu (`toolbarTitleMenu`): UIKit draws its button at the title's height, 18pt, and the audit finds its hit region too small. The app can't resize it, so SmokeTests marks it known (`KnownIssue.titleMenu`, anything inside a navigation bar).
 
