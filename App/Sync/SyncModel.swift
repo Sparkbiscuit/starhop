@@ -1,0 +1,249 @@
+import CloudKit
+import Foundation
+import GRDB
+import Observation
+import StarhopStore
+#if os(macOS)
+import Security
+#endif
+
+/// iCloud sync for the whole app (docs/plans/sync.md): one `CloudSyncEngine` over the library's database,
+/// for every window, started once the library opens, unless the launch says not to (`SyncLaunch`: a
+/// Release build before `SyncLaunch.isOnInRelease` flips, the `-StarhopSyncOff` kill switch, a simulator, a
+/// build signed without iCloud). When it doesn't start, nothing here touches CloudKit. Everything else is
+/// the engine's: local edits are marked by the database's triggers and go up on their own.
+///
+/// This model only wires it to the app: pushes go to the engine, the app coming to the front retries
+/// (`SyncCoordinator.retry()`, so a full iCloud tries again once there's room), and the status row, the two
+/// questions and the debug row read it. The status is read again whenever the engine's bookkeeping tables
+/// change (`SyncStore.statusTables`), when the app comes to the front, and after an answer.
+@Observable @MainActor
+final class SyncModel {
+    /// The app's one model: the app delegates hand it pushes, and every window and the Mac's Settings read it.
+    static let shared = SyncModel()
+
+    /// This launch's decision, made once at startup.
+    let decision: SyncLaunch.Decision
+    private(set) var display: SyncDisplay
+    /// The question on screen, if any. A pause asks once per launch on its own; Not Now leaves sync paused,
+    /// and the status row's Resume Sync… asks again.
+    var asking: SyncQuestion?
+    /// An answer is being carried out (the engine starting again).
+    private(set) var isAnswering = false
+    #if DEBUG
+    /// For the debug row (the soak): changes iCloud hasn't taken, the last error, and the raw status.
+    private(set) var pendingCount: Int?
+    private(set) var lastError: String?
+    private(set) var rawStatus = "not started"
+    #endif
+
+    @ObservationIgnored private var engine: CloudSyncEngine?
+    @ObservationIgnored private var isStarting = false
+    @ObservationIgnored private var startFailed = false
+    @ObservationIgnored private var status: SyncStatus?
+    /// The question this launch already asked on its own, so a refresh doesn't ask it again.
+    @ObservationIgnored private var asked: SyncQuestion?
+    @ObservationIgnored private var observation: AnyDatabaseCancellable?
+    @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
+
+    init(decision: SyncLaunch.Decision = SyncModel.launchDecision()) {
+        self.decision = decision
+        self.display = SyncDisplay(decision: decision, status: nil)
+        #if DEBUG
+        if case let .off(reason) = decision { rawStatus = "off: \(reason)" }
+        #endif
+    }
+
+    /// Whether this launch syncs at all: the app delegates register for pushes only then.
+    var isEnabled: Bool {
+        decision == .start
+    }
+
+    // MARK: - Starting
+
+    /// Starts the engine once the library is open. Every window's first appearance calls it; only the first
+    /// call does anything. A library that didn't open is tried again when the app next comes to the front.
+    func start(library: LibraryModel) async {
+        guard isEnabled, engine == nil, !isStarting, !startFailed else { return }
+        isStarting = true
+        defer { isStarting = false }
+        await library.open()
+        guard let database = library.database else { return }
+        let context = SyncMergeContext(conflictCopyName: { name in String(localized: .syncConflictCopyName(name)) })
+        let engine = CloudSyncEngine(database: database, context: context)
+        do {
+            try await engine.start()
+        } catch {
+            await engine.stop()
+            startFailed = true
+            #if DEBUG
+            lastError = String(describing: error)
+            #endif
+            update()
+            return
+        }
+        self.engine = engine
+        watch(database)
+        await refresh()
+    }
+
+    /// The app came to the front: a full iCloud tries again, anything the engine dropped is handed over
+    /// again, and the status is read afresh.
+    func appBecameActive(library: LibraryModel) {
+        guard isEnabled else { return }
+        guard let engine else {
+            Task { await start(library: library) }
+            return
+        }
+        Task {
+            try? await engine.coordinator.retry()
+            await refresh()
+        }
+    }
+
+    /// A remote notification. CKSyncEngine listens for CloudKit's pushes itself; this fetches as well when
+    /// one is for Starhop's container, so a push that woke the app in the background is answered before the
+    /// system suspends it again. Returns whether the push was Starhop's.
+    func handleRemoteNotification(containerIdentifier: String?) async -> Bool {
+        guard let engine, containerIdentifier == CloudSyncEngine.defaultContainerIdentifier else { return false }
+        try? await engine.fetchChanges()
+        return true
+    }
+
+    /// Registering for pushes failed (no network, or a build without the push entitlement). Sync still
+    /// works; it hears the other device's changes when it next fetches (at launch and when the app comes
+    /// to the front).
+    func remoteNotificationRegistrationFailed(_ error: any Error) {
+        #if DEBUG
+        lastError = "push registration: \(error.localizedDescription)"
+        #endif
+    }
+
+    // MARK: - The status
+
+    /// Reads the coordinator's status (and, in Debug builds, the debug row's numbers) and asks a pause's
+    /// question the first time it's seen this launch.
+    func refresh() async {
+        if let engine {
+            let coordinator = engine.coordinator
+            status = try? await coordinator.status
+            #if DEBUG
+            pendingCount = try? await coordinator.pendingCount()
+            if let error = await coordinator.lastError { lastError = error }
+            rawStatus = status.map { String(describing: $0) } ?? "unreadable"
+            #endif
+        }
+        update()
+    }
+
+    private func update() {
+        display = SyncDisplay(decision: decision, status: status, startFailed: startFailed)
+        if let question = display.question {
+            if asked != question {
+                asked = question
+                asking = question
+            }
+        } else {
+            asked = nil
+            asking = nil
+        }
+    }
+
+    /// The engine's bookkeeping changed (a pause, the account, an event's saved state, a pending change):
+    /// read the status again, at most twice a second.
+    private func watch(_ database: StarhopDatabase) {
+        let tables: [any DatabaseRegionConvertible] = SyncStore.statusTables.map { Table($0) }
+        let observation = DatabaseRegionObservation(tracking: tables)
+        self.observation = observation.start(in: database.writer, onError: { _ in }, onChange: { [weak self] _ in
+            Task { @MainActor in self?.scheduleRefresh() }
+        })
+    }
+
+    private func scheduleRefresh() {
+        guard pendingRefresh == nil else { return }
+        pendingRefresh = Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            pendingRefresh = nil
+            await refresh()
+        }
+    }
+
+    // MARK: - The two questions
+
+    /// The status row's Resume Sync…: asks the pause's question again.
+    func ask() {
+        asking = display.question
+    }
+
+    /// Not Now: sync stays paused; the status row says so and can ask again.
+    func notNow() {
+        asking = nil
+    }
+
+    /// A different iCloud account: keep this device's library and add it to the new account.
+    func keepLibrary() async {
+        await answer { try await $0.keepLocalLibrary() }
+    }
+
+    /// A different iCloud account: remove this device's library and take the new account's. The old
+    /// account's iCloud copy isn't touched.
+    func removeLibrary() async {
+        await answer { try await $0.removeLocalLibrary() }
+    }
+
+    /// Starhop's iCloud data was deleted: upload this device's library again.
+    func uploadAgain() async {
+        await answer { try await $0.uploadLibraryAgain() }
+    }
+
+    private func answer(_ choice: (SyncCoordinator) async throws -> Void) async {
+        guard let engine, !isAnswering else { return }
+        asking = nil
+        isAnswering = true
+        defer { isAnswering = false }
+        do {
+            try await choice(engine.coordinator)
+        } catch {
+            #if DEBUG
+            lastError = String(describing: error)
+            #endif
+        }
+        await refresh()
+    }
+
+    // MARK: - The launch's decision
+
+    nonisolated static func launchDecision() -> SyncLaunch.Decision {
+        #if targetEnvironment(simulator)
+        let isSimulator = true
+        #else
+        let isSimulator = false
+        #endif
+        #if DEBUG
+        let isDebugBuild = true
+        #else
+        // Release: off until SyncLaunch.isOnInRelease flips, whatever the flags (the schema isn't in
+        // CloudKit's Production environment yet). The entitlement isn't even read.
+        let isDebugBuild = false
+        guard SyncLaunch.isOnInRelease else { return .off(.notYetInRelease) }
+        #endif
+        return SyncLaunch.decide(
+            arguments: ProcessInfo.processInfo.arguments, defaults: UserDefaults.standard,
+            isSimulator: isSimulator, isEntitled: hasICloudEntitlement(), isDebugBuild: isDebugBuild
+        )
+    }
+
+    /// Whether this build was signed with Starhop's iCloud entitlement. On the Mac an ad hoc build
+    /// (`CODE_SIGN_IDENTITY=-`, project.yml) leaves it out, and CloudKit would stop the app at the first
+    /// touch of the container. An iOS device build always carries it; the simulator stays off by default
+    /// (`SyncLaunch.simulatorFlag`).
+    private nonisolated static func hasICloudEntitlement() -> Bool {
+        #if os(macOS)
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        let services = SecTaskCopyValueForEntitlement(task, "com.apple.developer.icloud-services" as CFString, nil)
+        return (services as? [String])?.contains("CloudKit") == true
+        #else
+        return true
+        #endif
+    }
+}

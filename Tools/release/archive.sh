@@ -92,13 +92,18 @@ start_log()    { printf 'Starhop %s (%s), commit %s: %s\n' "$version" "$build" "
 # Prints a command the way a person could paste it, for a dry run.
 show() { printf '    $'; printf ' %q' "$@"; printf '\n'; }
 
+# The archive signs for development (automatic signing, Apple Development) before the export re-signs it
+# for distribution. Since iCloud sync's entitlements (iCloud, CloudKit, push; project.yml), that needs a
+# development provisioning profile for the app, and on the Mac a development profile lists the Macs it
+# runs on: -allowProvisioningDeviceRegistration lets xcodebuild register this Mac when the team has none,
+# as Xcode does on a first Development build. It does nothing once the Mac is registered.
 archive_command() {  # archive_command <platform> <archive> [extra arguments...]: sets ARCHIVE_CMD
   local p="$1" archive="$2"; shift 2
   ARCHIVE_CMD=(xcodebuild archive COMPILER_INDEX_STORE_ENABLE=NO
     -project "$PROJECT" -scheme "$SCHEME" -configuration Release
     -destination "$(xcode_destination "$p")"
     -archivePath "$archive" -derivedDataPath "$RELEASE_DERIVED"
-    "$@"
+    "$@" -allowProvisioningDeviceRegistration
     MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build")
 }
 

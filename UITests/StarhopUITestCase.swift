@@ -147,8 +147,10 @@ extension StarhopUITestCase {
     func launch(_ library: TestLibrary, arguments: [String], largestText: Bool = false, appearance: String = "dark",
                 portrait: Bool = false) throws -> XCUIApplication {
         // -StarhopNoTips: the Star Map's one tip would otherwise pop over the screens the tests audit.
+        // -StarhopSyncOff: iCloud sync never starts under a test (the simulator keeps it off too; this says so
+        // even if a test passes -StarhopSyncOn).
         var launchArguments = ["-StarhopReset", "YES", "-StarhopAppearance", appearance, "-StarhopMute", "YES",
-                               "-StarhopNoTips", "YES"]
+                               "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES"]
         switch library {
         case .empty: break
         case .nicks: launchArguments += ["-StarhopImport", try Self.nicksLibrary()]

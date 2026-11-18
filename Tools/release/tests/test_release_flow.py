@@ -63,7 +63,8 @@ class FlowTests(unittest.TestCase):
         self.assertIn("-destination generic/platform=macOS ", archives[1])
         for call in archives:
             for part in ("Starhop.xcodeproj", "-scheme Starhop ", "-configuration Release", "COMPILER_INDEX_STORE_ENABLE=NO",
-                         "build/DerivedData-release ", "-allowProvisioningUpdates", "MARKETING_VERSION=0.1.0",
+                         "build/DerivedData-release ", "-allowProvisioningUpdates",
+                         "-allowProvisioningDeviceRegistration", "MARKETING_VERSION=0.1.0",
                          "CURRENT_PROJECT_VERSION=1"):
                 self.assertIn(part, call + " ")
         self.assertEqual(self.calls_with("xcodegen generate"), ["xcodegen generate --spec project.yml --quiet"])

@@ -1,4 +1,5 @@
 #if os(iOS)
+import CloudKit
 import SwiftUI
 import UIKit
 
@@ -23,13 +24,36 @@ import UIKit
 /// its `delete:` comes here, at the end of the responder chain, and does the same thing. A text field
 /// earlier in the chain still deletes its own selection. (Not yet seen on a device or simulator: watch the
 /// MenuBuilder log, docs/lessons.md.)
+///
+/// It also registers for remote notifications and hands CloudKit's silent pushes to iCloud sync
+/// (`SyncModel`); the Mac's are `StarhopMacAppDelegate`'s.
 @MainActor
 final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
     func application(
         _ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         QuickActions.register()
+        // iCloud sync hears the other device's changes through CloudKit's silent pushes (SyncModel).
+        if SyncModel.shared.isEnabled {
+            application.registerForRemoteNotifications()
+        }
         return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        // CloudKit reads the token itself; nothing to send anywhere.
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: any Error) {
+        SyncModel.shared.remoteNotificationRegistrationFailed(error)
+    }
+
+    /// A silent push: CloudKit's, for the other device's changes, goes to the sync engine.
+    func application(
+        _ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+    ) async -> UIBackgroundFetchResult {
+        let container = CKNotification(fromRemoteNotificationDictionary: userInfo)?.containerIdentifier
+        return await SyncModel.shared.handleRemoteNotification(containerIdentifier: container) ? .newData : .noData
     }
 
     /// The scene delegate that hears the Home Screen quick action (`QuickActions`).

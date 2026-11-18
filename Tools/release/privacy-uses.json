@@ -14,5 +14,13 @@
     "count": 1,
     "reason": "CA92.1",
     "purpose": "Save the map's Before and After setting, in this app only."
+  },
+  {
+    "file": "App/Sync/SyncModel.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 1,
+    "reason": "CA92.1",
+    "purpose": "Read the hidden switch that keeps iCloud sync off on this device (StarhopSyncOff), in this app only."
   }
 ]

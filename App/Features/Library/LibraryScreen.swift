@@ -270,6 +270,16 @@ private struct LibraryPhoneList: View {
                     }
                 }
             }
+            // iCloud sync's quiet status, under the last song, as Photos keeps its own (App/Sync). Not under
+            // a search or the Fits filter: it isn't a result.
+            if showsIdeas {
+                Section {
+                    SyncStatusFooter()
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 20, leading: 16, bottom: 16, trailing: 16))
+                }
+            }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)

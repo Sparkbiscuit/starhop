@@ -87,6 +87,7 @@ targets:
       - path: App
         excludes:
           - Supporting/Info.plist
+          - Supporting/*.entitlements
       # Jot a Transition's intent and the starhop:// links, which the widget extension compiles too.
       - path: Widgets/Shared
     dependencies:
@@ -116,14 +117,30 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
-        # Entitlements, M0 (docs/spec/architecture.md, "Entitlements by milestone"): macOS only. The App
-        # Sandbox, outgoing connections (Apple Music artwork and previews), read-only access to the files the
-        # user picks (importing a backup), and the hardened runtime. Xcode writes these entitlements at
-        # signing time from the settings, so there's no entitlements file yet; one arrives with iCloud in M2,
-        # which needs a provisioning profile and so the App ID. Nothing for iOS until then.
-        # M1 adds read-only access to the Music folder, com.apple.security.assets.music.read-only: Import
-        # from djay reads (a copy of) djay's library in ~/Music/djay without a picker, and the Music app's
-        # library comes later (docs/spec/sources.md).
+        # Entitlements (docs/spec/architecture.md, "Entitlements by milestone").
+        # The Mac's sandbox, from the settings below, which Xcode writes at signing time: the App Sandbox,
+        # outgoing connections (Apple Music artwork and previews, iCloud), read-only access to the files the
+        # user picks (importing a backup), and the hardened runtime. M1 adds read-only access to the Music
+        # folder, com.apple.security.assets.music.read-only: Import from djay reads (a copy of) djay's
+        # library in ~/Music/djay without a picker, and the Music app's library comes later
+        # (docs/spec/sources.md).
+        # M2, iCloud sync (docs/plans/sync.md): an entitlements file per platform, merged with the settings,
+        # with the iCloud container, CloudKit and push (aps-environment on iOS,
+        # com.apple.developer.aps-environment on the Mac: CKSyncEngine hears the other device's changes
+        # through silent pushes). Both say development, right for Development builds; the App Store
+        # Connect export (Tools/release/archive.sh) re-signs with the distribution profile, which says
+        # production, and sets the iCloud environment to Production.
+        # On the Mac they need a provisioning profile, and Xcode refuses to sign them ad hoc ("has
+        # entitlements that require signing with a development certificate"). So the Mac's file is picked
+        # by the signing identity: Apple Development (the default here, and the release archive) and Apple
+        # Distribution get it; an ad hoc build (CODE_SIGN_IDENTITY=-, which day-to-day Mac builds, the shots
+        # and Tools/release/smoke-mac.sh use) leaves it out and keeps only the sandbox, and the app then
+        # never starts sync (App/Sync/SyncModel.swift). The simulator never checks.
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": App/Supporting/Starhop-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": App/Supporting/Starhop-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(STARHOP_MAC_ENTITLEMENTS_$(CODE_SIGN_IDENTITY:c99extidentifier))
+        STARHOP_MAC_ENTITLEMENTS_Apple_Development: App/Supporting/Starhop-macOS.entitlements
+        STARHOP_MAC_ENTITLEMENTS_Apple_Distribution: App/Supporting/Starhop-macOS.entitlements
         "ENABLE_APP_SANDBOX[sdk=macosx*]": YES
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]": YES
         "ENABLE_USER_SELECTED_FILES[sdk=macosx*]": readonly
@@ -146,6 +163,10 @@ targets:
         # subscribers, and saving a set as a playlist (2026-11-17). Without this key the app is terminated
         # when it asks. 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
         NSAppleMusicUsageDescription: Starhop searches Apple Music, plays whole songs if you subscribe, reads your playlists so you can add songs, and saves your sets as playlists when you ask.
+        # iCloud sync's silent pushes wake the app to fetch the other device's changes (iOS; the Mac
+        # ignores the key).
+        UIBackgroundModes:
+          - remote-notification
         # The night sky: the Map is the first screen and is always night, in light mode too.
         UILaunchScreen:
           UIColorName: LaunchNight
