@@ -108,6 +108,8 @@ final class AppModel {
         var text: String?
         /// The song the jot goes into, when it's already chosen (Try Next on the Song page).
         var toSongID: String?
+        /// From starts listening as Jot opens (`starhop://listen`, the Listen quick action and control).
+        var listens = false
     }
 
     /// Opens Jot a Transition, starting from the song you're on: the map's focus while the tree shows, or

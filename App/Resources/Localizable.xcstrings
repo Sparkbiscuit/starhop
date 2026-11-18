@@ -3869,6 +3869,210 @@
         }
       }
     },
+    "listen.appleMusic" : {
+      "comment" : "Jot sheet: the link at the end of the Matched by Shazam footnote, to the song in Apple Music (required for every match on Apple Music).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music"
+          }
+        }
+      }
+    },
+    "listen.button" : {
+      "comment" : "Jot sheet: the Listen button's name, and the Home Screen quick action that opens Jot with From already listening (docs/design/listen.md).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen"
+          }
+        }
+      }
+    },
+    "listen.button.spoken" : {
+      "comment" : "Jot sheet: VoiceOver's label and the Mac's help tag for the Shazam button in an empty song field.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen with Shazam"
+          }
+        }
+      }
+    },
+    "listen.denied" : {
+      "comment" : "Jot sheet: under a field when the microphone isn't allowed. Nothing listens.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop can't listen without the microphone."
+          }
+        }
+      }
+    },
+    "listen.heardNote" : {
+      "comment" : "Jot sheet: the note a heard pair is saved with, shown as the note's placeholder until something is typed. The argument is the date, its month abbreviated and its day (Nov 18).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heard %@"
+          }
+        }
+      }
+    },
+    "listen.listening" : {
+      "comment" : "Jot sheet: a song field while Shazam listens, after a moving waveform. VoiceOver also says it as listening starts.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening…"
+          }
+        }
+      }
+    },
+    "listen.matched" : {
+      "comment" : "Jot sheet: the footnote under a field Shazam filled, after the Shazam logo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matched by Shazam"
+          }
+        }
+      }
+    },
+    "listen.nextPrompt" : {
+      "comment" : "Jot sheet: Into's placeholder once From was heard with Shazam.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen for the next song"
+          }
+        }
+      }
+    },
+    "listen.noMatch" : {
+      "comment" : "Jot sheet: under a field when Shazam names nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shazam couldn't name it. DJ edits and pitched mixes often don't match."
+          }
+        }
+      }
+    },
+    "listen.offline" : {
+      "comment" : "Jot sheet: under a field when Shazam can't reach the internet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listening needs the internet. Type the song instead."
+          }
+        }
+      }
+    },
+    "listen.openSettings" : {
+      "comment" : "Jot sheet, iPhone and iPad: under the microphone footnote; opens Starhop's page in Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "listen.openSystemSettings" : {
+      "comment" : "Jot sheet, Mac: under the microphone footnote; opens the Microphone list in System Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open System Settings"
+          }
+        }
+      }
+    },
+    "listen.same" : {
+      "comment" : "Jot sheet: under Into when Shazam names the song From already holds (the DJ hasn't mixed yet). The argument is its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still %@. Listen again once the next song is in."
+          }
+        }
+      }
+    },
+    "listen.savesAsHeard" : {
+      "comment" : "Jot sheet: under the hop, after an ear, when both songs were heard with Shazam: the pair saves as Heard.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves as Heard"
+          }
+        }
+      }
+    },
+    "listen.spokenMatched" : {
+      "comment" : "Jot sheet: what VoiceOver says when Shazam names a song. The arguments are the title and the artist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matched %1$@ by %2$@"
+          }
+        }
+      }
+    },
+    "listen.stop" : {
+      "comment" : "Jot sheet: stops listening; the field goes back to how it was.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "listen.tryAgain" : {
+      "comment" : "Jot sheet: under the no match footnote; listens again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        }
+      }
+    },
     "map.addBefore" : {
       "comment" : "The Map: the empty side before the focus song, a dashed slot where the first card would land; a tap opens the Song Picker for what leads in.",
       "extractionState" : "manual",

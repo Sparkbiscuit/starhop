@@ -268,10 +268,14 @@ final class LibraryActions {
 
     /// Jot (docs/plans/sprint-2026-11-17.md): saves `from` into `to` in one go, adding either song first when
     /// it's new, with the flames and a note if there are any. Flames mean it's been tried, so a rated jot is
-    /// Tested; otherwise it's an Idea. One undo step takes back the transition and any songs it added.
+    /// Tested; otherwise it's an Idea. A pair heard with Listen passes `status: .heard` and `source: .shazam`
+    /// (docs/design/listen.md, Saving). One undo step takes back the transition and any songs it added.
     /// - Returns: the transition as stored, or nil if it couldn't be saved (the same song twice, say).
     @discardableResult
-    func jot(from: JotEnd, to: JotEnd, kind: TransitionKind, rating: Int, notes: String, toKey: MusicalKey? = nil) -> Transition? {
+    func jot(
+        from: JotEnd, to: JotEnd, kind: TransitionKind, rating: Int, notes: String, toKey: MusicalKey? = nil,
+        status: TransitionStatus? = nil, source: TransitionSource = .manual
+    ) -> Transition? {
         undoManager?.beginUndoGrouping()
         defer {
             undoManager?.endUndoGrouping()
@@ -289,7 +293,7 @@ final class LibraryActions {
             let note = notes.trimmingCharacters(in: .whitespacesAndNewlines)
             let details = Transition(
                 from: fromID, to: toID, kind: kind, rating: Rating(rating), notes: note, toKey: toKey,
-                status: rating > 0 ? .tested : .idea
+                status: status ?? (rating > 0 ? .tested : .idea), source: source
             )
             let saved = try editor.saveTransition(from: fromID, to: toID, kind: kind, filling: details)
             register(saved.undo, named: .undoJot)

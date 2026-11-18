@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopSources
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -18,6 +19,10 @@ import UIKit
 /// Once both are picked, flames and a note are optional; Save (⌘Return, or Return in the note) saves it
 /// and closes, and the window says "Saved" with a way to see it on the Star Map. Text in From with nothing
 /// picked can be kept as an idea instead. One undo takes the whole jot back, songs it added included.
+///
+/// Listen (docs/design/listen.md): each empty field has Shazam's button. A song it names fills the field
+/// with "Matched by Shazam" and its Apple Music link under it; a pair both heard saves as Heard, dated, and
+/// the sheet stays open with Into moved up into From, listening for the next song.
 struct JotSheet: View {
     let request: AppModel.JotRequest
 
@@ -51,7 +56,27 @@ struct JotSheet: View {
     @AppStorage("jotHintRetired") private var hintRetired = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openURL) private var openURL
     @FocusState private var focus: Field?
+
+    /// The field listening now (the other dims and waits), and its listen, cancelled by Stop or the sheet
+    /// closing.
+    @State private var listeningSlot: Field?
+    @State private var listenTask: Task<Void, Never>?
+    /// What the last Listen said under a field it didn't fill.
+    @State private var listenNotes: [Field: ListenNote] = [:]
+    /// True while a heard pair's Into moves up into From, so the chips slide rather than fade.
+    @State private var isAdvancing = false
+    /// VoiceOver's place: Into's Listen once From is heard.
+    @AccessibilityFocusState private var listenFocus: Field?
+
+    enum ListenNote: Hashable {
+        case noMatch
+        case offline
+        case denied
+        /// Into heard the song From holds: the DJ hasn't mixed yet. The argument is its title.
+        case same(String)
+    }
 
     enum Field: Hashable {
         case from
@@ -92,6 +117,7 @@ struct JotSheet: View {
         #endif
         .onAppear { app.isEditingText = true }
         .onDisappear { app.isEditingText = false }
+        .onDisappear { listenTask?.cancel() }
         // The split waits for a pause in typing, so letters typed while focus moves to Into aren't lost.
         .task(id: fromQuery) {
             guard JotText.split(fromQuery) != nil else { return }
@@ -102,8 +128,14 @@ struct JotSheet: View {
         // Apple Music, a beat after typing stops, under the library's matches.
         .task(id: catalogKey) { await searchCatalog() }
         .onChange(of: activeSlot) { highlight = 0 }
-        .onChange(of: fromQuery) { highlight = 0 }
-        .onChange(of: intoQuery) { highlight = 0 }
+        .onChange(of: fromQuery) {
+            highlight = 0
+            if !fromQuery.isEmpty { listenNotes[.from] = nil }
+        }
+        .onChange(of: intoQuery) {
+            highlight = 0
+            if !intoQuery.isEmpty { listenNotes[.into] = nil }
+        }
     }
 
     // MARK: - iPhone and iPad
@@ -192,6 +224,9 @@ struct JotSheet: View {
             slot(.from)
             connector
             slot(.into)
+            listenFootnote(.into)
+                .padding(.leading, artCentre + 12)
+                .padding(.trailing, 44)
             if from != nil, into != nil {
                 details
                     .padding(.top, 14)
@@ -208,6 +243,7 @@ struct JotSheet: View {
         }
         .animation(Motion.standard, value: from == nil)
         .animation(Motion.standard, value: into == nil)
+        .animation(Motion.standard, value: listenNotes)
     }
 
     /// The From and Into column, growing with the text so the words never clip.
@@ -221,6 +257,8 @@ struct JotSheet: View {
     @ViewBuilder
     private func slot(_ field: Field) -> some View {
         let pick = field == .from ? from : into
+        let isListening = listeningSlot == field
+        let isWaiting = listeningSlot != nil && !isListening
         HStack(spacing: 12) {
             Text(field == .from ? .jotFrom : .jotInto)
                 .font(.subheadline.weight(.semibold))
@@ -229,8 +267,12 @@ struct JotSheet: View {
                 .accessibilityHidden(true)
             if let pick {
                 JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
+                    .id(pick.song.id)
+                    .transition(chipTransition)
+            } else if isListening {
+                listeningRow
             } else {
-                TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(.jotPrompt)) {
+                TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(prompt(for: field))) {
                     Text(field == .from ? .jotFrom : .jotInto)
                 }
                 .textFieldStyle(.plain)
@@ -254,6 +296,9 @@ struct JotSheet: View {
                 #endif
                 .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
                 .frame(minHeight: 44)
+                if JotListening.isAvailable {
+                    listenButton(field)
+                }
             }
         }
         .padding(.horizontal, 12)
@@ -261,7 +306,239 @@ struct JotSheet: View {
         .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(focus == field ? Color.goldText.opacity(0.6) : Color.hairline)
+                .strokeBorder(focus == field || isListening ? Color.goldText.opacity(0.6) : Color.hairline)
+        }
+        .opacity(isWaiting ? 0.5 : 1)
+        .disabled(isWaiting)
+        .animation(Motion.standard, value: listeningSlot)
+    }
+
+    /// The empty field's words: "Listen for the next song" in Into once From was heard.
+    private func prompt(for field: Field) -> LocalizedStringResource {
+        field == .into && from?.heard == true ? .listenNextPrompt : .jotPrompt
+    }
+
+    /// A heard pair's Into slides up into From after Save; any other pick fades in, as it always has.
+    private var chipTransition: AnyTransition {
+        guard isAdvancing, !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .move(edge: .bottom).combined(with: .opacity),
+            removal: .move(edge: .top).combined(with: .opacity)
+        )
+    }
+
+    // MARK: - Listen
+
+    /// Shazam's button, trailing in an empty field: Apple's own `shazam.logo`, in `ink`, not gold (Save is
+    /// the sheet's gold).
+    private func listenButton(_ field: Field) -> some View {
+        Button {
+            listen(in: field)
+        } label: {
+            Image(systemName: "shazam.logo")
+                .font(.title3)
+                .foregroundStyle(Color.ink1)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, -8)
+        .accessibilityLabel(Text(.listenButtonSpoken))
+        .help(Text(.listenButtonSpoken))
+        .accessibilityFocused($listenFocus, equals: field)
+        .accessibilityIdentifier(field == .from ? "jot.listen.from" : "jot.listen.into")
+    }
+
+    /// The field while it listens: the waveform (still with Reduce Motion), "Listening…", and Stop.
+    private var listeningRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "waveform")
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
+                .accessibilityHidden(true)
+            Text(.listenListening)
+                .font(.body)
+                .lineLimit(1)
+                .accessibilityIdentifier("jot.listening")
+            Spacer(minLength: 8)
+            Button(action: stopListening) {
+                Text(.listenStop)
+                    .font(.body)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.ink2)
+            .accessibilityIdentifier("jot.listen.stop")
+        }
+        .foregroundStyle(Color.ink1)
+        .frame(minHeight: 44)
+    }
+
+    /// Under a field: "Matched by Shazam" with the Apple Music link while it holds a heard song (required for
+    /// every match on Apple Music, DPLA 3.3.6(E)); else what the last Listen there said.
+    @ViewBuilder
+    private func listenFootnote(_ field: Field) -> some View {
+        let pick = field == .from ? from : into
+        let side = field == .from ? "from" : "into"
+        if let pick, pick.heard {
+            HStack(spacing: 6) {
+                Image(systemName: "shazam.logo")
+                    .accessibilityHidden(true)
+                Text(.listenMatched)
+                    .accessibilityIdentifier("jot.listen.matched.\(side)")
+                Spacer(minLength: 8)
+                if let url = pick.appleMusicURL {
+                    Link(destination: url) {
+                        HStack(spacing: 2) {
+                            Text(.listenAppleMusic)
+                            Image(systemName: "arrow.up.forward")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("jot.listen.appleMusic.\(side)")
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.ink2)
+            .frame(minHeight: 44)
+            .transition(.opacity)
+        } else if pick == nil, let note = listenNotes[field] {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(message(for: note))
+                    .foregroundStyle(.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("jot.listen.note.\(side)")
+                switch note {
+                case .noMatch:
+                    Button { listen(in: field) } label: {
+                        Text(.listenTryAgain).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.goldText)
+                    .accessibilityIdentifier("jot.listen.tryAgain")
+                case .denied:
+                    Button(action: openSettings) {
+                        Text(settingsTitle).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.goldText)
+                    .accessibilityIdentifier("jot.listen.openSettings")
+                case .offline, .same:
+                    Spacer().frame(height: 6)
+                }
+            }
+            .font(.footnote)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .transition(.opacity)
+        }
+    }
+
+    private func message(for note: ListenNote) -> LocalizedStringResource {
+        switch note {
+        case .noMatch: .listenNoMatch
+        case .offline: .listenOffline
+        case .denied: .listenDenied
+        case let .same(title): .listenSame(title)
+        }
+    }
+
+    private var settingsTitle: LocalizedStringResource {
+        #if os(iOS)
+        .listenOpenSettings
+        #else
+        .listenOpenSystemSettings
+        #endif
+    }
+
+    private func openSettings() {
+        #if os(iOS)
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        #else
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+            openURL(url)
+        }
+        #endif
+    }
+
+    /// Both songs came from Listen: the pair saves as Heard.
+    private var savesAsHeard: Bool {
+        from?.heard == true && into?.heard == true
+    }
+
+    /// Listens in `field`: clears what was typed there, dims the other field, and fills this one with the
+    /// song Shazam names, or says why not. A refused microphone says so without listening.
+    private func listen(in field: Field) {
+        guard listeningSlot == nil else { return }
+        let listener = JotListening.listener(library: library.songs)
+        if field == .from { fromQuery = "" } else { intoQuery = "" }
+        guard !listener.isDenied else {
+            listenNotes[field] = .denied
+            return
+        }
+        listenNotes[field] = nil
+        focus = nil
+        listeningSlot = field
+        AccessibilityNotification.Announcement(String(localized: .listenListening)).post()
+        listenTask = Task { @MainActor in
+            let outcome = await listener.listen()
+            var heard: HeardSong?
+            if case let .matched(match) = outcome {
+                heard = await JotListening.resolve(match, library: library.songs, appleMusic: appleMusic)
+            }
+            guard !Task.isCancelled else { return }
+            finishListening(in: field, outcome: outcome, heard: heard)
+        }
+    }
+
+    /// Stop: the field goes back to how it was.
+    private func stopListening() {
+        listenTask?.cancel()
+        listenTask = nil
+        listeningSlot = nil
+    }
+
+    private func finishListening(in field: Field, outcome: ListenOutcome, heard: HeardSong?) {
+        listenTask = nil
+        listeningSlot = nil
+        switch outcome {
+        case .matched:
+            guard let heard else { return }
+            let pick = JotPick(
+                song: heard.song, source: heard.isInLibrary ? .library : .appleMusic, heard: true,
+                appleMusicURL: heard.appleMusicURL
+            )
+            if let other = field == .from ? into : from, other.isSame(as: pick) {
+                listenNotes[field] = .same(other.song.display.title)
+                AccessibilityNotification.Announcement(String(localized: .listenSame(other.song.display.title))).post()
+                return
+            }
+            #if os(iOS)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            #endif
+            AccessibilityNotification.Announcement(
+                String(localized: .listenSpokenMatched(pick.song.display.title, pick.song.display.artists))
+            ).post()
+            withAnimation(Motion.standard.current) {
+                if field == .from { from = pick } else { into = pick }
+                listenNotes[field] = nil
+            }
+            // No keyboard at a party: Into's Listen is next, or Save.
+            focus = nil
+            if field == .from, into == nil { listenFocus = .into }
+        case .noMatch:
+            listenNotes[field] = .noMatch
+            focus = field
+        case .offline:
+            listenNotes[field] = .offline
+            focus = field
+        case .denied:
+            listenNotes[field] = .denied
+        case .cancelled:
+            break
         }
     }
 
@@ -271,12 +548,23 @@ struct JotSheet: View {
     private var connector: some View {
         let both = from != nil && into != nil
         return HStack(spacing: 0) {
-                if let from, let into, !from.isSame(as: into) {
-                    // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
-                    RelationChips(from: from.song, to: into.song, proven: false, wraps: true, toKey: toKey)
-                        .padding(.leading, artCentre + 12)
-                        .transition(.opacity)
+                VStack(alignment: .leading, spacing: 4) {
+                    listenFootnote(.from)
+                    if let from, let into, !from.isSame(as: into) {
+                        // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
+                        RelationChips(from: from.song, to: into.song, proven: false, wraps: true, toKey: toKey)
+                            .transition(.opacity)
+                    }
+                    if savesAsHeard {
+                        Label { Text(.listenSavesAsHeard) } icon: { Image(systemName: "ear") }
+                            .font(.footnote)
+                            .foregroundStyle(.ink2)
+                            .padding(.vertical, 4)
+                            .transition(.opacity)
+                            .accessibilityIdentifier("jot.listen.savesAsHeard")
+                    }
                 }
+                .padding(.leading, artCentre + 12)
                 Spacer(minLength: 0)
                 Button {
                     swap()
@@ -335,6 +623,11 @@ struct JotSheet: View {
         return (result, from.song, into.song)
     }
 
+    /// The note's placeholder: a heard pair's dated note ("Heard Nov 18"), saved as it is if nothing's typed.
+    private var notePrompt: LocalizedStringResource {
+        savesAsHeard ? .listenHeardNote(Date().formatted(.dateTime.month(.abbreviated).day())) : .jotNotePrompt
+    }
+
     /// Flames, mashup and a note, once both songs are in, under the mix check's line.
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -361,7 +654,7 @@ struct JotSheet: View {
                     }
                 }
             }
-            TextField(text: $notes, prompt: Text(.jotNotePrompt), axis: .vertical) {
+            TextField(text: $notes, prompt: Text(notePrompt), axis: .vertical) {
                 Text(.jotNotePrompt)
             }
             .textFieldStyle(.plain)
@@ -399,6 +692,7 @@ struct JotSheet: View {
             .scrollContentBackground(.hidden)
             .background(Color.nightNavy)
             .scrollDismissesKeyboard(.interactively)
+            .disabled(listeningSlot != nil)
             .onChange(of: highlight) { _, index in
                 if rows.indices.contains(index) { proxy.scrollTo(rows[index].id) }
             }
@@ -563,6 +857,7 @@ struct JotSheet: View {
     private func clear(_ slot: Field) {
         withAnimation(Motion.standard.current) {
             if slot == .from { from = nil } else { into = nil }
+            listenNotes[slot] = nil
         }
         focus = slot
     }
@@ -653,18 +948,70 @@ struct JotSheet: View {
         if let text = request.text, from == nil {
             fromQuery = text
         }
+        // starhop://listen, the Listen quick action and control: From is listening as the sheet opens.
+        if request.listens, from == nil {
+            listen(in: .from)
+        }
     }
 
     // MARK: - Saving
 
+    /// Saves the pair. Both heard with Listen: as Heard, from Shazam, with the dated note if none was typed,
+    /// and the sheet stays for the next song. Otherwise as Jot always has, and the sheet closes.
     private func save() {
         guard canSave, let from, let into else { return }
+        let heard = savesAsHeard
+        let typed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let saved = actions.jot(
-            from: from.end, to: into.end, kind: isMashup ? .mashup : .transition, rating: rating, notes: notes,
-            toKey: toKey == into.song.effectiveKey ? nil : toKey
+            from: from.end, to: into.end, kind: isMashup ? .mashup : .transition, rating: rating,
+            notes: heard && typed.isEmpty ? JotListening.heardNote() : notes,
+            toKey: toKey == into.song.effectiveKey ? nil : toKey,
+            status: heard ? .heard : nil, source: heard ? .shazam : .manual
         )
-        guard saved != nil else { return }
-        confirmAndLeave()
+        guard let saved else { return }
+        if heard {
+            confirmAndListenOn(saved, into: into)
+        } else {
+            confirmAndLeave()
+        }
+    }
+
+    /// After a heard pair: Save's checkmark, then Into slides up into From (Booth's Mixed In motion, a
+    /// crossfade with Reduce Motion) and Into waits for the next song. A, then B, then C saves A to B, then
+    /// B to C, without leaving the sheet.
+    private func confirmAndListenOn(_ saved: StarhopCore.Transition, into: JotPick) {
+        hintRetired = true
+        withAnimation(reduceMotion ? nil : Motion.standard.current) { isSaved = true }
+        #if os(iOS)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        #endif
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            // Into as the library has it now (it may have just been added, or landed on a song he had).
+            let landed = [saved.to, saved.from].compactMap { library.song($0) }.first { song in
+                song.id == into.song.id || (song.appleMusicId != nil && song.appleMusicId == into.song.appleMusicId)
+                    || TextNormalizer.normalize(song.title) == TextNormalizer.normalize(into.song.title)
+            }
+            let next = JotPick(
+                song: landed ?? into.song, source: landed == nil ? into.source : .library, heard: true,
+                appleMusicURL: into.appleMusicURL
+            )
+            isAdvancing = true
+            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.4)) {
+                from = next
+                self.into = nil
+                notes = ""
+                rating = 0
+                toKey = nil
+                isMashup = false
+                isSaved = false
+                listenNotes = [:]
+            }
+            focus = nil
+            listenFocus = .into
+            try? await Task.sleep(for: .milliseconds(450))
+            isAdvancing = false
+        }
     }
 
     /// Save's checkmark and a success tap, then the sheet goes half a second later (with Reduce Motion, the
@@ -694,6 +1041,10 @@ struct JotPick: Hashable {
 
     let song: Song
     let source: Source
+    /// Named by Shazam (Listen): the field shows "Matched by Shazam", and a pair both heard saves as Heard.
+    var heard = false
+    /// The song's page in Apple Music, for a heard song that's there (DPLA 3.3.6(E)).
+    var appleMusicURL: URL?
 
     var isNew: Bool {
         source != .library

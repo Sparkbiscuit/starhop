@@ -20,14 +20,19 @@ struct StarhopShortcuts: AppShortcutsProvider {
 final class JotRequests {
     static let shared = JotRequests()
     private(set) var pending = 0
+    /// The next jot taken starts From listening (the Home Screen's Listen quick action).
+    private var listens = false
 
-    func request() {
+    func request(listening: Bool = false) {
+        if listening { listens = true }
         pending += 1
     }
 
-    func take() -> Bool {
-        guard pending > 0 else { return false }
+    /// Takes one request: nil when there's none, else whether it listens.
+    func take() -> Bool? {
+        guard pending > 0 else { return nil }
         pending -= 1
-        return true
+        defer { listens = false }
+        return listens
     }
 }

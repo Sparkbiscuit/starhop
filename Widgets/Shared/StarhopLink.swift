@@ -5,6 +5,7 @@ import Foundation
 /// which is what a Spotlight result names (`SpotlightIndexer` uses the link as the item's identifier).
 ///
 /// - `starhop://jot`
+/// - `starhop://listen`: Jot, with From already listening (docs/design/listen.md)
 /// - `starhop://song?id=<song ID>`
 /// - `starhop://transition?id=<transition ID>`
 ///
@@ -12,6 +13,7 @@ import Foundation
 /// both compile this file. A link only opens something: none of them saves or changes anything.
 enum StarhopLink: Hashable, Sendable {
     case jot
+    case listen
     case song(String)
     case transition(String)
 
@@ -23,6 +25,8 @@ enum StarhopLink: Hashable, Sendable {
         switch self {
         case .jot:
             components.host = "jot"
+        case .listen:
+            components.host = "listen"
         case let .song(id):
             components.host = "song"
             components.queryItems = [URLQueryItem(name: "id", value: id)]
@@ -43,6 +47,8 @@ enum StarhopLink: Hashable, Sendable {
         switch host {
         case "jot":
             self = .jot
+        case "listen":
+            self = .listen
         case "song":
             guard let id, !id.isEmpty else { return nil }
             self = .song(id)
