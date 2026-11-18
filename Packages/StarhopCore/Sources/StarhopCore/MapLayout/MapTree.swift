@@ -39,13 +39,35 @@ public struct MapTree: Sendable, Hashable {
     public let claim: String?
     /// True when the library has no transitions at all.
     public let libraryHasTransitions: Bool
+    /// Songs the mix check suggests for an empty side, drawn as ghost cards beside its add slot
+    /// (docs/design/usability-1.md, 7): the caller decides when (a focus with no transitions at all).
+    public let suggestions: Suggestions
+
+    /// The ghost cards' songs, by side, best first. `MapLayout` shows its metrics' `suggestionLimit` of each,
+    /// and only on a side with nothing on it.
+    public struct Suggestions: Sendable, Hashable {
+        /// Songs that could lead into the focus.
+        public var before: [String]
+        /// Songs the focus could mix into.
+        public var after: [String]
+
+        public init(before: [String] = [], after: [String] = []) {
+            self.before = before
+            self.after = after
+        }
+
+        public static let none = Suggestions()
+
+        public var isEmpty: Bool { before.isEmpty && after.isEmpty }
+    }
 
     /// `limits` caps the songs followed from each place at step 1, 2, and so on (the last carries on); a
     /// parent in `expanded` follows all of them. The default is the widest any screen shows, so one tree
     /// lays out for every screen: `MapLayout` shows its metrics' limit of what's here.
     public init(
         graph: TransitionGraph, focusID: String, steps: Int = 4, limits: [Int] = MapMetrics.widestLimits,
-        show: Show = .both, titles: [String: String] = [:], expanded: Set<String> = [], claim: String? = nil
+        show: Show = .both, titles: [String: String] = [:], expanded: Set<String> = [], claim: String? = nil,
+        suggestions: Suggestions = .none
     ) {
         let depth = max(1, steps)
         self.focusID = focusID
@@ -53,6 +75,7 @@ public struct MapTree: Sendable, Hashable {
         self.titles = titles
         self.expanded = expanded
         self.claim = claim
+        self.suggestions = suggestions
         self.libraryHasTransitions = !graph.nodes.isEmpty
         let builder = Builder(graph: graph, depth: depth, limits: limits, expanded: expanded, titles: titles)
         after = show.showsAfter ? builder.tree(root: focusID, direction: .outgoing) : nil

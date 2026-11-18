@@ -594,4 +594,71 @@ struct MixCheckTests {
         let ranked = MixCheck.ranked(after: a, among: library)
         #expect(ranked.map(\.id) == ["hardish", "noTempo"])
     }
+
+    // MARK: - Before
+
+    @Test("Before: each candidate is checked into the song, candidate first, so the key's direction is its own")
+    func beforeChecksCandidateFirst() {
+        let b = Self.song("b", bpm: 128, key: "8A", energy: 5)
+        // 6A into 8A is up two (0.7); 8A into 6A would be down two (0.5).
+        let below = Self.song("below", bpm: 128, key: "6A", energy: 5)
+        // Up four in energy into b is a leap down when played before it.
+        let hot = Self.song("hot", bpm: 128, key: "8A", energy: 9)
+        let context = MixCheck.Context(graph: TransitionGraph([]))
+        let ranked = MixCheck.ranked(before: b, among: [b, below, hot], context: context)
+        #expect(ranked.map(\.id).sorted() == ["below", "hot"])
+        for suggestion in ranked {
+            #expect(suggestion.result == MixCheck.check(from: suggestion.song, to: b, context: context))
+        }
+        let into = ranked.first { $0.id == "below" }!.result
+        #expect(into.reasons.key?.from == Camelot.parseKey("6A"))
+        #expect(into.reasons.key?.to == Camelot.parseKey("8A"))
+        #expect(into != MixCheck.check(from: b, to: below, context: context))
+        #expect(ranked.first { $0.id == "hot" }!.result.reasons.energy?.step == -4)
+    }
+
+    @Test("Before: ranked as after is, proven first in the order of what leads in; the song, excluded and deleted left out")
+    func beforeRanking() {
+        let b = Self.song("b", bpm: 128, key: "8A", energy: 5)
+        let library = [
+            b,
+            Self.song("same", bpm: 128, key: "8A", energy: 5),
+            Self.song("step", bpm: 128, key: "7A", energy: 4),
+            Self.song("far", bpm: 100, key: "8A", energy: 5),
+            Self.song("noKey", bpm: 128, energy: 5),
+            Self.song("nothing", energy: 5),
+            Self.song("gone", bpm: 128, key: "8A", energy: 5, deleted: true),
+            Self.song("savedA", bpm: 90, key: "3B", energy: 9),
+            Self.song("savedB", bpm: 92, key: "4B", energy: 9),
+            Self.song("skip", bpm: 128, key: "8A", energy: 5),
+        ]
+        // Rated higher, savedB leads in first; a link out of b proves nothing about what comes before it.
+        let graph = TransitionGraph([
+            Transition(from: "savedA", to: "b", rating: Rating(2), createdAt: Self.epoch),
+            Transition(from: "savedB", to: "b", rating: Rating(4), createdAt: Self.epoch),
+            Transition(from: "b", to: "same", createdAt: Self.epoch),
+        ])
+        let context = MixCheck.Context(graph: graph)
+        let ranked = MixCheck.ranked(before: b, among: library, excluding: ["skip"], context: context)
+        #expect(ranked.map(\.id) == ["savedB", "savedA", "same", "step", "far", "noKey", "nothing"])
+        #expect(ranked.prefix(2).allSatisfy { $0.result.band == .proven })
+        #expect(ranked[2].result.band == .shouldWork)
+        #expect(ranked.last?.result.band == .unknown)
+
+        let found = MixCheck.suggestions(before: b, among: library, excluding: ["skip"], limit: 10, context: context)
+        #expect(found.allSatisfy { $0.result.band.isSuggestible })
+        #expect(!found.contains { $0.id == "far" || $0.id == "nothing" })
+        #expect(MixCheck.suggestions(before: b, among: library, limit: 2).count == 2)
+        #expect(MixCheck.suggestions(before: b, among: library, limit: 0).isEmpty)
+    }
+
+    @Test("Before and after agree on a pair: what ranks before b is what ranks after it, the other way round")
+    func beforeMirrorsAfter() {
+        let a = Self.song("a", bpm: 124, key: "5B", energy: 6, genres: ["House"], year: 2015)
+        let b = Self.song("b", bpm: 126, key: "6B", energy: 7, genres: ["House"], year: 2018)
+        let context = MixCheck.Context(graph: TransitionGraph([]))
+        let before = MixCheck.ranked(before: b, among: [a], context: context)
+        let after = MixCheck.ranked(after: a, among: [b], context: context)
+        #expect(before.map(\.result) == after.map(\.result))
+    }
 }

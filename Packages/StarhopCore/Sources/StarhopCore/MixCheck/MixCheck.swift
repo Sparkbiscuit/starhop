@@ -121,21 +121,66 @@ public enum MixCheck {
         ranking: Ranking = shippedRanking
     ) -> [MixSuggestion] {
         let prepared = Prepared(a, context: context)
-        var seen = excluded
-        seen.insert(a.id)
         let provenOrder = Dictionary(
             (context.graph?.outEdges(a.id) ?? []).enumerated().map { ($1.to, $0) }, uniquingKeysWith: { first, _ in first }
         )
+        return sorted(around: a, among: songs, excluding: excluded, ranking: ranking, provenOrder: provenOrder) { song in
+            (prepared.check(song), Camelot.compatScore(a.effectiveKey, song.effectiveKey, a.effectiveBPM, song.effectiveBPM))
+        }
+    }
+
+    /// Every song in `songs` but `b` (and `excluded`, and deleted songs), ranked as a song to play before
+    /// `b`: each is checked as `check(from: song, to: b)`, the candidate first, and the list is ordered as
+    /// `ranked(after:)` orders its own, proven first in the graph's order of what leads into `b`. Nothing is
+    /// hidden: `suggestions(before:)` hides Unlikely.
+    public static func ranked(
+        before b: Song, among songs: [Song], excluding excluded: Set<String> = [], context: Context = .standalone,
+        ranking: Ranking = shippedRanking
+    ) -> [MixSuggestion] {
+        let provenOrder = Dictionary(
+            (context.graph?.inEdges(b.id) ?? []).enumerated().map { ($1.from, $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        return sorted(around: b, among: songs, excluding: excluded, ranking: ranking, provenOrder: provenOrder) { song in
+            (
+                Prepared(song, context: context).check(b),
+                Camelot.compatScore(song.effectiveKey, b.effectiveKey, song.effectiveBPM, b.effectiveBPM)
+            )
+        }
+    }
+
+    /// Up to `limit` songs to play before `b`, ranked as `ranked(before:)` ranks them, without Unlikely and
+    /// unknown pairs.
+    public static func suggestions(
+        before b: Song, among songs: [Song], excluding excluded: Set<String> = [], limit: Int = 10,
+        context: Context = .standalone, ranking: Ranking = shippedRanking
+    ) -> [MixSuggestion] {
+        guard limit > 0 else { return [] }
+        return Array(ranked(before: b, among: songs, excluding: excluded, context: context, ranking: ranking)
+            .lazy
+            .filter { $0.result.band.isSuggestible }
+            .prefix(limit))
+    }
+
+    /// The order both directions share: proven first by `provenOrder`, then songs with both a tempo and a
+    /// key, best first by `ranking`, then the rest the same way, then unknown; ties go to the score, the
+    /// title, then the ID. `checked` gives a candidate's result and its baseline score, each worked out in
+    /// the pair's own direction.
+    private static func sorted(
+        around song: Song, among songs: [Song], excluding excluded: Set<String>, ranking: Ranking,
+        provenOrder: [String: Int], checked: (Song) -> (result: MixCheckResult, baseline: Double)
+    ) -> [MixSuggestion] {
+        var seen = excluded
+        seen.insert(song.id)
         var scored: [(suggestion: MixSuggestion, complete: Bool, order: Double)] = []
         scored.reserveCapacity(songs.count)
-        for song in songs where !song.isDeleted && seen.insert(song.id).inserted {
-            let result = prepared.check(song)
+        for candidate in songs where !candidate.isDeleted && seen.insert(candidate.id).inserted {
+            let (result, baseline) = checked(candidate)
             let complete = result.reasons.tempo != nil && result.reasons.key != nil
             let order = switch ranking {
             case .mixCheck: result.score ?? -1
-            case .baseline: Camelot.compatScore(a.effectiveKey, song.effectiveKey, a.effectiveBPM, song.effectiveBPM)
+            case .baseline: baseline
             }
-            scored.append((MixSuggestion(song: song, result: result), complete, order))
+            scored.append((MixSuggestion(song: candidate, result: result), complete, order))
         }
         return scored.sorted { lhs, rhs in
             let (a, b) = (lhs.suggestion, rhs.suggestion)
