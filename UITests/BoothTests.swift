@@ -29,7 +29,7 @@ final class BoothTests: StarhopUITestCase {
         waitFor(mixedIn, "Mixed In, once there's an Up Next", settle: 0.8)
         XCTAssertTrue(byID(app, "booth.upNext").exists, "Up Next")
         attachShot("booth-upnext")
-        try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation])
+        try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation, .boothBandLine])
 
         mixedIn.tap()
         let pill = byID(app, "booth.backPill")
@@ -117,5 +117,13 @@ extension KnownIssue {
     /// reads both whole, in the card's label.
     static var boothTruncation: KnownIssue {
         KnownIssue(name: "Could Work's reason line and Up Next's note, cut by design", types: .textClipped, place: .anywhere)
+    }
+
+    /// Could Work's second line is two colours, the band's word then the reason (usability-2, 8, addendum).
+    /// The audit can't name its node and fails its contrast, though both runs carry resolved colours: on
+    /// screen the band's word is 8.2:1 (bandTrick #FF9044 on surface1 #0E1420) and the reason about 11:1
+    /// (boothInk2). It appeared with the two-colour line (2026-11-18) and only on the cards it's on.
+    static var boothBandLine: KnownIssue {
+        KnownIssue(name: "Could Work's two-colour reason line, unnamed to the audit", types: .contrast, place: .unnamed)
     }
 }

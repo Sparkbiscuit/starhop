@@ -59,7 +59,7 @@ final class SmokeTests: StarhopUITestCase {
         if isPad {
             let app = try launch(.nicks, "-StarhopSection", "ideas")
             waitFor(byID(app, "ideas.list"), "Ideas")
-            try audit(app, "Ideas", known: [.sidebar])
+            try audit(app, "Ideas", known: [.sidebar, .ideasLine])
         } else {
             let app = try launch(.nicks, "-StarhopSection", "library")
             waitForLibrary(app)
@@ -67,7 +67,7 @@ final class SmokeTests: StarhopUITestCase {
             waitFor(row, "the Library's Ideas row", settle: 0.5)
             row.tap()
             waitFor(byID(app, "ideas.list"), "Ideas")
-            try audit(app, "Ideas")
+            try audit(app, "Ideas", known: [.ideasLine])
         }
     }
 

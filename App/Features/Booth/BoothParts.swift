@@ -328,6 +328,7 @@ struct BoothOptionCard: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.self) private var environment
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
 
@@ -363,7 +364,7 @@ struct BoothOptionCard: View {
                     if let prediction {
                         // The band's word leads the line, so the title row is title, key and BPM and the
                         // title gets the room (usability-2, 8, addendum): "Saving Up" had cut to "Saving…".
-                        Text(BoothBandLine.text(prediction, metrics: metrics))
+                        Text(BoothBandLine.text(prediction, metrics: metrics, in: environment))
                             .font(.booth(metrics.reason))
                             .foregroundStyle(Color.boothInk2)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
@@ -415,13 +416,19 @@ struct BoothOptionCard: View {
 }
 
 /// A Could Work card's second line: the band's word in its colour, semibold, a colon, then the reason in
-/// `boothInk2` (the caller's colour).
+/// `boothInk2`.
 enum BoothBandLine {
-    static func text(_ prediction: BoothPrediction, metrics: BoothMetrics) -> AttributedString {
+    /// The band's colour is resolved in the card's own environment (Booth is dark), so the text carries the
+    /// colour drawn: an asset colour inside an attributed string read as its light variant to the
+    /// accessibility audit, a false contrast failure (8.2:1 on screen).
+    static func text(_ prediction: BoothPrediction, metrics: BoothMetrics, in environment: EnvironmentValues) -> AttributedString {
         var band = AttributedString(prediction.band)
-        band.foregroundColor = prediction.bandColor.color
+        band.foregroundColor = Color(prediction.bandColor.color.resolve(in: environment))
         band.font = .booth(metrics.reason, weight: .semibold)
-        return band + AttributedString(": " + prediction.reason)
+        // Both runs carry their colour: a run without one read to the audit as the default label colour.
+        var reason = AttributedString(": " + prediction.reason)
+        reason.foregroundColor = Color(Color.boothInk2.resolve(in: environment))
+        return band + reason
     }
 }
 

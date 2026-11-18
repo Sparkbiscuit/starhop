@@ -143,11 +143,8 @@ struct IdeasScreen: View {
         #if os(macOS)
         @Bindable var app = app
         List(selection: $app.selectedIdeaID) {
-            Section {
-                rows(ideas)
-            } footer: {
-                footer
-            }
+            rows(ideas)
+            footer
         }
         .focused($listHasKeyboard)
         // With the list focused, AppKit's table takes plain keys for type-to-select before the Edit menu's
@@ -171,21 +168,22 @@ struct IdeasScreen: View {
         }
         #else
         List {
-            Section {
-                rows(ideas)
-            } footer: {
-                footer
-            }
+            rows(ideas)
+            footer
         }
         #endif
     }
 
-    /// What the list is and what a tap does (usability-2, 5): the rows don't say where they came from.
+    /// What the list is and what a tap does (usability-2, 5): the rows don't say where they came from. The
+    /// list's last row, plain and unselectable, not a section footer: the audit read a footer's text as
+    /// partial Dynamic Type at any font.
     private var footer: some View {
         Text(.ideasFooter)
-            .font(.footnote)
+            .font(.subheadline)
             .foregroundStyle(Color.ink2)
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 4)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
             .accessibilityIdentifier("ideas.footer")
     }
 

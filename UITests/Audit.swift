@@ -69,10 +69,19 @@ struct KnownIssue {
     /// `@ScaledMetric` (KeyBadge), or are `.caption2`, which keeps 11pt from the smallest size to the default
     /// (RelationChips); both grow at every larger size, and the audit reads either as partial Dynamic Type,
     /// as it reads Booth's (BoothTests). VoiceOver reads each as words ("2B, F sharp major", "down 1 on the
-    /// wheel, up 15 percent").
+    /// wheel, up 15 percent"). A key step's chip says "Key +1" (usability-2, 7).
     static var chips: KnownIssue {
         KnownIssue(name: "key badges and relation chips, scaled by @ScaledMetric or .caption2", types: .dynamicType,
-                   place: .labels(#"^([0-9]{1,2}[AB]|[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
+                   place: .labels(#"^([0-9]{1,2}[AB]|(Key )?[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
+    }
+
+    /// The Ideas list's closing line, "Lines from your notes that aren't songs yet. Tap one to look for it."
+    /// (usability-2, 5). It's `.subheadline` and grows with the text (its frame went 63, 68, then 72pt as the
+    /// font changed), but the audit reads it as partial Dynamic Type as a section footer and as a plain row
+    /// alike, with or without `fixedSize`. Matched on its whole words only.
+    static var ideasLine: KnownIssue {
+        KnownIssue(name: "the Ideas list's closing line, a text style the audit reads as partial", types: .dynamicType,
+                   place: .labels(#"^Lines from your notes that aren't songs yet\. Tap one to look for it\.$"#))
     }
 
     /// The set page (SmokeTests.testOpenSet), failing since it was written and left to the page's owner

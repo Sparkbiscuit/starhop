@@ -102,6 +102,8 @@ Real, and left to the screens' owners. They're recorded as expected failures, so
 - The iPhone's first launch (`KnownIssue.firstLaunchButtons`): the audit predicts "Jot a Transition" and "Add from Apple Music…" clipped at larger sizes. Shot at XXXL, AX-L and AX5 (2026-11-18) both stayed whole, one line and then wrapping, with the empty state scrolling; the iPad's passes.
 - The iPad rekordbox review (`FileImportTests`, `KnownIssue.fileReviewHeader` and `fileReviewUnnamed`): the audit reads the "From Your History" section header and its Select All or None, both `.subheadline`, as partial Dynamic Type, and predicts three texts it can't name clipped. The iPhone's review passes. Not explained yet (2026-11-18).
 - The iPhone import sheet at the default size: the audit predicts its fitted detent clips a few unnamed elements at larger sizes. At accessibility sizes the tiles and buttons stack and the sheet scrolls; the iPad's sheet passes.
+- Ideas' closing line (`KnownIssue.ideasLine`, usability-2, 5): "Lines from your notes that aren't songs yet. Tap one to look for it." is `.subheadline` and grows with the text, but the audit reads it as partial Dynamic Type as a section footer and as a plain row alike (2026-11-18). Not explained yet; the art director's gate looks at it at a large size.
+- Booth's Could Work line (`KnownIssue.boothBandLine`, usability-2, 8): the band's word, then the reason, in two colours. The audit can't name the line's node and fails its contrast, though on screen the band's word is 8.2:1 and the reason about 11:1 (2026-11-18).
 - The set page's title menu (`toolbarTitleMenu`): UIKit draws its button at the title's height, 18pt, and the audit finds its hit region too small. The app can't resize it, so SmokeTests marks it known (`KnownIssue.titleMenu`, anything inside a navigation bar).
 
 ## Failing on purpose
@@ -110,11 +112,10 @@ These tests fail because the app does what they say it shouldn't. They stay red 
 
 | Test | What the app does |
 |---|---|
-| `EditingTests/testTypingNamesANewSetOverItsPlaceholder` | New Set opens the rename field with "Untitled Set" in it, but what's typed lands after it: the set is called "Untitled SetFriday Late". The name isn't selected under the keyboard |
-| `EditingTests/testRenameFromTheSetPageTitleMenu` | The set page's title menu (iPhone and iPad) holds Duplicate and Delete Set and no Rename |
-| `EditingTests/testUndoPutsADeletedTransitionBack`, `testUndoPutsARemovedSongBackInTheSet` (iPad) | ⌘Z from a hardware keyboard, sent as the other ⌘ shortcuts are, does nothing: the deleted transition stays deleted and the removed song stays out. XCUITest can't tell the simulator's key handling from the app's undo wiring, so check by hand on an iPad with a keyboard |
 | `SmokeTests/testNetwork` | The audit finds on the Network: every star's label "partially unsupported" for Dynamic Type, "Pretty Fly (For a White Guy)" and the toolbar's focus pill predicted clipped, and on iPhone contrast under 4.5:1 on about a dozen labels (those measured from their pixels read 1:1 to 3:1, some aren't drawn at all but are in the tree) |
 | `SmokeTests/testLaunchImportsTheLibrary` (iPhone) | The audit predicts the Map toolbar's focus pill clipped when the focus is "brand new chanel$" (the M0 tests use Wasted, whose name is short) |
+
+Passing since the full runs of 2026-11-18 (taken off the table above): `EditingTests/testTypingNamesANewSetOverItsPlaceholder`, `testRenameFromTheSetPageTitleMenu`, and on iPad `testUndoPutsADeletedTransitionBack` and `testUndoPutsARemovedSongBackInTheSet`.
 
 Found and fixed while writing these:
 - The app crashed opening the iPhone set page at the largest text size (`Flames.body` ran on SwiftUI's async renderer queue; fixed in bd635ce). `GateShotVariants/testLargestTextSetPage` is the test that caught it.
