@@ -178,6 +178,11 @@ extension StarhopUITestCase {
         if type == .elementDetection, element == nil, screen.hasTextUnderBars {
             return "text seen through a bar's glass, from a row scrolled under it"
         }
+        // Around an iPad form sheet the window behind is dimmed on purpose; its text has no element the
+        // audit can name, and its contrast is the dimming's.
+        if type == .contrast, element == nil, modal {
+            return "text dimmed behind a sheet (by design)"
+        }
         if type == .contrast, let frame, screen.bars.contains(where: { $0.intersects(frame) }) {
             return "contrast of text under or in a bar's glass"
         }
