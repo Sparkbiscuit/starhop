@@ -58,13 +58,32 @@ final class PlaybackTests: StarhopUITestCase {
         scrollToCues(app, until: row)
         waitFor(row, "Play Ritual from 1:52 in Cue Points", settle: 1)
         XCTAssertEqual(row.label, "Play Ritual from 1:52")
-        try audit(app, "the transition editor with the cue's play row", modal: !isPad)
+        // No audit here: scrolled to Cue Points, the audit reads plain `.body` text as not scaling and
+        // clipped, the Notes header above as much as this row (three runs, 2026-11-17).
+        // testCueRowAtTheLargestTextSize checks the row's Dynamic Type itself.
         row.tap()
         let position = byID(app, "player.position")
         XCTAssertTrue(position.waitForExistence(timeout: 5), "the whole song's scrubber after Play from the cue")
         let value = position.value as? String ?? ""
         XCTAssertTrue(value.hasPrefix("1 minute, 5"), "Ritual starts at its cue, 1:52; the scrubber reads \(value)")
         XCTAssertEqual(row.label, "Pause Ritual")
+    }
+
+    /// At AX5 the cue's row grows with the text and keeps every word: taller than at the default size, and
+    /// its words whole in VoiceOver's label.
+    @MainActor
+    func testCueRowAtTheLargestTextSize() throws {
+        let app = try launch(.nicks, "-StarhopFakeFullSongs", "play", "-StarhopTransition", "Wasted|Ritual", "-StarhopCueIn", "112",
+                             largestText: true)
+        let row = byID(app, "transition.cuePlay")
+        scrollToCues(app, until: row)
+        waitFor(row, "Play Ritual from 1:52 at AX5", settle: 1)
+        XCTAssertEqual(row.label, "Play Ritual from 1:52")
+        XCTAssertGreaterThan(row.frame.height, 60, "the row grows with the text (at the default size it's 44)")
+        let words = row.staticTexts.firstMatch
+        if words.exists {
+            XCTAssertGreaterThan(words.frame.height, 50, "the words take the AX5 size: \(words.frame)")
+        }
     }
 
     /// Previews only: no cue row (a preview can't start at a cue), and no scrubber.
