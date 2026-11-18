@@ -193,7 +193,7 @@ struct GoToSongView: View {
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                KeyBadge(song.effectiveKey, size: .small)
+                KeyBadge(song.effectiveKey, size: .small, songID: song.id)
                     .frame(width: 34, alignment: .trailing)
                 BPMText(song.effectiveBPM)
                     .font(.subheadline)

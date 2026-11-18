@@ -366,6 +366,15 @@ private struct StarMapChart: View {
                         .foregroundStyle(Color.ink2)
                         .tag(StarMapSymbol.hubTempo)
                 }
+                if scene.noKeyCaption != nil {
+                    Text(.starMapNoKeyYet)
+                        .font(.system(size: model.captionFontSize))
+                        .foregroundStyle(Color.ink2)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .shadow(color: .nightNavy, radius: 2)
+                        .tag(StarMapSymbol.noKeyCaption)
+                }
             }
             if scene.playing != nil {
                 Image(systemName: "waveform")
@@ -503,7 +512,8 @@ private struct StarNameplateLayer: View {
                 }
             }
             let gap = 10.0
-            let top = c.y - extent, bottom = c.y + extent
+            // Below the codes, or below the "No key yet" cluster when it hangs under them.
+            let top = c.y - extent, bottom = c.y + (model.dialBottomOnScreen ?? extent)
             let vertical: [Bool] = star.y < c.y ? [false, true] : [true, false]
             for above in vertical {
                 let room = above ? top - visible.minY : visible.maxY - bottom
@@ -643,7 +653,7 @@ private struct StarNameplate: View {
                             .lineLimit(4)
                         HStack(spacing: 6) {
                             // The tree's order: the song's key, the key it's played in on this hop, the tempo.
-                            NameplateKey(key: info.key)
+                            NameplateKey(key: info.key, songID: song?.id)
                             if let playedKey {
                                 PlayedKeyBadge(key: playedKey)
                             }
@@ -708,27 +718,37 @@ private struct PlayedKeyBadge: View {
     }
 }
 
-/// The nameplate's key: `KeyBadge`'s look, in a text style so it follows Dynamic Type all the way.
+/// The nameplate's key: `KeyBadge`'s look, in a text style so it follows Dynamic Type all the way. With no
+/// key yet, the badge's shape in a solid `ink3` outline, empty, or holding a small spinner while the song
+/// waits to be analysed (docs/design/usability-1.md, 2).
 private struct NameplateKey: View {
     let key: MusicalKey?
+    var songID: String?
 
     @Environment(\.colorSchemeContrast) private var contrast
 
     private let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
 
     var body: some View {
-        Text(verbatim: key.map(KeyName.code) ?? "?")
+        // "12B" sets the size, so an empty badge is as big as a full one.
+        Text(verbatim: key.map(KeyName.code) ?? "12B")
             .font(.system(.caption, design: .monospaced, weight: .semibold))
-            .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink2)
+            .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? .clear)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(key.map { KeyPalette.base($0).opacity(KeyPalette.fillOpacity(KeyPalette.Scheme.dark)) } ?? .clear, in: shape)
-            .overlay(
-                shape.strokeBorder(
-                    key.map { KeyPalette.base($0).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased)) } ?? Color.hairline,
-                    lineWidth: 1
-                )
-            )
+            .overlay {
+                if key != nil {
+                    shape.strokeBorder(
+                        key.map { KeyPalette.base($0).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased)) } ?? Color.hairline,
+                        lineWidth: 1
+                    )
+                } else {
+                    shape.strokeBorder(Color.ink3, style: EmptyKeyBadge.outline)
+                    if let songID { KeyFindingSpinner(songID: songID) }
+                }
+            }
+            .accessibilityHidden(key == nil)
     }
 }
 

@@ -131,6 +131,8 @@ struct StarMapScene: Sendable {
     var showsInnerCodes = true
     /// A route's unlinked stops: drawn as open rings, a finder chart's mark for a target not yet found.
     var visitors: Set<Int> = []
+    /// Where "No key yet" sits on screen, over the cluster below the Wheel's 6 o'clock, while there is one.
+    var noKeyCaption: CGPoint?
 }
 
 /// The tags of the canvas's resolved text.
@@ -142,6 +144,7 @@ enum StarMapSymbol: Hashable {
     case hubName
     case hubTempo
     case badge
+    case noKeyCaption
 }
 
 /// Draws a `StarMapScene` into the chart's one `Canvas` (docs/design/star-map.md, Drawing it at 60fps):
@@ -259,6 +262,18 @@ enum StarMapRenderer {
                 if fade > 0.5 {
                     rects.append(CGRect(x: p.x - symbol.size.width / 2, y: p.y - symbol.size.height / 2, width: symbol.size.width, height: symbol.size.height))
                 }
+            }
+        }
+        // "No key yet", in ink2 over the cluster below 6 o'clock (docs/design/usability-1.md, 2).
+        if let caption = s.noKeyCaption, fade > 0.001, let symbol = context.resolveSymbol(id: StarMapSymbol.noKeyCaption) {
+            var ctx = context
+            ctx.opacity = fade
+            ctx.draw(symbol, at: caption, anchor: .center)
+            if fade > 0.5 {
+                rects.append(CGRect(
+                    x: caption.x - symbol.size.width / 2, y: caption.y - symbol.size.height / 2,
+                    width: symbol.size.width, height: symbol.size.height
+                ))
             }
         }
         // The hub: the selected star's key, under the lines.
@@ -425,7 +440,8 @@ enum StarMapRenderer {
                 let alpha = s.starAlpha[i] * s.appear[i] * s.chartAlpha
                 let peak = (look.key == nil ? 0.08 : m.bloomPeak) * s.glow[i] * alpha
                 guard peak > 0.002 else { continue }
-                let color: Color = look.key == nil ? .white : look.base
+                // No key yet: neutral, `ink3`.
+                let color: Color = look.base
                 let rect = CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)
                 context.fill(
                     Path(ellipseIn: rect),
@@ -447,13 +463,24 @@ enum StarMapRenderer {
             let r = cores[i]
             guard cull.insetBy(dx: -r * 3, dy: -r * 3).contains(p) else { continue }
             var alpha = s.starAlpha[i] * s.appear[i] * s.chartAlpha
-            if magnitude(s, i, onRoute) == .fifth { alpha *= 0.55 }
+            let unlinked = magnitude(s, i, onRoute) == .fifth
+            // An unlinked star: 70% size (its magnitude) at 60% (docs/design/usability-1.md, 2).
+            if unlinked { alpha *= 0.6 }
             guard alpha > 0.002 else { continue }
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
             if s.visitors.contains(i) {
                 // A visitor: an open ring in its key's colour, until a transition is saved to or from it.
                 let color = look.key == nil ? Color.white : look.glow
                 context.stroke(Path(ellipseIn: rect.insetBy(dx: 0.6, dy: 0.6)), with: .color(color.opacity(0.95 * alpha)), lineWidth: 1.2)
+            } else if unlinked, look.key != nil {
+                // Too small for a white-hot middle: all key colour, its glow to its base.
+                context.fill(
+                    Path(ellipseIn: rect),
+                    with: .radialGradient(
+                        Gradient(colors: [look.glow.opacity(alpha), look.base.opacity(alpha)]),
+                        center: p, startRadius: 0, endRadius: r
+                    )
+                )
             } else if look.key != nil {
                 context.fill(
                     Path(ellipseIn: rect),
@@ -468,7 +495,8 @@ enum StarMapRenderer {
                     )
                 )
             } else {
-                context.fill(Path(ellipseIn: rect), with: .color(Color.ink2.opacity(alpha)))
+                // No key yet: a neutral `ink3` star.
+                context.fill(Path(ellipseIn: rect), with: .color(Color.ink3.opacity(alpha)))
             }
             if s.highContrast {
                 context.stroke(Path(ellipseIn: rect), with: .color((look.key == nil ? Color.white : look.base).opacity(alpha)), lineWidth: 1)

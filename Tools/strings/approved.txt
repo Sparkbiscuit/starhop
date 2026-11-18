@@ -569,6 +569,11 @@ mixcheck.reason.otherGenreYearsApart
 # Added 2026-11-17, Jot from anywhere (controls agent): Spotlight's titles for a transition and a mashup.
 spotlight.transition
 spotlight.mashup
+
+# New, 2026-11-18: usability pass 1, change 2 (every song in the sky, never "?").
+starMap.noKeyYet
+starMap.noKeyCount
+transition.fact.unknown
 section.addSongs
 # Added 2026-11-18, usability pass 1 (view control agent): the view control, Path From Here, One
 # Song's Back and Forward tooltips, File > Import from djay. Nick: wording needs no approval.
@@ -589,6 +594,8 @@ booth.mix.worthATry
 library.work.finding
 library.work.reading
 stat.reading
+starMap.work.finding
+starMap.work.reading
 # Mix check: estimated keys and the tight Fits list, 2026-11-18.
 mixcheck.reason.keysEstimated
 booth.mix.keysEstimated

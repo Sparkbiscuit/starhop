@@ -61,4 +61,7 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 2026-11-18 | A › added to the end of the iPhone focus card's stats row cut its tempo to "1… BPM": the row had no width to spare, and a Spacer at the default priority outranks the tempo's -1 (usability pass) | Shoot a crowded row with a long and a short song before adding to it | map code | words
 2026-11-18 | Mac shots from an agent's worktree failed: its sandbox can't write the app's container (~/Library/Containers/com.christoforakis.starhop), so shoot.sh couldn't copy the seed or read the window's rect (usability pass) | Mac shots and Mac hand checks come from the lead's session | agents | words
 
+2026-11-18 | Showing every song put 2,000 stars on the Wheel: its collision pass built every same-or-next-key pair and took 670ms in Release; a grid of near pairs and a start near the packed size took 52ms (sky) | Time a layout at 2,000 songs (`swift test -c release`) before showing every song anywhere, and find neighbours with a grid, not all pairs | Star Map layouts | test (WheelLayoutTests.twoThousand, NetworkLayoutTests.twoThousand)
+2026-11-18 | Keyless stars in hash slots with linear probing at 75% full moved about 10 others each time one found its key; at 60%, 0 or 1 (sky) | When a layout must keep its stars still as others leave, measure how many move per change, not only whether they overlap | Star Map layouts | test (WheelLayoutTests.clusterIsStable)
+
 ## Archive

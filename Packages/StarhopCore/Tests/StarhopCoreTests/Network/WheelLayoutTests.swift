@@ -97,25 +97,124 @@ struct WheelLayoutTests {
         #expect(small.radius == 150)
     }
 
-    @Test("Songs with no key ring the dial in a halo outside its codes")
-    func halo() {
+    @Test("Songs with no key sit in a cluster below 6 o'clock, under the codes and the caption")
+    func noKeyCluster() throws {
         let r = 200.0
         let layout = WheelLayout.compute([
-            entry("k", "4B"), entry("n1", nil), entry("n2", nil), entry("n3", nil),
+            entry("k", "4B"), entry("n1", nil), entry("n2", nil, links: 0), entry("n3", nil),
         ], radius: r)
         #expect(layout.unkeyed == ["n1", "n2", "n3"])
-        let halo = try! #require(layout.haloRadius)
-        #expect(halo > r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset)
+        let caption = try #require(layout.captionCenter)
+        let cluster = try #require(layout.cluster)
+        // The caption under the 6B code, the cluster under the caption, both on the dial's middle line.
+        #expect(caption.x == 0)
+        #expect(caption.y > r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset + 8)
+        #expect(cluster.minY > caption.y + 8)
+        #expect(abs(cluster.midX) < 1e-9)
         for id in layout.unkeyed {
-            #expect(abs(hypot(layout.positions[id]!.x, layout.positions[id]!.y) - halo) < 1e-6)
+            let p = layout.positions[id]!
+            #expect(p.y >= cluster.minY - 1e-9 && p.y <= cluster.maxY + 1e-9)
+            #expect(p.x >= cluster.minX - 1e-9 && p.x <= cluster.maxX + 1e-9)
         }
-        #expect(layout.extent >= halo)
-        // Evenly spaced.
-        let angles = layout.unkeyed.map { degrees(layout.positions[$0]!) }
-        #expect(abs(angles[1] - angles[0] - 120) < 1e-6)
+        // Fit frames it all.
+        #expect(layout.bounds.maxY >= cluster.maxY + 10)
+        #expect(layout.bounds.minY == -layout.extent)
         let none = WheelLayout.compute([entry("k", "4B")], radius: r)
-        #expect(none.haloRadius == nil)
+        #expect(none.captionCenter == nil)
+        #expect(none.cluster == nil)
         #expect(none.unkeyed.isEmpty)
+        #expect(none.bounds.height == 2 * none.extent)
+    }
+
+    @Test("A big cluster keeps its stars apart, and one leaving for its key moves only a few others")
+    func clusterIsStable() throws {
+        let unkeyed = (0..<240).map { entry(String(format: "new%03d", $0), nil, links: 0) }
+        let before = WheelLayout.compute([entry("k", "4B")] + unkeyed, radius: 180)
+        let pitch = StarMagnitude.fifth.coreDiameter + WheelLayout.spacing
+        let points = unkeyed.map { before.positions[$0.id]! }
+        for (i, a) in points.enumerated() {
+            for b in points[(i + 1)...] { #expect(distance(a, b) >= pitch - 1e-6) }
+        }
+        // Songs find their keys one at a time: each goes to its cell, and of the 200-odd left in the cluster
+        // only the few that had stepped past its slot move up. (Filled in ID order, about half the cluster
+        // would shift a slot each time.)
+        var after = unkeyed
+        var previous = before
+        var movedCounts: [Int] = []
+        for (j, k) in stride(from: 3, to: 240, by: 12).enumerated() {
+            // Round the wheel, so no cell crowds and the dial (and the cluster under it) keeps its size.
+            after[k] = entry(after[k].id, "\(j % 12 + 1)\(j % 2 == 0 ? "A" : "B")", links: 0)
+            let next = WheelLayout.compute([entry("k", "4B")] + after, radius: 180)
+            movedCounts.append(after.filter { $0.key == nil && next.positions[$0.id] != previous.positions[$0.id] }.count)
+            previous = next
+        }
+        #expect(previous.unkeyed.count == 220)
+        // Mostly a handful; once the cluster loses a ring, it settles anew.
+        let typical = movedCounts.sorted()[movedCounts.count / 2]
+        #expect(typical <= 3, "\(movedCounts)")
+        #expect(WheelLayout.clusterRings(for: 1) == 0)
+        #expect(WheelLayout.clusterRings(for: 7) == 1)
+        #expect(WheelLayout.clusterRings(for: 8) == 2)
+        #expect(WheelLayout.stableHash("abc") == WheelLayout.stableHash("abc"))
+    }
+
+    @Test("Showing every song, an unlinked song sits nearer the rim than the linked songs of its key")
+    func unlinkedOutside() {
+        let r = 220.0
+        var entries = (0..<4).map { entry("l\($0)", "8B", bpm: 100 + Double($0) * 10, links: 1 + $0 % 3) }
+        entries += (0..<4).map { entry("u\($0)", "8B", bpm: 100 + Double($0) * 10, links: 0) }
+        entries += (0..<3).map { entry("la\($0)", "3A", bpm: 120, links: 2) }
+        entries += (0..<3).map { entry("ua\($0)", "3A", bpm: 120, links: 0) }
+        let layout = WheelLayout.compute(entries, radius: r, unlinkedOutside: true)
+        let radius = { (id: String) in hypot(layout.positions[id]!.x, layout.positions[id]!.y) }
+        let linkedB = (0..<4).map { radius("l\($0)") }, unlinkedB = (0..<4).map { radius("u\($0)") }
+        #expect(unlinkedB.min()! > linkedB.max()!)
+        #expect((0..<3).map { radius("ua\($0)") }.min()! > (0..<3).map { radius("la\($0)") }.max()!)
+        // Still on their own ring and in their key's cell.
+        for e in entries {
+            let band = e.key!.letter == .a ? WheelLayout.innerBand : WheelLayout.outerBand
+            #expect(band.contains(radius(e.id) / layout.radius))
+            let off = WheelLayout.angularDistance(WheelLayout.angle(of: layout.positions[e.id]!), WheelLayout.angle(of: e.key!.number))
+            #expect(off * 180 / .pi <= WheelLayout.unlinkedSpread / 2 + 1e-6)
+        }
+        // Without it, the same songs share the band as before.
+        let plain = WheelLayout.compute(entries, radius: r)
+        #expect(plain.positions["u3"] != layout.positions["u3"])
+    }
+
+    @Test("An unlinked song finding its key moves no linked song")
+    func arrivalMovesNoLinkedSong() {
+        let linked = (0..<30).map { i in
+            entry(String(format: "l%02d", i), "\(i % 12 + 1)\(i % 2 == 0 ? "A" : "B")", bpm: 110 + Double(i), links: 1 + i % 4)
+        }
+        let waiting = entry("u-new", nil, links: 0)
+        let unlinked = (0..<20).map { entry(String(format: "u%02d", $0), "\($0 % 12 + 1)B", bpm: 120, links: 0) }
+        let before = WheelLayout.compute(linked + unlinked + [waiting], radius: 180, unlinkedOutside: true)
+        let after = WheelLayout.compute(linked + unlinked + [entry("u-new", "5B", bpm: 131, links: 0)], radius: 180, unlinkedOutside: true)
+        for e in linked { #expect(before.positions[e.id] == after.positions[e.id], "\(e.id) moved") }
+        #expect(after.unkeyed.isEmpty)
+    }
+
+    /// 2,000 songs (300 linked, 1,550 unlinked, 150 with no key): 100ms in Release (`swift test -c release`;
+    /// 52ms on 2026-11-18, 670ms before the collision pass used a grid). A Debug build is held only to a
+    /// blow-up.
+    @Test("2,000 songs on the Wheel inside the time budget")
+    func twoThousand() {
+        #if DEBUG
+        let budget = Duration.seconds(30)
+        #else
+        let budget = Duration.milliseconds(100)
+        #endif
+        var entries: [WheelLayout.Entry] = []
+        for i in 0..<2000 {
+            let code = i < 1850 ? "\(i % 12 + 1)\(i % 3 == 0 ? "A" : "B")" : nil
+            entries.append(entry(String(format: "s%04d", i), code, bpm: 100 + Double(i % 40), links: i < 300 ? 1 + i % 4 : 0))
+        }
+        let clock = ContinuousClock()
+        var layout: WheelLayout?
+        let elapsed = clock.measure { layout = WheelLayout.compute(entries, radius: 180, unlinkedOutside: true) }
+        #expect(layout?.positions.count == 2000)
+        #expect(elapsed < budget, "2,000 songs took \(elapsed)")
     }
 
     @Test("The same songs give the same wheel, in any order")

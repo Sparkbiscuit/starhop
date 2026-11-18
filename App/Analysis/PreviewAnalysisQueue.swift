@@ -37,6 +37,9 @@ final class PreviewAnalysisQueue {
     private(set) var inFlight: Set<String> = []
     /// Songs analyzed and written since launch.
     private(set) var analyzedCount = 0
+    /// Whether it has looked at the library yet (a few seconds after launch): until then no song is known to
+    /// be waiting, so none can be called stuck without a key (`KeyFinding`).
+    private(set) var hasLooked = false
     /// Songs finished since the queue last had nothing to do, whatever came of them: the progress so far,
     /// for the Library's "reading BPM and key, 37 of 240".
     private(set) var runDone = 0
@@ -155,6 +158,7 @@ final class PreviewAnalysisQueue {
 
     private func update(_ wanted: Wanted, database: StarhopDatabase) {
         lastWanted = wanted
+        if !hasLooked { hasLooked = true }
         allowed = wanted.allowed
         tempoRange = wanted.tempoRange
         guard allowed else {

@@ -344,7 +344,7 @@ struct PlayedKeyRow: View {
             Button {
                 onChange(nil)
             } label: {
-                Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? "?"))
+                Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? String(localized: .transitionFactUnknown)))
             }
             Divider()
             ForEach(CamelotKey.all, id: \.self) { camelot in
@@ -375,7 +375,7 @@ struct PlayedKeyRow: View {
                         .foregroundStyle(.ink2)
                         .accessibilityLabel(Text(.transitionKeyShiftSpoken(shift, KeyName.code(own))))
                 }
-                KeyBadge(played)
+                KeyBadge(played, songID: song.id)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.ink3)

@@ -37,8 +37,10 @@ struct MapScreen: View {
     /// The sky's arrangement, per window: the Wheel (Keys) the first time, and the last sky view while One
     /// Song shows (⌘↑ goes back to it).
     @SceneStorage("starMapArrangement") private var arrangement: NetworkArrangement = .wheel
-    /// The Network's Show, per window.
-    @SceneStorage("networkShow") private var networkShow: NetworkShow = .linked
+    /// The Network's Show, per window: every song by default (docs/design/usability-1.md, 2). A new key, so
+    /// windows that remembered Linked Songs show every song once after the update; Show Unlinked Songs in
+    /// More still turns them off.
+    @SceneStorage("starMapShow") private var networkShow: NetworkShow = .all
     @State private var model = MapModel(device: .current)
     @State private var network = NetworkModel(device: .current)
     /// The Network is in the window: while it shows, and as it fades in or out.
@@ -155,7 +157,7 @@ struct MapScreen: View {
             } action: { frame in
                 safeFrame = frame
             }
-            .modifier(MapOverlays(mode: mode, isNetworkPresent: isNetworkPresent, view: viewBinding))
+            .modifier(MapOverlays(mode: mode, isNetworkPresent: isNetworkPresent, view: viewBinding, network: network))
             #if os(macOS)
             .background { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: switchView) }
             #else
@@ -256,7 +258,7 @@ struct MapScreen: View {
     private func applyDebugZoom() async {
         guard let target = DebugFlags.double("StarhopMapZoom") else { return }
         try? await Task.sleep(for: .seconds(2))
-        // In Network the chart zooms instead (0.3 to 2.5).
+        // In Network the chart zooms instead (0.2 to 2.5).
         if mode == .network {
             network.zoom(by: target / network.zoom)
             return
@@ -411,7 +413,9 @@ struct MapScreen: View {
     /// "23 songs, 14 transitions": what the Network shows.
     private var networkCounts: String {
         if let layout = network.layout { return NetworkText.counts(layout) }
-        return NetworkText.counts(songs: library.graph.nodes.count, transitions: library.transitions.count { !$0.isDeleted })
+        // Every song by default, as the Library counts them.
+        let songs = networkShow == .all ? library.songs.count : library.graph.nodes.count
+        return NetworkText.counts(songs: songs, transitions: library.transitions.count { !$0.isDeleted })
     }
 
     private var navigationTitle: String {
@@ -911,27 +915,37 @@ private struct MapOverlays: ViewModifier {
     let mode: MapMode
     let isNetworkPresent: Bool
     let view: Binding<MapViewKind>
+    /// For the sky's line about keys, which tells it how much room it takes.
+    let network: NetworkModel
 
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .bottom) {
-                if app.isCompact {
-                    StarMapViewControl(view: Binding(
-                        get: { view.wrappedValue },
-                        set: { new in
-                            guard new != view.wrappedValue else { return }
-                            view.wrappedValue = new
-                            Haptics.selection()
-                        }
-                    ))
-                    // Large, so each segment is a 44pt target for a thumb.
-                    .controlSize(.large)
-                    .padding(6)
-                    .glassEffect(.regular, in: Capsule())
-                    .padding(.bottom, 12)
+                VStack(spacing: 8) {
+                    // "Reading BPM and key, 37 of 240" in the sky, just over the view control on iPhone, and
+                    // at the bottom centre on iPad and the Mac, whose control is in the toolbar (KeyFinding.swift).
+                    if mode == .network, isNetworkPresent {
+                        SkyKeyFindingLine(network: network, below: app.isCompact ? 0 : 20)
+                            .transition(.opacity)
+                    }
+                    if app.isCompact {
+                        StarMapViewControl(view: Binding(
+                            get: { view.wrappedValue },
+                            set: { new in
+                                guard new != view.wrappedValue else { return }
+                                view.wrappedValue = new
+                                Haptics.selection()
+                            }
+                        ))
+                        // Large, so each segment is a 44pt target for a thumb.
+                        .controlSize(.large)
+                        .padding(6)
+                        .glassEffect(.regular, in: Capsule())
+                    }
                 }
+                .padding(.bottom, app.isCompact ? 12 : 20)
             }
             .overlay(alignment: .top) {
                 if mode == .network, isNetworkPresent, let route = app.skyRoute, route.count > 1 {

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A tempo in monospaced digits: whole when it's within 0.05 of a whole number, else one decimal ("128",
 /// "127.5"), as the web shows it. `.compact` is the number alone, in the caller's font; `.prominent` adds
-/// "BPM" small beside it. No tempo shows a "?" in `ink2`, spoken "BPM unknown".
+/// "BPM" small beside it. No tempo is blank, never a "?" (docs/design/usability-1.md, 2): the line keeps its
+/// height and the caller's column its width. Spoken "BPM unknown".
 struct BPMText: View {
     enum Style: Sendable {
         case compact
@@ -26,17 +27,19 @@ struct BPMText: View {
             case .compact:
                 number
             case .row:
-                Text(verbatim: bpm.map { $0.rounded().formatted(.number.precision(.fractionLength(0)).grouping(.never)) } ?? "?")
+                Text(verbatim: bpm.map { $0.rounded().formatted(.number.precision(.fractionLength(0)).grouping(.never)) } ?? Self.blank)
                     .font(.body)
                     .monospacedDigit()
-                    .foregroundStyle(bpm == nil ? Color.ink2 : Color.ink1)
+                    .foregroundStyle(Color.ink1)
                     .lineLimit(1)
             case .prominent:
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     number.font(.title2.weight(.semibold))
-                    Text(.bpmUnit)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.ink2)
+                    if bpm != nil {
+                        Text(.bpmUnit)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.ink2)
+                    }
                 }
             }
         }
@@ -45,11 +48,14 @@ struct BPMText: View {
     }
 
     private var number: some View {
-        Text(verbatim: bpm.map(Self.format) ?? "?")
+        Text(verbatim: bpm.map(Self.format) ?? Self.blank)
             .monospacedDigit()
-            .foregroundStyle(bpm == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
+            .foregroundStyle(.primary)
             .lineLimit(1)
     }
+
+    /// No tempo: a no-break space, so the line keeps its height.
+    static let blank = "\u{00A0}"
 
     /// Whole, for rows and cards: "116", not "116.1" (desk 2026-11-17-whole-app, item 5).
     static func whole(_ bpm: Double) -> String {

@@ -3,8 +3,9 @@ import SwiftUI
 
 /// A key as a badge in its own colour (docs/design/m0-screens.md, Components): the Camelot code in
 /// monospaced semibold, key-colour text on a fill of the key colour, with a stroke. Heights and minimum
-/// widths are fixed per size (and scale with Dynamic Type), so a column of badges lines up. No key draws a
-/// "?" in `ink2` with no fill, spoken "Key unknown".
+/// widths are fixed per size (and scale with Dynamic Type), so a column of badges lines up. No key is never
+/// a "?" (docs/design/usability-1.md, 2): the badge's shape with a solid 1pt `ink3` outline and nothing
+/// inside, or a small `ink3` spinner while `songID` waits to be analysed; spoken "Key unknown".
 struct KeyBadge: View {
     enum Size: Sendable {
         case small
@@ -14,10 +15,13 @@ struct KeyBadge: View {
 
     let key: MusicalKey?
     var size: Size = .regular
+    /// The song the badge is for, so an empty one can say its key is being found.
+    var songID: String?
 
-    init(_ key: MusicalKey?, size: Size = .regular) {
+    init(_ key: MusicalKey?, size: Size = .regular, songID: String? = nil) {
         self.key = key
         self.size = size
+        self.songID = songID
     }
 
     @Environment(\.colorScheme) private var colorScheme
@@ -50,18 +54,29 @@ struct KeyBadge: View {
 
     var body: some View {
         let metrics = metrics
-        Text(verbatim: key.map(KeyName.code) ?? "?")
-            .font(.system(size: metrics.font, weight: .semibold, design: .monospaced))
-            .foregroundStyle(textStyle)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, metrics.height * 0.28)
-            .frame(minWidth: metrics.width)
-            .frame(height: metrics.height)
-            .background(fill, in: shape)
-            .overlay(shape.strokeBorder(stroke, lineWidth: 1))
-            .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
+        Group {
+            if let key {
+                Text(verbatim: KeyName.code(key))
+                    .font(.system(size: metrics.font, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(textStyle)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, metrics.height * 0.28)
+                    .frame(minWidth: metrics.width)
+                    .frame(height: metrics.height)
+                    .background(fill, in: shape)
+                    .overlay(shape.strokeBorder(stroke, lineWidth: 1))
+            } else {
+                Color.clear
+                    .frame(width: metrics.width, height: metrics.height)
+                    .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
+                    .overlay {
+                        if let songID { KeyFindingSpinner(songID: songID, diameter: metrics.height * 0.6) }
+                    }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
     }
 
     private var textStyle: Color {
@@ -78,7 +93,7 @@ struct KeyBadge: View {
 
     private var stroke: Color {
         if onAccent { return .white.opacity(contrast == .increased ? 0.8 : 0.5) }
-        guard let key else { return .hairline }
+        guard let key else { return .ink3 }
         return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
     }
 }
@@ -93,6 +108,7 @@ private struct KeyBadgeGallery: View {
                         KeyBadge(key, size: size)
                     }
                     KeyBadge(nil, size: size)
+                    KeyBadge(nil, size: size, songID: "preview")
                 }
             }
         }

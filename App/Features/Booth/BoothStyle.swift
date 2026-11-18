@@ -89,11 +89,14 @@ struct BoothLabel: View {
 }
 
 /// A key at Booth size: the code in its key colour on a 16% tint, monospaced, 8pt corners. With
-/// `played`, the tuning fork says the song is played in this key for the hop, as in the tree (`⑂ 2B`).
+/// `played`, the tuning fork says the song is played in this key for the hop, as in the tree (`⑂ 2B`). No
+/// key is the badge's shape in a solid `ink3` outline, empty, never a "?" (docs/design/usability-1.md, 2),
+/// with a small spinner while `songID` waits to be analysed.
 struct BoothKeyBadge: View {
     let key: MusicalKey?
     let size: CGFloat
     var played = false
+    var songID: String?
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 8, style: .continuous) }
 
@@ -103,13 +106,22 @@ struct BoothKeyBadge: View {
                 Image(systemName: "tuningfork")
                     .font(.booth(size * 0.75, weight: .semibold))
             }
-            Text(verbatim: key.map(KeyName.code) ?? "?")
+            // "12B" sets an empty badge's size, so it's as big as a full one.
+            Text(verbatim: key.map(KeyName.code) ?? "12B")
                 .font(.booth(size, weight: .semibold, design: .monospaced))
+                .opacity(key == nil ? 0 : 1)
+                .accessibilityLabel(key == nil ? Text(.keyUnknown) : Text(verbatim: key.map(KeyName.code) ?? ""))
         }
         .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.boothInk2)
         .padding(.horizontal, size * 0.35)
         .padding(.vertical, size * 0.1)
-        .background(key.map { KeyPalette.base($0).opacity(0.16) } ?? Color.surface2, in: shape)
+        .background(key.map { KeyPalette.base($0).opacity(0.16) } ?? .clear, in: shape)
+        .overlay {
+            if key == nil {
+                shape.strokeBorder(Color.ink3, style: EmptyKeyBadge.outline)
+                if let songID { KeyFindingSpinner(songID: songID, diameter: size * 0.8) }
+            }
+        }
         .fixedSize()
     }
 }

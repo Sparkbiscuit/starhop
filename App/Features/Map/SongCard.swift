@@ -608,25 +608,32 @@ struct MapKeyBadge: View {
     }
 
     private var stroke: Color {
-        guard let key else { return .hairline }
+        guard let key else { return .ink3 }
         return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
     }
 
     var body: some View {
         let m = metrics
         let shape = RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
-        let code: String = key.map(KeyName.code) ?? "?"
-        Text(verbatim: code)
-            .font(.system(size: m.font * scale, weight: .semibold, design: .monospaced))
-            .foregroundStyle(text)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, m.height * 0.28 * scale)
-            .frame(minWidth: m.minWidth * scale)
-            .frame(height: m.height * scale)
-            .background(fill, in: shape)
-            .overlay(shape.strokeBorder(stroke, lineWidth: 1))
-            .accessibilityHidden(true)
+        if let key {
+            Text(verbatim: KeyName.code(key))
+                .font(.system(size: m.font * scale, weight: .semibold, design: .monospaced))
+                .foregroundStyle(text)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, m.height * 0.28 * scale)
+                .frame(minWidth: m.minWidth * scale)
+                .frame(height: m.height * scale)
+                .background(fill, in: shape)
+                .overlay(shape.strokeBorder(stroke, lineWidth: 1))
+                .accessibilityHidden(true)
+        } else {
+            // No key yet: the badge's shape, outlined, empty, never a "?" (docs/design/usability-1.md, 2).
+            Color.clear
+                .frame(width: m.minWidth * scale, height: m.height * scale)
+                .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -640,12 +647,13 @@ struct MapBPM: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3 * scale) {
-            Text(verbatim: bpm.map(BPMText.format) ?? "?")
+            // No tempo is blank, never a "?" (docs/design/usability-1.md, 2).
+            Text(verbatim: bpm.map(BPMText.format) ?? BPMText.blank)
                 .font(.system(size: (prominent ? 22 : compactSize) * scale, weight: prominent ? .semibold : .medium).monospacedDigit())
-                .foregroundStyle(bpm == nil ? AnyShapeStyle(Color.ink2) : AnyShapeStyle(.primary))
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            if prominent {
+            if prominent, bpm != nil {
                 Text(.bpmUnit)
                     .font(.system(size: 12 * scale, weight: .semibold))
                     .foregroundStyle(Color.ink2)

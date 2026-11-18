@@ -281,7 +281,7 @@ struct BoothNightList: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            BoothKeyBadge(key: song?.effectiveKey, size: metrics.reason * 0.85)
+            BoothKeyBadge(key: song?.effectiveKey, size: metrics.reason * 0.85, songID: song?.id)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(.boothSpokenStar(song?.display.title ?? "", index + 1, count)))

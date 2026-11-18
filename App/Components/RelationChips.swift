@@ -116,7 +116,7 @@ struct RelationChips: View {
         case .drop2: minus + "2"
         case .lift7: "+7"
         case .drop7: minus + "7"
-        case .unknown: "?"
+        case .unknown: String(localized: .transitionFactUnknown)
         }
     }
 

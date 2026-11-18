@@ -40,6 +40,14 @@ import SwiftUI
 ///   repository (once: not again if the database already has it).
 /// - `-StarhopDemoMixSet YES`: a set named "Mix check" of four songs with no transitions between them, so
 ///   each line between two songs shows the mix check (once).
+/// - `-StarhopDemoKeyless YES|pending`: add songs with no transitions, so every song in the sky has
+///   something to show (docs/design/usability-1.md, 2): eight with keys round the wheel (the Keys rim and the
+///   Links belt) and five with no key and no preview (the "No key yet" cluster, the empty key badge). With
+///   `pending` the five read as waiting for analysis, without the network: their badges spin and the sky says
+///   "Reading BPM and key, 0 of 5"; with YES the Apple Music backfill looks for them,
+///   finds nothing, and the sky ends at "5 songs have no key".
+///   `-StarhopDemoKeyArrives <seconds>` then gives the first of them a key that long after launch, once, for
+///   recording its star's move. Once: songs already there are left as they are (the key too).
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
@@ -83,7 +91,8 @@ import SwiftUI
 ///   `-StarhopNetworkMorph YES` switches arrangement once, 2s after the sky is placed (for recording the
 ///   morph); `-StarhopNetworkDrag <title text>` drags that star 120pt right and 70 down over a second about
 ///   2s in, holds it 2.5s, then drops it; `-StarhopNetworkSynthetic <count>` draws a made-up library of that
-///   many songs instead of the real one, for timing.
+///   many songs instead of the real one, for timing, and `-StarhopNetworkSyntheticLinked <count>` links only
+///   that many of them (the rest show in the Keys rim, the Links belt and the "No key yet" cluster).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
@@ -132,7 +141,7 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopFits",
         "StarhopSpotlight", "StarhopSpotlightFind",
@@ -210,6 +219,10 @@ enum DebugLaunch {
             if DebugFlags.bool(flag) { await addDemoChain(library: library) }
         case "StarhopDemoMixSet":
             if DebugFlags.bool(flag) { await addDemoMixSet(library: library) }
+        case "StarhopDemoKeyless":
+            let pending = value.lowercased() == "pending"
+            guard pending || DebugFlags.bool(flag) else { break }
+            await addDemoKeyless(library: library, pending: pending)
         case "StarhopSet":
             // The set list arrives from its own observation, a moment after the library is ready.
             for _ in 0..<50 where library.setlists.isEmpty {
@@ -409,6 +422,61 @@ enum DebugLaunch {
         guard (try? database.setlists.save(set)) != nil else { return }
         for _ in 0..<50 where library.setlist(set.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoKeyless`: songs with no transitions, eight with keys and five with none (no preview, so
+    /// nothing analyses them), through the existing repository, in the database the shots start from. With
+    /// `pending`, the five read as waiting (`KeyFinding.debugWaitingIDs`); `-StarhopDemoKeyArrives` later
+    /// gives the first a key, as an analysis would.
+    private static func addDemoKeyless(library: LibraryModel, pending: Bool) async {
+        guard let database = library.database else { return }
+        let date = Date(timeIntervalSince1970: 1_763_400_000)
+        func key(_ number: Int, _ letter: CamelotKey.Letter, bpm: Double) -> (ResolvedValue<MusicalKey>, ResolvedValue<Double>) {
+            (
+                ResolvedValue(value: Camelot.fromCamelot(CamelotKey(number: number, letter: letter)), source: .previewEstimate, confidence: 0.8, date: date),
+                ResolvedValue(value: bpm, source: .previewEstimate, confidence: 0.8, date: date)
+            )
+        }
+        let keyed: [(String, Int, CamelotKey.Letter, Double)] = [
+            ("Harbour Lights", 1, .b, 122), ("Paper Moons", 3, .a, 124), ("Slow Satellite", 5, .b, 118),
+            ("Glass Garden", 7, .a, 126), ("Afterhours Tram", 8, .b, 128), ("Velvet Static", 10, .a, 120),
+            ("Northern Signal", 11, .b, 125), ("Low Tide Radio", 12, .a, 123),
+        ]
+        let keyless = ["Neon Weather", "Quiet Engines", "Saltwater Tape", "Midnight Ferry", "Copper Skyline"]
+        var songs: [Song] = []
+        for (i, entry) in keyed.enumerated() {
+            let values = key(entry.1, entry.2, bpm: entry.3)
+            songs.append(Song(
+                id: "debug-unlinked-\(i + 1)", title: entry.0, artist: "Starhop Demo", bpm: values.1, key: values.0,
+                addedAt: date
+            ))
+        }
+        for (i, title) in keyless.enumerated() {
+            songs.append(Song(id: "debug-keyless-\(i + 1)", title: title, artist: "Starhop Demo", addedAt: date))
+        }
+        // Before the songs arrive, so the first look at them already reads them as waiting.
+        if pending {
+            KeyFinding.debugWaitingIDs = Set(keyless.indices.map { "debug-keyless-\($0 + 1)" })
+        }
+        let have = Set(library.songs.map(\.id))
+        let count = library.songs.count
+        let fresh = songs.filter { !have.contains($0.id) }
+        for song in fresh { try? database.songs.save(song) }
+        for _ in 0..<50 where library.songs.count < count + fresh.count {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        if let delay = DebugFlags.double("StarhopDemoKeyArrives") {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                guard var song = library.song("debug-keyless-1"), song.effectiveKey == nil else { return }
+                let values = key(9, .b, bpm: 121)
+                song.key = values.0
+                song.bpm = values.1
+                song.updatedAt = Date()
+                KeyFinding.debugWaitingIDs.remove(song.id)
+                try? database.songs.save(song)
+            }
         }
     }
 
