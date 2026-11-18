@@ -255,7 +255,14 @@ private extension ShowOnMapTests {
     /// Scrolls the Library (sorted by title) down until `row` is on screen. The tab bar minimizes on the
     /// way, and the player goes inline beside it.
     func scrollToRow(_ app: XCUIApplication, _ row: XCUIElement) -> XCUIElement {
-        for _ in 0..<8 where !(row.exists && row.isHittable) {
+        // Clear of the tab bar too: a row whose top 10pt peek out above the minimized bar counts as hittable,
+        // and a swipe across its middle lands on the bar (Wasted, 2026-11-18, twice).
+        let tabBar = app.tabBars.firstMatch
+        func isClear() -> Bool {
+            guard row.exists, row.isHittable else { return false }
+            return !tabBar.exists || row.frame.maxY <= tabBar.frame.minY
+        }
+        for _ in 0..<8 where !isClear() {
             app.collectionViews.firstMatch.swipeUp(velocity: .slow)
             pause(0.5)
         }
