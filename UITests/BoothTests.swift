@@ -14,6 +14,8 @@ final class BoothTests: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest chain")
         let booth = byID(app, "set.booth")
         waitFor(booth, "the set page's Booth button")
+        XCTAssertTrue(booth.isHittable, "Booth in the set page's toolbar, not folded away")
+        attachShot("set-page-booth")
         booth.tap()
         let now = byID(app, "booth.now")
         waitFor(now, "Booth's Now", settle: 1)
