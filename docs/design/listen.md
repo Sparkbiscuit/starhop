@@ -144,3 +144,51 @@ The simulator has no microphone, so the gate needs a debug flag that feeds a can
 
 - **Listen inside Booth** (a button that names what's playing and offers it as Now). Per the spec, not continuous: two tracks blending in a loud booth won't match reliably.
 - **Continuous listening** at a party, saving each change it hears. It needs a background audio session and a way to review a night's captures. Later.
+
+## The gate, 2026-11-18 14:20
+
+**Pass, with one fix before the 5pm build.** Branch `worktree-agent-af6fe21e2a3aa5126` at 2c4a603. Shots are in that worktree's `build/shots/listen/`.
+
+**What passed, on starhop-phone and starhop-ipad:**
+- **Idle:** `shazam.logo` in `ink` at the trailing edge of both empty slots. No gold apart from Save.
+- **Listening:**
+  - the waveform, "Listening…" and Stop, inside the 60% `goldText` border;
+  - Into and the results dim and can't be tapped.
+- **Matched:**
+  - Jot's chip, then the footnote: "Matched by Shazam" in `ink2` and "Apple Music ↗" at the trailing edge;
+  - Into prompts "Listen for the next song".
+- **Both matched:**
+  - "Saves as Heard" with the ear, under the band and the percentage;
+  - each song has its own footnote;
+  - the note reads "Heard Nov 18" in placeholder style;
+  - no flames.
+
+  The line turns solid in the key colours as soon as both songs are in. That's how Jot already shows a full pair, whatever it saves as, so it's right here too.
+- **After Save:** Saving Up is in From with its footnote, and Into is empty and listening for the next song.
+- **The other states:**
+  - **Same:** "Still 3am…" under Into, and Into stays empty.
+  - **No match:** the plain sentence, then Try Again in `goldText`.
+  - **Offline:** its own sentence.
+  - **Denied:** its sentence, then Open Settings.
+
+**The agent's two calls, both accepted:**
+1. **"Apple Music ↗" gets a real 44pt target,** so Into moves down by about that much once From matches. The link is required, so it must be easy to tap, and the move comes with a match, when the sheet is already changing.
+2. **"Open System Settings" on the Mac** (`listen.openSystemSettings`). That's what macOS calls it.
+
+**Fix before 5pm: the matched footnote at accessibility sizes** (`phone-listen-axl.png`).
+- **What's wrong:**
+  - On iPhone, "Apple Music ↗" is squeezed into one letter per line down the side of the sheet.
+  - On iPad it breaks as "Apple ↗ / Music".
+- **The fix:**
+  - At accessibility sizes (`dynamicTypeSize.isAccessibilitySize`), stack the footnote, leading-aligned: "Matched by Shazam" on one line, with "Apple Music ↗" under it.
+  - Below accessibility sizes, keep the row as it is.
+  - At every size, the link's words stay together: `.lineLimit(1)` plus `.fixedSize()` on "Apple Music" and its arrow.
+  - Switching layout at the accessibility sizes is Apple's own pattern. If the audit flags the switch, accept the finding.
+
+**To check by hand, not a fix:** the code puts focus in the field after a no-match or offline result, but neither shot shows focus or the keyboard. It's probably when the shots were taken. Check it once by hand.
+
+**Known issues, not Listen's to fix (follow-ups):**
+- **Jot's chips at accessibility sizes:** "Rit…" and "Tiës…". Jot's chips need the same treatment: the title and artist wrap before they're cut.
+- **iPad:** the contrast finding on the last result rows. It already failed on main.
+
+**Not shot:** the Listen quick action on the Home Screen. Also still due by hand: one real match from a speaker on a real iPhone.
