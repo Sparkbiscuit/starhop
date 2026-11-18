@@ -68,5 +68,28 @@ final class SprintTests: StarhopUITestCase {
         try audit(app, "the Star Map's sky", known: isPad ? [.sidebar] : [])
         showView(app, "Links")
         pause(1.5)
+        XCTAssertTrue(control.buttons["Links"].isSelected, "Links, once chosen")
+    }
+
+    /// The view control (usability pass 1): One Song opens on the star selected in Keys; Back is there on iPad
+    /// (One Song's songs) and not on iPhone; and More starts with Find a Path, with no arrangement in it.
+    @MainActor
+    func testOneSongOpensOnTheSelectedStar() throws {
+        let app = try launch(.nicks, "-StarhopMapMode", "keys", "-StarhopNetworkSelect", "Wasted")
+        waitFor(byID(app, "starMap.nameplate"), "Wasted's nameplate", settle: 1)
+        XCTAssertTrue(byID(app, "starMap.nameplate").label.hasPrefix("Wasted, "), "the nameplate is Wasted's")
+        showView(app, "One Song")
+        waitForMap(app, around: "Wasted")
+        XCTAssertTrue(viewControl(app).buttons["One Song"].isSelected, "One Song, once chosen")
+        let back = app.navigationBars.buttons["Back"]
+        if isPad {
+            XCTAssertTrue(back.exists, "Back through One Song's songs on iPad")
+        } else {
+            XCTAssertFalse(back.exists, "no focus-history Back on iPhone")
+        }
+        byID(app, "map.more").tap()
+        waitFor(app.buttons["Find a Path…"].firstMatch, "More's Find a Path", settle: 0.5)
+        XCTAssertFalse(app.buttons["Constellations"].exists, "no Constellations in More")
+        XCTAssertFalse(app.buttons["Wheel"].exists, "no Wheel in More")
     }
 }

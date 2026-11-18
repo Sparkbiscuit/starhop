@@ -156,10 +156,10 @@ struct MapScreen: View {
             }
             .modifier(MapOverlays(mode: mode, isNetworkPresent: isNetworkPresent, view: viewBinding))
             #if os(macOS)
-            .background { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: show) }
+            .background { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: switchView) }
             #else
             .background {
-                if !app.isCompact { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: show) }
+                if !app.isCompact { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: switchView) }
             }
             #endif
             // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
@@ -370,12 +370,12 @@ struct MapScreen: View {
 
     /// The control, the View menu and the debug flag set the view through this.
     private var viewBinding: Binding<MapViewKind> {
-        Binding(get: { view }, set: { show($0) })
+        Binding(get: { view }, set: { switchView(to: $0) })
     }
 
     /// Goes to a view. Keys and Links are the sky's two arrangements (switching between them morphs); One
     /// Song opens on the star selected in the sky, else on the last focus.
-    private func show(_ kind: MapViewKind) {
+    private func switchView(to kind: MapViewKind) {
         guard kind != view else { return }
         if let target = kind.arrangement {
             arrangement = target
@@ -561,7 +561,10 @@ struct MapScreen: View {
                     .goldToolbarTint()
                 }
             }
-            ToolbarItem(placement: .principal) {
+            // The view control in the middle of the bar. On the Mac that's the principal place; on iPad the
+            // editor role puts a principal item where the title goes (it took the title's place, and pushed
+            // Back and Forward to the trailing side), and puts secondary actions in the middle.
+            ToolbarItem(placement: Self.viewControlPlacement) {
                 StarMapViewControl(view: viewBinding)
             }
             // More is the place's own button, alone; then Add, Search and the inspector, in the order every
@@ -583,6 +586,15 @@ struct MapScreen: View {
                 .goldToolbarTint()
             }
         }
+    }
+
+    /// Where the view control goes on iPad and the Mac: the middle of the bar.
+    private static var viewControlPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .principal
+        #else
+        .secondaryAction
+        #endif
     }
 
     /// Go to Song: a search over the map you're on (a sheet on iPhone, a popover elsewhere).

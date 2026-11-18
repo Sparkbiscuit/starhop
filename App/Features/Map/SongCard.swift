@@ -232,7 +232,8 @@ struct SongCard: View, Animatable {
                 .layoutPriority(-1)
             if metrics.focusStyle == .hero { Spacer(minLength: 0) }
             MapEnergyMeter(value: song.effectiveEnergy, scale: s)
-            if metrics.focusStyle == .compact { Spacer(minLength: 0) }
+            // Below the tempo's priority, so the tempo keeps its width and the › takes what's left.
+            if metrics.focusStyle == .compact { Spacer(minLength: 0).layoutPriority(-2) }
             Image(systemName: "chevron.right")
                 .font(.system(size: 13 * s, weight: .semibold))
                 .foregroundStyle(Color.ink2)

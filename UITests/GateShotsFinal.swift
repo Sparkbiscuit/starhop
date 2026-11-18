@@ -83,11 +83,12 @@ final class GateShotsFinal: StarhopUITestCase {
         attachShot("set-page-ax5-final")
     }
 
-    /// iPhone: the Map's toolbar with the focus capsule: Wasted, I Follow Rivers, Wasted at ExtraExtraExtraLarge
+    /// iPhone: the Map's toolbar and One Song (the focus capsule went in usability pass 1; the bar now has the plain
+    /// title): Wasted, I Follow Rivers, Wasted at ExtraExtraExtraLarge
     /// and Wasted at AccessibilityXXXL (AX5).
     @MainActor
     func testMapToolbarCapsule() throws {
-        try XCTSkipIf(isPad, "the focus capsule is the iPhone's")
+        try XCTSkipIf(isPad, "the iPhone's Map toolbar")
         let wasted = "Wasted"
         let rivers = "I Follow Rivers (The Magician Remix)"
         let shots: [(focus: String, title: String, extra: [String], name: String)] = [
