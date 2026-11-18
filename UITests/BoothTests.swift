@@ -22,14 +22,14 @@ final class BoothTests: StarhopUITestCase {
         let option = byID(app, "booth.option.set")
         waitFor(option, "In the Set's card")
         attachShot("booth-set")
-        try audit(app, "Booth, from a set", known: [.boothType])
+        try audit(app, "Booth, from a set", known: [.boothType, .boothTruncation, .boothFoot])
 
         option.tap()
         let mixedIn = byID(app, "booth.mixedIn")
         waitFor(mixedIn, "Mixed In, once there's an Up Next", settle: 0.8)
         XCTAssertTrue(byID(app, "booth.upNext").exists, "Up Next")
         attachShot("booth-upnext")
-        try audit(app, "Booth, with Up Next", known: [.boothType])
+        try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation, .boothFoot])
 
         mixedIn.tap()
         let pill = byID(app, "booth.backPill")
@@ -73,17 +73,26 @@ final class BoothTests: StarhopUITestCase {
         waitFor(byID(app, "booth.route"), "the route strip", settle: 1.5)
         waitFor(byID(app, "booth.upNext"), "the route's first song as Up Next", settle: 0.5)
         attachShot("booth-request")
-        try audit(app, "Booth, with a request", known: [.boothType])
+        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation, .boothFoot])
     }
 
-    /// With no song on, Booth asks what's playing above its search, and a pick begins the night.
+    /// With no song on, Booth asks what's playing above its search, and a pick begins the night. Reached as
+    /// a DJ would: a new, empty set, then its Booth button.
     @MainActor
     func testBoothEmptyState() throws {
-        let app = try launch(.nicks, "-StarhopBooth", "empty")
+        let app = try launch(.nicks, "-StarhopSection", "sets")
+        let new = byID(app, "sets.new.empty")
+        waitFor(new, "New Set on the empty Sets list", settle: 0.5)
+        new.tap()
+        waitFor(byID(app, "set.rename"), "the rename field", settle: 1.5)
+        app.typeText("Friday\n")
+        let booth = byID(app, "set.booth")
+        waitFor(booth, "the set page's Booth button", settle: 0.8)
+        booth.tap()
         let field = byID(app, "booth.search")
         waitFor(field, "the empty state's search")
         attachShot("booth-empty")
-        try audit(app, "Booth's empty state", known: [.boothType])
+        try audit(app, "Booth's empty state", known: [.boothType, .boothTruncation, .boothFoot])
         field.tap()
         field.typeText("Wasted")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wasted'")).firstMatch
@@ -101,5 +110,16 @@ extension KnownIssue {
     /// styles; Booth keeps the spec's sizes.
     static var boothType: KnownIssue {
         KnownIssue(name: "Booth's point sizes, scaled by @ScaledMetric", types: .dynamicType, place: .anywhere)
+    }
+
+    /// Booth's two truncations by design (docs/design/booth.md): Could Work's line of reasons is one line
+    /// that ends in an ellipsis, and Up Next's note shows two lines with the rest a tap away. VoiceOver
+    /// reads both whole, in the card's label.
+    static var boothFoot: KnownIssue {
+        KnownIssue(name: "an option scrolled half under Booth's bottom bar", types: .contrast, place: .crossing("booth.foot"))
+    }
+
+    static var boothTruncation: KnownIssue {
+        KnownIssue(name: "Could Work's reason line and Up Next's note, cut by design", types: .textClipped, place: .anywhere)
     }
 }

@@ -507,6 +507,10 @@ struct BoothScreen: View {
         .padding(.top, 8)
         .padding(.bottom, 8)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.backPill)
+        .background(Color.boothBlack)
+        // A container VoiceOver walks into, named so the UI tests know Booth's own bottom bar.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("booth.foot")
     }
 
     /// Back leading, Request trailing and filled. Back with nothing to take back stays where it is in `ink3`

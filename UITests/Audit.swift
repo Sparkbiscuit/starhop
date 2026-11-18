@@ -15,6 +15,9 @@ struct KnownIssue {
         case inspector
         /// Inside a navigation bar, bar buttons and titles the system draws.
         case navigationBar
+        /// Crossing the element with this identifier: a bar the app draws itself (Booth's bottom bar), where
+        /// a row scrolled half under it is cut, as rows are under the system's bars.
+        case crossing(String)
         case anywhere
     }
 
@@ -70,6 +73,9 @@ struct KnownIssue {
         case .navigationBar:
             guard let frame else { return false }
             return screen.elements.contains { $0.type == .navigationBar && $0.frame.contains(frame) }
+        case let .crossing(identifier):
+            guard let frame, let bar = screen.elements.first(where: { $0.identifier == identifier }) else { return false }
+            return bar.frame.intersects(frame)
         }
     }
 }
