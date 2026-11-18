@@ -4,6 +4,8 @@ M2 step 1, first half (docs/milestones.md; tonight's sprint, item F). The engine
 
 ## What only Nick can do, in order
 
+**2026-11-18:** Nick handed the portal steps over ("go for it... just keep me informed afterwards"): a session does 1 and 2 (and 7 when it's time) in the built-in browser and tells him. Planned right after the 1pm build is VALID, not before, since a capability change regenerates the provisioning profiles. Steps 3 and 4 still need his hands.
+
 1. **Turn on Push Notifications for the App ID** (developer portal, Identifiers, `com.christoforakis.starhop`). It's been open since 2026-11-15 (HANDOFF.md). CKSyncEngine hears about the other device's changes through silent pushes. A session can do it in the browser pane if Nick asks in chat (confirm the field first).
 2. **Check the App ID's iCloud box** lists the container `iCloud.com.christoforakis.starhop` (registered 2026-11-15; just look).
 3. **Register his iPhone for development.** Plug it into this Mac, trust the Mac, and turn on Developer Mode on the phone (Settings, Privacy & Security, Developer Mode, then restart). With automatic signing, Xcode registers the phone on the first Development build. The Mac registers itself the same way.
