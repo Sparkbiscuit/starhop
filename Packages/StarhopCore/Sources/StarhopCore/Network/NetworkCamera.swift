@@ -3,7 +3,7 @@
 /// its drawn size is in screen points (`NetworkMetrics`), so Fit pads the stars' bounds in screen points.
 public enum NetworkCamera {
     /// Pinch, ⌘+ and ⌘−.
-    public static let zoomRange: ClosedRange<Double> = 0.3...2.5
+    public static let zoomRange: ClosedRange<Double> = 0.2...2.5
     /// ⌘+ and ⌘− step by this.
     public static let zoomStep = 1.25
     /// Fit never zooms in past this, so one star or a pair sits modestly in the middle of the sky.
@@ -28,8 +28,9 @@ public enum NetworkCamera {
     }
 
     /// Fit: the whole sky in `visible` with `margin` clear round it (40pt, 24 on iPhone), its stars and
-    /// labels padded in screen points, at no more than 1.5 and no less than 0.3. Unlike the tree's Fit it may
-    /// go right down to 0.3, because the sky is the point. `factor` scales the zoom first (1.25 at
+    /// labels padded in screen points, at no more than 1.5 and no less than 0.2. Unlike the tree's Fit it may
+    /// go right down to 0.2, because the sky is the point: every song shows by default, and a library of 300
+    /// with 30 linked needs about 0.29 on an iPhone, 500 about 0.24. `factor` scales the zoom first (1.25 at
     /// accessibility text sizes).
     public static func fit(_ bounds: MapRect, visible: MapSize, margin: Double, factor: Double = 1) -> Placement {
         let roomX = max(1, visible.width - 2 * margin - 2 * starPadding)

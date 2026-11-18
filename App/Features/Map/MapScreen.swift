@@ -251,7 +251,7 @@ struct MapScreen: View {
     private func applyDebugZoom() async {
         guard let target = DebugFlags.double("StarhopMapZoom") else { return }
         try? await Task.sleep(for: .seconds(2))
-        // In Network the chart zooms instead (0.3 to 2.5).
+        // In Network the chart zooms instead (0.2 to 2.5).
         if mode == .network {
             network.zoom(by: target / network.zoom)
             return

@@ -299,7 +299,7 @@ struct NetworkLayoutTests {
 
 @Suite("NetworkCamera and NetworkMetrics")
 struct NetworkCameraTests {
-    @Test("Fit shows the whole sky inside the margin, and caps at 1.5 and 0.3")
+    @Test("Fit shows the whole sky inside the margin, and caps at 1.5 and 0.2")
     func fit() {
         let bounds = MapRect(x: -300, y: -150, width: 600, height: 300)
         let wide = NetworkCamera.fit(bounds, visible: MapSize(width: 1000, height: 700), margin: 40)
@@ -311,7 +311,7 @@ struct NetworkCameraTests {
         let one = NetworkCamera.fit(MapRect(x: 0, y: 0, width: 0, height: 0), visible: MapSize(width: 393, height: 700), margin: 24)
         #expect(one.zoom == 1.5)
         let huge = NetworkCamera.fit(MapRect(x: 0, y: 0, width: 50_000, height: 50_000), visible: MapSize(width: 393, height: 700), margin: 24)
-        #expect(huge.zoom == 0.3)
+        #expect(huge.zoom == 0.2)
         let accessible = NetworkCamera.fit(bounds, visible: MapSize(width: 1000, height: 700), margin: 40, factor: 1.25)
         #expect(accessible.zoom == min(1.5, wide.zoom * 1.25))
     }
@@ -328,7 +328,7 @@ struct NetworkCameraTests {
         #expect(NetworkMetrics.starScale(zoom: 1) == 1)
         #expect(NetworkMetrics.starScale(zoom: 2.5) == 1.3)
         #expect(NetworkCamera.clampedZoom(5) == 2.5)
-        #expect(NetworkCamera.clampedZoom(0.1) == 0.3)
+        #expect(NetworkCamera.clampedZoom(0.1) == 0.2)
     }
 }
 
