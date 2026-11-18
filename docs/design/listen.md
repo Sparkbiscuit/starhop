@@ -192,3 +192,7 @@ The simulator has no microphone, so the gate needs a debug flag that feeds a can
 - **iPad:** the contrast finding on the last result rows. It already failed on main.
 
 **Not shot:** the Listen quick action on the Home Screen. Also still due by hand: one real match from a speaker on a real iPhone.
+
+**Re-check, 15:55: the fix passes** at 87cff88.
+- At accessibility sizes the footnote stacks on iPhone and iPad, with "Apple Music ↗" whole on its own line.
+- The hand check found a real bug: focus never landed after a no-match or offline result. That's fixed too, and the no-match shot now shows From focused with the keyboard up.
