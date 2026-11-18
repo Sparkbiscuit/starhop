@@ -14,7 +14,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "StarhopAnalysis", dependencies: ["StarhopCore"]),
-        .testTarget(name: "StarhopAnalysisTests", dependencies: ["StarhopAnalysis", "StarhopCore"]),
+        .testTarget(
+            name: "StarhopAnalysisTests", dependencies: ["StarhopAnalysis", "StarhopCore"],
+            // Two synthetic fixtures AVFoundation can't write (an MP3 and a FLAC); Tests/make-fixtures.py.
+            resources: [.copy("Fixtures")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )
