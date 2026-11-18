@@ -337,6 +337,13 @@ extension BoothNight {
             .map { ($0.from, $0.to) }
     }
 
+    /// The key Now is played in, when the transition it was mixed in by shifts it (`Transition.toKey`, or a
+    /// mashup's other end crossed backwards); nil when it plays as it is, or for the night's first song.
+    public func nowPlayedKey(in graph: TransitionGraph) -> MusicalKey? {
+        guard played.count > 1, let now else { return nil }
+        return graph.bestEdge(from: played[played.count - 2].songID, to: now.songID)?.toPlayedKey
+    }
+
     /// Where Now is at `date`, in seconds: Now's in cue (from the transition it was mixed in by, zero
     /// without one) plus the time since Mixed In. Nil for the night's first song, which nothing mixed in.
     public func position(at date: Date, in graph: TransitionGraph) -> TimeInterval? {

@@ -349,6 +349,21 @@ struct BoothNightTests {
         #expect(night.position(at: Self.t0.addingTimeInterval(310), in: graph) == 10, "no in cue counts from zero")
     }
 
+    @Test("Now plays in the key the transition it came in by shifts it to")
+    func nowPlayedKey() {
+        var shifted = Self.link("a", "b")
+        shifted.toKey = Camelot.parseKey("2B")
+        let graph = TransitionGraph([shifted, Self.link("b", "c")])
+        var night = BoothNight.song("a", at: Self.t0)
+        #expect(night.nowPlayedKey(in: graph) == nil)
+        night.choose("b", source: .proven)
+        night.mixIn(at: Self.t0, in: nil)
+        #expect(night.nowPlayedKey(in: graph) == Camelot.parseKey("2B"))
+        night.choose("c", source: .proven)
+        night.mixIn(at: Self.t0, in: nil)
+        #expect(night.nowPlayedKey(in: graph) == nil, "plays as it is")
+    }
+
     @Test("A mashup crossed backwards swaps its cues")
     func reversedCues() {
         let graph = TransitionGraph([Self.link("b", "a", outAt: 50, inAt: 20, kind: .mashup)])

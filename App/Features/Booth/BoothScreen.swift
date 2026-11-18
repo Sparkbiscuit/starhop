@@ -356,7 +356,7 @@ struct BoothScreen: View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
             BoothHopLine(
-                from: link?.nowKey ?? library.song(nowID)?.effectiveKey,
+                from: link?.nowKey ?? booth.nowPlayedKey ?? library.song(nowID)?.effectiveKey,
                 to: link?.nextKey ?? song.effectiveKey,
                 untried: link == nil
             )
@@ -477,47 +477,56 @@ struct BoothScreen: View {
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
                 .accessibilityIdentifier("booth.backPill")
             }
-            HStack(spacing: 12) {
-                Button {
-                    booth.back()
-                } label: {
-                    Label { Text(.boothBack) } icon: { Image(systemName: "arrow.uturn.backward") }
-                        .font(.booth(metrics.barText, weight: .semibold))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .foregroundStyle(booth.night?.canGoBack == true ? Color.boothInk : Color.ink3)
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: metrics.barHeight)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(booth.night?.canGoBack != true)
-                .keyboardShortcut("z", modifiers: .command)
-                .accessibilityIdentifier("booth.back")
-                Spacer(minLength: 0)
-                Button {
-                    isRequesting = true
-                } label: {
-                    Label { Text(.boothRequest) } icon: { Image(systemName: "magnifyingglass") }
-                        .labelStyle(TrailingIconLabelStyle())
-                        .font(.booth(metrics.barText, weight: .semibold))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .foregroundStyle(Color.boothInk)
-                        .padding(.horizontal, 22)
-                        .frame(minHeight: metrics.barHeight)
-                        .background(Color.surface3, in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut("f", modifiers: .command)
-                .accessibilityIdentifier("booth.request")
+            // Words and glyphs on one line; where the words don't fit beside each other (the largest text
+            // sizes), the glyphs alone, named for VoiceOver.
+            ViewThatFits(in: .horizontal) {
+                bar(metrics, glyphsOnly: false)
+                bar(metrics, glyphsOnly: true)
             }
         }
         .padding(.horizontal, metrics.margin)
         .padding(.top, 8)
         .padding(.bottom, 8)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.backPill)
+    }
+
+    /// Back leading, Request trailing and filled. Back with nothing to take back stays where it is in `ink3`
+    /// (4.6:1, where the system's disabled dimming measured 1.9:1) and does nothing.
+    private func bar(_ metrics: BoothMetrics, glyphsOnly: Bool) -> some View {
+        let canGoBack = booth.night?.canGoBack == true
+        return HStack(spacing: 12) {
+            Button {
+                if canGoBack { booth.back() }
+            } label: {
+                Label { Text(.boothBack) } icon: { Image(systemName: "arrow.uturn.backward") }
+                    .labelStyle(BarLabelStyle(glyphsOnly: glyphsOnly, trailingIcon: false))
+                    .font(.booth(metrics.barText, weight: .semibold))
+                    .foregroundStyle(canGoBack ? Color.boothInk : Color.ink3)
+                    .padding(.horizontal, 16)
+                    .frame(minWidth: metrics.barHeight, minHeight: metrics.barHeight)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("z", modifiers: .command)
+            .accessibilityHidden(!canGoBack)
+            .accessibilityIdentifier("booth.back")
+            Spacer(minLength: 0)
+            Button {
+                isRequesting = true
+            } label: {
+                Label { Text(.boothRequest) } icon: { Image(systemName: "magnifyingglass") }
+                    .labelStyle(BarLabelStyle(glyphsOnly: glyphsOnly, trailingIcon: true))
+                    .font(.booth(metrics.barText, weight: .semibold))
+                    .foregroundStyle(Color.boothInk)
+                    .padding(.horizontal, 22)
+                    .frame(minWidth: metrics.barHeight, minHeight: metrics.barHeight)
+                    .background(Color.surface3, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("f", modifiers: .command)
+            .accessibilityIdentifier("booth.request")
+        }
     }
 
     // MARK: - The empty state
@@ -583,12 +592,24 @@ struct BoothScreen: View {
     #endif
 }
 
-/// The words, then the glyph: "Request ⌕".
-private struct TrailingIconLabelStyle: LabelStyle {
+/// The bottom bar's labels: "↶ Back" and "Request ⌕" on one line each, or the glyphs alone. The words stay
+/// the label VoiceOver reads either way.
+private struct BarLabelStyle: LabelStyle {
+    let glyphsOnly: Bool
+    let trailingIcon: Bool
+
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 8) {
-            configuration.title
-            configuration.icon
+        if glyphsOnly {
+            Label(configuration)
+                .labelStyle(.iconOnly)
+        } else {
+            HStack(spacing: 8) {
+                if !trailingIcon { configuration.icon }
+                configuration.title
+                    .lineLimit(1)
+                    .fixedSize()
+                if trailingIcon { configuration.icon }
+            }
         }
     }
 }

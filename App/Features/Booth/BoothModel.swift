@@ -68,6 +68,11 @@ final class BoothModel {
         []
     }
 
+    /// The key Now is played in, when the transition it came in by shifts it.
+    var nowPlayedKey: MusicalKey? {
+        night?.nowPlayedKey(in: library.graph)
+    }
+
     /// Where Now is at `date` (Now's in cue plus the time since Mixed In), or nil for the first song.
     func position(at date: Date) -> TimeInterval? {
         night?.position(at: date, in: library.graph)

@@ -49,7 +49,17 @@ enum BoothDebugLaunch {
         if let title = DebugFlags.string("StarhopBoothRequest"), let song = library.song(titleContaining: title) {
             booth.request(song.id)
         }
+        // After the launch's other flags have moved the window (a section, a pushed page): a cover asked for
+        // in the same moment as a tab changes never showed (BoothTests' empty state). Asked again if not.
+        try? await Task.sleep(for: .milliseconds(800))
         app.isBoothPresented = true
+        for _ in 0..<3 {
+            try? await Task.sleep(for: .milliseconds(1000))
+            guard !booth.isShowing else { return }
+            app.isBoothPresented = false
+            try? await Task.sleep(for: .milliseconds(300))
+            app.isBoothPresented = true
+        }
     }
 
     /// `-StarhopBoothDemo YES`: made-up transitions out of Now, so Proven has several cards and the best has

@@ -52,9 +52,9 @@ struct BoothMetrics {
     /// Now's artists and the bottom bar's words.
     var secondary: CGFloat { pick(20, 22) }
     var button: CGFloat { pick(22, 24) }
-    /// Back and Request: they grow with the text to 1.4 times and no further, so the two always share the
-    /// bottom bar's one line.
-    var barText: CGFloat { min(secondary, (size == .large ? 22 : 20) * 1.4) }
+    /// Back and Request. Where their words don't fit one line beside each other, the bar shows their glyphs
+    /// alone (`BoothScreen.foot`), which VoiceOver still reads by name.
+    var barText: CGFloat { secondary }
     var mixedInHeight: CGFloat { max(72, (72 * scale).rounded()) }
     var barHeight: CGFloat { max(56, (56 * scale).rounded()) }
     var optionMinHeight: CGFloat { max(72, (72 * scale).rounded()) }
@@ -65,13 +65,17 @@ struct BoothMetrics {
 }
 
 /// A Booth section label: NOW, UP NEXT, IN THE SET, PROVEN, COULD WORK, in capitals with 0.08em tracking.
+/// On a card (Up Next's `surface2`) `ink3` measures 3.6:1, so the label there is `ink2` (7:1); on black it's
+/// `ink3` (4.6:1), as the spec has it.
 struct BoothLabel: View {
     let text: LocalizedStringResource
     let metrics: BoothMetrics
+    var onCard = false
 
-    init(_ text: LocalizedStringResource, _ metrics: BoothMetrics) {
+    init(_ text: LocalizedStringResource, _ metrics: BoothMetrics, onCard: Bool = false) {
         self.text = text
         self.metrics = metrics
+        self.onCard = onCard
     }
 
     var body: some View {
@@ -79,7 +83,7 @@ struct BoothLabel: View {
             .textCase(.uppercase)
             .font(.booth(metrics.label, weight: .semibold))
             .tracking(metrics.label * 0.08)
-            .foregroundStyle(metrics.labelColor)
+            .foregroundStyle(onCard && !metrics.increasedContrast ? Color.ink2 : metrics.labelColor)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -164,9 +168,13 @@ enum BoothText {
 
     /// Now, read as one element: "Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM", and the
     /// position.
-    static func spokenNow(_ song: Song, position: String?) -> String {
+    static func spokenNow(_ song: Song, playedKey: MusicalKey?, position: String?) -> String {
         var parts = [String(localized: .boothSpokenNow(song.display.title, song.display.artists))]
-        parts.append(KeyName.accessibilityLabel(song.effectiveKey))
+        if let playedKey {
+            parts.append(String(localized: .mapSpokenPlayedIn(KeyName.accessibilityLabel(playedKey))))
+        } else {
+            parts.append(KeyName.accessibilityLabel(song.effectiveKey))
+        }
         if let bpm = song.effectiveBPM { parts.append(BPMText.accessibilityLabel(bpm)) }
         if let position { parts.append(position) }
         return parts.joined(separator: ", ")

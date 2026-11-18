@@ -31,7 +31,9 @@ struct BoothNowBlock: View {
                     .foregroundStyle(Color.boothInk2)
                     .lineLimit(lineLimit)
                 HStack(spacing: 12) {
-                    BoothKeyBadge(key: song.effectiveKey, size: metrics.facts)
+                    // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
+                    let played = booth.nowPlayedKey
+                    BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil)
                     if let bpm = song.effectiveBPM {
                         Text(verbatim: BPMText.format(bpm))
                             .font(.booth(metrics.facts, design: .monospaced))
@@ -51,7 +53,7 @@ struct BoothNowBlock: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: BoothText.spokenNow(song, position: position.map(spokenEstimate))))
+            .accessibilityLabel(Text(verbatim: BoothText.spokenNow(song, playedKey: booth.nowPlayedKey, position: position.map(spokenEstimate))))
             .accessibilityIdentifier("booth.now")
         }
     }
@@ -119,7 +121,7 @@ struct BoothUpNextCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                BoothLabel(.boothLabelUpNext, metrics)
+                BoothLabel(.boothLabelUpNext, metrics, onCard: true)
                 Spacer(minLength: 8)
                 if let played = link?.nextKey {
                     BoothKeyBadge(key: played, size: metrics.label * 1.3, played: true)
