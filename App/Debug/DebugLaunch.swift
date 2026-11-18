@@ -320,9 +320,11 @@ enum DebugLaunch {
             try? await Task.sleep(for: .milliseconds(500))
             if let followed = StarhopLink(activity: activity) { await app.open(followed, library: library) }
         case "StarhopSpotlightFind":
-            // Waits up to 15 seconds for the indexer to send the library.
+            // Waits up to 45 seconds for the indexer to send the library. After a test runner's reinstall the
+            // phone's search daemon spends about 23s deleting the old runner's items, and the app's own
+            // delete waits behind it (2026-11-18).
             await waitForLibrary(library, songs: 1)
-            for _ in 0..<30 {
+            for _ in 0..<90 {
                 if let identifier = await spotlightItems(titled: value).first, let link = StarhopLink(string: identifier) {
                     await app.open(link, library: library)
                     break

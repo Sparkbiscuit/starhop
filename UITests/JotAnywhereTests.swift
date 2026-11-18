@@ -127,7 +127,7 @@ final class JotAnywhereTests: StarhopUITestCase {
     @MainActor
     func testSpotlightIndexHoldsTheLibrary() throws {
         let app = try launch(.madeUp, "-StarhopSection", "map", "-StarhopSpotlightFind", "Warehouse Edit")
-        waitFor(app.buttons["Show in Star Map"].firstMatch, "Song's actions, after Spotlight found the song", timeout: 30)
+        waitFor(app.buttons["Show in Star Map"].firstMatch, "Song's actions, after Spotlight found the song", timeout: 60)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Warehouse Edit")).firstMatch.exists,
                       "Warehouse Edit's page, from its item in the index")
     }
