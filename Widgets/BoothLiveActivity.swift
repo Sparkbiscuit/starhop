@@ -475,16 +475,18 @@ private struct BoothActivityHow: View {
     }
 
     /// The cues mono, as times read; the technique after the dot in the proportional face, since in mono a
-    /// word reads as code.
+    /// word reads as code. The dot and its two spaces are set with the cues: a proportional space after mono
+    /// digits is too narrow to read, so "In 0:32·Echo Out" ran together.
     private func provenLine(cues: String?, technique: String?) -> AttributedString {
+        let mono = Font.system(size: size, weight: .semibold, design: .monospaced)
         var line = AttributedString()
         if let cues {
-            var run = AttributedString(cues)
-            run.font = .system(size: size, weight: .semibold, design: .monospaced)
+            var run = AttributedString(cues + (technique == nil ? "" : " \u{00B7} "))
+            run.font = mono
             line += run
         }
         if let technique {
-            var run = AttributedString((cues == nil ? "" : " \u{00B7} ") + technique)
+            var run = AttributedString(technique)
             run.font = .system(size: size, weight: .semibold)
             line += run
         }
