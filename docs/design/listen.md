@@ -188,11 +188,32 @@ The simulator has no microphone, so the gate needs a debug flag that feeds a can
 **To check by hand, not a fix:** the code puts focus in the field after a no-match or offline result, but neither shot shows focus or the keyboard. It's probably when the shots were taken. Check it once by hand.
 
 **Known issues, not Listen's to fix (follow-ups):**
-- **Jot's chips at accessibility sizes:** "Rit…" and "Tiës…". Jot's chips need the same treatment: the title and artist wrap before they're cut.
-- **iPad:** the contrast finding on the last result rows. It already failed on main.
+- **Jot's chips at accessibility sizes:** "Rit…" and "Tiës…". Jot's chips need the same treatment: the title and artist wrap before they're cut. *Done at cb56624, gated below.*
+- **iPad:** the contrast finding on the last result rows. It already failed on main. *Not a defect, gated below.*
 
 **Not shot:** the Listen quick action on the Home Screen. Also still due by hand: one real match from a speaker on a real iPhone.
 
 **Re-check, 15:55: the fix passes** at 87cff88.
 - At accessibility sizes the footnote stacks on iPhone and iPad, with "Apple Music ↗" whole on its own line.
 - The hand check found a real bug: focus never landed after a no-match or offline result. That's fixed too, and the no-match shot now shows From focused with the keyboard up.
+
+## The gate, Jot's chips at accessibility sizes, 2026-11-18 16:30
+
+**Pass,** at cb56624, for tomorrow's build.
+
+**What passed:**
+- **The chips:** at accessibility sizes the art, key badge and ✕ take the top row, and the title and artist get the field's whole width below it and wrap: "Ritual / Tiësto, Jonas Blue & Rita Ora". Nothing is cut, on iPhone or iPad.
+- **Below accessibility sizes,** nothing changes.
+
+**Scrolling at AX L: accepted.** With both songs heard, the flames and the note sit below the fold, and the fields scroll. That's how large text should behave.
+- Save stays in the header, always in reach.
+- The dated note saves as it is if it's left alone.
+- No one needs to scroll to save a heard pair.
+
+**The iPad contrast finding: not a defect,** as the agent reads it.
+- The row it flags is laid out below the sheet's bottom edge, so the audit is measuring the dimmed Library behind it.
+- Keeping the narrow known issue is right.
+
+**Seen in passing, no action:** the iPad shots show "Sync: … / Pending: … / Last error: …" under "iCloud sync is off" in the sidebar. That's `SyncDebugLines`, which only Debug builds have (`#if DEBUG`), so TestFlight never shows it.
+
+**Not shot:** AX5, the largest size. The chips' layout is the same from AX1 up, so AX L stands for it. Look once by hand on a phone.
