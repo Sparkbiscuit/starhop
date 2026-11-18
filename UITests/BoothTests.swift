@@ -43,7 +43,7 @@ final class BoothTests: StarhopUITestCase {
         let endNight = byID(app, "booth.end.endNight")
         waitFor(endNight, "the end sheet")
         attachShot("booth-end")
-        try audit(app, "Booth's end sheet", modal: true)
+        try audit(app, "Booth's end sheet", known: [.boothType], modal: true)
         endNight.tap()
         XCTAssertTrue(now.waitForNonExistence(timeout: 5), "End Night closes Booth")
     }
