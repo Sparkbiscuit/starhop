@@ -397,6 +397,8 @@ extension View {
             PasteNotesSheet { isPresented.wrappedValue = false }
                 .preferredColorScheme(.dark)
                 #if os(iOS)
+                // Outside RootView's tint: the ✕ and Import go gold like Jot's (desk 2026-11-17-imports, 1).
+                .tint(.goldText)
                 .presentationDetents([.large])
                 .presentationSizing(.form)
                 #endif

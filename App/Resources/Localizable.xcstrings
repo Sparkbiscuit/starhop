@@ -1333,6 +1333,18 @@
         }
       }
     },
+    "fileImport.from" : {
+      "comment" : "Under a matched song in a file import review: what the file itself calls the track (\"From Losing It (Studio Edit) - FISHER\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
+          }
+        }
+      }
+    },
     "fileImport.menu.own" : {
       "comment" : "File review: a song's menu item that keeps the song as the file has it, with no Apple Music match.",
       "extractionState" : "manual",

@@ -46,7 +46,7 @@ def arc(a, b, control):
 
 
 paths = [arc(STARS[0], STARS[1], CONTROLS[0]), arc(STARS[1], STARS[2], CONTROLS[1])]
-print(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {BOX} {BOX}" width="24" height="24">')
+print(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {BOX} {BOX}" width="27.6" height="27.6">')
 for d in paths:
     if d:
         print(f'<path d="{d}" fill="none" stroke="#000" stroke-width="{LINE}" stroke-linecap="round" stroke-linejoin="round"/>')

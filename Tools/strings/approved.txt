@@ -460,3 +460,4 @@ fileImport.menu.own
 fileImport.rekordbox.notAffiliated
 undo.importFile
 stat.source.playlistExport
+fileImport.from

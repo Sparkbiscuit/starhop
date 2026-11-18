@@ -372,7 +372,7 @@ private struct FileImportReview: View {
             if model.batch.source == .rekordbox {
                 Text(.fileImportRekordboxNotAffiliated)
                     .font(.footnote)
-                    .foregroundStyle(.ink2)
+                    .foregroundStyle(.ink3)
                     .padding(.top, 4)
             }
         }
@@ -465,14 +465,6 @@ private struct TrackReviewRow: View {
             pending
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                // What the file calls it, over a match that's called something else ("Studio Edit" matched
-                // to "Radio Edit"), as Paste Notes shows the line it read.
-                if let fileName = fileTitleWhenDifferent {
-                    Text(verbatim: fileName)
-                        .font(.caption)
-                        .foregroundStyle(.ink2)
-                        .lineLimit(wraps ? nil : 1)
-                }
                 Menu {
                     menu
                 } label: {
@@ -521,22 +513,22 @@ private struct TrackReviewRow: View {
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
                     .lineLimit(wraps ? nil : 1)
-                HStack(spacing: 8) {
-                    status
-                    if choice != .skip {
-                        if let key = track.key?.value { KeyBadge(key, size: .small) }
-                        if let bpm = track.bpm?.value {
-                            BPMText(bpm)
-                                .font(.caption)
-                        }
-                    }
+                status
+                // What the file calls it, when the match is called something else ("Studio Edit" matched
+                // to "Radio Edit"): inside the row, quietly (desk 2026-11-17-imports, should-fix 4).
+                if let fileName = fileTitleWhenDifferent {
+                    Text(.fileImportFrom(fileName))
+                        .font(.caption)
+                        .foregroundStyle(.ink3)
+                        .lineLimit(wraps ? nil : 1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.ink3)
-                .accessibilityHidden(true)
+            // The key and BPM the file brings, where every song row has them; the whole row is the match
+            // menu's label, so it needs no chevrons (should-fix 3).
+            if choice != .skip {
+                SongRowFacts(key: track.key?.value, bpm: track.bpm?.value)
+            }
         }
         .frame(minHeight: 44)
         .contentShape(Rectangle())
@@ -559,7 +551,7 @@ private struct TrackReviewRow: View {
         return switch choice {
         case .library: ("checkmark", .appleMusicImportInLibrary, .ink2)
         case .catalog where row?.confidence == .exact: ("plus", .jotAppleMusic, .ink2)
-        case .catalog: ("exclamationmark.triangle", .pasteNotesRowCheck, .goldText)
+        case .catalog: ("exclamationmark.triangle", .pasteNotesRowCheck, .bandTrick)
         case .typed, .idea: ("plus", .jotNewSongBadge, .ink2)
         case .skip: ("xmark", .pasteNotesRowSkipped, .ink2)
         }
@@ -655,6 +647,8 @@ extension View {
                 .environment(actions)
                 .preferredColorScheme(.dark)
                 #if os(iOS)
+                // Outside RootView's tint: the ✕ and Import go gold like Jot's (desk 2026-11-17-imports, 1).
+                .tint(.goldText)
                 .presentationDetents([.large])
                 .presentationSizing(.form)
                 #endif

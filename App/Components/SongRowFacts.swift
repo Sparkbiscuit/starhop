@@ -6,14 +6,26 @@ import SwiftUI
 /// Library, Jot, Find a Path, the set page, the Song page's links and the pickers all use it, so the key and
 /// BPM sit in the same place wherever a song is listed.
 struct SongRowFacts: View {
-    let song: Song
+    let key: MusicalKey?
+    let bpm: Double?
+
+    init(song: Song) {
+        key = song.effectiveKey
+        bpm = song.effectiveBPM
+    }
+
+    /// A row for something that isn't a song yet: an imported file's own key and BPM.
+    init(key: MusicalKey?, bpm: Double?) {
+        self.key = key
+        self.bpm = bpm
+    }
 
     @ScaledMetric(relativeTo: .body) private var bpmColumn: CGFloat = 44
 
     var body: some View {
         HStack(spacing: 8) {
-            KeyBadge(song.effectiveKey)
-            BPMText(song.effectiveBPM, style: .row)
+            KeyBadge(key)
+            BPMText(bpm, style: .row)
                 .frame(minWidth: bpmColumn, alignment: .trailing)
         }
     }
