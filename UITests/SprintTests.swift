@@ -14,6 +14,10 @@ final class SprintTests: StarhopUITestCase {
         add.tap()
         let from = byID(app, "jot.from")
         waitFor(from, "Jot's From field", settle: 0.8)
+        // From takes the focus and the keyboard rises under the sheet: audited mid-rise, the sheet's words
+        // read as clipped, unreadable or not scaling from one run to the next (three runs, 2026-11-18), so
+        // the audit waits for the keyboard to settle.
+        if app.keyboards.firstMatch.waitForExistence(timeout: 3) { pause(1.5) }
         try audit(app, "Jot a Transition", modal: true)
         from.typeText("Language > Outsi")
         // The shorthand splits after a pause: Language is picked, and so is Outside, the library's only song
