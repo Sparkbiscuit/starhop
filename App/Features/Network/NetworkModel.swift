@@ -366,7 +366,8 @@ final class NetworkModel {
         var graph = graph
         #if DEBUG
         if let count = DebugFlags.double("StarhopNetworkSynthetic").map(Int.init), count > 0 {
-            let synthetic = StarMapDebug.library(count: count)
+            let linked = DebugFlags.double("StarhopNetworkSyntheticLinked").map(Int.init)
+            let synthetic = StarMapDebug.library(count: count, linked: linked)
             songs = synthetic.songs
             transitions = synthetic.transitions
             titles = Dictionary(uniqueKeysWithValues: songs.map { ($0.id, $0.title) })

@@ -85,7 +85,8 @@ import SwiftUI
 ///   `-StarhopNetworkMorph YES` switches arrangement once, 2s after the sky is placed (for recording the
 ///   morph); `-StarhopNetworkDrag <title text>` drags that star 120pt right and 70 down over a second about
 ///   2s in, holds it 2.5s, then drops it; `-StarhopNetworkSynthetic <count>` draws a made-up library of that
-///   many songs instead of the real one, for timing.
+///   many songs instead of the real one, for timing, and `-StarhopNetworkSyntheticLinked <count>` links only
+///   that many of them (the rest show in the Keys rim, the Links belt and the "No key yet" cluster).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the

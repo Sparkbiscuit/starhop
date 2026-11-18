@@ -199,7 +199,8 @@ struct StarMapScrollCatcher: UIViewRepresentable {
 /// `-StarhopNetworkSynthetic <count>` (Debug): a made-up library of that many songs with keys, tempos and
 /// chains of transitions, so the Star Map can be timed on 300 stars. Only the Star Map sees it.
 enum StarMapDebug {
-    static func library(count: Int) -> (songs: [Song], transitions: [StarhopCore.Transition]) {
+    /// `count` made-up songs, most with a key, the first `linked` (all, by default) in chains and branches.
+    static func library(count: Int, linked: Int? = nil) -> (songs: [Song], transitions: [StarhopCore.Transition]) {
         var state: UInt64 = 0x5EED
         func next() -> Double {
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
@@ -214,7 +215,7 @@ enum StarMapDebug {
         }
         var transitions: [StarhopCore.Transition] = []
         var seen: Set<String> = []
-        for i in 1..<max(1, count) where next() < 0.85 {
+        for i in 1..<max(1, min(count, linked ?? count)) where next() < 0.85 {
             let from = songs[Int(next() * Double(i))].id, to = songs[i].id
             let t = StarhopCore.Transition(
                 from: from, to: to, kind: next() < 0.1 ? .mashup : .transition, rating: Rating(Int(next() * 6)),
