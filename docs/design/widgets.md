@@ -230,3 +230,7 @@ With each pair it writes both songs' title, artist, key, whole BPM, the band, Mi
 2. Listen shows `shazam.logo` and Booth shows `headphones`, both white; only Jot is gold.
 3. Each opens what it says: Listen opens Jot already listening, and Booth opens Booth, or the night that's open.
 4. One on the Action button.
+
+**Re-check, 16:05: the fix passes** at ac11810.
+- The bottom line reads "Needs a trick: key shift · Works if you pitch Prett…" and "Should work · 115 to 130 BPM (+13%), 2B to 2A".
+- The band and trick are in the band colour, the reason in `ink2`.
