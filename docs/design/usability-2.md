@@ -182,3 +182,52 @@ I'll shoot the same walk after the build (`build/verify/usability2/walk.txt`). T
 - Say what a dashed line means.
 - Say what Ideas and Sets are for before there's anything in them.
 - Start Booth from a set without guessing a glyph.
+
+## The gate, shot 2026-11-18
+
+**Verdict: usability 2 passes its five questions. Three should-fix items before window 4's runs.** The first is new: finding 1's own fix (the sidebar showing upright) leaves the iPad's map too narrow to work in.
+
+What I shot: main at 54265b8, 66 frames (`build/verify/usability2/gate.txt`, the walk plus ghost cards, Ideas, a set and Booth at a large size, Booth with Up Next chosen, and six iPad roots with the sidebar hidden). Shots are in `build/verify/usability2/shots/gate/`, sheets in `shots/gate/sheets/`, and the ghost cards in One Song in `shots/ghosts/`.
+
+The five questions:
+- **Library and Sets in one tap on iPad held upright:** yes. The sidebar shows at first launch, and with it hidden every root has Show Sidebar at its leading edge (Star Map, Library, Sets, Ideas, One Song). The set page keeps the system's button beside ‹.
+- **Show in Star Map on iPhone:** yes. Friends Now comes into view where it lies, with its card above it and the whole wheel and the tab bar in view.
+- **What a dashed line means:** yes, the tip says it.
+- **What Ideas and Sets are for, empty:** yes, both say it.
+- **Booth from a set:** yes. The set page reads ‹, title, "Booth", Edit, and the second + is gone.
+
+What else landed, as ruled:
+- **The Map's tab bar** stays full at rest.
+- **Find a Path:** "Key +1", "Another Path" and "Show in Star Map" are all in words.
+- **Booth:** the hop line runs from Now's key to Up Next. Could Work's second line is "Needs a trick: ride the pitch, 115 to 120 BPM…", and the trick now shows.
+- **Whole BPMs** on map cards, the nameplate, Go to Song and Fits.
+- **Ideas' closing row**, Song to Find with its magnifying glass, and the Song page's one More menu.
+- **Ghost cards:** on iPhone, two a side, dashed, each with its band in its colour under the title, and different songs before and after. They read as suggestions, not as songs on the map. On iPad, see should-fix 1.
+
+The two audit flags, settled by eye:
+- **Ideas' closing row at a large size:** it grows with the text, wraps and scrolls clear of the tab bar. It passes; the flag is a misread.
+- **Could Work's two-colour line:** both runs read cleanly on Booth's black, the band word at 8.2:1 and the reason at 11:1. It passes. The audit samples one run of a two-colour line, so the flag is a misread.
+
+### Should-fix, ranked
+
+**1. iPad held upright with the sidebar showing: the map has too little room.** The split view is `.balanced` (RegularRoot.swift:152), so the sidebar takes about 320 points and leaves the map about 500. Three things break there, and the first is the first screen every new iPad owner sees after import:
+- Keys and Links: the title is cut to "S" beside the view control. `MapToolbarRoom` is meant to drop a title that doesn't fit, but it misjudges the room at this width.
+- One Song: the view control folds into », so Keys, Links and One Song are gone from the bar.
+- One Song's fit puts the focus card against the sidebar. Add Before and its ghost cards are off the screen to the left.
+
+The ruling: in a window narrower than about 1,000 points (iPad upright, or a narrow window), the sidebar overlays the map, the way Mail and Notes do it upright (`.prominentDetail`). It shows at first launch as now, and picking a place hides it. In landscape, and on the Mac, it stays `.balanced` beside the map. The map then always has the full width it was laid out for. Also fix `MapToolbarRoom`'s measure on its own: whatever the width, it must never draw "S".
+
+**2. Booth, Proven at accessibility sizes: "Saving Up" becomes "S…".** The title shares its line with the key badge, the BPM and five flames, and at AX sizes they leave it one letter (`phone-g05-booth-song-ax.png`). At accessibility sizes, Proven's key, BPM and flames move to a second line under the title, as Could Work's band line does. The title then gets the whole width, on up to two lines. Default sizes stay as they are.
+
+**3. The iPhone Song page's scroll edge: the gold Preview tile shows through ‹.** Scrolled down, the tile slides under the bar's glass. ‹ then sits on a gold blob that reads as a gold, selected button, and "Show in Star Map" ghosts under the title (`phone-s08-song-sections.png`). Give the Song page a hard top edge on iPhone (`.scrollEdgeEffectStyle(.hard, for: .top)`), so content stops at a solid edge under the bar instead of glowing through it.
+
+### Seen and left as they are
+
+- **The set page at AX sizes:** iOS folds Booth and Edit into •••. Booth is one more tap away there, and that's acceptable at these sizes. Don't force it.
+
+### Not covered by this shoot
+
+- **Booth's untried Up Next card:** `-StarhopBoothUpNext YES` chose the proven song, so I haven't seen the trick-first line on that card. The UI test, or a by-hand look, covers it.
+- **The iPad sidebar button in a small window,** beside the window controls. It needs hands.
+- **The dropped One Song tap** (finding 3): shots can't tap.
+- **The Mac by-hand list** above, still waiting for its screen.
