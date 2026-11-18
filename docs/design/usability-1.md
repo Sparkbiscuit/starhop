@@ -201,6 +201,27 @@ No tour, and no tips on buttons. If a button needs a tip, the button is wrong, a
 - **The iPad and Mac title menu goes.** Its items are in More, the same as on iPhone, so there's one home for view options on every device.
 - **Later, not tonight:** an unlinked song in One Song shows Mix check's "Could Work" songs as ghost cards beside Add Before and Add Next, so a lonely card has somewhere to go.
 
+### 8. The Mac menus follow the same model
+
+These rulings come from the lead's menu list (main at d80af07).
+
+- **View:**
+  - Replace "All Songs", "Wheel" and "Constellations" with the view picker: "Keys" ⌥⌘1, "Links" ⌥⌘2, "One Song" ⌥⌘3, checked like any picker.
+  - Under it, "Show Unlinked Songs" as a checked toggle. It's the existing string, the same one More uses, so the menu and More say the same thing.
+  - Tidy Up, Zoom In, Zoom Out, Fit Map and Booth stay.
+- **Go:**
+  - "Show Tree ⌘↓" and "Show Star Map ⌘↑" go: they were the star button in menu form.
+  - Keep ⌘↓ and ⌘↑ as extra shortcuts on the View picker. ⌘↓ means One Song on the selected song; ⌘↑ means back to the last sky view (Keys or Links). That way the muscle memory still works.
+  - Back, Forward and Go to Song… stay.
+- **Song:**
+  - "Show on Map" becomes "Show in Star Map" (3).
+  - "Show in Tree" goes. Having both is half of Nick's confusion. Show in Star Map selects the star, and ⌘↓ opens One Song on it.
+- **File:**
+  - Add "Import from djay…" (Mac), so File holds every way in, the same set as the Add Songs page.
+  - Order them as on that page: Jot a Transition, Add from Apple Music…, Paste Notes…, Import a File…, Import from djay…, then a divider and New Window, New Set, New Chain.
+- **The pencil's help tag (`navAddHelp`)** becomes "Jot a Transition", since the pencil is only that now. That's an existing string reused, not a reword.
+- **Accessibility:** the star button's label "Show Star Map" goes with the button.
+
 ## Build order for window 3
 
 | Order | Change | Size | Rewords strings? |
@@ -214,6 +235,7 @@ No tour, and no tips on buttons. If a button needs a tip, the button is wrong, a
 | 7 | Path From Here on the nameplate; Back to %@ help tags (4) | S | No, new strings |
 | 8 | The one concept tip (6) | S | No, new strings |
 | 9 | Tidy Up glyph, Booth restoration, title menu out (7) | S | No |
+| 10 | Mac menus: View picker, Go and Song trimmed, File complete (8) | S | No (removes "Show in Tree") |
 
 If time runs short, 1 to 4 are the ones Nick will feel. They answer his three notes: the three permutations, the phone's opacity, and the 240 songs he couldn't see.
 
