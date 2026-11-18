@@ -10,8 +10,10 @@ import SwiftUI
 ///   starred, its flames (or its status when it has none), its technique and the first line of its note.
 ///   One line, always. A tap opens the transition: the sheet on iPhone, the inspector elsewhere, where the
 ///   line stays selected in `surface3`.
-/// - **An unsaved pair** shows the chips in their band colours and, trailing, "Save Transition". A tap saves
-///   the pair as an idea, with a light impact, then opens it.
+/// - **An unsaved pair** shows the mix check: its band ("Should work") with, trailing, "Save Transition", and
+///   under them the one line of reasons ("126 to 128 BPM (+1.6%), 8A to 9A, energy up one"), against the
+///   set's energy slope at that spot. With no tempo and no key to go on, the chips instead. A tap saves the
+///   pair as an idea, with a light impact, then opens it.
 /// - **When the pair changes** (a song moved above or below it) the old line fades out, then the new one
 ///   fades in, so no frame shows two lines in one place. A change to the same pair (a rating) shows at once.
 /// - At accessibility sizes the chips go on one line and the star, flames and technique under them; the note
@@ -27,8 +29,11 @@ struct SetTransitionRow: View {
     let to: Song
     /// The saved transition joining the two, if there is one.
     let saved: StarhopCore.Transition?
+    /// The set's intended energy change at this spot (`MixCheck.setSlope`), for the mix check.
+    var slope: Double = 0
 
     @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
@@ -41,11 +46,12 @@ struct SetTransitionRow: View {
     @State private var isPressed = false
     @State private var isHovering = false
 
-    init(itemID: String, from: Song, to: Song, saved: StarhopCore.Transition?) {
+    init(itemID: String, from: Song, to: Song, saved: StarhopCore.Transition?, slope: Double = 0) {
         self.itemID = itemID
         self.from = from
         self.to = to
         self.saved = saved
+        self.slope = slope
         _shown = State(initialValue: Line(from: from, to: to, transition: saved))
     }
 
@@ -163,10 +169,37 @@ struct SetTransitionRow: View {
 
     // MARK: - Content
 
+    /// What the mix check says about an unsaved pair; nil for a saved one, and when it has nothing to go on.
+    private func mixCheck(_ line: Line) -> MixCheckResult? {
+        guard line.transition == nil else { return nil }
+        var context = library.mixContext
+        context.energySlope = slope
+        let result = MixCheck.check(from: line.from, to: line.to, context: context)
+        return result.band == .unknown || result.band == .proven ? nil : result
+    }
+
     @ViewBuilder
     private func content(_ line: Line) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             stackedContent(line)
+        } else if let result = mixCheck(line) {
+            // The band and Save Transition on one line, the reasons under them.
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 8) {
+                    MixBandBadge(result: result)
+                        .layoutPriority(2)
+                    Spacer(minLength: 4)
+                    save
+                        .layoutPriority(3)
+                }
+                Text(verbatim: MixCheckText.line(result, from: line.from, to: line.to))
+                    .font(.caption)
+                    .setSecondaryText()
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(spacing: 8) {
                 chips(line)
@@ -188,7 +221,11 @@ struct SetTransitionRow: View {
     /// "-11%" chip ran off the edge and the list centred the too-wide row, pulling the rail off its margin).
     private func stackedContent(_ line: Line) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            chips(line, wraps: dynamicTypeSize.isAccessibilitySize)
+            if let result = mixCheck(line) {
+                MixCheckSummary(result: result, from: line.from, to: line.to)
+            } else {
+                chips(line, wraps: dynamicTypeSize.isAccessibilitySize)
+            }
             if let transition = line.transition {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) { marks(transition) }
@@ -317,14 +354,19 @@ struct SetTransitionRow: View {
         }
     }
 
-    /// "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend." or "... Not saved."
+    /// "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend.", or for an unsaved pair "Wasted to
+    /// Ritual. Hard. 112 to 115 BPM (+2.7%), 10B to 2B, energy up two. Not saved."
     private func spokenLabel(_ line: Line) -> String {
         var parts = [String(localized: .setBetweenSpoken(line.from.display.title, line.to.display.title))]
-        let relation = RelationChips.accessibilityLabel(
-            key: Camelot.keyRelation(line.from.effectiveKey, line.to.effectiveKey),
-            tempo: Camelot.tempoRelation(line.from.effectiveBPM, line.to.effectiveBPM)
-        )
-        if !relation.isEmpty { parts.append(relation.prefix(1).uppercased() + relation.dropFirst()) }
+        if let result = mixCheck(line) {
+            parts.append(MixCheckText.spoken(result, from: line.from, to: line.to))
+        } else {
+            let relation = RelationChips.accessibilityLabel(
+                key: Camelot.keyRelation(line.from.effectiveKey, line.to.effectiveKey),
+                tempo: Camelot.tempoRelation(line.from.effectiveBPM, line.to.effectiveBPM)
+            )
+            if !relation.isEmpty { parts.append(relation.prefix(1).uppercased() + relation.dropFirst()) }
+        }
         if let transition = line.transition {
             if transition.kind == .mashup { parts.append(String(localized: .transitionKindMashup)) }
             if transition.rating.value > 0 {

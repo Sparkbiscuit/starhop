@@ -8,7 +8,9 @@ import SwiftUI
 /// 3. The stat strip, each value with its source.
 /// 4. "Mixes Into" and "Comes From", each with its count, highest rated first, and each ending in an add
 ///    row ("Add Next…", "Add Before…") that opens the Song Picker. A row opens its transition.
-/// 5. The song's notes, only when it has some.
+/// 5. "Try Next": up to five songs the mix check says could come next and that this one doesn't mix into
+///    yet, each with its band and line. A tap opens Jot a Transition with both songs in.
+/// 6. The song's notes, only when it has some.
 ///
 /// One scroll view on every platform, drawn as inset groups over the night (or the light background). On
 /// the page the title comes into the navigation bar once the header's title scrolls under it, and Add to
@@ -135,6 +137,7 @@ private struct SongScroll: View {
                         }
                     )
                     .padding(.top, 24)
+                    SongTryNext(song: song, linked: Set(links.into.map(\.other.id)))
                     notes
                 }
                 .padding(.horizontal, margin)
@@ -261,6 +264,109 @@ private struct SongAddRow: View {
             .contentShape(Rectangle())
         }
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// "Try Next" (docs/plans/sprint-2026-11-17.md, B): a few songs the mix check suggests after this one, not
+/// already in Mixes Into, Should work and Needs a trick only, in `MixCheck.shippedRanking`'s order. Each row
+/// is the other song's art (it previews), its title and artists, and the band with its line; a tap jots the
+/// link, with Jot a Transition opening on both songs. Hints, never verdicts: the section is left out when
+/// nothing fits.
+private struct SongTryNext: View {
+    let song: Song
+    /// Songs this one already mixes into.
+    let linked: Set<String>
+
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    static let limit = 5
+
+    private var suggestions: [MixSuggestion] {
+        MixCheck.ranked(after: song, among: library.songs, excluding: linked, context: library.mixContext)
+            .lazy
+            .filter { $0.result.band == .shouldWork || $0.result.band == .needsTrick }
+            .prefix(Self.limit)
+            .map { $0 }
+    }
+
+    var body: some View {
+        let suggestions = suggestions
+        if !suggestions.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(.songSectionTryNext)
+                    .font(.headline)
+                    .foregroundStyle(Color.primary)
+                    .padding(.leading, 4)
+                    .accessibilityAddTraits(.isHeader)
+                VStack(spacing: 0) {
+                    ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                        if index > 0 {
+                            Rectangle()
+                                .fill(Color.hairline)
+                                .frame(height: 1)
+                                .padding(.leading, 12 + 44 + 12)
+                        }
+                        row(suggestion)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                    }
+                }
+                .groupBackground()
+            }
+            .padding(.top, 24)
+        }
+    }
+
+    private func row(_ suggestion: MixSuggestion) -> some View {
+        let other = suggestion.song
+        return Button {
+            app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                Color.clear
+                    .frame(width: 44, height: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: other.display.title)
+                        .font(.body)
+                        .foregroundStyle(Color.primary)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    Text(verbatim: other.display.artists)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.ink2)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    MixCheckSummary(result: suggestion.result, from: song, to: other)
+                        .padding(.top, 2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "square.and.pencil")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Color.goldText)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spokenLabel(suggestion)))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text(.songTryNextJot(other.display.title))) {
+            app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
+        }
+        .accessibilityIdentifier("song.tryNext.\(other.id)")
+        .overlay(alignment: .leading) {
+            PreviewButton(song: other, style: .artwork, artSize: 44)
+        }
+    }
+
+    /// "Ritual, Tiësto. Should work. 115 to 128 BPM ..."
+    private func spokenLabel(_ suggestion: MixSuggestion) -> String {
+        let other = suggestion.song
+        let names = [other.display.title, other.display.artists].filter { !$0.isEmpty }.joined(separator: ", ")
+        return names + ". " + MixCheckText.spoken(suggestion.result, from: song, to: other)
     }
 }
 

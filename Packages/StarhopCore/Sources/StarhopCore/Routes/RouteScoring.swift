@@ -10,6 +10,10 @@ import Foundation
 ///
 /// So a perfect untried hop scores 0.7, and a saved, rated, played one 1. A tested link with decent harmony
 /// beats an untried hop that fits perfectly.
+///
+/// It isn't the mix check (`MixCheck`), on purpose: on Nick's library the mix check's own order lost to the
+/// web's weights on hit@10 (Tools/mixcheck-eval, 2026-11-17), its tempo gate zeroes the 11 to 13% jumps his
+/// real links make, and the routes here are pinned by golden tests. Join the two only when the eval says so.
 enum RouteScoring {
     static let musicalWeight = 0.7
     static let linkWeight = 0.3

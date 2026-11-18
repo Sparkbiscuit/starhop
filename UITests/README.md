@@ -45,6 +45,8 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | `set.row.<itemID>`, `set.between.<itemID>`, `set.after.add.<songID>` | A song's line (one element, not a button), the line under it, the After list's add button |
 | `ideas.libraryRow`, `ideas.list`, `ideas.new`, `ideas.field`, `ideas.row.<id>` | iPhone's Ideas row in the Library, the list, New Idea, its field, a row |
 | `importHome.dropZone`, `importHome.openBackup` | The Import page's two buttons (iPad) |
+| `song.tryNext.<songID>`, `jot.mixCheck` | A Try Next row on the Song page (a tap opens Jot with both songs in); the mix check's line in Jot (MixCheckUITests) |
+| `library.fits`, `library.fits.clear` | The Library's "Fits Wasted" token and its button that shows every song again |
 
 How undo is tested: ⌘Z from a hardware keyboard, which XCUITest sends to the simulator. The iPhone's undo is a shake or a three-finger swipe, which XCUITest can't send, so the two undo tests (`EditingTests/testUndo...`) skip on iPhone and the flows before the undo run on both.
 

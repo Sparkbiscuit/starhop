@@ -338,7 +338,7 @@ private struct SetPageContent: View {
     @ViewBuilder
     private func afterRows(entries: [SetEntry]) -> some View {
         if let last = entries.last?.song {
-            let candidates = afterMemo.candidates(after: last, in: entries, library: library)
+            let candidates = afterMemo.candidates(after: last, in: entries, energyShape: setlist.energyShape, library: library)
             if !candidates.isEmpty {
                 Text(.setAfterTitle(last.display.title))
                     .font(.headline)
@@ -370,10 +370,12 @@ private struct SetPageContent: View {
         private var key: Key?
         private var cached: [SetAfterCandidate] = []
 
-        func candidates(after last: Song, in entries: [SetEntry], library: LibraryModel) -> [SetAfterCandidate] {
+        func candidates(after last: Song, in entries: [SetEntry], energyShape: [Double]?, library: LibraryModel) -> [SetAfterCandidate] {
             let key = Key(lastID: last.id, inSet: Set(entries.map(\.song.id)), revision: library.revision)
             if self.key == key { return cached }
-            cached = SetAfterSuggestions.candidates(after: last, inSet: key.inSet, library: library)
+            // The set as it would be with one more song: the slope from the last song into it.
+            let slope = MixCheck.setSlope(at: entries.count - 1, count: entries.count + 1, energyShape: energyShape)
+            cached = SetAfterSuggestions.candidates(after: last, inSet: key.inSet, slope: slope, library: library)
             self.key = key
             return cached
         }

@@ -35,7 +35,10 @@ struct SetEntryRow: View {
         VStack(spacing: 0) {
             SetSongRow(entry: entry, setlist: setlist, setlists: setlists, isFirst: isFirst, isLast: isLast, isEditing: isEditing)
             if let next = entry.next {
-                SetTransitionRow(itemID: entry.id, from: entry.song, to: next, saved: entry.saved)
+                SetTransitionRow(
+                    itemID: entry.id, from: entry.song, to: next, saved: entry.saved,
+                    slope: MixCheck.setSlope(at: entry.position - 1, count: setlist.items.count, energyShape: setlist.energyShape)
+                )
                     .frame(maxHeight: isEditing ? 0 : nil, alignment: .top)
                     .clipped()
                     .opacity(isEditing ? 0 : 1)

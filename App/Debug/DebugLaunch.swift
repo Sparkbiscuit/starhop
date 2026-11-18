@@ -34,6 +34,8 @@ import SwiftUI
 /// - `-StarhopDemoChain YES`: a chain named "Into Ritual" holding brand new chanel$, Wasted and Ritual (or
 ///   the first three songs of the longest chain when the library hasn't those), through the existing
 ///   repository (once: not again if the database already has it).
+/// - `-StarhopDemoMixSet YES`: a set named "Mix check" of four songs with no transitions between them, so
+///   each line between two songs shows the mix check (once).
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
@@ -50,6 +52,7 @@ import SwiftUI
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
 ///   (read by `SongDetail`).
+/// - `-StarhopFits <title text>`: the Library filtered to the songs that fit after that one.
 /// - `-StarhopDrop YES`: show the drop overlay.
 /// - `-StarhopAppearance dark|light`
 /// - `-StarhopDemoLinks <title text>`: add made-up transitions around that song (and a step further), so
@@ -118,9 +121,9 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopFits",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -193,6 +196,8 @@ enum DebugLaunch {
             if DebugFlags.bool(flag) { await addDemoSet(library: library) }
         case "StarhopDemoChain":
             if DebugFlags.bool(flag) { await addDemoChain(library: library) }
+        case "StarhopDemoMixSet":
+            if DebugFlags.bool(flag) { await addDemoMixSet(library: library) }
         case "StarhopSet":
             // The set list arrives from its own observation, a moment after the library is ready.
             for _ in 0..<50 where library.setlists.isEmpty {
@@ -246,10 +251,20 @@ enum DebugLaunch {
                 toID: titles.count > 1 ? library.song(titleContaining: titles[1])?.id : nil
             )
         case "StarhopJot":
-            // `-StarhopJot open` opens Jot a Transition; any other value is typed into From.
+            // `-StarhopJot open` opens Jot a Transition; "<from title>|<into title>" opens it with both songs
+            // in, as Try Next does; any other value is typed into From.
             await waitForLibrary(library, songs: 1)
             try? await Task.sleep(for: .milliseconds(500))
-            app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
+            let titles = value.split(separator: "|").map(String.init)
+            if titles.count == 2, let from = library.song(titleContaining: titles[0]), let into = library.song(titleContaining: titles[1]) {
+                app.jotRequest = AppModel.JotRequest(fromSongID: from.id, toSongID: into.id)
+            } else {
+                app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
+            }
+        case "StarhopFits":
+            // `-StarhopFits <title text>`: the Library's Fits filter on that song.
+            await waitForLibrary(library, songs: 1)
+            if let song = library.song(titleContaining: value) { app.showFits(song.id) }
         case "StarhopHop":
             if let song = library.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5
@@ -329,6 +344,25 @@ enum DebugLaunch {
         let chain = Setlist(kind: .chain, name: name, items: songIDs.map { SetItem(songID: $0) })
         guard (try? database.setlists.save(chain)) != nil else { return }
         for _ in 0..<50 where library.setlist(chain.id) == nil {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// A set named "Mix check" of four songs with no transitions between them, so every line between two
+    /// songs shows the mix check: Wasted, Messy, Say My Name and Get Lucky (or the four songs after the
+    /// first in title order when the library hasn't those). Once.
+    private static func addDemoMixSet(library: LibraryModel) async {
+        let name = "Mix check"
+        guard let database = library.database else { return }
+        if let existing = try? database.setlists.all(), existing.contains(where: { $0.name == name }) { return }
+        var songIDs = ["Wasted", "Messy", "Say My Name", "Get Lucky"].compactMap { library.song(titleContaining: $0)?.id }
+        if songIDs.count < 4 {
+            songIDs = Array(library.songs.dropFirst().prefix(4).map(\.id))
+        }
+        guard !songIDs.isEmpty else { return }
+        let set = Setlist(kind: .set, name: name, items: songIDs.map { SetItem(songID: $0) })
+        guard (try? database.setlists.save(set)) != nil else { return }
+        for _ in 0..<50 where library.setlist(set.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
         }
     }

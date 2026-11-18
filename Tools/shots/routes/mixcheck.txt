@@ -1,0 +1,13 @@
+# Mix check (docs/spec/mix-check.md; sprint 2026-11-17, B), with Nick's library. Dark.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+# The set page: a set with no transitions, so every line between two songs shows the band and its reasons.
+phone|set-between|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoMixSet YES -StarhopSet Mix
+ipad|set-between|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoMixSet YES -StarhopSet Mix
+# Jot with both songs in: the line under the hop.
+phone|jot-both|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopJot Wasted|Messy
+# Try Next on the Song page.
+phone|song-try-next|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopSongScroll sections
+ipad|song-try-next|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted
+# The Library's Fits filter.
+phone|library-fits|dark|-StarhopReset YES -StarhopImport @seed -StarhopFits Wasted
+ipad|library-fits|dark|-StarhopReset YES -StarhopImport @seed -StarhopFits Wasted

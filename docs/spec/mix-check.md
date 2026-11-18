@@ -94,3 +94,10 @@ Only where real data exists: tags, rekordbox cues, local-file analysis (M2). Oth
 - **Ship rule:** if the mix check doesn't beat the baseline on hit@10, ship the baseline with the same explanations.
 - **Then:** three to five DJs rate 50 pairs blind, and we check that the bands agree with them.
 - The harness lives in `Tools/mixcheck-eval/` with a CI test that fails if hit@10 drops below the last recorded value.
+
+### First run (2026-11-17)
+
+- **Data:** `DJ notes.enriched.segue.json` (the plain file has no BPM, key or energy): 32 songs, 14 transitions, so 3 hidden a fold and 30 held-out pairs. Songs A already links to are left out of every ranking.
+- **Result:** the baseline found 13 of 30 in its top 10 (0.433, mean rank 14.5); the mix check 10 (0.333, mean rank 15.4). Taking out genre, energy or the graph, or treating every key as sure, left it at 0.333.
+- **Why:** the tempo gate. Nick's real links jump 11 to 13% in tempo (brand new chanel$ 126 into Wasted 112, Ritual 115 into Saving Up 130), which the gate scores 0, so they tie with every impossible pair.
+- **Shipped:** by the rule, lists sort in the baseline's order (`MixCheck.shippedRanking`) and show the mix check's bands and line. Thirty pairs is small; rerun `swift run --package-path Tools/mixcheck-eval mixcheck-eval --ablate` as the library grows, and before changing the gate.
