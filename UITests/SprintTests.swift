@@ -18,7 +18,14 @@ final class SprintTests: StarhopUITestCase {
         // read as clipped, unreadable or not scaling from one run to the next (three runs, 2026-11-18), so
         // the audit waits for the keyboard to settle.
         if app.keyboards.firstMatch.waitForExistence(timeout: 3) { pause(1.5) }
-        try audit(app, "Jot a Transition", modal: true)
+        // On iPad the results list's last row, laid out past the form sheet's bottom edge and clipped there,
+        // sometimes fails the audit's contrast check over the dimmed Library behind (`jotResultsContrastPad`).
+        try audit(app, "Jot a Transition", known: isPad ? [.jotResultsContrastPad] : [], modal: true)
+        // The audit changes the text size itself, and a run without this tap lost From's focus ("Neither
+        // element nor any descendant has keyboard focus"): at accessibility sizes Jot's fields sit in a scroll
+        // view (JotSheet.fieldsArea), a different container, which a live size change would rebuild. So From
+        // is tapped again before typing.
+        from.tap()
         from.typeText("Language > Outsi")
         // The shorthand splits after a pause: Language is picked, and so is Outside, the library's only song
         // "Outsi" names (JotSheet's `split`: a whole line from the notes fills both when the library is sure).

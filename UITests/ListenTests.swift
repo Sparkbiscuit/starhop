@@ -61,7 +61,7 @@ final class ListenTests: StarhopUITestCase {
         XCTAssertEqual(byID(app, "jot.into").placeholderValue, "Listen for the next song")
         XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard after a match")
         attachShot("listen-from-matched")
-        try audit(app, "Jot, From heard", known: [.chips, .jotChips] + padResults, modal: true)
+        try audit(app, "Jot, From heard", known: [.chips, .jotChips, .jotArtists] + padResults, modal: true)
 
         byID(app, "jot.listen.into").tap()
         waitFor(byID(app, "jot.listen.savesAsHeard"), "Saves as Heard, both songs heard", settle: 1)
@@ -69,7 +69,7 @@ final class ListenTests: StarhopUITestCase {
         let notes = byID(app, "jot.notes")
         XCTAssertTrue(notes.placeholderValue?.hasPrefix("Heard ") == true, "the dated note: \(notes.placeholderValue ?? "none")")
         attachShot("listen-both-matched")
-        try audit(app, "Jot, both heard", known: [.chips, .jotChips] + padResults, modal: true)
+        try audit(app, "Jot, both heard", known: [.chips, .jotChips, .jotArtists] + padResults, modal: true)
 
         let save = byID(app, "jot.save")
         XCTAssertTrue(save.isEnabled, "Save, once both songs are in")
@@ -159,6 +159,33 @@ final class ListenTests: StarhopUITestCase {
         attachShot("listen-axl")
     }
 
+    /// Accessibility Large with both songs heard: each chip's title and artist wrap rather than truncate
+    /// ("Rit…", "Tiës…"). The chip is one VoiceOver element holding both texts, so a wrapped artist shows as
+    /// a taller chip: Ritual's artists, "Tiësto, Jonas Blue & Rita Ora", take two lines or more beside the
+    /// title's one. Clear stays on screen for both.
+    @MainActor
+    func testLargeTextChipsWrap() throws {
+        let app = try openJot("match:Ritual,Saving Up", delay: "1", "-UIPreferredContentSizeCategoryName",
+                              "UICTContentSizeCategoryAccessibilityL")
+        byID(app, "jot.listen.from").tap()
+        waitFor(byID(app, "jot.listen.matched.from"), "From heard", settle: 1)
+        byID(app, "jot.listen.into").tap()
+        waitFor(byID(app, "jot.listen.savesAsHeard"), "Both heard", settle: 1)
+        attachShot("listen-axl-chips")
+        let chip = field(app, "From", holds: "Ritual")
+        XCTAssertTrue(chip.exists, "Ritual's chip in From")
+        XCTAssertTrue(field(app, "Into", holds: "Saving Up").exists, "Saving Up's chip in Into")
+        let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityLarge)
+        let title = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).lineHeight
+        let artist = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).lineHeight
+        // The element is the names alone (title, then artists): one line of each is `title + artist`. The
+        // phone's field holds Ritual's artists on two lines or more; the iPad's sheet is wide enough for one.
+        XCTAssertGreaterThanOrEqual(chip.frame.height, title + (isPad ? 0.9 : 1.8) * artist,
+                                    "Ritual's title and artists at AX L: wrapped to a second line on the phone, none cut")
+        let clear = app.buttons.matching(NSPredicate(format: "label == 'Clear'")).firstMatch
+        XCTAssertTrue(clear.isHittable, "Clear on screen with the chips stacked")
+    }
+
     /// `starhop://listen` (the Listen quick action and control): Jot opens with From already listening.
     @MainActor
     func testListenLinkOpensJotListening() throws {
@@ -172,20 +199,36 @@ final class ListenTests: StarhopUITestCase {
 }
 
 extension KnownIssue {
-    /// Jot's song chips, the Mashup capsule and the hop's relation word, which these tests are the first to
-    /// audit with songs in Jot: a chip's title and artists keep to one line by design (JotChip) and VoiceOver
-    /// reads the whole of both; Mashup is a 32pt capsule; "Relative" is a `.caption2` relation chip, as
-    /// `chips` describes, in words. Matched on the songs these tests pick. Left to Jot's owner (2026-11-18).
+    /// The Mashup capsule and the hop's relation word, which these tests are the first to audit with songs in
+    /// Jot: Mashup is a 32pt capsule; "Relative" is a `.caption2` relation chip, as `chips` describes, in
+    /// words. Left to Jot's owner (2026-11-18). The song chips' own words left this list when they wrapped at
+    /// accessibility sizes (JotChip, `testLargeTextChipsWrap`).
     static var jotChips: KnownIssue {
-        KnownIssue(name: "Jot's song chips, Mashup and the relation word as the audit predicts them",
+        KnownIssue(name: "Jot's Mashup capsule and the relation word as the audit predicts them",
                    types: [.textClipped, .dynamicType],
-                   place: .labels("^(Ritual|Saving Up|Wasted|Tiësto, Jonas Blue & Rita Ora|Dom Dolla|Tiësto, Matthew Koma|Mashup|Relative)$"))
+                   place: .labels("^(Mashup|Relative)$"))
     }
 
-    /// The iPad's Jot results: the audit fails the contrast of the last rows the sheet shows ("Sammy Virji &
-    /// Skepta", "1A"; "Kein Kokain", "11B", "154"). SprintTests.testJotATransition fails the same way on
-    /// main before Listen (build/uitests/ipad-20261118-082616.log in the main checkout). Left to Jot's owner.
-    /// Listen's own words are left out, so a contrast failure on them still fails.
+    /// A chip's artists below accessibility sizes: one line by design (JotChip, "keep sizes below accessibility
+    /// as they are"), so a long list ("Tiësto, Jonas Blue & Rita Ora" beside the key and Clear) ends in "…" and
+    /// the audit reads it as clipped, naming the line on some runs and not on others. At accessibility sizes
+    /// the same words wrap, whole, and VoiceOver reads the whole of them always. Only a clipping, only the
+    /// artists these tests pick or an element the audit couldn't name; Listen's own words are checked by
+    /// `testLargeText` and `testLargeTextChipsWrap`.
+    static var jotArtists: KnownIssue {
+        KnownIssue(name: "a Jot chip's long artists line, one line by design below accessibility sizes",
+                   types: .textClipped,
+                   place: .labelsOrUnnamed(#"^(Tiësto, Jonas Blue & Rita Ora|Tiësto, Matthew Koma)$"#))
+    }
+
+    /// The iPad's Jot results: the audit sometimes fails the contrast of the list's last row ("Sammy Virji &
+    /// Skepta", "1A", "136"; "Drunken Masters & Ikkimel", "11B"). Not a defect, checked 2026-11-18: the form
+    /// sheet is {315, 50.5, 580 x 650}, so its bottom edge is at y 700.5, and the list lays out the next row
+    /// from y 695 on (text at 704 to 745) past that edge, where the sheet clips it and the audit measures the
+    /// Library's dimmed rows behind; the row that shows ("Kein Kokain", at 635 to 695) is white on navy in
+    /// the shot, and the audit passes it. SprintTests.testJotATransition failed the same way on main before
+    /// Listen (build/uitests/ipad-20261118-082616.log in the main checkout). It's the Listen tests' and that
+    /// test's, on iPad only. Listen's own words are left out, so a contrast failure on them still fails.
     static var jotResultsContrastPad: KnownIssue {
         KnownIssue(name: "the iPad Jot results' last rows as the audit measures their contrast", types: .contrast,
                    place: .labels(#"^(?!(Try Again|Open Settings|Matched by Shazam|Apple Music|Saves as Heard|Shazam couldn't.*|Listening needs.*|Starhop can't.*|Still .*)$).*$"#))
