@@ -4,22 +4,24 @@ import SwiftUI
 /// A song that could come next on a set page, and the transition it has from the set's last song, if any.
 struct SetAfterCandidate: Identifiable {
     let song: Song
-    /// The saved transition from the last song into this one; nil for a song that only fits by key and tempo.
+    /// The saved transition from the last song into this one; nil for a song the mix check suggests.
     let transition: StarhopCore.Transition?
+    /// What the mix check says, for a suggested song.
+    var mixCheck: MixCheckResult?
 
     var id: String { song.id }
 }
 
 /// What comes next after a set's last song (docs/design/m1-screens.md, "The set page", After): up to six
 /// songs, best first. The songs the last song has saved transitions into that aren't in the set come first
-/// (the graph's order: rating, then starred, then oldest), then songs that fit it (`compatScore` 0.7 and up,
-/// the best fit first). When there are more than six the fit ones go and the saved ones stay.
+/// (the graph's order: rating, then starred, then oldest), then the mix check's suggestions that fit
+/// (Should work and Needs a trick, in `MixCheck.shippedRanking`'s order), against the energy the set means
+/// to have next. When there are more than six the suggested ones go and the saved ones stay.
 enum SetAfterSuggestions {
     static let limit = 6
-    static let fitThreshold = 0.7
 
     @MainActor
-    static func candidates(after last: Song, inSet: Set<String>, library: LibraryModel) -> [SetAfterCandidate] {
+    static func candidates(after last: Song, inSet: Set<String>, slope: Double = 0, library: LibraryModel) -> [SetAfterCandidate] {
         var seen = inSet
         var saved: [SetAfterCandidate] = []
         // A mashup is an edge both ways, and a pair can have a mashup and a transition: the best edge wins.
@@ -29,23 +31,20 @@ enum SetAfterSuggestions {
         }
         let room = max(0, limit - saved.count)
         guard room > 0 else { return Array(saved.prefix(limit)) }
-        let fits = library.songs
-            .filter { !seen.contains($0.id) && ($0.effectiveKey != nil || $0.effectiveBPM != nil) }
-            .map { (song: $0, score: NextSongRanking.score($0, relativeTo: last, direction: .next)) }
-            .filter { $0.score >= fitThreshold }
-            .sorted { lhs, rhs in
-                if lhs.score != rhs.score { return lhs.score > rhs.score }
-                if lhs.song.title != rhs.song.title { return lhs.song.title < rhs.song.title }
-                return lhs.song.id < rhs.song.id
-            }
+        var context = library.mixContext
+        context.energySlope = slope
+        let fits = MixCheck.ranked(after: last, among: library.songs, excluding: seen, context: context)
+            .lazy
+            .filter { $0.result.band == .shouldWork || $0.result.band == .needsTrick }
             .prefix(room)
-            .map { SetAfterCandidate(song: $0.song, transition: nil) }
+            .map { SetAfterCandidate(song: $0.song, transition: nil, mixCheck: $0.result) }
         return saved + fits
     }
 }
 
-/// One row of the After list: the art (one tap plays the preview), the title and artists, how the last
-/// song relates to it (RelationChips, neutral once the transition is proven) and its flames if it's saved.
+/// One row of the After list: the art (one tap plays the preview), the title and artists, and either how the
+/// last song relates to it with its flames (a saved transition: RelationChips, neutral once proven) or the
+/// mix check's band and line (a suggestion).
 /// Trailing a 44pt gold plus that adds it to the end of the set, with a light impact.
 struct SetAfterRow: View {
     let candidate: SetAfterCandidate
@@ -60,6 +59,15 @@ struct SetAfterRow: View {
 
     @ViewBuilder
     private var relation: some View {
+        if let result = candidate.mixCheck {
+            MixCheckSummary(result: result, from: last, to: song)
+        } else {
+            saved
+        }
+    }
+
+    @ViewBuilder
+    private var saved: some View {
         RelationChips(
             from: last, to: song, transition: candidate.transition,
             proven: candidate.transition.map(MapText.isProven) ?? false
@@ -82,9 +90,15 @@ struct SetAfterRow: View {
                     .font(.subheadline)
                     .setSecondaryText()
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { relation }
-                    VStack(alignment: .leading, spacing: 4) { relation }
+                Group {
+                    if candidate.mixCheck != nil {
+                        relation
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) { relation }
+                            VStack(alignment: .leading, spacing: 4) { relation }
+                        }
+                    }
                 }
                 .padding(.top, 2)
             }

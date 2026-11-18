@@ -12,6 +12,11 @@ import SwiftUI
 /// selected, with the inspector still on it, as Mail and Music do: it's still the song the Song menu and
 /// Space act on, and clearing the search brings its row back selected. The shell shows the empty state
 /// itself, so this only ever runs with songs.
+///
+/// "Fits the selected song" (`AppModel.fitsSongID`, from Show What Fits in a song's menu) narrows the list
+/// to the songs the mix check says could come next after it: proven first, then Should work and Needs a
+/// trick, in `MixCheck.shippedRanking`'s order, whatever the sort. A token over the list names the song,
+/// and its button shows every song again. The search still narrows within it.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -24,14 +29,18 @@ struct LibraryScreen: View {
         @Bindable var app = app
         let query = LibraryQuery(app.searchText)
         let graph = library.graph
-        let songs = query.filter(app.sort.order.sorted(library.songs) { id in
+        let fits = app.fitsSongID.flatMap { library.song($0) }
+        let songs = query.filter(fits.map(fitting) ?? app.sort.order.sorted(library.songs) { id in
             let degree = graph.degree(of: id)
             return degree.incoming + degree.outgoing
         })
         Group {
             if app.isCompact {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
-                LibraryPhoneList(songs: songs, showsIdeas: query.isEmpty, catalog: query.isEmpty ? nil : catalog, onAdd: add)
+                LibraryPhoneList(
+                    songs: songs, showsIdeas: query.isEmpty && fits == nil, fits: fits, catalog: query.isEmpty ? nil : catalog,
+                    onAdd: add
+                )
             } else {
                 if songs.isEmpty && !query.isEmpty {
                     // Nothing of his matches: Apple Music's songs take the whole page, not a strip under an
@@ -42,6 +51,15 @@ struct LibraryScreen: View {
                     .background(Color.nightNavy)
                 } else {
                     LibraryTable(songs: songs)
+                        .safeAreaInset(edge: .top, spacing: 0) {
+                            if let fits {
+                                LibraryFitsToken(song: fits)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 20)
+                                    .padding(.vertical, 8)
+                                    .background(Color.nightNavy)
+                            }
+                        }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             if !query.isEmpty {
                                 LibraryCatalogPanel(search: catalog, onAdd: add)
@@ -58,11 +76,29 @@ struct LibraryScreen: View {
         .overlay {
             if songs.isEmpty && !query.isEmpty && catalog.notInLibrary(library.songs).isEmpty && !catalog.isSearching {
                 ContentUnavailableView.search(text: app.searchText.trimmingCharacters(in: .whitespaces))
+            } else if songs.isEmpty, query.isEmpty, let fits {
+                ContentUnavailableView {
+                    Label {
+                        Text(.libraryFitsEmpty(fits.display.title))
+                            .font(.emptyStateTitle)
+                            .foregroundStyle(.primary)
+                    } icon: {
+                        Image(systemName: "line.3.horizontal.decrease")
+                            .foregroundStyle(.ink3)
+                    }
+                } actions: {
+                    Button {
+                        app.fitsSongID = nil
+                    } label: {
+                        Text(.libraryFitsClear)
+                    }
+                    .foregroundStyle(Color.goldText)
+                }
             }
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty))
+        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil))
         .modifier(LibrarySearch(text: $app.searchText, isCompact: app.isCompact))
         .searchFocused($isSearchFocused)
         .onChange(of: app.searchFocusRequest) {
@@ -96,6 +132,13 @@ struct LibraryScreen: View {
                 }
             }
         }
+    }
+
+    /// The songs that fit after `song`: proven, Should work and Needs a trick, best first.
+    private func fitting(_ song: Song) -> [Song] {
+        MixCheck.ranked(after: song, among: library.songs, context: library.mixContext)
+            .filter { [.proven, .shouldWork, .needsTrick].contains($0.result.band) }
+            .map(\.song)
     }
 
     /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".
@@ -140,6 +183,8 @@ private struct LibrarySearch: ViewModifier {
 private struct LibraryPhoneList: View {
     let songs: [Song]
     let showsIdeas: Bool
+    /// The song the list is filtered to fit after, whose token heads the list.
+    let fits: Song?
     /// While a search is on: Apple Music's songs that aren't in the library, under the library's.
     let catalog: LibraryCatalogSearch?
     let onAdd: (CatalogCandidate) -> Void
@@ -148,6 +193,14 @@ private struct LibraryPhoneList: View {
 
     var body: some View {
         List {
+            if let fits {
+                Section {
+                    LibraryFitsToken(song: fits)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+            }
             if showsIdeas {
                 Section {
                     LibraryIdeasRow()
@@ -162,7 +215,7 @@ private struct LibraryPhoneList: View {
                 ForEach(songs) { song in
                     SongRow(song: song)
                         // No line between the search field and the first song, when it is the first row.
-                        .listRowSeparator(!showsIdeas && song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
+                        .listRowSeparator(!showsIdeas && fits == nil && song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowSeparatorTint(.hairline)
@@ -237,5 +290,47 @@ private struct LibraryIdeasRow: View {
         .accessibilityLabel(Text(.sectionIdeas))
         .accessibilityValue(count > 0 ? Text(.ideasCount(count)) : Text(verbatim: ""))
         .accessibilityIdentifier("ideas.libraryRow")
+    }
+}
+
+/// The Library's Fits filter, on screen: "Fits Wasted" in a capsule, and a button that shows every song
+/// again.
+struct LibraryFitsToken: View {
+    let song: Song
+
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.ink2)
+                .accessibilityHidden(true)
+            Text(.libraryFitsToken(song.display.title))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Button {
+                app.fitsSongID = nil
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.body)
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(Color.ink2)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, -4)
+            .accessibilityLabel(Text(.libraryFitsClear))
+            .accessibilityIdentifier("library.fits.clear")
+        }
+        .padding(.leading, 12)
+        .frame(minHeight: 36)
+        .background(Color.surface2, in: Capsule())
+        .overlay { Capsule().strokeBorder(Color.hairline) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("library.fits")
     }
 }

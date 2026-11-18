@@ -152,6 +152,11 @@ struct SongMenuItems: View {
         } label: {
             Label { Text(.commandFindPath) } icon: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath") }
         }
+        Button {
+            app.showFits(song.id)
+        } label: {
+            Label { Text(.libraryFitsShow) } icon: { Image(systemName: "line.3.horizontal.decrease") }
+        }
         SongAddToSetMenu(songID: song.id, library: library, actions: actions)
         if let url = song.appleMusicURL {
             Button {

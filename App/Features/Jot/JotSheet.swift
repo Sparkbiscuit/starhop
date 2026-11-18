@@ -323,9 +323,27 @@ struct JotSheet: View {
         .accessibilityIdentifier("jot.mashup")
     }
 
-    /// Flames, mashup and a note, once both songs are in.
+    /// What the mix check says about the pair as it would be played (Into's key for this hop counts as the
+    /// key shift), for the line under the hop. Nil once the pair is saved (proven), and when neither song's
+    /// tempo nor key is known.
+    private var mixCheck: (result: MixCheckResult, from: Song, into: Song)? {
+        guard let from, let into, !from.isSame(as: into) else { return nil }
+        var context = library.mixContext
+        context.toKey = toKey == into.song.effectiveKey ? nil : toKey
+        let result = MixCheck.check(from: from.song, to: into.song, context: context)
+        guard result.band != .proven, result.band != .unknown else { return nil }
+        return (result, from.song, into.song)
+    }
+
+    /// Flames, mashup and a note, once both songs are in, under the mix check's line.
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let mixCheck {
+                MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into)
+                    .padding(.horizontal, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("jot.mixCheck")
+            }
             // Flames, then Into's key and Mashup: on one line where they fit (iPad, the Mac), under the
             // flames on a phone, so nothing pushes the sheet past the screen.
             ViewThatFits(in: .horizontal) {
@@ -621,7 +639,13 @@ struct JotSheet: View {
         didStart = true
         if let id = request.fromSongID, let song = library.song(id) {
             from = JotPick(song: song, source: .library)
-            focus = .into
+            if let toID = request.toSongID, toID != id, let next = library.song(toID) {
+                // Try Next: both songs are in, so the flames and the note are next.
+                into = JotPick(song: next, source: .library)
+                focus = nil
+            } else {
+                focus = .into
+            }
         } else {
             focus = .from
         }

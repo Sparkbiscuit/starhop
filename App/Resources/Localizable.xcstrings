@@ -2273,6 +2273,54 @@
         }
       }
     },
+    "library.fits.clear" : {
+      "comment" : "Library: clears the Fits filter. The token's button, and its VoiceOver label.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All Songs"
+          }
+        }
+      }
+    },
+    "library.fits.empty" : {
+      "comment" : "Library: the Fits filter found no song that could come next. The song's title fills in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing fits %@ yet"
+          }
+        }
+      }
+    },
+    "library.fits.show" : {
+      "comment" : "Song context menu and the Library's Sort menu: filters the Library to songs that could come next after this one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show What Fits"
+          }
+        }
+      }
+    },
+    "library.fits.token" : {
+      "comment" : "Library: the filter on screen, over the list (\"Fits Wasted\"). Its button clears it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fits %@"
+          }
+        }
+      }
+    },
     "library.links.detail" : {
       "comment" : "Tooltip on the Library table's Links number, and what VoiceOver adds after it: transitions into the song, then out of it.",
       "extractionState" : "manual",
@@ -2965,6 +3013,294 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Transition"
+          }
+        }
+      }
+    },
+    "mixcheck.band.hard" : {
+      "comment" : "Mix check: the band for a pair that's hard to mix (rose).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard"
+          }
+        }
+      }
+    },
+    "mixcheck.band.needsTrick" : {
+      "comment" : "Mix check: the band for a pair that mixes with a trick (amber), when no one trick is named.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a trick"
+          }
+        }
+      }
+    },
+    "mixcheck.band.shouldWork" : {
+      "comment" : "Mix check: the band for a pair that should mix (green). Shown wherever the app suggests a next song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Should work"
+          }
+        }
+      }
+    },
+    "mixcheck.band.unlikely" : {
+      "comment" : "Mix check: the band for a pair unlikely to mix. Never suggested; shown only between two songs a set already has.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlikely"
+          }
+        }
+      }
+    },
+    "mixcheck.basis.key" : {
+      "comment" : "Mix check reason: the tempo and energy are missing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "based on key only"
+          }
+        }
+      }
+    },
+    "mixcheck.basis.keyEnergy" : {
+      "comment" : "Mix check reason: a tempo is missing, so the band was based on the rest.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "based on key and energy only"
+          }
+        }
+      }
+    },
+    "mixcheck.basis.tempo" : {
+      "comment" : "Mix check reason: the key and energy are missing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "based on tempo only"
+          }
+        }
+      }
+    },
+    "mixcheck.basis.tempoEnergy" : {
+      "comment" : "Mix check reason: a key is missing, so the band was based on the rest.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "based on tempo and energy only"
+          }
+        }
+      }
+    },
+    "mixcheck.basis.tempoKey" : {
+      "comment" : "Mix check reason: the energy is missing, so the band was based on the rest.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "based on tempo and key only"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.energyDown" : {
+      "comment" : "Mix check reason: the energy falls, the step in words (\"energy down two\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "energy down %@"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.energySame" : {
+      "comment" : "Mix check reason: both songs have the same energy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "same energy"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.energyUp" : {
+      "comment" : "Mix check reason: the energy rises, the step in words (\"energy up one\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "energy up %@"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.keys" : {
+      "comment" : "Mix check reason: the two keys as Camelot codes (\"8A to 9A\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.keysPlayed" : {
+      "comment" : "Mix check reason: the second song is played in another key for this hop (\"8A to 3A played in 8A\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@ played in %3$@"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.tempo" : {
+      "comment" : "Mix check reason: the two tempos and the pitch change (\"126 to 128 BPM (+1.6%)\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@ BPM (%3$@)"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.tempoDouble" : {
+      "comment" : "Mix check reason: the second song played at double time, and the pitch change.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@ BPM, double time (%3$@)"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.tempoHalf" : {
+      "comment" : "Mix check reason: the second song played at half time, and the pitch change.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@ BPM, half time (%3$@)"
+          }
+        }
+      }
+    },
+    "mixcheck.shift.downOne" : {
+      "comment" : "Mix check reason: a key shift wins. The argument is the second song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch %@ down a semitone"
+          }
+        }
+      }
+    },
+    "mixcheck.shift.downTwo" : {
+      "comment" : "Mix check reason: a key shift wins. The argument is the second song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch %@ down two semitones"
+          }
+        }
+      }
+    },
+    "mixcheck.shift.upOne" : {
+      "comment" : "Mix check reason: a key shift wins. The argument is the second song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch %@ up a semitone"
+          }
+        }
+      }
+    },
+    "mixcheck.shift.upTwo" : {
+      "comment" : "Mix check reason: a key shift wins. The argument is the second song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch %@ up two semitones"
+          }
+        }
+      }
+    },
+    "mixcheck.trick.cut" : {
+      "comment" : "Mix check: Needs a trick, and the trick is a cut, drop or spinback rather than a blend.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a trick: a cut"
+          }
+        }
+      }
+    },
+    "mixcheck.trick.keyShift" : {
+      "comment" : "Mix check: Needs a trick, and the trick is playing a song in another key (a key shift, or the key the transition plays it in).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a trick: key shift"
+          }
+        }
+      }
+    },
+    "mixcheck.trick.pitch" : {
+      "comment" : "Mix check: Needs a trick, and the trick is riding the pitch (the tempo is a stretch).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a trick: pitch"
           }
         }
       }
@@ -4525,6 +4861,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "song.section.tryNext" : {
+      "comment" : "Song page: the section of songs the mix check thinks could come next, not yet linked. A tap jots the link.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Next"
+          }
+        }
+      }
+    },
+    "song.tryNext.jot" : {
+      "comment" : "VoiceOver action on a Try Next row: opens Jot a Transition from this song into that one. The other song's title fills in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot %@ Next"
           }
         }
       }

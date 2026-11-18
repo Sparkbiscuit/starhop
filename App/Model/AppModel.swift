@@ -31,6 +31,19 @@ final class AppModel {
         didSet { UserDefaults.standard.set(sort.storageValue, forKey: Self.sortKey) }
     }
     var searchText = ""
+    /// The Library's "fits the selected song" filter (docs/spec/design.md, Library): while set, the Library
+    /// shows only the songs the mix check says could come next after this one, best first.
+    var fitsSongID: String?
+
+    /// Filters the Library to the songs that could come next after `id`, and shows it.
+    func showFits(_ id: String) {
+        fitsSongID = id
+        if isCompact {
+            libraryPath.removeAll()
+        }
+        section = .library
+    }
+
     /// Bumped to ask the Library to focus its search field (⌘F).
     private(set) var searchFocusRequest = 0
 
@@ -89,6 +102,8 @@ final class AppModel {
         let fromSongID: String?
         /// Text to start From with, as if typed (the debug harness; later, what Apple Music is playing).
         var text: String?
+        /// The song the jot goes into, when it's already chosen (Try Next on the Song page).
+        var toSongID: String?
     }
 
     /// Opens Jot a Transition, starting from the song you're on: the map's focus while the tree shows, or
