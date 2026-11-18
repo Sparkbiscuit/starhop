@@ -47,9 +47,11 @@ extension StarhopUITestCase {
     }
 
     /// A transition's row on a Song page: "Title, Artists. Key. BPM. ..." (the Library's rows have a comma
-    /// where this one has the full stop after the artists).
+    /// where this one has the full stop after the artists). Try Next's suggestions read the same way and
+    /// aren't transitions, so they're left out: this is Mixes Into's and Comes From's rows only.
     func transitionRow(_ app: XCUIApplication, titled title: String, artists: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title), \(artists). ")).firstMatch
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier BEGINSWITH %@)",
+                                         "\(title), \(artists). ", "song.tryNext.")).firstMatch
     }
 
     /// The Song Picker's rows, top to bottom as far as they're listed.
