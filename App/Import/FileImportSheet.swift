@@ -77,7 +77,7 @@ struct FileImportSheet: View {
                 .navigationDestination(for: Page.self) { page in
                     switch page {
                     case let .search(trackID):
-                        NoteSearchPage(reference: model.batch.track(trackID)?.reference) { choice in
+                        NoteSearchPage(reference: model.track(trackID)?.reference) { choice in
                             model.choose(choice, for: trackID)
                             pages.removeAll { $0 == .search(trackID) }
                         }
@@ -121,7 +121,7 @@ struct FileImportSheet: View {
                         withAnimation(Motion.standard.current) { pages.append(.search(trackID)) }
                     })
                 case let .search(trackID)?:
-                    NoteSearchPage(reference: model.batch.track(trackID)?.reference) { choice in
+                    NoteSearchPage(reference: model.track(trackID)?.reference) { choice in
                         model.choose(choice, for: trackID)
                         pop()
                     }
@@ -481,7 +481,7 @@ private struct TrackReviewRow: View {
 
     private var match: some View {
         HStack(spacing: 12) {
-            NoteCover(choice: choice == .typed ? .typed : choice, size: 44)
+            NoteCover(choice: choice, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title)
                     .font(.body)

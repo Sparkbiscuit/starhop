@@ -169,8 +169,11 @@ final class ImportModel {
             switch outcome {
             case let .success(batch):
                 await library.open()
+                let wasShowing = isReadingVisible
                 state = nil
                 isReadingVisible = false
+                // A sheet asked for while another is still going is dropped on iOS: let the reading one go.
+                if wasShowing { try? await Task.sleep(for: .milliseconds(450)) }
                 review = FileImportModel(batch: batch, fileName: name)
             case let .failure(failure):
                 finish(.fileFailed(failure), showSheet: true)

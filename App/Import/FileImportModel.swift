@@ -34,10 +34,13 @@ final class FileImportModel: Identifiable {
     var savesRunningOrder = false
 
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// The batch's tracks by ID: a collection can hold tens of thousands.
+    @ObservationIgnored private let tracksByID: [String: ImportedTrack]
 
     init(batch: ImportBatch, fileName: String) {
         self.batch = batch
         self.fileName = fileName
+        tracksByID = Dictionary(batch.tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // A CSV is a playlist: a set from it, as Add from Apple Music does. A rekordbox collection's
         // playlists are mostly crates, so none until picked.
         if case .csv = batch.source {
@@ -74,16 +77,21 @@ final class FileImportModel: Identifiable {
         let libraryMatches = await Self.matchLibrary(tracks, with: matching)
         guard !Task.isCancelled else { return }
         var pending: [Int] = []
+        // Built aside and set once: a collection can hold tens of thousands of tracks.
+        var found = rows
+        var done = matched
         for (index, track) in tracks.enumerated() {
             if libraryMatches[index].song != nil || music == nil {
                 if libraryMatches[index].song != nil {
-                    rows[track.id] = matching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
+                    found[track.id] = matching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
                 }
-                matched.insert(track.id)
+                done.insert(track.id)
             } else {
                 pending.append(index)
             }
         }
+        rows = found
+        matched = done
         guard let music, !pending.isEmpty else { return }
         let references = pending.map { tracks[$0].reference }
         let isrcs = pending.map { tracks[$0].isrc }
@@ -106,10 +114,14 @@ final class FileImportModel: Identifiable {
 
     // MARK: - Changing the review
 
+    func track(_ id: String) -> ImportedTrack? {
+        tracksByID[id]
+    }
+
     func choose(_ choice: NoteChoice, for trackID: String) {
         if let row = rows[trackID] {
             rows[trackID] = row.choosing(choice)
-        } else if let track = batch.track(trackID) {
+        } else if let track = tracksByID[trackID] {
             rows[trackID] = NoteRow(reference: track.reference, choice: .typed).choosing(choice)
             matched.insert(trackID)
         }
@@ -133,7 +145,7 @@ final class FileImportModel: Identifiable {
 
     /// The track's name for a transition row: the match's title, or the file's.
     func title(of trackID: String) -> String {
-        rows[trackID]?.title ?? batch.track(trackID)?.title ?? ""
+        rows[trackID]?.title ?? tracksByID[trackID]?.title ?? ""
     }
 
     // MARK: - Importing
@@ -148,8 +160,9 @@ final class FileImportModel: Identifiable {
         )
     }
 
+    /// Something to import: a track not skipped (a set or transition needs one too).
     var canImport: Bool {
-        !isMatching && result == nil && !plan().isEmpty
+        !isMatching && result == nil && batch.tracks.contains { rows[$0.id]?.choice != .skip }
     }
 
     func performImport(actions: LibraryActions) {

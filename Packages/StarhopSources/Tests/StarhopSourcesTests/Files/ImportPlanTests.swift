@@ -119,6 +119,27 @@ struct ImportPlanTests {
         #expect(none.transitions.isEmpty)
     }
 
+    @Test("Merged onto a library song: rekordbox's BPM and key replace a preview estimate, never the user's own")
+    func mergeRanksBySource() throws {
+        let batch = try batch()
+        let track = try #require(batch.track("101"))
+        let estimate = ResolvedValue(value: 120.0, source: .previewEstimate, confidence: 0.4, date: date)
+        let library = Song(
+            id: "am:1", title: "Lantern Road", artist: "Mira Vale", appleMusicId: "1", bpm: estimate,
+            keyOverride: MusicalKey(tonic: 0, mode: .major), cues: SongCues(mixIn: 12)
+        )
+        let plan = ImportPlan.make(batch: batch, rows: ["101": row(track, .library(library))], at: date)
+        let incoming = try #require(plan.songs.first { $0.id == "am:1" })
+        let merged = library.fillingGaps(from: incoming)
+        #expect(merged.bpm?.source == .rekordbox)
+        #expect(merged.bpm?.value == 124)
+        #expect(merged.key?.source == .rekordbox)
+        // The user's key stays what shows; their own mix in stays too.
+        #expect(merged.effectiveKey == MusicalKey(tonic: 0, mode: .major))
+        #expect(merged.cues.mixIn == 12)
+        #expect(merged.cues.mixOut == 180.5)
+    }
+
     @Test("Suggestions rank by sessions, then plays, then the file's order")
     func ranking() {
         let suggestions = ImportSuggestion.consecutive(in: [["a", "b", "c"], ["c", "d", "a", "b"], ["x", "x", "y"]])
