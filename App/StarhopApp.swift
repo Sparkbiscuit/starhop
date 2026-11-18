@@ -16,6 +16,8 @@ struct StarhopApp: App {
     /// iCloud sync: one engine for every window, started once the library opens (App/Sync).
     @State private var sync = SyncModel.shared
     @Environment(\.scenePhase) private var scenePhase
+    /// The Try Next widget's pairs, kept in step with the library (App/Model/TryNextWriter.swift).
+    @State private var tryNext: TryNextWriter
     #if os(iOS)
     /// Booth's night on the Lock Screen and in the Dynamic Island (App/Features/Booth/BoothLiveActivity.swift).
     @State private var liveActivity: BoothLiveActivity
@@ -48,6 +50,7 @@ struct StarhopApp: App {
         liveActivity.start()
         #endif
         _spotlight = State(initialValue: SpotlightIndexer(library: library))
+        _tryNext = State(initialValue: TryNextWriter(library: library))
     }
 
     /// The main window's scene ID, for New Window (⌥⌘N) on the Mac.
@@ -73,6 +76,7 @@ struct StarhopApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { sync.appBecameActive(library: library) }
                 }
+                .task { tryNext.start() }
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif

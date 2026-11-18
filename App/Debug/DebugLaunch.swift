@@ -61,6 +61,10 @@ import SwiftUI
 /// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
 ///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
 ///   reach the installed Starhop too.
+/// - Try Next (read by `TryNextWriter`, App/Model/TryNextWriter.swift): `-StarhopTryNext noLibrary|allTried`
+///   writes that empty state for the widget instead of the library's pairs, for shots. `-StarhopTryNextOpen
+///   YES` waits for the pairs to be written (up to 20 seconds), then follows today's pair's link as a tap
+///   on the widget does: Jot with both songs in.
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview (or the whole song, below). `-StarhopMute YES` keeps a
 ///   preview silent. `-StarhopPlayFrom <seconds>` starts a whole song that far in, as a transition's cue does.
@@ -154,7 +158,7 @@ enum DebugLaunch {
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopFits",
-        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink",
+        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -328,6 +332,14 @@ enum DebugLaunch {
         case "StarhopLink":
             try? await Task.sleep(for: .milliseconds(500))
             if let link = StarhopLink(string: value) { await app.open(link, library: library) }
+        case "StarhopTryNextOpen":
+            for _ in 0..<40 {
+                if let pair = TryNextStore.read()?.pair(on: .now), library.song(pair.from.id) != nil {
+                    await app.open(pair.link, library: library)
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
         case "StarhopHop":
             if let song = library.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5

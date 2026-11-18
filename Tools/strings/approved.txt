@@ -668,3 +668,15 @@ listen.openSystemSettings
 listen.nextPrompt
 listen.savesAsHeard
 listen.heardNote
+# The Booth control (docs/design/widgets.md, a Booth control), 2026-11-18.
+booth.intentDescription
+# The Listen control (docs/design/listen.md, its strings table), 2026-11-18.
+listen.control
+listen.control.description
+# The Try Next widget (docs/design/widgets.md, Afternoon rulings, b), 2026-11-18.
+widget.tryNext.title
+widget.tryNext.description
+widget.tryNext.label
+widget.tryNext.empty
+widget.tryNext.allTried
+widget.tryNext.spoken

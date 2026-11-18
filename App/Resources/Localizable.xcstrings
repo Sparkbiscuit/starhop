@@ -841,6 +841,18 @@
         }
       }
     },
+    "booth.intentDescription" : {
+      "comment" : "The Booth shortcut's description in the Shortcuts app, and the Booth control's description in the Control Center gallery (iPhone, iPad and the Mac).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens Starhop on Booth, on the night you're playing or ready to start one."
+          }
+        }
+      }
+    },
     "booth.label.couldWork" : {
       "comment" : "Booth, section label over Mix check's predictions. Shown in capitals.",
       "extractionState" : "manual",
@@ -1394,7 +1406,7 @@
       }
     },
     "booth.title" : {
-      "comment" : "Booth mode (docs/design/booth.md): the set page's toolbar button, the View menu item, the Home Screen quick action, the Mac window's title and the medium Home Screen widget's Booth row.",
+      "comment" : "Booth mode (docs/design/booth.md): the set page's toolbar button, the View menu item, the Home Screen quick action, the Mac window's title and the medium Home Screen widget's Booth row, and the Booth control (its name in the gallery and its label).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3965,6 +3977,30 @@
         }
       }
     },
+    "listen.control" : {
+      "comment" : "The Listen control's name in the Control Center gallery and its label (iPhone and iPad): it opens Jot with From already listening (docs/design/listen.md).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen"
+          }
+        }
+      }
+    },
+    "listen.control.description" : {
+      "comment" : "The Listen control's description in the Control Center gallery (iPhone and iPad), and the Listen shortcut's in the Shortcuts app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name the song that's playing and start a transition."
+          }
+        }
+      }
+    },
     "listen.denied" : {
       "comment" : "Jot sheet: under a field when the microphone isn't allowed. Nothing listens.",
       "extractionState" : "manual",
@@ -4602,7 +4638,7 @@
       }
     },
     "mixcheck.band.needsTrick" : {
-      "comment" : "Mix check: the band for a pair that mixes with a trick (amber), when no one trick is named.",
+      "comment" : "Mix check: the band for a pair that mixes with a trick (amber), when no one trick is named. Also the small Try Next widget's band word, which has no room for the trick.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4614,7 +4650,7 @@
       }
     },
     "mixcheck.band.shouldWork" : {
-      "comment" : "Mix check: the band for a pair that should mix (green). Shown wherever the app suggests a next song.",
+      "comment" : "Mix check: the band for a pair that should mix (green). Shown wherever the app suggests a next song. Also the Try Next widget's band word, and the band in its gallery picture.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4638,7 +4674,7 @@
       }
     },
     "mixcheck.band.worthATry" : {
-      "comment" : "Mix check: the band for a pair in Needs a trick's range with no trick to name (amber): genre and era, or an unsure key, hold it back. Desk 2026-11-18-mixcheck.",
+      "comment" : "Mix check: the band for a pair in Needs a trick's range with no trick to name (amber): genre and era, or an unsure key, hold it back. Desk 2026-11-18-mixcheck. Also the small Try Next widget's band word, which has no room for the trick.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4746,7 +4782,7 @@
       }
     },
     "mixcheck.reason.keys" : {
-      "comment" : "Mix check reason: the two keys as Camelot codes (\"8A to 9A\").",
+      "comment" : "Mix check reason: the two keys as Camelot codes (\"8A to 9A\"). Also in the Try Next widget's gallery picture.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4830,7 +4866,7 @@
       }
     },
     "mixcheck.reason.tempo" : {
-      "comment" : "Mix check reason: the two tempos and the pitch change (\"126 to 128 BPM (+1.6%)\").",
+      "comment" : "Mix check reason: the two tempos and the pitch change (\"126 to 128 BPM (+1.6%)\"). Also in the Try Next widget's gallery picture.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -6078,7 +6114,7 @@
       }
     },
     "section.addSongs" : {
-      "comment" : "The place for every way songs come in: a sidebar row on iPad and the Mac, a Library row on iPhone, and its page title.",
+      "comment" : "The place for every way songs come in: a sidebar row on iPad and the Mac, a Library row on iPhone, and its page title. Also what the Try Next widget's empty state opens (starhop://import).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7921,6 +7957,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Jot a transition the moment you hear it."
+          }
+        }
+      }
+    },
+    "widget.tryNext.allTried" : {
+      "comment" : "The Try Next widget when every pair that fits is already a transition, under its label. A tap opens Jot a Transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every pair that fits is already a transition. Jot a new one."
+          }
+        }
+      }
+    },
+    "widget.tryNext.description" : {
+      "comment" : "The Try Next widget's description in the widget gallery (iPhone, iPad and the Mac).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A pair from your library that should mix, a new one each morning."
+          }
+        }
+      }
+    },
+    "widget.tryNext.empty" : {
+      "comment" : "The Try Next widget with no library yet, under its label. A tap opens Add Songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add songs, and the pairs worth trying show up here."
+          }
+        }
+      }
+    },
+    "widget.tryNext.label" : {
+      "comment" : "The Try Next widget's label at its top, drawn in capitals by the style (\"TRY NEXT\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Next"
+          }
+        }
+      }
+    },
+    "widget.tryNext.spoken" : {
+      "comment" : "VoiceOver for the Try Next widget: the first song's title, the second's, then the mix check's band and reasons (\"Try next, Ritual into Saving Up, Should work, 115 to 130 BPM (+13%), 2B to 2A\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try next, %1$@ into %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "widget.tryNext.title" : {
+      "comment" : "The Try Next widget's name in the widget gallery (iPhone, iPad and the Mac): one untried pair from your library that should mix, a new one each morning.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Next"
           }
         }
       }
