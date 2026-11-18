@@ -7,6 +7,9 @@ struct BPMText: View {
     enum Style: Sendable {
         case compact
         case prominent
+        /// A song row's column: whole numbers ("99", not "98.7"), body size, `ink1`. Ragged decimals made
+        /// the column look broken (desk 2026-11-17-whole-app, item 5); the Song page's tile keeps them.
+        case row
     }
 
     let bpm: Double?
@@ -22,6 +25,12 @@ struct BPMText: View {
             switch style {
             case .compact:
                 number
+            case .row:
+                Text(verbatim: bpm.map { $0.rounded().formatted(.number.precision(.fractionLength(0)).grouping(.never)) } ?? "?")
+                    .font(.body)
+                    .monospacedDigit()
+                    .foregroundStyle(bpm == nil ? Color.ink2 : Color.ink1)
+                    .lineLimit(1)
             case .prominent:
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     number.font(.title2.weight(.semibold))

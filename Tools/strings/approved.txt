@@ -477,3 +477,8 @@ booth.spoken.constellation
 booth.saveTransitions.save
 booth.saveTransitions.saved
 booth.backHere
+ideas.kind.artist
+ideas.kind.note
+ideas.kind.unresolved
+ideas.row.subtitle
+song.stats.allEstimates

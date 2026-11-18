@@ -128,7 +128,7 @@ The one place the night goes fully black, because the room is.
 
 What you need mid-mix, largest first:
 1. **The song,** with `⑂ key` if shifted.
-2. **The cues:** "Out 3:12 → In 0:32" from `outAt` and `inAt`. A missing cue shows "—" in `ink3`, never a guessed time. With neither, the line is left out.
+2. **The cues:** "Out 3:12 → In 0:32" from `outAt` and `inAt`. A missing cue is left out ("In 0:32" alone), never a guessed time. With neither, the line is left out.
 3. **How:** the technique, bars and flames on one line ("Echo out · 8 bars"), each left out when empty.
 4. **Your note,** in quotes, two lines, with the rest one tap away (the card expands in place).
 5. **Untried** (a predicted pick): the band and the reason line in place of flames and note.
@@ -221,7 +221,6 @@ Nothing else animates. No pulsing on Mixed In, no shimmer, no twinkle.
 | End sheet buttons | Save as a Set · Save New Transitions · End Night · Keep Going |
 | Default set name | %@ night (the short date) |
 | Empty state | Pick what's playing (existing draft) |
-| Missing cue | — (shown, not spoken; VoiceOver says "no cue") |
 
 ## Not now
 

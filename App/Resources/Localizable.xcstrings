@@ -1909,6 +1909,42 @@
         }
       }
     },
+    "ideas.kind.artist" : {
+      "comment" : "An idea row subtitle: the idea names an artist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artist"
+          }
+        }
+      }
+    },
+    "ideas.kind.note" : {
+      "comment" : "An idea row subtitle: the idea is a free note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        }
+      }
+    },
+    "ideas.kind.unresolved" : {
+      "comment" : "An idea row subtitle: a song line that did not match a song in the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song to Find"
+          }
+        }
+      }
+    },
     "ideas.new" : {
       "comment" : "Ideas toolbar button that starts a new idea; also the new idea's field placeholder and VoiceOver label.",
       "extractionState" : "manual",
@@ -1917,6 +1953,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Idea"
+          }
+        }
+      }
+    },
+    "ideas.row.subtitle" : {
+      "comment" : "An idea row subtitle: its kind, then the date it was added (\"Artist · Nov 15\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -5089,6 +5137,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "song.stats.allEstimates" : {
+      "comment" : "Under the Song page stats when key, BPM and energy all come from the preview analysis.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All estimates from the preview"
           }
         }
       }

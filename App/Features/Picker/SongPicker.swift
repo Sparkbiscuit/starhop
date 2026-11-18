@@ -483,11 +483,7 @@ private struct PickerRow: View {
         HStack(spacing: 8) {
             names(wrapping: false)
                 .frame(minWidth: 0, idealWidth: namesMinimum, maxWidth: .infinity, alignment: .leading)
-            KeyBadge(song.effectiveKey)
-                .frame(width: keyColumn, alignment: .trailing)
-            BPMText(song.effectiveBPM)
-                .font(.subheadline)
-                .frame(width: bpmColumn, alignment: .trailing)
+            SongRowFacts(song: song)
             if showsSetState {
                 setMark
             }
@@ -499,12 +495,8 @@ private struct PickerRow: View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
                 names(wrapping: true)
-                HStack(spacing: 12) {
-                    KeyBadge(song.effectiveKey)
-                    BPMText(song.effectiveBPM)
-                        .font(.subheadline)
-                }
-                .padding(.top, 2)
+                SongRowFacts(song: song)
+                    .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if showsSetState {
@@ -595,11 +587,7 @@ private struct PickerReference: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            KeyBadge(song.effectiveKey, size: .small)
-                .frame(width: keyColumn, alignment: .trailing)
-            BPMText(song.effectiveBPM)
-                .font(.subheadline)
-                .frame(width: bpmColumn, alignment: .trailing)
+            SongRowFacts(song: song)
         }
     }
 }

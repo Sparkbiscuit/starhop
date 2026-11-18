@@ -112,10 +112,7 @@ struct TransitionRow: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                KeyBadge(other.effectiveKey, size: .small)
-                BPMText(other.effectiveBPM)
-                    .font(.subheadline)
-                    .frame(minWidth: bpmColumn, alignment: .trailing)
+                SongRowFacts(song: other)
             }
             Text(verbatim: other.display.artists)
                 .font(.subheadline)
@@ -139,11 +136,7 @@ struct TransitionRow: View {
             Text(verbatim: other.display.artists)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-            HStack(spacing: 12) {
-                KeyBadge(other.effectiveKey, size: .small)
-                BPMText(other.effectiveBPM)
-                    .font(.subheadline)
-            }
+            SongRowFacts(song: other)
             // The chips, marks and flames don't shrink, so where a row is too narrow for them side by side
             // (the 360pt inspector at AX5) they go one under the other rather than pushing the whole
             // inspector past its edges.

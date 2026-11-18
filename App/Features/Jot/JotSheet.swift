@@ -909,10 +909,7 @@ private struct JotRowView: View {
     private var trailing: some View {
         switch row {
         case let .song(song):
-            HStack(spacing: 8) {
-                KeyBadge(song.effectiveKey, size: .small)
-                BPMText(song.effectiveBPM)
-            }
+            SongRowFacts(song: song)
         case .catalog:
             Text(.jotAppleMusic)
                 .font(.caption.weight(.semibold))

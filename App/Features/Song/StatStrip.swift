@@ -13,7 +13,32 @@ struct StatStrip: View {
     @State private var isTapping = false
     @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 30
 
+    /// Key, BPM and energy all estimated from the preview: say so once under the strip instead of three
+    /// times (desk 2026-11-17-whole-app, item 14). Per-tile sources come back as soon as one differs.
+    private var allEstimates: Bool {
+        song.keyOverride == nil && song.bpmOverride == nil && song.energyOverride == nil
+            && song.key?.source == .previewEstimate && song.bpm?.source == .previewEstimate
+            && song.energy?.source == .previewEstimate
+    }
+
+    /// A tile's source line, or none when the footer says it for all three.
+    private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
+        allEstimates ? nil : source
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            strip
+            if allEstimates {
+                Text(.songStatsAllEstimates)
+                    .font(.caption)
+                    .foregroundStyle(.ink3)
+                    .padding(.leading, 4)
+            }
+        }
+    }
+
+    private var strip: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
@@ -157,7 +182,7 @@ struct StatStrip: View {
         return StatColumn(
             caption: key.map { Text(verbatim: KeyName.long($0)) } ?? Text(.statKey),
             captionIsValue: key != nil,
-            source: StatSource.of(song.keyOverride != nil ? .user : song.key?.source),
+            source: tileSource(StatSource.of(song.keyOverride != nil ? .user : song.key?.source)),
             spoken: KeyName.accessibilityLabel(key),
             valueHeight: valueHeight
         ) {
@@ -169,7 +194,7 @@ struct StatStrip: View {
         let bpm = song.effectiveBPM
         return StatColumn(
             caption: Text(.bpmUnit),
-            source: StatSource.of(song.bpmOverride != nil ? .user : song.bpm?.source),
+            source: tileSource(StatSource.of(song.bpmOverride != nil ? .user : song.bpm?.source)),
             spoken: BPMText.accessibilityLabel(bpm),
             valueHeight: valueHeight
         ) {
@@ -182,7 +207,7 @@ struct StatStrip: View {
         let energy = song.effectiveEnergy
         return StatColumn(
             caption: Text(.statEnergy),
-            source: StatSource.of(song.energyOverride != nil ? .user : song.energy?.source),
+            source: tileSource(StatSource.of(song.energyOverride != nil ? .user : song.energy?.source)),
             spoken: EnergyMeter.accessibilityLabel(energy),
             valueHeight: valueHeight
         ) {
