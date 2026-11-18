@@ -19,6 +19,7 @@ struct StarhopApp: App {
         #if DEBUG
         DebugLaunch.prepare()
         #endif
+        StarhopTips.configure()
         let library = LibraryModel()
         _library = State(initialValue: library)
         _analysis = State(initialValue: PreviewAnalysisQueue(library: library))

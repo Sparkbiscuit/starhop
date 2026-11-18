@@ -582,3 +582,5 @@ mixcheck.reason.otherGenreYearsApart
 spotlight.transition
 spotlight.mashup
 section.addSongs
+tip.stars.title
+tip.stars.message

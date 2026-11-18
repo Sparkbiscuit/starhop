@@ -6713,6 +6713,30 @@
         }
       }
     },
+    "tip.stars.message" : {
+      "comment" : "The Star Map's one concept tip: its body.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines are transitions you've played. Colour is the song's key. Tap a star to see where it leads."
+          }
+        }
+      }
+    },
+    "tip.stars.title" : {
+      "comment" : "The Star Map's one concept tip, shown once: its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each star is a song"
+          }
+        }
+      }
+    },
     "transition.cue.in" : {
       "comment" : "Transition editor, a cue point row: where the mix lands in the second song (\"Into Ritual\"). The song's title replaces %@.",
       "extractionState" : "manual",
