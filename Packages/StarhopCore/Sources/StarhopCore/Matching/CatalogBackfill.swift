@@ -19,8 +19,9 @@ public protocol CatalogBackfillSource: Sendable {
 ///     (a playlist, the library, a search or a shared link) is looked up by title and artist, ISRC first,
 ///     through the import's own matcher (`CatalogResolver`). Songs from other places (djay, files, notes) are
 ///     never matched by name here: their imports had their own say.
-/// - **What counts** (`acceptedMatch(for:in:)`): only an `.exact` match whose length, when both sides
-///   know it, is within five seconds or 4%. A doubtful match is left for the DJ.
+/// - **What counts** (`acceptedMatch(for:in:)`): an `.exact` match whose length, when both sides know it,
+///   is within five seconds or 4%; or, when the matcher was in doubt, one of its picks with the song's own
+///   title, artist and length to two seconds. Anything else is left for the DJ.
 /// - **What it writes** (`Song.fillingCatalogGaps(from:)`): only gaps. The title, artist, BPM, key, energy,
 ///   overrides, notes and everything else the user set stay.
 public enum CatalogBackfill {
