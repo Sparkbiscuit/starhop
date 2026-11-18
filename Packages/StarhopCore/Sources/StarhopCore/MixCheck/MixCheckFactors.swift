@@ -5,17 +5,25 @@ import Foundation
 extension MixCheck {
     // MARK: - Tempo (a gate)
 
-    /// The spec's piecewise line: 1 up to 2%, 0.6 at 4%, 0.3 at 6%, 0 at 10% and past it.
+    /// The piecewise line: 1 up to 2%, 0.6 at 4%, then straight down to 0 at 16% (0.5 at 6%, 0.3 at 10%,
+    /// 0.15 at 13%). The spec's first line reached 0 at 10%, which hid Nick's own links: they jump 11 to 13%.
     public static func tempoScore(pitch p: Double) -> Double {
         guard p.isFinite else { return 0 }
         switch abs(p) {
         case ...2: return 1
         case let p where p <= 4: return 1 - 0.4 * (p - 2) / 2
-        case let p where p <= 6: return 0.6 - 0.3 * (p - 4) / 2
-        case let p where p <= 10: return 0.3 - 0.3 * (p - 6) / 4
+        case let p where p < tempoZeroAt: return 0.6 * (tempoZeroAt - p) / (tempoZeroAt - 4)
         default: return 0
         }
     }
+
+    /// Where the tempo line reaches 0, in percent.
+    public static let tempoZeroAt = 16.0
+
+    /// The farthest pitch ride, in percent: up to here a tempo change is a trick ("Needs a trick: pitch"),
+    /// not a reason to hide a pair. Nick rides 11 to 13% (brand new chanel$ 126 into Wasted 112 is 11.1%,
+    /// Ritual 115 into Saving Up 130 is 13.04%), so it's 13% as the chips round it.
+    public static let pitchRideLimit = 13.5
 
     /// The best of ×1, ×2 and ×½ for playing `b` after `a`. Half or double time scores 0.9 of the line. The
     /// best is the highest score; a tie goes to the smaller pitch change, then to ×1, ×2, ×½ in that order.

@@ -25,8 +25,9 @@ Take the best of ×1, ×2 and ×½: `r = bpmB × m / bpmA`, and `p = |r − 1| �
 |---|---|
 | up to 2% | 1.0 |
 | 2% to 4% | falls to 0.6 |
-| 4% to 6% | falls to 0.3 |
-| 6% to 10% | falls to 0 |
+| 4% to 16% | falls to 0 (0.5 at 6%, 0.3 at 10%, 0.15 at 13%) |
+
+Up to 13% a tempo change is a pitch ride: it can cost a pair Should work, but never hides it. The band there is what the rest of the pair scores, at best "Needs a trick: pitch", even where the score has fallen further. Past 13% the tempo gates the score as above. Why: Nick's links jump 11 to 13% (brand new chanel$ 126 into Wasted 112, Ritual 115 into Saving Up 130), and the first line, which reached 0 at 10%, hid the kind of pair he plays (2026-11-17).
 
 Half or double time multiplies the score by 0.9 and adds the label "half time" or "double time". Above the user's maximum pitch (default 6%), the band can't be better than "Needs a trick".
 
@@ -101,3 +102,8 @@ Only where real data exists: tags, rekordbox cues, local-file analysis (M2). Oth
 - **Result:** the baseline found 13 of 30 in its top 10 (0.433, mean rank 14.5); the mix check 10 (0.333, mean rank 15.4). Taking out genre, energy or the graph, or treating every key as sure, left it at 0.333.
 - **Why:** the tempo gate. Nick's real links jump 11 to 13% in tempo (brand new chanel$ 126 into Wasted 112, Ritual 115 into Saving Up 130), which the gate scores 0, so they tie with every impossible pair.
 - **Shipped:** by the rule, lists sort in the baseline's order (`MixCheck.shippedRanking`) and show the mix check's bands and line. Thirty pairs is small; rerun `swift run --package-path Tools/mixcheck-eval mixcheck-eval --ablate` as the library grows, and before changing the gate.
+
+### Second run: the pitch ride (2026-11-17)
+
+- **Change:** the tempo line reaches 0 at 16% instead of 10%, and up to 13% the band is the rest of the pair's, at best Needs a trick: pitch (the table above).
+- **Result, same folds:** the baseline and the shipped order are unchanged, 0.433 (mean rank 14.5). The mix check's own order stays at 0.333, its mean rank 15.4 before and 15.8 after: its score still falls steeply past 4%, so Nick's 11 to 13% links still rank low by score. What changed is that they're no longer hidden, and the band names the trick. `recorded.json` holds this run.

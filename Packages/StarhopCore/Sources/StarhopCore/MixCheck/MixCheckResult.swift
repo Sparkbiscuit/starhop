@@ -28,7 +28,8 @@ public enum MixBand: String, Sendable, Hashable, CaseIterable, Comparable {
     case proven
     /// 0.75 and up.
     case shouldWork
-    /// 0.5 to 0.75, and every pair that only works with a key shift or past the maximum pitch.
+    /// 0.5 to 0.75, and every pair that only works with a key shift, past the maximum pitch, or with a pitch
+    /// ride of up to 13% (whose score can be lower: the band is then the rest of the pair's).
     case needsTrick
     /// 0.3 to 0.5.
     case hard

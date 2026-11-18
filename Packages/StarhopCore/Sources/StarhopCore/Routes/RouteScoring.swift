@@ -12,8 +12,9 @@ import Foundation
 /// beats an untried hop that fits perfectly.
 ///
 /// It isn't the mix check (`MixCheck`), on purpose: on Nick's library the mix check's own order lost to the
-/// web's weights on hit@10 (Tools/mixcheck-eval, 2026-11-17), its tempo gate zeroes the 11 to 13% jumps his
-/// real links make, and the routes here are pinned by golden tests. Join the two only when the eval says so.
+/// web's weights on hit@10 (Tools/mixcheck-eval, 2026-11-17, before and after its pitch ride), its score
+/// falls steeply past 4% where his real links jump 11 to 13%, and the routes here are pinned by golden tests.
+/// Join the two only when the eval says so.
 enum RouteScoring {
     static let musicalWeight = 0.7
     static let linkWeight = 0.3
