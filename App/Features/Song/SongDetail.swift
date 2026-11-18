@@ -25,9 +25,11 @@ struct SongDetail: View {
     var layout: Layout
 
     @Environment(LibraryModel.self) private var library
+    @Environment(CatalogBackfillQueue.self) private var backfill
 
     var body: some View {
-        if let song = library.song(id) {
+        // A song the Apple Music backfill moved to its am: ID while this page was open is followed there.
+        if let song = library.song(id) ?? backfill.moved[id].flatMap({ library.song($0) }) {
             SongScroll(song: song, links: SongLinks(song: song, library: library), layout: layout)
         }
     }

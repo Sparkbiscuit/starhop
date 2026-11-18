@@ -1,5 +1,6 @@
 import Foundation
 import MusicKit
+import os
 import StarhopCore
 
 /// Everything `AppleMusic` asks of the MusicKit framework, in one place so the rest of the app reads as plain
@@ -35,16 +36,14 @@ enum MusicKitCatalog {
         return try await request.response().items.map { candidate($0) }
     }
 
-    /// Catalog songs by ID, 100 to a request, in the order the service answers.
+    /// Catalog songs by ID, 100 to a request, in the order the service answers. A request that fails leaves
+    /// its IDs in `failedIDs` and keeps what the others found; IDs that aren't catalog IDs are never asked.
     @concurrent
-    static func songs(ids: [String]) async throws -> [CatalogCandidate] {
-        var found: [CatalogCandidate] = []
-        for start in stride(from: 0, to: ids.count, by: 100) {
-            let batch = ids[start..<min(start + 100, ids.count)].map { MusicItemID($0) }
-            let request = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, memberOf: batch)
-            found += try await request.response().items.map { candidate($0) }
+    static func lookUp(ids: [String]) async -> CatalogLookup {
+        await CatalogLookup.collect(ids: ids, batchSize: 100) { batch in
+            let request = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, memberOf: batch.map { MusicItemID($0) })
+            return try await request.response().items.map { candidate($0) }
         }
-        return found
     }
 
     /// An album's songs, from the catalog.
@@ -92,12 +91,25 @@ enum MusicKitCatalog {
         let detailed = try await playlist.item.with([.tracks])
         guard var tracks = detailed.tracks else { return [] }
         while tracks.hasNextBatch, let next = try await tracks.nextBatch() { tracks += next }
-        return tracks.compactMap { track in
+        var withoutID = 0
+        let found = tracks.compactMap { track -> LibraryTrack? in
             guard case let .song(song) = track else { return nil }
             let catalogID = catalogID(of: song)
+            if catalogID == nil {
+                if withoutID == 0 {
+                    // What MusicKit gives instead, so the next look at the log can say (keys only, no values).
+                    let keys = playParameters(of: song)?.keys.sorted().joined(separator: ",") ?? "none"
+                    log.notice("A library song with no catalog ID; its play parameters have \(keys, privacy: .public)")
+                }
+                withoutID += 1
+            }
             return LibraryTrack(fallback: candidate(song, catalogID: catalogID ?? ""), catalogID: catalogID)
         }
+        log.info("Read \(found.count) songs of a library playlist, \(withoutID) with no catalog ID")
+        return found
     }
+
+    static let log = Logger(subsystem: "com.christoforakis.starhop", category: "catalog")
 
     #if os(iOS)
     /// Makes a playlist in the user's library of the catalog songs with these IDs, in this order (a song
@@ -110,14 +122,21 @@ enum MusicKitCatalog {
         var unique: [String] = []
         var seen: Set<String> = []
         for id in catalogIDs where seen.insert(id).inserted { unique.append(id) }
+        // A batch that fails leaves its songs out rather than the whole playlist.
         var byID: [String: MusicKit.Song] = [:]
+        var lastError: (any Error)?
         for start in stride(from: 0, to: unique.count, by: 100) {
+            try Task.checkCancellation()
             let batch = unique[start..<min(start + 100, unique.count)].map { MusicItemID($0) }
             let request = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, memberOf: batch)
-            for song in try await request.response().items { byID[song.id.rawValue] = song }
+            do {
+                for song in try await request.response().items { byID[song.id.rawValue] = song }
+            } catch {
+                lastError = error
+            }
         }
         let songs = catalogIDs.compactMap { byID[$0] }
-        guard !songs.isEmpty else { throw AppleMusicError.notFound }
+        guard !songs.isEmpty else { throw lastError ?? AppleMusicError.notFound }
         try Task.checkCancellation()
         try await MusicLibrary.shared.createPlaylist(name: name, description: description, authorDisplayName: author, items: songs)
         return songs.count
@@ -159,15 +178,30 @@ enum MusicKitCatalog {
     }
 
     /// The catalog ID of a library song: `playParameters.catalogId`, or the song's own ID when it's a
-    /// catalog one (digits). Nil for a song the catalog doesn't have.
+    /// catalog one. Nil when MusicKit doesn't say, which on the Mac is every library song: there a library
+    /// song's own ID is a device-local number (2705067781991102266, -1269548172834888142) and its play
+    /// parameters carry no catalog ID (MusicKit logs "Unable to create a valid cloud resource identifier ...
+    /// without a catalogID"). Taking that number for a catalog ID gave the import's songs a dead Apple Music
+    /// link and no preview (2026-11-18); `SongID.isCatalogID` keeps it out, and the catalog backfill finds
+    /// such songs by title and artist instead.
     static func catalogID(of song: MusicKit.Song) -> String? {
-        if let parameters = song.playParameters,
-           let data = try? JSONEncoder().encode(parameters),
-           let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let id = object["catalogId"] as? String, !id.isEmpty {
+        if let id = playParameters(of: song)?["catalogId"].flatMap(Self.text), SongID.isCatalogID(id) {
             return id
         }
         let own = song.id.rawValue
-        return !own.isEmpty && own.allSatisfy(\.isNumber) ? own : nil
+        return SongID.isCatalogID(own) ? own : nil
+    }
+
+    /// A library song's play parameters as JSON, for the catalog ID and, in the log, which keys there are.
+    static func playParameters(of song: MusicKit.Song) -> [String: Any]? {
+        guard let parameters = song.playParameters, let data = try? JSONEncoder().encode(parameters) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    }
+
+    /// A JSON value as text: a string, or a number written out.
+    private static func text(_ value: Any) -> String? {
+        if let string = value as? String { return string }
+        if let number = value as? NSNumber { return number.stringValue }
+        return nil
     }
 }

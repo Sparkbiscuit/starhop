@@ -4,9 +4,11 @@ import SwiftUI
 struct StarhopApp: App {
     @State private var library: LibraryModel
     @State private var player = PreviewPlayer()
-    @State private var appleMusic = AppleMusic()
+    @State private var appleMusic: AppleMusic
     /// BPM, key and energy from previews, for every window (App/Analysis).
     @State private var analysis: PreviewAnalysisQueue
+    /// Previews, artwork and catalog IDs for songs that came in without them (App/Music).
+    @State private var backfill: CatalogBackfillQueue
     /// Booth's night, for every window and the Mac's Booth window.
     @State private var booth: BoothModel
     /// Songs and transitions in Spotlight, kept in step with the library (App/Model/SpotlightIndexer.swift).
@@ -22,7 +24,10 @@ struct StarhopApp: App {
         StarhopTips.configure()
         let library = LibraryModel()
         _library = State(initialValue: library)
+        let appleMusic = AppleMusic()
+        _appleMusic = State(initialValue: appleMusic)
         _analysis = State(initialValue: PreviewAnalysisQueue(library: library))
+        _backfill = State(initialValue: CatalogBackfillQueue(library: library, music: appleMusic))
         _booth = State(initialValue: BoothModel(library: library))
         _spotlight = State(initialValue: SpotlightIndexer(library: library))
     }
@@ -37,9 +42,11 @@ struct StarhopApp: App {
                 .environment(player)
                 .environment(appleMusic)
                 .environment(analysis)
+                .environment(backfill)
                 .environment(booth)
                 // Waits for the library to open, then a few seconds more, so launch never waits on it.
                 .task { analysis.start() }
+                .task { backfill.start() }
                 .task { spotlight.start() }
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)

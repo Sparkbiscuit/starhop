@@ -3749,6 +3749,30 @@
         }
       }
     },
+    "library.work.finding" : {
+      "comment" : "Library subtitle, after the song count, while songs that came in without a preview or artwork are looked up in Apple Music in the background (\"271 songs · finding 240 in Apple Music\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finding %lld in Apple Music"
+          }
+        }
+      }
+    },
+    "library.work.reading" : {
+      "comment" : "Library subtitle, after the song count, while BPM, key and energy are read from the songs' previews in the background: how many are done of how many (\"271 songs · reading BPM and key, 37 of 240\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading BPM and key, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "map.addBefore" : {
       "comment" : "The Map: the empty side before the focus song, a dashed slot where the first card would land; a tap opens the Song Picker for what leads in.",
       "extractionState" : "manual",
@@ -6481,6 +6505,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Length unknown"
+          }
+        }
+      }
+    },
+    "stat.reading" : {
+      "comment" : "Under the Song page's stats while this song's BPM, key and energy are still being read from its preview (or its preview is still being found in Apple Music), in place of the unknown values.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading BPM and key…"
           }
         }
       }

@@ -13,6 +13,11 @@ import SwiftUI
 /// Space act on, and clearing the search brings its row back selected. The shell shows the empty state
 /// itself, so this only ever runs with songs.
 ///
+/// While songs are being found in Apple Music or read for BPM and key in the background, the subtitle says
+/// so after the count ("271 songs · finding 240 in Apple Music", then "· reading BPM and key, 37 of 240"),
+/// and on iPad and the Mac a small ring in the toolbar fills as it goes (`LibraryWork`). Both leave when the
+/// work is done.
+///
 /// "Fits the selected song" (`AppModel.fitsSongID`, from Show What Fits in a song's menu) narrows the list
 /// to the songs the mix check says could come next after it: proven first, then Should work and Needs a
 /// trick, in `MixCheck.shippedRanking`'s order, whatever the sort. A token over the list names the song,
@@ -22,6 +27,8 @@ struct LibraryScreen: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppleMusic.self) private var appleMusic
+    @Environment(CatalogBackfillQueue.self) private var backfill
+    @Environment(PreviewAnalysisQueue.self) private var analysis
     @FocusState private var isSearchFocused: Bool
     @State private var catalog = LibraryCatalogSearch()
 
@@ -32,6 +39,7 @@ struct LibraryScreen: View {
         let fits = app.fitsSongID.flatMap { library.song($0) }
         let fitted = fits.map(fitting)
         let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
+        let work = LibraryWork(backfill: backfill, analysis: analysis)
         let songs = query.filter(fitted?.map(\.song) ?? app.sort.order.sorted(library.songs) { id in
             let degree = graph.degree(of: id)
             return degree.incoming + degree.outgoing
@@ -100,7 +108,7 @@ struct LibraryScreen: View {
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil))
+        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil, work: work))
         .modifier(LibrarySearch(text: $app.searchText, isCompact: app.isCompact))
         .searchFocused($isSearchFocused)
         .onChange(of: app.searchFocusRequest) {
@@ -124,6 +132,13 @@ struct LibraryScreen: View {
             } else {
                 // The place's own control (Sort), then Add and the inspector, in the order every place
                 // keeps (docs/design/navigation.md, the toolbar). Open Backup… lives in Add's menu now.
+                if let work {
+                    ToolbarItem(placement: .primaryAction) {
+                        LibraryWorkRing(work: work)
+                            .transition(.opacity)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     LibrarySortMenu()
                 }
@@ -152,10 +167,12 @@ struct LibraryScreen: View {
         if actions.addSongs([song]) != nil { Haptics.lightImpact() }
     }
 
-    private func subtitle(showing shown: Int, searching: Bool) -> Text {
-        searching
-            ? Text(.libraryCountFiltered(shown, total: library.songs.count))
-            : Text(.libraryCount(library.songs.count))
+    private func subtitle(showing shown: Int, searching: Bool, work: LibraryWork?) -> Text {
+        if searching { return Text(.libraryCountFiltered(shown, total: library.songs.count)) }
+        guard let work else { return Text(.libraryCount(library.songs.count)) }
+        // Two facts, the count and what's happening: "271 songs · finding 240 in Apple Music".
+        let count = String(localized: .libraryCount(library.songs.count))
+        return Text(verbatim: count + " · " + String(localized: work.words))
     }
 }
 

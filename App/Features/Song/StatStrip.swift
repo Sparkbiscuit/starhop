@@ -5,10 +5,18 @@ import SwiftUI
 /// dividers. Key (the large badge over "D major"), BPM, Energy (the number and the meter) and Length
 /// (m:ss), each with where it came from beneath ("Estimate" or "From your backup", or "Apple Music" under a
 /// length recorded as Apple's). Two by two at accessibility sizes. Never glass: it's content, not a control.
+///
+/// While the song's BPM, key or energy is still coming (its preview is being found in Apple Music or read),
+/// the line under the strip says "Reading BPM and key…", so the question marks aren't left bare. It's the
+/// line "All estimates from the preview" takes once they're in, so the words swap in place and the strip
+/// never moves.
 struct StatStrip: View {
     let song: Song
 
     @Environment(LibraryActions.self) private var actions
+    @Environment(PreviewAnalysisQueue.self) private var analysis
+    @Environment(CatalogBackfillQueue.self) private var backfill
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isTapping = false
     @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 30
@@ -21,21 +29,39 @@ struct StatStrip: View {
             && song.energy?.source == .previewEstimate
     }
 
+    /// Something the strip shows as unknown is on its way: the song is waiting for its preview to be found or
+    /// read.
+    private var isReading: Bool {
+        (song.effectiveBPM == nil || song.effectiveKey == nil || song.effectiveEnergy == nil)
+            && (analysis.isPending(song.id) || backfill.isPending(song.id))
+    }
+
     /// A tile's source line, or none when the footer says it for all three.
     private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
         allEstimates ? nil : source
     }
 
     var body: some View {
+        let isReading = isReading
         VStack(alignment: .leading, spacing: 6) {
             strip
-            if allEstimates {
+            // One line under the strip, its words swapping in place as the values arrive.
+            if isReading {
+                Text(.statReading)
+                    .font(.caption)
+                    .foregroundStyle(.ink2)
+                    .padding(.leading, 4)
+                    .accessibilityIdentifier("stat.reading")
+                    .transition(.opacity)
+            } else if allEstimates {
                 Text(.songStatsAllEstimates)
                     .font(.caption)
-                    .foregroundStyle(.ink3)
+                    .foregroundStyle(.ink2)
                     .padding(.leading, 4)
+                    .transition(.opacity)
             }
         }
+        .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isReading)
     }
 
     private var strip: some View {

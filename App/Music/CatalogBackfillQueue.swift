@@ -1,0 +1,224 @@
+import Foundation
+import GRDB
+import Observation
+import os
+import StarhopCore
+import StarhopStore
+
+/// Finds what Apple Music knows about songs that came in without it, in the background
+/// (`CatalogBackfill`): a preview (so the analysis can read BPM, key and energy), artwork, the Apple Music
+/// link, ISRC, genres and release date. Built for the Mac's playlist import, which gave 240 songs none of
+/// these (2026-11-18), and for every library that already has such songs: no re-import needed.
+///
+/// - **Which songs.** It watches the database for live songs `CatalogBackfill.plan(for:)` has a lookup
+///   for (`SongRepository.wantingCatalogDetails`), so a launch, an import and sync all start it.
+/// - **How.** A few seconds after the library opens, and a moment after an import settles, in chunks of
+///   40: songs with a catalog ID in one batched lookup, the rest by title and artist through the import's
+///   matcher, two at a time. Apple Music's requests go through `AppleMusic`, whose iTunes fallback keeps to
+///   the public API's rate.
+/// - **What it writes.** `SongRepository.applyCatalogMatch`: gaps only, never what the user set. A
+///   placeholder found in the catalog moves to its `am:` ID, its transitions and set slots with it.
+///   Then `PreviewAnalysisQueue` sees the new preview by itself.
+/// - **Failures.** Each song is asked once per launch, found or not, so nothing loops. What's left is
+///   asked again next launch: the work is in the database, so it picks up where it stopped.
+///
+/// One per app, shared by every window, like the analysis queue. In Debug builds `-StarhopFakeBackfill <n>`
+/// pretends the first n songs need finding and answers each slowly with nothing, so the Library's progress
+/// line can be seen and tested without Apple Music.
+@Observable @MainActor
+final class CatalogBackfillQueue {
+    /// Songs waiting their turn, in order.
+    private(set) var waiting: [String] = []
+    /// Songs being looked up now.
+    private(set) var inFlight: Set<String> = []
+    /// Songs finished since the queue last had nothing to do, found or not: the progress so far.
+    private(set) var runDone = 0
+    /// Songs found and written since launch.
+    private(set) var foundCount = 0
+    /// Songs that moved to their `am:` ID since launch, old ID to new, so a page open on the old one can
+    /// follow it.
+    private(set) var moved: [String: String] = [:]
+
+    var isBusy: Bool {
+        !waiting.isEmpty || !inFlight.isEmpty
+    }
+
+    /// Songs still to look up in this run.
+    var remaining: Int {
+        waiting.count + inFlight.count
+    }
+
+    /// True while `id` is waiting or being looked up.
+    func isPending(_ id: String) -> Bool {
+        inFlight.contains(id) || waiting.contains(id)
+    }
+
+    /// How long after the library opens the first lookup starts (after the analysis queue's 3).
+    static let launchDelay: Duration = .seconds(4)
+    /// How long a new run waits after the songs change, so an import's writes settle first.
+    static let settleDelay: Duration = .seconds(2)
+    static let chunkSize = 40
+
+    @ObservationIgnored private let library: LibraryModel
+    @ObservationIgnored private let source: any CatalogBackfillSource
+    @ObservationIgnored private let fakeCount: Int?
+    @ObservationIgnored private var watcher: Task<Void, Never>?
+    @ObservationIgnored private var worker: Task<Void, Never>?
+    @ObservationIgnored private var songsByID: [String: Song] = [:]
+    /// Every song asked this launch, so nothing is asked twice.
+    @ObservationIgnored private var tried: Set<String> = []
+
+    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "backfill")
+
+    init(library: LibraryModel, music: AppleMusic) {
+        self.library = library
+        #if DEBUG
+        if let count = DebugFlags.string("StarhopFakeBackfill").flatMap(Int.init), count > 0 {
+            fakeCount = count
+            source = SlowEmptyCatalog()
+            return
+        }
+        #endif
+        fakeCount = nil
+        source = AppleMusic.BackfillSource(music: music)
+    }
+
+    /// Starts watching once the library is open, after `launchDelay`. Later calls do nothing.
+    func start() {
+        guard watcher == nil else { return }
+        watcher = Task(priority: .utility) { [weak self] in
+            await self?.watch()
+        }
+    }
+
+    /// Cancels the watch and every lookup in flight. `start()` begins again.
+    func stop() {
+        watcher?.cancel()
+        watcher = nil
+        worker?.cancel()
+        worker = nil
+        inFlight = []
+        waiting = []
+    }
+
+    // MARK: - Watching
+
+    private func watch() async {
+        await library.open()
+        guard let database = library.database else { return }
+        try? await Task.sleep(for: Self.launchDelay)
+        guard !Task.isCancelled else { return }
+
+        if let fakeCount {
+            update(Self.pretendingBare(library.songs.sorted { $0.addedAt < $1.addedAt }.prefix(fakeCount)), database: database)
+            return
+        }
+        let values = ValueObservation
+            .tracking { db in try SongRepository.wantingCatalogDetails(db) }
+            .removeDuplicates()
+            .values(in: database.reader)
+        do {
+            for try await songs in values {
+                update(songs, database: database)
+            }
+        } catch {
+            Self.log.error("Stopped watching the library: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func update(_ songs: [Song], database: StarhopDatabase) {
+        for song in songs { songsByID[song.id] = song }
+        let queue = songs.map(\.id).filter { !tried.contains($0) && !inFlight.contains($0) }
+        // A new run counts from nothing.
+        if !isBusy, !queue.isEmpty {
+            runDone = 0
+            let count = queue.count
+            Self.log.info("Looking up \(count) songs in Apple Music")
+        }
+        waiting = queue
+        pump(database)
+    }
+
+    private func pump(_ database: StarhopDatabase) {
+        guard worker == nil, !waiting.isEmpty else { return }
+        let isNewRun = inFlight.isEmpty && runDone == 0
+        let chunk = Array(waiting.prefix(Self.chunkSize))
+        waiting.removeFirst(chunk.count)
+        inFlight.formUnion(chunk)
+        tried.formUnion(chunk)
+        let songs = chunk.compactMap { songsByID[$0] }
+        let source = source
+        // The queue lives as long as the app, so the chunk holds it strongly until it's done.
+        worker = Task(priority: .utility) {
+            if isNewRun { try? await Task.sleep(for: Self.settleDelay) }
+            await CatalogBackfill.lookUp(songs, in: source, concurrency: 2) { id, result in
+                await self.record(id, result, database: database)
+            }
+            self.chunkFinished(chunk, database: database)
+        }
+    }
+
+    private func record(_ id: String, _ result: CatalogBackfill.Result, database: StarhopDatabase) async {
+        switch result {
+        case let .found(candidate):
+            do {
+                let outcome = try await Self.write(candidate, to: id, database: database, fake: fakeCount != nil)
+                if outcome != nil, outcome != .unchanged { foundCount += 1 }
+                if case let .rekeyed(newID) = outcome { moved[id] = newID }
+            } catch {
+                Self.log.error("Couldn't write what Apple Music had for a song: \(error.localizedDescription, privacy: .public)")
+            }
+        case .notFound:
+            Self.log.debug("No sure match in Apple Music for \(id, privacy: .private)")
+        case .failed:
+            Self.log.notice("Apple Music couldn't be asked about \(id, privacy: .private); next launch tries again")
+        }
+        if inFlight.remove(id) != nil { runDone += 1 }
+    }
+
+    /// The chunk is done: anything it didn't report (no plan any more, or cancelled) counts too.
+    private func chunkFinished(_ chunk: [String], database: StarhopDatabase) {
+        worker = nil
+        for id in chunk where inFlight.remove(id) != nil { runDone += 1 }
+        if !isBusy {
+            let found = foundCount
+            Self.log.info("Apple Music lookups done: \(found) found since launch")
+        }
+        pump(database)
+    }
+
+    @concurrent
+    private nonisolated static func write(
+        _ candidate: CatalogCandidate, to id: String, database: StarhopDatabase, fake: Bool
+    ) async throws -> CatalogMatchOutcome? {
+        guard !fake else { return nil }
+        return try database.songs.applyCatalogMatch(candidate, toSong: id)
+    }
+
+    /// For `-StarhopFakeBackfill`: the songs as if the playlist import had just left them bare, so each is
+    /// looked up by name. Never written.
+    private static func pretendingBare(_ songs: some Sequence<Song>) -> [Song] {
+        songs.map { song in
+            var bare = song
+            bare.appleMusicId = nil
+            bare.previewURL = nil
+            bare.origin = SongOrigin(kind: .applePlaylist)
+            return bare
+        }
+    }
+}
+
+#if DEBUG
+/// `-StarhopFakeBackfill`: a catalog that takes two seconds over each song and never finds it.
+private struct SlowEmptyCatalog: CatalogBackfillSource {
+    func lookUp(ids: [String]) async -> CatalogLookup {
+        try? await Task.sleep(for: .seconds(2))
+        return CatalogLookup()
+    }
+
+    func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution {
+        try? await Task.sleep(for: .seconds(2))
+        return CatalogResolution(reference: reference)
+    }
+}
+#endif
