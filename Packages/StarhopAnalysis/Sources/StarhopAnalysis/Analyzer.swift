@@ -132,14 +132,21 @@ public struct AnalysisFeatures: Sendable, Hashable {
 ///
 /// Pure math on samples: no files, no network, no state. Safe to call from any thread.
 public enum Analyzer {
-    /// Bumped whenever the results change, and stamped on every estimate. 1 is the web's analyzer (every
-    /// value from before versions were recorded); 2 is this port with energy v2.
-    public static let version = 2
+    /// Bumped whenever the results change, and stamped on every value, preview or whole file. 1 is the web's
+    /// analyzer (every value from before versions were recorded); 2 is this port with energy v2; 3 is the
+    /// first whole-file pipeline (`FullTrackAnalyzer`), which left previews as they were.
+    public static let version = 3
 
-    /// The version stamped on estimates, and per measure the oldest one still current: when a change moves
-    /// one measure, bump `version` and set that measure's floor to it, so only that measure is estimated
-    /// again. Version 2 changed energy; BPM and key are the web's code, so the web's values stay.
+    /// Previews: the version stamped on estimates, and per measure the oldest one still current. When a
+    /// change moves one measure of previews, bump `version` and set that measure's floor to it, so only that
+    /// measure is estimated again. Version 2 changed energy; BPM and key are the web's code, so the web's
+    /// values stay. Version 3 changed only whole files, so no floor here moved.
     public static let versions = AnalyzerVersions(current: version, bpm: 1, key: 1, energy: 2)
+
+    /// Whole files: the same counter, with floors of their own (docs/plans/analyzer.md, 3.3). A change to the
+    /// whole-file windows or the model raises these and never re-reads a preview; a change to previews
+    /// raises `versions` and never re-reads a file. Version 3 is the first whole-file pipeline.
+    public static let fullTrackVersions = AnalyzerVersions(current: version, bpm: 3, key: 3, energy: 3)
 
     /// The web's tempo fold, the house and pop convention: 160 and up only when it's clearly fast.
     public static let defaultTempoRange: Range<Double> = 78..<156

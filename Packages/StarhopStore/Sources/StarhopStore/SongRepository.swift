@@ -147,6 +147,60 @@ public struct SongRepository: Sendable {
         }
     }
 
+    /// The live songs a music file belongs to: the `file:` song for its fingerprint, and any song carrying the
+    /// fingerprint in its references (a file song keeps it when a catalog match re-keys it, and an import
+    /// adds it to the library or catalog song a file was matched to). Oldest first.
+    public static func songs(_ db: Database, fileFingerprint fingerprint: String) throws -> [Song] {
+        guard !fingerprint.isEmpty else { return [] }
+        let fileID = SongID.file(fingerprint: fingerprint)
+        // `refs` is JSON text: LIKE narrows it in SQL, and the decoded references decide.
+        let pattern = "%" + fingerprint.replacing("\\", with: "\\\\").replacing("%", with: "\\%").replacing("_", with: "\\_") + "%"
+        return try live.filter(StoreColumn.id == fileID || Column("refs").like(pattern, escape: "\\"))
+            .order(Column("addedAt"), StoreColumn.id).fetchAll(db)
+            .map(\.song).filter { $0.id == fileID || $0.refs.fileFingerprint == fingerprint }
+    }
+
+    /// What writing a whole file's reading did (`applyEstimates(_:toFile:landedOn:versions:at:)`).
+    public struct FileReadingWrite: Sendable, Hashable {
+        /// Every live song the file belongs to, as stored after the write. Empty when its song is gone.
+        public var songs: [Song] = []
+        /// The IDs of the songs whose values changed.
+        public var changed: [String] = []
+    }
+
+    /// Writes a whole file's reading (`fullTrackAnalysis`) over the songs the file belongs to, found by its
+    /// fingerprint whatever ID they've taken since the import (`songs(_:fileFingerprint:)`). When none
+    /// carries it (the file was merged into a library song that already had another file's fingerprint),
+    /// it goes to `songID`, the song the import said the file landed on. Each song is written as
+    /// `applyEstimates(_:toSong:versions:refresh:at:)` writes one, in one transaction: the ladder holds (a
+    /// whole file replaces a preview estimate and a bare tag, never the user's DJ software, never an
+    /// override), the songs are read inside the write so an edit made during the reading is kept, and
+    /// `updatedAt` moves only on a song that changed. Not undoable: it's the analyzer's, not the user's.
+    @discardableResult
+    public func applyEstimates(
+        _ estimates: AnalyzerEstimates, toFile fingerprint: String, landedOn songID: String?, versions: AnalyzerVersions,
+        at date: Date = Date()
+    ) throws -> FileReadingWrite {
+        let stamp = EpochMilliseconds.normalized(date)
+        return try writer.write { db in
+            var targets = try Self.songs(db, fileFingerprint: fingerprint)
+            if targets.isEmpty, let songID, let landed = try Self.song(db, id: songID) {
+                targets = [landed]
+            }
+            var write = FileReadingWrite()
+            for current in targets {
+                var updated = current.applyingEstimates(estimates, versions: versions)
+                if updated != current {
+                    updated.updatedAt = max(current.updatedAt, stamp)
+                    try SongRecord(updated).save(db)
+                    write.changed.append(updated.id)
+                }
+                write.songs.append(updated)
+            }
+            return write
+        }
+    }
+
     // MARK: Catalog backfill
 
     /// Live songs the catalog backfill has something to look up (`CatalogBackfill.plan(for:)`): missing a

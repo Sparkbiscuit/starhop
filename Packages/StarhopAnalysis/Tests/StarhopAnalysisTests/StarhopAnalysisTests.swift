@@ -153,6 +153,25 @@ struct RobustnessTests {
         #expect(fullTrack.tier < preview.tier)
         #expect(fullTrack.tier > ValueSource.djay.tier)
     }
+
+    @Test("Whole files have floors of their own, at version 3, and previews' floors didn't move")
+    func versionsPerPipeline() {
+        #expect(Analyzer.version == 3)
+        #expect(Analyzer.fullTrackVersions == AnalyzerVersions(current: 3, bpm: 3, key: 3, energy: 3))
+        #expect(Analyzer.versions == AnalyzerVersions(current: 3, bpm: 1, key: 1, energy: 2))
+        // Every floor is a version that has been stamped, so a floor can't ask for a reading nobody can make.
+        for versions in [Analyzer.versions, Analyzer.fullTrackVersions] {
+            #expect(versions.current == Analyzer.version)
+            #expect([versions.bpm, versions.key, versions.energy].allSatisfy { $0 <= Analyzer.version })
+        }
+        let date = Date(timeIntervalSince1970: 1_795_000_000)
+        let a = Analyzer.analyze(channels: stereo(Synth.kicks(bpm: 128, offset: 0.1, seconds: 12)), sampleRate: Synth.rate)
+        let whole = a.estimates(source: Analyzer.valueSource(fullTrack: true), at: date)
+        // A whole-file reading is current against its own floors, so it isn't read again until they rise.
+        #expect(whole.bpm.map { !$0.isEstimate(olderThan: Analyzer.fullTrackVersions.bpm) } == true)
+        #expect(whole.key.map { !$0.isEstimate(olderThan: Analyzer.fullTrackVersions.key) } == true)
+        #expect(whole.energy.map { !$0.isEstimate(olderThan: Analyzer.fullTrackVersions.energy) } == true)
+    }
 }
 
 @Suite("Energy v2")
