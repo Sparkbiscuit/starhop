@@ -1,15 +1,8 @@
-Booth on the Lock Screen, Home Screen widgets, and usability pass 2.
-- New on iPhone: Booth's Live Activity. Open a night in Booth, then lock the phone or go home: Now and Up Next on the Lock Screen and in the Dynamic Island, keys in colour, with the hop line. Long-press the island for more. End Night takes it away. The first time, iOS asks to allow Live Activities.
-- New: Home Screen widgets on iPhone, iPad and Mac. Small: Jot a Transition. Medium: Jot, plus Booth and the Star Map.
-- Booth: the time estimate stops at the song's length, and the reason line's BPMs are whole.
-Usability pass 2: the places you could get lost are fixed, and a song with no links has somewhere to go.
-- iPad: every screen has a Show Sidebar button top left, and the sidebar is open the first time. Library, Sets, Ideas and Add Songs are always one tap away.
-- iPhone: Show in Star Map keeps the whole wheel on screen, and the Star Map always shows the tab bar.
-- One Song: a song with no transitions shows suggested songs beside it, dashed. Tap one to save that transition as an idea and open it.
-- The map's tip says what lines mean: solid once you've tried a transition, dashed if not yet.
-- Ideas and Sets say what they're for. Find a Path says "Show in Star Map" and "Another Path" in words, and key steps read "Key +1".
-- Booth: the line from Now runs into Up Next, and Could Work leads with the trick ("Needs a trick: ride the pitch...") so titles aren't cut.
-- The set page: Booth has its word, and Add Songs is the row under the songs. The Song page has one More menu.
-- Whole BPMs everywhere but the Song page's BPM tile.
-- Fixed: a rare crash removing a song from a set; Booth's window reopening at launch on the Mac; VoiceOver couldn't pick songs in Booth on the Mac.
-Try: lock the phone during a Booth night; add the medium widget and tap each part; on iPad held upright, find the Library.
+Shazam capture, Booth from the Dynamic Island, and new widgets and controls.
+- New: Listen. In Jot, tap Listen in an empty song and Shazam names what's playing. When both songs came from Listen, the pair saves as Heard and Jot stays open for the next one (A to B, then B to C). DJ edits and pitched mixes often don't match. The first time, it asks for the microphone. On iPhone, iPad and Mac.
+- New: a Listen quick action (press and hold the app icon), and Listen and Booth controls for Control Center, the Lock Screen and the Action button, beside Jot's gold one.
+- New: the Try Next widget, small and medium. One untried pair that should work, a new one each day at 6am. Tap it to jot that pair.
+- Booth's Live Activity: long-press the Dynamic Island for Mixed In and Back. The Lock Screen's how line reads "In 0:32 · Echo Out".
+- iCloud sync is built in but stays off in TestFlight for now: the Library (and Settings on the Mac) says "iCloud sync is coming soon".
+- Mix check's reasons show whole BPMs.
+Try: Listen to a song from a speaker, then the next one; open Control Center and add Listen and Booth; press Mixed In in the island with the app closed.
