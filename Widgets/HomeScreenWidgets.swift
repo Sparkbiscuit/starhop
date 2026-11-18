@@ -174,13 +174,18 @@ private enum DoorType {
 }
 
 /// The night behind every door, in every appearance: the app is dark always, so its tokens are read in
-/// their dark values here too, light Home Screen or not.
+/// their dark values here too, light Home Screen or not. The system draws the container background outside
+/// the content's environment (on a light Home Screen it came out in `nightNavy`'s light value, under white
+/// words), so the background's colour is resolved dark here.
 private struct NightGround: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .containerBackground(for: .widget) {
-                Color.nightNavy
-            }
+        var dark = EnvironmentValues()
+        dark.colorScheme = .dark
+        let night = Color(Color.nightNavy.resolve(in: dark))
+        return content
             .environment(\.colorScheme, .dark)
+            .containerBackground(for: .widget) {
+                night
+            }
     }
 }

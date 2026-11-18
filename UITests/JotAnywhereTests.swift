@@ -59,27 +59,36 @@ final class JotAnywhereTests: StarhopUITestCase {
         XCTAssertTrue(now.label.contains("Low Tide"), "Now is the night's song, not the empty state: \(now.label)")
     }
 
-    /// `starhop://map` (the medium Home Screen widget's Star Map row) from the Library: the Star Map, with
-    /// its view control.
+    /// `starhop://map` (the medium Home Screen widget's Star Map row) from the Library: the Star Map, its
+    /// canvas read as "Map around" the focus (One Song, as these tests open it).
+    ///
+    /// The two map tests follow the link with `-StarhopLink`, through `AppModel.open`, where `RootView` sends
+    /// a link's URL. A URL won't do here: `XCUIApplication.open` relaunched Starhop with its launch
+    /// arguments, the map came up, and the relaunch's `-StarhopSection library` took the window back to the
+    /// Library (the test's own screen recording, 2026-11-18). The URL's way in is the one starhop://jot and
+    /// starhop://booth take above; the widget's Star Map row was tapped by hand from the Library on
+    /// starhop-phone and landed on the map.
     @MainActor
     func testMapLinkOpensStarMap() throws {
-        let app = try launch(.madeUp, "-StarhopSection", "library")
-        waitForLibrary(app)
-        app.open(try XCTUnwrap(URL(string: "starhop://map")))
-        waitFor(viewControl(app), "the Star Map's view control, after starhop://map")
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopLink", "starhop://map")
+        waitFor(starMap(app), "the Star Map, after starhop://map")
         XCTAssertFalse(app.searchFields["Title, artist, key or BPM"].firstMatch.exists, "the Library has gone")
     }
 
     /// iPhone: `starhop://map` with a Song page pushed on the Map tab lands on the map itself, the tab at
-    /// its root.
+    /// its root. `-StarhopLink` follows the link after `-StarhopSong` has pushed the page.
     @MainActor
     func testMapLinkOpensTheMapTabAtItsRoot() throws {
         guard !isPad else { throw XCTSkip("the iPhone's Map tab; iPad has no stack on the map") }
-        let app = try launch(.madeUp, "-StarhopSection", "map", "-StarhopSong", "Low Tide")
-        waitForSong(app)
-        app.open(try XCTUnwrap(URL(string: "starhop://map")))
-        waitFor(viewControl(app), "the Star Map's view control, after starhop://map")
+        let app = try launch(.madeUp, "-StarhopSection", "map", "-StarhopSong", "Low Tide",
+                             "-StarhopLink", "starhop://map")
+        waitFor(starMap(app), "the Star Map, after starhop://map", settle: 2)
         XCTAssertFalse(app.buttons["Show in Star Map"].firstMatch.exists, "the Song page is off the Map tab's stack")
+    }
+
+    /// The Star Map's canvas, around whichever song is the focus.
+    private func starMap(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Map around '")).firstMatch
     }
 
     /// A Spotlight result for a song: its page opens (pushed on the Map tab on iPhone, in the inspector on
