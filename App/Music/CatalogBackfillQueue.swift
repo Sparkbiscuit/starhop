@@ -42,6 +42,12 @@ final class CatalogBackfillQueue {
     /// follow it.
     private(set) var moved: [String: String] = [:]
 
+    /// The last run asked Apple Music about songs and every ask failed: most likely no connection. The sky
+    /// says "Waiting for a connection" then, not that the songs have no key (usability-1 desk read).
+    private(set) var lastRunAllFailed = false
+    @ObservationIgnored private var runFailed = 0
+    @ObservationIgnored private var runAnswered = 0
+
     var isBusy: Bool {
         !waiting.isEmpty || !inFlight.isEmpty
     }
@@ -136,6 +142,8 @@ final class CatalogBackfillQueue {
         // A new run counts from nothing.
         if !isBusy, !queue.isEmpty {
             runDone = 0
+            runFailed = 0
+            runAnswered = 0
             let count = queue.count
             Self.log.info("Looking up \(count) songs in Apple Music")
         }
@@ -165,6 +173,7 @@ final class CatalogBackfillQueue {
     private func record(_ id: String, _ result: CatalogBackfill.Result, database: StarhopDatabase) async {
         switch result {
         case let .found(candidate):
+            runAnswered += 1
             do {
                 let outcome = try await Self.write(candidate, to: id, database: database, fake: fakeCount != nil)
                 if outcome != nil, outcome != .unchanged { foundCount += 1 }
@@ -173,8 +182,10 @@ final class CatalogBackfillQueue {
                 Self.log.error("Couldn't write what Apple Music had for a song: \(error.localizedDescription, privacy: .public)")
             }
         case .notFound:
+            runAnswered += 1
             Self.log.debug("No sure match in Apple Music for \(id, privacy: .private)")
         case .failed:
+            runFailed += 1
             Self.log.notice("Apple Music couldn't be asked about \(id, privacy: .private); next launch tries again")
         }
         if inFlight.remove(id) != nil { runDone += 1 }
@@ -185,6 +196,7 @@ final class CatalogBackfillQueue {
         worker = nil
         for id in chunk where inFlight.remove(id) != nil { runDone += 1 }
         if !isBusy {
+            lastRunAllFailed = runFailed > 0 && runAnswered == 0
             let found = foundCount
             Self.log.info("Apple Music lookups done: \(found) found since launch")
         }

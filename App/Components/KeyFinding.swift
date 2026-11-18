@@ -45,6 +45,8 @@ enum KeyFinding {
         }
         guard analysis.hasLooked, backfill.hasLooked else { return nil }
         let keyless = songs.count { $0.effectiveKey == nil }
+        // Every Apple Music lookup failed: not songs without a key, a missing connection.
+        if keyless > 0, backfill.lastRunAllFailed || analysis.isWaitingForConnection { return .offline }
         return keyless > 0 ? .noKey(keyless) : nil
     }
 

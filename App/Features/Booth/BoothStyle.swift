@@ -46,7 +46,7 @@ struct BoothMetrics {
     var optionTitle: CGFloat { pick(24, 28) }
     /// Could Work's titles are two smaller than Proven's, so a guess never looks like your own work.
     var predictedTitle: CGFloat { pick(22, 26) }
-    var facts: CGFloat { pick(20, 22) }
+    var facts: CGFloat { pick(22, 28) }
     var label: CGFloat { pick(13, 15) }
     var reason: CGFloat { pick(17, 19) }
     /// Now's artists and the bottom bar's words.

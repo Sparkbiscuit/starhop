@@ -13,6 +13,8 @@ struct RegularRoot: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
+    @Environment(CatalogBackfillQueue.self) private var backfill
+    @Environment(PreviewAnalysisQueue.self) private var analysis
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var detailFrame: CGRect = .zero
     @State private var dropTopInset: CGFloat = 0
@@ -172,7 +174,9 @@ struct RegularRoot: View {
         case .library: library.songs.count
         case .sets: library.setlists.count
         case .ideas: library.ideas.count
-        case .map, .importing: 0
+        // While songs are being found or read, what's left; nothing once it's done (usability-1 desk read).
+        case .importing: backfill.remaining + analysis.missingRemaining
+        case .map: 0
         }
         return count > 0 ? count : nil
     }
