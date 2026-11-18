@@ -167,3 +167,24 @@ Expanded, with the buttons:
 **Polish, for the 5pm build if there's time:** only the cues are monospaced, "Out 3:12 → In 0:32". The technique after the dot ("Echo Out") goes in the proportional face at the same size and weight. In mono it reads as code.
 
 **Not covered:** a real iPhone, Always-On, the minimal island, VoiceOver and StandBy. Please check them by hand on Nick's phone from the TestFlight build. The minimal island needs a second app's activity alongside, such as a timer.
+
+## The gate, ruling c, 2026-11-18 14:45
+
+**Pass.** Branch `worktree-agent-a5ad7f5d5968ef3c3` at 3441b97. Shots are in that worktree's `build/live-shots/`.
+
+**What passed:**
+- **Expanded island:**
+  - Mixed In is the island's one gold fill, a `starGold` capsule with `goldInk` words. Back is white, with its glyph.
+  - With nothing up next, Mixed In goes, Back stays, and "Pick what's next" lines up on the left.
+  - On the night's first song, Back goes and Mixed In keeps its half width at the trailing edge, where the thumb expects it.
+- **The press:**
+  - **Mixed In:** Now becomes Up Next, Up Next empties, and Booth shows the same night.
+  - **Back:** Wasted comes back with its first start time, so "≈ 0:35" reads as how long it's actually been playing, and Booth agrees.
+- **Lock Screen polish:** only the cues are mono; "Echo Out" is in the proportional face.
+
+**Ruling: the how line stays out of the expanded island, for good.** It isn't a next-build item.
+- **The Lock Screen is the glance:** it carries the cues and the trick.
+- **The island is the hand:** two buttons for the moment the mix lands.
+- Squeezing the how line in would mean smaller words or smaller targets, and both cost more at a dark booth than the line is worth there. The Room rule already put it first to drop, which is right.
+
+**Polish, any build:** the separator in the how line has lost its space on the left, so it reads "In 0:32·Echo Out". Put a normal space on each side: "In 0:32 · Echo Out".
