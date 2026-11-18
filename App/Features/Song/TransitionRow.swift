@@ -213,8 +213,14 @@ struct TransitionRow: View {
         if isIdea || isHeard || isMashup {
             HStack(spacing: 6) {
                 if isMashup {
-                    Image(systemName: "arrow.triangle.merge")
-                        .accessibilityLabel(Text(.transitionKindMashup))
+                    // With its word, as Jot has it: alone at caption size the merge mark read as a stray
+                    // character (desk 2026-11-17-whole-app, Mac addendum).
+                    HStack(spacing: 2) {
+                        Image(systemName: "arrow.triangle.merge")
+                        Text(.transitionKindMashup)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(.transitionKindMashup))
                 }
                 if isHeard {
                     Image(systemName: "ear")
