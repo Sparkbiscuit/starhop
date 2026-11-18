@@ -39,11 +39,19 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
     /// Starts syncing: the engine from its saved state, the coordinator attached, and local changes
     /// watched. The engine fetches and sends on its own from here (`automaticallySync`).
     public func start() async throws {
-        let saved = try await coordinator.savedEngineState()
-        makeEngine(state: saved.flatMap(Self.decodeState))
-        try await coordinator.attach(self)
-        if let status = try? await CKContainer(identifier: containerIdentifier).accountStatus() {
+        let state = try await coordinator.savedEngineState().flatMap(Self.decodeState)
+        // The coordinator knows its engine before the engine exists, so an event it sends at once lands.
+        await coordinator.connect(self)
+        makeEngine(state: state)
+        try await coordinator.attach(self, isFresh: state == nil)
+        // The engine reports sign-ins as they happen; this covers a launch where it doesn't (a library that
+        // never synced, or an account changed while sync was off).
+        let container = CKContainer(identifier: containerIdentifier)
+        if let status = try? await container.accountStatus() {
             await coordinator.accountAvailable(status == .available)
+            if status == .available, let user = try? await container.userRecordID() {
+                try await coordinator.confirmAccount(user.recordName)
+            }
         }
         let coordinator = coordinator
         let observation = DatabaseRegionObservation(tracking: Table(SyncTables.pending))
@@ -133,7 +141,13 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
         guard !changes.isEmpty else { return nil }
         let coordinator = coordinator, zoneID = zoneID
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: changes) { recordID in
-            guard let record = try? await coordinator.recordToSave(named: recordID.recordName) else { return nil }
+            guard let record = try? await coordinator.recordToSave(named: recordID.recordName) else {
+                // Nothing to send (settled by a merge, gone, or held back). The engine keeps a change the
+                // provider returns nil for, so drop it here, as Apple's sample does; anything real is still
+                // in the database and is handed over again.
+                syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                return nil
+            }
             return record.makeCKRecord(zoneID: zoneID)
         }
     }

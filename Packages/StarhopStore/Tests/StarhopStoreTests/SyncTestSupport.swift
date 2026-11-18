@@ -146,6 +146,8 @@ final class FakeEngine: SyncEngineDriver, @unchecked Sendable {
         var pending: [SyncPendingChange] = []
         var zoneSave = false
         var token = 0
+        /// Which engine this is: a restart makes a new one, and the old one's fetch doesn't finish.
+        var generation = 0
     }
 
     private let clouds: Mutex<FakeCloud>
@@ -171,7 +173,7 @@ final class FakeEngine: SyncEngineDriver, @unchecked Sendable {
     func signIn(as user: String, cloud: FakeCloud) {
         account.withLock { $0 = user }
         clouds.withLock { $0 = cloud }
-        state.withLock { $0 = State() }
+        state.withLock { $0 = State(generation: $0.generation + 1) }
     }
 
     var pendingChanges: [SyncPendingChange] {
@@ -247,18 +249,30 @@ final class FakeEngine: SyncEngineDriver, @unchecked Sendable {
 
     func fetchChanges() async throws {
         guard let coordinator, account.withLock({ $0 }) != nil else { return }
-        let token = state.withLock { $0.token }
+        let (token, generation) = state.withLock { ($0.token, $0.generation) }
         let changes = await cloud.changes(since: token)
         if !changes.modified.isEmpty || !changes.deleted.isEmpty {
             await coordinator.handle(.fetchedRecordChanges(modified: changes.modified, deleted: changes.deleted))
         }
-        state.withLock { $0.token = changes.token }
+        // Like CKSyncEngine, the changes count as delivered whatever the delegate made of them.
+        let same = state.withLock { state -> Bool in
+            guard state.generation == generation else { return false }
+            state.token = changes.token
+            return true
+        }
+        guard same else { return }
         await coordinator.handle(.stateUpdate(Data("token:\(changes.token)".utf8)))
         await coordinator.handle(.didFetchChanges)
     }
 
+    /// Starts a new engine on the saved state, as a relaunch does: nothing pending, the token from `state`.
+    func relaunch(state saved: Data?) {
+        let token = saved.flatMap { Int(String(decoding: $0, as: UTF8.self).dropFirst("token:".count)) } ?? 0
+        state.withLock { $0 = State(token: token, generation: $0.generation + 1) }
+    }
+
     func restartFromScratch() async {
-        state.withLock { $0 = State() }
+        state.withLock { $0 = State(generation: $0.generation + 1) }
         if let user = account.withLock({ $0 }) {
             await coordinator?.handle(.accountChange(.signIn(currentUser: user)))
         }
@@ -275,7 +289,8 @@ struct Device {
 
     static let copyName: @Sendable (String) -> String = { "\($0) (conflict copy)" }
 
-    /// A device signed in to `account`, with its library made by `prepare` before sync starts.
+    /// A device signed in to `account`, started as `CloudSyncEngine.start()` starts: the engine on the
+    /// saved state, and a sign-in when it starts fresh. Pass `database` to relaunch on an existing library.
     static func make(
         _ name: String, cloud: FakeCloud, clock: TestClock, account: String? = "user-1", batchSize: Int = 50,
         database: StarhopDatabase? = nil
@@ -285,8 +300,11 @@ struct Device {
         let coordinator = SyncCoordinator(database: database, context: context)
         let engine = FakeEngine(cloud: cloud, account: account, batchSize: batchSize)
         engine.coordinator = coordinator
-        try await coordinator.attach(engine)
-        if let account {
+        let saved = try await coordinator.savedEngineState()
+        engine.relaunch(state: saved)
+        await coordinator.connect(engine)
+        try await coordinator.attach(engine, isFresh: saved == nil)
+        if let account, saved == nil {
             await coordinator.handle(.accountChange(.signIn(currentUser: account)))
         }
         return Device(name: name, database: database, coordinator: coordinator, engine: engine, clock: clock)

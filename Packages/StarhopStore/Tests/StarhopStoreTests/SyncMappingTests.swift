@@ -173,6 +173,23 @@ struct SyncMappingTests {
         #expect(cleared.changedKeys() == ["bpmOverride"], "only the fields set count as changed, so only they are sent")
     }
 
+    @Test("Every field of every type goes through a CKRecord and back unchanged: no name CloudKit reserves")
+    func everyFieldThroughCloudKit() throws {
+        let zone = CKRecordZone.ID(zoneName: CloudSyncEngine.zoneName, ownerName: CKCurrentUserDefaultName)
+        let records: [any SyncedRecord] = [
+            SongRecord(FullRecords.song), TransitionRecord(FullRecords.transition), SetlistRecord(FullRecords.setlist),
+            FullRecords.idea, FullRecords.settings, FullRecords.alias,
+        ]
+        for record in records {
+            let type = type(of: record).syncType
+            let fields = try record.syncFields().filter { $0.value != .null }
+            let name = SyncRecordName.make(type, id: record.syncID)
+            let ckRecord = SyncRecord(recordType: type.rawValue, recordName: name, fields: fields).makeCKRecord(zoneID: zone)
+            #expect(Set(ckRecord.allKeys()) == Set(fields.keys), "\(type)")
+            #expect(SyncRecord(ckRecord).fields == fields, "\(type)")
+        }
+    }
+
     @Test("System fields archive and come back on the record they belong to")
     func systemFields() throws {
         let zone = CKRecordZone.ID(zoneName: CloudSyncEngine.zoneName, ownerName: CKCurrentUserDefaultName)

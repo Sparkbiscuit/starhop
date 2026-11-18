@@ -9,7 +9,8 @@ import GRDB
 /// - `syncRecord`: per record, the server's last copy as this device knows it: CloudKit's system fields
 ///   (the change tag) and the field values (`base`), which the three-way merge starts from. Also the
 ///   record's type and ID by name.
-/// - `syncState`: one row: the engine's saved state, the iCloud account the library last synced with, and
+/// - `syncState`: one row: the engine's saved state, the iCloud account the library last synced with, a
+///   pause waiting on the person, a flag to fetch everything again after a failed apply, and
 ///   `applyingRemote`, set only inside the transaction that writes what came from iCloud, so those writes
 ///   aren't marked as local changes and never echo back.
 ///
@@ -23,6 +24,8 @@ extension StarhopSchema {
             t.column("engineState", .blob)
             t.column("accountID", .text)
             t.column("paused", .text)
+            // Set when applying a fetch failed: the next start fetches everything again.
+            t.column("refetch", .boolean).notNull().defaults(to: false)
         }
         try db.execute(sql: "INSERT INTO \(SyncTables.state) (id) VALUES (?)", arguments: [SyncTables.stateRowID])
 

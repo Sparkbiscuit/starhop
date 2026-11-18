@@ -141,9 +141,13 @@ extension SyncedRecord {
         return fields
     }
 
-    /// The record for `fields`, filling a missing field from its column's default (or nil), and the key
-    /// from `id` when the fields don't carry it.
-    static func decode(_ fields: SyncFields, id: String, _ db: Database) throws -> Self {
+    /// The row `fields` make, value for value as they came: a missing field takes its column's default (or
+    /// nil), and the key comes from `id` when the fields don't carry it.
+    ///
+    /// Raw, so a value this build can't represent survives in the row: an enum case a newer build added
+    /// reads through the model as its fallback (`Row.enumValue(_:fallback:)`, `ValueSource.reading(_:)`),
+    /// but the text stays, and the same row reads right once the app is updated.
+    static func rawRow(_ fields: SyncFields, id: String, _ db: Database) throws -> [String: DatabaseValue] {
         var values: [String: DatabaseValue] = [:]
         for column in try SyncColumns.columns(of: syncType, db) {
             if let value = fields[column.name], value != .null {
@@ -158,12 +162,44 @@ extension SyncedRecord {
                 values[column.name] = .null
             }
         }
-        return try Self(row: Row(values))
+        return values
+    }
+
+    /// The record for `fields`, as this build reads it (`rawRow`).
+    static func decode(_ fields: SyncFields, id: String, _ db: Database) throws -> Self {
+        try Self(row: Row(try rawRow(fields, id: id, db)))
     }
 
     /// The fields as a round trip through the model leaves them: what this build would store and send.
     static func normalized(_ fields: SyncFields, id: String, _ db: Database) throws -> SyncFields {
         try decode(fields, id: id, db).syncFields()
+    }
+
+    /// The row with `id` as stored, synced columns only; nil when there's none.
+    static func storedRow(id: String, _ db: Database) throws -> [String: DatabaseValue]? {
+        let columns = try SyncColumns.columns(of: syncType, db).map(\.name)
+        let list = columns.map { "\"\($0)\"" }.joined(separator: ", ")
+        guard let row = try Row.fetchOne(
+            db, sql: "SELECT \(list) FROM \"\(syncType.table)\" WHERE \"\(syncType.keyColumn)\" = ?", arguments: [id]
+        ) else { return nil }
+        return Dictionary(uniqueKeysWithValues: columns.map { ($0, row[$0] as DatabaseValue) })
+    }
+
+    /// Writes `values` as the row, inserting it or updating it in place. Columns `values` lacks (a
+    /// local-only one) keep what they had.
+    static func writeRow(_ values: [String: DatabaseValue], _ db: Database) throws {
+        let columns = try SyncColumns.columns(of: syncType, db).map(\.name).filter { values[$0] != nil }
+        let key = syncType.keyColumn
+        let list = columns.map { "\"\($0)\"" }.joined(separator: ", ")
+        let marks = Array(repeating: "?", count: columns.count).joined(separator: ", ")
+        let updates = columns.filter { $0 != key }.map { "\"\($0)\" = excluded.\"\($0)\"" }.joined(separator: ", ")
+        try db.execute(
+            sql: """
+                INSERT INTO "\(syncType.table)" (\(list)) VALUES (\(marks))
+                ON CONFLICT("\(key)") DO UPDATE SET \(updates)
+                """,
+            arguments: StatementArguments(columns.map { values[$0]! })
+        )
     }
 }
 

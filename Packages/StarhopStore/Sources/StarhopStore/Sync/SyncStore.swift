@@ -249,8 +249,11 @@ public struct SyncStore: Sendable {
     /// - A pending delete (a purge here): a live copy from iCloud cancels it, since someone added the record
     ///   again; a tombstone leaves it to go ahead.
     ///
-    /// For each deletion (another device purged a tombstone): the row goes, unless it has a pending save
-    /// and is live, when it's sent again as a new record.
+    /// For each deletion (another device purged a tombstone): the row goes, unless it's live and has a
+    /// pending save or changed inside the tombstone window, when it's sent again as a new record.
+    ///
+    /// Rows from iCloud are written as the fields came (`SyncedRecord.rawRow`), so an enum case a newer
+    /// build added stays in the row; merges, comparisons and the base use this build's reading of them.
     @discardableResult
     func apply(
         _ records: [SyncRecord], deletions: [SyncRecordDeletion] = [], context: SyncMergeContext
@@ -277,7 +280,7 @@ public struct SyncStore: Sendable {
                 }
             }
             for deletion in deletions {
-                try Self.applyDeletion(deletion, db, report: &report)
+                try Self.applyDeletion(deletion, db, now: context.now(), report: &report)
             }
             try Self.setApplyingRemote(false, db)
             // Repairs are this device's own edits: tracked, so they sync like any other.
@@ -297,9 +300,14 @@ public struct SyncStore: Sendable {
         guard let id = incoming.fields[type.keyColumn]?.stringValue ?? known?.localID else {
             throw SyncMappingError.missingField(type: type, field: type.keyColumn)
         }
+        // iCloud's copy as it came (raw, so a case this build doesn't know survives in the row), and as this
+        // build reads it (the model, with fallbacks). The model's reading is what merges and compares, and
+        // the base, so a value this build can't represent never counts as changed and never goes back up.
+        let raw: [String: DatabaseValue]
         let server: Record
         do {
-            server = try Record.decode(incoming.fields, id: id, db)
+            raw = try Record.rawRow(incoming.fields, id: id, db)
+            server = try Record(row: Row(raw))
         } catch let error as SyncMappingError {
             throw error
         } catch {
@@ -310,6 +318,7 @@ public struct SyncStore: Sendable {
         // A last copy this build can't read is as good as none: the merge starts from a blank record.
         let base = known?.base.flatMap { try? Record.decode($0, id: id, db) }
         let local = try Record.fetchOne(db, key: Record.key(id))
+        let stored = try Record.storedRow(id: id, db)
         let pending = try pendingRow(type, id, db)
 
         // Whatever happens next, this is now the server's copy as this device knows it.
@@ -324,30 +333,32 @@ public struct SyncStore: Sendable {
                 // Added again somewhere since this device purged it: the purge is off.
                 try clearPending(type, id, upTo: .max, db)
                 report.cancelledDeletes.append(name)
-                try server.save(db)
+                try Record.writeRow(raw, db)
                 report.applied += 1
             }
             return id
         }
-        guard let local else {
-            try server.insert(db)
-            report.applied += 1
-            return id
-        }
-        guard pending != nil else {
-            if try local.syncFields() != serverFields {
-                try server.save(db)
+        guard let local, pending != nil else {
+            // Nothing here iCloud lacks: take its copy as it came, unless the row already is that.
+            if stored != raw {
+                try Record.writeRow(raw, db)
             }
             report.applied += 1
             return id
         }
 
         let outcome = SyncMerge.merge(local: local, server: server, base: base, context: context)
-        if outcome.record != local {
-            try outcome.record.save(db)
+        let mergedFields = try outcome.record.syncFields()
+        // Where the merge kept iCloud's value, keep it raw too.
+        var row = try outcome.record.databaseDictionary
+        for (column, value) in mergedFields where serverFields[column] == value {
+            row[column] = raw[column]
+        }
+        if stored != row {
+            try Record.writeRow(row, db)
         }
         report.merged += 1
-        if try outcome.record.syncFields() == serverFields {
+        if mergedFields == serverFields {
             try clearPending(type, id, upTo: .max, db)
         } else {
             try markPending(type, id, .save, db)
@@ -361,14 +372,20 @@ public struct SyncStore: Sendable {
         return id
     }
 
-    private static func applyDeletion(_ deletion: SyncRecordDeletion, _ db: Database, report: inout ApplyReport) throws {
+    private static func applyDeletion(
+        _ deletion: SyncRecordDeletion, _ db: Database, now: Date, report: inout ApplyReport
+    ) throws {
         guard let known = try known(deletion.recordName, db) else { return }
         let recordClass = known.type.recordClass
         let local = try recordClass.fetchSynced(db, id: known.localID)
         let pending = try pendingRow(known.type, known.localID, db)
-        if let local, local.syncDeletedAt == nil, pending?.kind == .save {
-            // Edited here since: it goes up again as a new record.
+        // Only a purge deletes a record, and only a tombstone older than the window. A live copy here that
+        // changed inside the window is later than that tombstone (an edit, or the record added again while
+        // the purge was on its way): it goes up again as a new record.
+        let window = now.addingTimeInterval(-tombstoneWindow)
+        if let local, local.syncDeletedAt == nil, pending?.kind == .save || local.syncUpdatedAt > window {
             try forgetServerCopy(deletion.recordName, db)
+            try markPending(known.type, known.localID, .save, db)
             report.needsSend.append(deletion.recordName)
             return
         }
@@ -423,13 +440,31 @@ public struct SyncStore: Sendable {
 
     // MARK: - Accounts and the engine's state
 
-    /// Forgets everything this device knew about iCloud's copies (change tags, last copies) and the
-    /// engine's state, keeping the library and its pending changes: a sign-out, an account switch, or a
-    /// zone iCloud lost.
-    func forgetServerState() throws {
+    /// Forgets the change tags and the engine's state, keeping the library and its pending changes: a
+    /// sign-out, a lost zone, a failed apply. Every record then goes up whole, as new.
+    ///
+    /// The last copies (the merge bases) stay unless `keepingBases` is false. They're still the common
+    /// ancestor for the same account, so when everything goes up again and meets the other device's edits,
+    /// only real changes count; without them a stale rating, a deleted note line or a removed tag would come
+    /// back. Only a different account clears them: its records share no history with these.
+    func forgetServerState(keepingBases: Bool = true) throws {
         try writer.write { db in
-            try db.execute(sql: "UPDATE \(SyncTables.record) SET systemFields = NULL, base = NULL")
+            try db.execute(sql: "UPDATE \(SyncTables.record) SET systemFields = NULL\(keepingBases ? "" : ", base = NULL")")
             try db.execute(sql: "UPDATE \(SyncTables.state) SET engineState = NULL WHERE id = ?", arguments: [SyncTables.stateRowID])
+        }
+    }
+
+    /// Whether the next start must fetch everything: applying a fetch failed, and the engine had already
+    /// counted it delivered.
+    func needsRefetch() throws -> Bool {
+        try writer.read { db in
+            try Bool.fetchOne(db, sql: "SELECT refetch FROM \(SyncTables.state) WHERE id = ?", arguments: [SyncTables.stateRowID]) ?? false
+        }
+    }
+
+    func setNeedsRefetch(_ on: Bool) throws {
+        try writer.write { db in
+            try db.execute(sql: "UPDATE \(SyncTables.state) SET refetch = ? WHERE id = ?", arguments: [on, SyncTables.stateRowID])
         }
     }
 
@@ -551,8 +586,10 @@ public struct SyncStore: Sendable {
         )
     }
 
+    /// Forgets one record's change tag, so it goes up whole, as new. Its last copy stays as the base for
+    /// merging with whatever another device saved meanwhile.
     static func forgetServerCopy(_ name: String, _ db: Database) throws {
-        try db.execute(sql: "UPDATE \(SyncTables.record) SET systemFields = NULL, base = NULL WHERE recordName = ?", arguments: [name])
+        try db.execute(sql: "UPDATE \(SyncTables.record) SET systemFields = NULL WHERE recordName = ?", arguments: [name])
     }
 
     static func setApplyingRemote(_ on: Bool, _ db: Database) throws {

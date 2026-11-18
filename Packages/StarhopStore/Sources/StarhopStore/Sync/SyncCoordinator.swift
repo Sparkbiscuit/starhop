@@ -91,10 +91,11 @@ public enum SyncStatus: Sendable, Hashable {
 /// - **Receiving.** Fetched records are applied without being marked as local edits, merged where this
 ///   device has unsent changes (`SyncMerge`), and the results that differ from iCloud's go back up.
 /// - **Errors.** A conflict merges with the server's copy and sends again. A missing zone is made again and
-///   everything goes up. A record the server lost goes up as new. A full iCloud stops sending until the next
-///   launch or `retry()`; the changes wait in the database. Network trouble is the engine's to retry.
+///   everything goes up. A record the server lost goes up as new. A full iCloud stops sending until
+///   `retry()` or the next fetch; the changes wait in the database. Network trouble is the engine's to
+///   retry. A fetch that fails to apply is fetched again in full (`recover(from:)`).
 /// - **Accounts.** Signing in uploads the library to that account. Signing out keeps the library here and
-///   forgets only what this device knew about iCloud. A different account than the library last synced
+///   forgets only the change tags; the merge bases stay. A different account than the library last synced
 ///   with pauses sync until the person chooses (`keepLocalLibrary()` or `removeLocalLibrary()`).
 public actor SyncCoordinator {
     let store: SyncStore
@@ -106,27 +107,55 @@ public actor SyncCoordinator {
     private var inFlight: [String: (seq: Int64, fields: SyncFields)] = [:]
     private var iCloudFull = false
     private var signedOut = false
+    /// Set when applying part of the current fetch failed, so its end doesn't count as a clean fetch.
+    private var fetchFailed = false
+    /// The engine's latest state while a refetch is owed: saved only once a fetch applies cleanly.
+    private var heldState: Data?
+    /// True while the engine is fetching everything (it started with no state), and no apply has failed
+    /// since: only such a fetch settles an owed refetch.
+    private var fetchingEverything = false
+    private var restartedAfterError = false
+
+    /// The last error an event hit, for the debug row.
+    public private(set) var lastError: String?
 
     public init(database: StarhopDatabase, context: SyncMergeContext) {
         self.store = database.sync
         self.context = context
     }
 
-    /// Connects the engine, makes sure the zone will exist, and hands it every pending change. With no
-    /// saved state, sync counts as off until the engine reports an account.
-    public func attach(_ engine: any SyncEngineDriver) throws {
+    /// Points the coordinator at its engine before the engine starts, so events that come at once (an
+    /// account sign-in) reach an engine. `attach` follows.
+    public func connect(_ engine: any SyncEngineDriver) {
         self.engine = engine
-        if try store.engineState() == nil {
+    }
+
+    /// Connects the engine, makes sure the zone will exist, and hands it every pending change.
+    /// - Parameter isFresh: whether the engine started with no saved state; read from the database when
+    ///   nil. A fresh engine makes the zone, and sync counts as off until an account is confirmed.
+    public func attach(_ engine: any SyncEngineDriver, isFresh: Bool? = nil) throws {
+        self.engine = engine
+        if try isFresh ?? (savedEngineState() == nil) {
             signedOut = true
+            fetchingEverything = true
             engine.addZoneSave()
         }
         try handOverAll()
     }
 
-    /// Whether the device has a usable iCloud account, as the app or the engine checked it at launch.
-    /// The engine reports sign-ins and sign-outs as they happen; this covers a launch with neither.
+    /// Whether the device has a usable iCloud account, as checked at launch. The engine reports sign-ins
+    /// and sign-outs as they happen; this covers a launch with neither.
     public func accountAvailable(_ available: Bool) {
         signedOut = !available
+    }
+
+    /// The account the device is signed in to, as checked at launch (`CKContainer.userRecordID()`), for
+    /// an engine that doesn't report a sign-in itself. A library that never synced is uploaded to it; a
+    /// library that last synced with another account pauses for the person's choice.
+    public func confirmAccount(_ user: String) throws {
+        signedOut = false
+        guard try store.accountID() != user, try store.pause() == nil else { return }
+        try accountChanged(.signIn(currentUser: user))
     }
 
     public var status: SyncStatus {
@@ -137,9 +166,14 @@ public actor SyncCoordinator {
         }
     }
 
-    /// The engine's saved state, for `CKSyncEngine.Configuration`.
+    /// The engine's saved state, for `CKSyncEngine.Configuration`: none when a refetch is owed.
     public func savedEngineState() throws -> Data? {
-        try store.engineState()
+        try store.needsRefetch() ? nil : store.engineState()
+    }
+
+    /// How many records have changes iCloud hasn't taken yet, for the debug row.
+    public func pendingCount() throws -> Int {
+        try store.pendingCount()
     }
 
     // MARK: - Local changes
@@ -151,7 +185,8 @@ public actor SyncCoordinator {
         hand(pending)
     }
 
-    /// Tries again what a full iCloud held back.
+    /// Hands over again everything still pending: what a full iCloud held back, and anything the engine
+    /// dropped. The app calls it when it comes to the front; the coordinator after every fetch.
     public func retry() throws {
         iCloudFull = false
         try handOverAll()
@@ -175,7 +210,8 @@ public actor SyncCoordinator {
     // MARK: - Building batches
 
     /// The record to save for a pending save, with only its changed fields; nil when there's nothing to
-    /// send (the engine then drops the change). Remembers what went, until CloudKit answers.
+    /// send, and then the engine's driver drops the change (CKSyncEngine keeps it otherwise). Remembers
+    /// what went, until CloudKit answers.
     public func recordToSave(named name: String) throws -> SyncRecord? {
         guard try store.pause() == nil, !iCloudFull else { return nil }
         guard let outgoing = try store.outgoing(recordName: name) else { return nil }
@@ -189,33 +225,56 @@ public actor SyncCoordinator {
         do {
             switch event {
             case let .stateUpdate(data):
-                try store.saveEngineState(data)
+                if try store.needsRefetch() {
+                    heldState = data
+                } else {
+                    try store.saveEngineState(data)
+                }
             case let .accountChange(change):
                 try accountChanged(change)
             case let .zoneDeleted(reason):
                 try zoneDeleted(reason)
             case let .fetchedRecordChanges(modified, deleted):
-                try fetched(modified, deleted)
+                do {
+                    try fetched(modified, deleted)
+                } catch {
+                    fetchFailed = true
+                    throw error
+                }
             case let .sentRecordChanges(saved, failedSaves, deleted, failedDeletes):
                 try sent(saved: saved, failedSaves: failedSaves, deleted: deleted, failedDeletes: failedDeletes)
             case .didFetchChanges:
-                try purge()
+                try fetchEnded()
             }
         } catch {
-            lastError = String(describing: error)
-            // A database error mid-event: what the engine reported is lost to this device, so start again
-            // from iCloud's copy. Merges are settled, so fetching everything again is safe. Once per launch,
-            // so an error that keeps happening (a full disk) can't loop; the changes wait in the database.
-            guard !restartedAfterError else { return }
-            restartedAfterError = true
-            try? store.forgetServerState()
-            await engine?.restartFromScratch()
+            await recover(from: error)
         }
     }
 
-    /// The last error an event hit, for the debug row.
-    public private(set) var lastError: String?
-    private var restartedAfterError = false
+    /// A database error mid-event. If it was a fetch, the engine already counts those changes delivered,
+    /// so a refetch is owed: recorded in the database, so a relaunch owes it too, and the engine's state
+    /// isn't saved until a fetch applies cleanly. Once per launch the engine starts again at once; an
+    /// error that keeps happening (a full disk) can't loop, and the changes wait in the database.
+    private func recover(from error: any Error) async {
+        lastError = String(describing: error)
+        fetchingEverything = false
+        try? store.setNeedsRefetch(true)
+        try? store.forgetServerState()
+        guard !restartedAfterError else { return }
+        restartedAfterError = true
+        await restart()
+    }
+
+    /// A fresh engine: it fetches everything, and every pending change is handed over again.
+    private func restart() async {
+        handedOver = 0
+        heldState = nil
+        fetchingEverything = true
+        fetchFailed = false
+        await engine?.restartFromScratch()
+        engine?.addZoneSave()
+        try? handOverAll()
+    }
 
     private func accountChanged(_ change: SyncAccountChange) throws {
         switch change {
@@ -265,6 +324,24 @@ public actor SyncCoordinator {
         try localChangesDidCommit()
     }
 
+    /// The end of a fetch: a clean one settles an owed refetch; then the purge, and everything pending is
+    /// handed over again, so nothing the engine dropped waits for a relaunch.
+    private func fetchEnded() throws {
+        if fetchingEverything, !fetchFailed, try store.needsRefetch() {
+            try store.setNeedsRefetch(false)
+            if let heldState {
+                try store.saveEngineState(heldState)
+                self.heldState = nil
+            }
+        }
+        if !fetchFailed { fetchingEverything = false }
+        fetchFailed = false
+        guard try store.pause() == nil else { return }
+        let cutoff = context.now().addingTimeInterval(-SyncStore.tombstoneWindow)
+        try store.purgeTombstones(before: cutoff)
+        try handOverAll()
+    }
+
     private func sent(
         saved: [SyncRecord],
         failedSaves: [(recordName: String, failure: SyncFailure)],
@@ -281,13 +358,12 @@ public actor SyncCoordinator {
         }
 
         var zoneMissing = false, zoneDeletedByPerson = false
+        var conflicts: [SyncRecord] = []
         for (name, failure) in failedSaves {
             inFlight[name] = nil
             switch failure {
             case let .serverRecordChanged(server?):
-                // Merge with the server's copy; send again only if the merge differs from it.
-                let report = try store.apply([server], context: context)
-                again += report.needsSend.map(SyncPendingChange.save)
+                conflicts.append(server)
             case .serverRecordChanged(nil), .retryable:
                 again.append(.save(name))
             case .zoneNotFound:
@@ -299,10 +375,15 @@ public actor SyncCoordinator {
                 again.append(.save(name))
             case .quotaExceeded:
                 iCloudFull = true
-            case .other:
-                // Left pending in the database; the next launch tries again.
-                break
+            case let .other(code):
+                // Left pending in the database; handed over again after the next fetch.
+                lastError = "CloudKit error \(code) saving \(name)"
             }
+        }
+        if !conflicts.isEmpty {
+            // Merged with the server's copies in one go; sent again only where the merge differs.
+            let report = try store.apply(conflicts, context: context)
+            again += report.needsSend.map(SyncPendingChange.save)
         }
 
         for name in deleted {
@@ -314,8 +395,10 @@ public actor SyncCoordinator {
                 try store.didDelete(recordName: name)
             case .retryable, .serverRecordChanged:
                 again.append(.delete(name))
-            case .quotaExceeded, .other:
+            case .quotaExceeded:
                 break
+            case let .other(code):
+                lastError = "CloudKit error \(code) deleting \(name)"
             }
         }
 
@@ -333,27 +416,17 @@ public actor SyncCoordinator {
         }
     }
 
-    private func purge() throws {
-        guard try store.pause() == nil else { return }
-        let cutoff = context.now().addingTimeInterval(-SyncStore.tombstoneWindow)
-        if try store.purgeTombstones(before: cutoff) > 0 {
-            try localChangesDidCommit()
-        }
-    }
-
     // MARK: - The person's choices
 
-    /// After an account change: keep this device's library and merge it into the new account.
+    /// After an account change: keep this device's library and merge it into the new account. The new
+    /// account's records share no history with this library, so the merge bases go too.
     public func keepLocalLibrary() async throws {
         guard case let .paused(.accountChanged(user))? = try? status else { return }
         try store.setAccountID(user)
         try store.setPause(nil)
-        try store.forgetServerState()
+        try store.forgetServerState(keepingBases: false)
         try store.markEverythingPending()
-        handedOver = 0
-        await engine?.restartFromScratch()
-        engine?.addZoneSave()
-        try handOverAll()
+        await restart()
     }
 
     /// After an account change: remove this device's library (the old account's iCloud copy stays) and
@@ -363,10 +436,8 @@ public actor SyncCoordinator {
         try store.removeLocalLibrary()
         try store.setAccountID(user)
         try store.setPause(nil)
-        try store.forgetServerState()
-        handedOver = 0
-        await engine?.restartFromScratch()
-        engine?.addZoneSave()
+        try store.forgetServerState(keepingBases: false)
+        await restart()
     }
 
     /// After Starhop's iCloud data was deleted: upload this device's library again. Starts the engine
@@ -376,9 +447,6 @@ public actor SyncCoordinator {
         try store.setPause(nil)
         try store.forgetServerState()
         try store.markEverythingPending()
-        handedOver = 0
-        await engine?.restartFromScratch()
-        engine?.addZoneSave()
-        try handOverAll()
+        await restart()
     }
 }
