@@ -33,7 +33,10 @@ struct BoothLiveActivityWidget: Widget {
                         .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    // When the island runs short, the how line goes first, never the buttons.
+                    // When the island runs short, the how line goes first, never the buttons. Under the 160pt cap
+                    // it does on an iPhone 17 Pro: Up Next, the how line and the 36pt buttons don't all fit, even
+                    // with tighter spacing. (A closer bottom margin made the system pick the how line and then cut
+                    // Mixed In off, so the margins are the system's.)
                     ViewThatFits(in: .vertical) {
                         BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID, showsHow: true)
                         BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID, showsHow: false)
@@ -206,8 +209,11 @@ private struct BoothActivityButtons: View {
 
     var body: some View {
         if state.backTo != nil || state.next != nil {
+            // Each half keeps its place when the other's gone: Mixed In stays half the width and trailing on
+            // the night's first song.
             HStack(spacing: 12) {
-                Group {
+                ZStack(alignment: .leading) {
+                    Color.clear.frame(height: 0)
                     if let backTo = state.backTo {
                         Button(intent: BoothBackIntent(nightID: nightID)) {
                             Label {
@@ -229,7 +235,8 @@ private struct BoothActivityButtons: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Group {
+                ZStack(alignment: .trailing) {
+                    Color.clear.frame(height: 0)
                     if let next = state.next {
                         Button(intent: BoothMixInIntent(nightID: nightID)) {
                             Text(LocalizedStringResource("booth.mixedIn"))
