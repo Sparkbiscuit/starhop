@@ -1,0 +1,230 @@
+# Booth
+
+The app on the night. The phone or iPad sits beside the controller in a dark room, and Nick glances at it between mixes. Everything here serves one glance and one thumb.
+
+Sources: docs/spec/design.md ("Booth (Pro)"), docs/spec/product.md item 8, docs/spec/mix-check.md. The language is the Star Map's (docs/design/star-map.md), turned down to what survives a dark booth.
+
+## Calls
+
+| Question | Call | Why |
+|---|---|---|
+| A fourth tab on iPhone? | **No.** Booth is a mode you enter for the night, as a full-screen cover. | Tabs are places you visit every day. Booth is used a few nights a month, and when it's up it must own the whole screen: no tab bar, no toolbar, no player bar. |
+| Where it starts | **A set page, a song, or the Home Screen.** | A set page is how most nights start. A song covers the night with no plan. The quick action is for the walk to the booth. |
+| How it starts | **Both.** From a set, Now walks the set and the set's next song leads the list. From a song, Now is that song and there's no set. | Nights drift from the plan; Booth has to follow either way. |
+| iPad | The same full-screen cover, in two columns when landscape. | The same mode, more room. |
+| Mac | **Its own window** (a single `Window` scene), which can go full screen. | A laptop beside the decks, or a second display. |
+| The night sky | **Pure black, no stars, no nebulae, no bloom.** Key colour is the only colour, and the night so far draws a constellation across the top. | Behind text, a field costs legibility. The sky survives as a drawing of what you played. |
+| Pro gating | **Agree: ungated for TestFlight.** Build the entry points so a paywall can sit in front of the cover later. No "Pro" badge anywhere until StoreKit exists. | A badge on something free is noise, and testers should use it. |
+| Sound | **Booth never makes sound.** Entering stops any preview and hides the player bar. | The sound is the controller's. A preview leaking into the booth monitors would be a disaster. |
+
+## Entry points
+
+- **Set page:** a toolbar button, `headphones`, labelled "Booth". It starts at the set's first song. A set row's context menu has "Start Booth Here", which starts at that row.
+- **Song page and the Star Map's nameplate:** "Start Booth Here" in the More menu. It starts from that song, with no set.
+- **Home Screen quick action:** "Booth". It resumes the night if one is open, and otherwise shows the empty state.
+- **iPad:** the same three. Booth is **not** a sidebar row (the spec's sidebar had one): rows are places, and Booth isn't one.
+- **Mac:** View ▸ Booth ⇧⌘B opens the Booth window, starting from the selected song or set, or resuming.
+
+**Resume:** the night persists (Now, Up Next, the route, the history) until End. Reopening Booth after a crash or a swipe away puts you back exactly where you were.
+
+## The three things on screen
+
+1. **Now:** what's playing. Advanced only by hand.
+2. **Up Next:** the one song you've picked to mix into, with how: cues, technique, notes, the played key. This is the screen's reason to exist; it's what you read while your hands are busy.
+3. **Options:** what could follow Now, in this order:
+   1. **In the set** (only with a set): the set's next song, one card.
+   2. **Proven:** your saved transitions from Now, best rating first.
+   3. **Could work:** Mix check's predictions, at most five. "Unlikely" is never shown.
+
+Tap an option and it becomes Up Next. Tap **Mixed In** (the gold button) when the mix is done: Up Next slides up into Now, the options recompute, and a star joins the constellation.
+
+Why two steps and not one: you choose the next song while the current one plays, then mix it, sometimes over a minute. Up Next holds your plan through the mix. And a stray tap on an option only changes the plan; it never claims something played that didn't.
+
+## iPhone, portrait
+
+```
+┌──────────────────────────────────┐
+│ End   ·─●─·─·─◉         11:42 PM │  the constellation, the clock
+│                                  │
+│ NOW                              │
+│ brand new chanel$                │  40pt bold
+│ Slayyyter                        │  20pt
+│ [2B]  126           ≈ 2:58 / 3:41│  key, BPM; position estimate
+│ ┃                                │  the hop line, 2B into 2B
+│ UP NEXT                    ⑂ 2B  │
+│ Wasted                           │  32pt bold
+│ Out 3:12  →  In 0:32             │  28pt mono
+│ Echo out · 8 bars · 🔥🔥🔥🔥        │
+│ "drop the vocal before the hook" │  22pt, two lines, then more
+│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+│ ┃          Mixed In            ┃ │  gold, 72pt tall
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+│ IN THE SET                       │
+│ │ Ritual        [2B] 115  🔥🔥🔥 │  option cards, 72pt min
+│ PROVEN                           │
+│ │ Saving Up     [2A] 130  🔥🔥   │
+│ COULD WORK                       │
+│ ┆ Levels  [3B] 126  Should work  │  dashed rule, dimmer
+│ ┆ 126 to 126 BPM, 2B to 3B        │
+│ ↶ Back                 Request ⌕ │  bottom bar, in the thumb's reach
+└──────────────────────────────────┘
+```
+
+- Now and Up Next stay pinned at the top. The options scroll under them.
+- **With no Up Next,** its block collapses to one line, "Pick what's next", and the options rise.
+- **The bottom bar:** Back (`arrow.uturn.backward`) leading, Request (`magnifyingglass`) trailing. Both are 56pt tall and Request is filled (`surface3`), because it's the second most used.
+- **End** (top leading, text button, ink2) opens the end sheet. The cover can't be swiped away (`interactiveDismissDisabled`), so a pocket can't end the night.
+- **Landscape on iPhone:** two columns, as on iPad.
+
+## iPad and the Mac window
+
+Landscape (and any Mac window wider than 900pt) is two columns:
+- **Left, 55%:** the constellation, Now, Up Next and Mixed In, larger: Now 56pt, Up Next 44pt, cues 36pt.
+- **Right, 45%:** the options, with Request and Back at the column's foot.
+
+iPad portrait is the iPhone layout at 1.25× the type sizes.
+
+**Mac keys:**
+
+| Key | Action |
+|---|---|
+| ↑ ↓ | Move through options |
+| Return | Make it Up Next |
+| ⌘Return | Mixed In |
+| ⌘F or R | Request |
+| ⌘Z | Back |
+| ⌘. | End |
+
+Space does nothing in Booth: there's no sound to play.
+
+## Type and colour
+
+The one place the night goes fully black, because the room is.
+
+| Role | iPhone | iPad, Mac | Weight, colour |
+|---|---|---|---|
+| Now title | 40 | 56 | Bold, `boothInk` #FFFFFF |
+| Up Next title | 32 | 44 | Bold, `boothInk` |
+| Cues | 28 | 36 | Semibold, monospaced digits, `boothInk` |
+| Note | 22 | 26 | Regular, `boothInk2` #C9CED8 |
+| Option title | 24 | 28 | Semibold, `boothInk` |
+| Option facts (key, BPM) | 20 | 22 | Monospaced, key colour and `boothInk2` |
+| Section labels (NOW, UP NEXT, IN THE SET, PROVEN, COULD WORK) | 13 | 15 | Semibold, tracking 0.08em, `ink3` #6F7581 |
+| Reason line (predicted) | 17 | 19 | Regular, `boothInk2` |
+
+- **Background** `boothBlack` #000000. **Cards** `surface1` #0E1420, 1pt `surface3` border, 16pt corners. Up Next's card is `surface2` #171E2C, so it reads as chosen.
+- All sizes are `@ScaledMetric` relative to `.title`, so Dynamic Type still scales them. At accessibility sizes, titles wrap to two lines rather than truncate.
+- **Contrast:** `boothInk` on black is 21:1, `boothInk2` 13:1, and `ink3` 4.6:1 (only on labels, which are never the only cue).
+- **Gold** is the Mixed In button (`starGold` fill, `goldInk` label, 22pt semibold) and nothing else, apart from the cue nearing (below). Mixed In is the hop, and gold means the hop.
+- **Key badges** at Booth size: the code in its key colour on a 16% tint, 20pt mono, 8pt corners. The played key shows as `⑂ 2B` beside Up Next's title when the transition shifts it, as in the tree.
+
+## Carrying the sky
+
+- **The constellation strip** (top, 44pt): the night so far, as stars on one line. Each played song is a 6pt star in its key colour, joined by the hop lines (the Star Map's line language: weight by rating, dashed if untried). Now is 10pt with the selection ring. It scrolls to keep Now at the right edge. Tap it for the night's list, where Back can go further.
+- **The hop line** between Now and Up Next: a 2pt vertical line on the left margin, from Now's key colour into Up Next's (the played key if shifted), like Jot's connector. Solid for proven, dashed for untried.
+- **Nothing moves at rest.** The clock and the position estimate change once a second, and that's all.
+
+## Up Next in detail
+
+What you need mid-mix, largest first:
+1. **The song,** with `⑂ key` if shifted.
+2. **The cues:** "Out 3:12 → In 0:32" from `outAt` and `inAt`. A missing cue shows "—" in `ink3`, never a guessed time. With neither, the line is left out.
+3. **How:** the technique, bars and flames on one line ("Echo out · 8 bars"), each left out when empty.
+4. **Your note,** in quotes, two lines, with the rest one tap away (the card expands in place).
+5. **Untried** (a predicted pick): the band and the reason line in place of flames and note.
+
+**The position estimate** ("≈ 2:58 / 3:41" under Now) is Now's in cue (zero if none) plus the time since Mixed In. It's labelled ≈ because it's an estimate. When it comes within 30 seconds of Up Next's out cue, the out cue turns gold: the hop is coming. With no out cue, nothing turns gold. Hide the estimate entirely for the first song of the night, since nothing was mixed in.
+
+## Predicted under proven
+
+Could Work cards are deliberately quieter than proven ones, so a guess never looks like your own work:
+- **A dashed 2pt left rule** in the band's colour (`bandGood` #61DA92, `bandTrick` #FF9044, `bandHard` #D68D98), where proven cards have a solid rule in the key colour. That's the map's dashed "untried" line.
+- **The title at 22pt** (two smaller than proven), in `boothInk` at 85%.
+- **The band word** as a capsule on the right ("Should work", "Needs a trick", "Hard"), 15pt semibold in the band colour on a 16% tint.
+- **The reason line** under the title, verbatim from Mix check, one line, truncating at the end ("126 to 128 BPM (+1.6%), 8A to 9A, energy up one").
+- **"Needs a trick"** names the trick in the line ("works if you pitch B down a semitone").
+- **No flames,** since nothing was rated.
+
+A predicted pick that gets Mixed In is drawn dashed in the constellation, and it's offered at End.
+
+## Request
+
+Request opens a sheet with a 28pt search field, focused. It searches the library first, then Apple Music if there are no library results. Rows are 64pt, title 22pt.
+
+Picking a song runs RouteFinder from Now to it:
+- **A route found:** a route strip appears under the constellation, "Route to Levels · 3 hops" with ✕, and the route's first song becomes Up Next with a small `point.topleft.down.to.point.bottomright.curvepath` mark. Each Mixed In along the route advances it. The strip clears on arrival, and "Levels" gets the route mark in the constellation.
+- **No proven route:** predicted hops are used, dashed, as Find a Path does. The strip says "Route to Levels · 3 hops, 1 untried".
+- **No route at all:** the requested song becomes Up Next on its own, marked untried, with the band for Now into it. The DJ might just play it.
+- Picking an option other than the route's next song **keeps the route** and recomputes it from the new Now after Mixed In. ✕ drops it.
+
+## Back and End
+
+- **Back** undoes the last Mixed In: Now returns to the previous song, and the song you'd mixed in returns to Up Next. It goes one step at a time; the night's list goes further. Up to 5 seconds after Mixed In, a pill above the bottom bar says "Back to brand new chanel$" for one tap.
+- **End** opens a sheet:
+  - The night's constellation, large, with the count: "14 songs, 2h 10m".
+  - "Save as a Set" (primary): a set named with the date ("Nov 17 night"), in played order.
+  - "Save New Transitions" when untried pairs were played (pick from a list; each saved with status Played).
+  - "End Night" ends it; "Keep Going" returns.
+  - Ending without saving keeps the night in Booth's history for 7 days, so nothing is lost.
+
+## The empty state
+
+When Booth opens with no song: the constellation strip is empty, and the centre reads "Pick what's playing" (the spec's draft) above a 28pt search field. It's the same search as Request; picking a song makes it Now.
+
+## Screen and system
+
+- **Screen awake** while Booth is up: `isIdleTimerDisabled` on iOS, `ProcessInfo.beginActivity(options: .idleDisplaySleepDisabled)` on the Mac. Restore on End or leaving the app.
+- **Status bar hidden** on iPhone (`statusBarHidden`). The clock in the strip replaces it.
+- **Orientation:** all. **Reduce Motion:** Mixed In crossfades instead of sliding.
+- **Haptics:** `.success` on Mixed In, `.selection` on making an option Up Next, and none elsewhere.
+- **VoiceOver:** Now and Up Next read as one element each ("Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM"; "Up next, Wasted, played in 2B, out at 3 12, in at 0 32, echo out, 8 bars, 4 flames, note: ..."). Mixed In is the first action in the rotor.
+- **Increase Contrast:** `ink3` labels go to `boothInk2`, and the borders go to 2pt.
+
+## Motion
+
+| Moment | Motion |
+|---|---|
+| Making an option Up Next | The option's card lifts into Up Next's slot. Spring 0.35s, damping 0.85. |
+| Mixed In | Up Next slides up into Now (0.4s, the same spring), the old Now fades out, the new star draws its hop line into the strip over 0.3s, and the options crossfade. |
+| Back | Mixed In in reverse. |
+| Entering and leaving | The system's full-screen cover. |
+
+Nothing else animates. No pulsing on Mixed In, no shimmer, no twinkle.
+
+## What the gate checks
+
+1. iPhone portrait, from a set: Now, Up Next with cues and a note, In the Set, Proven, and Could Work all on screen at the default text size.
+2. iPhone after Mixed In twice: the constellation strip has three stars, and Back's pill shows.
+3. Request with a route, then the strip and the route mark on Up Next.
+4. iPad landscape, two columns.
+5. iPhone at AX3 text size: nothing truncates in Now or Up Next.
+6. The empty state.
+7. The end sheet.
+8. A Mac window frame (the lead's).
+
+## Strings (new, DRAFT)
+
+| Key use | Text |
+|---|---|
+| Entry button, menu item, quick action | Booth |
+| Context and More menu | Start Booth Here |
+| Section labels | Now · Up Next · In the Set · Proven · Could Work |
+| Primary button | Mixed In |
+| Up Next empty | Pick what's next |
+| Bottom bar | Back · Request |
+| Back pill | Back to %@ |
+| Route strip | Route to %@ · %d hops · %d untried |
+| Position (VoiceOver) | About %@ of %@ |
+| Top leading | End |
+| End sheet title | Tonight |
+| End sheet count | %d songs, %@ |
+| End sheet buttons | Save as a Set · Save New Transitions · End Night · Keep Going |
+| Default set name | %@ night (the short date) |
+| Empty state | Pick what's playing (existing draft) |
+| Missing cue | — (shown, not spoken; VoiceOver says "no cue") |
+
+## Not now
+
+- Reading what's playing from djay or rekordbox (there's no API on iOS). Advanced by hand is the spec, and an honest one.
+- A dim or red-light mode. The system brightness does it, and black plus white is already easy on dark eyes.
+- Requests from the crowd. That's another product.
