@@ -1,6 +1,7 @@
 import Foundation
 import MusicKit
 import Observation
+import os
 import StarhopCore
 
 /// Starhop's door to Apple Music (docs/spec/sources.md, "Apple Music"), in the environment for every screen:
@@ -105,9 +106,15 @@ final class AppleMusic {
     /// Notes that MusicKit failed, sending requests to iTunes for a while; a cancelled request rethrows
     /// instead, since nobody is waiting for its answer.
     private func musicKitFailed(_ error: any Error) throws {
-        if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+        if Self.isCancellation(error) { throw CancellationError() }
         musicKitBackoffUntil = Date().addingTimeInterval(Self.musicKitBackoff)
     }
+
+    private static func isCancellation(_ error: (any Error)?) -> Bool {
+        error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    static let log = Logger(subsystem: "com.christoforakis.starhop", category: "catalog")
 
     // MARK: - Now playing
 
@@ -122,7 +129,7 @@ final class AppleMusic {
               let id = MusicKitCatalog.catalogID(of: song)
         else { return nil }
         // The catalog's own copy has the preview and art a library song may lack.
-        if let full = try? await MusicKitCatalog.songs(ids: [id]).first { return full }
+        if let full = await MusicKitCatalog.lookUp(ids: [id]).found.first { return full }
         return MusicKitCatalog.candidate(song, catalogID: id)
     }
     #endif
@@ -217,6 +224,22 @@ final class AppleMusic {
         }
     }
 
+    /// The catalog backfill's way in (`CatalogBackfillQueue`): lookups by ID and the import's own matcher.
+    struct BackfillSource: CatalogBackfillSource {
+        let music: AppleMusic
+
+        func lookUp(ids: [String]) async -> CatalogLookup {
+            await music.lookUp(ids: ids)
+        }
+
+        /// A short pause before each, so a library's worth of searches is a steady trickle, never a burst.
+        /// (Through the iTunes API the client's own throttle spaces them further.)
+        func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution {
+            try? await Task.sleep(for: .milliseconds(300))
+            return await music.resolve(reference, isrc: isrc)
+        }
+    }
+
     /// What `CatalogResolver` asks. A struct the resolver can hold off the main actor; each answer comes from
     /// this class.
     private struct Source: CatalogSource {
@@ -266,7 +289,10 @@ final class AppleMusic {
         let found: [CatalogCandidate]
         switch link.kind {
         case .song:
-            found = try await catalogSongs(ids: [link.id], storefront: link.storefront)
+            let lookup = await lookUp(ids: [link.id], storefront: link.storefront)
+            try Task.checkCancellation()
+            if lookup.found.isEmpty, let error = lookup.error { throw error }
+            found = lookup.found
         case .album:
             found = try await albumSongs(id: link.id, storefront: link.storefront)
         case .playlist:
@@ -282,22 +308,31 @@ final class AppleMusic {
         return found
     }
 
-    /// Catalog songs by ID, MusicKit first, then the iTunes API for whatever it didn't return.
-    private func catalogSongs(ids: [String], storefront: String? = nil) async throws -> [CatalogCandidate] {
-        var found: [CatalogCandidate] = []
+    /// Catalog songs by ID, MusicKit first, then the iTunes API for whatever it didn't return or couldn't
+    /// answer. Never throws: every batch that answered is kept (`CatalogLookup`), and `failedIDs` are the ones
+    /// neither could answer. IDs that aren't catalog IDs are never asked. Failures go to the log.
+    func lookUp(ids: [String], storefront: String? = nil) async -> CatalogLookup {
+        var seen: Set<String> = []
+        let asked = ids.filter { SongID.isCatalogID($0) && seen.insert($0).inserted }
+        guard !asked.isEmpty else { return CatalogLookup() }
+        var lookup = CatalogLookup()
         if usesMusicKit {
-            do {
-                found = try await MusicKitCatalog.songs(ids: ids)
-            } catch {
-                try musicKitFailed(error)
+            lookup = await MusicKitCatalog.lookUp(ids: asked)
+            if Self.isCancellation(lookup.error) { return lookup }
+            if !lookup.failedIDs.isEmpty {
+                let reason = lookup.error.map { String(describing: $0) } ?? "no answer"
+                Self.log.error("MusicKit couldn't look up \(lookup.failedIDs.count) of \(asked.count) songs: \(reason, privacy: .public)")
+                if lookup.didFail { musicKitBackoffUntil = Date().addingTimeInterval(Self.musicKitBackoff) }
             }
         }
-        let have = Set(found.map(\.appleMusicId))
-        let missing = ids.filter { !have.contains($0) }
-        if !missing.isEmpty {
-            found += try await itunes.songs(ids: missing, storefront: storefront)
+        let missing = lookup.unanswered(of: asked)
+        guard !missing.isEmpty, !Task.isCancelled else { return lookup }
+        let more = await itunes.lookUp(ids: missing, storefront: storefront)
+        if !more.failedIDs.isEmpty, !Self.isCancellation(more.error) {
+            let reason = more.error.map { String(describing: $0) } ?? "no answer"
+            Self.log.error("The iTunes lookup couldn't answer for \(more.failedIDs.count) of \(missing.count) songs: \(reason, privacy: .public)")
         }
-        return found
+        return CatalogLookup(found: lookup.found + more.found, failedIDs: more.failedIDs, error: more.error ?? lookup.error)
     }
 
     private func albumSongs(id: String, storefront: String?) async throws -> [CatalogCandidate] {
@@ -345,17 +380,12 @@ final class AppleMusic {
         for case let id? in tracks.map(\.catalogID) where seenIDs.insert(id).inserted {
             ids.append(id)
         }
-        // A catalog that can't be reached leaves each song with what the library says, not a failed import.
-        let catalog: [String: CatalogCandidate]
-        do {
-            catalog = Dictionary(
-                try await catalogSongs(ids: ids).map { ($0.appleMusicId, $0) }, uniquingKeysWith: { first, _ in first }
-            )
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch {
-            catalog = [:]
-        }
+        // Every batch the catalog answered counts; a song it couldn't give keeps what the library says, and
+        // the catalog backfill (CatalogBackfillQueue) looks it up again after the import, by ID or by name.
+        let lookup = await lookUp(ids: ids)
+        try Task.checkCancellation()
+        let catalog = Dictionary(lookup.found.map { ($0.appleMusicId, $0) }, uniquingKeysWith: { first, _ in first })
+        Self.log.info("Playlist of \(tracks.count) songs: \(ids.count) with a catalog ID, \(catalog.count) found in the catalog, \(lookup.failedIDs.count) failed")
         var seen: Set<String> = []
         var songs: [CatalogCandidate] = []
         for track in tracks {

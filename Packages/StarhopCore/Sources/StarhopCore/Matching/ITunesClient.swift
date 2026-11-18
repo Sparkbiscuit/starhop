@@ -32,7 +32,8 @@ public actor ITunesClient: CatalogSource {
 
     /// How many tries one request gets when the service is busy: the first and three more.
     static let tries = 4
-    /// IDs per lookup request.
+    /// IDs per lookup request. The API answers at most 200 songs to one (checked 2026-11-18: 260 IDs came
+    /// back as 200 songs), so 150 leaves room.
     static let lookupBatch = 150
 
     public init(
@@ -82,14 +83,24 @@ public actor ITunesClient: CatalogSource {
 
     /// Songs by catalog ID, in the order the service answers (not the order asked), 150 to a request. A
     /// `storefront` (a link's, say) asks that country's catalog instead of the client's.
+    /// - Throws: only when every request failed and nothing was found; otherwise what the requests that
+    ///   answered found (`lookUp(ids:storefront:)` also says which IDs failed).
     public func songs(ids: [String], storefront: String? = nil) async throws -> [CatalogCandidate] {
-        var found: [CatalogCandidate] = []
-        for start in stride(from: 0, to: ids.count, by: Self.lookupBatch) {
-            let batch = Array(ids[start..<min(start + Self.lookupBatch, ids.count)])
-            guard let url = ITunesAPI.lookupURL(ids: batch, country: storefront ?? country) else { continue }
-            found += try ITunesAPI.lookupResults(in: await data(for: url))
+        let lookup = await lookUp(ids: ids, storefront: storefront)
+        if lookup.didFail, let error = lookup.error { throw error }
+        return lookup.found
+    }
+
+    /// Songs by catalog ID, 150 to a request (the API answers at most 200 songs a request), keeping every
+    /// request that answered: a busy or failed one leaves its IDs in `failedIDs` instead of losing the rest.
+    /// IDs that aren't catalog IDs are never sent (one negative number makes the API refuse the whole
+    /// request with HTTP 400).
+    public func lookUp(ids: [String], storefront: String? = nil) async -> CatalogLookup {
+        let country = storefront ?? country
+        return await CatalogLookup.collect(ids: ids, batchSize: Self.lookupBatch) { batch in
+            guard let url = ITunesAPI.lookupURL(ids: batch, country: country) else { return [] }
+            return try ITunesAPI.lookupResults(in: await data(for: url))
         }
-        return found
     }
 
     /// An album's songs. A `storefront` asks that country's catalog instead of the client's.

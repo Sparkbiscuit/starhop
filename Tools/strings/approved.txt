@@ -581,3 +581,8 @@ mixcheck.reason.otherGenreYearsApart
 # Added 2026-11-17, Jot from anywhere (controls agent): Spotlight's titles for a transition and a mashup.
 spotlight.transition
 spotlight.mashup
+
+# Added 2026-11-18, Apple Music backfill (import fix): the Library's progress line and the Song page's waiting state.
+library.work.finding
+library.work.reading
+stat.reading

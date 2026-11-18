@@ -147,6 +147,47 @@ public struct SongRepository: Sendable {
         }
     }
 
+    // MARK: Catalog backfill
+
+    /// Live songs the catalog backfill has something to look up (`CatalogBackfill.plan(for:)`): missing a
+    /// preview, artwork or a real catalog ID, with a catalog ID or an Apple Music origin to go on. Oldest
+    /// first, so a library fills in the order it came in.
+    public static func wantingCatalogDetails(_ db: Database) throws -> [Song] {
+        let previewURL = Column("previewURL"), artworkURL = Column("artworkURL"), appleMusicId = Column("appleMusicId")
+        let lacking = previewURL == nil || previewURL == ""
+            || artworkURL == nil || !artworkURL.like("http%")
+            || appleMusicId == nil || length(appleMusicId) > 12
+            || appleMusicId.like("%-%") || appleMusicId.like("%.%")
+        return try live.filter(lacking).order(Column("addedAt"), StoreColumn.id).fetchAll(db)
+            .map(\.song).filter { CatalogBackfill.plan(for: $0) != nil }
+    }
+
+    /// Writes what the catalog knows about the live song `id`, the catalog song `candidate`, in one
+    /// transaction. It reads the song inside the write, so an edit made while the lookup ran is kept, and it
+    /// only fills gaps (`Song.fillingCatalogGaps(from:)`): nothing the user set changes. A song whose ID
+    /// isn't the candidate's `am:` one, and is a lesser one (a placeholder, or an `am:` ID made of a Mac
+    /// library ID), is re-keyed to it (`replace`), its transitions and set slots moving with it; when the
+    /// library has that song already, the two become one. `updatedAt` moves only when something changed.
+    /// Not undoable: it's the catalog's, not the user's.
+    /// - Returns: what happened, or nil when there's no live song `id`.
+    @discardableResult
+    public func applyCatalogMatch(_ candidate: CatalogCandidate, toSong id: String, at date: Date = Date()) throws -> CatalogMatchOutcome? {
+        let stamp = EpochMilliseconds.normalized(date)
+        return try writer.write { db in
+            guard let current = try Self.song(db, id: id) else { return nil }
+            var filled = current.fillingCatalogGaps(from: candidate)
+            if let newID = current.catalogRekeyID(for: candidate), filled.appleMusicId == candidate.appleMusicId {
+                filled.id = newID
+                guard let replacement = try Self.replace(db, oldID: id, with: filled, at: stamp) else { return .unchanged }
+                return .rekeyed(replacement.song.id)
+            }
+            guard filled != current else { return .unchanged }
+            filled.updatedAt = max(current.updatedAt, stamp)
+            try SongRecord(filled).save(db)
+            return .filled
+        }
+    }
+
     /// Re-keys the song `oldID` as `incoming`, the web's `replaceTrack` (see `SongRekey`), in one
     /// transaction: the song is saved under its new ID, its transitions and set slots move, the old song and
     /// old transitions are tombstoned, and an alias records the move. Returns nil when there's no live song
@@ -177,4 +218,14 @@ public struct SongRepository: Sendable {
         try SongAliasRepository.record(db, replacement.alias, at: date)
         return replacement
     }
+}
+
+/// What `SongRepository.applyCatalogMatch` did.
+public enum CatalogMatchOutcome: Sendable, Hashable {
+    /// The song had everything the catalog could add.
+    case unchanged
+    /// Gaps were filled; the song kept its ID.
+    case filled
+    /// The song moved to this `am:` ID (or merged into the song already there).
+    case rekeyed(String)
 }
