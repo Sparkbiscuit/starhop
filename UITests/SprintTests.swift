@@ -55,16 +55,18 @@ final class SprintTests: StarhopUITestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5), "a path after Another Path")
     }
 
-    /// The sky: the Wheel with a star selected, and the arrangement control.
+    /// The sky: Keys with a star selected, its nameplate with Path From Here, and the view control.
     @MainActor
     func testStarMapSky() throws {
         let app = try launch(.nicks, "-StarhopMapMode", "network", "-StarhopNetworkArrangement", "wheel",
                              "-StarhopNetworkSelect", "Wasted")
-        let wheel = byID(app, "starMap.arrangement.wheel")
-        waitFor(wheel, "the arrangement control", settle: 2)
-        XCTAssertTrue(byID(app, "map.starButton").exists, "the star button")
+        let control = viewControl(app)
+        waitFor(control, "the view control", settle: 2)
+        XCTAssertTrue(control.buttons["Keys"].isSelected, "Keys, the view the sky opened in")
+        XCTAssertTrue(byID(app, "starMap.pathFromHere").exists, "Path From Here on the selected star's nameplate")
+        XCTAssertFalse(byID(app, "map.starButton").exists, "no star button")
         try audit(app, "the Star Map's sky", known: isPad ? [.sidebar] : [])
-        byID(app, "starMap.arrangement.constellations").tap()
+        showView(app, "Links")
         pause(1.5)
     }
 }

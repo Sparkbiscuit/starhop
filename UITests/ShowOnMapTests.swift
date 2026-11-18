@@ -1,14 +1,16 @@
 import UIKit
 import XCTest
 
-/// Show on Map, and the map coming back after its focus moved off screen: the regression tests for
-/// TestFlight build 40, where Show on Map on Wayside while it played froze the whole iOS app, which then
-/// crashed. Wayside has nothing before it and mixes into Dummo Loop; at launch the map is on the chain
-/// start, brand new chanel$, so Wayside isn't on it and Show on Map jumps, while Wasted is (after it), so
-/// Show on Map on Wasted hops. Each test takes one path to the map, most with Wayside's preview playing
-/// (muted), and expects the app to go idle after the tap, the map around the song within 5 seconds with its
-/// focus card drawn, whole on screen and where the camera puts it (in the middle of the map, or the tree
-/// centred around it), and the app still answering.
+/// Show in Star Map (was Show on Map), and the map coming back after its focus moved off screen: the
+/// regression tests for TestFlight build 40, where Show on Map on Wayside while it played froze the whole iOS
+/// app, which then crashed. Wayside has nothing before it and mixes into Dummo Loop; at launch the map is in
+/// One Song on the chain start, brand new chanel$, so Wayside isn't on it and its tree jumps, while Wasted is
+/// (after it), so Wasted's hops. Each test takes one path to the map, most with Wayside's preview playing
+/// (muted), and expects the app to go idle after the tap. Show in Star Map lands in the sky (Links, from One
+/// Song) with the song's star selected and its nameplate up, while the tree under it takes the focus; the
+/// test then picks One Song and expects the tree around the song within 5 seconds with its focus card drawn,
+/// whole on screen and where the camera puts it (in the middle of the map, or the tree centred around it),
+/// and the app still answering.
 ///
 /// What they hold (UITests/README.md):
 /// - The freeze: the map's bottom inset changed (the player bar came, went inline or folded away) while
@@ -26,7 +28,7 @@ import XCTest
 ///   can't act. The camera holds it and asks again when the map is back (`MapScrollRequests`), and these
 ///   check the map is right when it is.
 final class ShowOnMapTests: StarhopUITestCase {
-    /// The map opened on Wayside while it plays, no Show on Map. On iPhone it's the control: the focus
+    /// The map opened on Wayside while it plays, no Show in Star Map. On iPhone it's the control: the focus
     /// card is drawn, so the checks can tell a drawn card from an empty sky. On iPad it froze: the player's
     /// capsule raised the map's bottom inset about 100ms into the jump to Wayside, while the scroll view
     /// still owed the launch's placement.
@@ -40,14 +42,14 @@ final class ShowOnMapTests: StarhopUITestCase {
         if app.state == .runningForeground { waitForPlayer(app) }
     }
 
-    /// iPhone, the Song page's Show on Map tile (pushed on the Library).
+    /// iPhone, the Song page's Show in Star Map tile (pushed on the Library).
     @MainActor
     func testSongTileWhilePlaying() throws {
         let app = try launchOnPhone("-StarhopSection", "library", "-StarhopSong", "Wayside", "-StarhopPlay", "Wayside")
         waitForSong(app)
         waitForPlayer(app)
-        expectMap(app, after: "Show on Map from the Song page's tile while Wayside plays") {
-            app.buttons["Show on Map"].firstMatch.tap()
+        expectMap(app, viaSky: true, after: "Show in Star Map from the Song page's tile while Wayside plays") {
+            app.buttons["Show in Star Map"].firstMatch.tap()
         }
     }
 
@@ -59,7 +61,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForPlayer(app)
         let row = waysideRow(app)
         waitFor(row, "Wayside's row", settle: 0.5)
-        expectMap(app, after: "Show on Map from the row's context menu while Wayside plays") {
+        expectMap(app, viaSky: true, after: "Show in Star Map from the row's context menu while Wayside plays") {
             showOnMapFromMenu(app, row: row)
         }
     }
@@ -72,7 +74,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForPlayer(app)
         let row = waysideRow(app)
         waitFor(row, "Wayside's row", settle: 0.5)
-        expectMap(app, after: "Show on Map from the row's leading swipe while Wayside plays") {
+        expectMap(app, viaSky: true, after: "Show in Star Map from the row's leading swipe while Wayside plays") {
             showOnMapFromSwipe(app, row: row)
         }
     }
@@ -84,12 +86,12 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launchOnPhone("-StarhopSection", "library", "-StarhopSong", "Wayside", "-StarhopPlay", "Wayside")
         waitForSong(app)
         waitForPlayer(app)
-        let tile = app.buttons["Show on Map"].firstMatch
+        let tile = app.buttons["Show in Star Map"].firstMatch
         let start = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
         pause(1)
         logTabBar(app, "after scrolling the Song page")
-        expectMap(app, after: "Show on Map from the Song page's tile, scrolled a little, while Wayside plays") {
+        expectMap(app, viaSky: true, after: "Show in Star Map from the Song page's tile, scrolled a little, while Wayside plays") {
             tile.tap()
         }
     }
@@ -101,7 +103,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForLibrary(app)
         waitForPlayer(app)
         let row = scrollToRow(app, waysideRow(app))
-        expectMap(app, after: "Show on Map from the scrolled Library's context menu while Wayside plays") {
+        expectMap(app, viaSky: true, after: "Show in Star Map from the scrolled Library's context menu while Wayside plays") {
             showOnMapFromMenu(app, row: row)
         }
     }
@@ -113,13 +115,13 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForLibrary(app)
         waitForPlayer(app)
         let row = scrollToRow(app, waysideRow(app))
-        expectMap(app, after: "Show on Map from the scrolled Library's leading swipe while Wayside plays") {
+        expectMap(app, viaSky: true, after: "Show in Star Map from the scrolled Library's leading swipe while Wayside plays") {
             showOnMapFromSwipe(app, row: row)
         }
     }
 
     /// iPhone, the build 40 freeze as a hop: a Library scrolled down until the tab bar has minimized, while
-    /// Wayside plays, and Show on Map on Wasted, which is on the map already, from its leading swipe. The map
+    /// Wayside plays, and Show in Star Map on Wasted, which is on the map already, from its leading swipe. The map
     /// was seen first, so the focus moves under the Library and the map morphs to Wasted as it comes back.
     @MainActor
     func testHopFromScrolledLibraryWhilePlaying() throws {
@@ -130,7 +132,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitForLibrary(app)
         let row = scrollToRow(app, app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wasted, Tiësto, Matthew Koma, ")).firstMatch)
         XCTAssertFalse(isTabBarExpanded(app), "the tab bar should have minimized as the Library scrolled down")
-        expectMap(app, around: .wasted, after: "a hop to Wasted from the scrolled Library's leading swipe while Wayside plays") {
+        expectMap(app, around: .wasted, viaSky: true, after: "a hop to Wasted from the scrolled Library's leading swipe while Wayside plays") {
             showOnMapFromSwipe(app, row: row)
         }
     }
@@ -142,8 +144,8 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launchOnPhone("-StarhopSong", "Wayside", "-StarhopSongDelay", "3")
         waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 0)
         waitForSong(app)
-        expectMap(app, after: "Show on Map from a Song page pushed on the Map tab") {
-            app.buttons["Show on Map"].firstMatch.tap()
+        expectMap(app, viaSky: true, after: "Show in Star Map from a Song page pushed on the Map tab") {
+            app.buttons["Show in Star Map"].firstMatch.tap()
         }
     }
 
@@ -154,8 +156,8 @@ final class ShowOnMapTests: StarhopUITestCase {
         waitFor(element(app, label: "Map around brand new chanel$"), "the map around brand new chanel$", settle: 0)
         waitForSong(app)
         waitForPlayer(app)
-        expectMap(app, after: "Show on Map from a Song page pushed on the Map tab while Wayside plays") {
-            app.buttons["Show on Map"].firstMatch.tap()
+        expectMap(app, viaSky: true, after: "Show in Star Map from a Song page pushed on the Map tab while Wayside plays") {
+            app.buttons["Show in Star Map"].firstMatch.tap()
         }
     }
 
@@ -189,7 +191,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         }
     }
 
-    /// iPad in landscape, the inspector's Show on Map, from the Library. The detail column makes the Map
+    /// iPad in landscape, the inspector's Show in Star Map, from the Library. The detail column makes the Map
     /// screen anew when its section comes back, so the map is placed on Wayside rather than jumping there
     /// off screen, with the player's capsule already in place.
     @MainActor
@@ -198,8 +200,8 @@ final class ShowOnMapTests: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wayside", "-StarhopPlay", "Wayside")
         waitForSong(app)
         waitForPlayer(app)
-        expectMap(app, after: "Show on Map from the iPad inspector while Wayside plays") {
-            app.buttons["Show on Map"].firstMatch.tap()
+        expectMap(app, viaSky: true, after: "Show in Star Map from the iPad inspector while Wayside plays") {
+            app.buttons["Show in Star Map"].firstMatch.tap()
         }
     }
 }
@@ -273,7 +275,7 @@ private extension ShowOnMapTests {
 
     func showOnMapFromMenu(_ app: XCUIApplication, row: XCUIElement) {
         row.press(forDuration: 1.2)
-        let item = app.buttons["Show on Map"].firstMatch
+        let item = app.buttons["Show in Star Map"].firstMatch
         waitFor(item, "the row's context menu", settle: 0.5, timeout: 5)
         item.tap()
     }
@@ -282,7 +284,7 @@ private extension ShowOnMapTests {
     func showOnMapFromSwipe(_ app: XCUIApplication, row: XCUIElement) {
         let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 110, dy: 0)))
-        let action = app.buttons["Show on Map"].firstMatch
+        let action = app.buttons["Show in Star Map"].firstMatch
         waitFor(action, "the row's swipe action", settle: 0.5, timeout: 5)
         action.tap()
     }
@@ -299,16 +301,18 @@ private extension ShowOnMapTests {
         print("PLAYER: Wayside \(playing ? "playing" : "loaded but not playing")")
     }
 
-    /// Runs `action` (a Show on Map, a tab or a back button) and expects: the app idle again soon after the
-    /// tap (a frozen app never is, and XCUITest gives up waiting after 60 seconds) and answering a snapshot
-    /// within 10 seconds (on a frozen app a query fails the test outright, so this comes first); the map
-    /// around `target` within 5 seconds; its focus card drawn (the card is in the accessibility tree even at
-    /// opacity 0, so this reads its pixels), whole on screen and where the camera puts it, within 30pt; and
-    /// the app answering a snapshot within 2 seconds, three times over three seconds.
-    func expectMap(_ app: XCUIApplication, around target: MapTarget = .wayside, after what: String,
+    /// Runs `action` (a Show in Star Map, a tab or a back button) and expects: the app idle again soon after
+    /// the tap (a frozen app never is, and XCUITest gives up waiting after 60 seconds) and answering a
+    /// snapshot within 10 seconds (on a frozen app a query fails the test outright, so this comes first);
+    /// `viaSky` (Show in Star Map): the sky with `target`'s nameplate up within 5 seconds, then One Song
+    /// picked on the view control, and the same checks again; the map around `target` within 5 seconds; its
+    /// focus card drawn (the card is in the accessibility tree even at opacity 0, so this reads its pixels),
+    /// whole on screen and where the camera puts it, within 30pt; and the app answering a snapshot within 2
+    /// seconds, three times over three seconds.
+    func expectMap(_ app: XCUIApplication, around target: MapTarget = .wayside, viaSky: Bool = false, after what: String,
                    file: StaticString = #filePath, line: UInt = #line, _ action: () -> Void) {
         var problems: [String] = []
-        let started = Date()
+        var started = Date()
         action()
         let tapTook = Date().timeIntervalSince(started)
         if tapTook > 20 {
@@ -319,6 +323,16 @@ private extension ShowOnMapTests {
             // only throws.
             problems.append("the app froze: \(frozen)")
         } else {
+            if viaSky {
+                problems += skyProblems(app, around: target, started: started)
+                let sky = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                sky.name = "the sky after \(what)"
+                sky.lifetime = .keepAlways
+                add(sky)
+                started = Date()
+                showView(app, "One Song")
+                if let frozen = frozenSnapshot(app) { problems.append("the app froze after One Song: \(frozen)") }
+            }
             problems += mapProblems(app, around: target, started: started)
         }
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -346,6 +360,28 @@ private extension ShowOnMapTests {
             return "a snapshot \(answered ? "took" : "failed after") \(Self.seconds(took))"
         }
         return nil
+    }
+
+    /// Show in Star Map's landing: the sky, with `target`'s star selected and its nameplate up (its label
+    /// starts as the focus card's does), and Path From Here on it.
+    func skyProblems(_ app: XCUIApplication, around target: MapTarget, started: Date) -> [String] {
+        let nameplate = app.buttons.matching(identifier: "starMap.nameplate").firstMatch
+        guard nameplate.waitForExistence(timeout: 5) else {
+            return ["no nameplate in the sky \(Self.seconds(Date().timeIntervalSince(started))) after the tap"]
+        }
+        pause(1)
+        var problems: [String] = []
+        if !nameplate.label.hasPrefix(target.card) {
+            problems.append("the sky's nameplate is \(nameplate.label.prefix(40)), not \(target.title)")
+        }
+        if !app.buttons.matching(identifier: "starMap.pathFromHere").firstMatch.exists {
+            problems.append("no Path From Here on the nameplate")
+        }
+        if !viewControl(app).buttons["Links"].isSelected {
+            problems.append("Show in Star Map from One Song should land in Links")
+        }
+        print("SHOW IN STAR MAP: nameplate \(NSCoder.string(for: nameplate.frame)) \(nameplate.label.prefix(40))")
+        return problems
     }
 
     func mapProblems(_ app: XCUIApplication, around target: MapTarget, started: Date) -> [String] {

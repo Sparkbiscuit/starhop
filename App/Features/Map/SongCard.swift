@@ -223,7 +223,8 @@ struct SongCard: View, Animatable {
         }
     }
 
-    /// The focus card's key, tempo and energy, in one row.
+    /// The focus card's key, tempo and energy, in one row, and at its trailing end the › that says a tap on
+    /// the card opens the song's page, as the sky's nameplate says (docs/design/navigation.md, The rules).
     private func focusStats(s: CGFloat) -> some View {
         HStack(spacing: 6 * s) {
             MapKeyBadge(key: song.effectiveKey, size: .large, scale: s)
@@ -231,6 +232,11 @@ struct SongCard: View, Animatable {
                 .layoutPriority(-1)
             if metrics.focusStyle == .hero { Spacer(minLength: 0) }
             MapEnergyMeter(value: song.effectiveEnergy, scale: s)
+            if metrics.focusStyle == .compact { Spacer(minLength: 0) }
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13 * s, weight: .semibold))
+                .foregroundStyle(Color.ink2)
+                .accessibilityHidden(true)
         }
     }
 }

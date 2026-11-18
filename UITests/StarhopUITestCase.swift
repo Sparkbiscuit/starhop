@@ -117,10 +117,10 @@ struct Screen {
 
     /// Where the iPad inspector starts: the leading edge of Song's row of actions.
     var inspectorMinX: CGFloat? {
-        guard let showOnMap = elements.first(where: { $0.type == .button && $0.label == "Show on Map" && !$0.isSystemChrome }) else {
+        guard let showInStarMap = elements.first(where: { $0.type == .button && $0.label == "Show in Star Map" && !$0.isSystemChrome }) else {
             return nil
         }
-        let row = showOnMap.frame.minY...showOnMap.frame.maxY
+        let row = showInStarMap.frame.minY...showInStarMap.frame.maxY
         return elements.filter { $0.type == .button && !$0.isSystemChrome && row.contains($0.frame.midY) }.map(\.frame.minX).min()
     }
 
@@ -149,8 +149,8 @@ extension StarhopUITestCase {
         case .nicks: launchArguments += ["-StarhopImport", try Self.nicksLibrary()]
         case .madeUp: launchArguments += ["-StarhopImport", try Self.madeUpLibrary()]
         }
-        // The Star Map opens on the sky now (2026-11-17); the tests written for the tree open on the tree
-        // unless they ask for the sky with their own -StarhopMapMode.
+        // The Star Map opens on Keys, the sky (2026-11-17); the tests written for the tree open on One Song
+        // unless they ask for another view with their own -StarhopMapMode (keys, links, onesong).
         if !arguments.contains("-StarhopMapMode") {
             launchArguments += ["-StarhopMapMode", "tree"]
         }
@@ -198,6 +198,18 @@ extension StarhopUITestCase {
 
     // MARK: - Waiting
 
+    /// The Star Map's view control (Keys · Links · One Song): bottom centre on iPhone, in the toolbar on iPad.
+    func viewControl(_ app: XCUIApplication) -> XCUIElement {
+        app.segmentedControls["starMap.view"].firstMatch
+    }
+
+    /// Chooses a view on the Star Map's control.
+    func showView(_ app: XCUIApplication, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let segment = viewControl(app).buttons[name]
+        XCTAssertTrue(segment.waitForExistence(timeout: 10), "the view control's \(name) never showed", file: file, line: line)
+        segment.tap()
+    }
+
     /// The first element of any kind whose label is `label`.
     func element(_ app: XCUIApplication, label: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
@@ -227,7 +239,7 @@ extension StarhopUITestCase {
 
     /// Song, on the iPhone page or in the iPad inspector.
     func waitForSong(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        waitFor(app.buttons["Show on Map"].firstMatch, "Song's actions", file: file, line: line)
+        waitFor(app.buttons["Show in Star Map"].firstMatch, "Song's actions", file: file, line: line)
     }
 
     // MARK: - Snapshot
