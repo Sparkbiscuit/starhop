@@ -256,12 +256,12 @@ struct StarhopCommands: Commands {
                     player.toggleCurrent()
                 }
             } label: {
-                Text(isPlayingCommandSong ? .commandPausePreview : .commandPlayPreview)
+                Text(menuPlayLabel)
             }
             .keyboardShortcut(.space, modifiers: [])
             // Off while a text field has focus, so Space types a space, and while the import sheet is up,
             // so Space presses its focused button.
-            .disabled(!plainKeysAllowed || !(commandSong?.hasPreview ?? player.isLoaded))
+            .disabled(!plainKeysAllowed || !(commandSong.map(player.canPlay) ?? player.isLoaded))
             Button {
                 if let id = commandSong?.id { app?.showOnMap(id) }
             } label: {
@@ -478,6 +478,14 @@ struct StarhopCommands: Commands {
     private var isPlayingCommandSong: Bool {
         guard let song = commandSong else { return player.state.songID.map(player.isPlaying) ?? false }
         return player.isPlaying(song.id)
+    }
+
+    /// "Play Preview", or "Play" when the whole song plays (Apple Music subscribers); "Pause" to match.
+    private var menuPlayLabel: LocalizedStringResource {
+        guard let song = commandSong ?? player.song else {
+            return isPlayingCommandSong ? .commandPausePreview : .commandPlayPreview
+        }
+        return player.toggleLabel(for: song, playing: isPlayingCommandSong)
     }
 
     private func open(_ url: URL) {

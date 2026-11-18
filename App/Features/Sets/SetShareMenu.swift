@@ -3,10 +3,18 @@ import SwiftUI
 
 /// Share a set (docs/milestones.md, M1 step 10): the set sheet as text, CSV, an M3U8 playlist, or rekordbox
 /// XML, each through the system's share sheet. The words of each format are StarhopCore's (Exports).
+///
+/// On iPhone and iPad it also saves the set as a playlist in the person's Apple Music library (M1 step 2,
+/// `AppleMusicPlaylistExport`), when the page passes `onSaveToAppleMusic` and the set has a song from the
+/// catalog. The Mac leaves that out: MusicKit can't make library playlists there
+/// (docs/research/platform-facts.md, 5), and a button that can't work isn't shown.
 struct SetShareMenu: View {
     let setlist: Setlist
+    /// Saves the set as an Apple Music playlist; nil leaves the item out.
+    var onSaveToAppleMusic: ((ExportedSet) -> Void)?
 
     @Environment(LibraryModel.self) private var library
+    @Environment(AppleMusic.self) private var appleMusic
 
     private var exported: ExportedSet {
         ExportedSet(
@@ -30,10 +38,104 @@ struct SetShareMenu: View {
             ShareLink(item: RekordboxXMLFile(set: set), preview: SharePreview(Text(.shareRekordbox))) {
                 Label { Text(.shareRekordbox) } icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") }
             }
+            if let onSaveToAppleMusic, appleMusic.canSavePlaylists, !AppleMusicPlaylistExport.catalogIDs(of: set).isEmpty {
+                Divider()
+                Button {
+                    onSaveToAppleMusic(set)
+                } label: {
+                    Label { Text(.shareAppleMusic) } icon: { Image(systemName: "music.note") }
+                }
+                .accessibilityIdentifier("set.share.appleMusic")
+            }
         } label: {
             Label { Text(.shareSet) } icon: { Image(systemName: "square.and.arrow.up") }
         }
         .accessibilityIdentifier("set.share")
+    }
+}
+
+/// Saves a set as a playlist in the person's Apple Music library and says how it went, in an alert: saved
+/// (leaving out the songs the catalog doesn't have), or why not (Apple Music not allowed, Sync Library off,
+/// or Apple Music refused or didn't answer in 30 seconds). Each save makes a new playlist named for the set.
+/// iPhone and iPad; on the Mac it does nothing, and the menu never asks it to.
+struct AppleMusicPlaylistExport: ViewModifier {
+    /// The set to save; set by the Share menu, cleared once it's done.
+    @Binding var request: ExportedSet?
+
+    @Environment(AppleMusic.self) private var appleMusic
+    @State private var outcome: Outcome?
+
+    enum Outcome: Hashable {
+        case saved(name: String, leftOut: Bool)
+        case failed(AppleMusic.PlaylistSaveFailure)
+    }
+
+    /// The set's songs on Apple Music, by catalog ID, in running order.
+    static func catalogIDs(of set: ExportedSet) -> [String] {
+        set.rows.compactMap { row in
+            row.song.appleMusicId.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        }
+    }
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .task(id: request) {
+                guard let set = request else { return }
+                outcome = await save(set)
+                request = nil
+            }
+            .alert(
+                Text(outcome.map(Self.title) ?? .playlistExportDoneTitle),
+                isPresented: Binding(get: { outcome != nil }, set: { if !$0 { outcome = nil } }),
+                presenting: outcome
+            ) { _ in
+                Button {
+                    outcome = nil
+                } label: {
+                    Text(.actionOk)
+                }
+            } message: { outcome in
+                Text(Self.message(outcome))
+            }
+        #else
+        content
+        #endif
+    }
+
+    #if os(iOS)
+    private func save(_ set: ExportedSet) async -> Outcome {
+        let ids = Self.catalogIDs(of: set)
+        let music = appleMusic
+        let description = String(localized: .playlistExportDescription)
+        let result = await Deadline.value(within: .seconds(30)) {
+            await music.savePlaylist(name: set.name, description: description, catalogIDs: ids)
+        }
+        switch result {
+        case let .success(count)?:
+            return .saved(name: set.name, leftOut: count < set.rows.count)
+        case let .failure(reason)?:
+            return .failed(reason)
+        case nil:
+            return .failed(.failed)
+        }
+    }
+    #endif
+
+    private static func title(_ outcome: Outcome) -> LocalizedStringResource {
+        switch outcome {
+        case .saved: .playlistExportDoneTitle
+        case .failed: .playlistExportFailedTitle
+        }
+    }
+
+    private static func message(_ outcome: Outcome) -> LocalizedStringResource {
+        switch outcome {
+        case let .saved(name, leftOut): leftOut ? .playlistExportDoneMessageSome(name) : .playlistExportDoneMessage(name)
+        case .failed(.needsAccess): .playlistExportFailedAccess
+        case .failed(.librarySyncOff): .playlistExportFailedSync
+        case .failed(.failed): .playlistExportFailedMessage
+        }
     }
 }
 

@@ -92,7 +92,7 @@ struct SongHeader: View {
             ArtworkView(template: song.artworkURL, size: size, key: song.effectiveKey, cornerRadius: cornerRadius)
         }
         .buttonStyle(PressableButtonStyle())
-        .disabled(!song.hasPreview)
+        .disabled(!player.canPlay(song))
         .accessibilityHidden(true)
     }
 
@@ -154,15 +154,18 @@ struct SongActions: View {
 
     private var previewTile: some View {
         let phase = phase
-        let title: LocalizedStringResource = !song.hasPreview ? .previewNone : phase == .playing ? .previewPause : .previewPlay
-        let spoken: LocalizedStringResource = !song.hasPreview ? .previewNone
-            : phase == .playing ? .commandPausePreview : phase == .failed ? .actionTryAgain : .commandPlayPreview
-        return ActionTile(title: Text(title), prominent: song.hasPreview, stacked: stacked) {
+        let canPlay = player.canPlay(song)
+        // "Play" for an Apple Music subscriber's whole song, "Preview" for everyone else's 30 seconds.
+        let title: LocalizedStringResource = !canPlay ? .previewNone
+            : phase == .playing ? .previewPause : player.playsInFull(song) ? .songActionPlay : .previewPlay
+        let spoken: LocalizedStringResource = !canPlay ? .previewNone
+            : phase == .failed ? .actionTryAgain : player.toggleLabel(for: song, playing: phase == .playing)
+        return ActionTile(title: Text(title), prominent: canPlay, stacked: stacked) {
             player.toggle(song)
         } icon: {
             TileGlyph(phase: phase)
         }
-        .disabled(!song.hasPreview)
+        .disabled(!canPlay)
         .accessibilityLabel(Text(spoken))
     }
 

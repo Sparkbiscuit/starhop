@@ -9,6 +9,14 @@ Where songs, BPM/key and transitions come from. Every import ends on a review sc
 - **Previews:** `Song.previewAssets`, streamed with AVPlayer, never stored, always beside an Apple Music link.
 - **Full songs:** `ApplicationMusicPlayer` when `MusicSubscription.current` (async) reports `canPlayCatalogContent`.
 - **Playlist export:** `MusicLibrary.shared.createPlaylist` and `add(_:to:)` work on iOS and iPadOS but not on macOS. On Mac, spike the web API's create-playlist call through `MusicDataRequest` with the user token. If it fails, the Mac shows "Send to Apple Music from your iPhone or iPad" and the set syncs there.
+- **As built (2026-11-17, sprint item C).**
+  - `PreviewPlayer` is the one player every view uses. A song with a catalog ID plays in full through `FullSongBackend` (`MusicKitFullSongs`: `ApplicationMusicPlayer.shared`, a one-song queue, no repeat, `transition = .none` on iOS) when Apple Music is allowed and `canPlayCatalogContent`; otherwise its preview, as before. The subscription answer is cached for 10 minutes and asked within 4 seconds.
+  - Airtight fallback: the check and the start share an 8-second budget from the tap (`Deadline`); a refusal, a throw or no answer plays the preview quietly. The bar shows a full song only once it plays, so a fallback changes nothing on screen. A late answer after the fallback is stopped, not played.
+  - The bar: one line for the title and artists, then elapsed, a gold scrubber and the time left; same height as a preview's. A tick reads MusicKit's player four times a second, so the Lock Screen's pause and play show.
+  - The cue: the transition editor's Cue Points has "Play Ritual from 1:52" (the into cue, else the song's own mix-in), whole songs only.
+  - Playlist export: a set's Share menu has Apple Music Playlist on iPhone and iPad (`MusicLibrary.createPlaylist`, a new playlist each time). The Mac leaves it out: the macOS 27.2 SDK still marks `createPlaylist`, `add(_:to:)` and `edit` unavailable there. The web API spike through `MusicDataRequest` wasn't tried (it needs a signed Mac build and Nick's account).
+  - SDK facts checked against Xcode 27.2: `ApplicationMusicPlayer` is macOS 14+, so full songs play on the Mac too; `SystemMusicPlayer` and the crossfade `transition` are iOS only; `MusicPlayer.State` is `Observable` only from 26.4, hence the tick.
+  - Debug: `-StarhopPreviewsOnly YES`, `-StarhopFakeFullSongs play|hang|fail`, `-StarhopPlayFrom`, `-StarhopCueIn` (App/Debug/DebugLaunch.swift); UITests/PlaybackTests.swift.
 - **Resolving notes text, CSV rows and djay entries:** by ISRC first (`/v1/catalog/{sf}/songs?filter[isrc]=`), then the web's matcher (`web/src/lib/match.ts`, `resolve.ts`) on title and artist, with the artist-lookup fallback for new releases.
 
 ## djay library (Mac), the v1 headline

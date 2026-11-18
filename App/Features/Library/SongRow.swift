@@ -131,12 +131,12 @@ struct SongMenuItems: View {
         } label: {
             let playing = player.isPlaying(song.id)
             Label {
-                Text(playing ? .commandPausePreview : .commandPlayPreview)
+                Text(player.toggleLabel(for: song, playing: playing))
             } icon: {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
             }
         }
-        .disabled(!song.hasPreview)
+        .disabled(!player.canPlay(song))
         Button {
             app.requestPicker(.next(from: song.id))
         } label: {

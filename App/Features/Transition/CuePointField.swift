@@ -120,6 +120,41 @@ struct CuePointRow: View {
     }
 }
 
+/// Plays the second song from its cue, for an Apple Music subscriber: "Play Ritual from 1:52", so you hear
+/// where you'd bring it in. One song, as everywhere (docs/spec/design.md, listening is single-song only):
+/// nothing plays the first song under it. While that song plays the row reads "Pause Ritual"; a tap then
+/// pauses it, and the next tap plays from the cue again.
+struct CuePlayRow: View {
+    let song: Song
+    /// Seconds into the song.
+    let seconds: Double
+
+    @Environment(PreviewPlayer.self) private var player
+
+    var body: some View {
+        let playing = player.isPlaying(song.id)
+        let phase: PreviewGlyph.Phase = playing ? .playing : player.isLoading(song.id) ? .loading : .stopped
+        Button {
+            if playing {
+                player.pause()
+            } else {
+                player.play(song, from: seconds)
+            }
+        } label: {
+            Label {
+                Text(playing ? .transitionCuePause(song.display.title) : .transitionCuePlay(song.display.title, CueTime.format(seconds)))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            } icon: {
+                PreviewGlyph(phase: phase, size: 13)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("transition.cuePlay")
+    }
+}
+
 /// Cue times as the field shows and takes them.
 enum CueTime {
     /// "1:52", or "1:02:03" from an hour; "" for no cue. Whole seconds, rounded.

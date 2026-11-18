@@ -38,6 +38,9 @@ struct PreviewButton: View {
     @Environment(PreviewPlayer.self) private var player
     @State private var isHovering = false
 
+    /// A preview, or the whole song for an Apple Music subscriber.
+    private var canPlay: Bool { player.canPlay(song) }
+
     private var phase: PreviewGlyph.Phase {
         switch player.state(for: song.id) {
         case .playing: .playing
@@ -54,7 +57,7 @@ struct PreviewButton: View {
             label
         }
         .buttonStyle(PressableButtonStyle())
-        .disabled(!song.hasPreview)
+        .disabled(!canPlay)
         .accessibilityLabel(accessibilityLabel)
         // A row's art says whose preview it plays ("Play Preview, Wasted"), where every row's once read
         // just "Play Preview". The focus card and Song's Preview button sit with the song's name already.
@@ -113,7 +116,7 @@ struct PreviewButton: View {
     }
 
     private var showsArtworkGlyph: Bool {
-        guard song.hasPreview else { return false }
+        guard canPlay else { return false }
         #if os(macOS)
         return isHovering || player.state(for: song.id) != nil
         #else
@@ -132,26 +135,26 @@ struct PreviewButton: View {
 
     private var prominentLabel: some View {
         HStack(spacing: 6) {
-            if song.hasPreview {
+            if canPlay {
                 PreviewGlyph(phase: phase, size: 14)
-                Text(phase == .playing ? .previewPause : .previewPlay)
+                Text(phase == .playing ? .previewPause : player.playsInFull(song) ? .songActionPlay : .previewPlay)
             } else {
                 Text(.previewNone)
             }
         }
         .font(.body.weight(.semibold))
-        .foregroundStyle(song.hasPreview ? Color.goldInk : Color.ink2)
+        .foregroundStyle(canPlay ? Color.goldInk : Color.ink2)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 36)
-        .glassEffect(song.hasPreview ? .regular.tint(.starGold).interactive() : .regular, in: .capsule)
+        .glassEffect(canPlay ? .regular.tint(.starGold).interactive() : .regular, in: .capsule)
     }
 
     private var accessibilityLabel: LocalizedStringResource {
-        guard song.hasPreview else { return .previewNone }
+        guard canPlay else { return .previewNone }
         switch phase {
-        case .playing: return .commandPausePreview
+        case .playing: return player.toggleLabel(for: song, playing: true)
         case .failed: return .actionTryAgain
-        case .loading, .stopped: return .commandPlayPreview
+        case .loading, .stopped: return player.toggleLabel(for: song, playing: false)
         }
     }
 }

@@ -373,7 +373,7 @@ struct LibraryTable: View {
     /// Space on the focused table: plays or pauses the selected song, else the one in the player bar, as
     /// Song > Play Preview does.
     private func playSelection() -> KeyPress.Result {
-        if app.selection.count == 1, let id = app.selection.first, let song = library.song(id), song.hasPreview {
+        if app.selection.count == 1, let id = app.selection.first, let song = library.song(id), player.canPlay(song) {
             player.toggle(song)
             return .handled
         }

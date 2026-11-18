@@ -1,0 +1,89 @@
+import XCTest
+
+/// Full songs for Apple Music subscribers (docs/plans/sprint-2026-11-17.md, item C), on starhop-phone and
+/// starhop-ipad. The simulator can't play catalog songs, so these use the stand-in subscriber player
+/// (`-StarhopFakeFullSongs`, no sound): the bar's times and scrubber, the cue in the transition editor, and
+/// the fallback to the preview when MusicKit throws or never answers. The real thing is checked on a phone.
+final class PlaybackTests: StarhopUITestCase {
+    /// A whole song: the bar's play/pause says Pause (not Pause Preview), the scrubber is there, starts where
+    /// asked, and moves 15 seconds a VoiceOver swipe; the bar passes the audit.
+    @MainActor
+    func testFullSongBar() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted",
+                             "-StarhopFakeFullSongs", "play", "-StarhopPlayFrom", "72")
+        let position = byID(app, "player.position")
+        waitFor(position, "the full song's scrubber", settle: 1)
+        XCTAssertEqual(byID(app, "player.playPause").label, "Pause", "play/pause on a whole song")
+        let start = position.value as? String ?? ""
+        XCTAssertTrue(start.hasPrefix("1 minute, 1"), "the song starts 72 seconds in; the scrubber reads \(start)")
+        position.increment()
+        pause(1)
+        let moved = position.value as? String ?? ""
+        XCTAssertTrue(moved.hasPrefix("1 minute, 2") || moved.hasPrefix("1 minute, 3"), "15 seconds on; it reads \(moved)")
+        try audit(app, "the player with a whole song")
+    }
+
+    /// MusicKit never answers: within the time limit the preview plays instead, and the bar isn't left
+    /// loading.
+    @MainActor
+    func testHangFallsBackToThePreview() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted", "-StarhopFakeFullSongs", "hang")
+        let playPause = byID(app, "player.playPause")
+        waitFor(playPause, "the player bar", settle: 0)
+        let preview = NSPredicate(format: "label == 'Pause Preview'")
+        let fellBack = expectation(for: preview, evaluatedWith: playPause)
+        wait(for: [fellBack], timeout: 15)
+        XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
+    }
+
+    /// MusicKit throws: the preview plays at once.
+    @MainActor
+    func testFailureFallsBackToThePreview() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted", "-StarhopFakeFullSongs", "fail")
+        let playPause = byID(app, "player.playPause")
+        waitFor(playPause, "the player bar", settle: 0)
+        let fellBack = expectation(for: NSPredicate(format: "label == 'Pause Preview'"), evaluatedWith: playPause)
+        wait(for: [fellBack], timeout: 6)
+        XCTAssertFalse(byID(app, "player.position").exists, "a preview has no scrubber")
+    }
+
+    /// The transition editor plays the second song from its cue: "Play Ritual from 1:52", then the bar has
+    /// the whole song at 1:52 and the row reads "Pause Ritual".
+    @MainActor
+    func testPlayFromTheCue() throws {
+        let app = try launch(.nicks, "-StarhopFakeFullSongs", "play", "-StarhopTransition", "Wasted|Ritual", "-StarhopCueIn", "112")
+        let row = byID(app, "transition.cuePlay")
+        waitFor(row, "Play Ritual from 1:52 in Cue Points", settle: 1)
+        XCTAssertEqual(row.label, "Play Ritual from 1:52")
+        try audit(app, "the transition editor with the cue's play row", modal: !isPad)
+        row.tap()
+        let position = byID(app, "player.position")
+        XCTAssertTrue(position.waitForExistence(timeout: 5), "the whole song's scrubber after Play from the cue")
+        let value = position.value as? String ?? ""
+        XCTAssertTrue(value.hasPrefix("1 minute, 5"), "Ritual starts at its cue, 1:52; the scrubber reads \(value)")
+        XCTAssertEqual(row.label, "Pause Ritual")
+    }
+
+    /// Previews only: no cue row (a preview can't start at a cue), and no scrubber.
+    @MainActor
+    func testPreviewsOnlyHasNoCueRow() throws {
+        let app = try launch(.nicks, "-StarhopPreviewsOnly", "YES", "-StarhopTransition", "Wasted|Ritual", "-StarhopCueIn", "112")
+        waitFor(byID(app, "transition.editor"), "the transition editor", settle: 1)
+        XCTAssertFalse(byID(app, "transition.cuePlay").exists, "Play from the cue shows only with whole songs")
+    }
+
+    /// A set's Share menu offers Apple Music Playlist on iPhone and iPad. Not tapped: on the simulator it
+    /// would ask for Apple Music.
+    @MainActor
+    func testShareMenuOffersAppleMusic() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
+        waitFor(byID(app, "set.add.row"), "the set page", settle: 1.5)
+        let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Longest chain")).firstMatch
+        waitFor(title, "the set's title menu", settle: 0.4)
+        title.tap()
+        let share = app.buttons["Share"].firstMatch
+        waitFor(share, "Share in the title menu", settle: 0.4, timeout: 5)
+        share.tap()
+        XCTAssertTrue(app.buttons["Apple Music Playlist"].firstMatch.waitForExistence(timeout: 5), "Apple Music Playlist in Share")
+    }
+}

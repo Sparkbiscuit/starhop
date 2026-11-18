@@ -130,6 +130,7 @@ private struct TransitionForm: View {
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryActions.self) private var actions
+    @Environment(PreviewPlayer.self) private var player
     @FocusState private var focus: TransitionField?
     @State private var rating: Int
     @State private var status: TransitionStatus
@@ -197,6 +198,11 @@ private struct TransitionForm: View {
             Section {
                 CuePointRow(transitionID: id, end: .out, song: from, seconds: transition.outAt, focus: $focus)
                 CuePointRow(transitionID: id, end: .into, song: to, seconds: transition.inAt, focus: $focus)
+                // Hear where you'd bring the second song in: whole songs only (a preview is 30 seconds from
+                // somewhere else in the song), so only for an Apple Music subscriber, and only with a cue.
+                if let cue = transition.inAt ?? to.cues.mixIn, player.playsInFull(to) {
+                    CuePlayRow(song: to, seconds: cue)
+                }
             } header: {
                 Text(.transitionSectionCues)
             }
