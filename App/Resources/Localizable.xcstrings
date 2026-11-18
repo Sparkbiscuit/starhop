@@ -13,6 +13,18 @@
         }
       }
     },
+    "action.ok" : {
+      "comment" : "Closes an alert.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
     "action.openBackup" : {
       "comment" : "Button in empty states and the toolbar: pick a .starhop.json or .segue.json file.",
       "extractionState" : "manual",
@@ -1693,6 +1705,18 @@
         }
       }
     },
+    "command.pause" : {
+      "comment" : "Song menu item (Space) while the whole song plays, and VoiceOver for its pause button (Apple Music subscribers).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
     "command.pausePreview" : {
       "comment" : "Song menu item (Space) while the preview plays, and VoiceOver for a pause button.",
       "extractionState" : "manual",
@@ -1701,6 +1725,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pause Preview"
+          }
+        }
+      }
+    },
+    "command.play" : {
+      "comment" : "Song menu item (Space), and what VoiceOver says for a play button, when the whole song plays (Apple Music subscribers).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
           }
         }
       }
@@ -4805,6 +4841,126 @@
         }
       }
     },
+    "player.position" : {
+      "comment" : "VoiceOver label for the player bar's scrubber while a whole song plays.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback Position"
+          }
+        }
+      }
+    },
+    "player.positionValue" : {
+      "comment" : "VoiceOver value for the player bar's scrubber: how far in, of how long (\"1 minute, 12 seconds of 3 minutes, 34 seconds\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "playlistExport.description" : {
+      "comment" : "The description on a playlist Starhop saves to Apple Music, shown in the Music app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with Starhop."
+          }
+        }
+      }
+    },
+    "playlistExport.done.message" : {
+      "comment" : "Alert message once a set is saved as an Apple Music playlist. The playlist's name replaces %@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is in your Apple Music playlists."
+          }
+        }
+      }
+    },
+    "playlistExport.done.messageSome" : {
+      "comment" : "Alert message once a set is saved as an Apple Music playlist, when some of its songs aren't in the catalog. The playlist's name replaces %@.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is in your Apple Music playlists, without the songs Apple Music doesn't have."
+          }
+        }
+      }
+    },
+    "playlistExport.done.title" : {
+      "comment" : "Alert title once a set is saved as an Apple Music playlist.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved to Apple Music"
+          }
+        }
+      }
+    },
+    "playlistExport.failed.access" : {
+      "comment" : "Alert message when the person didn't allow Starhop to use Apple Music.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Apple Music for Starhop in Settings, then try again."
+          }
+        }
+      }
+    },
+    "playlistExport.failed.message" : {
+      "comment" : "Alert message when Apple Music refused or didn't answer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music didn't take the playlist. Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "playlistExport.failed.sync" : {
+      "comment" : "Alert message when the person's Apple Music library can't take new playlists.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on Sync Library in Settings, under Music, then try again."
+          }
+        }
+      }
+    },
+    "playlistExport.failed.title" : {
+      "comment" : "Alert title when saving a set as an Apple Music playlist didn't work.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Save to Apple Music"
+          }
+        }
+      }
+    },
     "preview.failed" : {
       "comment" : "Player bar, in place of the artist, when a preview failed to load.",
       "extractionState" : "manual",
@@ -5453,6 +5609,18 @@
         }
       }
     },
+    "share.appleMusic" : {
+      "comment" : "Share a set: saves it as a playlist in the person's Apple Music library (iPhone and iPad).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music Playlist"
+          }
+        }
+      }
+    },
     "share.backup" : {
       "comment" : "The Library's menu and the File menu: saves the whole library as a .starhop.json file you can keep or open later.",
       "extractionState" : "manual",
@@ -5533,6 +5701,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Music"
+          }
+        }
+      }
+    },
+    "song.action.play" : {
+      "comment" : "Gold button on the Song page for an Apple Music subscriber: plays the whole song (others see Preview).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
           }
         }
       }
@@ -6089,6 +6269,18 @@
         }
       }
     },
+    "transition.cue.pause" : {
+      "comment" : "Transition editor, Cue Points: the same row while that song plays (\"Pause Ritual\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause %@"
+          }
+        }
+      }
+    },
     "transition.cue.placeholder" : {
       "comment" : "Transition editor: a cue point field with no time yet. Minutes, a colon, seconds.",
       "extractionState" : "manual",
@@ -6097,6 +6289,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "0:00"
+          }
+        }
+      }
+    },
+    "transition.cue.play" : {
+      "comment" : "Transition editor, Cue Points: plays the second song from its cue, so you hear where it comes in (\"Play Ritual from 1:52\"). Apple Music subscribers only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play %1$@ from %2$@"
           }
         }
       }

@@ -197,7 +197,7 @@ struct MapCanvas: View {
 
     private func previewRing() -> KeyPress.Result {
         guard let id = model.ring, let card = layout.card(id: id), let song = library.song(card.songID),
-              song.hasPreview else { return .ignored }
+              player.canPlay(song) else { return .ignored }
         player.toggle(song)
         return .handled
     }
@@ -309,7 +309,7 @@ struct MapLayers: View {
             .accessibilityLabel(Text(verbatim: isLive ? label(card, song: song, isPlaying: playing) : ""))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { model.tap(card, app: app) }
-            .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
+            .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
             .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
             // The context menu's other items, as actions: Edit Transition, Add Next…, Add Before…, Add to Set.
             .accessibilityActions { cardActions(card, song) }
@@ -332,12 +332,12 @@ struct MapLayers: View {
             player.toggle(song)
         } label: {
             Label {
-                Text(player.isPlaying(song.id) ? .commandPausePreview : .commandPlayPreview)
+                Text(player.toggleLabel(for: song, playing: player.isPlaying(song.id)))
             } icon: {
                 Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
             }
         }
-        .disabled(!song.hasPreview)
+        .disabled(!player.canPlay(song))
         Button {
             app.showSong(song.id)
         } label: {

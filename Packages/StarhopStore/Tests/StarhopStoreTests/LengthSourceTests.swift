@@ -101,7 +101,7 @@ struct LengthSourceTests {
         #expect(try queue.read { db in try db.columns(in: "song").contains { $0.name == "durationSource" } } == false)
 
         let database = try StarhopDatabase(queue)
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4"])
         #expect(try Self.rows(queue, columns: before.columns).rows == before.rows, "every v1 column of every row, updatedAt included")
 
         let sources = try database.reader.read { db in

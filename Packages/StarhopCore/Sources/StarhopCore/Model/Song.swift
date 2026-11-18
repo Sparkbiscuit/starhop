@@ -268,13 +268,15 @@ public struct SongOrigin: Codable, Sendable, Hashable {
         self.alternatives = Array(alternatives.prefix(Self.maxAlternatives))
     }
 
+    /// A kind or confidence a newer build added reads as `manual` and none, rather than failing the whole
+    /// song (a backup or iCloud from a newer build; iCloud keeps the raw value: docs/plans/sync.md).
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
-            kind: try c.decode(Kind.self, forKey: .kind),
+            kind: Kind(rawValue: try c.decode(String.self, forKey: .kind)) ?? .manual,
             label: try c.decodeIfPresent(String.self, forKey: .label),
             raw: try c.decodeIfPresent(String.self, forKey: .raw),
-            confidence: try c.decodeIfPresent(MatchConfidence.self, forKey: .confidence),
+            confidence: try c.decodeIfPresent(String.self, forKey: .confidence).flatMap(MatchConfidence.init(rawValue:)),
             alternatives: try c.decode(.alternatives, default: [])
         )
     }

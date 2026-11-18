@@ -96,8 +96,10 @@ struct Screen {
             .map(\.frame)
     }
 
-    /// Bars the app draws itself, by identifier: Booth's bottom bar, over its options.
-    static let appBars: Set<String> = ["booth.foot"]
+    /// Bars the app draws itself, by identifier. The player bar (NowPlayingBar's "player.bar"): rows scroll
+    /// under its night-tinted glass as they do under the tab bar's, dimmed on purpose (the whole-app audit,
+    /// item 6). Booth's bottom bar, over its options.
+    static let appBars: Set<String> = ["player.bar", "booth.foot"]
 
     /// Some text of the app's own sits under a bar: a row scrolled beneath the tab bar's glass.
     var hasTextUnderBars: Bool {

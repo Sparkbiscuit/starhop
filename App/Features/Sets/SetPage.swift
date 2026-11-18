@@ -88,6 +88,8 @@ private struct SetPageContent: View {
     @FocusState private var renameFocused: Bool
     /// The After list for the last song and the songs in the set, worked out again only when those change.
     @State private var afterMemo = AfterMemo()
+    /// The set on its way to Apple Music as a playlist (the title menu's Share), until it's saved.
+    @State private var appleMusicExport: ExportedSet?
     #if os(macOS)
     @FocusState private var listFocused: Bool
     #else
@@ -139,7 +141,7 @@ private struct SetPageContent: View {
                 } label: {
                     SetLabel(.commandDuplicate, "plus.square.on.square")
                 }
-                SetShareMenu(setlist: setlist)
+                SetShareMenu(setlist: setlist) { appleMusicExport = $0 }
                 Button(role: .destructive) {
                     app.requestDeleteSet(setlist.id)
                 } label: {
@@ -147,6 +149,7 @@ private struct SetPageContent: View {
                 }
             }
             .renameAction { beginRename() }
+            .modifier(AppleMusicPlaylistExport(request: $appleMusicExport))
             #if os(iOS)
             // The title is a menu there, so it stays inline.
             .navigationBarTitleDisplayMode(.inline)
@@ -526,7 +529,7 @@ private struct SetPageContent: View {
     /// Space on the focused list: plays or pauses the selected song, else the one in the player bar, as
     /// Song > Play Preview does.
     private func playSelection(in entries: [SetEntry]) -> KeyPress.Result {
-        if let itemID = app.selectedSetItemID, let song = entries.first(where: { $0.id == itemID })?.song, song.hasPreview {
+        if let itemID = app.selectedSetItemID, let song = entries.first(where: { $0.id == itemID })?.song, player.canPlay(song) {
             player.toggle(song)
             return .handled
         }

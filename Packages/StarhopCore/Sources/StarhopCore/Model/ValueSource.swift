@@ -67,6 +67,14 @@ public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
     public var isDJSoftware: Bool {
         tier == 1
     }
+
+    /// A source read from storage, a backup or iCloud. One a newer build added reads as `web`: its origin
+    /// is unknown to this build, which is what `web` means, and tier 3 keeps it from being replaced by a
+    /// preview estimate. The value itself is kept, never dropped (iCloud keeps the raw source too:
+    /// docs/plans/sync.md).
+    public static func reading(_ rawValue: String) -> ValueSource {
+        ValueSource(rawValue: rawValue) ?? .web
+    }
 }
 
 /// A BPM, key or energy value with its provenance: the value, where it came from, how sure that source
@@ -103,12 +111,13 @@ public struct ResolvedValue<Value: Codable & Sendable & Hashable>: Codable, Send
         self.analyzerVersion = analyzerVersion
     }
 
-    /// Decoded values keep the same promises as constructed ones.
+    /// Decoded values keep the same promises as constructed ones. A source this build doesn't know reads
+    /// as `ValueSource.reading(_:)` says, rather than failing the whole song.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             value: try container.decode(Value.self, forKey: .value),
-            source: try container.decode(ValueSource.self, forKey: .source),
+            source: ValueSource.reading(try container.decode(String.self, forKey: .source)),
             confidence: try container.decode(.confidence, default: 0),
             candidates: try container.decode(.candidates, default: []),
             date: try container.decode(Date.self, forKey: .date),
