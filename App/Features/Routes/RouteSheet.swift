@@ -205,10 +205,12 @@ struct RouteSheet: View {
                     didSave = false
                     Haptics.selection()
                 } label: {
-                    Label { Text(.routeAnother) } icon: { Image(systemName: "shuffle") }
-                        .labelStyle(.iconOnly)
+                    // Words, not shuffle's glyph, which reads as "play in random order" (usability-2, 7).
+                    Text(.routeAnother)
                         .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -240,7 +242,7 @@ struct RouteSheet: View {
     }
 
     /// Save as Chain leads (a `starGold` fill); Jot the Links is the secondary beside it, and Show in
-    /// the Sky draws the path on the Star Map.
+    /// Star Map draws the path on the sky (the app says "Star Map" everywhere, usability-2, 7).
     private func actionsRow(_ route: Route) -> some View {
         VStack(spacing: 10) {
         Button {
@@ -250,7 +252,7 @@ struct RouteSheet: View {
             app.skyRoute = route.songIDs
             dismiss()
         } label: {
-            Label { Text(.routeShowInSky) } icon: { Image.symbol(Image.hopSymbolName) }
+            Label { Text(.commandShowOnMap) } icon: { Image.symbol(Image.hopSymbolName) }
                 .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity, minHeight: 50)
         }

@@ -11,6 +11,9 @@ struct BPMText: View {
         /// A song row's column: whole numbers ("99", not "98.7"), body size, `ink1`. Ragged decimals made
         /// the column look broken (desk 2026-11-17-whole-app, item 5); the Song page's tile keeps them.
         case row
+        /// `.compact`, but whole: lists and labels that aren't the Song page's tile (Go to Song, an Idea's
+        /// lookup, the sky's nameplate), so a song reads 99 there as it does in the Library (usability-2, 9).
+        case compactWhole
     }
 
     let bpm: Double?
@@ -26,6 +29,11 @@ struct BPMText: View {
             switch style {
             case .compact:
                 number
+            case .compactWhole:
+                Text(verbatim: bpm.map(Self.whole) ?? Self.blank)
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
             case .row:
                 Text(verbatim: bpm.map { $0.rounded().formatted(.number.precision(.fractionLength(0)).grouping(.never)) } ?? Self.blank)
                     .font(.body)

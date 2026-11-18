@@ -422,12 +422,12 @@ private struct PageChrome: ViewModifier {
                             .animation(Motion.standard, value: showsInlineTitle)
                             .accessibilityHidden(!showsInlineTitle)
                     }
-                    // Add to Set, the glyph alone, in the trailing corner.
+                    // One More menu with words (usability-2, 9): a bare Add to Set glyph beside a More that held
+                    // one item had been two half-answers.
                     ToolbarItem(placement: .primaryAction) {
-                        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        BoothSongMoreMenu(songID: song.id)
+                        BoothSongMoreMenu(songID: song.id) {
+                            SongAddToSetMenu(songID: song.id, library: library, actions: actions)
+                        }
                     }
                 }
         } else {

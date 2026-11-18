@@ -316,7 +316,8 @@ private struct SetsHeading: View {
     }
 }
 
-/// The Sets list with no sets or chains: the symbol, "No sets yet" and a gold New Set button.
+/// The Sets list with no sets or chains: the symbol, "No sets yet", what a set is for, and a gold New
+/// Set button.
 struct SetsEmptyState: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryActions.self) private var actions
@@ -331,6 +332,10 @@ struct SetsEmptyState: View {
                 // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
                 StarhopMark(animated: false, size: 56, lit: false)
             }
+        } description: {
+            // What a set is for, before there is one (usability-2, 5).
+            Text(.setsEmptyMessage)
+                .foregroundStyle(Color.ink2)
         } actions: {
             SetsGoldButton(title: .commandNewSet, systemImage: "plus") {
                 app.newSet(kind: .set, using: actions)

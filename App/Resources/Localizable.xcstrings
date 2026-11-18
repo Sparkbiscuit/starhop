@@ -2341,6 +2341,18 @@
         }
       }
     },
+    "ideas.empty.message" : {
+      "comment" : "Empty Ideas: what goes here, under \"No ideas yet\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines from your notes that aren't songs yet wait here, so you can find them later."
+          }
+        }
+      }
+    },
     "ideas.empty.title" : {
       "comment" : "The Ideas list with nothing in it.",
       "extractionState" : "manual",
@@ -2349,6 +2361,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No ideas yet"
+          }
+        }
+      }
+    },
+    "ideas.footer" : {
+      "comment" : "Ideas: the list's footer, what the rows are and what a tap does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines from your notes that aren't songs yet. Tap one to look for it."
           }
         }
       }
@@ -5489,6 +5513,18 @@
         }
       }
     },
+    "relation.keyStep" : {
+      "comment" : "A transition chip: a key step, as in \"Key +1\" or \"Key −2\". The argument is the step with its sign.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key %@"
+          }
+        }
+      }
+    },
     "relation.relative" : {
       "comment" : "Chip: the relative major or minor (same Camelot number, other letter).",
       "extractionState" : "manual",
@@ -5677,18 +5713,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save as Chain"
-          }
-        }
-      }
-    },
-    "route.showInSky" : {
-      "comment" : "Find a Path: draws the path on the Star Map, lighting its stars.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in the Sky"
           }
         }
       }
@@ -6013,6 +6037,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "sets.empty.message" : {
+      "comment" : "Empty Sets: what a set is for, under \"No sets yet\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put songs in the order you'll play them, and Starhop checks every transition between them."
           }
         }
       }
@@ -6828,7 +6864,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lines are transitions you've played. Colour is the song's key. Tap a star to see where it leads."
+            "value" : "Lines are transitions: solid once you've tried them, dashed if not yet. Colour is the song's key. Tap a star to see where it leads."
           }
         }
       }

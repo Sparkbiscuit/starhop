@@ -395,7 +395,6 @@ add.pasteNotes
 starMap.constellations
 starMap.wheel
 starMap.tidyUp
-route.showInSky
 route.clear
 jot.nowPlaying
 jot.intentDescription
@@ -601,3 +600,7 @@ mixcheck.reason.keysEstimated
 booth.mix.keysEstimated
 library.work.offline
 starMap.work.offline
+ideas.empty.message
+ideas.footer
+sets.empty.message
+relation.keyStep

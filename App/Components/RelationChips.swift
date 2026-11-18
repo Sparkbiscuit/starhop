@@ -71,7 +71,7 @@ struct RelationChips: View {
                 .background(KeyPalette.color(toKey, scheme: .dark).opacity(0.16), in: Capsule())
         }
         if key.kind != .unknown {
-            chip(Self.keyLabel(key), score: key.score)
+            chip(Self.chipKeyLabel(key), score: key.score)
         }
         if let tempo {
             chip(Self.tempoLabel(tempo), score: tempo.score)
@@ -107,6 +107,18 @@ struct RelationChips: View {
     }
 
     /// The web's key labels.
+    /// A chip's key: a step says it's the key's, "Key +1", as the energy chip says "Energy +1"
+    /// (usability-2, 7); two bare "+1"s had meant different things. The named relations stay words. The
+    /// transition's facts keep `keyLabel`, since their row is already called Key.
+    static func chipKeyLabel(_ relation: KeyRelation) -> String {
+        switch relation.kind {
+        case .up1, .down1, .boost2, .drop2, .lift7, .drop7:
+            String(localized: .relationKeyStep(keyLabel(relation)))
+        case .same, .relative, .diagonal, .clash, .unknown:
+            keyLabel(relation)
+        }
+    }
+
     static func keyLabel(_ relation: KeyRelation) -> String {
         switch relation.kind {
         case .same: String(localized: .relationSameKey)

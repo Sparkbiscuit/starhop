@@ -147,12 +147,15 @@ struct StartBoothHereButton: View {
     }
 }
 
-/// The iPhone Song page's More menu (its toolbar's trailing ellipsis), holding Start Booth Here.
-struct BoothSongMoreMenu: View {
+/// The iPhone Song page's More menu (its toolbar's trailing ellipsis): Add to Set ▸, then Start Booth Here.
+struct BoothSongMoreMenu<Leading: View>: View {
     let songID: String
+    /// What comes first in the menu: the Song page puts Add to Set ▸ here.
+    @ViewBuilder var leading: Leading
 
     var body: some View {
         Menu {
+            leading
             StartBoothHereButton(start: .song(songID))
         } label: {
             Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }

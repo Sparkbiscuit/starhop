@@ -361,7 +361,7 @@ private struct StarMapChart: View {
                         .font(.footnote)
                         .foregroundStyle(Color.ink2)
                         .tag(StarMapSymbol.hubName)
-                    BPMText(song.bpm)
+                    BPMText(song.bpm, style: .compactWhole)
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(Color.ink2)
                         .tag(StarMapSymbol.hubTempo)

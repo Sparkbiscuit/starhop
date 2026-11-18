@@ -1275,7 +1275,9 @@ final class NetworkModel {
         guard !isRestore else { return }
         guard let id, id != selection, indexByID[id] != nil else { return }
         select(id)
-        center(on: id)
+        // One rule for every arrival (usability-2, 2): the camera moves only as far as it must. Centring
+        // here had run after Show in Star Map's own landing on iPhone and pushed the wheel off the screen.
+        bringIntoView(id)
     }
 
     /// Show in Star Map and Go to Song (docs/design/usability-1.md, 3): any library song's star, selected with

@@ -19,8 +19,15 @@ enum BoothMixCheck {
 
     /// Could Work's cards, from `candidates` (the plan's pool, which already leaves out Now, Up Next, the
     /// set's next song, Proven and every song played tonight).
+    ///
+    /// Hard comes last, and only to fill what Should work, Needs a trick and Worth a try leave empty: "Hard"
+    /// under the heading "Could work" contradicted its own badge (usability-2, 8).
     static func couldWork(after now: Song, candidates: [Song], context: MixCheck.Context) -> [BoothPrediction] {
-        MixCheck.suggestions(after: now, among: candidates, limit: BoothPlan.couldWorkLimit, context: context)
+        let ranked = MixCheck.suggestions(after: now, among: candidates, limit: .max, context: context)
+        let better = ranked.lazy.filter { $0.result.band != .hard }
+        let hard = ranked.lazy.filter { $0.result.band == .hard }
+        return (Array(better.prefix(BoothPlan.couldWorkLimit)) + Array(hard.prefix(BoothPlan.couldWorkLimit)))
+            .prefix(BoothPlan.couldWorkLimit)
             .compactMap { prediction(songID: $0.song.id, $0.result) }
     }
 

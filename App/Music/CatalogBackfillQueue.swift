@@ -45,8 +45,15 @@ final class CatalogBackfillQueue {
     /// The last run asked Apple Music about songs and every ask failed: most likely no connection. The sky
     /// says "Waiting for a connection" then, not that the songs have no key (usability-1 desk read).
     private(set) var lastRunAllFailed = false
-    @ObservationIgnored private var runFailed = 0
-    @ObservationIgnored private var runAnswered = 0
+    private var runFailed = 0
+    private var runAnswered = 0
+
+    /// This run has asked about at least two songs and every ask failed: most likely no connection, so the
+    /// progress says "waiting for a connection" rather than sitting at one count (usability-2, 9). One answer,
+    /// found or not, and it's back to finding.
+    var looksOffline: Bool {
+        runFailed >= 2 && runAnswered == 0
+    }
 
     var isBusy: Bool {
         !waiting.isEmpty || !inFlight.isEmpty

@@ -113,7 +113,7 @@ enum MapEdgeLabelSizing {
         let key = Camelot.keyRelation(from.effectiveKey, to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
         var chips: [Double] = []
-        if key.kind != .unknown { chips.append(chipWidth(RelationChips.keyLabel(key))) }
+        if key.kind != .unknown { chips.append(chipWidth(RelationChips.chipKeyLabel(key))) }
         if let tempo { chips.append(chipWidth(RelationChips.tempoLabel(tempo))) }
         let chipRow = chips.reduce(0, +) + 4 * Double(max(0, chips.count - 1))
 

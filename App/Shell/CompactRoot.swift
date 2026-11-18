@@ -33,7 +33,9 @@ struct CompactRoot: View {
             }
         }
         #if os(iOS)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // The Star Map doesn't scroll, so nothing there could bring a minimized bar back: on its tab the bar
+        // is always whole (usability-2, 3). Arriving from a scrolled Library expands it.
+        .tabBarMinimizeBehavior(app.section == .map ? .never : .onScrollDown)
         #endif
         .modifier(AccessoryPlayer())
         .onChange(of: app.section) {

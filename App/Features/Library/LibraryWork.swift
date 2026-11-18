@@ -9,7 +9,7 @@ struct LibraryWork: Equatable {
         case finding(remaining: Int)
         /// Reading previews: how many are done, of how many.
         case reading(done: Int, total: Int)
-        /// Previews can't load: no connection. Says why the count has stopped.
+        /// Apple Music can't be asked, or previews can't load: no connection. Says why the count has stopped.
         case waitingForConnection
     }
 
@@ -22,7 +22,7 @@ struct LibraryWork: Equatable {
     init?(backfill: CatalogBackfillQueue, analysis: PreviewAnalysisQueue) {
         if backfill.isBusy {
             let total = backfill.runDone + backfill.remaining
-            stage = .finding(remaining: backfill.remaining)
+            stage = backfill.looksOffline ? .waitingForConnection : .finding(remaining: backfill.remaining)
             fraction = total > 0 ? Double(backfill.runDone) / Double(total) : 0
         } else if analysis.missingRemaining > 0 {
             // Only songs missing a key or BPM count; re-reads of songs that have both run silently, so the

@@ -6,7 +6,7 @@ import SwiftUI
 /// with "7 ideas" under it, and a `plus` for New Idea in the toolbar.
 ///
 /// - **A row** says what the idea is: a glyph by kind (an artist `person`, a note `text.quote`, an
-///   unresolved line `questionmark.circle`) and its words, up to three lines (they're the user's own).
+///   unresolved line `magnifyingglass`, a song still to find) and its words, up to three lines (they're the user's own).
 /// - **A tap** opens Go to Song with the idea's words as the query (`IdeaLookup`). On the Mac a click only
 ///   selects, so ⌫ can delete it; a double click or Return opens it.
 /// - **Delete** never asks and is undoable (`LibraryActions.deleteIdea`): a trailing swipe, the context menu,
@@ -16,7 +16,7 @@ import SwiftUI
 /// - **New Idea** puts a draft row at the top with a focused field (`AppModel.isEditingText` while it has
 ///   focus, so Space types a space). Return keeps it (`LibraryActions.newIdea(text:)`), as does leaving the
 ///   field; an empty one goes away, and Esc drops it. The saved row takes the draft's place in one frame.
-/// - **Empty:** `lightbulb` and "No ideas yet".
+/// - **Empty:** the unlit hop, "No ideas yet" and a line on what goes here.
 struct IdeasScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -114,6 +114,10 @@ struct IdeasScreen: View {
                 // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
                 StarhopMark(animated: false, size: 56, lit: false)
             }
+        } description: {
+            // What goes here, before there's anything in it (usability-2, 5).
+            Text(.ideasEmptyMessage)
+                .foregroundStyle(Color.ink2)
         }
         .accessibilityIdentifier("ideas.empty")
     }
@@ -139,7 +143,11 @@ struct IdeasScreen: View {
         #if os(macOS)
         @Bindable var app = app
         List(selection: $app.selectedIdeaID) {
-            rows(ideas)
+            Section {
+                rows(ideas)
+            } footer: {
+                footer
+            }
         }
         .focused($listHasKeyboard)
         // With the list focused, AppKit's table takes plain keys for type-to-select before the Edit menu's
@@ -163,9 +171,22 @@ struct IdeasScreen: View {
         }
         #else
         List {
-            rows(ideas)
+            Section {
+                rows(ideas)
+            } footer: {
+                footer
+            }
         }
         #endif
+    }
+
+    /// What the list is and what a tap does (usability-2, 5): the rows don't say where they came from.
+    private var footer: some View {
+        Text(.ideasFooter)
+            .font(.footnote)
+            .foregroundStyle(Color.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("ideas.footer")
     }
 
     @ViewBuilder
@@ -548,12 +569,13 @@ extension Idea.Kind {
         }
     }
 
-    /// An artist `person`, a note `text.quote`, an unresolved song line `questionmark.circle`.
+    /// An artist `person`, a note `text.quote`, an unresolved song line `magnifyingglass`: a song still to
+    /// find, not an error (usability-2, 5; pass 1 took "?" out of the app).
     var systemImage: String {
         switch self {
         case .artist: "person"
         case .note: "text.quote"
-        case .unresolved: "questionmark.circle"
+        case .unresolved: "magnifyingglass"
         }
     }
 }

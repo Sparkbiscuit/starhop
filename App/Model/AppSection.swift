@@ -21,7 +21,8 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
     /// The View menu's places, ⌘1 to ⌘5, in order (docs/design/navigation.md, Menus). The sidebar shows the
     /// places and Sets as its own section, with every set listed under All Sets. Add Songs is a place again:
     /// every way songs come in, visible rather than behind the pencil's menu (docs/design/usability-1.md, 5).
-    static let sidebar: [AppSection] = [.map, .library, .ideas, .sets, .importing]
+    /// In the order the sidebar shows them, Add Songs above Sets (usability-2, 9).
+    static let sidebar: [AppSection] = [.map, .library, .ideas, .importing, .sets]
 
     /// The sidebar's places, above the Sets section.
     static let places: [AppSection] = [.map, .library, .ideas, .importing]
