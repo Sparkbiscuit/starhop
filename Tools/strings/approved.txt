@@ -581,3 +581,9 @@ mixcheck.reason.otherGenreYearsApart
 # Added 2026-11-17, Jot from anywhere (controls agent): Spotlight's titles for a transition and a mashup.
 spotlight.transition
 spotlight.mashup
+
+# New, 2026-11-18: usability pass 1, change 2 (every song in the sky, never "?").
+starMap.noKeyYet
+starMap.findingKeys
+starMap.noKeyCount
+transition.fact.unknown

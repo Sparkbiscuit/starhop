@@ -258,7 +258,7 @@ struct LibraryTable: View {
             .alignment(.trailing)
 
             TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key, order: .forward)) { song in
-                KeyBadge(song.effectiveKey, size: keySize)
+                KeyBadge(song.effectiveKey, size: keySize, songID: song.id)
                     .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
                     .ownCellColors()
                     .columnProbe(.key, report: reportEdges)
@@ -465,7 +465,7 @@ struct LibraryTable: View {
     /// A compact table's key and BPM, in the iPhone row's columns (growing with the text).
     @ViewBuilder
     private func compactStats(_ song: Song) -> some View {
-        KeyBadge(song.effectiveKey)
+        KeyBadge(song.effectiveKey, songID: song.id)
             .frame(width: compactKeyColumn, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
         BPMText(song.effectiveBPM, style: .row)
             .cellText()
@@ -697,9 +697,10 @@ private struct EnergyCell: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(verbatim: value.map(String.init) ?? "?")
+            // No energy yet is blank beside the empty meter, as a missing BPM is (never a "?").
+            Text(verbatim: value.map(String.init) ?? BPMText.blank)
                 .monospacedDigit()
-                .cellText(value == nil ? .secondary : .primary)
+                .cellText(.primary)
                 #if os(iOS)
                 .fixedSize()
                 .frame(width: digitWidth, alignment: .trailing)

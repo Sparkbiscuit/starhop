@@ -8,10 +8,13 @@ import SwiftUI
 struct SongRowFacts: View {
     let key: MusicalKey?
     let bpm: Double?
+    /// The song's ID, so an empty key badge can show its key being found.
+    var songID: String?
 
     init(song: Song) {
         key = song.effectiveKey
         bpm = song.effectiveBPM
+        songID = song.id
     }
 
     /// A row for something that isn't a song yet: an imported file's own key and BPM.
@@ -24,7 +27,7 @@ struct SongRowFacts: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            KeyBadge(key)
+            KeyBadge(key, songID: songID)
             BPMText(bpm, style: .row)
                 .frame(minWidth: bpmColumn, alignment: .trailing)
         }

@@ -186,7 +186,7 @@ struct StatStrip: View {
             spoken: KeyName.accessibilityLabel(key),
             valueHeight: valueHeight
         ) {
-            KeyBadge(key, size: .large)
+            KeyBadge(key, size: .large, songID: song.id)
         }
     }
 

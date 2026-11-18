@@ -33,7 +33,7 @@ struct BoothNowBlock: View {
                 HStack(spacing: 12) {
                     // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
                     let played = booth.nowPlayedKey
-                    BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil)
+                    BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil, songID: song.id)
                     if let bpm = song.effectiveBPM {
                         Text(verbatim: BPMText.whole(bpm))
                             .font(.booth(metrics.facts, design: .monospaced))
@@ -330,7 +330,7 @@ struct BoothOptionCard: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil)
+                        BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                         if let bpm = song.effectiveBPM {
                             Text(verbatim: BPMText.whole(bpm))
                                 .font(.booth(metrics.facts, design: .monospaced))

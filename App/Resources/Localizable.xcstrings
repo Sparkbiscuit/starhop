@@ -6281,6 +6281,54 @@
         }
       }
     },
+    "starMap.findingKeys" : {
+      "comment" : "Star Map: the one line over the view control while keys are being found for new songs (\"Finding keys · 218 to go\"). The count is the songs still to analyse.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding keys · %lld to go"
+          }
+        }
+      }
+    },
+    "starMap.noKeyCount" : {
+      "comment" : "Star Map: the line over the view control once every song still without a key is one the app couldn't find a key for (\"3 songs have no key. Set one on the song's page.\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song has no key. Set one on the song's page."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs have no key. Set one on the song's page."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "starMap.noKeyYet" : {
+      "comment" : "Star Map, Keys: the caption over the small cluster of songs below the wheel's 6 o'clock that have no key yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No key yet"
+          }
+        }
+      }
+    },
     "starMap.showUnlinked" : {
       "comment" : "Star Map view options (the title menu, More on iPhone): also shows songs with no transitions.",
       "extractionState" : "manual",
@@ -6793,6 +6841,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tempo"
+          }
+        }
+      }
+    },
+    "transition.fact.unknown" : {
+      "comment" : "Transition editor, the facts tile: a key, tempo or energy change that can't be worked out because a song has no value yet, and the missing end under it (\"10B → Unknown\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
           }
         }
       }

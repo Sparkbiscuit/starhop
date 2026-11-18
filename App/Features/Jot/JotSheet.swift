@@ -800,7 +800,7 @@ private struct JotChip: View {
             .accessibilityValue(Text(verbatim: pick.song.display.title + ", " + pick.song.display.artists))
             Spacer(minLength: 0)
             if !pick.isNew {
-                KeyBadge(pick.song.effectiveKey, size: .small)
+                KeyBadge(pick.song.effectiveKey, size: .small, songID: pick.song.id)
                     .accessibilityHidden(true)
             }
             Button(action: onClear) {
@@ -939,7 +939,7 @@ private struct JotRowView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.ink3)
         case let .playing(pick):
-            KeyBadge(pick.song.effectiveKey, size: .small)
+            KeyBadge(pick.song.effectiveKey, size: .small, songID: pick.song.id)
         case .typed, .idea:
             EmptyView()
         }

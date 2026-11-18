@@ -152,7 +152,7 @@ struct RouteSheet: View {
                         Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2).lineLimit(wraps ? nil : 1)
                     }
                     Spacer(minLength: 0)
-                    KeyBadge(song.effectiveKey, size: .small)
+                    KeyBadge(song.effectiveKey, size: .small, songID: song.id)
                 } else {
                     Text(.routePickSong)
                         .foregroundStyle(.ink3)

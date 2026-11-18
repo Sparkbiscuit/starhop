@@ -32,8 +32,10 @@ struct MapScreen: View {
     @SceneStorage("starMapDepth") private var mode: MapMode = .network
     /// Constellations or the Wheel, per window; the Wheel the first time (star-map.md).
     @SceneStorage("starMapArrangement") private var arrangement: NetworkArrangement = .wheel
-    /// The Network's Show, per window.
-    @SceneStorage("networkShow") private var networkShow: NetworkShow = .linked
+    /// The Network's Show, per window: every song by default (docs/design/usability-1.md, 2). A new key, so
+    /// windows that remembered Linked Songs show every song once after the update; Show Unlinked Songs in
+    /// More still turns them off.
+    @SceneStorage("starMapShow") private var networkShow: NetworkShow = .all
     @State private var model = MapModel(device: .current)
     @State private var network = NetworkModel(device: .current)
     /// The Network is in the window: while it shows, and as it fades in or out.
@@ -151,6 +153,8 @@ struct MapScreen: View {
                 safeFrame = frame
             }
             .modifier(SkyOverlays(mode: mode, isNetworkPresent: isNetworkPresent, arrangement: $arrangement))
+            // "Finding keys · 218 to go", over the view control while keys are being found (KeyFinding.swift).
+            .modifier(SkyKeyFindingOverlay(isShown: mode == .network && isNetworkPresent, network: network, isCompact: app.isCompact))
             // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
             // it's owed, and asks again once the map is back.
             .onAppear {

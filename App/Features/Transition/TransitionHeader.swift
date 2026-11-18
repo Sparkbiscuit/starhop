@@ -82,7 +82,7 @@ struct TransitionHeader: View {
 
     @ViewBuilder
     private func facts(_ song: Song) -> some View {
-        KeyBadge(song.effectiveKey, size: .small)
+        KeyBadge(song.effectiveKey, size: .small, songID: song.id)
         BPMText(song.effectiveBPM)
             .font(.caption.monospacedDigit())
     }
