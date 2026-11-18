@@ -651,7 +651,7 @@ sync.dataDeleted.message
 sync.dataDeleted.upload
 sync.conflictCopyName
 
-# Added 2026-11-18, analyzer step 3 (whole files): the Library line, the stat source, the Song page line.
+# Added 2026-11-18, analyzer step 3 (whole files): the Library and Star Map lines (reading, paused), the stat source, the Song page line.
 library.work.readingFiles
 stat.source.wholeFile
 song.stats.allWholeFile
