@@ -1599,8 +1599,7 @@ final class NetworkModel {
                 return NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: size(i))
             }
             // The "No key yet" caption, while it shows.
-            if let caption = wheel.captionCenter {
-                let c = MapPoint(x: o.x + caption.x * zoom, y: o.y + caption.y * zoom)
+            if let c = captionOnScreen {
                 obstacles.append(MapRect(
                     x: c.x - captionSize.width / 2 - 2, y: c.y - captionSize.height / 2 - 2,
                     width: captionSize.width + 4, height: captionSize.height + 4
@@ -1780,14 +1779,11 @@ final class NetworkModel {
                 ))
             }
             // "No key yet", over the cluster of songs with no key.
-            if let caption = wheel.captionCenter {
+            if let caption = captionOnScreen {
                 let size = captionSize
                 texts.append(AccessibleText(
                     id: "noKeyYet", label: String(localized: .starMapNoKeyYet),
-                    frame: CGRect(
-                        x: o.x + caption.x * zoom - size.width / 2, y: o.y + caption.y * zoom - size.height / 2,
-                        width: size.width, height: size.height
-                    )
+                    frame: CGRect(x: caption.x - size.width / 2, y: caption.y - size.height / 2, width: size.width, height: size.height)
                 ))
             }
         }
@@ -2348,10 +2344,20 @@ final class NetworkModel {
         s.nebulaStrength = highContrast ? 0 : (reduceTransparency ? 0.5 : 1)
         s.showsInnerCodes = showsInnerCodes
         s.visitors = visitorIndices
-        if let caption = wheel?.captionCenter, s.wheelRadius != nil {
-            s.noKeyCaption = screen(caption)
-        }
+        if s.wheelRadius != nil { s.noKeyCaption = captionOnScreen }
         return s
+    }
+
+    /// Where "No key yet" sits on screen: midway between the 6B code (a fixed distance outside the rim on
+    /// screen) and the cluster's top row (in layout points, so nearer the rim as the dial zooms out). Nil with
+    /// no cluster, or where they're too close for it (a huge dial at its smallest).
+    var captionOnScreen: CGPoint? {
+        guard let wheel, let cluster = wheel.cluster else { return nil }
+        let o = origin
+        let codeBottom = o.y + wheel.radius * WheelLayout.rimRadius * zoom + WheelLayout.outerCodeOffset + codeSize.height / 2
+        let clusterTop = o.y + cluster.minY * zoom - StarMagnitude.first.coreDiameter / 2 * starScale
+        guard clusterTop - codeBottom >= captionSize.height + 2 else { return nil }
+        return CGPoint(x: o.x, y: (codeBottom + clusterTop) / 2)
     }
 
     /// The first charted song whose title holds `text` (any case), for the debug flags.

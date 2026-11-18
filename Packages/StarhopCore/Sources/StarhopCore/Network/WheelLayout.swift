@@ -125,10 +125,11 @@ public struct WheelLayout: Sendable, Equatable {
     public static let unlinkedGap = 0.04
     /// Unlinked songs may spread over this many degrees of their cell.
     public static let unlinkedSpread = 26.0
-    /// The "No key yet" caption's middle sits this far below the rim, under the 6B code.
+    /// The "No key yet" caption's middle sits about this far below the rim, under the 6B code, at zoom 1.
     public static let captionOffset = 36.0
-    /// The cluster's top row sits this far below the rim, under the caption.
-    public static let clusterOffset = 58.0
+    /// The cluster's top row sits this far below the rim, under the caption: room for the code and the
+    /// caption, which keep their screen size, down to a zoom of about 0.55.
+    public static let clusterOffset = 72.0
     /// The cluster's slots are filled to at most this share, so a song can take a slot from its ID alone.
     public static let clusterLoad = 0.6
 
@@ -138,7 +139,9 @@ public struct WheelLayout: Sendable, Equatable {
     public let positions: [String: MapPoint]
     /// Songs with no key, in the order given, in the cluster below 6 o'clock.
     public let unkeyed: [String]
-    /// The middle of the "No key yet" caption, or nil when every song has a key.
+    /// The middle of the "No key yet" caption at zoom 1, or nil when every song has a key. (The app draws it
+    /// midway between the 6B code and the cluster on screen, since the code keeps its screen distance from
+    /// the rim as the dial zooms.)
     public let captionCenter: MapPoint?
     /// The rect the cluster's slots fill (their centres), or nil when every song has a key.
     public let cluster: MapRect?
