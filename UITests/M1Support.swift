@@ -179,9 +179,29 @@ extension StarhopUITestCase {
         }
     }
 
+    /// The set page's one Add: the gold "Add Songs…" row under the last song (the toolbar's + went in
+    /// usability-2, 6). Drags the page up until the row is on screen, clear of the tab bar, and taps it.
+    func tapAddSongsRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let row = byID(app, "set.add.row")
+        let window = app.windows.firstMatch
+        let tabBar = app.tabBars.firstMatch
+        func isOnScreen() -> Bool {
+            guard row.exists, row.isHittable else { return false }
+            let bottom = tabBar.exists ? tabBar.frame.minY : window.frame.maxY
+            return row.frame.minY >= window.frame.minY + 100 && row.frame.maxY <= bottom - 8
+        }
+        for _ in 0..<12 where !isOnScreen() {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.45)))
+            pause(0.5)
+        }
+        XCTAssertTrue(isOnScreen(), "the set page's Add Songs… row never came on screen", file: file, line: line)
+        row.tap()
+    }
+
     /// From the set page: Add Songs…, Cops & Robbers (no transition leads to it from Saving Up), Done.
     func addCopsAndRobbersToTheSet(_ app: XCUIApplication) {
-        byID(app, "set.add").tap()
+        tapAddSongsRow(app)
         waitFor(byID(app, "picker.search"), "the Add Songs picker", settle: 1.5)
         let cops = pickerRow(app, titled: "Cops & Robbers")
         waitFor(cops, "Cops & Robbers in the picker", settle: 0.4)
@@ -190,6 +210,20 @@ extension StarhopUITestCase {
         app.buttons["Done"].firstMatch.tap()
         // Not counted: at accessibility sizes the list draws only the rows it shows.
         waitFor(setRows(app).firstMatch, "the set page after Done", settle: 1.5)
+        scrollSetPageToTop(app)
+    }
+
+    /// Back to the top of the set page, its flow chart under the bar, as it was when Add Songs was in the bar
+    /// and the page never scrolled to reach it. At accessibility sizes the row is screens down the page.
+    func scrollSetPageToTop(_ app: XCUIApplication) {
+        let flow = byID(app, "set.flow")
+        let window = app.windows.firstMatch
+        for _ in 0..<14 where !(flow.exists && flow.isHittable && flow.frame.minY >= window.frame.minY + 60) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.3))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.75)))
+            pause(0.4)
+        }
+        pause(0.6)
     }
 
     /// Whether the transition's star is on: it's a toggle, whose value is "1" when it's on.

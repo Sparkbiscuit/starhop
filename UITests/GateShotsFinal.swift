@@ -74,9 +74,16 @@ final class GateShotsFinal: StarhopUITestCase {
         // The unsaved pair's line reads "... Not saved." and is the last between line; drag the page up to it.
         let unsaved = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Not saved.")).firstMatch
         let window = app.windows.firstMatch
-        for _ in 0..<12 where !(unsaved.exists && unsaved.isHittable && window.frame.insetBy(dx: 0, dy: 120).contains(unsaved.frame)) {
+        // Its top in the upper half, under the bar: at AX5 the line (chips, reason, Save Transition) is taller
+        // than the screen less its bars, so waiting for all of it to fit dragged on past it (2026-11-18).
+        func isOnScreen() -> Bool {
+            guard unsaved.exists, unsaved.isHittable else { return false }
+            let top = unsaved.frame.minY
+            return top >= window.frame.minY + 110 && top <= window.frame.midY
+        }
+        for _ in 0..<20 where !isOnScreen() {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.7))
-                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.3)))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.45)))
             pause(0.5)
         }
         XCTAssertTrue(unsaved.exists, "the Save Transition line never came on screen")

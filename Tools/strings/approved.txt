@@ -601,3 +601,5 @@ mixcheck.reason.keysEstimated
 booth.mix.keysEstimated
 library.work.offline
 starMap.work.offline
+# Usability 2, finding 1, 2026-11-18: the iPad's own sidebar button on each place's root.
+command.showSidebar

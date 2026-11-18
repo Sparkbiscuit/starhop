@@ -18,10 +18,30 @@ struct RegularRoot: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var detailFrame: CGRect = .zero
     @State private var dropTopInset: CGFloat = 0
-    @State private var columns: NavigationSplitViewVisibility = .automatic
+    @State private var columns: NavigationSplitViewVisibility = Self.launchColumns
     /// The sidebar's visibility before an inspector in iPad portrait put it away, to put it back on close.
     @State private var columnsBeforeInspector: NavigationSplitViewVisibility?
     @State private var isPortrait = false
+    #if os(iOS)
+    /// The sidebar as the person last left it, "shown" or "hidden", for the next launch; empty until they
+    /// first show or hide it.
+    @AppStorage(Self.sidebarKey) private var savedSidebar = ""
+    #endif
+
+    /// Where the iPad keeps the sidebar's last visibility (`-StarhopReset` clears it).
+    static let sidebarKey = "sidebarVisibility"
+
+    /// The sidebar at launch. On iPad, as it was last left, and showing until it's first hidden, so on an
+    /// iPad held upright the places are the first thing you see (usability-2, 1); `.automatic` hid it
+    /// upright, with nothing on the screen saying where the other places were. The Mac's window keeps its
+    /// own.
+    private static var launchColumns: NavigationSplitViewVisibility {
+        #if os(iOS)
+        UserDefaults.standard.string(forKey: sidebarKey) == "hidden" ? .detailOnly : .all
+        #else
+        .automatic
+        #endif
+    }
 
     var body: some View {
         @Bindable var app = app
@@ -97,6 +117,7 @@ struct RegularRoot: View {
         } detail: {
             NavigationStack(path: detailPath) {
                 SectionContent(section: app.section)
+                    .modifier(RootSidebarButton(columns: $columns))
                     .navigationDestination(for: AppRoute.self) { route in
                         RouteDestination(route: route)
                             .modifier(PlayerCapsuleInset())
@@ -141,6 +162,16 @@ struct RegularRoot: View {
             } else if !shown, let before = columnsBeforeInspector {
                 columnsBeforeInspector = nil
                 withAnimation(Motion.standard.current) { columns = before }
+            }
+        }
+        // What the person chose, with the sidebar's button, a swipe or a place picked: not the inspector
+        // putting it away upright, which it undoes on close.
+        .onChange(of: columns) { _, visibility in
+            guard columnsBeforeInspector == nil else { return }
+            switch visibility {
+            case .detailOnly: savedSidebar = "hidden"
+            case .all, .doubleColumn: savedSidebar = "shown"
+            default: break
             }
         }
         #endif
@@ -324,6 +355,43 @@ private struct SidebarRow: View {
 
     private var label: some View {
         Label { Text(section.title) } icon: { Image.symbol(section.systemImage) }
+    }
+}
+
+/// Show Sidebar at the leading edge of each place's root while the sidebar is hidden, upright and in
+/// landscape (usability-2, 1). iPadOS draws its own on a pushed page (the set page, beside ‹) but left it
+/// off every root: the inspector sits on the detail stack, outside the roots, and with it there the split
+/// view's button never reaches the stack's root (taking the inspector off brought it back, 2026-11-18). The
+/// inspector stays where it is, since inside the roots iPadOS keeps their titles, search fields and toolbar
+/// items out of the bar, and asking for the system's button on a root (`DefaultToolbarItem(kind:
+/// .sidebarToggle)`) drew nothing on the Star Map either. So the roots have this one: the system's glyph and
+/// name, white as the system draws it. While the sidebar shows, its own bar has the system's Hide Sidebar,
+/// so this one goes.
+private struct RootSidebarButton: ViewModifier {
+    @Binding var columns: NavigationSplitViewVisibility
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content
+            .toolbar {
+                if columns == .detailOnly {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            withAnimation(Motion.standard.current) { columns = .all }
+                        } label: {
+                            Label { Text(.commandShowSidebar) } icon: { Image(systemName: "sidebar.leading") }
+                        }
+                        .tint(.primary)
+                        .accessibilityIdentifier("sidebar.show")
+                    }
+                    // Its own glass, as the system draws it beside ‹: in One Song it shared Back and
+                    // Forward's.
+                    ToolbarSpacer(.fixed, placement: .topBarLeading)
+                }
+            }
+        #else
+        content
+        #endif
     }
 }
 

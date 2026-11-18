@@ -36,7 +36,7 @@ final class GateShots: StarhopUITestCase {
         XCTAssertGreaterThanOrEqual(setRows(app).count, 4, "the songs of the longest chain")
         attachShot("set-page")
 
-        byID(app, "set.add").tap()
+        tapAddSongsRow(app)
         waitFor(byID(app, "picker.search"), "the Add Songs picker", settle: 1.5)
         attachShot("picker-add-songs")
         let cops = pickerRow(app, titled: "Cops & Robbers")
