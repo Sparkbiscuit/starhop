@@ -6809,6 +6809,294 @@
         }
       }
     },
+    "sync.accountChanged.keep" : {
+      "comment" : "Button: keep this device's library and add it to the new iCloud account.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep This Library"
+          }
+        }
+      }
+    },
+    "sync.accountChanged.message" : {
+      "comment" : "Alert message under \"Different iCloud Account\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This library last synced with another iCloud account. Keep it and add it to this account, or remove it from this device and use this account's library. The other account's iCloud copy stays as it is."
+          }
+        }
+      }
+    },
+    "sync.accountChanged.remove" : {
+      "comment" : "Button: remove this device's library and use the new iCloud account's (asks again first).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from This Device"
+          }
+        }
+      }
+    },
+    "sync.accountChanged.title" : {
+      "comment" : "Alert title when the device is signed in to a different iCloud account than the library last synced with.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Different iCloud Account"
+          }
+        }
+      }
+    },
+    "sync.conflictCopyName" : {
+      "comment" : "The name of the copy iCloud sync keeps when a set was reordered differently on two devices. The set's name replaces %@ (\"Friday (conflict copy)\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (conflict copy)"
+          }
+        }
+      }
+    },
+    "sync.dataDeleted.message" : {
+      "comment" : "Alert message under \"Starhop's iCloud data was deleted\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your library is still on this device. Upload it to iCloud again? Until you do, sync stays paused."
+          }
+        }
+      }
+    },
+    "sync.dataDeleted.title" : {
+      "comment" : "Alert title when Starhop's data was deleted from iCloud (in Settings).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop's iCloud data was deleted"
+          }
+        }
+      }
+    },
+    "sync.dataDeleted.upload" : {
+      "comment" : "Button: uploads this device's library to iCloud again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload Again"
+          }
+        }
+      }
+    },
+    "sync.detail.accountChanged" : {
+      "comment" : "Under \"iCloud sync is paused\" when the device is signed in to a different iCloud account than the library last synced with.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A different iCloud account is signed in."
+          }
+        }
+      }
+    },
+    "sync.detail.dataDeleted" : {
+      "comment" : "Under \"iCloud sync is paused\" when Starhop's data was deleted from iCloud (in Settings).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop's data was deleted from iCloud."
+          }
+        }
+      }
+    },
+    "sync.detail.full" : {
+      "comment" : "Under \"iCloud is full\": nothing is lost; edits wait to go up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes wait on this device until there's room."
+          }
+        }
+      }
+    },
+    "sync.detail.noAccount" : {
+      "comment" : "Under \"iCloud sync is off\" when no iCloud account is signed in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No iCloud account on this device."
+          }
+        }
+      }
+    },
+    "sync.notNow" : {
+      "comment" : "Leaves an iCloud sync question unanswered; sync stays paused.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        }
+      }
+    },
+    "sync.remove.confirm" : {
+      "comment" : "Destructive button: removes the library from this device.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Library"
+          }
+        }
+      }
+    },
+    "sync.remove.message" : {
+      "comment" : "Alert message confirming the library's removal from this device.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its songs, transitions, sets and ideas go from this device, and this account's library comes down from iCloud. The other account's iCloud copy isn't touched."
+          }
+        }
+      }
+    },
+    "sync.remove.title" : {
+      "comment" : "Alert title confirming the library's removal from this device after an iCloud account change.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the library from this device?"
+          }
+        }
+      }
+    },
+    "sync.resume" : {
+      "comment" : "Button under \"iCloud sync is paused\": asks the paused question again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume Sync…"
+          }
+        }
+      }
+    },
+    "sync.status.checking" : {
+      "comment" : "iCloud sync's status line, while sync starts and hasn't heard from iCloud yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking iCloud…"
+          }
+        }
+      }
+    },
+    "sync.status.comingSoon" : {
+      "comment" : "iCloud sync's status line in TestFlight and App Store builds until sync ships (SyncLaunch.isOnInRelease).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync is coming soon"
+          }
+        }
+      }
+    },
+    "sync.status.full" : {
+      "comment" : "iCloud sync's status line: the person's iCloud storage is full.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud is full"
+          }
+        }
+      }
+    },
+    "sync.status.off" : {
+      "comment" : "iCloud sync's status line: not syncing, because there's no iCloud account on this device or sync isn't running on this launch.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync is off"
+          }
+        }
+      }
+    },
+    "sync.status.on" : {
+      "comment" : "iCloud sync's status line (under the iPhone Library's songs, the foot of the iPad sidebar, the Mac's Settings): syncing as it should.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync is on"
+          }
+        }
+      }
+    },
+    "sync.status.paused" : {
+      "comment" : "iCloud sync's status line: waiting for the person to answer a question (a different iCloud account, or Starhop's iCloud data deleted).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync is paused"
+          }
+        }
+      }
+    },
+    "sync.title" : {
+      "comment" : "The Mac's Settings: the heading over iCloud sync's status.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Sync"
+          }
+        }
+      }
+    },
     "tapTempo.hint" : {
       "comment" : "Tap Tempo, under the big number before four taps.",
       "extractionState" : "manual",

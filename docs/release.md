@@ -18,7 +18,7 @@ Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Ga
 
 1. Refuse uncommitted changes, or a commit that isn't on origin/main.
 2. `xcodegen generate`.
-3. `xcodebuild archive` per platform (iOS covers iPhone and iPad; macOS separately), with `-allowProvisioningUpdates` and the App Store Connect key.
+3. `xcodebuild archive` per platform (iOS covers iPhone and iPad; macOS separately), with `-allowProvisioningUpdates` and the App Store Connect key. Since iCloud sync's entitlements (2026-11-18) the archive needs development profiles with iCloud and push, and the Mac's lists the Macs it runs on, so it also passes `-allowProvisioningDeviceRegistration`: this Mac is registered if the team has none (tell Nick if that happens).
 4. Export with `testFlightInternalTestingOnly` (internal only, until Nick says yes to external).
 5. `xcrun altool --validate-app`, then `--upload-app`.
 6. Wait for processing, make sure the Internal group exists with Nick on it, and set "What to Test" (plain and short, in Nick's style).

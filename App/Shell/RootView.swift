@@ -54,6 +54,8 @@ struct RootView: View {
         .modifier(JotHost())
         .modifier(RouteHost())
         .modifier(BoothHost())
+        // iCloud sync's two questions, when a pause waits on an answer (App/Sync).
+        .modifier(SyncQuestionHost())
         .environment(app)
         .environment(actions)
         .environment(importer)

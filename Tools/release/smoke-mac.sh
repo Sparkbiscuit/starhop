@@ -27,7 +27,10 @@ if [[ ${1:-} != --no-build ]]; then
 fi
 [[ -x $app ]] || { echo "smoke-mac: no app at $app"; exit 1; }
 
-"$app" -StarhopScratch YES -StarhopMapMode network >"$log" 2>&1 &
+# The build is ad hoc (CODE_SIGN_IDENTITY=-), so project.yml leaves out the iCloud entitlements, which need
+# a provisioning profile, and the app can't start sync; -StarhopSyncOff says so anyway, so a smoke run
+# never reaches iCloud however it was signed (docs/plans/sync.md).
+"$app" -StarhopScratch YES -StarhopSyncOff YES -StarhopMapMode network >"$log" 2>&1 &
 pid=$!
 sleep 12
 if kill -0 $pid 2>/dev/null && ! grep -q "Fatal error" "$log"; then

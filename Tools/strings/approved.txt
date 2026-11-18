@@ -613,3 +613,30 @@ map.suggestion.hint
 map.suggestion.save
 # Usability 2, finding 1, 2026-11-18: the iPad's own sidebar button on each place's root.
 command.showSidebar
+
+# iCloud sync wired into the app, 2026-11-18 (docs/plans/sync.md): the status line, the two questions,
+# the conflict copy's name. Nick: wording needs no approval.
+sync.title
+sync.status.checking
+sync.status.on
+sync.status.off
+sync.status.full
+sync.status.paused
+sync.status.comingSoon
+sync.detail.noAccount
+sync.detail.full
+sync.detail.accountChanged
+sync.detail.dataDeleted
+sync.resume
+sync.notNow
+sync.accountChanged.title
+sync.accountChanged.message
+sync.accountChanged.keep
+sync.accountChanged.remove
+sync.remove.title
+sync.remove.message
+sync.remove.confirm
+sync.dataDeleted.title
+sync.dataDeleted.message
+sync.dataDeleted.upload
+sync.conflictCopyName

@@ -116,6 +116,14 @@ struct RegularRoot: View {
             .navigationTitle(Text(.appName))
             // The selected row's label: goldText was 4.0:1 on iPadOS's light selection.
             .tint(.sidebarGold)
+            // iCloud sync's quiet status at the foot of the sidebar, as Mail keeps its own (App/Sync). The
+            // Mac's is in Settings. Its glyph lines up with the places' glyphs above.
+            .safeAreaInset(edge: .bottom) {
+                SyncStatusFooter(alignment: .leading)
+                    .padding(.leading, 31)
+                    .padding(.trailing, 20)
+                    .padding(.vertical, 10)
+            }
             #endif
         } detail: {
             NavigationStack(path: detailPath) {

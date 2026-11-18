@@ -19,6 +19,9 @@ deploy.config.json
 App/Supporting/Info.plist
 Widgets/Supporting/Info.plist
 *.entitlements
+# iCloud sync's entitlements are written by hand (project.yml, Starhop target)
+!App/Supporting/Starhop-iOS.entitlements
+!App/Supporting/Starhop-macOS.entitlements
 build/
 .build/
 .swiftpm/

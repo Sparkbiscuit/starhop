@@ -13,8 +13,14 @@ struct StarhopApp: App {
     @State private var booth: BoothModel
     /// Songs and transitions in Spotlight, kept in step with the library (App/Model/SpotlightIndexer.swift).
     @State private var spotlight: SpotlightIndexer
+    /// iCloud sync: one engine for every window, started once the library opens (App/Sync).
+    @State private var sync = SyncModel.shared
+    @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
+    #else
+    /// Registers for CloudKit's pushes and hands them to sync.
+    @NSApplicationDelegateAdaptor(StarhopMacAppDelegate.self) private var appDelegate
     #endif
 
     init() {
@@ -44,10 +50,17 @@ struct StarhopApp: App {
                 .environment(analysis)
                 .environment(backfill)
                 .environment(booth)
+                .environment(sync)
                 // Waits for the library to open, then a few seconds more, so launch never waits on it.
                 .task { analysis.start() }
                 .task { backfill.start() }
                 .task { spotlight.start() }
+                // After the library opens; nothing waits on it. Off on simulators and with -StarhopSyncOff.
+                .task { await sync.start(library: library) }
+                // Back in front: a full iCloud tries again, and the status is read afresh.
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { sync.appBecameActive(library: library) }
+                }
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif
@@ -76,6 +89,12 @@ struct StarhopApp: App {
         // window: the night is kept, so asking again picks it up where it was.
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
+        // Starhop > Settings… (⌘,): iCloud sync's status.
+        Settings {
+            SyncSettingsView()
+                .environment(sync)
+                .preferredColorScheme(.dark)
+        }
         #endif
     }
 }

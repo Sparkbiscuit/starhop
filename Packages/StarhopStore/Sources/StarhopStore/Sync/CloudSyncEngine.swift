@@ -7,8 +7,8 @@ import Synchronization
 /// (docs/spec/architecture.md, Persistence and iCloud sync), with `SyncCoordinator` making every decision.
 ///
 /// This type only translates: CloudKit's events and errors into `SyncEvent`s, `SyncRecord`s into
-/// `CKRecord`s and back. It's built and compiled here but not used by the app yet: it needs the iCloud
-/// capability, the container, push and a two-device soak first (docs/plans/sync.md).
+/// `CKRecord`s and back. The app makes one at launch (App/Sync/SyncModel.swift) in Debug builds, and in
+/// Release builds once `SyncLaunch.isOnInRelease` flips after the two-device soak (docs/plans/sync.md).
 ///
 /// Use: make one per launch with the app's database and a merge context, then `start()`. Nothing else is
 /// needed for local edits; the engine watches `syncPending`.
