@@ -2,6 +2,13 @@
 
 Newest at the top.
 
+## 2026-11-18, 12:30pm: the freeze, and the guard that stops it
+
+- **What happened:** at 09:16 three Swift compilers from the Live Activity agent's test compiles grew to 245 GB between them in six minutes, filled memory and the disk's free space with swap, and froze the Mac until Nick forced a restart at 12:16 (JetsamEvent-2026-11-18-092212). A Swift bug hung on one function in Widgets/BoothLiveActivity.swift (since rewritten), and each `perl alarm` time limit stopped only the driver and left its compiler running. It wasn't a leak in the Claude app, and it wasn't the number of agents.
+- **The fix:** `Tools/compiler-guard.py` stops a Starhop compiler over 8 GB or without a parent, started by a hook in `.claude/settings.json` before every shell command. `Tools/time-limit.sh` replaces `perl alarm` in HANDOFF.md. Both tested with a stand-in compiler: an orphan and one over the cap were stopped, a normal one and another project's were left alone.
+- **System Data (373 GB):** mostly not Starhop. Lagoon Air's 27 agent worktrees hold 160 GB; 53 simulators hold 70 GB (Starhop's two, 8 GB); simulator runtimes about 54 GB. Swap is 0 since the restart. Starhop is 21 GB. 58 GB free.
+- **The 1pm build** didn't happen. The Live Activity is committed on its branch (5309b25); the widgets have one commit and seven files unsaved; the sync wiring is unsaved in its worktree. None merged.
+
 ## 2026-11-18, 5am: build 395 on TestFlight
 
 - **Build 0.1.0 (395)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, What to Test set), from 15a9d54. It's usability pass 1: the Star Map's one control (Keys, Links, One Song), every song in the sky with a "No key yet" cluster, Show in Star Map landing on the star, Add Songs as its own place in the sidebar and the iPhone Library, Jot alone behind the pencil, no question marks for unknowns, offline words when Apple Music can't be reached, and Mix check's Fits and confidence calls.

@@ -41,7 +41,7 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 **Keys and accounts**
 - Never read, print or commit `~/.appstoreconnect` or `~/.anthropic`. Only the release scripts touch the App Store Connect key.
 - `AuthKey_3X68H7UJ89.p8` in this folder is a temporary MusicKit key for the web version. It's gitignored; never print or commit it. Its only use is minting the web's developer token.
-- Nick does every sign-in himself. App Store Connect and developer-portal actions (capabilities, subscription products, metadata, submissions) are his unless he asks a session to do one in chat; then confirm the exact fields in one question first, as the build session did for the App ID and the app record on 2026-11-15. Never type his passwords, keys or payment details.
+- Nick does every sign-in himself. Since 2026-11-18, configuring App Store Connect and the developer portal (capabilities, App Groups, iCloud containers, App Services, CloudKit schema steps the plan calls for) is Claude's to do in the browser pane without asking, then report what changed in chat and in docs/status.md ("go for it, don't let me limit that... just keep me informed afterwards"). Never type his passwords, keys or payment details.
 - Claude may archive and upload **internal** TestFlight builds of Starhop ("I allow you to upload internal TestFlight builds for this app", 2026-11-15). External TestFlight, App Review and anything public need his yes first.
 - Claude buys nothing: domains, handles, memberships and trademark filings are his.
 - Never put a tester's email address in the repo, a commit message, a brief or chat.
@@ -72,7 +72,8 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 - Lagoon Air's foreman shuts down any booted simulator not named for one of its lanes unless a running process names its UDID. So always build and run with `-destination id=<UDID>`, and shut them down when done.
 - Never touch Lagoon Air's, Meds' or Filuma's simulators, worktrees or the `/Users/nichris/Desktop/Lagoon Air` folder (read it, never edit it).
 - Stop only processes you started, by PID. Never `pkill -f`.
-- There's no `timeout` binary: wrap xcrun calls in `perl -e 'alarm 60; exec @ARGV' <cmd>`.
+- There's no `timeout` binary. Put a time limit on a command with `Tools/time-limit.sh <seconds> <cmd>`, which stops the command and everything it started. Never use `perl -e 'alarm N; exec @ARGV'` around swiftc, xcodebuild or swift test: it stops only the driver, and on 2026-11-18 the compilers it left behind took 245 GB and froze the Mac until a forced restart (docs/lessons.md).
+- `Tools/compiler-guard.py` stops any Starhop Swift compiler that passes 8 GB or loses its parent, and logs it to `build/compiler-guard.log`. The hook in `.claude/settings.json` starts it before every shell command, in every session and agent here. If a build hangs on one file, stop the build, read that log, and find the line by compiling variants of the file, each under `Tools/time-limit.sh`.
 - Don't keep work in `/private/tmp`; macOS deletes files there after about three days.
 - System settings are Nick's to change. Tell him; don't touch them.
 
