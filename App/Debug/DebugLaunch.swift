@@ -106,7 +106,9 @@ import SwiftUI
 ///   that song, and `-StarhopBoothSheet end|night|request` opens that sheet (read by `BoothScreen`).
 ///   `-StarhopBoothPillSeconds <seconds>` keeps Back's pill up that long instead of five seconds.
 ///   `-StarhopBoothDemo YES` adds three made-up transitions out of Now (the best with cues, a technique,
-///   bars, a played key and a note), and `-StarhopBoothUpNext proven` makes the best of them Up Next.
+///   bars, a played key and a note), and `-StarhopBoothUpNext proven` makes the best of them Up Next;
+///   `-StarhopBoothDemo after` adds them out of the Now the mixes leave instead, and `-StarhopBoothUpNext
+///   predicted` makes Could Work's first pick Up Next (Needs a trick, if there's one).
 @MainActor
 enum DebugLaunch {
     /// Before anything opens the database: `-StarhopReset`.

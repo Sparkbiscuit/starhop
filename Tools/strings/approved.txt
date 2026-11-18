@@ -617,3 +617,9 @@ command.showSidebar
 # descriptions. Their names and words reuse jot.title, app.name, booth.title and section.map.
 widget.jot.description
 widget.home.description
+# Booth's Live Activity, 2026-11-18 (docs/design/booth-live-activity.md, Strings).
+booth.activity.position
+booth.activity.positionShort
+booth.activity.spokenNow
+booth.activity.spokenNowKey
+booth.activity.spokenUpNextKey

@@ -139,6 +139,9 @@ targets:
         # The Star Map's drag and morph run at the screen's full rate (120Hz on ProMotion iPhones).
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        # Booth's Live Activity on the Lock Screen and in the Dynamic Island (App/Features/Booth/
+        # BoothLiveActivity.swift, docs/design/booth-live-activity.md). iPhone only in practice.
+        NSSupportsLiveActivities: true
         # Apple Music (MusicKit): searching the catalog, reading the user's playlists, whole songs for
         # subscribers, and saving a set as a playlist (2026-11-17). Without this key the app is terminated
         # when it asks. 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
@@ -219,6 +222,9 @@ targets:
       - path: App/Resources/Localizable.xcstrings
       # The app's colour tokens and the hop glyph, so the widgets draw in the app's palette (no retyping).
       - path: App/Resources/Assets.xcassets
+      # The key colours, for Booth's Live Activity: the one table, self-contained, so the extension draws
+      # the app's exact colours without linking StarhopCore.
+      - path: Packages/StarhopCore/Sources/StarhopCore/Design/KeyPaletteTable.swift
     settings:
       base:
         PRODUCT_NAME: StarhopWidgets

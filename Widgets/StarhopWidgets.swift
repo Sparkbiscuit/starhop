@@ -13,5 +13,8 @@ struct StarhopWidgets: WidgetBundle {
         #if os(iOS)
         JotLockScreenWidget()
         #endif
+        #if os(iOS)
+        BoothLiveActivityWidget()
+        #endif
     }
 }
