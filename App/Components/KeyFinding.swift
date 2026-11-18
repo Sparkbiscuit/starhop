@@ -14,12 +14,15 @@ enum KeyFinding {
         case reading(done: Int, total: Int)
         /// Nothing more to try, and this many songs have no key.
         case noKey(Int)
+        /// Previews can't load for lack of a connection.
+        case offline
 
         var text: LocalizedStringResource {
             switch self {
             case let .finding(remaining): .starMapWorkFinding(remaining)
             case let .reading(done, total): .starMapWorkReading(done, total)
             case let .noKey(count): .starMapNoKeyCount(count)
+            case .offline: .starMapWorkOffline
             }
         }
     }
@@ -33,6 +36,7 @@ enum KeyFinding {
             switch work.stage {
             case let .finding(remaining): return .finding(remaining)
             case let .reading(done, total): return .reading(done: done, total: total)
+            case .waitingForConnection: return .offline
             }
         }
         if !debugWaitingIDs.isEmpty {

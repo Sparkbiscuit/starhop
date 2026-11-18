@@ -252,8 +252,9 @@ private struct FocusCardChevron: View {
     let scale: CGFloat
 
     var body: some View {
+        // Never smaller than the nameplate's 13pt: on iPad the card's scale shrank it to a speck.
         Image(systemName: "chevron.right")
-            .font(.system(size: 13 * scale, weight: .semibold))
+            .font(.system(size: max(13, 13 * scale), weight: .semibold))
             .foregroundStyle(Color.ink2)
             .accessibilityHidden(true)
     }

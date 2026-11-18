@@ -44,6 +44,23 @@ final class PreviewAnalysisQueue {
     /// for the Library's "reading BPM and key, 37 of 240".
     private(set) var runDone = 0
 
+    /// Songs finished this run that had no key or BPM before: the progress people see. Re-reads of songs
+    /// that already have both (a newer energy, say) run silently (usability-1 gate, should-fix 1).
+    private(set) var missingDone = 0
+    /// The last song came back offline: the count isn't moving because there's no connection.
+    private(set) var isWaitingForConnection = false
+
+    /// Songs waiting or in flight that have no key or no BPM yet.
+    var missingRemaining: Int {
+        (waiting + Array(inFlight)).count { Self.isMissing(songsByID[$0]) }
+    }
+
+    /// No effective key or no effective BPM: what the Library's "reading BPM and key" is about.
+    static func isMissing(_ song: Song?) -> Bool {
+        guard let song else { return false }
+        return song.effectiveKey == nil || song.effectiveBPM == nil
+    }
+
     /// Songs still to analyze in this run.
     var remaining: Int {
         waiting.count + inFlight.count
@@ -175,7 +192,7 @@ final class PreviewAnalysisQueue {
             if !tried.contains(Self.attemptKey(song)) { queue.append(song.id) }
         }
         // A new run counts from nothing.
-        if !isBusy, !queue.isEmpty { runDone = 0 }
+        if !isBusy, !queue.isEmpty { runDone = 0; missingDone = 0 }
         waiting = queue
         pump(database)
     }
@@ -198,7 +215,11 @@ final class PreviewAnalysisQueue {
     private func finish(_ id: String, _ outcome: Outcome, database: StarhopDatabase) {
         workers[id] = nil
         inFlight.remove(id)
-        if outcome != .offline, outcome != .cancelled { runDone += 1 }
+        if outcome != .offline, outcome != .cancelled {
+            runDone += 1
+            if Self.isMissing(songsByID[id]) { missingDone += 1 }
+        }
+        isWaitingForConnection = outcome == .offline
         switch outcome {
         case .written:
             analyzedCount += 1

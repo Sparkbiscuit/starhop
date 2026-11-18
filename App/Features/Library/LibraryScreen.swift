@@ -133,7 +133,9 @@ struct LibraryScreen: View {
             } else {
                 // The place's own control (Sort), then Add and the inspector, in the order every place
                 // keeps (docs/design/navigation.md, the toolbar). Open Backup… lives in Add's menu now.
-                if let work {
+                // Not at 0%, where a still ring reads as a stuck spinner: the subtitle's words carry that.
+                // It fades in at the first song done and out when the work is (usability-1 gate).
+                if let work, work.fraction > 0 {
                     ToolbarItem(placement: .primaryAction) {
                         LibraryWorkRing(work: work)
                             .transition(.opacity)

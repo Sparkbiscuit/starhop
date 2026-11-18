@@ -219,7 +219,7 @@ struct AddChoices: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.goldInk)
                     .padding(.horizontal, 6)
-                    .frame(minWidth: 220)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.glassProminent)
             .tint(.starGold)
@@ -228,13 +228,16 @@ struct AddChoices: View {
             Group {
                 choice(.addFromAppleMusic, symbol: "music.note.list") { app.isPlaylistImportPresented = true }
                 choice(.addPasteNotes, symbol: "note.text") { app.isPasteNotesPresented = true }
+                choice(.addImportFile, symbol: "doc") { importer.presentImporter() }
                 #if os(macOS)
                 choice(.addFromDjay, symbol: "dial.medium") { importer.importFromDjay() }
                 #endif
-                choice(.addImportFile, symbol: "doc") { importer.presentImporter() }
             }
             .disabled(importer.isBusy)
         }
+        // One column up to 320pt, every button its full width, so the glyphs line up (usability-1 gate, 3).
+        // The order matches File's and the Add Songs page's: Jot, Apple Music, Paste Notes, a file, djay.
+        .frame(maxWidth: 320)
     }
 
     private func choice(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {
@@ -242,7 +245,7 @@ struct AddChoices: View {
             Label { Text(title) } icon: { Image(systemName: symbol) }
                 .font(.body.weight(.medium))
                 .padding(.horizontal, 18)
-                .frame(minWidth: 232, minHeight: 48)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
         }
         // Secondary: surface2, ink1 words, a gold glyph. Jot is the one gold fill here.
         .buttonStyle(.secondary)

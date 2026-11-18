@@ -1296,7 +1296,38 @@ final class NetworkModel {
         // A glide or a morph moves the camera itself: centre once it has landed (`rest`).
         guard morph == nil else { return }
         pendingStar = nil
-        center(on: id)
+        bringIntoView(id)
+    }
+
+    /// Brings a star into comfortable view without moving the sky more than it must (usability-1 gate,
+    /// should-fix 2): a star already clear of the edges, the nameplate's room and the view control isn't
+    /// moved at all, only selected; one outside is panned just far enough in. Centring the whole way had
+    /// pushed the wheel half off the screen.
+    func bringIntoView(_ id: String) {
+        guard isPlaced, let i = indexByID[id], i < positions.count, !viewport.isEmpty else { return }
+        let point = screen(positions[i])
+        let insets = viewport.insets
+        let comfortable = CGRect(
+            x: insets.leading + 56,
+            y: insets.top + 120,
+            width: viewport.size.width - insets.leading - insets.trailing - 112,
+            height: viewport.size.height - insets.top - insets.bottom - 240
+        )
+        guard comfortable.width > 0, comfortable.height > 0 else { center(on: id); return }
+        let inside = CGPoint(
+            x: min(max(point.x, comfortable.minX), comfortable.maxX),
+            y: min(max(point.y, comfortable.minY), comfortable.maxY)
+        )
+        let dx = point.x - inside.x, dy = point.y - inside.y
+        guard abs(dx) > 0.5 || abs(dy) > 0.5 else { return }
+        isFitted = false
+        var target = center
+        target.x += dx / zoom
+        target.y += dy / zoom
+        moveCamera(
+            to: StarMapCamera(zoom: zoom, center: target),
+            spring: Motion.systemReduceMotion ? nil : .init(duration: 0.5, bounce: 0.12)
+        )
     }
 
     /// The window's focus has changed once already in this model's life (so the next change is the user's).

@@ -599,3 +599,5 @@ starMap.work.reading
 # Mix check: estimated keys and the tight Fits list, 2026-11-18.
 mixcheck.reason.keysEstimated
 booth.mix.keysEstimated
+library.work.offline
+starMap.work.offline

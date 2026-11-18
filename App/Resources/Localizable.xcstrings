@@ -3809,6 +3809,18 @@
         }
       }
     },
+    "library.work.offline" : {
+      "comment" : "After the Library's song count while previews can't load for lack of a network: why the count isn't moving.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "waiting for a connection"
+          }
+        }
+      }
+    },
     "library.work.reading" : {
       "comment" : "Library subtitle, after the song count, while BPM, key and energy are read from the songs' previews in the background: how many are done of how many (\"271 songs · reading BPM and key, 37 of 240\"). Lowercase: it follows the count.",
       "extractionState" : "manual",
@@ -6421,6 +6433,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finding %lld in Apple Music"
+          }
+        }
+      }
+    },
+    "starMap.work.offline" : {
+      "comment" : "The Star Map's progress line while previews can't load for lack of a network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for a connection"
           }
         }
       }

@@ -9,6 +9,8 @@ struct LibraryWork: Equatable {
         case finding(remaining: Int)
         /// Reading previews: how many are done, of how many.
         case reading(done: Int, total: Int)
+        /// Previews can't load: no connection. Says why the count has stopped.
+        case waitingForConnection
     }
 
     var stage: Stage
@@ -22,10 +24,14 @@ struct LibraryWork: Equatable {
             let total = backfill.runDone + backfill.remaining
             stage = .finding(remaining: backfill.remaining)
             fraction = total > 0 ? Double(backfill.runDone) / Double(total) : 0
-        } else if analysis.isBusy {
-            let total = analysis.runDone + analysis.remaining
-            stage = .reading(done: analysis.runDone, total: total)
-            fraction = total > 0 ? Double(analysis.runDone) / Double(total) : 0
+        } else if analysis.missingRemaining > 0 {
+            // Only songs missing a key or BPM count; re-reads of songs that have both run silently, so the
+            // line never sits at "0 of 32" over a library that's complete (usability-1 gate, 1).
+            let total = analysis.missingDone + analysis.missingRemaining
+            stage = analysis.isWaitingForConnection
+                ? .waitingForConnection
+                : .reading(done: analysis.missingDone, total: total)
+            fraction = total > 0 ? Double(analysis.missingDone) / Double(total) : 0
         } else {
             return nil
         }
@@ -36,6 +42,7 @@ struct LibraryWork: Equatable {
         switch stage {
         case let .finding(remaining): .libraryWorkFinding(remaining)
         case let .reading(done, total): .libraryWorkReading(done, total)
+        case .waitingForConnection: .libraryWorkOffline
         }
     }
 }
