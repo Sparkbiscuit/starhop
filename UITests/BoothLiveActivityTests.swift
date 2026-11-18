@@ -6,7 +6,10 @@ import XCTest
 /// ("phone-live-..."): Up Next proven, untried, and none, and End Night taking it away. The iPad shows no
 /// Live Activities, so these skip there.
 final class BoothLiveActivityTests: StarhopUITestCase {
-    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    @MainActor
+    private var springboard: XCUIApplication {
+        XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    }
 
     /// Up Next proven, with cues, a technique and a played key, under a running position (the demo links go
     /// out of the Now one Mixed In leaves).
