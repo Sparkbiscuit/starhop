@@ -259,3 +259,17 @@ The ruling: in a window narrower than about 1,000 points (iPad upright, or a nar
 ### The Mac set page
 
 On the Mac set page, Booth gets its word too: headphones and "Booth". It's the set page's main action, and finding 6 was that the bare headphones glyph makes you guess. A help tag only shows after you hover. Jot and the inspector stay as glyphs, since both follow the Mac's own conventions.
+
+## One Song beside the sidebar, shot 2026-11-18 09:00
+
+**Pass.** Shot from main at 44b5e02 (7755b2e's fix included), 5 frames (`build/verify/usability2/regate2.txt`, `shots/regate2/`).
+- **Upright, with the sidebar showing:**
+  - One Song lays out down, as on iPhone, and fits beside the sidebar, both for Afterhours Tram's ghost cards and for Wasted's chain.
+  - The ghost cards come two a side, above Add Before and below Add Next, dashed, each with its band.
+  - The bar keeps Keys, Links and One Song, and ‹ › have gone to More.
+- **Upright, with the sidebar away:**
+  - One Song lays out across, with three ghost cards a side.
+  - The song's name and artist show in the bar.
+- **Keys beside the sidebar:** still passes.
+
+Usability 2 is closed for iPhone and iPad. The Mac set page's Booth word is still unseen, since the Mac is the lead's to shoot.
