@@ -83,6 +83,9 @@ import SwiftUI
 /// - `-StarhopShowInStarMap <title text>`: Show in Star Map on that song `-StarhopShowInStarMapDelay` seconds
 ///   (2.5) after launch, as the Song menu's does.
 /// - `-StarhopGoToSong YES`: open Go to Song; `-StarhopGoToQuery <text>` types into it.
+/// - `-StarhopListen match:<title>[,<title>...]|nomatch|offline|denied|same`: Jot's Listen gets canned
+///   answers instead of ShazamKit, after `-StarhopListenDelay` seconds (1.5), since the simulator has no
+///   microphone (read by `JotListening`; `DebugListen` says what each does).
 /// - `-StarhopMapZoom <zoom>`: two seconds in, the map zooms to that (read by `MapScreen`).
 /// - `-StarhopMapHover "<from title text>,<to title text>"`: that line of the tree looks hovered, so its label
 ///   shows (read by `MapCanvas`).

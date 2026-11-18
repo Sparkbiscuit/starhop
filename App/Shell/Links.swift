@@ -17,11 +17,16 @@ extension StarhopLink {
 
 extension AppModel {
     /// Jot a Transition, asked for from outside the window (the intent, the quick action, the widget's
-    /// link). It starts empty, since the song on screen isn't what was heard. A jot already open stays as
-    /// it is, with whatever was typed.
-    func jotFromOutside() {
-        guard jotRequest == nil else { return }
-        jotRequest = JotRequest(fromSongID: nil)
+    /// link). It starts empty, since the song on screen isn't what was heard; `listening` starts From
+    /// listening (`starhop://listen`). A jot already open stays as it is, with whatever was typed, and
+    /// listens in its first empty field when asked to.
+    func jotFromOutside(listening: Bool = false) {
+        guard jotRequest == nil else {
+            // Already open: Listen starts there, in its first empty field.
+            if listening { jotListenNudge = UUID() }
+            return
+        }
+        jotRequest = JotRequest(fromSongID: nil, listens: listening)
     }
 
     /// Opens what the link names: Jot; Booth, on the night in progress or its empty state (the cover on
@@ -40,6 +45,8 @@ extension AppModel {
         case .map:
             mapPath.removeAll()
             section = .map
+        case .listen:
+            jotFromOutside(listening: true)
         case let .song(id):
             guard await Self.waitForReady(library), library.song(id) != nil else { return }
             showSong(id)

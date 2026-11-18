@@ -150,7 +150,7 @@ struct RootView: View {
         // Jot a Transition from outside: the Home Screen's quick action, Siri, Shortcuts, the Action button,
         // the Control Center control.
         .onChange(of: JotRequests.shared.pending, initial: true) {
-            if JotRequests.shared.take() { app.jotFromOutside() }
+            if let listening = JotRequests.shared.take() { app.jotFromOutside(listening: listening) }
         }
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager

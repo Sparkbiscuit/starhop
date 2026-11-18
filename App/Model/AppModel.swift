@@ -100,6 +100,10 @@ final class AppModel {
     /// Jot a Transition (`JotSheet`), up while this is set: Add's tap, ⌘N, the Home Screen quick action.
     var jotRequest: JotRequest?
 
+    /// Listen asked for from outside while Jot is already open: the open sheet listens in its first empty
+    /// field (`JotSheet`).
+    var jotListenNudge: UUID?
+
     struct JotRequest: Identifiable, Hashable, Sendable {
         let id = UUID()
         /// The song the jot starts from: the one you're on, when there is one.
@@ -108,6 +112,8 @@ final class AppModel {
         var text: String?
         /// The song the jot goes into, when it's already chosen (Try Next on the Song page).
         var toSongID: String?
+        /// From starts listening as Jot opens (`starhop://listen`, the Listen quick action and control).
+        var listens = false
     }
 
     /// Opens Jot a Transition, starting from the song you're on: the map's focus while the tree shows, or

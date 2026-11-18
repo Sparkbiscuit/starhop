@@ -650,3 +650,21 @@ sync.dataDeleted.title
 sync.dataDeleted.message
 sync.dataDeleted.upload
 sync.conflictCopyName
+# Listen (Shazam capture), 2026-11-18, docs/design/listen.md.
+listen.button
+listen.button.spoken
+listen.listening
+listen.stop
+listen.matched
+listen.appleMusic
+listen.spokenMatched
+listen.same
+listen.noMatch
+listen.tryAgain
+listen.offline
+listen.denied
+listen.openSettings
+listen.openSystemSettings
+listen.nextPrompt
+listen.savesAsHeard
+listen.heardNote

@@ -146,6 +146,9 @@ targets:
         "ENABLE_USER_SELECTED_FILES[sdk=macosx*]": readonly
         "ENABLE_FILE_ACCESS_MUSIC_FOLDER[sdk=macosx*]": readonly
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
+        # 1.1, Listen (Shazam capture): the Mac's microphone, com.apple.security.device.audio-input, for the
+        # sandbox and the hardened runtime (docs/spec/architecture.md, 1.1).
+        "ENABLE_RESOURCE_ACCESS_AUDIO_INPUT[sdk=macosx*]": YES
     info:
       path: App/Supporting/Info.plist
       properties:
@@ -161,12 +164,15 @@ targets:
         NSSupportsLiveActivities: true
         # Apple Music (MusicKit): searching the catalog, reading the user's playlists, whole songs for
         # subscribers, and saving a set as a playlist (2026-11-17). Without this key the app is terminated
-        # when it asks. 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
+        # when it asks.
         NSAppleMusicUsageDescription: Starhop searches Apple Music, plays whole songs if you subscribe, reads your playlists so you can add songs, and saves your sets as playlists when you ask.
         # iCloud sync's silent pushes wake the app to fetch the other device's changes (iOS; the Mac
         # ignores the key).
         UIBackgroundModes:
           - remote-notification
+        # Listen in Jot (docs/design/listen.md): ShazamKit names the song playing. Asked the first time
+        # Listen is tapped.
+        NSMicrophoneUsageDescription: Starhop listens only when you tap Listen, to name the song that's playing. The sound isn't saved.
         # The night sky: the Map is the first screen and is always night, in light mode too.
         UILaunchScreen:
           UIColorName: LaunchNight

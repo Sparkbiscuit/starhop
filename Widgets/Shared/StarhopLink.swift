@@ -8,6 +8,7 @@ import Foundation
 /// - `starhop://jot`
 /// - `starhop://booth`: Booth, on the night in progress or its empty state
 /// - `starhop://map`: the Star Map
+/// - `starhop://listen`: Jot, with From already listening (docs/design/listen.md)
 /// - `starhop://song?id=<song ID>`
 /// - `starhop://transition?id=<transition ID>`
 ///
@@ -17,6 +18,7 @@ enum StarhopLink: Hashable, Sendable {
     case jot
     case booth
     case map
+    case listen
     case song(String)
     case transition(String)
 
@@ -32,6 +34,8 @@ enum StarhopLink: Hashable, Sendable {
             components.host = "booth"
         case .map:
             components.host = "map"
+        case .listen:
+            components.host = "listen"
         case let .song(id):
             components.host = "song"
             components.queryItems = [URLQueryItem(name: "id", value: id)]
@@ -56,6 +60,8 @@ enum StarhopLink: Hashable, Sendable {
             self = .booth
         case "map":
             self = .map
+        case "listen":
+            self = .listen
         case "song":
             guard let id, !id.isEmpty else { return nil }
             self = .song(id)
