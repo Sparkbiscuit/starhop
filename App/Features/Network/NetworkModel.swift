@@ -749,6 +749,7 @@ final class NetworkModel {
             )
         }
         sortByTitle()
+        looksVersion &+= 1
     }
 
     private func wheelEntries() -> [WheelLayout.Entry] {
@@ -763,6 +764,10 @@ final class NetworkModel {
     @ObservationIgnored private var byTitle: [Int] = []
     /// Each star's place in `byTitle`.
     @ObservationIgnored private var titleRank: [Int] = []
+    /// Bumped each time the looks are made again (a new chart, a new key or title, a belt rearranged).
+    @ObservationIgnored private var looksVersion = 0
+    /// The looks and arrangement VoiceOver's reading order was last worked out for.
+    @ObservationIgnored private var readingOrderFor: (Int, NetworkArrangement)?
 
     private func sortByTitle() {
         byTitle = looks.indices.sorted { a, b in
@@ -1731,10 +1736,15 @@ final class NetworkModel {
             if !accessibleStars.isEmpty { accessibleStars = [] }
             return
         }
-        let order: [String] = arrangement == .wheel
-            ? WheelLayout.readingOrder(wheelEntries())
-            : (layout.map { NetworkOrder.reading($0, graph: graph, titles: titles) } ?? [])
-        readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        // The order changes with the chart, its looks and the arrangement, not with the camera: worked out
+        // again only then (up to 2,000 titles to sort).
+        if readingOrderFor.map({ $0.0 != looksVersion || $0.1 != arrangement }) ?? true {
+            let order: [String] = arrangement == .wheel
+                ? WheelLayout.readingOrder(wheelEntries())
+                : (layout.map { NetworkOrder.reading($0, graph: graph, titles: titles) } ?? [])
+            readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+            readingOrderFor = (looksVersion, arrangement)
+        }
         let stars = looks.indices.map { i in
             let p = screen(positions[i])
             var frame = CGRect(x: p.x - 22, y: p.y - 22, width: 44, height: 44)
