@@ -1033,6 +1033,18 @@
         }
       }
     },
+    "booth.mix.worthATry" : {
+      "comment" : "Booth, Could Work: the band for a pair with no trick to name, held back by genre and era or an unsure key (amber).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worth a try"
+          }
+        }
+      }
+    },
     "booth.mixedIn" : {
       "comment" : "Booth's gold button: the mix into Up Next is done, so Up Next becomes Now.",
       "extractionState" : "manual",
@@ -4213,6 +4225,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlikely"
+          }
+        }
+      }
+    },
+    "mixcheck.band.worthATry" : {
+      "comment" : "Mix check: the band for a pair in Needs a trick's range with no trick to name (amber): genre and era, or an unsure key, hold it back. Desk 2026-11-18-mixcheck.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worth a try"
           }
         }
       }

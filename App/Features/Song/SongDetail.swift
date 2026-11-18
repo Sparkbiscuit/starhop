@@ -286,7 +286,7 @@ private struct SongTryNext: View {
     private var suggestions: [MixSuggestion] {
         MixCheck.ranked(after: song, among: library.songs, excluding: linked, context: library.mixContext)
             .lazy
-            .filter { $0.result.band == .shouldWork || $0.result.band == .needsTrick }
+            .filter { $0.result.band.isFit }
             .prefix(Self.limit)
             .map { $0 }
     }

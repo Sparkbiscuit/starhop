@@ -7,8 +7,8 @@ import SwiftUI
 /// never verdicts, so they stay small and quiet: a caption, a capsule in the band's colour, and the words
 /// always carry the meaning (art-bar rule 10).
 enum MixCheckText {
-    /// The band's words, with the trick for "Needs a trick". Nil for proven and unknown pairs, which say
-    /// nothing here.
+    /// The band's words, with the trick for "Needs a trick" (which always has one). Nil for proven and
+    /// unknown pairs, which say nothing here.
     static func band(_ result: MixCheckResult) -> LocalizedStringResource? {
         switch result.band {
         case .shouldWork: .mixcheckBandShouldWork
@@ -19,17 +19,19 @@ enum MixCheckText {
             case .cut?: .mixcheckTrickCut
             case nil: .mixcheckBandNeedsTrick
             }
+        case .worthATry: .mixcheckBandWorthATry
         case .hard: .mixcheckBandHard
         case .unlikely: .mixcheckBandUnlikely
         case .proven, .unknown: nil
         }
     }
 
-    /// The band's colour: green, amber, rose; Unlikely is never suggested, so it has none.
+    /// The band's colour: green, amber (Needs a trick and Worth a try), rose; Unlikely is never suggested,
+    /// so it has none.
     static func color(_ band: MixBand) -> Color {
         switch band {
         case .shouldWork: .bandGood
-        case .needsTrick: .bandTrick
+        case .needsTrick, .worthATry: .bandTrick
         case .hard: .bandHard
         case .proven: .goldText
         case .unlikely, .unknown: .ink2
@@ -37,57 +39,63 @@ enum MixCheckText {
     }
 
     /// "126 to 128 BPM (+1.6%), 8A to 9A, energy up one", with "works if you pitch Ritual down a semitone"
-    /// when a shift wins and "based on tempo and key only" when something's missing.
+    /// when a shift wins, "another genre, 10 years apart" when genre and era hold a pair back, and "based on
+    /// tempo and key only" when something's missing.
+    ///
+    /// The spec's order (tempo, key, energy, then the shift and genre), except that for Needs a trick and
+    /// Worth a try the clause that set the band comes first (`MixCheckResult.lead`): the tempo for pitch, the
+    /// shift for a key shift, the clash or the leap for a cut, genre and era for Worth a try. When the line
+    /// is cut off, the part still showing explains the band (desk 2026-11-18-mixcheck).
     static func line(_ result: MixCheckResult, from: Song, to: Song) -> String {
         let reasons = result.reasons
-        var parts: [String] = []
+        var clauses: [(lead: MixCheckResult.Lead, text: String)] = []
         if let tempo = reasons.tempo {
             let a = BPMText.format(tempo.fromBPM)
             let b = BPMText.format(tempo.toBPM)
             let change = percent(tempo)
-            switch tempo.multiplier {
-            case .single: parts.append(String(localized: .mixcheckReasonTempo(a, b, change)))
-            case .double: parts.append(String(localized: .mixcheckReasonTempoDouble(a, b, change)))
-            case .half: parts.append(String(localized: .mixcheckReasonTempoHalf(a, b, change)))
+            let text = switch tempo.multiplier {
+            case .single: String(localized: .mixcheckReasonTempo(a, b, change))
+            case .double: String(localized: .mixcheckReasonTempoDouble(a, b, change))
+            case .half: String(localized: .mixcheckReasonTempoHalf(a, b, change))
             }
+            clauses.append((.tempo, text))
         }
         if let key = reasons.key {
             let a = KeyName.code(key.from)
-            if key.isPlayedKey, let own = to.effectiveKey, own != key.to {
-                parts.append(String(localized: .mixcheckReasonKeysPlayed(a, KeyName.code(own), KeyName.code(key.to))))
+            let text = if key.isPlayedKey, let own = to.effectiveKey, own != key.to {
+                String(localized: .mixcheckReasonKeysPlayed(a, KeyName.code(own), KeyName.code(key.to)))
             } else if key.from == key.to {
-                parts.append(String(localized: .mixcheckReasonSameKey(a)))
+                String(localized: .mixcheckReasonSameKey(a))
             } else {
-                parts.append(String(localized: .mixcheckReasonKeys(a, KeyName.code(key.to))))
+                String(localized: .mixcheckReasonKeys(a, KeyName.code(key.to)))
             }
+            clauses.append((.key, text))
         }
         if let energy = reasons.energy {
             let step = energy.step
-            if step == 0 {
-                parts.append(String(localized: .mixcheckReasonEnergySame))
-            } else {
-                let amount = spelled(abs(step))
-                parts.append(String(localized: step > 0 ? .mixcheckReasonEnergyUp(amount) : .mixcheckReasonEnergyDown(amount)))
-            }
+            let text = step == 0
+                ? String(localized: .mixcheckReasonEnergySame)
+                : String(localized: step > 0 ? .mixcheckReasonEnergyUp(spelled(step)) : .mixcheckReasonEnergyDown(spelled(-step)))
+            clauses.append((.energy, text))
         }
         if let shift = reasons.key?.shift, shift != 0 {
             let title = to.display.title
-            switch shift {
-            case -1: parts.append(String(localized: .mixcheckShiftDownOne(title)))
-            case 1: parts.append(String(localized: .mixcheckShiftUpOne(title)))
-            case ..<0: parts.append(String(localized: .mixcheckShiftDownTwo(title)))
-            default: parts.append(String(localized: .mixcheckShiftUpTwo(title)))
+            let text = switch shift {
+            case -1: String(localized: .mixcheckShiftDownOne(title))
+            case 1: String(localized: .mixcheckShiftUpOne(title))
+            case ..<0: String(localized: .mixcheckShiftDownTwo(title))
+            default: String(localized: .mixcheckShiftUpTwo(title))
             }
+            clauses.append((.keyShift, text))
         }
         if let style = style(result) {
-            // When genre and era are what hold a pair back from the band above, say so: first, when they're
-            // the whole reason it needs a trick; last otherwise.
-            if result.band == .needsTrick, result.trick == nil {
-                parts.insert(style, at: 0)
-            } else {
-                parts.append(style)
-            }
+            clauses.append((.genre, style))
         }
+        // What set the band goes first; the rest keep their order.
+        if let lead = result.lead, let index = clauses.firstIndex(where: { $0.lead == lead }) {
+            clauses.insert(clauses.remove(at: index), at: 0)
+        }
+        var parts = clauses.map(\.text)
         if reasons.isPartial, let basis = basis(reasons) {
             parts.append(String(localized: basis))
         }
@@ -95,10 +103,10 @@ enum MixCheckText {
         return line.prefix(1).uppercased() + line.dropFirst()
     }
 
-    /// "another genre, 10 years apart", for a pair in Needs a trick or Hard whose genre and era score under
-    /// 0.5; a gap under five years isn't worth a word.
+    /// "another genre, 10 years apart", for a pair in Needs a trick, Worth a try or Hard whose genre and era
+    /// score under 0.5; a gap under five years isn't worth a word.
     private static func style(_ result: MixCheckResult) -> String? {
-        guard result.band == .needsTrick || result.band == .hard, let genre = result.reasons.genre, genre.score < 0.5 else {
+        guard [.needsTrick, .worthATry, .hard].contains(result.band), let genre = result.reasons.genre, genre.score < 0.5 else {
             return nil
         }
         let gap = genre.yearGap.flatMap { $0 >= 5 ? $0 : nil }
@@ -173,12 +181,13 @@ struct MixBandBadge: View {
 }
 
 /// The band, and the reason line under it, as the set page's between line draws them: the line has the row's
-/// whole width, ending in an ellipsis when it runs out of room (wrapping at accessibility sizes). Read by
-/// VoiceOver as one element.
+/// whole width and takes up to `lines` lines (two by default, whatever the device: on a wide row it fits in
+/// one; Jot gives it three), ending in an ellipsis past that. Read by VoiceOver as one element.
 struct MixCheckSummary: View {
     let result: MixCheckResult
     let from: Song
     let to: Song
+    var lines = 2
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -186,19 +195,50 @@ struct MixCheckSummary: View {
         let line = MixCheckText.line(result, from: from, to: to)
         VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 3) {
             MixBandBadge(result: result)
-            reason(line)
+            MixCheckReason(line: line, lines: lines)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))
     }
+}
 
-    private func reason(_ line: String) -> some View {
+/// The reason line: a caption in `ink2`, up to `lines` lines (at least three at accessibility sizes). It
+/// asks for its full height, so a row that proposes one line's height can't clip it to one (desk
+/// 2026-11-18-mixcheck: the set page and Jot drew one line of two).
+struct MixCheckReason: View {
+    let line: String
+    var lines = 2
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
         Text(verbatim: line)
             .font(.caption)
-            .foregroundStyle(Color.ink2)
-            // Two lines on iPhone, where one truncated the reasons; one on iPad and the Mac, where it fits
-            // (desk 2026-11-17-full-songs ruling). Booth's cards keep their own one line.
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : (MapDevice.current == .phone ? 2 : 1))
+            .setSecondaryText()
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? max(3, lines) : lines)
             .truncationMode(.tail)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A row's mark in the Library's Fits filter, after the artist: the band's capsule, or for a proven link its
+/// flames (its status, "Idea", while it has none).
+struct LibraryFitMark: View {
+    let result: MixCheckResult
+
+    var body: some View {
+        if result.band == .proven, let transition = result.transition {
+            if transition.rating.value > 0 {
+                Flames(transition.rating.value)
+            } else {
+                Text(verbatim: MapText.status(transition))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Color.ink2)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        } else {
+            MixBandBadge(result: result)
+        }
     }
 }

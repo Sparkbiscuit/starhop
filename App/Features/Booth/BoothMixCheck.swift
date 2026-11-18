@@ -35,6 +35,8 @@ enum BoothMixCheck {
         switch result.band {
         case .shouldWork: band = (String(localized: .boothMixShouldWork), .good)
         case .needsTrick: band = (String(localized: .boothMixNeedsTrick), .trick)
+        // No trick to name: genre and era, or an unsure key, hold it back (desk 2026-11-18-mixcheck).
+        case .worthATry: band = (String(localized: .boothMixWorthATry), .trick)
         case .hard: band = (String(localized: .boothMixHard), .hard)
         case .proven, .unlikely, .unknown: return nil
         }

@@ -11,3 +11,6 @@ ipad|song-try-next|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection l
 # The Library's Fits filter.
 phone|library-fits|dark|-StarhopReset YES -StarhopImport @seed -StarhopFits Wasted
 ipad|library-fits|dark|-StarhopReset YES -StarhopImport @seed -StarhopFits Wasted
+# A pitch ride in Jot (Ritual into Language, +11%), and Fits on Language (desk 2026-11-18-mixcheck).
+phone|jot-pitch|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopJot Ritual|Language
+phone|library-fits-language|dark|-StarhopReset YES -StarhopImport @seed -StarhopFits Language
