@@ -1221,6 +1221,13 @@ final class NetworkModel {
         let z = clampedZoom(placement.zoom)
         let c = viewport.safeCenter
         let center = MapPoint(x: placement.center.x - (area.midX - c.x) / z, y: placement.center.y - (area.midY - c.y) / z)
+        // On the Wheel, a route that would zoom less than half again past the dial's Fit keeps the whole dial:
+        // cropping the instrument for a fifth more size pushes its far codes under the arrangement control.
+        if arrangement == .wheel, z < fitCamera(for: .wheel).zoom * 1.5 {
+            isFitted = true
+            moveCamera(to: fitCamera(for: .wheel), spring: Motion.systemReduceMotion ? nil : .init(duration: 0.6, bounce: 0))
+            return
+        }
         isFitted = false
         moveCamera(
             to: StarMapCamera(zoom: z, center: center),
