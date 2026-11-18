@@ -1,8 +1,10 @@
-The map is simpler. One switch at the bottom (top on iPad and Mac): Keys lays songs out by key, Links by what mixes into what, One Song shows a song with what comes before and after. The star button and the old toggles are gone.
-- The sky shows every song now, with the same count as the Library. Songs with no links are smaller and fainter; songs still waiting for a key sit under "No key yet" and move into place as their key is found.
-- Show in Star Map lands in the sky with the song's star selected. Its nameplate has Path From Here and a › to the song's page.
-- Add Songs is a place: the sidebar on iPad and Mac, the top of the Library on iPhone. The pencil is just Jot.
-- No more "?": an unknown key is an empty badge, an unknown BPM is blank, and the Library says when it's finding songs or reading BPM and key.
-- Mix check: Fits is a short list now, "Should work" shows up, and every "Needs a trick" names its trick.
-Also in this build: the Apple Music fix (songs repair themselves on launch), Booth, full songs, Jot from Control Center, the Lock Screen and Spotlight.
-Try: open the Star Map and switch between Keys, Links and One Song; search a song, Show in Star Map, then Path From Here.
+Usability pass 2: the places you could get lost are fixed, and a song with no links has somewhere to go.
+- iPad: every screen has a Show Sidebar button top left, and the sidebar is open the first time. Library, Sets, Ideas and Add Songs are always one tap away.
+- iPhone: Show in Star Map keeps the whole wheel on screen, and the Star Map always shows the tab bar.
+- One Song: a song with no transitions shows suggested songs beside it, dashed. Tap one to save that transition as an idea and open it.
+- The map's tip says what lines mean: solid once you've tried a transition, dashed if not yet.
+- Ideas and Sets say what they're for. Find a Path says "Show in Star Map" and "Another Path" in words, and key steps read "Key +1".
+- Booth: the line from Now runs into Up Next, and Could Work leads with the trick ("Needs a trick: ride the pitch...") so titles aren't cut.
+- The set page: Booth has its word, and Add Songs is the row under the songs. The Song page has one More menu.
+- Whole BPMs everywhere but the Song page's BPM tile. Fixed a rare crash removing a song from a set.
+Try: on iPad held upright, find the Library; open a song with no links in One Song and tap a suggestion.
