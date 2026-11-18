@@ -125,6 +125,11 @@ private struct SetPageContent: View {
     #else
     @State private var editMode: EditMode = .inactive
     #endif
+    /// Slots the swipe has just removed, hidden at once in the swipe's own update. The library hears of the
+    /// write a moment later, bundled with the chart and After changing, and that late update crashed the
+    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Cleared when the library
+    /// changes, by which time the slots are gone from it.
+    @State private var removing: Set<String> = []
 
     private var isChain: Bool { setlist.kind == .chain }
 
@@ -132,7 +137,9 @@ private struct SetPageContent: View {
 
     /// One entry per song that's in the library, in order. A slot whose song has gone isn't shown.
     private var entries: [SetEntry] {
-        let shown = setlist.items.compactMap { item in library.song(item.songID).map { (item, $0) } }
+        let shown = setlist.items.compactMap { item in
+            removing.contains(item.itemID) ? nil : library.song(item.songID).map { (item, $0) }
+        }
         return shown.enumerated().map { index, pair in
             let next = index + 1 < shown.count ? shown[index + 1].1 : nil
             return SetEntry(item: pair.0, song: pair.1, position: index + 1, next: next, saved: next.flatMap { saved(from: pair.1, to: $0) })
@@ -150,6 +157,9 @@ private struct SetPageContent: View {
         let entries = entries
         let songs = entries.map(\.song)
         list(entries: entries, songs: songs)
+            .onChange(of: library.revision) {
+                if !removing.isEmpty { removing = [] }
+            }
             .overlay {
                 if entries.isEmpty {
                     emptyState
@@ -323,7 +333,9 @@ private struct SetPageContent: View {
         #if os(iOS)
         // Edit mode's delete, and the swipe: it never asks, and it undoes.
         .onDelete { offsets in
-            for index in offsets { actions.removeSong(itemID: entries[index].id, fromSet: setlist.id) }
+            let itemIDs = offsets.map { entries[$0].id }
+            removing.formUnion(itemIDs)
+            for itemID in itemIDs { actions.removeSong(itemID: itemID, fromSet: setlist.id) }
         }
         #endif
         if !entries.isEmpty {
