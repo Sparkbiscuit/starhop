@@ -44,10 +44,11 @@ struct MixCheckTests {
 
     // MARK: - Tempo
 
-    @Test("Tempo: 1 up to 2%, falling to 0.6 at 4%, 0.3 at 6% and 0 at 10%, piecewise linear")
+    @Test("Tempo: 1 up to 2%, falling to 0.6 at 4%, then straight to 0 at 16%, piecewise linear")
     func tempoTable() {
         let table: [(Double, Double)] = [
-            (0, 1), (1, 1), (2, 1), (3, 0.8), (4, 0.6), (5, 0.45), (6, 0.3), (8, 0.15), (10, 0), (12, 0), (50, 0),
+            (0, 1), (1, 1), (2, 1), (3, 0.8), (4, 0.6), (5, 0.55), (6, 0.5), (8, 0.4), (10, 0.3), (12, 0.2),
+            (13, 0.15), (16, 0), (20, 0), (50, 0),
         ]
         for (pitch, score) in table {
             #expect(Self.near(MixCheck.tempoScore(pitch: pitch), score), "\(pitch)%")
@@ -306,13 +307,41 @@ struct MixCheckTests {
         #expect(!result.reasons.isPartial)
     }
 
-    @Test("Tempo multiplies the weighted mean, so an impossible tempo can't be rescued")
+    @Test("Past a 13% pitch ride the tempo gates the score, so an impossible tempo can't be rescued")
     func tempoGates() {
         let a = Self.song("a", bpm: 100, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
-        let far = Self.song("b", bpm: 115, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
-        let result = MixCheck.check(from: a, to: far)
-        #expect(result.score == 0)
-        #expect(result.band == .unlikely)
+        // 14%: past the ride, 0.6 × 2 / 12 of a perfect pair.
+        let past = MixCheck.check(from: a, to: Self.song("b", bpm: 114, key: "8A", energy: 5, genres: ["Dance"], year: 2020))
+        #expect(Self.near(past.score, 0.1))
+        #expect(past.band == .unlikely)
+        // 17%: nothing.
+        let far = MixCheck.check(from: a, to: Self.song("c", bpm: 117, key: "8A", energy: 5, genres: ["Dance"], year: 2020))
+        #expect(far.score == 0)
+        #expect(far.band == .unlikely)
+    }
+
+    @Test("Up to 13% a tempo change is a pitch ride: Needs a trick, pitch, never hidden; Nick's own links ride 11 to 13%")
+    func pitchRide() {
+        let a = Self.song("a", bpm: 100, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        for bpm in [107.0, 110, 112, 113] {
+            let result = MixCheck.check(from: a, to: Self.song("b", bpm: bpm, key: "8A", energy: 5, genres: ["Dance"], year: 2020))
+            #expect(result.band == .needsTrick, "\(bpm)")
+            #expect(result.trick == .pitch, "\(bpm)")
+            #expect(result.band.isSuggestible)
+        }
+        // A pair that's hard on its own stays Hard on a ride (shown, not hidden), and never gains a band.
+        let clash = MixCheck.check(from: a, to: Self.song("c", bpm: 112, key: "2B", confidence: 1, energy: 9, genres: ["Pop"], year: 1990))
+        #expect(clash.band >= .hard)
+
+        // Ritual (115, 2B, energy 8) into Saving Up (130, 2A, energy 7): 13.04%, his five-flame link, as a
+        // prediction with the analyzer's key confidences. The score is low; the band is the rest of the pair's.
+        let ritual = Self.song("ritual", bpm: 115, key: "2B", confidence: 0.62, energy: 8, genres: ["Dance"], year: 2019)
+        let savingUp = Self.song("savingUp", bpm: 130, key: "2A", confidence: 0.7, energy: 7, genres: ["Dance"], year: 2023)
+        let ride = MixCheck.check(from: ritual, to: savingUp)
+        #expect(ride.reasons.tempo!.pitch > 13)
+        #expect(ride.score! < MixCheck.hardFrom)
+        #expect(ride.band == .needsTrick)
+        #expect(ride.trick == .pitch)
     }
 
     @Test("Missing factors drop out and the weights renormalize; the reasons say the line is partial")

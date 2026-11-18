@@ -6,8 +6,10 @@ import Foundation
 /// 1. **Proven:** the pair is a saved transition (or a mashup). Its rating and notes say it; it's never scored.
 /// 2. **Predicted:** `tempo × the weighted mean of the other factors`, as a band.
 ///
-/// - **Tempo** is a gate: the best of ×1, ×2 and ×½, full marks to 2% and nothing past 10%. Past the user's
-///   maximum pitch (6% by default) the band is "Needs a trick" at best.
+/// - **Tempo** is a gate: the best of ×1, ×2 and ×½, full marks to 2%, 0.6 at 4% and nothing from 16%. Up
+///   to 13% a tempo change is a pitch ride, though: it can cost a pair Should work ("Needs a trick: pitch")
+///   but never hides one, so the band is the rest of the pair's, at best Needs a trick, even where the score
+///   has fallen further. Past the user's maximum pitch (6% by default) the band is Needs a trick at best.
 /// - **Key** (0.45): the Camelot relation, with B shifted a semitone or two when that wins (a tenth off per
 ///   semitone), weighted by the lower key confidence, and halved for a cut, drop or spinback. A shift, or a
 ///   played key from the transition, makes the band "Needs a trick: key shift" at best.
@@ -234,7 +236,19 @@ public enum MixCheck {
             let mean = weights > 0 ? weighted / weights : 1
             let score = min(1, max(0, (tempo?.score ?? 1) * mean))
 
-            var band = MixBand(score: score)
+            let scored = MixBand(score: score)
+            var band = scored
+            // A pitch ride: within `pitchRideLimit` a tempo change can cost a pair Should work, never more.
+            // The band is then the rest of the pair's (the mean's), at best Needs a trick. Past the limit the
+            // tempo gates the score as before.
+            var ridesPitch = false
+            if let tempo, tempo.pitch > 2, tempo.pitch <= MixCheck.pitchRideLimit {
+                let rest = max(MixBand(score: mean), .needsTrick)
+                if rest < band {
+                    band = rest
+                    ridesPitch = rest == .needsTrick
+                }
+            }
             let overMax = tempo?.isOverMaxPitch ?? false
             let shifted = key?.isShifted ?? false
             if band == .shouldWork, overMax || shifted {
@@ -242,7 +256,7 @@ public enum MixCheck {
             }
             var trick: MixTrick?
             if band == .needsTrick {
-                if overMax {
+                if overMax || ridesPitch {
                     trick = .pitch
                 } else if shifted {
                     trick = .keyShift
