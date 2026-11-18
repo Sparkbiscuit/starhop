@@ -106,7 +106,8 @@ struct RootView: View {
             if url.isFileURL {
                 importer.importFile(at: url)
             } else if let link = StarhopLink(url: url) {
-                // starhop://jot from the Lock Screen widget; a song or transition from any app.
+                // Jot, Booth or the Star Map from a widget (Booth from its Live Activity too); a song or
+                // transition from any app.
                 Task { await app.open(link, library: library) }
             }
         }

@@ -2,8 +2,9 @@ import CoreSpotlight
 import Foundation
 import StarhopCore
 
-/// Following a `StarhopLink` into a window: a `starhop://` URL (the Lock Screen widget's, or any app's) or a
-/// Spotlight result. `RootView` hands both here, and so does the debug harness's `-StarhopSpotlight`.
+/// Following a `StarhopLink` into a window: a `starhop://` URL (a widget's, Booth's Live Activity's, or any
+/// app's) or a Spotlight result. `RootView` hands both here, and so does the debug harness's
+/// `-StarhopSpotlight`.
 extension StarhopLink {
     /// The link a Spotlight result carries: its item's identifier, which `SpotlightIndexer` sets to the
     /// link's URL. Nil for any other activity.
@@ -23,13 +24,22 @@ extension AppModel {
         jotRequest = JotRequest(fromSongID: nil)
     }
 
-    /// Opens what the link names: Jot, a song's page (pushed on iPhone, the inspector on iPad and the Mac),
-    /// or a transition's editor (a sheet on iPhone, the inspector elsewhere). A song or transition waits for
-    /// the library to open, and one that's gone since Spotlight indexed it opens nothing.
+    /// Opens what the link names: Jot; Booth, on the night in progress or its empty state (the cover on
+    /// iPhone and iPad, the Booth window on the Mac); the Star Map as it was left (on iPhone, the Map tab at
+    /// its root); a song's page (pushed on iPhone, the inspector on iPad and the Mac), or a transition's
+    /// editor (a sheet on iPhone, the inspector elsewhere). A song or transition waits for the library to
+    /// open, and one that's gone since Spotlight indexed it opens nothing.
     func open(_ link: StarhopLink, library: LibraryModel) async {
         switch link {
         case .jot:
             jotFromOutside()
+        case .booth:
+            // As the Home Screen's quick action does: `BoothHost` resumes the night or opens the empty
+            // state, and on the Mac marks Booth as asked for before it opens the Booth window.
+            BoothRequests.shared.request()
+        case .map:
+            mapPath.removeAll()
+            section = .map
         case let .song(id):
             guard await Self.waitForReady(library), library.song(id) != nil else { return }
             showSong(id)

@@ -58,6 +58,9 @@ import SwiftUI
 ///   (`StarhopLink(activity:)`, `AppModel.open`). `"<from title>|<to title>"` taps that transition's.
 /// - `-StarhopSpotlightFind <title>`: asks Core Spotlight for this app's item with exactly that title, as
 ///   Home Screen search would, and opens the link it carries: proof the indexer sent the library.
+/// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
+///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
+///   reach the installed Starhop too.
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview (or the whole song, below). `-StarhopMute YES` keeps a
 ///   preview silent. `-StarhopPlayFrom <seconds>` starts a whole song that far in, as a transition's cue does.
@@ -146,7 +149,7 @@ enum DebugLaunch {
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopFits",
-        "StarhopSpotlight", "StarhopSpotlightFind",
+        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -317,6 +320,9 @@ enum DebugLaunch {
                 }
                 try? await Task.sleep(for: .milliseconds(500))
             }
+        case "StarhopLink":
+            try? await Task.sleep(for: .milliseconds(500))
+            if let link = StarhopLink(string: value) { await app.open(link, library: library) }
         case "StarhopHop":
             if let song = library.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5

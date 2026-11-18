@@ -33,8 +33,8 @@ struct BoothHost: ViewModifier {
             #if DEBUG
             .onAppear { BoothDebugLaunch.start(app: app, booth: booth, library: library) }
             #endif
-            // The Home Screen quick action: the first window to look opens Booth, on the open night or the
-            // empty state.
+            // The Home Screen quick action and starhop://booth (the Home Screen widget, Booth's Live
+            // Activity): the first window to look opens Booth, on the open night or the empty state.
             .onChange(of: BoothRequests.shared.pending, initial: true) {
                 guard BoothRequests.shared.take() else { return }
                 booth.resumeOrEmpty()
@@ -43,8 +43,8 @@ struct BoothHost: ViewModifier {
     }
 }
 
-/// Booth asked for from outside a window (the Home Screen's quick action): the first window to look takes
-/// each one, as Jot's requests are taken.
+/// Booth asked for from outside a window (the Home Screen's quick action, starhop://booth): the first
+/// window to look takes each one, as Jot's requests are taken.
 @MainActor @Observable
 final class BoothRequests {
     static let shared = BoothRequests()
@@ -65,7 +65,7 @@ final class BoothRequests {
 enum BoothWindow {
     static let id = "booth"
 
-    /// Whether something asked for Booth this launch (⇧⌘B, Start Booth Here, a quick action). The Booth
+    /// Whether something asked for Booth this launch (⇧⌘B, Start Booth Here, starhop://booth). The Booth
     /// window that macOS brings back by itself at launch closes again: `.restorationBehavior(.disabled)`
     /// didn't hold after Quit and Keep Windows (usability-1, Mac 10; checked by hand 2026-11-18).
     @MainActor static var wasAsked = false

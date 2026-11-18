@@ -18,7 +18,8 @@ struct JotControl: ControlWidget {
                     Image(systemName: "square.and.pencil")
                 }
             }
-            .tint(.jotGold)
+            // Star gold: Jot is the primary action, and gold means the primary action (art-bar.md, rule 5).
+            .tint(.starGold)
         }
         .displayName(LocalizedStringResource("jot.title"))
         .description(LocalizedStringResource("jot.intentDescription"))
