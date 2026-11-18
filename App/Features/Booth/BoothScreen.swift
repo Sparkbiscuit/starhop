@@ -167,6 +167,7 @@ struct BoothScreen: View {
                     .padding(.horizontal, metrics.margin)
                     .padding(.vertical, 12)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) { pinnedMixedIn(metrics) }
             } else {
                 // Pinned at its full height: the options' scroll view takes what's left, and never squeezes
                 // the note to one line.
@@ -180,6 +181,7 @@ struct BoothScreen: View {
                         .padding(.bottom, 12)
                 }
                 .scrollIndicators(.hidden)
+                .safeAreaInset(edge: .bottom, spacing: 0) { pinnedMixedIn(metrics) }
             }
             foot(metrics)
         }
@@ -197,6 +199,7 @@ struct BoothScreen: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
+                .safeAreaInset(edge: .bottom, spacing: 0) { pinnedMixedIn(metrics) }
             }
             .frame(width: width * 0.55)
             VStack(spacing: 0) {
@@ -385,7 +388,6 @@ struct BoothScreen: View {
                     isOnRoute: next.source == .route && booth.night?.request != nil,
                     metrics: metrics, isNoteExpanded: $isNoteExpanded
                 )
-                mixedIn(metrics)
             }
             .id(next.songID)
             .transition(upNextTransition)
@@ -401,6 +403,20 @@ struct BoothScreen: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("booth.pickNext")
             .transition(.opacity)
+        }
+    }
+
+    /// Mixed In, pinned above the bottom bar whenever there's an Up Next, at every text size: at the
+    /// largest ones Now wraps and the cues stack, and Mixed In had scrolled below the fold (desk
+    /// 2026-11-17-booth, the blocker). On black, so options scrolling under it don't show through.
+    @ViewBuilder
+    private func pinnedMixedIn(_ metrics: BoothMetrics) -> some View {
+        if booth.night?.upNext != nil {
+            mixedIn(metrics)
+                .padding(.horizontal, metrics.margin)
+                .padding(.vertical, 10)
+                .background(Color.boothBlack)
+                .transition(upNextTransition)
         }
     }
 

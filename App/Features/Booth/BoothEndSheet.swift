@@ -42,10 +42,16 @@ struct BoothEndSheet: View {
                 }
                 .frame(height: 72)
                 TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(.boothEndCount(
-                        String(localized: .boothEndSongs(booth.night?.played.count ?? 0)),
-                        BoothText.nightLength(booth.night?.duration(at: context.date) ?? 0)
-                    ))
+                    let songs = String(localized: .boothEndSongs(booth.night?.played.count ?? 0))
+                    let length = booth.night?.duration(at: context.date) ?? 0
+                    // "3 songs" under a minute, not "3 songs, 0m" (desk 2026-11-17-booth).
+                    Group {
+                        if length < 60 {
+                            Text(verbatim: songs)
+                        } else {
+                            Text(.boothEndCount(songs, BoothText.nightLength(length)))
+                        }
+                    }
                     .font(.booth(metrics.secondary))
                     .foregroundStyle(Color.boothInk2)
                 }

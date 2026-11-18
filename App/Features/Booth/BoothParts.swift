@@ -35,7 +35,7 @@ struct BoothNowBlock: View {
                     let played = booth.nowPlayedKey
                     BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil)
                     if let bpm = song.effectiveBPM {
-                        Text(verbatim: BPMText.format(bpm))
+                        Text(verbatim: BPMText.whole(bpm))
                             .font(.booth(metrics.facts, design: .monospaced))
                             .foregroundStyle(Color.boothInk2)
                             .fixedSize()
@@ -332,7 +332,7 @@ struct BoothOptionCard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil)
                         if let bpm = song.effectiveBPM {
-                            Text(verbatim: BPMText.format(bpm))
+                            Text(verbatim: BPMText.whole(bpm))
                                 .font(.booth(metrics.facts, design: .monospaced))
                                 .foregroundStyle(Color.boothInk2)
                                 .fixedSize()

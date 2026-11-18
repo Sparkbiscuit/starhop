@@ -51,6 +51,11 @@ struct BPMText: View {
             .lineLimit(1)
     }
 
+    /// Whole, for rows and cards: "116", not "116.1" (desk 2026-11-17-whole-app, item 5).
+    static func whole(_ bpm: Double) -> String {
+        bpm.rounded().formatted(.number.precision(.fractionLength(0)).grouping(.never))
+    }
+
     static func format(_ bpm: Double) -> String {
         let whole = (bpm - bpm.rounded()).magnitude < 0.05
         return bpm.formatted(.number.precision(.fractionLength(whole ? 0 : 1)).grouping(.never))

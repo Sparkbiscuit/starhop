@@ -115,7 +115,7 @@ struct BoothSearch: View {
                     BoothKeyBadge(key: key, size: (17 * metrics.scale).rounded())
                 }
                 if let bpm {
-                    Text(verbatim: BPMText.format(bpm))
+                    Text(verbatim: BPMText.whole(bpm))
                         .font(.booth((17 * metrics.scale).rounded(), design: .monospaced))
                         .foregroundStyle(Color.boothInk2)
                         .fixedSize()
