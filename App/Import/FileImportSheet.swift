@@ -451,16 +451,33 @@ private struct TrackReviewRow: View {
         if isPending {
             pending
         } else {
-            Menu {
-                menu
-            } label: {
-                match
+            VStack(alignment: .leading, spacing: 6) {
+                // What the file calls it, over a match that's called something else ("Studio Edit" matched
+                // to "Radio Edit"), as Paste Notes shows the line it read.
+                if let fileName = fileTitleWhenDifferent {
+                    Text(verbatim: fileName)
+                        .font(.caption)
+                        .foregroundStyle(.ink2)
+                        .lineLimit(wraps ? nil : 1)
+                }
+                Menu {
+                    menu
+                } label: {
+                    match
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .accessibilityHint(Text(.pasteNotesMenuChoose))
+                .accessibilityIdentifier("fileImport.track.\(track.id)")
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .accessibilityHint(Text(.pasteNotesMenuChoose))
-            .accessibilityIdentifier("fileImport.track.\(track.id)")
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    /// "Title - Artist" as the file has it, when the match's title isn't the file's.
+    private var fileTitleWhenDifferent: String? {
+        guard choice.isFound, TextNormalizer.normalize(title) != TextNormalizer.normalize(track.title) else { return nil }
+        return track.reference.raw
     }
 
     private var title: String {
