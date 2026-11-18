@@ -40,7 +40,11 @@ struct BoothActivityState: Codable, Hashable, Sendable {
     }
 
     enum How: Codable, Hashable, Sendable {
-        /// A saved transition's cues and technique: "Out 3:12 → In 0:32 · Echo out".
+        /// A saved transition's cues ("Out 3:12 → In 0:32", drawn mono) and technique ("Echo Out", drawn in
+        /// the proportional face after a dot), each nil when it's missing; never both.
+        case proven(cues: String?, technique: String?)
+        /// The 14:30 build's line, cues and technique in one, all mono. Kept so an activity that build
+        /// started still reads after an update; the app no longer sends it.
         case cues(String)
         /// Mix check's band for an untried pick: its word in its colour, then the reason, trick first.
         case band(Band, word: String, reason: String)
@@ -54,8 +58,11 @@ struct BoothActivityState: Codable, Hashable, Sendable {
     }
 
     var now: Now
-    /// Nil when nothing's picked: "Pick what's next".
+    /// Nil when nothing's picked: "Pick what's next". The island's Mixed In shows only with one.
     var next: Next?
+    /// The title of the song the island's Back returns to; nil on the night's first song, which has no
+    /// Back. Empty when that song has left the library.
+    var backTo: String?
 }
 
 #if os(iOS)

@@ -43,6 +43,9 @@ public struct BoothGlance: Sendable, Hashable {
     public let now: Now
     /// Nil when nothing's picked ("Pick what's next").
     public let next: Next?
+    /// The title of the song Back returns to; nil on the night's first song, which has no Back. Empty when
+    /// that song has left the library (Back still works; VoiceOver says plain "Back").
+    public let backTo: String?
 
     /// The glance for `night`, or nil while it has no Now (or Now isn't in the library).
     /// - Parameters:
@@ -61,6 +64,7 @@ public struct BoothGlance: Sendable, Hashable {
             bpm: nowSong.effectiveBPM, positionStart: start,
             length: nowSong.durationMs.flatMap { $0 > 0 ? Double($0) / 1000 : nil }
         )
+        backTo = night.previousID.map { id in song(id).map { DisplayTitle.split($0).title } ?? "" }
         guard let upNext = night.upNext, let nextSong = song(upNext.songID), !nextSong.isDeleted else {
             next = nil
             return

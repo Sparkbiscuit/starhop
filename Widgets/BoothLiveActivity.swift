@@ -6,8 +6,10 @@ import WidgetKit
 /// Booth's Live Activity (docs/design/booth-live-activity.md): the night's Now and Up Next on the Lock
 /// Screen, in StandBy and in the Dynamic Island, with the hop line between them. Booth's rules in the
 /// system's frames: black, white ink, key colour the only colour (band colours only in an untried how
-/// line), and no gold, since the activity has no Mixed In. The app starts, updates and ends it
-/// (App/Features/Booth/BoothLiveActivity.swift); a tap anywhere opens Booth on the night.
+/// line). The one gold is Mixed In, in the expanded island only, with Back beside it (the afternoon
+/// ruling): a long press opens the island, so a tap there is deliberate; the Lock Screen stays a glance.
+/// The app starts, updates and ends it (App/Features/Booth/BoothLiveActivity.swift); a tap anywhere else
+/// opens Booth on the night.
 struct BoothLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BoothActivityAttributes.self) { context in
@@ -31,9 +33,16 @@ struct BoothLiveActivityWidget: Widget {
                         .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    BoothActivityUpNext(state: state)
-                        .padding(.horizontal, 6)
-                        .padding(.top, 6)
+                    // When the island runs short, the how line goes first, never the buttons. Under the 160pt cap
+                    // it does on an iPhone 17 Pro: Up Next, the how line and the 36pt buttons don't all fit, even
+                    // with tighter spacing. (A closer bottom margin made the system pick the how line and then cut
+                    // Mixed In off, so the margins are the system's.)
+                    ViewThatFits(in: .vertical) {
+                        BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID, showsHow: true)
+                        BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID, showsHow: false)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
                 }
             } compactLeading: {
                 BoothActivityIslandKey(code: state.now.key, spoken: .now)
@@ -141,10 +150,26 @@ private struct BoothActivityIslandNow: View {
     }
 }
 
-/// Expanded, bottom: the hop line, UP NEXT, Up Next's title, key and BPM, and the how line; or "UP NEXT
-/// Pick what's next".
+/// Expanded, bottom: Up Next, then Back and Mixed In.
+private struct BoothActivityIslandBottom: View {
+    let state: BoothActivityState
+    let nightID: String
+    let showsHow: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            BoothActivityUpNext(state: state, showsHow: showsHow)
+            BoothActivityButtons(state: state, nightID: nightID)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The hop line, UP NEXT, Up Next's title, key and BPM, and the how line; or "UP NEXT  Pick what's next",
+/// lead-aligned as every other state is.
 private struct BoothActivityUpNext: View {
     let state: BoothActivityState
+    let showsHow: Bool
 
     var body: some View {
         if let next = state.next {
@@ -158,7 +183,7 @@ private struct BoothActivityUpNext: View {
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: next.spoken))
-                    if let how = next.how {
+                    if showsHow, let how = next.how {
                         BoothActivityHow(how: how)
                             .accessibilityHidden(true)
                     }
@@ -168,6 +193,66 @@ private struct BoothActivityUpNext: View {
         } else {
             BoothActivityPickNext()
                 .padding(.leading, BoothActivityStyle.gutter)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Back, plain and leading, and Mixed In, a gold capsule half the width, trailing; both 36pt tall. Mixed In
+/// is the activity's one gold, with `goldInk` on it. Mixed In is gone with no Up Next, and Back on the
+/// night's first song: each would do nothing. Each runs its intent in the app on this night.
+private struct BoothActivityButtons: View {
+    let state: BoothActivityState
+    let nightID: String
+
+    @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 15
+
+    var body: some View {
+        if state.backTo != nil || state.next != nil {
+            // Each half keeps its place when the other's gone: Mixed In stays half the width and trailing on
+            // the night's first song.
+            HStack(spacing: 12) {
+                ZStack(alignment: .leading) {
+                    Color.clear.frame(height: 0)
+                    if let backTo = state.backTo {
+                        Button(intent: BoothBackIntent(nightID: nightID)) {
+                            Label {
+                                Text(LocalizedStringResource("booth.back"))
+                            } icon: {
+                                Image(systemName: "arrow.uturn.backward")
+                            }
+                            .font(.system(size: size))
+                            .foregroundStyle(BoothActivityStyle.ink2)
+                            .lineLimit(1)
+                            .frame(minHeight: 36)
+                            .padding(.leading, BoothActivityStyle.gutter)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(backTo.isEmpty
+                            ? Text(LocalizedStringResource("booth.back"))
+                            : Text(LocalizedStringResource("booth.backTo", defaultValue: "Back to \(backTo)")))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                ZStack(alignment: .trailing) {
+                    Color.clear.frame(height: 0)
+                    if let next = state.next {
+                        Button(intent: BoothMixInIntent(nightID: nightID)) {
+                            Text(LocalizedStringResource("booth.mixedIn"))
+                                .font(.system(size: size, weight: .semibold))
+                                .foregroundStyle(BoothActivityStyle.goldInk)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, minHeight: 36)
+                                .background(BoothActivityStyle.starGold, in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: String(localized: LocalizedStringResource("booth.mixedIn")) + ", " + next.title))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
     }
 }
@@ -374,6 +459,8 @@ private struct BoothActivityHow: View {
     var body: some View {
         Group {
             switch how {
+            case let .proven(cues, technique):
+                Text(provenLine(cues: cues, technique: technique))
             case let .cues(line):
                 Text(verbatim: line)
                     .font(.system(size: size, weight: .semibold, design: .monospaced))
@@ -385,6 +472,24 @@ private struct BoothActivityHow: View {
         }
         .lineLimit(1)
         .truncationMode(.tail)
+    }
+
+    /// The cues mono, as times read; the technique after the dot in the proportional face, since in mono a
+    /// word reads as code.
+    private func provenLine(cues: String?, technique: String?) -> AttributedString {
+        var line = AttributedString()
+        if let cues {
+            var run = AttributedString(cues)
+            run.font = .system(size: size, weight: .semibold, design: .monospaced)
+            line += run
+        }
+        if let technique {
+            var run = AttributedString((cues == nil ? "" : " \u{00B7} ") + technique)
+            run.font = .system(size: size, weight: .semibold)
+            line += run
+        }
+        line.foregroundColor = BoothActivityStyle.ink
+        return line
     }
 
     private func bandLine(_ band: BoothActivityState.Band, word: String, reason: String) -> AttributedString {
@@ -432,6 +537,9 @@ enum BoothActivityStyle {
     static let ink = Color(.sRGB, red: 1, green: 1, blue: 1)
     static let ink2 = rgb(0xC9CED8)
     static let ink3 = rgb(0x6F7581)
+    /// Mixed In's fill and its label: the app's `starGold` and `goldInk`, never white on gold.
+    static let starGold = rgb(0xF7B83D)
+    static let goldInk = rgb(0x261704)
 
     /// The hop line's width, and the gutter it sits in before the text.
     static let lineWidth: CGFloat = 2

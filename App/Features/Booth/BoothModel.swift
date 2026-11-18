@@ -143,12 +143,29 @@ final class BoothModel {
     }
 
     /// Mixed In: Up Next is Now. Back's pill shows for five seconds; a request off its route is routed again.
-    func mixIn() {
+    /// `fromActivity`: pressed in the Live Activity's island, where the system gives its own haptic and the
+    /// island's Back is always there, so there's no haptic and no pill.
+    func mixIn(fromActivity: Bool = false) {
         lastMove = .forward
         guard let previous = night?.nowID, night?.mixIn(at: Date(), in: setlist) != nil else { return }
-        BoothHaptics.success()
-        showBackPill(previous)
+        if !fromActivity {
+            BoothHaptics.success()
+            showBackPill(previous)
+        }
         if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }
+    }
+
+    /// Mixed In or Back pressed on the Live Activity (the expanded island), for the night `nightID`: the
+    /// same change as Booth's own buttons, when it applies to the night as it stands (`BoothRemote`).
+    /// Returns whether the night changed.
+    @discardableResult
+    func perform(_ action: BoothRemote.Action, nightID: String) -> Bool {
+        guard BoothRemote.check(action, nightID: nightID, night: night) == .applies else { return false }
+        switch action {
+        case .mixIn: mixIn(fromActivity: true)
+        case .back: back()
+        }
+        return true
     }
 
     /// Back: the last Mixed In taken back.
