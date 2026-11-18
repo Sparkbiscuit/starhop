@@ -628,6 +628,14 @@ final class NetworkModel {
         kick()
     }
 
+    /// Something else takes the stars over (a morph, a glide, a drag, a new size): an arrival under way stops,
+    /// its stars whole again wherever that puts them.
+    private func cancelArrival() {
+        guard let arrival else { return }
+        for i in arrival.to.keys where i < appear.count { appear[i] = 1 }
+        self.arrival = nil
+    }
+
     private func stepArrival(_ now: CFTimeInterval) -> Bool {
         guard let arrival else { return false }
         let t = min(1, max(0, now - arrival.start) / Arrival.duration)
@@ -662,6 +670,8 @@ final class NetworkModel {
 
     /// Fresh per-star state for a new chart.
     private func rebuild(_ layout: NetworkLayout) {
+        // An arrival's stars are the old chart's.
+        arrival = nil
         rebuildLooks(layout)
         let n = looks.count
         constellation = layout.stars.map(\.position)
@@ -993,6 +1003,7 @@ final class NetworkModel {
         settleSimulationNow()
         morph = nil
         pluck = nil
+        cancelArrival()
         cameraMove = nil
         momentum = nil
         isPlaced = false
@@ -1057,6 +1068,7 @@ final class NetworkModel {
         }
         computeWheel()
         if morph == nil, sim == nil, dragged == nil, pluck == nil {
+            cancelArrival()
             positions = targets(for: arrangement)
         }
         if isFitted {
@@ -2012,6 +2024,7 @@ final class NetworkModel {
     // MARK: - Dragging
 
     private func pickUp(_ i: Int, grabbedAt start: CGPoint, finger: CGPoint) {
+        cancelArrival()
         let p = screen(positions[i])
         let offset = CGSize(width: p.x - start.x, height: p.y - start.y)
         touch = .star(i, offset: offset)
@@ -2134,6 +2147,7 @@ final class NetworkModel {
     /// spring (0.8s), clockwise from 12 o'clock over 140ms, the camera fitting on the same spring; the dial
     /// draws on or fades. Reduce Motion crossfades.
     private func startMorph(to target: NetworkArrangement, animated: Bool) {
+        cancelArrival()
         let to = targets(for: target)
         let camera = fitCamera(for: target)
         isFitted = true
@@ -2170,6 +2184,7 @@ final class NetworkModel {
 
     /// A new chart (Show, the library, Tidy Up): the stars glide (0.5s), new ones fade in.
     private func startGlide(from: [MapPoint], to: [MapPoint], fit: Bool) {
+        cancelArrival()
         let camera = fit ? fitCameraAfter(to) : StarMapCamera(zoom: zoom, center: center)
         morph = Morph(
             start: CACurrentMediaTime(), from: from, to: to, fromWheelness: wheelness,

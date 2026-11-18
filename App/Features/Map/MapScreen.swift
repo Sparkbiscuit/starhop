@@ -358,7 +358,9 @@ struct MapScreen: View {
     /// "23 songs, 14 transitions": what the Network shows.
     private var networkCounts: String {
         if let layout = network.layout { return NetworkText.counts(layout) }
-        return NetworkText.counts(songs: library.graph.nodes.count, transitions: library.transitions.count { !$0.isDeleted })
+        // Every song by default, as the Library counts them.
+        let songs = networkShow == .all ? library.songs.count : library.graph.nodes.count
+        return NetworkText.counts(songs: songs, transitions: library.transitions.count { !$0.isDeleted })
     }
 
     private var navigationTitle: String {
