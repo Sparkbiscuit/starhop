@@ -446,7 +446,9 @@ final class NetworkModel {
         }
         if show == .all {
             for id in songIDs where !linked.contains(id) {
-                belt[id] = songs[id]?.key.map(Camelot.toCamelot)
+                // `.some` even with no key: assigning the optional chain itself left the song out altogether.
+                let key: CamelotKey? = songs[id]?.key.map(Camelot.toCamelot)
+                belt[id] = .some(key)
             }
         }
         return LayoutKey(
