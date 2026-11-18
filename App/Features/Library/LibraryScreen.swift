@@ -19,8 +19,9 @@ import SwiftUI
 /// work is done.
 ///
 /// "Fits the selected song" (`AppModel.fitsSongID`, from Show What Fits in a song's menu) narrows the list
-/// to the songs the mix check says could come next after it: proven first, then Should work and Needs a
-/// trick, in `MixCheck.shippedRanking`'s order, whatever the sort. A token over the list names the song,
+/// to the songs the mix check says could come next after it, the tight list (`MixCheckResult.isTightFit`):
+/// proven first, then Should work and Needs a trick within 6%, in `MixCheck.shippedRanking`'s order,
+/// whatever the sort. A token over the list names the song,
 /// and its button shows every song again. The search still narrows within it.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
@@ -152,12 +153,13 @@ struct LibraryScreen: View {
     }
 
     /// The songs that fit after `song`, with what the mix check says: proven, then Should work and Needs a
-    /// trick (not Worth a try, Hard or Unlikely), in `MixCheck.shippedRanking`'s order. The bands decide
-    /// what's in; the baseline only decides the order. A filter narrows, so it's stricter than Try Next
-    /// (desk 2026-11-18-mixcheck: Fits on Language listed 17 of 32 songs).
+    /// trick, leaving out pitch rides past 6% (`MixCheckResult.isTightFit`), in `MixCheck.shippedRanking`'s
+    /// order. The bands decide what's in; the baseline only decides the order. A filter narrows, so it's
+    /// tighter than Try Next and Booth's Could Work, which keep the rides (2026-11-18: Fits on Language
+    /// listed 17 of 32 songs, nearly all of them rides).
     private func fitting(_ song: Song) -> [MixSuggestion] {
         MixCheck.ranked(after: song, among: library.songs, context: library.mixContext)
-            .filter { [.proven, .shouldWork, .needsTrick].contains($0.result.band) }
+            .filter(\.result.isTightFit)
     }
 
     /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".

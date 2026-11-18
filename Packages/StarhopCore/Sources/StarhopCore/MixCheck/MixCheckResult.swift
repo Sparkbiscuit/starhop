@@ -42,6 +42,17 @@ public struct MixCheckResult: Sendable, Hashable {
         self.transition = transition
         self.lead = lead
     }
+
+    /// True for the Library's Fits filter, the tight list: proven, Should work, and Needs a trick within the
+    /// maximum pitch (6% by default). Pitch rides past it, Worth a try, Hard and Unlikely stay out of Fits;
+    /// the rides still show in Try Next and Booth's Could Work.
+    public var isTightFit: Bool {
+        switch band {
+        case .proven: true
+        case .shouldWork, .needsTrick: !(reasons.tempo?.isOverMaxPitch ?? false)
+        case .worthATry, .hard, .unlikely, .unknown: false
+        }
+    }
 }
 
 /// The mix check's verdict on a pair, best first.
@@ -157,14 +168,18 @@ public struct MixReasons: Sendable, Hashable {
         public let isPlayedKey: Bool
         /// Semitones the tempo change moves the second song's key without key lock, 0 with it.
         public let drift: Int
-        /// The confidence the score was weighted by, 0 to 1: the lower of the two songs' key confidences.
+        /// The lower of the two songs' key confidences, 0 to 1. From `MixCheck.fullKeyConfidence` (0.5) up it
+        /// counts in full; under it the score is pulled toward the middle.
         public let confidence: Double
         /// After the shift, the confidence weighting and nothing else.
         public let score: Double
+        /// True when either song's key is a preview estimate (not set by the user, not a played key): the line
+        /// says "keys estimated" rather than the band dropping for it.
+        public let isEstimated: Bool
 
         public init(
             from: MusicalKey, to: MusicalKey, relation: KeyRelation.Kind, shift: Int, isPlayedKey: Bool, drift: Int,
-            confidence: Double, score: Double
+            confidence: Double, score: Double, isEstimated: Bool = false
         ) {
             self.from = from
             self.to = to
@@ -174,6 +189,7 @@ public struct MixReasons: Sendable, Hashable {
             self.drift = drift
             self.confidence = confidence
             self.score = score
+            self.isEstimated = isEstimated
         }
 
         /// True when the pair relies on a key shift: one the check suggests, or a played key.

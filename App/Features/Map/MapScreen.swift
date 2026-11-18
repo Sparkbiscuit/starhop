@@ -1,24 +1,29 @@
 import StarhopCore
 import SwiftUI
+import TipKit
 #if os(iOS)
 import UIKit
 #endif
 
-/// The Map (docs/design/m0-screens.md, Map): the focus song in the middle, what leads into it on one side
-/// and where it goes on the other, four steps each way. Always night, in light mode too.
+/// The Star Map: one map you can look at three ways, far to near (docs/design/usability-1.md, 1), switched by
+/// one text-labelled segmented control, Keys · Links · One Song (`MapViewKind`):
+/// - **Keys** and **Links** are the sky, the whole library as a star chart (`NetworkLayer`), arranged on the
+///   Wheel or in Constellations.
+/// - **One Song** is the tree: the focus song in the middle, what leads into it on one side and where it goes
+///   on the other, four steps each way. It follows the window's `AppModel.focusID` and animates every change
+///   of focus as a hop. It opens on the star selected in the sky, else the last focus.
 ///
-/// It follows the window's `AppModel.focusID` (a tapped card, back and forward, Go to Song, Show on Map)
-/// and animates every change of focus as a hop. Toolbar: on iPhone, the focus picker (centred), back once
-/// there's history, and the switch and More in one group; on iPad and the Mac, back and forward, the song as
-/// title and subtitle, then the Tree and Network switch, Show in a capsule of its own, and Fit Map, Go to
-/// Song and the inspector toggle. Open Backup… isn't in the Map's toolbar (the Import row, File > Open
-/// Backup…, the Library's toolbar and the empty state have it).
+/// The control sits bottom centre in glass on iPhone, above the tab bar, and in the toolbar's principal place
+/// on iPad and the Mac; the View menu has the three on ⌥⌘1 to ⌥⌘3, with ⌘↓ and ⌘↑ as extra shortcuts in and
+/// out. The view is remembered per window (Keys the first time). Switching between the sky and the tree
+/// crossfades: the tree stays in the window, faded out and asleep to touch and VoiceOver, so it comes back as
+/// it was.
 ///
-/// The Map has two views (docs/design/m1-network.md): the tree, and the Network, the whole library as a star
-/// chart (`NetworkLayer`). The switch is a button beside More on iPhone and a Tree and Network segmented
-/// control, the first trailing item, on iPad and the Mac; in Network the Show slot holds Linked Songs and
-/// All Songs, and Back and Forward stay, disabled. The view is remembered per window. Switching crossfades:
-/// the tree stays in the window, faded out and asleep to touch and VoiceOver, so it comes back as it was.
+/// Toolbar (docs/design/navigation.md): on iPhone, the pencil (Jot) leading, the plain title "Star Map", and
+/// Go to Song's magnifier then More trailing; no Back, since on the map's root there's none. On iPad and the
+/// Mac, Back and Forward through One Song's songs (One Song only), the view control, then More, and Add, Go
+/// to Song and the inspector. More holds Find a Path, then how the view is shown: Show Unlinked Songs, Fit
+/// Map and Tidy Up in the sky; Before and After and Fit Map in One Song.
 struct MapScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -26,11 +31,11 @@ struct MapScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.displayScale) private var displayScale
     @AppStorage("mapShow") private var showStorage = MapTree.Show.both.rawValue
-    /// The sky or a song's tree, per window; a new window opens on the sky (docs/design/navigation.md: the
-    /// Star Map is one place with two depths). A new key, so windows that remembered the tree open on the sky
-    /// once after the update.
+    /// The sky or a song's tree, per window; a new window opens on the sky. With `arrangement` it makes the
+    /// view the control shows (`view`): Keys the first time.
     @SceneStorage("starMapDepth") private var mode: MapMode = .network
-    /// Constellations or the Wheel, per window; the Wheel the first time (star-map.md).
+    /// The sky's arrangement, per window: the Wheel (Keys) the first time, and the last sky view while One
+    /// Song shows (⌘↑ goes back to it).
     @SceneStorage("starMapArrangement") private var arrangement: NetworkArrangement = .wheel
     /// The Network's Show, per window: every song by default (docs/design/usability-1.md, 2). A new key, so
     /// windows that remembered Linked Songs show every song once after the update; Show Unlinked Songs in
@@ -152,14 +157,22 @@ struct MapScreen: View {
             } action: { frame in
                 safeFrame = frame
             }
-            .modifier(SkyOverlays(mode: mode, isNetworkPresent: isNetworkPresent, arrangement: $arrangement))
-            // "Reading BPM and key, 37 of 240", over the view control while the library works (KeyFinding.swift).
-            .modifier(SkyKeyFindingOverlay(isShown: mode == .network && isNetworkPresent, network: network, isCompact: app.isCompact))
+            .modifier(MapOverlays(mode: mode, isNetworkPresent: isNetworkPresent, view: viewBinding, network: network))
+            #if os(macOS)
+            .background { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: switchView) }
+            #else
+            .background {
+                if !app.isCompact { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: switchView) }
+            }
+            #endif
             // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
             // it's owed, and asks again once the map is back.
             .onAppear {
                 model.appeared()
                 if mode == .network { network.appeared() }
+                // Show in Star Map made while the Map wasn't there (another tab or section): the sky takes it
+                // now. Only the sky's: the tree's requests wait for its camera (`viewport`).
+                if case .showStar = app.mapRequest?.kind { handlePendingRequest() }
             }
             .onDisappear {
                 model.disappeared()
@@ -184,11 +197,6 @@ struct MapScreen: View {
         #endif
         .modifier(MapTitle(isCompact: app.isCompact, subtitle: shownTitle.subtitle, hidesTitle: !shownTitle.title))
         .toolbar { toolbar }
-        // How what's on screen is shown, in the title's menu rather than the toolbar, so the toolbar keeps
-        // only actions (docs/design/navigation.md, Which toggles become what). iPad and the Mac only: on
-        // iPhone the capsule is the title and More holds these, and an empty title menu still drew its
-        // chevron beside the capsule (nav gate, 2026-11-17).
-        .modifier(StarMapTitleMenu(isShown: !app.isCompact) { viewOptions })
         .sheet(isPresented: compactGoToSong) {
             GoToSongView(style: .sheet, onPick: goTo)
         }
@@ -218,9 +226,8 @@ struct MapScreen: View {
         .onChange(of: networkShow, initial: true) { _, show in
             network.setShow(show)
         }
-        .focusedSceneValue(\.mapMode, $mode)
+        .focusedSceneValue(\.mapView, viewBinding)
         .focusedSceneValue(\.networkShow, $networkShow)
-        .focusedSceneValue(\.networkShowInTree, networkShowInTreeCommand)
         .onChange(of: app.mapRequest) {
             handlePendingRequest()
         }
@@ -261,15 +268,17 @@ struct MapScreen: View {
 
     @MainActor private static var didApplyDebugMode = false
 
-    /// `-StarhopMapMode network|tree` and `-StarhopNetworkShow linked|all` (Debug builds, for the shots):
-    /// the window opens in that view and Show, whatever it remembered. `-StarhopNetworkNoLinks YES` draws
-    /// the Network as if the library had no transitions, for its empty state.
+    /// `-StarhopMapMode keys|links|onesong` (and the old `network` and `tree`) and `-StarhopNetworkShow
+    /// linked|all` (Debug builds, for the shots): the window opens in that view and Show, whatever it
+    /// remembered. `-StarhopNetworkNoLinks YES` draws the Network as if the library had no transitions, for
+    /// its empty state.
     private func applyDebugMode() {
         // Once a launch: not again each time the Map comes back.
         guard !Self.didApplyDebugMode else { return }
         Self.didApplyDebugMode = true
-        if let value = DebugFlags.string("StarhopMapMode"), let debugMode = MapMode(rawValue: value.lowercased()) {
-            mode = debugMode
+        if let value = DebugFlags.string("StarhopMapMode"), let debug = MapViewKind.debugValue(value) {
+            if let debugArrangement = debug.arrangement { arrangement = debugArrangement }
+            mode = debug.mode
         }
         if let value = DebugFlags.string("StarhopNetworkShow"), let show = NetworkShow(rawValue: value.lowercased()) {
             networkShow = show
@@ -295,6 +304,9 @@ struct MapScreen: View {
         switch new {
         case .network:
             guard !isNetworkPresent else { return }
+            // The arrangement the window chose while the sky was away (Keys or Links, Show in Star Map):
+            // the sky opens in it rather than morphing there.
+            network.setArrangement(arrangement, animated: false)
             network.enter()
             if old == new {
                 // The window opened on the sky.
@@ -340,19 +352,62 @@ struct MapScreen: View {
         return UnitPoint(x: point.x / fullFrame.width, y: point.y / fullFrame.height)
     }
 
-    /// A star shown in the tree (a tap on touch, a double click or Return on the Mac, the star's menu, its
-    /// VoiceOver action): it takes the focus, the Network fades out, and the tree fits round it with its
-    /// lines drawing on, as Show Map does.
+    /// A star shown in One Song (a double tap, Return, the star's menu, its VoiceOver action, One Song with
+    /// a star selected): it takes the focus, the sky fades out, and the tree fits round it with its lines
+    /// drawing on.
     private func showInTree(_ id: String) {
         app.focus(on: id)
         app.requestMap(.reveal)
         mode = .tree
     }
 
-    /// Song > Show in Tree, while the Network shows a ringed star.
-    private var networkShowInTreeCommand: NetworkShowInTree? {
-        guard mode == .network, isNetworkPresent, let ring = network.ring(focus: app.focusID) else { return nil }
-        return NetworkShowInTree(songID: ring) { showInTree(ring) }
+    /// The view the control shows: Keys, Links or One Song.
+    private var view: MapViewKind {
+        MapViewKind(mode: mode, arrangement: arrangement)
+    }
+
+    /// The sky view the window last used, Keys or Links: where ⌘↑ goes back to from One Song.
+    private var skyView: MapViewKind {
+        MapViewKind(mode: .network, arrangement: arrangement)
+    }
+
+    /// The control, the View menu and the debug flag set the view through this.
+    private var viewBinding: Binding<MapViewKind> {
+        Binding(get: { view }, set: { switchView(to: $0) })
+    }
+
+    /// Goes to a view. Keys and Links are the sky's two arrangements (switching between them morphs); One
+    /// Song opens on the star selected in the sky, else on the last focus.
+    private func switchView(to kind: MapViewKind) {
+        guard kind != view else { return }
+        if let target = kind.arrangement {
+            arrangement = target
+            mode = .network
+            return
+        }
+        if mode == .network, let id = network.selection, library.song(id) != nil {
+            showInTree(id)
+        } else {
+            mode = .tree
+        }
+    }
+
+    /// Show in Star Map and Go to Song in the sky (docs/design/usability-1.md, 3): the sky, in Keys or Links as
+    /// the window last had it (Links from One Song); unlinked songs shown if this one is unlinked and they
+    /// were hidden; and the star selected, its nameplate up, the camera on it, once the sky has placed it.
+    private func showStar(_ id: String) {
+        if networkShow == .linked, isUnlinked(id) { networkShow = .all }
+        if mode == .tree {
+            arrangement = .constellations
+            mode = .network
+        }
+        network.showStar(id)
+    }
+
+    /// A song with no transitions in or out: the sky's Linked Songs leaves it out.
+    private func isUnlinked(_ id: String) -> Bool {
+        let degree = library.graph.degree(of: id)
+        return degree.outgoing + degree.incoming == 0
     }
 
     /// "23 songs, 14 transitions": what the Network shows.
@@ -380,7 +435,10 @@ struct MapScreen: View {
     /// portrait read as a mistake.
     private var shownTitle: (title: Bool, subtitle: String?) {
         guard !app.isCompact, !viewport.isEmpty else { return (true, subtitle) }
-        let room = MapToolbarRoom.starMapTitleRoom(barWidth: toolbarWidth, hasHistory: mode == .tree)
+        let room = MapToolbarRoom.starMapTitleRoom(
+            barWidth: toolbarWidth, hasHistory: mode == .tree,
+            viewTitles: MapViewKind.allCases.map { String(localized: $0.title) }
+        )
         guard MapToolbarRoom.fits(title: navigationTitle, in: room) else { return (false, nil) }
         return (true, subtitle.flatMap { MapToolbarRoom.fits($0, in: room) ? $0 : nil })
     }
@@ -420,52 +478,51 @@ struct MapScreen: View {
 
     // MARK: - Requests
 
-    /// Fit, zoom and reveal from the View menu, the toolbar and the import sheet's "Show Map". In Network,
-    /// zoom and Fit move the chart; "Show Map" brings the tree back and reveals it, as a star's Show in
-    /// Tree does (before, it revealed the tree under a Network that stayed on top).
+    /// Fit and zoom from the View menu and More, One Song's reveal, and Show in Star Map. In the sky, zoom and
+    /// Fit move the chart; a reveal (a star shown in One Song) brings the tree in; Show in Star Map goes to
+    /// the sky and its star from any view.
     private func handlePendingRequest() {
-        if mode == .network, app.mapRequest?.kind == .reveal {
+        guard let request = app.mapRequest else { return }
+        if case let .showStar(id) = request.kind {
+            app.mapRequest = nil
+            showStar(id)
+            return
+        }
+        if mode == .network, request.kind == .reveal {
             mode = .tree
         }
-        if mode == .network, let request = app.mapRequest, request.kind != .reveal {
+        if mode == .network {
             guard network.isPlaced else { return }
             app.mapRequest = nil
             switch request.kind {
             case .zoomIn: network.zoom(by: NetworkCamera.zoomStep)
             case .zoomOut: network.zoom(by: 1 / NetworkCamera.zoomStep)
-            case .fit, .reveal: network.fit(animated: true)
+            case .fit, .reveal, .showStar: network.fit(animated: true)
             }
             return
         }
-        guard let request = app.mapRequest, model.isPlaced else { return }
-        // Zoom and Fit wait for a hop in flight; Show Map places the new focus itself.
+        guard model.isPlaced else { return }
+        // Zoom and Fit wait for a hop in flight; a reveal places the new focus itself.
         if request.kind != .reveal, app.focusID != model.focusID { return }
         app.mapRequest = nil
         switch request.kind {
         case .zoomIn: model.zoom(by: 1.25)
         case .zoomOut: model.zoom(by: 1 / 1.25)
-        case .fit: model.fit(animated: true)
+        case .fit, .showStar: model.fit(animated: true)
         case .reveal:
             if app.focusID != model.focusID { model.place(focus: app.focusID) }
             model.reveal(reduceMotion: reduceMotion)
         }
     }
 
-    /// A song picked in Go to Song takes the focus once the sheet or popover has gone, so the hop is seen.
+    /// A song picked in Go to Song, once the sheet or popover has gone, so the move is seen. It lands as Show
+    /// in Star Map does: in the sky its star is selected and centred; in One Song it takes the focus.
     private func goTo(_ id: String) {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(app.isCompact ? 320 : 120))
             app.focus(on: id)
-            // In the sky, Go to Song selects the star where it shines, rather than leaving for the tree.
-            if mode == .network { network.select(id) }
+            if mode == .network { showStar(id) }
         }
-    }
-
-    /// The song the iPhone's capsule names: the selected star in the sky (or the song you were last on),
-    /// the focus in the tree.
-    private var capsuleSong: Song? {
-        if mode == .network, let id = network.selection, let song = library.song(id) { return song }
-        return focusSong
     }
 
     /// The focus card's cover for every card a hop could grow into the focus (steps 1 and 2; a tap further
@@ -484,67 +541,51 @@ struct MapScreen: View {
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         if app.isCompact {
-            ToolbarItem(placement: .principal) {
-                focusPicker
+            // Leading: the pencil, Jot a Transition, as in every tab. No Back: on the map's root there's
+            // none, and in One Song the song you came from is a neighbour card (navigation.md, The rules).
+            ToolbarItem(placement: .navigation) {
+                AddButton()
+                    .goldToolbarTint()
             }
-            // Leading: Back (in the tree, with history), then Add, as in every tab (navigation.md, iPhone).
-            ToolbarItemGroup(placement: .navigation) {
-                Group {
-                    if app.canGoBack && mode == .tree {
-                        backButton
-                    }
-                    AddButton()
-                }
-                .goldToolbarTint()
-            }
-            // Trailing: the star button, then More.
+            // Trailing: Go to Song, then More. The title, "Star Map", is the bar's own.
             ToolbarItemGroup(placement: .primaryAction) {
                 Group {
-                    starButton
-                    Menu {
-                        viewOptions
-                    } label: {
-                        Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }
-                    }
+                    goToSongButton
+                    moreMenu
                 }
                 .goldToolbarTint()
             }
         } else {
-            // Back and forward only in the tree, where there's song history.
+            // Back and forward only in One Song, where there's song history, at the bar's leading edge.
             if mode == .tree {
-                ToolbarItemGroup(placement: .navigation) {
+                ToolbarItemGroup(placement: Self.historyPlacement) {
                     Group {
                         backButton
-                        Button {
-                            app.goForward()
-                        } label: {
-                            Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
-                        }
-                        .disabled(!app.canGoForward)
-                        .help(Text(.commandForward))
+                        forwardButton
                     }
                     .goldToolbarTint()
                 }
             }
-            // The place's own button, the star, alone; then Add, Search and the inspector, in the order every
+            // The view control in the middle of the bar. On the Mac that's the principal place; on iPad the
+            // editor role puts a principal item where the title goes (it took the title's place, and pushed
+            // Back and Forward to the trailing side), and puts secondary actions in the middle.
+            ToolbarItem(placement: Self.viewControlPlacement) {
+                StarMapViewControl(view: viewBinding)
+            }
+            // More is the place's own button, alone; then Add, Search and the inspector, in the order every
             // place keeps (navigation.md, the toolbar).
             ToolbarItem(placement: .primaryAction) {
-                starButton
+                moreMenu
                     .goldToolbarTint()
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
                 Group {
                     AddButton()
-                    Button {
-                        app.isGoToSongPresented = true
-                    } label: {
-                        Label { Text(.mapGoToTitle) } icon: { Image(systemName: "magnifyingglass") }
-                    }
-                    .help(Text(.mapGoToTitle))
-                    .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
-                        GoToSongView(style: .popover, onPick: goTo)
-                    }
+                    goToSongButton
+                        .popover(isPresented: regularGoToSong, arrowEdge: .bottom) {
+                            GoToSongView(style: .popover, onPick: goTo)
+                        }
                     InspectorToolbarButton()
                 }
                 .goldToolbarTint()
@@ -552,6 +593,47 @@ struct MapScreen: View {
         }
     }
 
+    /// Back and Forward on iPad and the Mac: leading. On iPad, beside the middle's secondary actions, the
+    /// navigation placement went to the trailing side, by More.
+    private static var historyPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .navigation
+        #else
+        .topBarLeading
+        #endif
+    }
+
+    /// Where the view control goes on iPad and the Mac: the middle of the bar.
+    private static var viewControlPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .principal
+        #else
+        .secondaryAction
+        #endif
+    }
+
+    /// Go to Song: a search over the map you're on (a sheet on iPhone, a popover elsewhere).
+    private var goToSongButton: some View {
+        Button {
+            app.isGoToSongPresented = true
+        } label: {
+            Label { Text(.mapGoToTitle) } icon: { Image(systemName: "magnifyingglass") }
+        }
+        .help(Text(.mapGoToTitle))
+        .accessibilityIdentifier("map.goToSong")
+    }
+
+    /// More: Find a Path first, then how this view is shown.
+    private var moreMenu: some View {
+        Menu {
+            moreItems
+        } label: {
+            Label { Text(.mapMenuMore) } icon: { Image(systemName: "ellipsis") }
+        }
+        .accessibilityIdentifier("map.more")
+    }
+
+    /// Back through the songs One Song has shown (iPad and the Mac): "Back to Wasted" as its tooltip.
     private var backButton: some View {
         Button {
             app.goBack()
@@ -559,46 +641,56 @@ struct MapScreen: View {
             Label { Text(.commandBack) } icon: { Image(systemName: "chevron.backward") }
         }
         .disabled(!app.canGoBack)
-        .help(Text(.commandBack))
+        .help(historyHelp(app.backHistory.last, named: { .commandBackTo($0) }, otherwise: .commandBack))
     }
 
-    /// How the Star Map is shown: the title menu on iPad and the Mac, More on iPhone. In the tree, Before
-    /// and After and Fit; in the sky, Show Unlinked Songs and Fit.
+    private var forwardButton: some View {
+        Button {
+            app.goForward()
+        } label: {
+            Label { Text(.commandForward) } icon: { Image(systemName: "chevron.forward") }
+        }
+        .disabled(!app.canGoForward)
+        .help(historyHelp(app.forwardHistory.last, named: { .commandForwardTo($0) }, otherwise: .commandForward))
+    }
+
+    /// "Back to Wasted", or plain "Back" with no song to name.
+    private func historyHelp(
+        _ id: String?, named: (String) -> LocalizedStringResource, otherwise: LocalizedStringResource
+    ) -> Text {
+        guard let title = id.flatMap({ library.song($0)?.display.title }) else { return Text(otherwise) }
+        return Text(named(title))
+    }
+
+    /// More, on every device: Find a Path first, then in the sky Show Unlinked Songs, Fit Map and Tidy Up
+    /// (Links, with stars placed by hand); in One Song, Before and After and Fit Map.
     @ViewBuilder
-    private var viewOptions: some View {
+    private var moreItems: some View {
+        Button {
+            app.findPath(from: mode == .network ? network.selection : app.focusID)
+        } label: {
+            Label { Text(.commandFindPath) } icon: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath") }
+        }
+        .disabled(library.isEmpty)
+        Divider()
         if mode == .network {
-            Picker(selection: $arrangement) {
-                Label { Text(.starMapConstellations) } icon: { Image.symbol(Image.hopSymbolName) }
-                    .tag(NetworkArrangement.constellations)
-                Label { Text(.starMapWheel) } icon: { Image(systemName: "circle.circle") }
-                    .tag(NetworkArrangement.wheel)
-            } label: {
-                Text(.starMapArrangement)
-            }
-            .pickerStyle(.inline)
             Toggle(isOn: showsUnlinked) {
                 Text(.starMapShowUnlinked)
             }
-            if network.hasPins {
+            fitButton
+            if arrangement == .constellations, network.hasPins {
                 Button {
                     network.tidyUp()
                 } label: {
-                    Label { Text(.starMapTidyUp) } icon: { Image(systemName: "wand.and.stars") }
+                    Label { Text(.starMapTidyUp) } icon: { Image(systemName: "circle.grid.cross") }
                 }
             }
         } else {
             showPicker
                 .pickerStyle(.inline)
+            Divider()
+            fitButton
         }
-        Divider()
-        fitButton
-        Divider()
-        Button {
-            app.findPath(from: app.focusID)
-        } label: {
-            Label { Text(.commandFindPath) } icon: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath") }
-        }
-        .disabled(library.isEmpty)
     }
 
     /// Show Unlinked Songs: the sky's All Songs, as a checked item.
@@ -640,220 +732,6 @@ struct MapScreen: View {
         }
     }
 
-    // MARK: - The star button
-
-    /// The star button (navigation.md, The star button), on every device: in the tree it shows the hop
-    /// and goes out to the sky; in the sky it shows the tree's glyph and goes into the selected star, or the
-    /// song you were last on. One width for both symbols, so nothing beside it moves.
-    private var starButton: some View {
-        Button {
-            mode = mode.other
-        } label: {
-            Label {
-                Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree)
-            } icon: {
-                Image.symbol(Self.symbol(mode.other))
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.bounce, value: mode)
-                    .frame(width: 30)
-            }
-        }
-        .disabled(library.isEmpty)
-        .help(Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree))
-        .accessibilityIdentifier("map.starButton")
-    }
-
-    /// The hop (the Starhop mark's own glyph) for the sky; the tree's own glyph for a song's tree.
-    private static func symbol(_ mode: MapMode) -> String {
-        mode == .tree ? "point.3.connected.trianglepath.dotted" : Image.hopSymbolName
-    }
-
-    /// The capsule's widest on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
-    /// bar, clear of the switch and More (one 104pt glass group, 16pt from the edge) by 14pt. The bar centres
-    /// a title only with more than about 12pt to spare; with less it puts it at the leading edge, as the gate
-    /// found (2026-11-17), so 134pt on a 402pt iPhone. Below that the capsule takes its song's own width, as
-    /// in M0, so a short title is never cut (a fixed 130 clipped "Wasted": AuditTests.testMapWithWasted). The
-    /// back button, 44pt at the other side, comes and goes without moving it.
-    private var capsuleWidth: CGFloat {
-        let width = viewport.isEmpty ? 402 : viewport.size.width
-        return min(220, max(120, width - 2 * (16 + 104 + 14)))
-    }
-
-    /// iPhone's principal item, centred: the focus song's art, its title and a chevron; opens Go to Song.
-    @ViewBuilder
-    private var focusPicker: some View {
-        if let song = capsuleSong {
-            Button {
-                app.isGoToSongPresented = true
-            } label: {
-                HStack(spacing: 8) {
-                    FocusPickerSong(song: song)
-                    Image(systemName: "chevron.down")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(Color.ink2)
-                }
-                .padding(.leading, 6)
-                .padding(.trailing, 10)
-                .frame(maxWidth: capsuleWidth)
-                .frame(height: 36)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            // As the bar's own titles do: the text stops growing at xxxLarge, and a long press at the
-            // accessibility sizes shows the whole title in the Large Content Viewer.
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .accessibilityShowsLargeContentViewer {
-                Text(verbatim: song.display.title)
-            }
-            .accessibilityLabel(Text(verbatim: song.display.title))
-            .accessibilityHint(Text(.mapGoToTitle))
-        }
-    }
-}
-
-/// The focus picker's art and title, changing together on a refocus, on one 240ms timeline: the old pair
-/// fades out in the first 50ms, the picker then takes the new title's width over 60ms while it's empty, and
-/// the new pair fades in over the last 130ms, so the title never runs over the chevron (gate round 3: the art
-/// flipped on the first frame while the old title stayed, then the two titles overlapped for 150ms; gate
-/// final check: the new title faded in at the old width, over the chevron, for 90ms). One animated value
-/// drives all three steps: chained completions came about 100ms late while the hop was drawing.
-private struct FocusPickerSong: View {
-    let song: Song
-
-    /// The song on its way out, and the one coming in: the picker takes up a new song only here, so the
-    /// update that brings it (inside the hop's spring) changes nothing it draws.
-    @State private var outgoing: Song?
-    @State private var incoming: Song?
-    /// Each change runs `value` the other way, 1 to 0 then 0 to 1, so a change never has to reset it
-    /// first, and one that overtakes another carries on from where that one had got to.
-    @State private var changes = 0
-    @State private var value: Double = 1
-
-    private static let duration: Double = 0.24
-
-    var body: some View {
-        FocusPickerSwap(
-            outgoing: outgoing, incoming: incoming ?? song, value: value, runsDown: changes % 2 == 1
-        )
-        .onChange(of: song) { previous, new in
-            // What the picker shows: the song it last took up, or the one it started with.
-            let old = incoming ?? previous
-            guard old.id != new.id else {
-                // The same song, edited: shown as it is now.
-                incoming = new
-                return
-            }
-            let swap: Transaction = {
-                var transaction = Transaction()
-                transaction.disablesAnimations = true
-                return transaction
-            }()
-            withTransaction(swap) {
-                outgoing = old
-                incoming = new
-                changes += 1
-            }
-            let target: Double = changes % 2 == 1 ? 0 : 1
-            let change = changes
-            withAnimation(.linear(duration: Self.duration)) {
-                value = target
-            } completion: {
-                // Done: the old pair leaves the picker altogether (at 0 it still read as clipped text).
-                guard changes == change else { return }
-                withTransaction(swap) { outgoing = nil }
-            }
-        }
-    }
-}
-
-/// The picker's pair, and during a change the old one too: the old pair fading out, the width going from
-/// the old pair's to the new one's, then the new pair fading in, all along `progress` (`FocusPickerSong`).
-/// The old pair is hidden from VoiceOver, and gone once the change is done.
-private struct FocusPickerSwap: View, Animatable {
-    let outgoing: Song?
-    let incoming: Song
-    /// Animates; `progress` is this, or 1 minus it when the change runs it down.
-    var value: Double
-    let runsDown: Bool
-
-    nonisolated var animatableData: Double {
-        get { value }
-        set { value = newValue }
-    }
-
-    /// Where the old pair has gone (50ms of 240) and where the width has arrived (110ms).
-    private static let outEnd = 0.21
-    private static let resizeEnd = 0.46
-
-    /// 0 as the change starts, 1 once it's done.
-    private var progress: Double { runsDown ? 1 - value : value }
-
-    private func ramp(_ from: Double, _ to: Double) -> Double {
-        min(max((progress - from) / (to - from), 0), 1)
-    }
-
-    var body: some View {
-        let out = ramp(0, Self.outEnd)
-        let resize = ramp(Self.outEnd, Self.resizeEnd)
-        let arrive = ramp(Self.resizeEnd, 1)
-        FocusPickerSwapLayout(resize: resize * resize * (3 - 2 * resize)) {
-            if let outgoing {
-                FocusPickerPair(song: outgoing)
-                    .opacity(1 - out * out)
-                    .accessibilityHidden(true)
-            }
-            FocusPickerPair(song: incoming)
-                .opacity(outgoing == nil ? 1 : 1 - (1 - arrive) * (1 - arrive))
-        }
-        // The focus changes inside the hop's spring: none of it reaches the pairs, which follow `progress`
-        // alone (with it, the new title crossfaded with the old one and the pairs' opacities sprang).
-        .animation(nil, value: incoming.id)
-    }
-}
-
-/// The picker's art and title.
-private struct FocusPickerPair: View {
-    let song: Song
-
-    var body: some View {
-        HStack(spacing: 8) {
-            MapArtwork(song: song, size: 22, requestSize: 22, cornerRadius: 5)
-            Text(verbatim: song.display.title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-                .contentTransition(.identity)
-        }
-    }
-}
-
-/// The pairs at the leading edge, one over the other: during a change, as wide as the old pair at `resize`
-/// 0 and the new one at 1; otherwise as wide as the one pair (each as wide as it needs, up to what's
-/// offered, past which its title truncates).
-private struct FocusPickerSwapLayout: Layout {
-    let resize: Double
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let last = subviews.last else { return .zero }
-        let b = fitted(last, proposal)
-        guard subviews.count == 2 else { return b }
-        let a = fitted(subviews[0], proposal)
-        return CGSize(width: a.width + (b.width - a.width) * resize, height: max(a.height, b.height))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for subview in subviews {
-            let size = fitted(subview, proposal)
-            subview.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
-        }
-    }
-
-    private func fitted(_ subview: LayoutSubview, _ proposal: ProposedViewSize) -> CGSize {
-        let ideal = subview.sizeThatFits(.unspecified)
-        guard let width = proposal.width, width < ideal.width else { return ideal }
-        return subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
-    }
 }
 
 /// The inspector toggle, last in the toolbar on iPad and the Mac.
@@ -901,7 +779,7 @@ extension View {
 /// The song's artists or the Network's counts under the title on iPad and the Mac (empty where they don't
 /// fit), and the title left out of the bar where there's no room for it whole; it stays the window's name.
 /// The same views whatever fits, so the map under them is never made again when the room changes. iPhone
-/// has neither: its capsule is the title.
+/// has neither: its bar shows the plain title, "Star Map".
 private struct MapTitle: ViewModifier {
     let isCompact: Bool
     let subtitle: String?
@@ -929,64 +807,69 @@ extension MapDevice {
     }
 }
 
-/// The Star Map's title menu, on iPad and the Mac only.
-private struct StarMapTitleMenu<Items: View>: ViewModifier {
-    let isShown: Bool
-    @ViewBuilder let items: () -> Items
+/// The view control (docs/design/usability-1.md, 1): Keys · Links · One Song, a text-labelled segmented
+/// control. In the toolbar's principal place on iPad and the Mac; on iPhone `MapOverlays` puts it bottom
+/// centre in glass. "starMap.view" for the tests and the concept tip's anchor.
+struct StarMapViewControl: View {
+    @Binding var view: MapViewKind
 
-    func body(content: Content) -> some View {
-        if isShown {
-            content.toolbarTitleMenu { items() }
-        } else {
-            content
+    var body: some View {
+        Picker(selection: $view) {
+            ForEach(MapViewKind.allCases) { kind in
+                Text(kind.title)
+                    .tag(kind)
+            }
+        } label: {
+            Text(.starMapView)
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        // As the bar's own items do: the words stop growing at xxxLarge, so the three always fit across an
+        // iPhone, and a long press shows them larger.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityIdentifier("starMap.view")
+        // The app's one tip, what the map means (usability-1, 6): above the control on iPhone, below it in
+        // the iPad and Mac toolbar.
+        #if os(iOS)
+        .popoverTip(StarMapTip(), arrowEdge: UIDevice.current.userInterfaceIdiom == .phone ? .bottom : .top)
+        #else
+        .popoverTip(StarMapTip(), arrowEdge: .top)
+        #endif
     }
 }
 
-/// How the sky is arranged (docs/design/navigation.md, The arrangement control): a floating glass capsule,
-/// bottom centre, with Constellations and the Wheel as two icon segments. The chosen one is a lifted pill
-/// with a gold glyph; VoiceOver and the tooltips say their names.
-private struct StarMapArrangementControl: View {
-    @Binding var arrangement: NetworkArrangement
-    @Namespace private var pill
+/// ⌘↓ and ⌘↑, the view control's extra shortcuts (docs/design/usability-1.md, 8): ⌘↓ is One Song on the
+/// selected star, ⌘↑ the sky view the window last used. A menu item holds one shortcut, and the View menu's
+/// three hold ⌥⌘1 to ⌥⌘3, so these are buttons the window keeps out of sight (iPad's keyboard list shows
+/// their names). Mac, and iPad with a keyboard.
+private struct MapViewShortcuts: View {
+    let isOneSong: Bool
+    let skyView: MapViewKind
+    let show: (MapViewKind) -> Void
 
     var body: some View {
-        GlassEffectContainer(spacing: 0) {
-            HStack(spacing: 0) {
-                segment(.constellations, symbol: Image.hopSymbolName, title: .starMapConstellations)
-                segment(.wheel, symbol: "circle.circle", title: .starMapWheel)
+        ZStack {
+            Button {
+                show(.oneSong)
+            } label: {
+                Text(MapViewKind.oneSong.title)
             }
-            .padding(3)
-            .glassEffect(.regular, in: Capsule())
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(.starMapArrangement))
-    }
-
-    private func segment(_ value: NetworkArrangement, symbol: String, title: LocalizedStringResource) -> some View {
-        let isOn = arrangement == value
-        return Button {
-            withAnimation(Motion.standard.current) { arrangement = value }
-            Haptics.selection()
-        } label: {
-            Image.symbol(symbol)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(isOn ? Color.goldText : Color.ink2)
-                .frame(width: 52, height: 36)
-                .background {
-                    if isOn {
-                        Capsule()
-                            .fill(Color.surface3.opacity(0.9))
-                            .matchedGeometryEffect(id: "pill", in: pill)
-                    }
-                }
-                .contentShape(Capsule())
+            .keyboardShortcut(.downArrow, modifiers: .command)
+            .disabled(isOneSong)
+            Button {
+                show(skyView)
+            } label: {
+                Text(skyView.title)
+            }
+            .keyboardShortcut(.upArrow, modifiers: .command)
+            .disabled(!isOneSong)
         }
         .buttonStyle(.plain)
-        .help(Text(title))
-        .accessibilityLabel(Text(title))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityIdentifier("starMap.arrangement.\(value.rawValue)")
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1026,22 +909,43 @@ private struct SkyRouteChip: View {
     }
 }
 
-/// Over the sky: how it's arranged (bottom centre) and the path it's showing, if any (top).
-private struct SkyOverlays: ViewModifier {
+/// Over the map: on iPhone the view control, bottom centre in glass above the tab bar, in all three views;
+/// and over the sky, the path it's showing, if any (top).
+private struct MapOverlays: ViewModifier {
     let mode: MapMode
     let isNetworkPresent: Bool
-    @Binding var arrangement: NetworkArrangement
+    let view: Binding<MapViewKind>
+    /// For the sky's line about keys, which tells it how much room it takes.
+    let network: NetworkModel
 
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .bottom) {
-                if mode == .network && isNetworkPresent {
-                    StarMapArrangementControl(arrangement: $arrangement)
-                        .padding(.bottom, app.isCompact ? 12 : 20)
-                        .transition(.opacity)
+                VStack(spacing: 8) {
+                    // "Reading BPM and key, 37 of 240" in the sky, just over the view control on iPhone, and
+                    // at the bottom centre on iPad and the Mac, whose control is in the toolbar (KeyFinding.swift).
+                    if mode == .network, isNetworkPresent {
+                        SkyKeyFindingLine(network: network, below: app.isCompact ? 0 : 20)
+                            .transition(.opacity)
+                    }
+                    if app.isCompact {
+                        StarMapViewControl(view: Binding(
+                            get: { view.wrappedValue },
+                            set: { new in
+                                guard new != view.wrappedValue else { return }
+                                view.wrappedValue = new
+                                Haptics.selection()
+                            }
+                        ))
+                        // Large, so each segment is a 44pt target for a thumb.
+                        .controlSize(.large)
+                        .padding(6)
+                        .glassEffect(.regular, in: Capsule())
+                    }
                 }
+                .padding(.bottom, app.isCompact ? 12 : 20)
             }
             .overlay(alignment: .top) {
                 if mode == .network, isNetworkPresent, let route = app.skyRoute, route.count > 1 {
@@ -1063,6 +967,7 @@ private struct SkyState: ViewModifier {
     let selection: String?
 
     @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
 
     func body(content: Content) -> some View {
         content
@@ -1071,6 +976,12 @@ private struct SkyState: ViewModifier {
             }
             .onChange(of: selection, initial: true) { _, id in
                 app.skySelectionID = id
+                // A tap on a star is the tip's lesson learned.
+                if id != nil { Task { await StarMapTip.starTapped.donate() } }
+            }
+            // The tip waits for a sky worth explaining: three stars or more.
+            .task(id: library.songs.count) {
+                if library.songs.count >= 3 { StarMapTip.hasThreeStars = true }
             }
             .onChange(of: app.skyRoute) { _, route in
                 if route != nil, mode != .network { mode = .network }

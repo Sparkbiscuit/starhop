@@ -116,31 +116,23 @@ struct KeyFindingLine: View {
     }
 }
 
-/// The sky's line about keys, just over the arrangement control at the bottom while the sky shows; the
-/// Star Map keeps its nameplate and route framing clear of it.
-struct SkyKeyFindingOverlay: ViewModifier {
-    let isShown: Bool
+/// The sky's line about keys (MapScreen's `MapOverlays` stacks it just over the iPhone's view control, and
+/// at the bottom centre on iPad and the Mac): it tells the Star Map how much room it takes, so the nameplate,
+/// a route's framing and the "No key yet" cluster keep clear of it.
+struct SkyKeyFindingLine: View {
     let network: NetworkModel
-    let isCompact: Bool
+    /// How far its bottom sits above the visible area's (the stack's bottom padding, where nothing is under
+    /// it): counted in the room it takes.
+    var below: CGFloat = 0
 
-    /// The arrangement control's bottom padding and height (`StarMapArrangementControl`), and 8pt more.
-    private var clearance: CGFloat { (isCompact ? 12 : 20) + 42 + 8 }
-
-    func body(content: Content) -> some View {
-        content
-            .overlay(alignment: .bottom) {
-                if isShown {
-                    KeyFindingLine()
-                        .padding(.horizontal, 16)
-                        .onGeometryChange(for: CGFloat.self) { proxy in
-                            proxy.size.height
-                        } action: { height in
-                            network.statusLineHeight = height > 0.5 ? height + 8 : 0
-                        }
-                        .padding(.bottom, clearance)
-                        .transition(.opacity)
-                        .onDisappear { network.statusLineHeight = 0 }
-                }
+    var body: some View {
+        KeyFindingLine()
+            .padding(.horizontal, 16)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height
+            } action: { height in
+                network.statusLineHeight = height > 0.5 ? height + 8 + below : 0
             }
+            .onDisappear { network.statusLineHeight = 0 }
     }
 }

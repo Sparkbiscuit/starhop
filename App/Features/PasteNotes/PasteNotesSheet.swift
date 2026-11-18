@@ -232,7 +232,7 @@ struct PasteNotesSheet: View {
                     Text(.pasteNotesExample)
                         .font(.body)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(.ink3)
+                        .foregroundStyle(.ink2)
                         .padding(24)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -376,7 +376,7 @@ struct PasteNotesSheet: View {
             .controlSize(.large)
             .accessibilityIdentifier("pasteNotes.done")
             if let songID = model.result?.showSongID {
-                NotesGoldButton(title: .pasteNotesDoneShowMap) {
+                NotesGoldButton(title: .commandShowOnMap) {
                     app.showOnMap(songID)
                     onDone()
                 }

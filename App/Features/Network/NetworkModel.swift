@@ -555,6 +555,7 @@ final class NetworkModel {
             routeNeedsFraming = false
             frameRoute()
         }
+        showPendingStar()
     }
 
     /// Whether `new` is `old` with only its belt rearranged: the same stars and lines, every constellation
@@ -1024,6 +1025,7 @@ final class NetworkModel {
     /// The Star Map has gone: motion stops, a drag is dropped where it is.
     func leave() {
         isActive = false
+        pendingStar = nil
         endDrag()
         settleSimulationNow()
         morph = nil
@@ -1075,6 +1077,7 @@ final class NetworkModel {
             routeProgress = 0
             frameRoute()
         }
+        showPendingStar()
     }
 
     /// The visible area changed (the bars, the inspector, the sidebar, a rotation). Constellations turn for
@@ -1196,7 +1199,7 @@ final class NetworkModel {
         )
     }
 
-    /// Go to Song: the star comes to the middle, at the zoom the chart has, and is selected.
+    /// The star comes to the middle, at the zoom the chart has (`showStar`, a focus change).
     func center(on id: String) {
         guard isPlaced, let i = indexByID[id] else { return }
         isFitted = false
@@ -1275,6 +1278,27 @@ final class NetworkModel {
         center(on: id)
     }
 
+    /// Show in Star Map and Go to Song (docs/design/usability-1.md, 3): any library song's star, selected with
+    /// its nameplate, and the camera centred on it at the zoom it has. A star the sky hasn't placed yet (the
+    /// sky still laying out, a Show that's changing to take it in, a library change on its way) is selected as
+    /// soon as it's placed, and centred once the stars have stopped moving.
+    func showStar(_ id: String) {
+        pendingStar = id
+        showPendingStar()
+    }
+
+    /// The star `showStar` asked for, until it's shown.
+    @ObservationIgnored private var pendingStar: String?
+
+    private func showPendingStar() {
+        guard let id = pendingStar, isActive, isPlaced, indexByID[id] != nil, !viewport.isEmpty else { return }
+        if selection != id { select(id) }
+        // A glide or a morph moves the camera itself: centre once it has landed (`rest`).
+        guard morph == nil else { return }
+        pendingStar = nil
+        center(on: id)
+    }
+
     /// The window's focus has changed once already in this model's life (so the next change is the user's).
     @ObservationIgnored private var hasSeenFocus = false
     /// When the sky first showed.
@@ -1298,6 +1322,7 @@ final class NetworkModel {
 
     /// Arrow keys: the selection goes to the nearest star that way, within 45°.
     func moveSelection(_ direction: NetworkNavigation.Direction) {
+        pendingStar = nil
         guard isPlaced, !looks.isEmpty else { return }
         let stars = looks.indices.map { NetworkLayout.Star(id: looks[$0].id, position: positions[$0], links: looks[$0].links) }
         guard let from = selection else {
@@ -1945,6 +1970,7 @@ final class NetworkModel {
     /// A tap or click: on a star, select it (a second tap on it goes to the tree); on the sky, clear the
     /// selection (a second tap fits).
     private func tap(at point: CGPoint) {
+        pendingStar = nil
         let now = CACurrentMediaTime()
         let star = hitStar(at: point, radius: tapRadius)
         let isDouble = lastTap.map { last in
@@ -2282,6 +2308,7 @@ final class NetworkModel {
     private func rest() {
         let busy = dragged != nil || pinchStart != nil
         if isBusy != busy { isBusy = busy }
+        showPendingStar()
         guard needsRest else { return }
         needsRest = false
         // A key that arrived while the stars were busy (a morph, a drag) moves its star now.
@@ -2415,14 +2442,16 @@ final class NetworkModel {
         return wheel.bounds.maxY * zoom
     }
 
-    /// The height of the line about keys (`KeyFindingLine`) over the arrangement control, while it shows (with its gap).
+    /// The height of the line about keys (`KeyFindingLine`) at the bottom of the sky, while it shows (with its
+    /// gap): over the iPhone's view control, on its own on iPad and the Mac.
     var statusLineHeight: CGFloat = 0
 
-    /// The visible area less the shell's floating chrome: the arrangement control at the bottom (and the
-    /// line about keys over it), and the route chip at the top while a route shows (MapScreen).
+    /// The visible area less the shell's floating chrome: the iPhone's view control at the bottom (iPad and
+    /// the Mac have theirs in the toolbar) and the line about keys, and the route chip at the top while a
+    /// route shows (MapScreen).
     var clearRect: CGRect {
         var r = visibleRect
-        let bottom: CGFloat = (device == .phone ? 62 : 70) + statusLineHeight
+        let bottom: CGFloat = (device == .phone ? 62 : 0) + statusLineHeight
         let top: CGFloat = route.count > 1 ? 56 : 0
         r.origin.y += top
         r.size.height = max(1, r.size.height - top - bottom)

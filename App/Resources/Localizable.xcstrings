@@ -925,6 +925,18 @@
         }
       }
     },
+    "booth.mix.keysEstimated" : {
+      "comment" : "Booth, Could Work, last in the reason line: one of the keys is estimated from the preview.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keys estimated"
+          }
+        }
+      }
+    },
     "booth.mix.needsTrick" : {
       "comment" : "Booth, Could Work: the mix check's middle predicted band, as a capsule.",
       "extractionState" : "manual",
@@ -1453,6 +1465,18 @@
         }
       }
     },
+    "command.backTo" : {
+      "comment" : "Star Map, One Song (iPad and Mac): the Back button's tooltip, with the song it goes back to (\"Back to Wasted\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to %@"
+          }
+        }
+      }
+    },
     "command.delete" : {
       "comment" : "Edit menu item on iPad, Delete key: removes the selected song from a set, or deletes the selected idea.",
       "extractionState" : "manual",
@@ -1585,6 +1609,18 @@
         }
       }
     },
+    "command.forwardTo" : {
+      "comment" : "Star Map, One Song (iPad and Mac): the Forward button's tooltip, with the song it goes to (\"Forward to Ritual\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward to %@"
+          }
+        }
+      }
+    },
     "command.goToSong" : {
       "comment" : "Go menu item, Command K: search for a song to put in the map's focus.",
       "extractionState" : "manual",
@@ -1617,6 +1653,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import a File…"
+          }
+        }
+      }
+    },
+    "command.importFromDjay" : {
+      "comment" : "File menu on the Mac: reads the djay library on this Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from djay…"
           }
         }
       }
@@ -1862,13 +1910,13 @@
       }
     },
     "command.showOnMap" : {
-      "comment" : "Menu and button: the song's tree on the Star Map.",
+      "comment" : "Song menu (⌘L), a song's menus, swipe and page, and the import and Paste Notes sheets: the Star Map comes forward with the song's star selected. Was \"Show on Map\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show on Map"
+            "value" : "Show in Star Map"
           }
         }
       }
@@ -4337,6 +4385,18 @@
         }
       }
     },
+    "mixcheck.reason.keysEstimated" : {
+      "comment" : "Mix check reason, last: one of the keys is estimated from the preview, so the band takes it on trust.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keys estimated"
+          }
+        }
+      }
+    },
     "mixcheck.reason.keysPlayed" : {
       "comment" : "Mix check reason: the second song is played in another key for this hop (\"8A to 3A played in 8A\").",
       "extractionState" : "manual",
@@ -4553,18 +4613,6 @@
         }
       }
     },
-    "nav.addHelp" : {
-      "comment" : "The Add button's tooltip.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jot a Transition (⌘N)"
-          }
-        }
-      }
-    },
     "nav.sets.all" : {
       "comment" : "Sidebar: the first row under Sets, the list of every set and chain.",
       "extractionState" : "manual",
@@ -4573,18 +4621,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All Sets"
-          }
-        }
-      }
-    },
-    "network.command.showInTree" : {
-      "comment" : "Star Map: a star's menu item and VoiceOver action that makes the song the focus and shows it in the tree.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in Tree"
           }
         }
       }
@@ -4637,30 +4673,6 @@
         }
       }
     },
-    "network.show.all" : {
-      "comment" : "Star Map: the Show choice, and the View menu item, for every song, linked or not.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All Songs"
-          }
-        }
-      }
-    },
-    "network.show.linked" : {
-      "comment" : "Star Map: the Show choice for the songs with at least one transition (the default).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linked Songs"
-          }
-        }
-      }
-    },
     "network.spoken" : {
       "comment" : "Star Map: VoiceOver for the whole chart (\"Star Map, 23 songs, 14 transitions\").",
       "extractionState" : "manual",
@@ -4697,42 +4709,6 @@
         }
       }
     },
-    "network.view.showNetwork" : {
-      "comment" : "The star button in a song's tree: goes out to the sky (VoiceOver and tooltip).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Star Map"
-          }
-        }
-      }
-    },
-    "network.view.showTree" : {
-      "comment" : "The star button in the sky: flies into the selected star's tree (VoiceOver and tooltip).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Tree"
-          }
-        }
-      }
-    },
-    "network.view.tree" : {
-      "comment" : "The Map's view switch on iPad and the Mac (a segment), and the View menu item (Option Command 1): the tree around the focus song.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tree"
-          }
-        }
-      }
-    },
     "pasteNotes.done.ideas" : {
       "comment" : "Paste Notes: under the headline, lines saved to Ideas.",
       "extractionState" : "manual",
@@ -4765,18 +4741,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing new to save"
-          }
-        }
-      }
-    },
-    "pasteNotes.done.showMap" : {
-      "comment" : "Paste Notes: the button that shows the first song of the notes on the Star Map.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show on Star Map"
           }
         }
       }
@@ -6317,26 +6281,14 @@
         }
       }
     },
-    "starMap.arrangement" : {
-      "comment" : "Star Map: how the sky is laid out, Constellations or the Wheel (the title menu, More, and the floating control's VoiceOver name).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arrange"
-          }
-        }
-      }
-    },
     "starMap.constellations" : {
-      "comment" : "Star Map arrangement: songs placed by how they link, like constellations.",
+      "comment" : "Star Map view control, the View menu (⌥⌘2): every song placed near what it mixes with. Was \"Constellations\".",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Constellations"
+            "value" : "Links"
           }
         }
       }
@@ -6377,6 +6329,42 @@
         }
       }
     },
+    "starMap.oneSong" : {
+      "comment" : "Star Map view control, the View menu (⌥⌘3): the selected song with what comes before and after.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Song"
+          }
+        }
+      }
+    },
+    "starMap.pathFromHere" : {
+      "comment" : "Star Map: the selected star's nameplate and menu, opens Find a Path from this song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path From Here"
+          }
+        }
+      }
+    },
+    "starMap.showInOneSong" : {
+      "comment" : "Star Map: a star's menu item and VoiceOver action that opens One Song on that song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in One Song"
+          }
+        }
+      }
+    },
     "starMap.showUnlinked" : {
       "comment" : "Star Map view options (the title menu, More on iPhone): also shows songs with no transitions.",
       "extractionState" : "manual",
@@ -6401,14 +6389,26 @@
         }
       }
     },
-    "starMap.wheel" : {
-      "comment" : "Star Map arrangement: songs placed around the Camelot wheel by their key.",
+    "starMap.view" : {
+      "comment" : "Star Map: the view control's name, for VoiceOver (Keys, Links, One Song).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wheel"
+            "value" : "View"
+          }
+        }
+      }
+    },
+    "starMap.wheel" : {
+      "comment" : "Star Map view control, the View menu (⌥⌘1): every song placed by key around the Camelot wheel. Was \"Wheel\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keys"
           }
         }
       }
@@ -6437,30 +6437,6 @@
         }
       }
     },
-    "starmap.arrangement.constellations" : {
-      "comment" : "Star Map: the free layout the forces make, in the arrangement control and the View menu.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Constellations"
-          }
-        }
-      }
-    },
-    "starmap.arrangement.wheel" : {
-      "comment" : "Star Map: songs in their key's place on the Camelot wheel, in the arrangement control and the View menu.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wheel"
-          }
-        }
-      }
-    },
     "starmap.playedIn" : {
       "comment" : "Star Map: VoiceOver on the nameplate when the song is played in another key on its way in (\"Played in 2B, F sharp major\").",
       "extractionState" : "manual",
@@ -6469,18 +6445,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Played in %@"
-          }
-        }
-      }
-    },
-    "starmap.tidy" : {
-      "comment" : "Star Map: clears every star placed by hand and lays Constellations out again (More menu, View menu).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tidy Up"
           }
         }
       }

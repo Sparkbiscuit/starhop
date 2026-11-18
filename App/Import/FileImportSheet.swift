@@ -253,7 +253,7 @@ struct FileImportSheet: View {
             .controlSize(.large)
             .accessibilityIdentifier("fileImport.done")
             if let songID = model.result?.showSongID {
-                NotesGoldButton(title: .pasteNotesDoneShowMap) {
+                NotesGoldButton(title: .commandShowOnMap) {
                     app.showOnMap(songID)
                     onDone()
                 }
@@ -372,7 +372,7 @@ private struct FileImportReview: View {
             if model.batch.source == .rekordbox {
                 Text(.fileImportRekordboxNotAffiliated)
                     .font(.footnote)
-                    .foregroundStyle(.ink3)
+                    .foregroundStyle(.ink2)
                     .padding(.top, 4)
             }
         }
@@ -519,7 +519,7 @@ private struct TrackReviewRow: View {
                 if let fileName = fileTitleWhenDifferent {
                     Text(.fileImportFrom(fileName))
                         .font(.caption)
-                        .foregroundStyle(.ink3)
+                        .foregroundStyle(.ink2)
                         .lineLimit(wraps ? nil : 1)
                 }
             }
