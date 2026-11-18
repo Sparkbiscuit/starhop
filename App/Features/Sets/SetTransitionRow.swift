@@ -272,10 +272,19 @@ struct SetTransitionRow: View {
     @ViewBuilder
     private func marks(_ transition: StarhopCore.Transition) -> some View {
         if transition.kind == .mashup {
-            Image(systemName: "arrow.triangle.merge")
-                .font(.caption.weight(.medium))
-                .setSecondaryText()
-                .layoutPriority(3)
+            // With its word, as on the Song page and in Jot: alone the merge mark read as a stray character
+            // (desk 2026-11-17-whole-app, Mac addendum).
+            HStack(spacing: 2) {
+                Image(systemName: "arrow.triangle.merge")
+                Text(.transitionKindMashup)
+            }
+            .font(.caption.weight(.medium))
+            .setSecondaryText()
+            .lineLimit(1)
+            .fixedSize()
+            .layoutPriority(3)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(.transitionKindMashup))
         }
         if transition.starred {
             Image(systemName: "star.fill")
