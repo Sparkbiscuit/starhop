@@ -1,0 +1,143 @@
+import AnalysisEval
+import Foundation
+
+let usage = """
+    analysis-eval features <audio dir> [--set NAME] [--decoder auto|audiotoolbox|f32] [--out FILE] [--partial] [--data DIR]
+        Reads every audio file in the folder through the Swift analyzer and writes one JSON line per track
+        (the format is in the README). With --set the lines go to data/NAME/features.jsonl, for the labelled
+        songs only, and a set with songs the folder lacks is not written unless --partial. Without --set they
+        go to --out, or stdout. The file's name without its extension is the track id.
+    analysis-eval score <set> [--songs] [--record] [--features FILE] [--data DIR]
+        Joins data/<set>/labels.json with its cached features and prints every metric with its count, by split
+        and by genre. --songs lists each song. --record writes the scores to recorded.json, the floor
+        RecordedTests holds the cache to.
+    analysis-eval sets
+        Lists the sets under data/.
+    """
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data("analysis-eval: \(message)\n".utf8))
+    exit(1)
+}
+
+/// A flag's value, removed from `arguments`.
+func take(_ flag: String, from arguments: inout [String]) -> String? {
+    guard let index = arguments.firstIndex(of: flag) else { return nil }
+    guard index + 1 < arguments.count else { fail("\(flag) needs a value") }
+    let value = arguments[index + 1]
+    arguments.removeSubrange(index...(index + 1))
+    return value
+}
+
+func takeSwitch(_ flag: String, from arguments: inout [String]) -> Bool {
+    guard let index = arguments.firstIndex(of: flag) else { return false }
+    arguments.remove(at: index)
+    return true
+}
+
+func finish(_ arguments: [String], expecting count: Int) {
+    if let stray = arguments.first(where: { $0.hasPrefix("--") }) { fail("unknown option \(stray)\n\n\(usage)") }
+    guard arguments.count == count else { fail("expected \(count) argument\(count == 1 ? "" : "s"), got \(arguments.count)\n\n\(usage)") }
+}
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+guard !arguments.isEmpty else {
+    print(usage)
+    exit(0)
+}
+let command = arguments.removeFirst()
+let dataOverride = take("--data", from: &arguments).map { URL(fileURLWithPath: $0, isDirectory: true) }
+let data = dataOverride ?? EvalPaths.data
+
+switch command {
+case "features":
+    let set = take("--set", from: &arguments)
+    let outPath = take("--out", from: &arguments)
+    let decoderName = take("--decoder", from: &arguments) ?? "auto"
+    let partial = takeSwitch("--partial", from: &arguments)
+    finish(arguments, expecting: 1)
+    let choice: Extraction.Choice
+    switch decoderName {
+    case "auto": choice = .auto
+    default:
+        guard let decoder = Extraction.Decoder(rawValue: decoderName) else { fail("--decoder is auto, audiotoolbox or f32") }
+        choice = .only(decoder)
+    }
+    let directory = URL(fileURLWithPath: arguments[0], isDirectory: true)
+    var labels: LabelSet?
+    if let set {
+        do { labels = try LabelSet.load(set, data: data) } catch { fail("\(error)") }
+    }
+    let run: Extraction.Run
+    do {
+        run = try Extraction.run(directory: directory, only: labels?.tracks.map(\.id), choice: choice) { id in
+            FileHandle.standardError.write(Data("  \(id)\n".utf8))
+        }
+    } catch {
+        fail("can't read \(directory.path): \(error)")
+    }
+    for failure in run.failures { FileHandle.standardError.write(Data("failed: \(failure.id): \(failure.reason)\n".utf8)) }
+    if !run.noAudio.isEmpty {
+        let shown = run.noAudio.prefix(5).joined(separator: ", ")
+        let more = run.noAudio.count > 5 ? " and \(run.noAudio.count - 5) more" : ""
+        FileHandle.standardError.write(Data("no audio in the folder for \(run.noAudio.count) labelled songs: \(shown)\(more)\n".utf8))
+    }
+    let incomplete = !run.failures.isEmpty || !run.noAudio.isEmpty
+    if let set, incomplete, !partial {
+        fail("\(run.lines.count) of \(labels?.tracks.count ?? 0) songs read; not writing a partial cache for \(set) (--partial writes it anyway)")
+    }
+    do {
+        let encoded = try FeatureFile.encode(run.lines)
+        if let set, outPath == nil {
+            try FeatureFile.write(run.lines, to: FeatureFile.url(set: set, data: data))
+            print("wrote \(run.lines.count) lines to \(FeatureFile.url(set: set, data: data).path)")
+        } else if let outPath {
+            try FeatureFile.write(run.lines, to: URL(fileURLWithPath: outPath))
+            print("wrote \(run.lines.count) lines to \(outPath)")
+        } else {
+            FileHandle.standardOutput.write(encoded)
+        }
+    } catch {
+        fail("\(error)")
+    }
+    exit(incomplete ? 2 : 0)
+
+case "score":
+    let showSongs = takeSwitch("--songs", from: &arguments)
+    let record = takeSwitch("--record", from: &arguments)
+    let featuresPath = take("--features", from: &arguments)
+    finish(arguments, expecting: 1)
+    let set = arguments[0]
+    if record && featuresPath != nil { fail("--record scores the set's own cache; drop --features") }
+    do {
+        let scoring = try Scoring.load(set, data: data, features: featuresPath.map { URL(fileURLWithPath: $0) })
+        print(Report.render(scoring))
+        if showSongs {
+            print("")
+            print(Report.songs(scoring))
+        }
+        if record {
+            guard scoring.missing.isEmpty else { fail("not recording: \(scoring.missing.count) labelled songs have no features") }
+            var file = (try? RecordedFile.read()) ?? RecordedFile()
+            let entry = RecordedFile.entry(for: scoring, on: RecordedFile.today())
+            file.sets[set] = entry
+            try file.write()
+            print("")
+            print("Recorded \(set) to \(EvalPaths.recorded.path)")
+            print(Report.recordedSummary(entry))
+        }
+    } catch {
+        fail("\(error)")
+    }
+
+case "sets":
+    finish(arguments, expecting: 0)
+    for set in LabelSet.available(data: data) {
+        let labels = try LabelSet.load(set, data: data)
+        let cached = FileManager.default.fileExists(atPath: FeatureFile.url(set: set, data: data).path)
+        print("\(set)  \(labels.kind.rawValue)  \(labels.tracks.count) songs  \(cached ? "features cached" : "no features")")
+    }
+
+default:
+    fail("unknown command \(command)\n\n\(usage)")
+}

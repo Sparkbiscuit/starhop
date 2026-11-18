@@ -1,0 +1,153 @@
+# analysis-eval
+
+The analyzer's measuring tool and its gate (docs/plans/analyzer.md, step 2; targets in docs/spec/bpm-key.md). A Swift package, built on the app's own `StarhopAnalysis`, so what it measures is what ships.
+
+- `analysis-eval features <audio dir>` reads audio through the analyzer and writes one JSON line per track.
+- `analysis-eval score <set>` joins a set's labels with its cached feature lines and prints every metric in the plan's section 2, with the count behind each percentage, by split (tuning, held-out) and by genre.
+- `recorded.json` holds the last scores. `swift test` fails on a drop of more than 2 points in key exact, or 1 point in BPM (strict or folded), in any split.
+
+## The limit
+
+**Cached features gate only what runs after them.** `swift test` never touches audio: it re-scores the feature lines in `data/` against the labels. That catches a change to pooling, ranking, a reranker or the scoring itself. It cannot catch a change to the DSP (decoding, tempo, chroma, templates), because the cached lines don't change when the code does.
+
+**A DSP change needs the audio on this Mac to refresh the cache:**
+
+1. Change the analyzer.
+2. `analysis-eval features <audio dir> --set <set>` rewrites `data/<set>/features.jsonl`.
+3. `swift test` now holds the new lines to `recorded.json`. A drop fails.
+4. If the change is a win (tuning up without held-out down, docs/spec/bpm-key.md), `analysis-eval score <set> --record` and commit lines and record together.
+
+`score` prints a NOTE when the cache was made by an older `Analyzer.version` than the build. It can't see a DSP change that didn't bump the version.
+
+The audio is never in the repo, and a Mac without it can still run every test.
+
+## Commands
+
+From the repo root. Time-limit long runs with `Tools/time-limit.sh`, one `swift` command at a time, scratch under `build/`:
+
+```
+swift build -c release --package-path Tools/analysis-eval --scratch-path build/analysis-eval-release
+build/analysis-eval-release/release/analysis-eval score previews-71
+build/analysis-eval-release/release/analysis-eval score previews-71 --songs
+build/analysis-eval-release/release/analysis-eval features <audio dir> --set previews-71
+swift test --package-path Tools/analysis-eval --scratch-path build/analysis-eval-build
+```
+
+Run `features` from a release build: the clip analyzer takes about 110 ms a clip there, and the timings in the lines are meant for that.
+
+| Command | What it does |
+|---|---|
+| `features <dir> [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. |
+| `score <set> [--songs] [--record] [--features FILE]` | The report. `--songs` adds every song with truth, answer and verdict. `--features` scores another file instead of the cache (for comparing decoders; it can't be recorded). `--record` writes the scores to `recorded.json`. |
+| `sets` | Lists the sets under `data/`. |
+
+`--decoder auto` reads a file with `PreviewDecoder` (AudioToolbox, the app's own, in memory) when it can, and the `.f32` otherwise. The clip pipeline reads the first 45 seconds, as the app reads a preview.
+
+## What's in `data/`
+
+Labels and cached features per set, never audio. One folder a set:
+
+```
+data/<set>/labels.json      the truth
+data/<set>/features.jsonl   one feature line per labelled song
+```
+
+### labels.json
+
+```json
+{
+  "set": "previews-71",
+  "kind": "preview",
+  "about": "where the labels came from, and what to know before trusting them",
+  "tracks": [
+    {"id": "1709178108", "artist": "Dom Dolla", "title": "Saving Up", "genre": "dance", "split": "tuning",
+     "bpm": 130, "bpmDisputed": false, "key": "Eb minor", "keyConfirmed": false}
+  ]
+}
+```
+
+- `kind` is `preview` (30 second clips) or `file` (whole tracks). It picks the targets a report prints.
+- `id` is the audio file's name without its extension, and the feature line's `id`.
+- `split` is `tuning` or `heldout`, fixed before the first run and never moved. Run held-out rarely.
+- `genre` is `dance`, `pop`, `hip-hop` or `german-rap` (German party rap), and a set may add others (previews-71 has `rock`). A report always lists the four.
+- `bpm` is the published tempo as published, not folded. `bpmDisputed: true` leaves the song out of the BPM metrics.
+- `key` is words ("Eb minor", "C# major"), read by `Camelot.parseKey`. `keyConfirmed: false` leaves the song out of the headline key metrics (docs/spec/bpm-key.md: two votes and twice the runner-up). Either of `bpm` and `key` may be absent, not both.
+- A label that repeats an id, names another split, or has a key that won't read fails the test run.
+
+### features.jsonl
+
+One compact JSON object per line, keys sorted, in the label order. Format 1. A reader ignores fields it doesn't know, so a pipeline can add fields without a format bump. Scoring reads only `bpm`, `key`, `keyConfidence`, `keyCandidates`, `analysisMs` and `decodeMs`.
+
+| Field | Meaning |
+|---|---|
+| `format` | 1 |
+| `id` | The label's id |
+| `pipeline` | `clip`: `Analyzer.analyze` over the first 45 seconds. `file`: the whole-file analyzer (step 1), when it's wired in |
+| `decoder` | `audiotoolbox` (`PreviewDecoder`, the app's own) or `f32` (the web harness's ffmpeg decode: raw interleaved stereo float, 44.1 kHz) |
+| `analyzerVersion` | `Analyzer.version` when the line was made |
+| `seconds`, `sampleRate`, `tempoRange` | Audio analyzed, its rate, the tempo fold `[lower, upper)` |
+| `bpm`, `bpmConfidence`, `bpmCandidates` | The tempo, a ranking signal (not a probability), and `[{bpm, score}]`: the best first, then the double or half and the strongest rival |
+| `beatOffset` | Seconds from the start to the first beat |
+| `key`, `keyConfidence`, `keyCandidates` | `{tonic, mode}` with tonic 0 for C up to 11 and mode `major` or `minor`; a ranking signal; `[{key, score}]` best first (three from the clip pipeline) |
+| `tuningCents`, `energy`, `webEnergy`, `loudness` | As `AnalysisResult` |
+| `measures` | `AnalysisFeatures` by name (`lufs`, `peakLoudness`, `lowLevel`, `brightness`, `onsetRate`, `fluxMean`, `pulseClarity`, `doubleRatio`, `offbeatRatio`, `lowOffbeatRatio`, `kickConcentration`, `lowShare`, `midShare`, `highShare`, `crestDB`, `tuningStrength`, `bpm`) |
+| `keyFeatures` | Optional, from the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out |
+| `decodeMs`, `analysisMs` | Wall time, in milliseconds to a tenth. Machine-dependent: reported, never gated |
+
+`keyFeatures` is the plan's section 3.5 table, every array starting at C:
+
+```json
+"keyFeatures": {
+  "chroma": [12 numbers, pooled, tuning-corrected, summing to 1],
+  "bassChroma": [12 numbers, 50 to 250 Hz, summing to 1],
+  "chromaSpread": [12 numbers, spread across the kept windows],
+  "templateScores": [24 numbers: the 12 major keys from C, then the 12 minor keys from C],
+  "tuningStrength": 0.5
+}
+```
+
+The clip analyzer keeps its chroma internal, so clip lines don't carry `keyFeatures`; `Tools/analysis-train` (step 6) trains on lines that do.
+
+### recorded.json
+
+Counts only, per set and split (`all`, `tuning`, `heldout`): songs, songs with a tempo, strict and folded BPM hits, confirmed keys, exact, top two, top three, and each other relation. A percentage is never stored, so it can't drift from its count. The gate also fails when a count changes (songs, tempos, confirmed keys), because the percentages can't then be compared: re-record on purpose. Timings aren't recorded.
+
+## The metrics
+
+`score` prints the plan's section 2, each as hits/total and a percentage, against the target for the set's kind (previews: 98% folded, 93% strict, 62% exact, 90% top three; whole files: 98%, 93%, 70% exact, 0.77 MIREX, 88% top two, clash 12% or less):
+
+- **BPM within 2%, folded:** the detected tempo, or its double or half, within 2% of the published one.
+- **BPM within 2%, strict:** the detected tempo as detected.
+- **Key exact, MIREX, top two, top three, clash:** over songs with a confirmed key. MIREX weights 1 exact, 0.5 a fifth, 0.3 the relative, 0.2 the parallel. A clash is a key that isn't exact, relative or a fifth, so the parallel counts as one. The "top" ranks are the answer first, then the candidates in order. A clip with no key (confidence 0) is wrong, never exact.
+- **Time per track:** mean and max analysis time. The whole-file target (about 1 s on an iPhone) needs a device.
+- Below the metrics: the count of each relation, and RESULTS.md's "every key label" row (unconfirmed keys included).
+
+The target column is judged on the pooled numbers. A set this small swings by several points a song (previews-71 has 46 confirmed keys and 6 in held-out), so read the counts.
+
+## Adding a set
+
+1. `data/<set>/labels.json`, with the splits fixed before any run.
+2. `analysis-eval features <audio dir> --set <set>`, with the audio in `build/datasets/` (ignored), never in the repo.
+3. `analysis-eval score <set> --record`, and commit the labels, the lines and `recorded.json`.
+
+A set with cached features and no record fails a test, so none can slip past the gate.
+
+## Whole-file features (step 1)
+
+The whole-file analyzer lands as a second pipeline in `Sources/AnalysisEval/Extraction.swift`: decode with its own reader, call `FullTrackAnalyzer.analyze`, build a `FeatureLine` with `pipeline: "file"` and `keyFeatures`. `FeatureLine(id:pipeline:decoder:sampleRate:tempoRange:result:keyFeatures:...)` takes an `AnalysisResult`, which is what the whole-file call returns. Scoring, the gate and the format don't change. A set of whole tracks has `"kind": "file"` in its labels.
+
+## previews-71, the first record
+
+- **Labels:** converted on 2026-11-18 from `web/tools/analyzer-eval/ground-truth.json` (a test checks they still agree: tempo, key, confirmed, split). Genres were assigned by artist by hand: 42 dance, 17 pop, 6 hip-hop, 6 rock, none German party rap.
+- **Audio:** the web harness's local cache, in the main checkout at `web/tools/analyzer-eval/cache/` (71 `.m4a` previews and the same 71 as `.f32`, about 785 MB, gitignored). If it's gone, `node web/tools/analyzer-eval/fetch.ts` fetches the 71 previews again (public Apple preview clips, URLs in ground-truth.json, needs curl and ffmpeg). Never commit them.
+- **Cache:** `features.jsonl` was made from the `.m4a` files through `PreviewDecoder`, the path the app takes.
+
+| | RESULTS.md (web, ffmpeg decode) | Swift, on the same ffmpeg samples (`--decoder f32`) | Swift, app decoder (`audiotoolbox`, the cache and the record) |
+|---|---|---|---|
+| BPM strict | 65/71 | 65/71 | 65/71 |
+| BPM folded | 70/71 | 70/71 | 70/71 |
+| Key exact, confirmed | 28/46 | 28/46 | **27/46** |
+| Key top three | 41/46 | 41/46 | 42/46 |
+| MIREX, tuning / held-out | 0.720 / 0.533 | 0.720 / 0.533 | 0.708 / 0.533 |
+
+On the ffmpeg samples the Swift analyzer reproduces every number in RESULTS.md. Through the app's decoder the key winner moves on three songs. The two decodes differ in length (29.98 s from ffmpeg, 30.02 s from AudioToolbox), so the analysis frames land in different places; which of the two is right, and whether alignment is the whole cause, hasn't been looked into. One song matters for the headline: bad guy, G minor (exact) on the ffmpeg samples and G major (the parallel) through AudioToolbox. The others are Don't You Worry Child (G sharp minor, wrong, becomes B minor, relative to the truth) and Lose Yourself (D minor becomes D major, an unconfirmed key). No BPM verdict moves (Get Lucky reads 116.1 and 116, both inside 2%). So 28/46 and 27/46 come from one analyzer on two decodes, and one song in 46 is the size of the decoder's effect.
