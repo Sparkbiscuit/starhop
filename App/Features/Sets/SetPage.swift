@@ -73,6 +73,36 @@ private struct SetPageHost: View {
     }
 }
 
+#if os(iOS)
+/// Booth in the set page's bar on iPhone and iPad: "Booth" beside its headphones (usability-2, 6). Booth is
+/// why the set was made, so it has its word, not a bare glyph to guess at. The label is drawn, since the bar
+/// draws a `Label` as its glyph alone whatever its style (`.titleAndIcon` left it a 36pt glyph, SidebarTests).
+/// It does what `BoothToolbarButton`, the Mac's, does: starts at the set's first song, or resumes the night
+/// already playing this set.
+private struct SetBoothButton: View {
+    let setlist: Setlist
+
+    @Environment(AppModel.self) private var app
+    @Environment(BoothModel.self) private var booth
+
+    var body: some View {
+        Button {
+            booth.start(set: setlist)
+            OpenBooth(app: app)()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "headphones")
+                    .accessibilityHidden(true)
+                Text(.boothTitle)
+            }
+            .fixedSize()
+        }
+        .accessibilityLabel(Text(.boothTitle))
+        .accessibilityIdentifier("set.booth")
+    }
+}
+#endif
+
 // MARK: - Content
 
 private struct SetPageContent: View {
@@ -154,22 +184,21 @@ private struct SetPageContent: View {
             // The title is a menu there, so it stays inline.
             .navigationBarTitleDisplayMode(.inline)
             #endif
+            // The bar: Booth, with its word, then Edit; on iPad, Jot and the inspector after them, as every
+            // place keeps them. No Add Songs here: the gold "Add Songs…" row under the last song is the
+            // page's one Add (usability-2, 6), and the Mac's Set menu still has it.
             .toolbar {
-                ToolbarItemGroup(placement: .primaryAction) {
-                    BoothToolbarButton(setlist: setlist)
-                    Button {
-                        app.requestPicker(.addToSet(setID: setlist.id))
-                    } label: {
-                        Label {
-                            Text(.commandAddSongs)
-                        } icon: {
-                            Image(systemName: "plus")
-                        }
-                    }
-                    .help(Text(.commandAddSongs))
-                    .accessibilityIdentifier("set.add")
+                ToolbarItem(placement: .primaryAction) {
                     #if os(iOS)
-                    if !entries.isEmpty {
+                    SetBoothButton(setlist: setlist)
+                    #else
+                    BoothToolbarButton(setlist: setlist)
+                    #endif
+                }
+                #if os(iOS)
+                if !entries.isEmpty {
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                    ToolbarItem(placement: .primaryAction) {
                         // Not `EditButton`: in iOS 26 its Done is a gold-filled checkmark with a pale glyph,
                         // about 1.6:1 (the M1 gate). Plain words in the bar's own glass, as the transition
                         // sheet's Done.
@@ -182,8 +211,11 @@ private struct SetPageContent: View {
                         }
                         .accessibilityIdentifier("set.edit")
                     }
-                    #endif
-                    if !app.isCompact {
+                }
+                #endif
+                if !app.isCompact {
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                    ToolbarItemGroup(placement: .primaryAction) {
                         AddButton()
                         InspectorToolbarButton()
                     }

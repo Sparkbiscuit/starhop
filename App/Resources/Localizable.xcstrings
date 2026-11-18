@@ -1921,6 +1921,18 @@
         }
       }
     },
+    "command.showSidebar" : {
+      "comment" : "iPad: the button at the leading edge of each place's bar (Star Map, Library, Sets, Ideas, Add Songs) while the sidebar is hidden; a tap shows the sidebar and its places. The system's own name for it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Sidebar"
+          }
+        }
+      }
+    },
     "command.star" : {
       "comment" : "Transition menu item: star the transition.",
       "extractionState" : "manual",

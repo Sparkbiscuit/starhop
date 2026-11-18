@@ -137,12 +137,15 @@ extension StarhopUITestCase {
     /// Launches the app on a fresh database with `library`, muted, plus `arguments`. With `largestText`,
     /// the text size is the largest accessibility size (AX5).
     @discardableResult
-    func launch(_ library: TestLibrary, _ arguments: String..., largestText: Bool = false, appearance: String = "dark") throws -> XCUIApplication {
-        try launch(library, arguments: arguments, largestText: largestText, appearance: appearance)
+    func launch(_ library: TestLibrary, _ arguments: String..., largestText: Bool = false, appearance: String = "dark",
+                portrait: Bool = false) throws -> XCUIApplication {
+        try launch(library, arguments: arguments, largestText: largestText, appearance: appearance, portrait: portrait)
     }
 
+    /// With `portrait`, the iPad launches upright instead of in landscape.
     @discardableResult
-    func launch(_ library: TestLibrary, arguments: [String], largestText: Bool = false, appearance: String = "dark") throws -> XCUIApplication {
+    func launch(_ library: TestLibrary, arguments: [String], largestText: Bool = false, appearance: String = "dark",
+                portrait: Bool = false) throws -> XCUIApplication {
         // -StarhopNoTips: the Star Map's one tip would otherwise pop over the screens the tests audit.
         var launchArguments = ["-StarhopReset", "YES", "-StarhopAppearance", appearance, "-StarhopMute", "YES",
                                "-StarhopNoTips", "YES"]
@@ -162,7 +165,9 @@ extension StarhopUITestCase {
         }
         // iPad in landscape, as the shots are: in portrait the Library beside the inspector is a compact
         // table with no column header (UITests/README.md).
-        if isPad && !XCUIDevice.shared.orientation.isLandscape {
+        if isPad && portrait {
+            if XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
+        } else if isPad && !XCUIDevice.shared.orientation.isLandscape {
             XCUIDevice.shared.orientation = .landscapeLeft
         }
         let app = XCUIApplication()

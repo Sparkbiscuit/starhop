@@ -12,7 +12,8 @@ import SwiftUI
 ///   `LibraryModel.databaseURL`). The Mac's Debug build and the TestFlight app share one container, so
 ///   every Mac run that adds, resets or edits something passes this, and never touches the library Nick
 ///   tests with. `-StarhopReset` then clears only the scratch database.
-/// - `-StarhopReset YES`: start from an empty database, with the default Library sort.
+/// - `-StarhopReset YES`: start from an empty database, with the default Library sort and the iPad's
+///   sidebar as a first launch has it (showing). `-sidebarVisibility hidden` starts it hidden instead.
 /// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
 ///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
 ///   values from djay, tags or the user stay.
@@ -113,6 +114,7 @@ enum DebugLaunch {
             UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
             UserDefaults.standard.removeObject(forKey: BoothStore.openKey)
             UserDefaults.standard.removeObject(forKey: BoothStore.historyKey)
+            UserDefaults.standard.removeObject(forKey: RegularRoot.sidebarKey)
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()
