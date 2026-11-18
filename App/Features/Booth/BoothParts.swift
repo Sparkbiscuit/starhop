@@ -22,26 +22,26 @@ struct BoothNowBlock: View {
             VStack(alignment: .leading, spacing: 4) {
                 BoothLabel(.boothLabelNow, metrics)
                 Text(verbatim: song.display.title)
-                    .font(.system(size: metrics.now, weight: .bold))
+                    .font(.booth(metrics.now, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                     .lineLimit(lineLimit)
                     .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
                 Text(verbatim: song.display.artists)
-                    .font(.system(size: metrics.secondary))
+                    .font(.booth(metrics.secondary))
                     .foregroundStyle(Color.boothInk2)
                     .lineLimit(lineLimit)
                 HStack(spacing: 12) {
                     BoothKeyBadge(key: song.effectiveKey, size: metrics.facts)
                     if let bpm = song.effectiveBPM {
                         Text(verbatim: BPMText.format(bpm))
-                            .font(.system(size: metrics.facts, design: .monospaced))
+                            .font(.booth(metrics.facts, design: .monospaced))
                             .foregroundStyle(Color.boothInk2)
                             .fixedSize()
                     }
                     Spacer(minLength: 8)
                     if let position {
                         Text(verbatim: estimate(position))
-                            .font(.system(size: metrics.facts, design: .monospaced))
+                            .font(.booth(metrics.facts, design: .monospaced))
                             .foregroundStyle(Color.boothInk2)
                             .lineLimit(1)
                             .fixedSize()
@@ -127,13 +127,13 @@ struct BoothUpNextCard: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(verbatim: song.display.title)
-                    .font(.system(size: metrics.upNext, weight: .bold))
+                    .font(.booth(metrics.upNext, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
                 if isOnRoute {
                     Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                        .font(.system(size: metrics.facts, weight: .semibold))
+                        .font(.booth(metrics.facts, weight: .semibold))
                         .foregroundStyle(Color.boothInk2)
                 }
             }
@@ -148,7 +148,7 @@ struct BoothUpNextCard: View {
                     withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
                 } label: {
                     Text(verbatim: "\u{201C}\(note)\u{201D}")
-                        .font(.system(size: metrics.note))
+                        .font(.booth(metrics.note))
                         .foregroundStyle(Color.boothInk2)
                         .lineLimit(isNoteExpanded ? nil : 2)
                         .multilineTextAlignment(.leading)
@@ -182,7 +182,7 @@ struct BoothUpNextCard: View {
             }
             if link.cueOut != nil, link.cueIn != nil {
                 Image(systemName: "arrow.right")
-                    .font(.system(size: metrics.cues * 0.6, weight: .semibold))
+                    .font(.booth(metrics.cues * 0.6, weight: .semibold))
                     .foregroundStyle(Color.boothInk2)
             }
             if let into = link.cueIn {
@@ -195,7 +195,7 @@ struct BoothUpNextCard: View {
 
     private func cue(_ text: LocalizedStringResource, gold: Bool) -> some View {
         Text(text)
-            .font(.system(size: metrics.cues, weight: .semibold))
+            .font(.booth(metrics.cues, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(gold ? Color.starGold : Color.boothInk)
     }
@@ -210,7 +210,7 @@ struct BoothUpNextCard: View {
                 HStack(spacing: 10) {
                     if !words.isEmpty {
                         Text(verbatim: words.joined(separator: " · "))
-                            .font(.system(size: metrics.reason, weight: .medium))
+                            .font(.booth(metrics.reason, weight: .medium))
                             .foregroundStyle(Color.boothInk2)
                             .lineLimit(1)
                     }
@@ -219,7 +219,7 @@ struct BoothUpNextCard: View {
             }
         } else {
             Text(.boothUntried)
-                .font(.system(size: metrics.reason, weight: .medium))
+                .font(.booth(metrics.reason, weight: .medium))
                 .foregroundStyle(Color.boothInk2)
         }
     }
@@ -278,20 +278,20 @@ struct BoothOptionCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 10) {
                         Text(verbatim: song.display.title)
-                            .font(.system(size: prediction == nil ? metrics.optionTitle : metrics.predictedTitle, weight: .semibold))
+                            .font(.booth(prediction == nil ? metrics.optionTitle : metrics.predictedTitle, weight: .semibold))
                             .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.85))
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil)
                         if let bpm = song.effectiveBPM {
                             Text(verbatim: BPMText.format(bpm))
-                                .font(.system(size: metrics.facts, design: .monospaced))
+                                .font(.booth(metrics.facts, design: .monospaced))
                                 .foregroundStyle(Color.boothInk2)
                                 .fixedSize()
                         }
                         if let prediction {
                             Text(verbatim: prediction.band)
-                                .font(.system(size: (15 * metrics.scale).rounded(), weight: .semibold))
+                                .font(.booth((15 * metrics.scale).rounded(), weight: .semibold))
                                 .foregroundStyle(prediction.bandColor.color)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
@@ -303,7 +303,7 @@ struct BoothOptionCard: View {
                     }
                     if let prediction {
                         Text(verbatim: prediction.reason)
-                            .font(.system(size: metrics.reason))
+                            .font(.booth(metrics.reason))
                             .foregroundStyle(Color.boothInk2)
                             .lineLimit(1)
                             .truncationMode(.tail)

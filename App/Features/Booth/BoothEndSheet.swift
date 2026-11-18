@@ -28,7 +28,7 @@ struct BoothEndSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(.boothEndTitle)
-                    .font(.system(size: metrics.upNext, weight: .bold))
+                    .font(.booth(metrics.upNext, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                     .accessibilityAddTraits(.isHeader)
                 GeometryReader { proxy in
@@ -46,7 +46,7 @@ struct BoothEndSheet: View {
                         String(localized: .boothEndSongs(booth.night?.played.count ?? 0)),
                         BoothText.nightLength(booth.night?.duration(at: context.date) ?? 0)
                     ))
-                    .font(.system(size: metrics.secondary))
+                    .font(.booth(metrics.secondary))
                     .foregroundStyle(Color.boothInk2)
                 }
                 VStack(spacing: 12) {
@@ -61,7 +61,7 @@ struct BoothEndSheet: View {
                         } icon: {
                             Image(systemName: savedSet ? "checkmark" : "list.number")
                         }
-                        .font(.system(size: metrics.reason, weight: .semibold))
+                        .font(.booth(metrics.reason, weight: .semibold))
                         .foregroundStyle(Color.goldInk)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .background(Color.starGold, in: Capsule())
@@ -80,7 +80,7 @@ struct BoothEndSheet: View {
                             } icon: {
                                 Image(systemName: savedTransitions ? "checkmark" : "square.and.pencil")
                             }
-                            .font(.system(size: metrics.reason, weight: .semibold))
+                            .font(.booth(metrics.reason, weight: .semibold))
                             .foregroundStyle(Color.boothInk)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .background(Color.surface3, in: Capsule())
@@ -91,11 +91,10 @@ struct BoothEndSheet: View {
                         .accessibilityIdentifier("booth.end.saveTransitions")
                     }
                     Button {
-                        dismiss()
                         onEnd()
                     } label: {
                         Text(.boothEndEndNight)
-                            .font(.system(size: metrics.reason, weight: .semibold))
+                            .font(.booth(metrics.reason, weight: .semibold))
                             .foregroundStyle(Color.boothInk)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .background(Color.surface1, in: Capsule())
@@ -108,7 +107,7 @@ struct BoothEndSheet: View {
                         dismiss()
                     } label: {
                         Text(.boothEndKeepGoing)
-                            .font(.system(size: metrics.reason, weight: .semibold))
+                            .font(.booth(metrics.reason, weight: .semibold))
                             .foregroundStyle(Color.boothInk2)
                             .frame(maxWidth: .infinity, minHeight: 56)
                             .contentShape(Rectangle())
@@ -139,7 +138,7 @@ struct BoothEndSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(.boothEndSaveTransitions)
-                    .font(.system(size: metrics.secondary, weight: .bold))
+                    .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                 Spacer()
                 Button(role: .close) { isPickingPairs = false }
@@ -160,7 +159,7 @@ struct BoothEndSheet: View {
                 BoothHaptics.success()
             } label: {
                 Text(.boothSaveTransitionsSave)
-                    .font(.system(size: metrics.reason, weight: .semibold))
+                    .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(Color.goldInk)
                     .frame(maxWidth: .infinity, minHeight: 56)
                     .background(Color.starGold, in: Capsule())
@@ -188,11 +187,11 @@ struct BoothEndSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: metrics.reason, weight: .semibold))
+                    .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(isOn ? Color.boothInk : Color.ink3)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: from?.display.title ?? "")
-                        .font(.system(size: metrics.reason, weight: .semibold))
+                        .font(.booth(metrics.reason, weight: .semibold))
                         .lineLimit(1)
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.turn.down.right")
@@ -200,7 +199,7 @@ struct BoothEndSheet: View {
                         Text(verbatim: to?.display.title ?? "")
                             .lineLimit(1)
                     }
-                    .font(.system(size: metrics.reason))
+                    .font(.booth(metrics.reason))
                     .foregroundStyle(Color.boothInk2)
                 }
                 Spacer(minLength: 0)
@@ -230,7 +229,7 @@ struct BoothNightList: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(.boothEndTitle)
-                    .font(.system(size: metrics.secondary, weight: .bold))
+                    .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
@@ -262,16 +261,16 @@ struct BoothNightList: View {
         return HStack(spacing: 12) {
             HStack(spacing: 12) {
             Text(verbatim: "\(index + 1)")
-                .font(.system(size: metrics.reason, design: .monospaced))
+                .font(.booth(metrics.reason, design: .monospaced))
                 .foregroundStyle(Color.ink3)
                 .frame(minWidth: 28, alignment: .trailing)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: song?.display.title ?? "")
-                    .font(.system(size: metrics.reason, weight: isNow ? .bold : .semibold))
+                    .font(.booth(metrics.reason, weight: isNow ? .bold : .semibold))
                     .foregroundStyle(Color.boothInk)
                     .lineLimit(1)
                 Text(verbatim: song?.display.artists ?? "")
-                    .font(.system(size: metrics.reason * 0.85))
+                    .font(.booth(metrics.reason * 0.85))
                     .foregroundStyle(Color.boothInk2)
                     .lineLimit(1)
             }
@@ -286,7 +285,7 @@ struct BoothNightList: View {
                     dismiss()
                 } label: {
                     Text(.boothBackHere)
-                        .font(.system(size: metrics.reason * 0.85, weight: .semibold))
+                        .font(.booth(metrics.reason * 0.85, weight: .semibold))
                         .foregroundStyle(Color.boothInk)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)

@@ -93,7 +93,7 @@ struct BoothConstellation: View, Animatable {
             // two loops sharing plain Int IDs trapped the Star Map).
             ForEach(Array(stars.enumerated()).filter { $0.element.wasRequest }, id: \.offset) { item in
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.booth(10, weight: .semibold))
                     .foregroundStyle(Color.boothInk2)
                     .tag("mark-\(item.offset)")
             }

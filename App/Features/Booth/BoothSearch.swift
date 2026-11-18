@@ -41,7 +41,7 @@ struct BoothSearch: View {
                         HStack {
                             Text(.jotAppleMusic)
                                 .textCase(.uppercase)
-                                .font(.system(size: metrics.label, weight: .semibold))
+                                .font(.booth(metrics.label, weight: .semibold))
                                 .tracking(metrics.label * 0.08)
                                 .foregroundStyle(metrics.labelColor)
                             Spacer()
@@ -67,13 +67,13 @@ struct BoothSearch: View {
     private var field: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: fieldSize * 0.8, weight: .semibold))
+                .font(.booth(fieldSize * 0.8, weight: .semibold))
                 .foregroundStyle(Color.boothInk2)
                 .accessibilityHidden(true)
             TextField(text: $query, prompt: Text(.librarySearchPrompt).foregroundStyle(Color.ink3)) {
                 Text(.librarySearchPrompt)
             }
-            .font(.system(size: fieldSize))
+            .font(.booth(fieldSize))
             .foregroundStyle(Color.boothInk)
             .focused($isFocused)
             .autocorrectionDisabled()
@@ -102,11 +102,11 @@ struct BoothSearch: View {
                 ArtworkView(template: art, size: 44, key: key, cornerRadius: 6)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: title)
-                        .font(.system(size: (22 * metrics.scale).rounded(), weight: .semibold))
+                        .font(.booth((22 * metrics.scale).rounded(), weight: .semibold))
                         .foregroundStyle(Color.boothInk)
                         .lineLimit(1)
                     Text(verbatim: artists)
-                        .font(.system(size: (17 * metrics.scale).rounded()))
+                        .font(.booth((17 * metrics.scale).rounded()))
                         .foregroundStyle(Color.boothInk2)
                         .lineLimit(1)
                 }
@@ -116,7 +116,7 @@ struct BoothSearch: View {
                 }
                 if let bpm {
                     Text(verbatim: BPMText.format(bpm))
-                        .font(.system(size: (17 * metrics.scale).rounded(), design: .monospaced))
+                        .font(.booth((17 * metrics.scale).rounded(), design: .monospaced))
                         .foregroundStyle(Color.boothInk2)
                         .fixedSize()
                 }
@@ -160,7 +160,7 @@ struct BoothRequestSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text(.boothRequest)
-                    .font(.system(size: metrics.secondary, weight: .bold))
+                    .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                 Spacer()
                 Button(role: .close) { dismiss() }

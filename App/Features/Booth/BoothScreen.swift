@@ -64,16 +64,6 @@ struct BoothScreen: View {
             .sheet(isPresented: $isNightListShown) {
                 BoothNightList(metrics: metrics)
             }
-            #if os(macOS)
-            .onKeyPress(.upArrow) { moveKey(-1, plan: plan) }
-            .onKeyPress(.downArrow) { moveKey(1, plan: plan) }
-            .onKeyPress(.return) { chooseKeyed(plan: plan) }
-            .onKeyPress("r") {
-                guard booth.night?.played.isEmpty == false else { return .ignored }
-                isRequesting = true
-                return .handled
-            }
-            #endif
         }
         .preferredColorScheme(.dark)
         .foregroundStyle(Color.boothInk)
@@ -82,9 +72,19 @@ struct BoothScreen: View {
         .statusBarHidden()
         #endif
         #if os(macOS)
+        // The Mac's keys (docs/design/booth.md): ↑ ↓ through the options, Return makes one Up Next, R asks
+        // for a request. ⌘Return, ⌘F, ⌘Z and ⌘. are the buttons' own shortcuts.
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
+        .onKeyPress(.upArrow) { moveKey(-1, plan: booth.plan) }
+        .onKeyPress(.downArrow) { moveKey(1, plan: booth.plan) }
+        .onKeyPress(.return) { chooseKeyed(plan: booth.plan) }
+        .onKeyPress("r") {
+            guard booth.night?.played.isEmpty == false else { return .ignored }
+            isRequesting = true
+            return .handled
+        }
         #endif
         .onAppear {
             booth.isShowing = true
@@ -112,7 +112,6 @@ struct BoothScreen: View {
             reveal = 0
             withAnimation(.easeOut(duration: 0.3)) { reveal = 1 }
         }
-        .accessibilityIdentifier("booth")
     }
 
     // MARK: - Layout
@@ -217,7 +216,7 @@ struct BoothScreen: View {
                 isEnding = true
             } label: {
                 Text(.boothEnd)
-                    .font(.system(size: (17 * metrics.scale).rounded(), weight: .semibold))
+                    .font(.booth((17 * metrics.scale).rounded(), weight: .semibold))
                     .foregroundStyle(Color.boothInk2)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
@@ -243,7 +242,7 @@ struct BoothScreen: View {
             .accessibilityIdentifier("booth.constellation")
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 Text(verbatim: BoothText.clock(context.date))
-                    .font(.system(size: (17 * metrics.scale).rounded(), weight: .medium))
+                    .font(.booth((17 * metrics.scale).rounded(), weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(Color.boothInk2)
                     .fixedSize()
@@ -259,7 +258,7 @@ struct BoothScreen: View {
         if let request = booth.night?.request, let song = library.song(request.songID) {
             HStack(spacing: 10) {
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .font(.system(size: metrics.reason, weight: .semibold))
+                    .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(Color.boothInk2)
                     .accessibilityHidden(true)
                 Group {
@@ -269,7 +268,7 @@ struct BoothScreen: View {
                         Text(.boothRouteFinding(song.display.title))
                     }
                 }
-                .font(.system(size: metrics.reason, weight: .semibold))
+                .font(.booth(metrics.reason, weight: .semibold))
                 .foregroundStyle(Color.boothInk2)
                 .lineLimit(1)
                 Spacer(minLength: 8)
@@ -277,7 +276,7 @@ struct BoothScreen: View {
                     booth.dropRequest()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: metrics.reason, weight: .semibold))
+                        .font(.booth(metrics.reason, weight: .semibold))
                         .foregroundStyle(Color.boothInk2)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -360,7 +359,7 @@ struct BoothScreen: View {
             HStack(spacing: 8) {
                 BoothLabel(.boothLabelUpNext, metrics)
                 Text(.boothPickNext)
-                    .font(.system(size: metrics.note))
+                    .font(.booth(metrics.note))
                     .foregroundStyle(Color.boothInk2)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
@@ -376,7 +375,7 @@ struct BoothScreen: View {
             booth.mixIn()
         } label: {
             Text(.boothMixedIn)
-                .font(.system(size: metrics.button, weight: .semibold))
+                .font(.booth(metrics.button, weight: .semibold))
                 .foregroundStyle(Color.goldInk)
                 .frame(maxWidth: .infinity, minHeight: metrics.mixedInHeight)
                 .background(Color.starGold, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -452,7 +451,7 @@ struct BoothScreen: View {
                     } icon: {
                         Image(systemName: "arrow.uturn.backward")
                     }
-                    .font(.system(size: metrics.reason, weight: .semibold))
+                    .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(Color.boothInk)
                     .padding(.horizontal, 18)
                     .frame(minHeight: 44)
@@ -468,7 +467,7 @@ struct BoothScreen: View {
                     booth.back()
                 } label: {
                     Label { Text(.boothBack) } icon: { Image(systemName: "arrow.uturn.backward") }
-                        .font(.system(size: metrics.secondary, weight: .semibold))
+                        .font(.booth(metrics.secondary, weight: .semibold))
                         .foregroundStyle(booth.night?.canGoBack == true ? Color.boothInk : Color.ink3)
                         .padding(.horizontal, 16)
                         .frame(minHeight: metrics.barHeight)
@@ -484,7 +483,7 @@ struct BoothScreen: View {
                 } label: {
                     Label { Text(.boothRequest) } icon: { Image(systemName: "magnifyingglass") }
                         .labelStyle(TrailingIconLabelStyle())
-                        .font(.system(size: metrics.secondary, weight: .semibold))
+                        .font(.booth(metrics.secondary, weight: .semibold))
                         .foregroundStyle(Color.boothInk)
                         .padding(.horizontal, 22)
                         .frame(minHeight: metrics.barHeight)
@@ -509,7 +508,7 @@ struct BoothScreen: View {
             topBar(metrics)
             VStack(alignment: .leading, spacing: 20) {
                 Text(.boothEmpty)
-                    .font(.system(size: metrics.upNext, weight: .bold))
+                    .font(.booth(metrics.upNext, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)
@@ -525,9 +524,14 @@ struct BoothScreen: View {
 
     // MARK: - End, and the Mac's keys
 
+    /// End Night: Booth closes with the night still drawn, and the night ends once it's gone, so the
+    /// closing cover never flashes the empty state. Closing the cover takes the end sheet with it.
     private func endNight() {
-        booth.endNight()
         onClose()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            booth.endNight()
+        }
     }
 
     #if os(macOS)

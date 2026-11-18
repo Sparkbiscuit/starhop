@@ -4,6 +4,14 @@ import SwiftUI
 import UIKit
 #endif
 
+extension Font {
+    /// Booth's type: SF Pro at a size `BoothMetrics` has already scaled with Dynamic Type. Every Booth text
+    /// goes through here, so how Booth's fonts are made is decided in one place.
+    static func booth(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        .system(size: size, weight: weight, design: design)
+    }
+}
+
 /// Booth's type sizes (docs/design/booth.md, Type and colour): the iPhone's, the iPad's and the Mac's, and
 /// the iPhone's at 1.25 for iPad portrait. Each is scaled with Dynamic Type relative to `.title` (one
 /// `@ScaledMetric` factor), so Booth still follows the user's text size.
@@ -66,7 +74,7 @@ struct BoothLabel: View {
     var body: some View {
         Text(text)
             .textCase(.uppercase)
-            .font(.system(size: metrics.label, weight: .semibold))
+            .font(.booth(metrics.label, weight: .semibold))
             .tracking(metrics.label * 0.08)
             .foregroundStyle(metrics.labelColor)
             .accessibilityAddTraits(.isHeader)
@@ -86,10 +94,10 @@ struct BoothKeyBadge: View {
         HStack(spacing: size * 0.2) {
             if played {
                 Image(systemName: "tuningfork")
-                    .font(.system(size: size * 0.75, weight: .semibold))
+                    .font(.booth(size * 0.75, weight: .semibold))
             }
             Text(verbatim: key.map(KeyName.code) ?? "?")
-                .font(.system(size: size, weight: .semibold, design: .monospaced))
+                .font(.booth(size, weight: .semibold, design: .monospaced))
         }
         .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.boothInk2)
         .padding(.horizontal, size * 0.35)
@@ -115,7 +123,7 @@ struct BoothFlames: View {
             HStack(spacing: 1) {
                 ForEach(0..<min(rating, 5), id: \.self, content: Self.flame)
             }
-            .font(.system(size: size, weight: .semibold))
+            .font(.booth(size, weight: .semibold))
             .foregroundStyle(.starGold)
             .fixedSize()
             .accessibilityElement()
