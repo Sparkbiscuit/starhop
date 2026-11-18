@@ -233,7 +233,7 @@ struct JotSheet: View {
             slot(.into)
             listenFootnote(.into)
                 .padding(.leading, artCentre + 12)
-                .padding(.trailing, 44)
+                .padding(.trailing, 12)
             if from != nil, into != nil {
                 details
                     .padding(.top, 14)
@@ -389,31 +389,21 @@ struct JotSheet: View {
         let pick = field == .from ? from : into
         let side = field == .from ? "from" : "into"
         if let pick, pick.heard {
-            let mark = HStack(spacing: 6) {
+            // One layout at every size (the audit reads a layout that switches as partial Dynamic Type): the
+            // words wrap before they squeeze, and the link keeps the trailing edge.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "shazam.logo")
                     .accessibilityHidden(true)
                 Text(.listenMatched)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("jot.listen.matched.\(side)")
-            }
-            Group {
+                Spacer(minLength: 8)
                 if let url = pick.appleMusicURL {
-                    // One line where it fits; else Apple Music under the words, never the words squeezed.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            mark.fixedSize()
-                            Spacer(minLength: 0)
-                            appleMusicLink(url, side: side).fixedSize()
-                        }
-                        VStack(alignment: .leading, spacing: 0) {
-                            mark.fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, 6)
-                            appleMusicLink(url, side: side)
-                        }
-                    }
-                } else {
-                    mark.frame(minHeight: 28)
+                    appleMusicLink(url, side: side)
                 }
             }
+            .frame(minHeight: 28)
             .font(.footnote)
             .foregroundStyle(.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -444,8 +434,9 @@ struct JotSheet: View {
     /// target comes from padding, so the words grow with Dynamic Type.
     private func appleMusicLink(_ url: URL, side: String) -> some View {
         Link(destination: url) {
-            HStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
                 Text(.listenAppleMusic)
+                    .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "arrow.up.forward")
                     .imageScale(.small)
                     .accessibilityHidden(true)
@@ -579,24 +570,33 @@ struct JotSheet: View {
 
     /// Between the fields, the hop drawn the map's way (docs/design/desk/2026-11-17-jot.md, note 2): a 2pt
     /// line in the art column from From's art to Into's, dashed `ink3` until both songs are in, then the two
-    /// keys' colours with the arrival dot. The pair's chips sit 12pt to its right; Swap stays trailing.
+    /// keys' colours with the arrival dot. The pair's chips sit 12pt to its right; Swap stays trailing. A
+    /// heard From's footnote runs the field's width above them, its Apple Music link at the trailing edge.
     private var connector: some View {
         let both = from != nil && into != nil
-        return HStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
+            listenFootnote(.from)
+                .padding(.leading, artCentre + 12)
+                .padding(.trailing, 12)
+            HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    listenFootnote(.from)
                     if let from, let into, !from.isSame(as: into) {
                         // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
                         RelationChips(from: from.song, to: into.song, proven: false, wraps: true, toKey: toKey)
                             .transition(.opacity)
                     }
                     if savesAsHeard {
-                        Label { Text(.listenSavesAsHeard) } icon: { Image(systemName: "ear") }
-                            .font(.footnote)
-                            .foregroundStyle(.ink2)
-                            .padding(.vertical, 4)
-                            .transition(.opacity)
-                            .accessibilityIdentifier("jot.listen.savesAsHeard")
+                        Label {
+                            Text(.listenSavesAsHeard)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } icon: {
+                            Image(systemName: "ear")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.ink2)
+                        .padding(.vertical, 4)
+                        .transition(.opacity)
+                        .accessibilityIdentifier("jot.listen.savesAsHeard")
                     }
                 }
                 .padding(.leading, artCentre + 12)
@@ -614,8 +614,9 @@ struct JotSheet: View {
                 .foregroundStyle(.ink2)
                 .disabled((from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty) || listeningSlot != nil)
                 .help(Text(.jotSwap))
+            }
+            .frame(minHeight: 28)
         }
-        .frame(minHeight: 28)
         .background(alignment: .leading) {
             JotHopLine(
                 fromColor: keyColor(from?.song), intoColor: toKey.map { KeyPalette.color($0, scheme: colorScheme) } ?? keyColor(into?.song), isDrawn: both,
