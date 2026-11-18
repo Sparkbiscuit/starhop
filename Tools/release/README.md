@@ -22,6 +22,7 @@ If the app record is ever missing, `archive.sh` and `upload-testflight.sh` stop 
 | 1. See the version and build number | `Tools/release/version.sh` | project.yml. No key, no network |
 | 2. See the plan | `Tools/release/upload-testflight.sh --dry-run` | project.yml. Reads no key, builds and sends nothing |
 | 3. Check the app record | `python3 -I Tools/release/asc.py check` | the key and the network. Read only |
+| 3b. Check the Mac app launches and stays up | `Tools/release/smoke-mac.sh` | Xcode, XcodeGen. Builds into build/DerivedData-smoke; run it before every upload (build 245's Mac build crashed at launch) |
 | 4. Validate with Apple, upload nothing | `Tools/release/upload-testflight.sh --validate-only` | the app record, the key, Xcode signed in to Nick's Apple Account, XcodeGen |
 | 5. Upload to internal TestFlight | `Tools/release/upload-testflight.sh` | everything in step 4, plus no uncommitted changes and HEAD on origin/main |
 | 6. Make sure `Internal` exists with Nick on it | `python3 -I Tools/release/asc.py group` | the app record and the key. No build needed |
