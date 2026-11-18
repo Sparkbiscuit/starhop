@@ -1,0 +1,60 @@
+{
+  "format" : 1,
+  "sets" : {
+    "previews-71" : {
+      "kind" : "preview",
+      "provenance" : "clip/audiotoolbox/v2",
+      "recorded" : "2026-11-18",
+      "scores" : {
+        "all" : {
+          "bpmFolded" : 70,
+          "bpmN" : 71,
+          "bpmStrict" : 65,
+          "fifth" : 4,
+          "keyAllExact" : 35,
+          "keyAllN" : 71,
+          "keyExact" : 27,
+          "keyN" : 46,
+          "keyTop2" : 36,
+          "keyTop3" : 42,
+          "parallel" : 2,
+          "relative" : 7,
+          "songs" : 71,
+          "wrong" : 6
+        },
+        "heldout" : {
+          "bpmFolded" : 12,
+          "bpmN" : 12,
+          "bpmStrict" : 11,
+          "fifth" : 0,
+          "keyAllExact" : 4,
+          "keyAllN" : 12,
+          "keyExact" : 3,
+          "keyN" : 6,
+          "keyTop2" : 4,
+          "keyTop3" : 5,
+          "parallel" : 1,
+          "relative" : 0,
+          "songs" : 12,
+          "wrong" : 2
+        },
+        "tuning" : {
+          "bpmFolded" : 58,
+          "bpmN" : 59,
+          "bpmStrict" : 54,
+          "fifth" : 4,
+          "keyAllExact" : 31,
+          "keyAllN" : 59,
+          "keyExact" : 24,
+          "keyN" : 40,
+          "keyTop2" : 32,
+          "keyTop3" : 37,
+          "parallel" : 1,
+          "relative" : 7,
+          "songs" : 59,
+          "wrong" : 4
+        }
+      }
+    }
+  }
+}
