@@ -65,7 +65,7 @@ Expanded, by region:
 
 - **Black**, white ink, and key colours, exactly as in Booth.
 - **Band colours** (`bandGood`, `bandTrick`, `bandHard`) appear only in an untried how line.
-- **No gold anywhere.** Gold in Booth is Mixed In, the hop itself, and the Live Activity has no Mixed In. It's a glance, not a control (see Not now).
+- **No gold, except Mixed In in the expanded island** (below). Gold in Booth is Mixed In, the hop itself, and nowhere else.
 - **Key colours come from the app's `KeyPalette` (dark)**, compiled into the extension as `StarhopLink` is. Don't copy them into a second table. The content state carries key codes, not colours.
 
 ## When it starts, changes and ends
@@ -101,8 +101,40 @@ On starhop-phone, through `shoot.sh` once the plumbing lands, with a debug flag 
 4. **Dynamic Island**, compact and expanded, over another app.
 5. **End Night:** the activity is gone at once.
 
+## Afternoon ruling, 2026-11-18: one interactive place, the expanded island
+
+**Yes to Mixed In, with Back beside it, in the expanded Dynamic Island only. No to Listen. The Lock Screen stays a glance.**
+
+- **Why the expanded island.** It takes a long press to open, so a tap there is deliberate. A pocket or a sleeve doesn't long-press. Mid-mix, with Booth's screen off or djay in front, it's one squeeze and one tap.
+- **Why not the Lock Screen.** Its buttons take a single tap on a lit screen, which is how false mixes happen. It also has no room under its 160pt for a button row without losing the how line.
+- **Why Back is beside it.** A Mixed In you didn't mean must be undone where it happened. Booth's Back always undoes the last Mixed In, so it's always valid here. That's the same pair as Booth's bottom bar.
+- **Why not Listen.** The microphone needs the app in front, and in a booth two tracks blending won't match (docs/design/listen.md, Later). Listen in Booth is a later design.
+- **Not "Played".** The app's word for the hop is Mixed In, and the island uses the app's words.
+
+Expanded, with the buttons:
+```
+┌ leading ───┬ center ─────────────────┬ trailing ┐
+│ [2B]       │ brand new chanel$  126  │ ≈ 2:58   │
+├────────────┴─────────────────────────┴──────────┤  bottom
+│ ┃ UP NEXT  Wasted               ⑂[2B]  112      │
+│ ┃ Out 3:12 → In 0:32 · Echo out                 │
+│  ↶ Back                 ┏━━━━━━━━━━━━━━━━━━━━┓  │
+│                         ┃     Mixed In       ┃  │  starGold, goldInk, 36pt
+│                         ┗━━━━━━━━━━━━━━━━━━━━┛  │
+└─────────────────────────────────────────────────┘
+```
+- **Mixed In:** trailing, a capsule half the width, 36pt tall. `starGold` fill with "Mixed In" in `goldInk`, 15pt semibold. It's the activity's one gold, and never white on gold.
+- **Back:** leading, plain, `arrow.uturn.backward` and "Back" in `boothInk2`, 15pt. It has the same 36pt height as a hit area.
+- **When there's no Up Next,** Mixed In is gone (not greyed out). The bottom reads "UP NEXT  Pick what's next" with Back alone.
+- **On the first song of the night,** Back is gone too: there's nothing to go back to.
+- **Room:** if the island's height runs short, the how line goes first, never the buttons.
+- **What a tap does:** each runs a `LiveActivityIntent` in the app's process: `BoothModel.mixIn()` or `back()` on the persisted night, then the activity's update. The app's haptics don't fire (the system gives its own), and Booth's motion plays the next time it's opened. Booth's 5-second "Back to …" pill isn't drawn here, since the Back button is always there.
+- **VoiceOver:** "Mixed In, Wasted" and "Back to brand new chanel$".
+- **Strings:** reused, `booth.mixedIn` and `booth.back`. No new ones.
+- **The gate:** a shot of the expanded island with and without Up Next, then Mixed In tapped. Now becomes Wasted, Up Next reads "Pick what's next", and Booth opened shows the same night.
+
 ## Not now
 
-- **Mixed In from the Lock Screen or the island** (a `LiveActivityIntent` button). It's the obvious next step and would be magic mid-mix. But a pocket or a sleeve could claim a mix that didn't happen, and a gold button on the Lock Screen needs its own design for that. Next sprint, with Back beside it.
+- **Mixed In on the Lock Screen.** The island has it (above). The Lock Screen stays a glance, for the reasons given there.
 - **The out cue turning gold** in the activity. It needs a scheduled update, or push, which waits for sync's server.
 - **iPad and the Mac.** iPad has no Dynamic Island, and Booth's Mac window is already its own glance.

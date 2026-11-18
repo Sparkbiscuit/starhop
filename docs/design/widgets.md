@@ -91,5 +91,74 @@ On starhop-phone and starhop-ipad, by hand or with a gallery shot:
 
 ## Not now
 
-- **Data widgets** (a recent transition, Try Next, a set's next song) wait for an App Group and the library in a shared container.
+- **Data widgets:** ruled in below (Try Next), now that the App Group exists.
 - **A ShazamKit "what's playing" widget** waits for the ShazamKit service on the App ID and a real microphone.
+
+## Afternoon rulings, 2026-11-18 (for after the 14:30 build)
+
+### a. The Booth control: confirmed, with Listen beside it
+
+The design above stands: **Booth**, `headphones`, white, opening `starhop://booth`, in Control Center, on the Lock Screen's corners and on the Action button.
+
+It's joined by a third control from docs/design/listen.md: **Listen**, `shazam.logo`, white, opening `starhop://listen` (Jot with From already listening). Jot keeps the gold. In the gallery the order is Jot, Listen, Booth, which is how often each gets reached for.
+
+### b. One data widget earns a slot: Try Next
+
+**Try Next** is the one this afternoon: one untried pair that should work, from your own library, a new one each morning. It's the only one of the three that brings you something you didn't already know, and it's what the app is for: the next hop. The other two lose:
+- **A recent transition** shows you what you just did.
+- **A set's next song** is Booth's job, and Booth's Live Activity does it on the night.
+
+**What it picks.** The app writes the picks into the App Group, and the widget only reads. The app writes up to 7 pairs whenever the library or its transitions change:
+- the Song page's own Try Next (`MixCheck.ranked`, `isFit`, untried);
+- taken from the songs you've used most (most transitions), Should work first, then Needs a trick;
+- no song twice in the 7.
+
+With each pair it writes both songs' title, artist, key, whole BPM, the band, Mix check's reason line (trick first), and a 120pt thumbnail of each song's art saved into the group.
+
+**Timeline:** one entry a day, at 6am local, stepping through the 7 pairs. Nothing moves in between, and the art never changes under you.
+
+**Small:**
+```
+┌────────────────────┐  nightNavy
+│ TRY NEXT           │  11pt semibold, tracking .08em, ink2
+│ [A]╲               │  A's art 40pt, B's art 40pt overlapped
+│     ╲[B]           │  with the hop line between, A's key colour into B's
+│ Ritual             │  15pt semibold, white, one line
+│ → Saving Up        │  15pt semibold, white, one line
+│ Should work        │  13pt semibold, band colour
+└────────────────────┘
+```
+
+**Medium:**
+```
+┌────────────────────────────────────────────────────┐
+│ TRY NEXT                                           │
+│ [A] Ritual            ┄┄┄┄┄▸  [B] Saving Up        │
+│     Tiësto · [2B] 115           Dom Dolla · [2A] 130 │
+│ Should work: 115 to 130 BPM (+13%), 2B to 2A, …    │  13pt: band word in colour, reason in ink2
+└────────────────────────────────────────────────────┘
+```
+- **A on the left, B on the right:** 52pt art, title 15pt semibold, artist 13pt `ink2`, Booth's small key badge and BPM.
+- **The hop line** between the two arts, 2pt, dashed (untried), from A's key colour into B's, with the arrival dot.
+- **Bottom line:** the band word in its colour, a colon, then the reason in `ink2`, one line, cut at the tail.
+
+**Colour:** `nightNavy` ground, key and band colours only, no gold. The widget suggests; it doesn't act. **Tinted and clear:** the art goes to the system's treatment, and the band word and the line take the tint. Words carry the meaning, so nothing depends on colour.
+
+**Tap:** opens Jot with From and Into filled, exactly as tapping a Try Next row on the Song page does. Saving is still the person's choice. The new link is `starhop://jot?from=<id>&into=<id>`, which extends `StarhopLink.jot`.
+
+**States:**
+- **No library yet:** "TRY NEXT" then "Add songs, and the pairs worth trying show up here." 15pt `ink2`. A tap opens Add Songs (`starhop://import`).
+- **Nothing left to try** (every fit pair is already a transition): "Every pair that fits is already a transition. Jot a new one." A tap opens Jot.
+- **Art missing:** the key-colour tile with `music.note`, as the map draws a song with no art.
+- **Placeholder** (the gallery): Ritual into Saving Up from the demo library, never the person's own songs.
+
+**VoiceOver:** "Try next, Ritual into Saving Up, should work, 115 to 130 BPM…".
+
+**Strings (new, DRAFT):**
+- `widget.tryNext.title`: "Try Next" (the gallery name), with the description "A pair from your library that should mix, a new one each morning."
+- `widget.tryNext.label`: "TRY NEXT" (drawn in capitals by the style; the string is "Try Next").
+- `widget.tryNext.empty`: "Add songs, and the pairs worth trying show up here."
+- `widget.tryNext.allTried`: "Every pair that fits is already a transition. Jot a new one."
+- `widget.tryNext.spoken`: "Try next, %1$@ into %2$@, %3$@"
+
+**The gate:** small and medium, full colour and tinted, for three states: a pair, no library, all tried. Plus one tap that opens Jot filled.
