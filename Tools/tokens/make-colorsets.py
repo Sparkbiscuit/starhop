@@ -37,6 +37,11 @@ TOKENS = {
     "AccentColor": ("8D5E04", "F7B83D", "7A5003", "F7B83D"),
     # The launch screen: the map is the first screen and is always night, in light mode too.
     "LaunchNight": ("060911", "060911", "060911", "060911"),
+    # Booth (docs/design/booth.md, Type and colour): the one place the night goes fully black, with white
+    # titles (21:1) and a light grey for notes and facts (13:1). Booth is dark in every appearance.
+    "BoothBlack": ("000000", "000000", "000000", "000000"),
+    "BoothInk": ("FFFFFF", "FFFFFF", "FFFFFF", "FFFFFF"),
+    "BoothInk2": ("C9CED8", "C9CED8", "DDE1E8", "DDE1E8"),
 }
 
 
