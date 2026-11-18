@@ -16,10 +16,14 @@ struct RegularRoot: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var detailFrame: CGRect = .zero
     @State private var dropTopInset: CGFloat = 0
+    @State private var columns: NavigationSplitViewVisibility = .automatic
+    /// The sidebar's visibility before an inspector in iPad portrait put it away, to put it back on close.
+    @State private var columnsBeforeInspector: NavigationSplitViewVisibility?
+    @State private var isPortrait = false
 
     var body: some View {
         @Bindable var app = app
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: sidebarSelection) {
                 ForEach(AppSection.places) { section in
                     SidebarRow(section: section, count: sidebarCount(for: section))
@@ -123,6 +127,21 @@ struct RegularRoot: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        #if os(iOS)
+        // iPad portrait: the inspector opening beside the sidebar laid itself over the table and dimmed it.
+        // Put the sidebar away while it's open, as Music and Files do, so the table keeps its width (desk
+        // 2026-11-17-whole-app, item 11), and bring it back on close.
+        .onGeometryChange(for: Bool.self) { $0.size.height > $0.size.width } action: { isPortrait = $0 }
+        .onChange(of: app.inspectorShown.wrappedValue) { _, shown in
+            if shown, isPortrait, columns != .detailOnly {
+                columnsBeforeInspector = columns
+                withAnimation(Motion.standard.current) { columns = .detailOnly }
+            } else if !shown, let before = columnsBeforeInspector {
+                columnsBeforeInspector = nil
+                withAnimation(Motion.standard.current) { columns = before }
+            }
+        }
+        #endif
     }
 
     /// The detail stack's path: the set pages while Sets shows, and nothing for the other sections, which
