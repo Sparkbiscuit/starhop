@@ -39,6 +39,8 @@ import SwiftUI
 /// - `-StarhopSpotlight <title text>`: a tap on that song's Spotlight result, as the system hands it over (an
 ///   `NSUserActivity` of `CSSearchableItemActionType` naming its link), through the same path
 ///   (`StarhopLink(activity:)`, `AppModel.open`). `"<from title>|<to title>"` taps that transition's.
+/// - `-StarhopSpotlightFind <title>`: asks Core Spotlight for this app's item with exactly that title, as
+///   Home Screen search would, and opens the link it carries: proof the indexer sent the library.
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
@@ -104,7 +106,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopSpotlight",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopSpotlight", "StarhopSpotlightFind",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -239,6 +241,16 @@ enum DebugLaunch {
             activity.userInfo = [CSSearchableItemActivityIdentifier: link.url.absoluteString]
             try? await Task.sleep(for: .milliseconds(500))
             if let followed = StarhopLink(activity: activity) { await app.open(followed, library: library) }
+        case "StarhopSpotlightFind":
+            // Waits up to 15 seconds for the indexer to send the library.
+            await waitForLibrary(library, songs: 1)
+            for _ in 0..<30 {
+                if let identifier = await spotlightItems(titled: value).first, let link = StarhopLink(string: identifier) {
+                    await app.open(link, library: library)
+                    break
+                }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
         case "StarhopHop":
             if let song = library.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5
@@ -320,6 +332,34 @@ enum DebugLaunch {
         for _ in 0..<50 where library.setlist(chain.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
         }
+    }
+
+    /// The identifiers of this app's Spotlight items titled exactly `title`, from Core Spotlight's own index
+    /// (`-StarhopSpotlightFind`).
+    /// Nonisolated, with Sendable handlers: CoreSpotlight calls them on its own queue, and a closure that
+    /// inherited the main actor trapped there (`dispatch_assert_queue`).
+    private nonisolated static func spotlightItems(titled title: String) async -> [String] {
+        final class Found: @unchecked Sendable {
+            let lock = NSLock()
+            var identifiers: [String] = []
+        }
+        let found = Found()
+        let escaped = title.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let context = CSSearchQueryContext()
+        context.fetchAttributes = ["title"]
+        let query = CSSearchQuery(queryString: "title == \"\(escaped)\"", queryContext: context)
+        let identifiers = await withCheckedContinuation { continuation in
+            query.foundItemsHandler = { @Sendable items in
+                found.lock.withLock { found.identifiers += items.map(\.uniqueIdentifier) }
+            }
+            query.completionHandler = { @Sendable _ in
+                continuation.resume(returning: found.lock.withLock { found.identifiers })
+            }
+            query.start()
+        }
+        // The query runs only while something holds it.
+        withExtendedLifetime(query) {}
+        return identifiers
     }
 
     /// A path, or a file name in the app's tmp folder.

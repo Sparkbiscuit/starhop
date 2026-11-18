@@ -44,6 +44,17 @@ final class JotAnywhereTests: StarhopUITestCase {
         waitForTransitionEditor(app)
     }
 
+    /// The real index: once the library is in, Core Spotlight holds its songs. `-StarhopSpotlightFind` asks
+    /// Spotlight for the app's item titled Warehouse Edit, as Home Screen search does, and opens the link
+    /// the item carries: the song's page.
+    @MainActor
+    func testSpotlightIndexHoldsTheLibrary() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "map", "-StarhopSpotlightFind", "Warehouse Edit")
+        waitFor(app.buttons["Show on Map"].firstMatch, "Song's actions, after Spotlight found the song", timeout: 30)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Warehouse Edit")).firstMatch.exists,
+                      "Warehouse Edit's page, from its item in the index")
+    }
+
     /// The whole trip through the real Spotlight: the library is indexed at launch, Home Screen search finds
     /// Warehouse Edit, and tapping the result opens its page in Starhop.
     @MainActor
@@ -64,22 +75,32 @@ final class JotAnywhereTests: StarhopUITestCase {
         } else {
             springboard.swipeDown()
         }
-        let field = springboard.descendants(matching: .any).matching(NSPredicate(
+        // Search runs in its own process, Spotlight, over the Home Screen.
+        let search = XCUIApplication(bundleIdentifier: "com.apple.Spotlight")
+        let field = search.descendants(matching: .any).matching(NSPredicate(
             format: "elementType == %d OR elementType == %d",
             XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue
         )).firstMatch
         if !field.waitForExistence(timeout: 5) {
-            print(springboard.debugDescription)
+            print(search.debugDescription)
             XCTFail("Home Screen search didn't open")
             return
         }
         pause(1)
-        springboard.typeText("Warehouse Edit")
-        let result = springboard.descendants(matching: .any).matching(NSPredicate(
+        search.typeText("Warehouse Edit")
+        let result = search.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS %@ AND elementType != %d AND elementType != %d",
             "Warehouse Edit", XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue
         )).firstMatch
-        XCTAssertTrue(result.waitForExistence(timeout: 20), "Warehouse Edit in Home Screen search")
+        // Web suggestions come first; the app's results sit further down the list.
+        var found = result.waitForExistence(timeout: 8)
+        for _ in 0..<4 where !found {
+            let top = search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            top.press(forDuration: 0.1, thenDragTo: search.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)))
+            found = result.waitForExistence(timeout: 3)
+        }
+        if !found { print(search.debugDescription) }
+        XCTAssertTrue(found, "Warehouse Edit in Home Screen search")
         result.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "Starhop, after the result's tap")
         waitForSong(app)

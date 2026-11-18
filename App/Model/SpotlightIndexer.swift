@@ -121,7 +121,7 @@ actor SpotlightWriter {
         index.beginBatch()
         body(index)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-            index.endBatch(withClientState: state) { error in
+            index.endBatch(withClientState: state) { @Sendable error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             }
         }
@@ -129,7 +129,7 @@ actor SpotlightWriter {
 
     private func deleteAll() async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
-            index.deleteSearchableItems(withDomainIdentifiers: [Self.songDomain, Self.transitionDomain]) { error in
+            index.deleteSearchableItems(withDomainIdentifiers: [Self.songDomain, Self.transitionDomain]) { @Sendable error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }
             }
         }
@@ -138,7 +138,7 @@ actor SpotlightWriter {
     /// The state the last batch saved, or nil (a new index, or one Spotlight has reset).
     private func lastState() async throws -> Data? {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data?, any Error>) in
-            index.fetchLastClientState { state, error in
+            index.fetchLastClientState { @Sendable state, error in
                 if let error { continuation.resume(throwing: error) } else { continuation.resume(returning: state) }
             }
         }
