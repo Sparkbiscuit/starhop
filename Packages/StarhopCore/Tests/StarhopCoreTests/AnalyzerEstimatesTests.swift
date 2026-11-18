@@ -118,6 +118,57 @@ struct AnalyzerEstimatesTests {
         #expect(!deleted.wantsPreviewAnalysis(versions))
     }
 
+    @Test("A whole-file reading never counts as a stale preview estimate, whatever the preview floors say")
+    func wantsSkipsWholeFiles() {
+        func whole<V>(_ value: V, version: Int = 3) -> ResolvedValue<V> {
+            ResolvedValue(value: value, source: .fullTrackAnalysis, confidence: 0.8, date: now, analyzerVersion: version)
+        }
+        // Preview floors far past the whole-file reading's version: before the fix all three looked stale, and
+        // the preview queue fetched this song's preview on every launch, only for the ladder to refuse it.
+        let raised = AnalyzerVersions(current: 9, bpm: 9, key: 9, energy: 9)
+        var read = song()
+        read.bpm = whole(124.0)
+        read.key = whole(aMinor)
+        read.energy = whole(7)
+        #expect(!read.wantsPreviewAnalysis(versions))
+        #expect(!read.wantsPreviewAnalysis(raised))
+
+        // An old whole-file reading isn't the preview's to redo either.
+        var old = song()
+        old.bpm = whole(124.0, version: 1)
+        old.key = whole(aMinor, version: 1)
+        old.energy = whole(7, version: 1)
+        #expect(!old.wantsPreviewAnalysis(raised))
+
+        // A gap the whole file left (no tempo found) is still the preview's to fill.
+        var noTempo = read
+        noTempo.bpm = nil
+        #expect(noTempo.wantsPreviewAnalysis(versions))
+
+        // A preview estimate beside whole-file values goes stale as before.
+        var mixed = read
+        mixed.energy = estimate(6)
+        #expect(!mixed.wantsPreviewAnalysis(versions), "the estimate is current")
+        #expect(mixed.wantsPreviewAnalysis(raised), "the estimate is stale; the whole-file values aren't")
+
+        // Tier 2 or better on all three measures, an override counting: nothing to add.
+        var settled = song()
+        settled.bpm = ResolvedValue(value: 124.0, source: .djay, confidence: 0.95, date: then)
+        settled.key = whole(aMinor)
+        settled.energyOverride = 6
+        #expect(!settled.wantsPreviewAnalysis(raised))
+        settled.energyOverride = nil
+        settled.energy = estimate(6)
+        #expect(settled.wantsPreviewAnalysis(raised), "a stale estimate with no override over it")
+
+        // A bare tag (tier 3) isn't the analyzer's, so it never goes stale: only gaps count.
+        var tagged = song()
+        tagged.bpm = ResolvedValue(value: 124.0, source: .fileTags, confidence: 0.5, date: then)
+        tagged.key = whole(aMinor)
+        tagged.energy = whole(7)
+        #expect(!tagged.wantsPreviewAnalysis(raised))
+    }
+
     @Test("The analyzer version round-trips, and a value without one encodes as before")
     func coding() throws {
         let encoder = JSONEncoder()

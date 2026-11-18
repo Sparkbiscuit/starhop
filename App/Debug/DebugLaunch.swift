@@ -26,6 +26,9 @@ import SwiftUI
 ///   library").
 /// - `-StarhopImportWrong YES`: import a JSON file that isn't a backup, with the sheet ("That's not a
 ///   Starhop backup").
+/// - `-StarhopImportMusic <path>[|<path>...]`: import music files as a drop or the file picker would, through
+///   their review, so Import hands them to the whole-file reading (`FullTrackQueue`). With
+///   `-StarhopNoCatalog YES` the review doesn't look them up in Apple Music: each comes in as its tags have it.
 /// - `-StarhopFileReview rekordbox|csv|files`: open a file's review on a small made-up rekordbox collection,
 ///   Exportify CSV or three music files (`ImportReviewFixtures`). The CSV and files are matched to Apple
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
@@ -157,7 +160,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopFits",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen",
     ]
 
@@ -276,6 +279,9 @@ enum DebugLaunch {
         case "StarhopFileReview":
             try? await Task.sleep(for: .milliseconds(500))
             importer.review = ImportReviewFixtures.review(value)
+        case "StarhopImportMusic":
+            try? await Task.sleep(for: .milliseconds(500))
+            importer.importFiles(value.split(separator: "|").map { fileURL(String($0)) })
         case "StarhopPasteNotes":
             if DebugFlags.bool(flag) {
                 try? await Task.sleep(for: .milliseconds(500))

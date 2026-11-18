@@ -49,37 +49,53 @@ enum FileImportFailure: Error, Equatable, Sendable {
     case unreadable
 }
 
+/// What a rekordbox collection, CSV playlist or music files read as: the batch, and for music files each
+/// track's file with its security scope still held, so the whole file can be read once it's imported
+/// (`FullTrackQueue`). Letting go of `files` lets the scopes go.
+struct FileImportRead: Sendable {
+    var batch: ImportBatch
+    /// Music files only: each track's file, by track ID.
+    var files: [String: ScopedFile] = [:]
+}
+
 /// Reads rekordbox collections, CSV playlists and music files into an `ImportBatch`, off the main actor,
 /// inside each file's security scope (coordinated, so a file in iCloud Drive downloads first). Music files'
-/// audio is never copied or kept: only their tags, length and a fingerprint are read (docs/spec/legal.md).
+/// audio is never copied or kept: only their tags, length and a fingerprint are read here (docs/spec/legal.md),
+/// and their scopes stay held for the whole-file reading after Import.
 enum FileImportReader {
     @concurrent
-    static func read(_ urls: [URL], kind: ImportFileKind, at date: Date = Date()) async -> Result<ImportBatch, FileImportFailure> {
+    static func read(_ urls: [URL], kind: ImportFileKind, at date: Date = Date()) async -> Result<FileImportRead, FileImportFailure> {
         switch kind {
         case .rekordbox:
             guard let url = urls.first, let data = readData(url) else { return .failure(.unreadable) }
             do {
                 let batch = try RekordboxXMLReader().read(data).batch(at: date)
-                return batch.tracks.isEmpty ? .failure(.noSongs) : .success(batch)
+                return batch.tracks.isEmpty ? .failure(.noSongs) : .success(FileImportRead(batch: batch))
             } catch {
                 return .failure(.notRekordbox)
             }
         case .csv:
             guard let url = urls.first, let data = readData(url) else { return .failure(.unreadable) }
             do {
-                return .success(try PlaylistCSV.read(data, name: url.deletingPathExtension().lastPathComponent, at: date))
+                let batch = try PlaylistCSV.read(data, name: url.deletingPathExtension().lastPathComponent, at: date)
+                return .success(FileImportRead(batch: batch))
             } catch .noTitleColumn {
                 return .failure(.noTitleColumn)
             } catch {
                 return .failure(.noSongs)
             }
         case .audio:
-            let scoped = urls.map { $0.startAccessingSecurityScopedResource() }
-            defer {
-                for (url, isScoped) in zip(urls, scoped) where isScoped { url.stopAccessingSecurityScopedResource() }
-            }
+            // Held from here: the ones whose tracks come in go on to the review, the rest are let go below.
+            let scoped = urls.map(ScopedFile.init)
             do {
-                return .success(try await AudioFileReader().read(urls, at: date))
+                let batch = try await AudioFileReader().read(urls, at: date)
+                // `AudioFileReader` names each track "f<index>" by its place in `urls`.
+                let ids = Set(batch.tracks.map(\.id))
+                var files: [String: ScopedFile] = [:]
+                for (index, file) in scoped.enumerated() where ids.contains("f\(index)") {
+                    files["f\(index)"] = file
+                }
+                return .success(FileImportRead(batch: batch, files: files))
             } catch {
                 return .failure(.noAudio)
             }

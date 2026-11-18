@@ -1,5 +1,6 @@
 import StarhopCore
 import StarhopSources
+import StarhopStore
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -27,6 +28,8 @@ struct FileImportSheet: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
+    /// The whole-file reading: Import hands it each music file, its scope still held.
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @State private var pages: [Page] = []
 
     enum Page: Hashable {
@@ -139,7 +142,7 @@ struct FileImportSheet: View {
                         .buttonStyle(.glass)
                     if model.importFailed { importFailedNote }
                     Spacer(minLength: 0)
-                    NotesGoldButton(title: .pasteNotesImport) { model.performImport(actions: actions) }
+                    NotesGoldButton(title: .pasteNotesImport) { model.performImport(actions: actions, fileReading: fileReading, database: library.database) }
                         .disabled(!model.canImport)
                         .keyboardShortcut(.return, modifiers: .command)
                         .accessibilityIdentifier("fileImport.import")
@@ -176,7 +179,7 @@ struct FileImportSheet: View {
 
     private var importButton: some View {
         Button {
-            model.performImport(actions: actions)
+            model.performImport(actions: actions, fileReading: fileReading, database: library.database)
         } label: {
             Text(.pasteNotesImport)
                 .fontWeight(.semibold)

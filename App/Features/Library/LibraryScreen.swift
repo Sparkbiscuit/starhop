@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopStore
 import SwiftUI
 
 /// The Library (docs/design/m0-screens.md, Library): every song, sorted and searchable. A `List` of
@@ -30,6 +31,7 @@ struct LibraryScreen: View {
     @Environment(AppleMusic.self) private var appleMusic
     @Environment(CatalogBackfillQueue.self) private var backfill
     @Environment(PreviewAnalysisQueue.self) private var analysis
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @FocusState private var isSearchFocused: Bool
     @State private var catalog = LibraryCatalogSearch()
 
@@ -40,7 +42,7 @@ struct LibraryScreen: View {
         let fits = app.fitsSongID.flatMap { library.song($0) }
         let fitted = fits.map(fitting)
         let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
-        let work = LibraryWork(backfill: backfill, analysis: analysis)
+        let work = LibraryWork(backfill: backfill, analysis: analysis, files: fileReading)
         let songs = query.filter(fitted?.map(\.song) ?? app.sort.order.sorted(library.songs) { id in
             let degree = graph.degree(of: id)
             return degree.incoming + degree.outgoing

@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopStore
 import SwiftUI
 
 /// Song's numbers (docs/design/m0-screens.md, Song, 3): one `surface1` tile, four columns with hairline
@@ -9,13 +10,15 @@ import SwiftUI
 /// While the song's BPM, key or energy is still coming (its preview is being found in Apple Music or read),
 /// the line under the strip says "Reading BPM and key…", so the question marks aren't left bare. It's the
 /// line "All estimates from the preview" takes once they're in, so the words swap in place and the strip
-/// never moves.
+/// never moves. A song whose three values were all read from its music file says "Read from the whole file"
+/// there instead (docs/plans/analyzer.md, 3.6, state 3; the full set of states waits for step 9).
 struct StatStrip: View {
     let song: Song
 
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewAnalysisQueue.self) private var analysis
     @Environment(CatalogBackfillQueue.self) private var backfill
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isTapping = false
@@ -29,16 +32,30 @@ struct StatStrip: View {
             && song.energy?.source == .previewEstimate
     }
 
+    /// Key, BPM and energy all read from the song's whole music file: said once under the strip, as the
+    /// estimates are.
+    private var allWholeFile: Bool {
+        song.keyOverride == nil && song.bpmOverride == nil && song.energyOverride == nil
+            && song.key?.source == .fullTrackAnalysis && song.bpm?.source == .fullTrackAnalysis
+            && song.energy?.source == .fullTrackAnalysis
+    }
+
     /// Something the strip shows as unknown is on its way: the song is waiting for its preview to be found or
-    /// read.
+    /// read, or for its music file to be read (not while the file waits for Low Power Mode or heat: the
+    /// Library says so, and "Reading" would sit there).
     private var isReading: Bool {
         (song.effectiveBPM == nil || song.effectiveKey == nil || song.effectiveEnergy == nil)
-            && (analysis.isPending(song.id) || backfill.isPending(song.id))
+            && (analysis.isPending(song.id) || backfill.isPending(song.id) || isFileReading)
+    }
+
+    private var isFileReading: Bool {
+        guard let fileReading, fileReading.pause == nil else { return false }
+        return fileReading.isPending(song)
     }
 
     /// A tile's source line, or none when the footer says it for all three.
     private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
-        allEstimates ? nil : source
+        allEstimates || allWholeFile ? nil : source
     }
 
     var body: some View {
@@ -58,6 +75,13 @@ struct StatStrip: View {
                     .font(.caption)
                     .foregroundStyle(.ink2)
                     .padding(.leading, 4)
+                    .transition(.opacity)
+            } else if allWholeFile {
+                Text(.songStatsAllWholeFile)
+                    .font(.caption)
+                    .foregroundStyle(.ink2)
+                    .padding(.leading, 4)
+                    .accessibilityIdentifier("stat.wholeFile")
                     .transition(.opacity)
             }
         }
@@ -395,7 +419,8 @@ enum StatSource {
         case .user: .statSourceYou
         case .djay, .rekordbox, .mixedInKey, .traktor, .serato, .engineDJ: .statSourceDjApp
         case .community: .statSourceCommunity
-        case .fullTrackAnalysis, .fileTags, .musicApp: .statSourceFiles
+        case .fullTrackAnalysis: .statSourceWholeFile
+        case .fileTags, .musicApp: .statSourceFiles
         case .playlistExport: .statSourcePlaylistExport
         case .web: .statSourceBackup
         case .getSongBPM: .statSourceLookup

@@ -3905,6 +3905,30 @@
         }
       }
     },
+    "library.work.filesPausedHot" : {
+      "comment" : "Library subtitle, after the song count, while imported music files wait to be read because the device is running hot (\"271 songs · files paused while the device cools\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "files paused while the device cools"
+          }
+        }
+      }
+    },
+    "library.work.filesPausedLowPower" : {
+      "comment" : "Library subtitle, after the song count, while imported music files wait to be read because Low Power Mode is on (\"271 songs · files paused in Low Power Mode\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "files paused in Low Power Mode"
+          }
+        }
+      }
+    },
     "library.work.finding" : {
       "comment" : "Library subtitle, after the song count, while songs that came in without a preview or artwork are looked up in Apple Music in the background (\"271 songs · finding 240 in Apple Music\"). Lowercase: it follows the count.",
       "extractionState" : "manual",
@@ -3937,6 +3961,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "reading BPM and key, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "library.work.readingFiles" : {
+      "comment" : "Library subtitle, after the song count, while imported music files are read from start to end for BPM, key and energy: how many files are done of how many (\"271 songs · reading files, 3 of 12\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading files, %1$lld of %2$lld"
           }
         }
       }
@@ -6665,6 +6701,18 @@
         }
       }
     },
+    "song.stats.allWholeFile" : {
+      "comment" : "Under the Song page stats when key, BPM and energy were all read from the song's whole music file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read from the whole file"
+          }
+        }
+      }
+    },
     "song.tryNext.jot" : {
       "comment" : "VoiceOver action on a Try Next row: opens Jot a Transition from this song into that one. The other song's title fills in.",
       "extractionState" : "manual",
@@ -6829,6 +6877,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keys"
+          }
+        }
+      }
+    },
+    "starMap.work.filesPausedHot" : {
+      "comment" : "Star Map: the one line over the view control while imported music files wait for the device to cool. The Library subtitle's words (library.work.filesPausedHot), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files paused while the device cools"
+          }
+        }
+      }
+    },
+    "starMap.work.filesPausedLowPower" : {
+      "comment" : "Star Map: the one line over the view control while imported music files wait for Low Power Mode to end. The Library subtitle's words (library.work.filesPausedLowPower), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files paused in Low Power Mode"
           }
         }
       }
@@ -7069,6 +7141,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From your playlist export"
+          }
+        }
+      }
+    },
+    "stat.source.wholeFile" : {
+      "comment" : "Song stat strip source: Starhop read the value from the song's whole music file (not its tags, not the preview).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole file"
           }
         }
       }

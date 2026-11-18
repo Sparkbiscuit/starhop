@@ -80,14 +80,27 @@ extension ResolvedValue {
 
 extension Song {
     /// Whether the preview analyzer has something to add: the song has a preview, and its BPM, key or
-    /// energy is missing or is an estimate from before that measure's current version, with no override of
-    /// the user's over it.
+    /// energy is missing or is a preview estimate from before that measure's current version, with no
+    /// override of the user's over it.
+    ///
+    /// Only preview estimates go stale against the preview floors (`versions`). A whole-file reading has
+    /// floors of its own (`Analyzer.fullTrackVersions`), and a preview could never replace it anyway (the
+    /// ladder keeps tier 2 over tier 4), so counting it would fetch a preview on every launch for nothing
+    /// (docs/plans/analyzer.md, 3.3). A song whose three measures are all tier 2 or better, an override
+    /// counting as tier 0, has nothing a preview could add.
     public func wantsPreviewAnalysis(_ versions: AnalyzerVersions) -> Bool {
         guard !isDeleted, let preview = previewURL, !preview.isEmpty else { return false }
+        func settled<V>(_ value: ResolvedValue<V>?, overridden: Bool) -> Bool {
+            overridden || (value.map { $0.source.tier <= ValueSource.fullTrackAnalysis.tier } ?? false)
+        }
+        if settled(bpm, overridden: bpmOverride != nil), settled(key, overridden: keyOverride != nil),
+           settled(energy, overridden: energyOverride != nil) {
+            return false
+        }
         func wants<V>(_ value: ResolvedValue<V>?, overridden: Bool, current: Int) -> Bool {
             guard !overridden else { return false }
             guard let value else { return true }
-            return value.isEstimate(olderThan: current)
+            return value.source == .previewEstimate && value.isEstimate(olderThan: current)
         }
         return wants(bpm, overridden: bpmOverride != nil, current: versions.bpm)
             || wants(key, overridden: keyOverride != nil, current: versions.key)
