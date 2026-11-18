@@ -55,6 +55,8 @@ enum MixCheckText {
             let a = KeyName.code(key.from)
             if key.isPlayedKey, let own = to.effectiveKey, own != key.to {
                 parts.append(String(localized: .mixcheckReasonKeysPlayed(a, KeyName.code(own), KeyName.code(key.to))))
+            } else if key.from == key.to {
+                parts.append(String(localized: .mixcheckReasonSameKey(a)))
             } else {
                 parts.append(String(localized: .mixcheckReasonKeys(a, KeyName.code(key.to))))
             }
@@ -77,11 +79,35 @@ enum MixCheckText {
             default: parts.append(String(localized: .mixcheckShiftUpTwo(title)))
             }
         }
+        if let style = style(result) {
+            // When genre and era are what hold a pair back from the band above, say so: first, when they're
+            // the whole reason it needs a trick; last otherwise.
+            if result.band == .needsTrick, result.trick == nil {
+                parts.insert(style, at: 0)
+            } else {
+                parts.append(style)
+            }
+        }
         if reasons.isPartial, let basis = basis(reasons) {
             parts.append(String(localized: basis))
         }
         let line = parts.joined(separator: ", ")
         return line.prefix(1).uppercased() + line.dropFirst()
+    }
+
+    /// "another genre, 10 years apart", for a pair in Needs a trick or Hard whose genre and era score under
+    /// 0.5; a gap under five years isn't worth a word.
+    private static func style(_ result: MixCheckResult) -> String? {
+        guard result.band == .needsTrick || result.band == .hard, let genre = result.reasons.genre, genre.score < 0.5 else {
+            return nil
+        }
+        let gap = genre.yearGap.flatMap { $0 >= 5 ? $0 : nil }
+        switch (genre.overlap == 0, gap) {
+        case let (true, years?): return String(localized: .mixcheckReasonOtherGenreYearsApart(years))
+        case (true, nil): return String(localized: .mixcheckReasonOtherGenre)
+        case let (false, years?): return String(localized: .mixcheckReasonYearsApart(years))
+        case (false, nil): return nil
+        }
     }
 
     /// The band and the line, for VoiceOver: "Should work. 126 to 128 BPM (+1.6%), 8A to 9A, energy up one."
@@ -146,8 +172,9 @@ struct MixBandBadge: View {
     }
 }
 
-/// The band and the reason line on one line, the line ending in an ellipsis when it runs out of room (and
-/// wrapping under the band at accessibility sizes). Read by VoiceOver as one element.
+/// The band, and the reason line under it, as the set page's between line draws them: the line has the row's
+/// whole width, ending in an ellipsis when it runs out of room (wrapping at accessibility sizes). Read by
+/// VoiceOver as one element.
 struct MixCheckSummary: View {
     let result: MixCheckResult
     let from: Song
@@ -157,18 +184,9 @@ struct MixCheckSummary: View {
 
     var body: some View {
         let line = MixCheckText.line(result, from: from, to: to)
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    MixBandBadge(result: result)
-                    reason(line)
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    MixBandBadge(result: result)
-                    reason(line)
-                }
-            }
+        VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 3) {
+            MixBandBadge(result: result)
+            reason(line)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))

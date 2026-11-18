@@ -3185,6 +3185,54 @@
         }
       }
     },
+    "mixcheck.reason.otherGenre" : {
+      "comment" : "Mix check reason: the songs share no genre or tag, which holds the band back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "another genre"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.otherGenreYearsApart" : {
+      "comment" : "Mix check reason: no shared genre or tag, and the years between the releases (\"another genre, 10 years apart\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "another genre, %lld year apart"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "another genre, %lld years apart"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mixcheck.reason.sameKey" : {
+      "comment" : "Mix check reason: both songs are in the same key (\"both 8A\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "both %@"
+          }
+        }
+      }
+    },
     "mixcheck.reason.tempo" : {
       "comment" : "Mix check reason: the two tempos and the pitch change (\"126 to 128 BPM (+1.6%)\").",
       "extractionState" : "manual",
@@ -3217,6 +3265,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ to %2$@ BPM, half time (%3$@)"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.yearsApart" : {
+      "comment" : "Mix check reason: the years between the two releases, which hold the band back (\"10 years apart\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld year apart"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld years apart"
+                }
+              }
+            }
           }
         }
       }

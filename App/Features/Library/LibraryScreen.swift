@@ -306,11 +306,13 @@ struct LibraryFitsToken: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.ink2)
                 .accessibilityHidden(true)
+            // A long title may take a second line rather than be cut: the token says what's hiding songs.
             Text(.libraryFitsToken(song.display.title))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.primary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 4)
             Button {
                 app.fitsSongID = nil
             } label: {

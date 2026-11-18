@@ -463,3 +463,7 @@ library.fits.show
 library.fits.token
 library.fits.clear
 library.fits.empty
+mixcheck.reason.sameKey
+mixcheck.reason.otherGenre
+mixcheck.reason.yearsApart
+mixcheck.reason.otherGenreYearsApart
