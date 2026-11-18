@@ -50,10 +50,14 @@ enum BoothMixCheck {
         return BoothPrediction(songID: songID, band: band.word, bandColor: band.color, reason: reasonLine(result))
     }
 
-    /// "126 to 128 BPM (+1.6%), 8A to 9A, energy up one", and for Needs a trick, the trick: "works if you
-    /// pitch it down a semitone".
+    /// "126 to 128 BPM (+1.6%), 8A to 9A, energy up one"; for Needs a trick the trick leads, "works if you
+    /// pitch it down a semitone, 126 to 128 BPM…", since the line is cut to one and the trick is what you
+    /// need to know (usability-2, 8, addendum; Mix check's should-fix 2).
     static func reasonLine(_ result: MixCheckResult) -> String {
         var parts: [String] = []
+        if result.band == .needsTrick, let trick = trickLine(result) {
+            parts.append(trick)
+        }
         let reasons = result.reasons
         if let tempo = reasons.tempo {
             var line = String(localized: .boothMixTempo(bpm(tempo.fromBPM), bpm(tempo.toBPM), percent(tempo.percent)))
@@ -76,9 +80,6 @@ enum BoothMixCheck {
             } else {
                 parts.append(String(localized: .boothMixEnergySame))
             }
-        }
-        if result.band == .needsTrick, let trick = trickLine(result) {
-            parts.append(trick)
         }
         if result.reasons.key?.isEstimated == true {
             parts.append(String(localized: .boothMixKeysEstimated))

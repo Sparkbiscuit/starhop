@@ -316,8 +316,8 @@ struct BoothUpNextCard: View {
 
 /// An option: In the Set, Proven or Could Work. A card at least 72pt tall with a 2pt rule down its left:
 /// solid in the key colour for your own links, dashed in the band's colour for Mix check's guesses, which
-/// are quieter (a smaller title at 85%, the band's word in a capsule, the reason line, no flames). Tap and
-/// it's Up Next.
+/// are quieter (a smaller title at 85%, no flames, and a second line led by the band's word: "Needs a
+/// trick: ride the pitch, 126 to 130 BPM…"). Tap and it's Up Next.
 struct BoothOptionCard: View {
     let song: Song
     let link: BoothPlan.Link?
@@ -356,17 +356,17 @@ struct BoothOptionCard: View {
                                 .foregroundStyle(Color.boothInk2)
                                 .fixedSize()
                         }
-                        if let prediction {
-                            BoothBandCapsule(prediction: prediction, metrics: metrics)
-                        } else if let link {
+                        if prediction == nil, let link {
                             BoothFlames(rating: link.rating.value, size: metrics.facts * 0.85)
                         }
                     }
                     if let prediction {
-                        Text(verbatim: prediction.reason)
+                        // The band's word leads the line, so the title row is title, key and BPM and the
+                        // title gets the room (usability-2, 8, addendum): "Saving Up" had cut to "Saving…".
+                        Text(BoothBandLine.text(prediction, metrics: metrics))
                             .font(.booth(metrics.reason))
                             .foregroundStyle(Color.boothInk2)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                             .truncationMode(.tail)
                     }
                 }
@@ -411,6 +411,17 @@ struct BoothOptionCard: View {
             parts.append(String(localized: .ratingSpoken(link.rating.value)))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A Could Work card's second line: the band's word in its colour, semibold, a colon, then the reason in
+/// `boothInk2` (the caller's colour).
+enum BoothBandLine {
+    static func text(_ prediction: BoothPrediction, metrics: BoothMetrics) -> AttributedString {
+        var band = AttributedString(prediction.band)
+        band.foregroundColor = prediction.bandColor.color
+        band.font = .booth(metrics.reason, weight: .semibold)
+        return band + AttributedString(": " + prediction.reason)
     }
 }
 
