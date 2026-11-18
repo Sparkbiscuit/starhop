@@ -18,7 +18,10 @@ import StarhopCore
 /// - **The user's library** (playlists and their songs) needs the user's OK (`requestAccess()`). MusicKit is
 ///   the only way in; without it these throw `AppleMusicError.needsAccess`.
 ///
-/// Everything here reads; nothing writes to the user's library or to Starhop's.
+/// - **Saving a set** as a playlist in the user's library (`savePlaylist`, iPhone and iPad) is the one write,
+///   and only when they ask for it from a set's Share menu.
+///
+/// Everything else reads; nothing writes to Starhop's library.
 @MainActor @Observable
 final class AppleMusic {
     enum Status: Sendable, Hashable {
@@ -121,6 +124,49 @@ final class AppleMusic {
         // The catalog's own copy has the preview and art a library song may lack.
         if let full = try? await MusicKitCatalog.songs(ids: [id]).first { return full }
         return MusicKitCatalog.candidate(song, catalogID: id)
+    }
+    #endif
+
+    // MARK: - Saving playlists
+
+    /// Whether a set can be saved as a playlist in the person's Apple Music library: on iPhone and iPad
+    /// (MusicKit can't create library playlists on the Mac, docs/research/platform-facts.md, 5, so the Mac
+    /// leaves the action out rather than show one that can't work), and not once they've said no.
+    var canSavePlaylists: Bool {
+        #if os(iOS)
+        status == .authorized || status == .notDetermined
+        #else
+        false
+        #endif
+    }
+
+    /// Why a playlist couldn't be saved, in the ways the alert words.
+    enum PlaylistSaveFailure: Error, Sendable, Hashable {
+        /// Apple Music isn't allowed.
+        case needsAccess
+        /// The library can't take playlists: Sync Library is off (or no subscription).
+        case librarySyncOff
+        /// Apple Music refused, threw or didn't answer.
+        case failed
+    }
+
+    #if os(iOS)
+    /// Saves songs, by catalog ID in running order, as a new playlist in the person's Apple Music library,
+    /// asking for access first if it hasn't been asked. Returns how many songs went in.
+    func savePlaylist(name: String, description: String, catalogIDs: [String]) async -> Result<Int, PlaylistSaveFailure> {
+        if status == .notDetermined { await requestAccess() }
+        guard status == .authorized else { return .failure(.needsAccess) }
+        if await MusicKitPlayback.hasCloudLibraryEnabled() == false { return .failure(.librarySyncOff) }
+        do {
+            let count = try await MusicKitCatalog.createPlaylist(
+                name: name, description: description, author: String(localized: .appName), catalogIDs: catalogIDs
+            )
+            return .success(count)
+        } catch MusicLibrary.Error.permissionDenied {
+            return .failure(.needsAccess)
+        } catch {
+            return .failure(.failed)
+        }
     }
     #endif
 

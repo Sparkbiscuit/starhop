@@ -133,9 +133,10 @@ targets:
         # The Star Map's drag and morph run at the screen's full rate (120Hz on ProMotion iPhones).
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
-        # Apple Music (MusicKit): searching the catalog and reading the user's playlists. Without this key the
-        # app is terminated when it asks. 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
-        NSAppleMusicUsageDescription: Starhop searches Apple Music and reads your playlists so you can add songs to your library.
+        # Apple Music (MusicKit): searching the catalog, reading the user's playlists, whole songs for
+        # subscribers, and saving a set as a playlist (2026-11-17). Without this key the app is terminated
+        # when it asks. 1.1 adds NSMicrophoneUsageDescription (Shazam capture).
+        NSAppleMusicUsageDescription: Starhop searches Apple Music, plays whole songs if you subscribe, reads your playlists so you can add songs, and saves your sets as playlists when you ask.
         # The night sky: the Map is the first screen and is always night, in light mode too.
         UILaunchScreen:
           UIColorName: LaunchNight

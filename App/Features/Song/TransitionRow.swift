@@ -96,12 +96,12 @@ struct TransitionRow: View {
         } label: {
             let playing = player.isPlaying(other.id)
             Label {
-                Text(playing ? .commandPausePreview : .commandPlayPreview)
+                Text(player.toggleLabel(for: other, playing: playing))
             } icon: {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
             }
         }
-        .disabled(!other.hasPreview)
+        .disabled(!player.canPlay(other))
     }
 
     private var regular: some View {

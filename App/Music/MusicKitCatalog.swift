@@ -99,6 +99,31 @@ enum MusicKitCatalog {
         }
     }
 
+    #if os(iOS)
+    /// Makes a playlist in the user's library of the catalog songs with these IDs, in this order (a song
+    /// twice stays twice), and returns how many went in. IDs the catalog doesn't have are left out. iPhone
+    /// and iPad only: MusicKit can't create library playlists on the Mac (docs/research/platform-facts.md, 5).
+    /// - Throws: `AppleMusicError.notFound` when none of the songs are in the catalog; otherwise MusicKit's
+    ///   own error (`MusicLibrary.Error`).
+    @concurrent
+    static func createPlaylist(name: String, description: String, author: String, catalogIDs: [String]) async throws -> Int {
+        var unique: [String] = []
+        var seen: Set<String> = []
+        for id in catalogIDs where seen.insert(id).inserted { unique.append(id) }
+        var byID: [String: MusicKit.Song] = [:]
+        for start in stride(from: 0, to: unique.count, by: 100) {
+            let batch = unique[start..<min(start + 100, unique.count)].map { MusicItemID($0) }
+            let request = MusicCatalogResourceRequest<MusicKit.Song>(matching: \.id, memberOf: batch)
+            for song in try await request.response().items { byID[song.id.rawValue] = song }
+        }
+        let songs = catalogIDs.compactMap { byID[$0] }
+        guard !songs.isEmpty else { throw AppleMusicError.notFound }
+        try Task.checkCancellation()
+        try await MusicLibrary.shared.createPlaylist(name: name, description: description, authorDisplayName: author, items: songs)
+        return songs.count
+    }
+    #endif
+
     /// The two-letter storefront of the signed-in user ("us", "de").
     @concurrent
     static func storefront() async -> String? {

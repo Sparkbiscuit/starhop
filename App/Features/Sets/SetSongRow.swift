@@ -285,9 +285,9 @@ struct SetSongMenuItems: View {
             player.toggle(song)
         } label: {
             let playing = player.isPlaying(song.id)
-            SetLabel(playing ? .commandPausePreview : .commandPlayPreview, playing ? "pause.fill" : "play.fill")
+            SetLabel(player.toggleLabel(for: song, playing: playing), playing ? "pause.fill" : "play.fill")
         }
-        .disabled(!song.hasPreview)
+        .disabled(!player.canPlay(song))
         Button {
             if !app.isCompact { app.selectedSetItemID = entry.id }
             app.showSong(song.id)

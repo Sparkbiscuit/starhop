@@ -192,7 +192,7 @@ struct StarMapCanvas: View {
             return .handled
         }
         .onKeyPress(.space) {
-            guard let id = model.selection, let song = library.song(id), song.hasPreview else { return .ignored }
+            guard let id = model.selection, let song = library.song(id), player.canPlay(song) else { return .ignored }
             player.toggle(song)
             return .handled
         }
@@ -547,7 +547,7 @@ private struct StarAccessibilityElement: View {
                 .accessibilityLabel(Text(verbatim: NetworkText.starLabel(song, links: star.links, isPlaying: playing)))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { model.onShowInTree?(star.id) }
-                .accessibilityAction(named: Text(playing ? .commandPausePreview : .commandPlayPreview)) { player.toggle(song) }
+                .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
                 .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
                 .accessibilityAction(named: Text(.commandAddNext)) { app.requestPicker(.next(from: song.id)) }
                 .accessibilitySortPriority(-Double(star.rank))
@@ -707,12 +707,12 @@ private struct StarMenu: View {
             player.toggle(song)
         } label: {
             Label {
-                Text(player.isPlaying(song.id) ? .commandPausePreview : .commandPlayPreview)
+                Text(player.toggleLabel(for: song, playing: player.isPlaying(song.id)))
             } icon: {
                 Image(systemName: player.isPlaying(song.id) ? "pause.fill" : "play.fill")
             }
         }
-        .disabled(!song.hasPreview)
+        .disabled(!player.canPlay(song))
         Button {
             onShowInTree(song.id)
         } label: {

@@ -461,3 +461,21 @@ fileImport.rekordbox.notAffiliated
 undo.importFile
 stat.source.playlistExport
 fileImport.from
+# 2026-11-17 sprint, item C: full songs for Apple Music subscribers, the cue, a set to Apple Music.
+command.play
+command.pause
+song.action.play
+player.position
+player.positionValue
+transition.cue.play
+transition.cue.pause
+share.appleMusic
+playlistExport.description
+playlistExport.done.title
+playlistExport.done.message
+playlistExport.done.messageSome
+playlistExport.failed.title
+playlistExport.failed.message
+playlistExport.failed.sync
+playlistExport.failed.access
+action.ok

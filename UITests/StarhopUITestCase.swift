@@ -91,7 +91,9 @@ struct Screen {
     }
 
     var bars: [CGRect] {
-        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) }.map(\.frame)
+        // The player bar too (NowPlayingBar's "player.bar"): rows scroll under its night-tinted glass as
+        // they do under the tab bar's, dimmed on purpose (the whole-app audit, item 6).
+        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) || $0.identifier == "player.bar" }.map(\.frame)
     }
 
     /// Some text of the app's own sits under a bar: a row scrolled beneath the tab bar's glass.

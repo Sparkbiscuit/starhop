@@ -463,7 +463,7 @@ private struct CardArt: View {
     }
 
     private var showsGlyph: Bool {
-        guard song.hasPreview else { return false }
+        guard player.canPlay(song) else { return false }
         #if os(macOS)
         return isHovering || player.state(for: song.id) != nil
         #else
@@ -503,12 +503,12 @@ private struct CardArt: View {
                 #endif
         }
         .buttonStyle(PressableButtonStyle())
-        .disabled(!song.hasPreview)
+        .disabled(!player.canPlay(song))
         // On the focus card the art is part of the card: a tap opens Song.
         .allowsHitTesting(!isFocus)
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.15), value: showsGlyph)
-        .help(Text(phase == .playing ? .commandPausePreview : .commandPlayPreview))
+        .help(Text(player.toggleLabel(for: song, playing: phase == .playing)))
         .overlay(alignment: .bottomTrailing) {
             if glassParts > 0.001 {
                 // The touch stays 44.

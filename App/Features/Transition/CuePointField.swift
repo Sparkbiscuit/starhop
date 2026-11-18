@@ -120,6 +120,50 @@ struct CuePointRow: View {
     }
 }
 
+/// Plays the second song from its cue, for an Apple Music subscriber: "Play Ritual from 1:52", so you hear
+/// where you'd bring it in. One song, as everywhere (docs/spec/design.md, listening is single-song only):
+/// nothing plays the first song under it. While that song plays the row reads "Pause Ritual"; a tap then
+/// pauses it, and the next tap plays from the cue again.
+struct CuePlayRow: View {
+    let song: Song
+    /// Seconds into the song.
+    let seconds: Double
+
+    @Environment(PreviewPlayer.self) private var player
+
+    /// Gold words with the glyph before them, as the set page's Add Songs row: an action in a list.
+    var body: some View {
+        let playing = player.isPlaying(song.id)
+        Button {
+            if playing {
+                player.pause()
+            } else {
+                player.play(song, from: seconds)
+            }
+        } label: {
+            HStack(spacing: 8) {
+                ZStack {
+                    if player.isLoading(song.id) {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                            .font(.body.weight(.semibold))
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                }
+                Text(playing ? .transitionCuePause(song.display.title) : .transitionCuePlay(song.display.title, CueTime.format(seconds)))
+                    .font(.body)
+            }
+            .foregroundStyle(Color.goldText)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("transition.cuePlay")
+    }
+}
+
 /// Cue times as the field shows and takes them.
 enum CueTime {
     /// "1:52", or "1:02:03" from an hour; "" for no cue. Whole seconds, rounded.

@@ -37,9 +37,16 @@ import SwiftUI
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
-///   the inspector on iPad and the Mac).
+///   the inspector on iPad and the Mac). `-StarhopCueIn <seconds>` first sets its cue into the second song.
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
-/// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
+/// - `-StarhopPlay <title text>`: start that preview (or the whole song, below). `-StarhopMute YES` keeps a
+///   preview silent. `-StarhopPlayFrom <seconds>` starts a whole song that far in, as a transition's cue does.
+/// - `-StarhopPreviewsOnly YES`: never play whole songs, only previews, whatever the Apple Music subscription
+///   (read by `PreviewPlayer`).
+/// - `-StarhopFakeFullSongs play|hang|fail`: act as an Apple Music subscriber with a stand-in player that makes
+///   no sound (`FakeFullSongs`): `play` runs a clock over the song, for shots of the bar's times and scrubber;
+///   `hang` never answers and `fail` throws, to watch the player fall back to the preview (read by
+///   `PreviewPlayer`). The simulator can't play catalog songs, so this is the only way to see them there.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
 ///   (read by `SongDetail`).
@@ -162,7 +169,7 @@ enum DebugLaunch {
                 }
             }
         case "StarhopPlay":
-            if let song = library.song(titleContaining: value) { player.play(song) }
+            if let song = library.song(titleContaining: value) { player.play(song, from: DebugFlags.double("StarhopPlayFrom")) }
         case "StarhopPlayThen":
             if let song = library.song(titleContaining: value) {
                 Task { @MainActor in
@@ -196,7 +203,14 @@ enum DebugLaunch {
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             if titles.count == 2, let from = library.song(titleContaining: titles[0]),
                let to = library.song(titleContaining: titles[1]),
-               let transition = library.transitions.first(where: { $0.from == from.id && $0.to == to.id }) {
+               var transition = library.transitions.first(where: { $0.from == from.id && $0.to == to.id }) {
+                if let cue = DebugFlags.double("StarhopCueIn"), let database = library.database {
+                    transition.inAt = cue
+                    try? database.transitions.save(transition)
+                    for _ in 0..<50 where library.transition(transition.id)?.inAt != cue {
+                        try? await Task.sleep(for: .milliseconds(40))
+                    }
+                }
                 app.editTransition(transition.id)
             }
         case "StarhopGoToSong":
