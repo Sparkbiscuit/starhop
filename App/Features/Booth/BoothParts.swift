@@ -342,7 +342,12 @@ struct BoothOptionCard: View {
             HStack(spacing: 14) {
                 rule
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 10) {
+                    // At accessibility sizes the facts go under the title, so the title has the row: "Saving Up"
+                    // had cut to "S…" beside its key, BPM and flames (usability-2 gate, 2).
+                    let titleRow = dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                        : AnyLayout(HStackLayout(spacing: 10))
+                    titleRow {
                         Text(verbatim: song.display.title)
                             .font(.booth(prediction == nil ? metrics.optionTitle : metrics.predictedTitle, weight: .semibold))
                             .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.85))
@@ -350,15 +355,17 @@ struct BoothOptionCard: View {
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
-                        if let bpm = song.effectiveBPM {
-                            Text(verbatim: BPMText.whole(bpm))
-                                .font(.booth(metrics.facts, design: .monospaced))
-                                .foregroundStyle(Color.boothInk2)
-                                .fixedSize()
-                        }
-                        if prediction == nil, let link {
-                            BoothFlames(rating: link.rating.value, size: metrics.facts * 0.85)
+                        HStack(spacing: 10) {
+                            BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
+                            if let bpm = song.effectiveBPM {
+                                Text(verbatim: BPMText.whole(bpm))
+                                    .font(.booth(metrics.facts, design: .monospaced))
+                                    .foregroundStyle(Color.boothInk2)
+                                    .fixedSize()
+                            }
+                            if prediction == nil, let link {
+                                BoothFlames(rating: link.rating.value, size: metrics.facts * 0.85)
+                            }
                         }
                     }
                     if let prediction {

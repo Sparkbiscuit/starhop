@@ -165,10 +165,16 @@ extension StarhopUITestCase {
         }
         // iPad in landscape, as the shots are: in portrait the Library beside the inspector is a compact
         // table with no column header (UITests/README.md).
+        // A turn settles before the launch: an app launched mid-turn came up in the old orientation, and the
+        // upright sidebar's first-launch opening missed it (SidebarTests, 2026-11-18).
         if isPad && portrait {
-            if XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
+            if XCUIDevice.shared.orientation != .portrait {
+                XCUIDevice.shared.orientation = .portrait
+                Thread.sleep(forTimeInterval: 1.5)
+            }
         } else if isPad && !XCUIDevice.shared.orientation.isLandscape {
             XCUIDevice.shared.orientation = .landscapeLeft
+            Thread.sleep(forTimeInterval: 1.5)
         }
         let app = XCUIApplication()
         app.launchArguments = launchArguments

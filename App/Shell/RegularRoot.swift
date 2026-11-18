@@ -19,9 +19,12 @@ struct RegularRoot: View {
     @State private var detailFrame: CGRect = .zero
     @State private var dropTopInset: CGFloat = 0
     @State private var columns: NavigationSplitViewVisibility = Self.launchColumns
-    /// The sidebar's visibility before an inspector in iPad portrait put it away, to put it back on close.
-    @State private var columnsBeforeInspector: NavigationSplitViewVisibility?
     @State private var isPortrait = false
+    /// The app, not the person, is putting the upright sidebar away (a place picked, the inspector opening),
+    /// so the change isn't saved as their choice.
+    @State private var isHidingForTheMap = false
+    /// The launch is bringing the upright sidebar in (`.task`), not the person.
+    @State private var isOpeningAtLaunch = false
     #if os(iOS)
     /// The sidebar as the person last left it, "shown" or "hidden", for the next launch; empty until they
     /// first show or hide it.
@@ -149,25 +152,73 @@ struct RegularRoot: View {
                     .inspectorColumnWidth(min: 320, ideal: 360, max: 440)
             }
         }
+        #if os(iOS)
+        // Upright (or in a narrow window) the sidebar slides over the map, as Mail and Notes do, and side by
+        // side in landscape: `.automatic` does both. `.balanced` had left the map about 500pt upright, its
+        // title cut to "S" and One Song's Add Before off the screen (usability-2 gate, 1). One style, so a
+        // rotation never rebuilds the split view and the map keeps its state.
+        .navigationSplitViewStyle(.automatic)
+        #else
         .navigationSplitViewStyle(.balanced)
+        #endif
         #if os(iOS)
         // iPad portrait: the inspector opening beside the sidebar laid itself over the table and dimmed it.
         // Put the sidebar away while it's open, as Music and Files do, so the table keeps its width (desk
-        // 2026-11-17-whole-app, item 11), and bring it back on close.
+        // 2026-11-17-whole-app, item 11).
         .onGeometryChange(for: Bool.self) { $0.size.height > $0.size.width } action: { isPortrait = $0 }
+        // Upright, `.automatic` starts with the sidebar away whatever `columns` says, so the first launch (or
+        // one after it was left showing) brings it in just after, over the map (usability-2, 1, and its gate).
+        .task {
+            guard savedSidebar != "hidden" else { return }
+            isOpeningAtLaunch = true
+            defer { isOpeningAtLaunch = false }
+            // The window may come up in landscape and turn upright a moment later: watch for 3 seconds.
+            for _ in 0..<30 where !isPortrait {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard isPortrait else { return }
+            // The split view settles its first layout after this and can put the sidebar away again: look
+            // twice more and bring it back if it went.
+            var isFirst = true
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(400))
+                guard isFirst || columns == .detailOnly else { continue }
+                isFirst = false
+                columns = .detailOnly
+                try? await Task.sleep(for: .milliseconds(50))
+                withAnimation(Motion.standard.current) { columns = .all }
+            }
+            try? await Task.sleep(for: .milliseconds(400))
+        }
         .onChange(of: app.inspectorShown.wrappedValue) { _, shown in
+            // Upright the sidebar lies over the map, so it goes when the inspector opens and isn't put back
+            // over the map on close.
             if shown, isPortrait, columns != .detailOnly {
-                columnsBeforeInspector = columns
+                isHidingForTheMap = true
                 withAnimation(Motion.standard.current) { columns = .detailOnly }
-            } else if !shown, let before = columnsBeforeInspector {
-                columnsBeforeInspector = nil
-                withAnimation(Motion.standard.current) { columns = before }
             }
         }
-        // What the person chose, with the sidebar's button, a swipe or a place picked: not the inspector
-        // putting it away upright, which it undoes on close.
+        // Upright, a place picked in the sidebar puts the sidebar away, so the place is what you see.
+        .onChange(of: app.section) {
+            guard isPortrait, columns != .detailOnly else { return }
+            isHidingForTheMap = true
+            withAnimation(Motion.standard.current) { columns = .detailOnly }
+        }
+        .onChange(of: app.currentSetID) {
+            guard isPortrait, app.currentSetID != nil, columns != .detailOnly else { return }
+            isHidingForTheMap = true
+            withAnimation(Motion.standard.current) { columns = .detailOnly }
+        }
+        // What the person chose, with the sidebar's button or a swipe: not the app putting the overlay away
+        // after a pick or for the inspector, which would otherwise start the next launch hidden.
         .onChange(of: columns) { _, visibility in
-            guard columnsBeforeInspector == nil else { return }
+            if isHidingForTheMap {
+                isHidingForTheMap = false
+                return
+            }
+            // The launch bringing the upright sidebar in, and the split view's own first layout: neither is
+            // the person's choice.
+            if isOpeningAtLaunch { return }
             switch visibility {
             case .detailOnly: savedSidebar = "hidden"
             case .all, .doubleColumn: savedSidebar = "shown"

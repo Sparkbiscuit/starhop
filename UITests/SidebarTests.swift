@@ -5,7 +5,8 @@ import XCTest
 /// iPad: every place's root (Star Map, Library, Sets, Ideas, Add Songs) has the sidebar button at the bar's
 /// leading edge while the sidebar is away, upright and in landscape, and a tap brings the sidebar with the
 /// places in it. The first launch upright opens with the sidebar showing, and after that the app remembers
-/// what it was left as. The inspector upright still puts the sidebar away and brings it back on close.
+/// what it was left as. Upright the sidebar lies over the map (usability-2 gate, 1): picking a place or
+/// opening the inspector puts it away, and neither counts as the person hiding it.
 ///
 /// iPhone and iPad: the set page's bar has Booth with its word and no Add Songs; the gold row under the
 /// last song is the page's one Add.
@@ -63,11 +64,11 @@ final class SidebarTests: StarhopUITestCase {
         XCTAssertTrue(placesShowing(app), "the sidebar was showing when the app quit, so it opens showing")
     }
 
-    /// Upright, with the sidebar showing: a song in the inspector puts the sidebar away, and closing the
-    /// inspector brings it back (RegularRoot, desk 2026-11-17-whole-app, item 11). That isn't remembered as
-    /// hidden: the next launch has the sidebar showing.
+    /// Upright, with the sidebar showing over the map: a song in the inspector puts the sidebar away, and
+    /// closing the inspector leaves it away, rather than laying it over the map again (usability-2 gate, 1).
+    /// That isn't remembered as hidden: the next launch has the sidebar showing.
     @MainActor
-    func testTheInspectorUprightPutsTheSidebarAwayAndBack() throws {
+    func testTheInspectorUprightPutsTheSidebarAway() throws {
         try XCTSkipUnless(isPad, "the inspector and the sidebar are the iPad's")
         continueAfterFailure = true
         var app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "Wasted", portrait: true)
@@ -85,12 +86,39 @@ final class SidebarTests: StarhopUITestCase {
         XCTAssertTrue(hide.waitForExistence(timeout: 5), "Hide Inspector in the bar")
         hide.tap()
         pause(1.5)
-        XCTAssertTrue(placesShowing(app), "closing the inspector brought the sidebar back")
+        XCTAssertFalse(placesShowing(app), "closing the inspector upright doesn't lay the sidebar over the map again")
+        XCTAssertTrue(showSidebarButton(app).waitForExistence(timeout: 5), "Show Sidebar is there to bring it back")
         app.terminate()
 
         app = relaunch(section: "library")
         waitForLibraryBar(app)
         XCTAssertTrue(placesShowing(app), "the inspector's own hiding isn't remembered")
+    }
+
+    /// Upright, the sidebar lies over the map, so picking a place puts it away and the place is what you
+    /// see; the Star Map's title is whole, not "S" (usability-2 gate, 1). Not remembered as hidden.
+    @MainActor
+    func testPickingAPlaceUprightPutsTheSidebarAway() throws {
+        try XCTSkipUnless(isPad, "the sidebar is the iPad's")
+        continueAfterFailure = true
+        var app = try launch(.nicks, "-StarhopSection", "library", "-StarhopMapMode", "keys", portrait: true)
+        waitForLibraryBar(app)
+        XCTAssertTrue(placesShowing(app), "the first launch upright opens with the sidebar's places showing")
+        let sidebar = app.collectionViews["Sidebar"].firstMatch
+        let map = sidebar.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Star Map")).firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: 5), "Star Map in the sidebar")
+        map.tap()
+        pause(1.5)
+        attachShot("sidebar-picked-map-portrait")
+        XCTAssertFalse(placesShowing(app), "picking a place upright put the sidebar away")
+        // The bar's title, whole: the map has the screen's width now.
+        let title = app.navigationBars.staticTexts["Star Map"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "the Star Map's title in the bar, whole")
+        app.terminate()
+
+        app = relaunch(section: "library")
+        waitForLibraryBar(app)
+        XCTAssertTrue(placesShowing(app), "putting the sidebar away after a pick isn't remembered as hidden")
     }
 
     /// The set page's bar: Booth with its word ("Booth", the headphones beside it), Edit, and no Add Songs

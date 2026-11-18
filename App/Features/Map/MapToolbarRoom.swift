@@ -29,6 +29,10 @@ enum MapToolbarRoom {
     private static let itemFont = NSFont.systemFont(ofSize: 13)
     private static let subtitleFont = NSFont.systemFont(ofSize: 12)
     private static let titleFont = NSFont.systemFont(ofSize: 15, weight: .bold)
+    /// The Mac's sidebar button lives in the sidebar's column.
+    private static let sidebarButton: CGFloat = 0
+    /// More, Jot, Search and the inspector beyond the control, with their gaps and the bar's end.
+    private static let trailingItems: CGFloat = 4 * button + 2 * gap + ends
     #else
     private static let ends: CGFloat = 24
     private static let backForward: CGFloat = 96
@@ -42,6 +46,11 @@ enum MapToolbarRoom {
     /// The subtitle's font, a size up from what the bar draws, so a near miss counts as a miss.
     private static let subtitleFont = UIFont.systemFont(ofSize: 15)
     private static let titleFont = UIFont.systemFont(ofSize: 17, weight: .semibold)
+    /// Show Sidebar at the bar's leading edge, with its gap (44 and 8 on the 11-inch iPad's shots).
+    private static let sidebarButton: CGFloat = 52
+    /// More, then Jot, Search and the inspector in one capsule, with their gaps and the bar's end (232 on the
+    /// 11-inch iPad's shots).
+    private static let trailingItems: CGFloat = 232
     #endif
 
     /// The room between back and forward and the switch, for a bar `barWidth` wide. `switchTitles` are the
@@ -58,10 +67,19 @@ enum MapToolbarRoom {
     /// The room for the Star Map's title (docs/design/navigation.md, the toolbar): back and forward only in
     /// One Song, then the title, up to the view control in the middle of the bar (its segments' words,
     /// `viewTitles`). More, Add, Search and the inspector are on the far side of the control.
+    ///
+    /// The control sits centred only while the trailing items fit in the bar's other half; past that they
+    /// push it toward the title, which is what cut "Star Map" to "S" in an iPad's narrow detail (usability-2
+    /// gate, 1). So the room is the smaller of the centred and the pushed cases, and on iPad it keeps room for
+    /// the leading Show Sidebar button, which shows whenever the sidebar is hidden.
     static func starMapTitleRoom(barWidth: CGFloat, hasHistory: Bool, viewTitles: [String]) -> CGFloat {
         let control = viewTitles.reduce(0) { $0 + width($1, font: itemFont) + segmentPadding }
-        let leadingHalf = barWidth / 2 - control / 2
-        return leadingHalf - ends - (hasHistory ? backForward + gap : 0) - gap
+        let history = hasHistory ? backForward + gap : 0
+        // Centred, as measured on the 11-inch iPad's shots.
+        let centred = barWidth / 2 - control / 2 - ends - history - gap
+        // Pushed: everything else in the bar taken out, which only bites when the bar is narrow.
+        let pushed = barWidth - trailingItems - gap - control - gap - (ends + sidebarButton + history)
+        return min(centred, pushed)
     }
 
     /// Whether `subtitle` fits on one line in `room`. The title takes what it needs on its own line above.

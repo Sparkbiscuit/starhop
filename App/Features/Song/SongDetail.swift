@@ -148,10 +148,11 @@ private struct SongScroll: View {
             }
             .background(Color.nightNavy)
             #if os(iOS)
-            // At accessibility sizes a hard edge under the bar, so the big inline title never sits on the
-            // actions scrolling beneath; otherwise the system's soft edge, which fades the art under the
-            // back button rather than slicing it.
-            .scrollEdgeEffectStyle(layout == .page && dynamicTypeSize.isAccessibilitySize ? .hard : .automatic, for: .top)
+            // A hard edge under the iPhone's bar (usability-2 gate, 3): with the soft one, the gold Preview tile
+            // glowed through the ‹ glass as the page scrolled, so ‹ read as gold and selected, and Show in Star
+            // Map ghosted under the title. Elsewhere a hard edge at accessibility sizes only, so the big inline
+            // title never sits on the actions beneath.
+            .scrollEdgeEffectStyle(layout == .page && (UIDevice.current.userInterfaceIdiom == .phone || dynamicTypeSize.isAccessibilitySize) ? .hard : .automatic, for: .top)
             #endif
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
