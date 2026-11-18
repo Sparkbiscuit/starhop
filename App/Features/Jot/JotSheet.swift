@@ -388,6 +388,8 @@ struct JotSheet: View {
                     .accessibilityIdentifier("jot.listen.matched.\(side)")
                 Spacer(minLength: 8)
                 if let url = pick.appleMusicURL {
+                    // A 44pt target that lays out as a line of text, so From's footnote fits the hop's 28pt
+                    // and Into doesn't move when From fills (art-bar rule 4).
                     Link(destination: url) {
                         HStack(spacing: 2) {
                             Text(.listenAppleMusic)
@@ -395,15 +397,16 @@ struct JotSheet: View {
                                 .imageScale(.small)
                                 .accessibilityHidden(true)
                         }
-                        .frame(minHeight: 44)
+                        .padding(.vertical, 14)
                         .contentShape(Rectangle())
                     }
+                    .padding(.vertical, -14)
                     .accessibilityIdentifier("jot.listen.appleMusic.\(side)")
                 }
             }
             .font(.footnote)
             .foregroundStyle(.ink2)
-            .frame(minHeight: 44)
+            .frame(minHeight: 28)
             .transition(.opacity)
         } else if pick == nil, let note = listenNotes[field] {
             VStack(alignment: .leading, spacing: 0) {
@@ -577,7 +580,7 @@ struct JotSheet: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.ink2)
-                .disabled(from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty)
+                .disabled((from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty) || listeningSlot != nil)
                 .help(Text(.jotSwap))
         }
         .frame(minHeight: 28)
