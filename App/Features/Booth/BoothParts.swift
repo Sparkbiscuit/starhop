@@ -18,7 +18,7 @@ struct BoothNowBlock: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let position = booth.position(at: context.date)
+            let position = shown(booth.position(at: context.date))
             VStack(alignment: .leading, spacing: 4) {
                 BoothLabel(.boothLabelNow, metrics)
                 Text(verbatim: song.display.title)
@@ -61,6 +61,13 @@ struct BoothNowBlock: View {
 
     private var length: Double? {
         song.durationMs.map { Double($0) / 1000 }
+    }
+
+    /// The estimate stops at Now's length, and from 30 seconds past it until the next Mixed In it's left
+    /// out: by then the guess is stale (a resumed night read "≈ 1:15:32 / 3:10"; art director, 2026-11-18).
+    private func shown(_ position: TimeInterval?) -> TimeInterval? {
+        guard let position, let length else { return position }
+        return position > length + 30 ? nil : min(position, length)
     }
 
     private func estimate(_ position: TimeInterval) -> String {

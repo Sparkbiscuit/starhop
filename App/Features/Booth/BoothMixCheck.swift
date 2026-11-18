@@ -103,8 +103,9 @@ enum BoothMixCheck {
         }
     }
 
+    /// Whole, as Booth's rows show them ("112 to 99 BPM (−11.9%)"); the percent keeps its decimal.
     private static func bpm(_ value: Double) -> String {
-        BPMText.format(value)
+        BPMText.whole(value)
     }
 
     /// "+1.6%", "−2%", "0%".
