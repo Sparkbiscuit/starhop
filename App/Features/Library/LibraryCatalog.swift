@@ -87,6 +87,7 @@ struct CatalogSongRow: View {
         }
         .frame(minHeight: 60)
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("library.catalog.row.\(candidate.appleMusicId)")
     }
 }
 

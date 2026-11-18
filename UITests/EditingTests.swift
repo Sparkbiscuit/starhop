@@ -193,8 +193,16 @@ final class EditingTests: StarhopUITestCase {
         // The field capitalises the first letter of a sentence, so the first n arrives as N.
         XCTAssertEqual((notes.value as? String)?.lowercased(), "n 125 0 n", "what the notes field holds after typing n, Space, 1 2 5, Space, 0, Space, N")
         XCTAssertFalse(isPickerUp(app), "N opened the Song Picker instead of typing")
-        // The flames are out of the tree while the form is scrolled to the notes: drag it back to them.
-        scrollEditorToTop(app)
+        // The flames are out of the tree while the form is scrolled to the notes: drag it back to them, and
+        // stop once they're there. (Five drags in a row went past the top and pulled the sheet down, closing
+        // the editor before the flames could be read.)
+        let flames = byID(app, "transition.flames")
+        let window = app.windows.firstMatch
+        for _ in 0..<5 where !(flames.exists && flames.isHittable) {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.7)))
+            pause(0.6)
+        }
         XCTAssertEqual(ratingValue(app), "Not rated", "a digit rated the transition instead of typing")
         XCTAssertFalse(app.buttons["Pause Preview"].exists, "Space played a preview instead of typing")
     }

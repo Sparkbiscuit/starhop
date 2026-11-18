@@ -298,10 +298,10 @@ private struct LibraryPlaceRow: View {
                     .foregroundStyle(Color.goldText)
                     .frame(width: glyphColumn)
                     .accessibilityHidden(true)
+                // No line limit: at the largest sizes "Add Songs" wraps rather than cuts (audit, 2026-11-18).
                 Text(section.title)
                     .font(.body)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))

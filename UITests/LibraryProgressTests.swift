@@ -4,8 +4,9 @@ import XCTest
 /// whether anything was happening). With `-StarhopFakeBackfill 3` the backfill takes two seconds over each of
 /// the made-up library's three songs and finds nothing, so these run without Apple Music.
 final class LibraryProgressTests: StarhopUITestCase {
-    /// The Library's subtitle says it's finding songs in Apple Music, counting down, with the ring on iPad;
-    /// once it's done, the line and the ring leave.
+    /// The Library's subtitle says it's finding songs in Apple Music, counting down, with the ring on iPad
+    /// once the first song is done (at 0% the words carry it alone); once it's done, the line and the ring
+    /// leave.
     @MainActor
     func testLibrarySaysWhileFindingSongs() throws {
         let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopFakeBackfill", "3")
@@ -15,7 +16,8 @@ final class LibraryProgressTests: StarhopUITestCase {
         XCTAssertTrue(finding.waitForExistence(timeout: 15), "the Library's subtitle says it's finding songs in Apple Music")
         XCTAssertTrue(finding.label.hasPrefix("3 songs · finding "), "the count, then the work: \(finding.label)")
         if isPad {
-            XCTAssertTrue(byID(app, "library.work.ring").exists, "the ring in the toolbar while it works")
+            XCTAssertTrue(byID(app, "library.work.ring").waitForExistence(timeout: 10),
+                          "the ring in the toolbar once the first song is done")
         }
         attachShot("library-finding", settle: 0.3)
         XCTAssertTrue(finding.waitForNonExistence(timeout: 30), "the line leaves once every song has been looked up")

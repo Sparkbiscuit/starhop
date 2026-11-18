@@ -48,6 +48,9 @@ struct RelationChips: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spokenLabel(key: key, tempo: tempo)))
+        // Words to read, not a control: without the trait the audit took the 17pt-high chips for something
+        // to tap and found their hit area too small (Find a Path, the set page).
+        .accessibilityAddTraits(.isStaticText)
     }
 
     @ViewBuilder

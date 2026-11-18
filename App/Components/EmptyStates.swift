@@ -94,7 +94,7 @@ struct MapEmptyState: View {
             AddChoices()
                 .padding(.top, 6)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollsWhenTall()
         .background(Color.nightNavy)
         .environment(\.colorScheme, .dark)
         .mapWindowToolbar()
@@ -124,9 +124,33 @@ struct LibraryEmptyState: View {
             AddChoices()
                 .padding(.top, 6)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollsWhenTall()
         .background(Color.nightNavy)
     }
+}
+
+private extension View {
+    /// An empty state with the ways in: centred in the page, and scrolling once larger text makes it taller
+    /// than the page. In a fixed height, ContentUnavailableView kept the mark, the words and the Add column
+    /// from growing with Dynamic Type (the audit, 2026-11-18: every word on first launch "partially
+    /// unsupported", the line under the title clipped). The Add column is told the page's width, less
+    /// ContentUnavailableView's own 32pt a side, as the most it may take (`addColumnLimit`); any wider and
+    /// the view outgrew the page at larger sizes and sat off centre.
+    func scrollsWhenTall() -> some View {
+        GeometryReader { proxy in
+            ScrollView {
+                environment(\.addColumnLimit, max(0, proxy.size.width - 64))
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The most the Add column may take, where its container offers it only its words' own width
+    /// (ContentUnavailableView's actions); nil where the container's offer is the room there is.
+    @Entry var addColumnLimit: CGFloat? = nil
 }
 
 /// The database didn't open: "Your library didn't open" and Try Again.
@@ -210,6 +234,10 @@ struct AddChoices: View {
     @Environment(AppModel.self) private var app
     @Environment(ImportModel.self) private var importer
 
+    /// The column's width: 320pt at the default size, growing with the text up to the room there is.
+    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 320
+    @Environment(\.addColumnLimit) private var limit
+
     var body: some View {
         VStack(spacing: 10) {
             Button {
@@ -235,9 +263,14 @@ struct AddChoices: View {
             }
             .disabled(importer.isBusy)
         }
-        // One column up to 320pt, every button its full width, so the glyphs line up (usability-1 gate, 3).
-        // The order matches File's and the Add Songs page's: Jot, Apple Music, Paste Notes, a file, djay.
-        .frame(maxWidth: 320)
+        // One column, every button its full width, so the glyphs line up (usability-1 gate, 3). The order
+        // matches File's and the Add Songs page's: Jot, Apple Music, Paste Notes, a file, djay.
+        // In an empty state the width is set, not taken from ContentUnavailableView's offer, which was only
+        // the words' own width (250pt on iPhone): a label had nothing to spare, and the audit found "Add from
+        // Apple Music…" clipped (2026-11-18). Elsewhere (the Add Songs page) it takes what's offered, up to
+        // the column's width.
+        .frame(width: limit.map { min($0, columnWidth) })
+        .frame(maxWidth: limit == nil ? columnWidth : nil)
     }
 
     private func choice(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {

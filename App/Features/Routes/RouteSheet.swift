@@ -149,7 +149,9 @@ struct RouteSheet: View {
                     ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: song.display.title).font(.body.weight(.semibold)).lineLimit(wraps ? nil : 1)
-                        Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2).lineLimit(wraps ? nil : 1)
+                        // The artists wrap rather than cut beside the badge: a long credit takes a second line
+                        // (the audit, 2026-11-18: "Tiësto, Jonas Blue & Rita Ora" was clipped).
+                        Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2)
                     }
                     Spacer(minLength: 0)
                     KeyBadge(song.effectiveKey, size: .small, songID: song.id)
@@ -334,10 +336,11 @@ private struct RouteSongRow: View {
                 Text(verbatim: song.display.title)
                     .font(isEnd ? .body.weight(.semibold) : .body)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                // The artists wrap rather than cut beside the key and BPM ("Mr. Polska, Ski Aggu & Natte
+                // Visstick" was clipped, the audit, 2026-11-18).
                 Text(verbatim: song.display.artists)
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
             Spacer(minLength: 8)
             SongRowFacts(song: song)

@@ -57,7 +57,8 @@ final class PlaybackTests: StarhopUITestCase {
         let row = byID(app, "transition.cuePlay")
         scrollToCues(app, until: row)
         waitFor(row, "Play Ritual from 1:52 in Cue Points", settle: 1)
-        XCTAssertEqual(row.label, "Play Ritual from 1:52")
+        // A no-break space before the time keeps "from 1:52" together when the row wraps.
+        XCTAssertEqual(row.label, "Play Ritual from\u{00A0}1:52")
         // No audit here: scrolled to Cue Points, the audit reads plain `.body` text as not scaling and
         // clipped, the Notes header above as much as this row (three runs, 2026-11-17).
         // testCueRowAtTheLargestTextSize checks the row's Dynamic Type itself.
@@ -78,7 +79,7 @@ final class PlaybackTests: StarhopUITestCase {
         let row = byID(app, "transition.cuePlay")
         scrollToCues(app, until: row)
         waitFor(row, "Play Ritual from 1:52 at AX5", settle: 1)
-        XCTAssertEqual(row.label, "Play Ritual from 1:52")
+        XCTAssertEqual(row.label, "Play Ritual from\u{00A0}1:52")
         XCTAssertGreaterThan(row.frame.height, 60, "the row grows with the text (at the default size it's 44)")
         let words = row.staticTexts.firstMatch
         if words.exists {
@@ -114,6 +115,10 @@ final class PlaybackTests: StarhopUITestCase {
     /// would ask for Apple Music.
     @MainActor
     func testShareMenuOffersAppleMusic() throws {
+        // The item is left out once Apple Music has been refused (`AppleMusic.canSavePlaylists`), and
+        // starhop-phone's Apple Music answer was No from an earlier check (2026-11-17), so the question is put
+        // back first: the item shows while it's unasked or allowed.
+        XCUIApplication().resetAuthorizationStatus(for: .mediaLibrary)
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
         waitFor(byID(app, "set.add.row"), "the set page", settle: 1.5)
         let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Longest chain")).firstMatch

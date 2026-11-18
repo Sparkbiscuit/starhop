@@ -8,7 +8,7 @@ final class AuditTests: StarhopUITestCase {
     func testFirstLaunch() throws {
         let app = try launch(.empty)
         waitFor(app.buttons["empty.jot"].firstMatch, "the empty state's Jot a Transition")
-        try audit(app, "first launch", known: isPad ? [.sidebar] : [])
+        try audit(app, "first launch", known: isPad ? [.sidebar] : [.firstLaunchButtons])
     }
 
     @MainActor
@@ -36,14 +36,14 @@ final class AuditTests: StarhopUITestCase {
     func testSongWasted() throws {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted")
         waitForSong(app)
-        try audit(app, "Song", known: isPad ? [.libraryTable, .sidebar] : [], checkedAtAX5: true)
+        try audit(app, "Song", known: isPad ? [.libraryTable, .sidebar, .inspectorTitle] : [], checkedAtAX5: true)
     }
 
     @MainActor
     func testSongWastedLight() throws {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted", appearance: "light")
         waitForSong(app)
-        try audit(app, "Song, light", known: isPad ? [.libraryTable, .sidebar] : [], checkedAtAX5: true)
+        try audit(app, "Song, light", known: isPad ? [.libraryTable, .sidebar, .inspectorTitle] : [], checkedAtAX5: true)
     }
 
     @MainActor

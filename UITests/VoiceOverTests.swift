@@ -66,14 +66,24 @@ final class VoiceOverTests: StarhopUITestCase {
     }
 
     /// Each Library row's art says whose preview it plays: "Play Preview", then the song. (Every row's art
-    /// read "Play Preview" and nothing more: Mac gate.)
+    /// read "Play Preview" and nothing more: Mac gate.) Apple Music's songs show under the library's own while
+    /// a search is on (LibraryCatalog.swift), with art of their own, so only the library's rows count here.
     @MainActor
     func testLibraryArtSaysWhosePreviewItPlays() throws {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "tiesto")
         waitForLibrary(app)
         let art = app.buttons.matching(NSPredicate(format: "label == %@", "Play Preview"))
         waitFor(art.firstMatch, "the rows' art", settle: 0.5)
-        let values = art.allElementsBoundByIndex.compactMap { $0.value as? String }
+        // One snapshot, so Apple Music's results arriving midway can't count twice or not at all.
+        var values: [String] = []
+        func collect(_ element: XCUIElementSnapshot, inCatalog: Bool) {
+            let inCatalog = inCatalog || element.identifier.hasPrefix("library.catalog.row.")
+            if !inCatalog, element.elementType == .button, element.label == "Play Preview", let value = element.value as? String {
+                values.append(value)
+            }
+            for child in element.children { collect(child, inCatalog: inCatalog) }
+        }
+        collect(try app.snapshot(), inCatalog: false)
         XCTAssertEqual(values.sorted(), ["Ritual", "Wasted"], "each row's art names its song")
     }
 }

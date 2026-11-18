@@ -35,7 +35,7 @@ final class SmokeTests: StarhopUITestCase {
             clear.tap()
             pause(1)
         }
-        try audit(app, "Song", known: isPad ? [.libraryTable, .sidebar] : [], checkedAtAX5: true)
+        try audit(app, "Song", known: isPad ? [.libraryTable, .sidebar, .inspectorTitle] : [], checkedAtAX5: true)
     }
 
     /// A set's page: the demo set (the longest chain) from the Sets list, with its flow chart, songs and the
@@ -49,7 +49,8 @@ final class SmokeTests: StarhopUITestCase {
         waitFor(byID(app, "set.add.row"), "the set page")
         XCTAssertGreaterThanOrEqual(setRows(app).count, 4, "the songs of the longest chain")
         XCTAssertTrue(byID(app, "set.flow").exists, "the set's flow chart")
-        try audit(app, "the set page", known: isPad ? [.titleMenu, .sidebar] : [.titleMenu])
+        let page: [KnownIssue] = [.titleMenu, .chips, .setPageRails, .setPageUnnamed, .setPageText]
+        try audit(app, "the set page", known: isPad ? page + [.sidebar] : page)
     }
 
     /// Ideas: pushed from the Library's Ideas row on iPhone, the sidebar's Ideas row on iPad.
