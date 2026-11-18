@@ -16,7 +16,7 @@ extension LibraryActions {
         var setNames: [String] = []
         /// The song to show first on the Star Map, as it's stored.
         var showSongID: String?
-        /// Where each of the plan's songs landed, by its incoming ID, when that's another song's ID.
+        /// The live library song each of the plan's songs landed on, by its incoming ID.
         var landedSongIDs: [String: String] = [:]
 
         var isNothingNew: Bool {
