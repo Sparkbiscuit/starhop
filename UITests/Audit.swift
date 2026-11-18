@@ -17,6 +17,9 @@ struct KnownIssue {
         case navigationBar
         /// An element whose whole label matches the regular expression, wherever it is.
         case labels(String)
+        /// The same, or an element the audit couldn't name: it names one text on one run and not on the
+        /// next, as it does for a chip's artists (JotChip).
+        case labelsOrUnnamed(String)
         /// An issue the audit can't tie to an element.
         case unnamed
         case anywhere
@@ -139,6 +142,9 @@ struct KnownIssue {
             return true
         case let .labels(pattern):
             guard let label else { return false }
+            return label.range(of: pattern, options: .regularExpression) != nil
+        case let .labelsOrUnnamed(pattern):
+            guard let label else { return true }
             return label.range(of: pattern, options: .regularExpression) != nil
         case .unnamed:
             return label == nil

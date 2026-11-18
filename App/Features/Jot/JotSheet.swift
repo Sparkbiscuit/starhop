@@ -55,6 +55,7 @@ struct JotSheet: View {
     /// The ">" hint shows until the first jot is saved.
     @AppStorage("jotHintRetired") private var hintRetired = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.openURL) private var openURL
     @FocusState private var focus: Field?
@@ -147,13 +148,7 @@ struct JotSheet: View {
     private func phone(_ rows: [JotRow]) -> some View {
         NavigationStack {
             VStack(spacing: 0) {
-                fields
-                    .padding(.horizontal, 16)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-                    // The fields first, the results below in what's left: an even split squeezed a heard
-                    // pair's footnotes into the hop (usability, Listen).
-                    .layoutPriority(1)
+                fieldsArea
                 Divider().overlay(Color.hairline)
                 results(rows)
             }
@@ -171,6 +166,27 @@ struct JotSheet: View {
                         .accessibilityIdentifier("jot.save")
                 }
             }
+        }
+    }
+
+    /// The fields first, the results below in what's left: an even split squeezed a heard pair's footnotes
+    /// into the hop (usability, Listen). At accessibility sizes a heard pair, its footnotes and the details
+    /// outgrow the sheet (the chips wrap, JotChip), so the fields scroll, as tall as they are until the sheet
+    /// has no more room.
+    @ViewBuilder
+    private var fieldsArea: some View {
+        let padded = fields
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+        if dynamicTypeSize.isAccessibilitySize {
+            HuggingScroll {
+                ScrollView { padded }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+            .layoutPriority(1)
+        } else {
+            padded.layoutPriority(1)
         }
     }
     #endif
@@ -266,11 +282,14 @@ struct JotSheet: View {
         let pick = field == .from ? from : into
         let isListening = listeningSlot == field
         let isWaiting = listeningSlot != nil && !isListening
-        HStack(spacing: 12) {
+        // A chip that stacks at accessibility sizes (JotChip) is taller than the label: the label stays at its top.
+        let stacked = pick != nil && dynamicTypeSize.isAccessibilitySize
+        HStack(alignment: stacked ? .top : .center, spacing: 12) {
             Text(field == .from ? .jotFrom : .jotInto)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.ink2)
                 .frame(width: labelWidth, alignment: .leading)
+                .padding(.top, stacked ? 8 : 0)
                 .accessibilityHidden(true)
             if let pick {
                 JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
@@ -1135,49 +1154,87 @@ enum JotText {
 }
 
 /// A picked song in its field: art, title and artist, the key, and a clear button.
+///
+/// At accessibility sizes the title and artist wrap before they're cut (docs/design/listen.md, Jot's chips):
+/// the From and Into column and the key badge grow with the text and left the names a few letters of the row
+/// ("Rit…", "Tiës…"), so the art, the key and Clear take a row above the names, which get the field's whole
+/// width. Below accessibility sizes the chip is one row, as it always was.
 private struct JotChip: View {
     let pick: JotPick
     /// "From" or "Into", for VoiceOver: the song reads as "From, Wasted", and Clear stays its own button.
     let label: LocalizedStringResource
     let onClear: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 10) {
-            ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: pick.song.display.title)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                Group {
-                    if pick.source == .typed {
-                        Text(pick.song.artist.isEmpty ? .jotNewSongBadge : .jotNewSongBy(pick.song.display.artists))
-                    } else {
-                        Text(verbatim: pick.song.display.artists)
-                    }
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    art
+                    Spacer(minLength: 0)
+                    key
+                    clear
                 }
-                .font(.subheadline)
-                .foregroundStyle(.ink2)
-                .lineLimit(1)
+                names(lines: nil)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text(label))
-            .accessibilityValue(Text(verbatim: pick.song.display.title + ", " + pick.song.display.artists))
-            Spacer(minLength: 0)
-            if !pick.isNew {
-                KeyBadge(pick.song.effectiveKey, size: .small, songID: pick.song.id)
-                    .accessibilityHidden(true)
+            .padding(.vertical, 8)
+        } else {
+            HStack(spacing: 10) {
+                art
+                names(lines: 1)
+                Spacer(minLength: 0)
+                key
+                clear
             }
-            Button(action: onClear) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.body)
-                    .foregroundStyle(.ink3)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(.jotClear))
         }
+    }
+
+    private var art: some View {
+        ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
+            .accessibilityHidden(true)
+    }
+
+    private func names(lines: Int?) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: pick.song.display.title)
+                .font(.body.weight(.semibold))
+                .lineLimit(lines)
+            Group {
+                if pick.source == .typed {
+                    Text(pick.song.artist.isEmpty ? .jotNewSongBadge : .jotNewSongBy(pick.song.display.artists))
+                } else {
+                    Text(verbatim: pick.song.display.artists)
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.ink2)
+            .lineLimit(lines)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(Text(verbatim: pick.song.display.title + ", " + pick.song.display.artists))
+    }
+
+    @ViewBuilder
+    private var key: some View {
+        if !pick.isNew {
+            KeyBadge(pick.song.effectiveKey, size: .small, songID: pick.song.id)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var clear: some View {
+        Button(action: onClear) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.body)
+                .foregroundStyle(.ink3)
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(.jotClear))
     }
 }
 
@@ -1431,6 +1488,21 @@ private struct JotKeyMenu: View {
         .accessibilityLabel(Text(.jotKeyLabel))
         .accessibilityValue(Text(verbatim: played.map(KeyName.long) ?? ""))
         .accessibilityIdentifier("jot.key")
+    }
+}
+
+/// A scroll view as tall as its content, or as tall as the room it's offered when that's less: the fields at
+/// accessibility sizes (`JotSheet.fieldsArea`). Sized in the layout pass, so a change of text size never
+/// meets a stale height.
+private struct HuggingScroll: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let scroll = subviews.first else { return .zero }
+        let content = scroll.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? content.width, height: min(proposal.height ?? content.height, content.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
     }
 }
 
