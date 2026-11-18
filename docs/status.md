@@ -2,6 +2,11 @@
 
 Newest at the top.
 
+## 2026-11-17, evening: build 245 on TestFlight
+
+- **Build 0.1.0 (245)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal, What to Test set), from 361a4c9. New since 215: the nebula Wheel, playing a song in another key for a transition, Tap Tempo and corrections on the Song page, Share a set (text, CSV, M3U8, rekordbox XML), Back Up Library, the iPad sidebar and sheet fixes, and the new icon.
+- **Not in 245, coming in the morning build:** the art director's round 3 fixes (eaa938c): the morph's clouds on one curve, the Wheel route keeping the dial, the played-key badge only for a route step.
+
 ## 2026-11-17, evening: build 215 on TestFlight
 
 - **Build 0.1.0 (215)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal), from cb50e9e. It has the sprint's first wave: Jot a Transition (compose button, ⌘N, the Home Screen quick action, the Siri and Action button shortcut, Apple Music's now playing), Paste Notes, Apple Music search and playlists, the Star Map opening on the sky (Wheel and Constellations, drag, select, fly in), Find a Path, energy v2 with corrections on the Song page, the new navigation and sidebar, and the app dark everywhere.
