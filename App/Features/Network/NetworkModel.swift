@@ -727,19 +727,14 @@ final class NetworkModel {
         constellationFieldAlpha = arrangement == .constellations ? 1 : 0
     }
 
-    /// The clouds dissolve and re-form rather than morph: the old arrangement's fade out over 0 to 0.35s,
-    /// the new one's in over 0.3 to 0.8s, as the stars arrive.
+    /// The clouds dissolve into each other rather than morph: one eased progress over 0.05 to 0.75s, the
+    /// field mix(old, new, progress), so the two add up to one whole sky and the light never dips mid-way
+    /// (docs/design/desk, round 3).
     private func stepFields(_ t: Double, toWheel: Bool) {
-        let out = 1 - min(max(t / 0.35, 0), 1)
-        let into = min(max((t - 0.3) / 0.5, 0), 1)
-        let smoothIn = into * into * (3 - 2 * into)
-        if toWheel {
-            constellationFieldAlpha = min(constellationFieldAlpha, out)
-            wheelFieldAlpha = max(wheelFieldAlpha, smoothIn)
-        } else {
-            wheelFieldAlpha = min(wheelFieldAlpha, out)
-            constellationFieldAlpha = max(constellationFieldAlpha, smoothIn)
-        }
+        let u = min(max((t - 0.05) / 0.7, 0), 1)
+        let eased = u * u * (3 - 2 * u)
+        wheelFieldAlpha = toWheel ? eased : 1 - eased
+        constellationFieldAlpha = 1 - wheelFieldAlpha
     }
 
     /// Half the screen's scale: the clouds are soft, so it doesn't show. Past a committed zoom of 2 they
@@ -2164,12 +2159,15 @@ final class NetworkModel {
     }
     #endif
 
-    /// The key a song is played in on its way in, when that differs from its own: the first saved hop into
-    /// it with a `toKey` (Constellations' nameplate shows it, docs/design/desk, the key-shift gate).
-    func playedKeyIn(_ id: String) -> MusicalKey? {
+    /// The key a song is played in on the hop the nameplate is about, when that differs from its own: only
+    /// for a step on the route, from the saved transition out of the step before it (docs/design/desk, round
+    /// 3: a star alone isn't a hop, so it shows no played key).
+    func hopPlayedKey(into id: String) -> MusicalKey? {
+        guard route.count > 1, let k = route.firstIndex(of: id), k > 0 else { return nil }
+        let from = route[k - 1]
         let own = songs[id]?.key
         return transitions.values
-            .filter { $0.to == id && !$0.isDeleted && $0.toKey != nil && $0.toKey != own }
+            .filter { $0.from == from && $0.to == id && !$0.isDeleted && $0.toKey != nil && $0.toKey != own }
             .min { $0.id < $1.id }?
             .toKey
     }

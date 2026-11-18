@@ -449,7 +449,7 @@ private struct StarNameplateLayer: View {
             let dock = dock(star: point)
             StarNameplate(
                 info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
-                playedKey: model.arrangement == .constellations ? model.playedKeyIn(id) : nil,
+                playedKey: model.hopPlayedKey(into: id),
                 onShowInTree: { model.onShowInTree?(id) }
             )
                 .fixedSize(horizontal: false, vertical: true)
@@ -562,7 +562,7 @@ private struct StarNameplate: View {
     let info: StarSong
     let song: Song?
     let maximumWidth: CGFloat
-    /// The key it's played in on the way in, when that differs from its own (Constellations).
+    /// The key it's played in on the hop the card is about (a route step), when that differs from its own.
     var playedKey: MusicalKey?
     let onShowInTree: () -> Void
 
@@ -586,15 +586,16 @@ private struct StarNameplate: View {
                             .foregroundStyle(Color.ink2)
                             .lineLimit(4)
                         HStack(spacing: 6) {
+                            // The tree's order: the song's key, the key it's played in on this hop, the tempo.
                             NameplateKey(key: info.key)
+                            if let playedKey {
+                                PlayedKeyBadge(key: playedKey)
+                            }
                             if let bpm = info.bpm {
                                 Text(verbatim: BPMText.format(bpm))
                                     .font(.caption.weight(.semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(Color.ink2)
-                            }
-                            if let playedKey {
-                                PlayedKeyBadge(key: playedKey)
                             }
                         }
                         .fixedSize()
