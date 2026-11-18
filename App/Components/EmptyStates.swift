@@ -110,8 +110,8 @@ struct LibraryEmptyState: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                Image(systemName: AppSection.library.systemImage)
-                    .foregroundStyle(.ink3)
+                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
+                StarhopMark(animated: false, size: 56, lit: false)
             }
         } description: {
             VStack(spacing: 6) {

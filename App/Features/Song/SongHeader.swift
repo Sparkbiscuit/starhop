@@ -130,7 +130,7 @@ struct SongActions: View {
                 ActionTile(title: Text(.commandShowOnMap), stacked: stacked) {
                     app.showOnMap(song.id)
                 } icon: {
-                    Image(systemName: AppSection.map.systemImage)
+                    Image.symbol(AppSection.map.systemImage)
                 }
                 ActionTile(title: Text(.songActionAppleMusic), stacked: stacked) {
                     if let url = song.appleMusicURL { openURL(url) }

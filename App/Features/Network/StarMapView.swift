@@ -115,7 +115,8 @@ private struct NetworkEmptyState: View {
             Label {
                 Text(.networkEmptyTitle)
             } icon: {
-                Image(systemName: "sparkles")
+                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
+                StarhopMark(animated: false, size: 56, lit: false)
             }
         } actions: {
             Button {

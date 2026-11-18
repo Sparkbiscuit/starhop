@@ -28,9 +28,11 @@ struct NetworkShowInTree {
     let perform: @MainActor () -> Void
 }
 
-/// The View menu's Tree (⌥⌘1) and Network (⌥⌘2), a checked pair, and All Songs, a checked item that works
-/// in Network (docs/design/m1-network.md, Keyboard and menus). On the Mac, and on iPad with a keyboard.
-/// They act on the key window's Map, so they're off while another section shows, as Zoom and Fit are.
+/// The View menu's All Songs, a checked item that works in the Star Map, the arrangement pair and Tidy Up
+/// (docs/design/m1-network.md, Keyboard and menus). On the Mac, and on iPad with a keyboard. They act on the
+/// key window's Map, so they're off while another section shows, as Zoom and Fit are. Flying between the
+/// tree and the sky is in Go (Show Tree ⌘↓, Show Star Map ⌘↑, `StarhopCommands`): View ▸ Star Map is the
+/// place, and "Star Map" twice in one menu read as a mistake (desk 2026-11-17-whole-app, Mac addendum d).
 struct NetworkCommands: Commands {
     @FocusedValue(\.mapMode) private var mode
     @FocusedValue(\.networkShow) private var show
@@ -39,16 +41,6 @@ struct NetworkCommands: Commands {
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
-            Toggle(isOn: modeIs(.tree)) {
-                Text(.networkViewTree)
-            }
-            .keyboardShortcut("1", modifiers: [.command, .option])
-            .disabled(mode == nil)
-            Toggle(isOn: modeIs(.network)) {
-                Text(.networkViewNetwork)
-            }
-            .keyboardShortcut("2", modifiers: [.command, .option])
-            .disabled(mode == nil)
             Toggle(isOn: allSongs) {
                 Text(.networkShowAll)
             }
@@ -81,13 +73,6 @@ struct NetworkCommands: Commands {
     }
 
     /// Checked when the window shows `target`; choosing it shows it (choosing the checked one again keeps it).
-    private func modeIs(_ target: MapMode) -> Binding<Bool> {
-        Binding(
-            get: { mode?.wrappedValue == target },
-            set: { _ in mode?.wrappedValue = target }
-        )
-    }
-
     private var allSongs: Binding<Bool> {
         Binding(
             get: { show?.wrappedValue == .all },

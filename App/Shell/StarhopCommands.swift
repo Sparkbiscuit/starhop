@@ -35,6 +35,7 @@ struct StarhopCommands: Commands {
     @FocusedValue(LibraryActions.self) private var actions
     @FocusedValue(ImportModel.self) private var importer
     @FocusedValue(\.networkShowInTree) private var networkShowInTree
+    @FocusedValue(\.mapMode) private var mapMode
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -267,6 +268,22 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("]")
             .disabled(app?.canGoForward != true)
+            Divider()
+            // Down into a song's tree, up out to the sky: the star button's two ways, on the key window's Map.
+            Button {
+                mapMode?.wrappedValue = .tree
+            } label: {
+                Text(.networkViewShowTree)
+            }
+            .keyboardShortcut(.downArrow)
+            .disabled(mapMode == nil || mapMode?.wrappedValue == .tree)
+            Button {
+                mapMode?.wrappedValue = .network
+            } label: {
+                Text(.networkViewShowNetwork)
+            }
+            .keyboardShortcut(.upArrow)
+            .disabled(mapMode == nil || mapMode?.wrappedValue == .network)
             Divider()
             Button {
                 app?.section = .map

@@ -248,7 +248,7 @@ struct RouteSheet: View {
             app.skyRoute = route.songIDs
             dismiss()
         } label: {
-            Label { Text(.routeShowInSky) } icon: { Image(systemName: "sparkles") }
+            Label { Text(.routeShowInSky) } icon: { Image.symbol(Image.hopSymbolName) }
                 .font(.body.weight(.medium))
                 .frame(maxWidth: .infinity, minHeight: 50)
         }

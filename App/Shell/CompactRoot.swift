@@ -75,7 +75,7 @@ struct CompactRoot: View {
     }
 
     private func tabLabel(_ section: AppSection) -> some View {
-        Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
+        Label { Text(section.title) } icon: { Image.symbol(section.systemImage) }
     }
 
     private func updateDropTarget() {

@@ -52,12 +52,24 @@ enum AppSection: String, Hashable, CaseIterable, Identifiable, Sendable {
 
     var systemImage: String {
         switch self {
-        case .map: "sparkles"
+        case .map: Image.hopSymbolName
         case .library: "music.note.list"
         case .sets: "list.number"
         case .ideas: "lightbulb"
         case .importing: "square.and.arrow.down"
         }
+    }
+}
+
+extension Image {
+    /// The hop, standing in for the four-point sparkle everywhere the Star Map is named (desk
+    /// 2026-11-17-whole-app, item 2): `Tools/icon/hop-glyph.svg` as a template image ("Hop" in the asset
+    /// catalog), so it takes the surrounding colour like a symbol.
+    static let hopSymbolName = "starhop.hop"
+
+    /// A system symbol by name, or the hop for `hopSymbolName`.
+    static func symbol(_ name: String) -> Image {
+        name == hopSymbolName ? Image("Hop") : Image(systemName: name)
     }
 }
 
