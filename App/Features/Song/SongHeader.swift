@@ -187,14 +187,18 @@ private struct ActionTile<Icon: View>: View {
         // The Mac's glass button style draws a small fixed radius whatever the border shape says; drawn
         // here instead, the tiles get the continuous 12 that sits beside the strip's 16.
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        Button(action: action) {
-            label
-                .foregroundStyle(prominent && isEnabled ? AnyShapeStyle(Color.goldInk) : isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.ink2))
-                .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
-                .contentShape(shape)
+        if prominent && isEnabled {
+            Button(action: action) {
+                label
+                    .foregroundStyle(Color.goldInk)
+                    .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
+                    .contentShape(shape)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.tint(.starGold).interactive(), in: shape)
+        } else {
+            secondaryButton(cornerRadius: 12)
         }
-        .buttonStyle(.plain)
-        .glassEffect(prominent && isEnabled ? .regular.tint(.starGold).interactive() : .regular.interactive(), in: shape)
         #else
         iosBody
         #endif
@@ -203,30 +207,44 @@ private struct ActionTile<Icon: View>: View {
     #if os(iOS)
     @ViewBuilder
     private var iosBody: some View {
-        let button = Button(action: action) {
-            label
-                .foregroundStyle(prominent && isEnabled ? AnyShapeStyle(Color.goldInk) : isEnabled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.ink2))
-                .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
-        }
-        .buttonBorderShape(.roundedRectangle(radius: 16))
-        // The small size's narrower padding leaves "Show on Map" room in a 320pt inspector.
-        .controlSize(stacked ? .regular : .small)
         if prominent && isEnabled {
-            button
-                .buttonStyle(.glassProminent)
-                .tint(.starGold)
+            Button(action: action) {
+                label
+                    .foregroundStyle(Color.goldInk)
+                    .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
+            }
+            .buttonBorderShape(.roundedRectangle(radius: 16))
+            // The small size's narrower padding leaves "Show on Map" room in a 320pt inspector.
+            .controlSize(stacked ? .regular : .small)
+            .buttonStyle(.glassProminent)
+            .tint(.starGold)
         } else {
-            button
-                .buttonStyle(.glass)
+            secondaryButton(cornerRadius: 16)
         }
     }
     #endif
+
+    /// A secondary tile: `surface2`, an `ink1` title and a gold glyph (desk 2026-11-17-whole-app, item 3).
+    /// Only Preview fills gold.
+    private func secondaryButton(cornerRadius: CGFloat) -> some View {
+        Button(action: action) {
+            label
+                .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
+        }
+        .buttonStyle(.secondary(cornerRadius: cornerRadius))
+    }
+
+    /// The glyph: `goldInk` on the gold fill, `goldText` on a secondary tile, `ink3` when disabled.
+    private var iconStyle: Color {
+        guard isEnabled else { return .ink3 }
+        return prominent ? .goldInk : .goldText
+    }
 
     @ViewBuilder
     private var label: some View {
         if stacked {
             HStack(spacing: 10) {
-                icon.font(.body.weight(.semibold))
+                icon.font(.body.weight(.semibold)).foregroundStyle(iconStyle)
                 title.font(.body.weight(.semibold))
             }
             .padding(.horizontal, 16)
@@ -235,6 +253,7 @@ private struct ActionTile<Icon: View>: View {
             VStack(spacing: 5) {
                 icon
                     .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(iconStyle)
                     .frame(height: 22)
                 title
                     .font(.caption.weight(.semibold))
