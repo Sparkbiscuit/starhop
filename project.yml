@@ -85,11 +85,15 @@ targets:
       - path: App
         excludes:
           - Supporting/Info.plist
+      # Jot a Transition's intent and the starhop:// links, which the widget extension compiles too.
+      - path: Widgets/Shared
     dependencies:
       - package: StarhopCore
       - package: StarhopStore
       - package: StarhopSources
       - package: StarhopAnalysis
+      # Embedded in PlugIns: the Control Center control (iOS and the Mac) and the Lock Screen widget (iOS).
+      - target: StarhopWidgets
     settings:
       base:
         PRODUCT_NAME: Starhop
@@ -164,4 +168,50 @@ targets:
         # than a copy in Documents/Inbox, so one import path serves both and nothing is left to clean up.
         # App Store validation asks for this key whenever CFBundleDocumentTypes is declared.
         LSSupportsOpeningDocumentsInPlace: true
+        # starhop://jot opens Jot a Transition (the Lock Screen widget); starhop://song?id= and
+        # starhop://transition?id= open a song's page or a transition (Spotlight's results carry these).
+        # Widgets/Shared/StarhopLink.swift reads and writes them.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.christoforakis.starhop
+            CFBundleURLSchemes:
+              - starhop
     scheme: {}
+
+  # Jot a Transition from anywhere (docs/plans/sprint-2026-11-17.md, item D): a Control Center control on
+  # iOS and the Mac (ControlWidget, macOS 26 has them in Control Center and the menu bar) and a Lock Screen
+  # widget on iOS (the accessory families don't exist on the Mac). The control runs JotTransitionIntent,
+  # which both targets compile (Widgets/Shared): Apple opens the app only for an intent in both, and runs
+  # it in the app. The widget opens starhop://jot. No App Group: the extension reads nothing of the app's.
+  # Its strings are the app's catalog, so every word stays in one place.
+  StarhopWidgets:
+    type: app-extension
+    platform: auto
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: Widgets
+        excludes:
+          - Supporting/Info.plist
+      - path: App/Resources/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_NAME: StarhopWidgets
+        PRODUCT_BUNDLE_IDENTIFIER: com.christoforakis.starhop.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_IDENTITY: Apple Development
+        # Tells the shared intent it's in the extension, where there's no window to open Jot in.
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) STARHOP_WIDGETS
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": ["$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks"]
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        # A Mac extension must be sandboxed; it needs nothing else (no network, no files).
+        "ENABLE_APP_SANDBOX[sdk=macosx*]": YES
+        "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
+    info:
+      path: Widgets/Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: Starhop
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

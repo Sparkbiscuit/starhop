@@ -23,8 +23,8 @@
 # testing needs Nick's yes and a reviewed change to this script.
 #
 # Output, in build/release/<version>-<build>/<platform>/ (<version>-<build>-dirty/ when the tree had
-# uncommitted changes as the run started: edits to tracked files, or untracked files under App/ or
-# Packages/ that git doesn't ignore, since the build compiles those too):
+# uncommitted changes as the run started: edits to tracked files, or untracked files under App/,
+# Widgets/ or Packages/ that git doesn't ignore, since the build compiles those too):
 #   Starhop.xcarchive        the archive
 #   archive-commit.txt       the clean commit it was made from
 #   tainted.txt              only if HEAD or a file changed while it was made

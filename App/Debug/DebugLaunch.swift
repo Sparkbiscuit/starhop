@@ -1,4 +1,5 @@
 #if DEBUG
+import CoreSpotlight
 import Foundation
 import StarhopCore
 import SwiftUI
@@ -35,6 +36,9 @@ import SwiftUI
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
 ///   the inspector on iPad and the Mac).
+/// - `-StarhopSpotlight <title text>`: a tap on that song's Spotlight result, as the system hands it over (an
+///   `NSUserActivity` of `CSSearchableItemActionType` naming its link), through the same path
+///   (`StarhopLink(activity:)`, `AppModel.open`). `"<from title>|<to title>"` taps that transition's.
 /// - `-StarhopSearch <text>`, `-StarhopSort <key>` (a `SongSort` value: title, bpm-desc, ...).
 /// - `-StarhopPlay <title text>`: start that preview. `-StarhopMute YES` keeps it silent.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
@@ -100,7 +104,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopSpotlight",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -220,6 +224,21 @@ enum DebugLaunch {
             await waitForLibrary(library, songs: 1)
             try? await Task.sleep(for: .milliseconds(500))
             app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
+        case "StarhopSpotlight":
+            await waitForLibrary(library, songs: 1)
+            let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            let songs = titles.compactMap { library.song(titleContaining: $0) }
+            let link: StarhopLink?
+            if songs.count == 2 {
+                link = library.transitions.first { $0.from == songs[0].id && $0.to == songs[1].id }.map { .transition($0.id) }
+            } else {
+                link = songs.first.map { .song($0.id) }
+            }
+            guard let link else { break }
+            let activity = NSUserActivity(activityType: CSSearchableItemActionType)
+            activity.userInfo = [CSSearchableItemActivityIdentifier: link.url.absoluteString]
+            try? await Task.sleep(for: .milliseconds(500))
+            if let followed = StarhopLink(activity: activity) { await app.open(followed, library: library) }
         case "StarhopHop":
             if let song = library.song(titleContaining: value) {
                 let delay = DebugFlags.double("StarhopHopDelay") ?? 2.5

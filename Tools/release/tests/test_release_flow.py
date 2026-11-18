@@ -406,7 +406,7 @@ class FlowTests(unittest.TestCase):
                 self.assertEqual(self.box.release_dirs(), [self.build_dir()])
                 self.assertIn(f"commit {head}\n", (self.build_dir() / "build-info.txt").read_text())
                 self.assertIn("ignoring the STARHOP_RUN_* values in the environment", result.stdout)
-    # --- Untracked files under App/ and Packages/ ---------------------------------------------------
+    # --- Untracked files under App/, Widgets/ and Packages/ -----------------------------------------
 
     def test_an_untracked_source_under_app_makes_the_upload_refuse(self):
         # The app target compiles every file in App/, committed or not, so this build wouldn't match its commit.
@@ -415,6 +415,16 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("there are uncommitted changes (App/New.swift); commit them, or pass --allow-dirty",
                       result.stderr)
+        self.assertEqual(self.box.calls(), [])
+
+    def test_an_untracked_source_under_widgets_makes_the_upload_refuse(self):
+        # The widget extension compiles every file in Widgets/, and the app compiles Widgets/Shared.
+        (self.box.root / "Widgets/Shared").mkdir(parents=True)
+        (self.box.root / "Widgets/Shared/New.swift").write_text("struct New {}\n")
+        result = self.box.script("upload-testflight.sh", "ios")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("there are uncommitted changes (Widgets/Shared/New.swift); commit them, or pass "
+                      "--allow-dirty", result.stderr)
         self.assertEqual(self.box.calls(), [])
 
     def test_an_untracked_source_at_the_start_makes_archive_use_the_dirty_folder(self):
@@ -439,7 +449,7 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(self.calls_with("altool"), [])
 
     def test_untracked_files_elsewhere_and_ignored_outputs_do_not_stop_the_run(self):
-        # Drafts outside App/ and Packages/ aren't built, and git ignores the generated project, Info.plist,
+        # Drafts outside App/, Widgets/ and Packages/ aren't built, and git ignores the generated project, Info.plist,
         # .build/ and .swiftpm/ that the tools leave inside them.
         result = self.box.script("upload-testflight.sh",
                                  STUB_DURING_ARCHIVE="echo draft > notes.md && mkdir -p docs && echo draft > docs/plan.md",

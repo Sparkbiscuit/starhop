@@ -86,7 +86,7 @@
       }
     },
     "app.name" : {
-      "comment" : "The app's name, over the iPad sidebar.",
+      "comment" : "The app's name, over the iPad sidebar and above Jot a Transition in the Lock Screen widget's rectangle.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1856,7 +1856,7 @@
       }
     },
     "jot.intentDescription" : {
-      "comment" : "The Jot a Transition shortcut's description in the Shortcuts app.",
+      "comment" : "The Jot a Transition shortcut's description in the Shortcuts app, and the Control Center control's and Lock Screen widget's description in their galleries.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2024,7 +2024,7 @@
       }
     },
     "jot.title" : {
-      "comment" : "Jot sheet title, the Add button's first item and the Home Screen quick action.",
+      "comment" : "Jot sheet title, the Add button's first item, the Home Screen quick action, and the Control Center control and Lock Screen widget (their name in the gallery and their label).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4525,6 +4525,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "spotlight.mashup" : {
+      "comment" : "Spotlight: a mashup's title (two songs played over each other), and the line under it when it has no notes. The arguments are the two songs' titles (or their artists). x as in the notes shorthand.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ x %2$@"
+          }
+        }
+      }
+    },
+    "spotlight.transition" : {
+      "comment" : "Spotlight: a transition's title, and the line under it when it has no notes. The arguments are the two songs' titles (or their artists), in the order they play.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@"
           }
         }
       }

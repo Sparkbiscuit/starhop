@@ -66,9 +66,9 @@ tree_is_clean()  { local state; state="$(tree_state)" || return 1; [[ -z "$state
 # own "-dirty" folder, so it never mixes with a clean build of the same commit.
 #
 # Uncommitted changes means two things here. One is changes to tracked files, staged or not. The other
-# is untracked files under App/ or Packages/ that git doesn't ignore. The app target and the local
-# packages compile every file in those folders, committed or not, so a new file there is part of the
-# build. Untracked files anywhere else don't count, and neither do ignored ones (build outputs, the
+# is untracked files under App/, Widgets/ or Packages/ that git doesn't ignore. The app target, the
+# widget extension and the local packages compile every file in those folders, committed or not, so a
+# new file there is part of the build. Untracked files anywhere else don't count, and neither do ignored ones (build outputs, the
 # generated Info.plist and project). See untracked_sources.
 #
 # The run also records HEAD and a fingerprint of the uncommitted changes. Before and after each
@@ -161,13 +161,13 @@ tree_state() {
     | git -C "$ROOT" hash-object --stdin
 }
 
-# untracked_sources: one line per untracked file under App/ or Packages/ that git doesn't ignore: the
+# untracked_sources: one line per untracked file under App/, Widgets/ or Packages/ that git doesn't ignore: the
 # hash of its content, a space, and its path. git's own ignore rules decide what's ignored, so build
 # outputs (.build/, .swiftpm/, build/, the generated project and Info.plist) never count. A file that
 # can't be read (it went away, or it's a folder such as a nested repo) gets "unreadable" for a hash.
 untracked_sources() {
   local path hash
-  git -C "$ROOT" ls-files -z --others --exclude-standard -- App Packages \
+  git -C "$ROOT" ls-files -z --others --exclude-standard -- App Widgets Packages \
     | while IFS= read -r -d '' path; do
         hash="$(git -C "$ROOT" hash-object --no-filters -- "$path" 2>/dev/null)" || hash=unreadable
         printf '%s %s\n' "$hash" "${path//$'\n'/?}"

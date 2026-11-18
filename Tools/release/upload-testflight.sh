@@ -20,8 +20,8 @@
 #   --allow-dirty      allow uncommitted changes, also ones made during the run (a warning). The build
 #                      number is still the commit count
 #
-# Uncommitted changes are edits to tracked files, and untracked files under App/ or Packages/ that git
-# doesn't ignore: the build compiles those too. Untracked files anywhere else don't count.
+# Uncommitted changes are edits to tracked files, and untracked files under App/, Widgets/ or Packages/
+# that git doesn't ignore: the build compiles those too. Untracked files anywhere else don't count.
 #
 # In order: refuse uncommitted changes or a commit that isn't on origin/main; look the app record up by
 # bundle ID (asc.py check; no record means stop and tell Nick); archive and export (archive.sh); read
