@@ -507,3 +507,21 @@ fileImport.rekordbox.notAffiliated
 undo.importFile
 stat.source.playlistExport
 fileImport.from
+
+# Booth, Could Work: the Mix check bands and line, 2026-11-17 night.
+booth.mix.shouldWork
+booth.mix.needsTrick
+booth.mix.hard
+booth.mix.tempo
+booth.mix.halfTime
+booth.mix.doubleTime
+booth.mix.key
+booth.mix.energyUp
+booth.mix.energyDown
+booth.mix.energySame
+booth.mix.shiftUp1
+booth.mix.shiftUp2
+booth.mix.shiftDown1
+booth.mix.shiftDown2
+booth.mix.trickPitch
+booth.mix.trickCut

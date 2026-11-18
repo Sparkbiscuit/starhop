@@ -11,9 +11,17 @@ enum BoothDebugLaunch {
     /// The sheet `-StarhopBoothSheet` asks `BoothScreen` to open: end, night or request.
     static let sheet = DebugFlags.string("StarhopBoothSheet")?.lowercased()
 
-    static func run(app: AppModel, booth: BoothModel, library: LibraryModel) async {
-        guard !didRun, let value = DebugFlags.string("StarhopBooth") else { return }
+    /// Starts the launch once, in a task of its own: a view's `.task` is cancelled when the view goes, and a
+    /// cancelled sleep returns at once, so the cover was asked for before the window was ready and never
+    /// showed (BoothTests' empty state).
+    static func start(app: AppModel, booth: BoothModel, library: LibraryModel) {
+        guard !didRun, DebugFlags.string("StarhopBooth") != nil else { return }
         didRun = true
+        Task { @MainActor in await run(app: app, booth: booth, library: library) }
+    }
+
+    private static func run(app: AppModel, booth: BoothModel, library: LibraryModel) async {
+        guard let value = DebugFlags.string("StarhopBooth") else { return }
         // The import and the demo set arrive by observation, a moment after they commit.
         for _ in 0..<150 where library.songs.isEmpty {
             try? await Task.sleep(for: .milliseconds(40))

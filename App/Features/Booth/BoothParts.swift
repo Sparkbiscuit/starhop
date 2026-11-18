@@ -109,6 +109,8 @@ struct BoothHopLine: View {
 struct BoothUpNextCard: View {
     let song: Song
     let link: BoothPlan.Link?
+    /// The Mix check's band and line for Now into this song, when it isn't a saved transition.
+    let untried: BoothPrediction?
     let isOnRoute: Bool
     let metrics: BoothMetrics
     @Binding var isNoteExpanded: Bool
@@ -177,22 +179,32 @@ struct BoothUpNextCard: View {
     }
 
     /// "Out 3:12 → In 0:32"; a missing cue is left out ("In 0:32" alone), never a guessed time.
+    /// On one line while it fits; otherwise (the largest text sizes) Out above In, each whole.
     private func cues(_ link: BoothPlan.Link, nearing: Bool) -> some View {
-        HStack(spacing: 14) {
-            if let out = link.cueOut {
-                cue(.boothCueOut(CueTime.format(out)), gold: nearing)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                if let out = link.cueOut {
+                    cue(.boothCueOut(CueTime.format(out)), gold: nearing)
+                }
+                if link.cueOut != nil, link.cueIn != nil {
+                    Image(systemName: "arrow.right")
+                        .font(.booth(metrics.cues * 0.6, weight: .semibold))
+                        .foregroundStyle(Color.boothInk2)
+                }
+                if let into = link.cueIn {
+                    cue(.boothCueIn(CueTime.format(into)), gold: false)
+                }
             }
-            if link.cueOut != nil, link.cueIn != nil {
-                Image(systemName: "arrow.right")
-                    .font(.booth(metrics.cues * 0.6, weight: .semibold))
-                    .foregroundStyle(Color.boothInk2)
-            }
-            if let into = link.cueIn {
-                cue(.boothCueIn(CueTime.format(into)), gold: false)
+            VStack(alignment: .leading, spacing: 2) {
+                if let out = link.cueOut {
+                    cue(.boothCueOut(CueTime.format(out)), gold: nearing)
+                }
+                if let into = link.cueIn {
+                    cue(.boothCueIn(CueTime.format(into)), gold: false)
+                }
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
     }
 
     private func cue(_ text: LocalizedStringResource, gold: Bool) -> some View {
@@ -209,21 +221,50 @@ struct BoothUpNextCard: View {
         if let link {
             let words = howWords(link)
             if !words.isEmpty || link.rating.value > 0 {
-                HStack(spacing: 10) {
-                    if !words.isEmpty {
-                        Text(verbatim: words.joined(separator: " · "))
-                            .font(.booth(metrics.reason, weight: .medium))
-                            .foregroundStyle(Color.boothInk2)
-                            .lineLimit(1)
+                // One line while it fits; at the largest sizes the flames go under the words, which wrap.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        if !words.isEmpty {
+                            howText(words)
+                                .fixedSize()
+                        }
+                        BoothFlames(rating: link.rating.value, size: metrics.reason)
                     }
-                    BoothFlames(rating: link.rating.value, size: metrics.reason)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !words.isEmpty {
+                            howText(words)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        BoothFlames(rating: link.rating.value, size: metrics.reason)
+                    }
                 }
             }
         } else {
-            Text(.boothUntried)
-                .font(.booth(metrics.reason, weight: .medium))
-                .foregroundStyle(Color.boothInk2)
+            // Untried: the Mix check's band and its line in place of flames and note.
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    Text(.boothUntried)
+                        .font(.booth(metrics.reason, weight: .medium))
+                        .foregroundStyle(Color.boothInk2)
+                    if let untried {
+                        BoothBandCapsule(prediction: untried, metrics: metrics)
+                    }
+                }
+                if let untried {
+                    Text(verbatim: untried.reason)
+                        .font(.booth(metrics.reason))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .truncationMode(.tail)
+                }
+            }
         }
+    }
+
+    private func howText(_ words: [String]) -> some View {
+        Text(verbatim: words.joined(separator: " · "))
+            .font(.booth(metrics.reason, weight: .medium))
+            .foregroundStyle(Color.boothInk2)
     }
 
     private func howWords(_ link: BoothPlan.Link) -> [String] {
@@ -240,6 +281,7 @@ struct BoothUpNextCard: View {
         if isOnRoute { parts.append(String(localized: .boothRouteMark)) }
         guard let link else {
             parts.append(String(localized: .boothUntried))
+            if let untried { parts += [untried.band, untried.reason] }
             return parts.joined(separator: ", ")
         }
         if let played = link.nextKey { parts.append(String(localized: .mapSpokenPlayedIn(KeyName.code(played)))) }
@@ -296,13 +338,7 @@ struct BoothOptionCard: View {
                                 .fixedSize()
                         }
                         if let prediction {
-                            Text(verbatim: prediction.band)
-                                .font(.booth((15 * metrics.scale).rounded(), weight: .semibold))
-                                .foregroundStyle(prediction.bandColor.color)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(prediction.bandColor.color.opacity(0.16), in: Capsule())
-                                .fixedSize()
+                            BoothBandCapsule(prediction: prediction, metrics: metrics)
                         } else if let link {
                             BoothFlames(rating: link.rating.value, size: metrics.facts * 0.85)
                         }
@@ -356,5 +392,22 @@ struct BoothOptionCard: View {
             parts.append(String(localized: .ratingSpoken(link.rating.value)))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// The Mix check's band word as a capsule: 15pt semibold in the band's colour on a 16% tint ("Should work",
+/// "Needs a trick", "Hard").
+struct BoothBandCapsule: View {
+    let prediction: BoothPrediction
+    let metrics: BoothMetrics
+
+    var body: some View {
+        Text(verbatim: prediction.band)
+            .font(.booth((15 * metrics.scale).rounded(), weight: .semibold))
+            .foregroundStyle(prediction.bandColor.color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(prediction.bandColor.color.opacity(0.16), in: Capsule())
+            .fixedSize()
     }
 }

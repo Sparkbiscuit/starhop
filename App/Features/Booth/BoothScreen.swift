@@ -168,9 +168,12 @@ struct BoothScreen: View {
                     .padding(.vertical, 12)
                 }
             } else {
+                // Pinned at its full height: the options' scroll view takes what's left, and never squeezes
+                // the note to one line.
                 playing(plan: plan, metrics: metrics)
                     .padding(.horizontal, metrics.margin)
                     .padding(.vertical, 12)
+                    .fixedSize(horizontal: false, vertical: true)
                 ScrollView {
                     options(plan: plan, metrics: metrics)
                         .padding(.horizontal, metrics.margin)
@@ -284,19 +287,21 @@ struct BoothScreen: View {
                         ViewThatFits(in: .horizontal) {
                             Text(.boothRoute(song.display.title, count))
                                 .fixedSize()
+                            // Two lines that may each wrap, so nothing is ever cut (a long title, AX sizes).
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(.boothRouteFinding(song.display.title))
                                 Text(verbatim: count)
                                     .font(.booth(metrics.reason, weight: .medium))
                             }
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
                         Text(.boothRouteFinding(song.display.title))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .font(.booth(metrics.reason, weight: .semibold))
                 .foregroundStyle(Color.boothInk2)
-                .lineLimit(1)
                 .padding(.vertical, 6)
                 Spacer(minLength: 8)
                 Button {
@@ -375,7 +380,9 @@ struct BoothScreen: View {
             .padding(.leading, 2)
             VStack(alignment: .leading, spacing: 12) {
                 BoothUpNextCard(
-                    song: song, link: link, isOnRoute: next.source == .route && booth.night?.request != nil,
+                    song: song, link: link,
+                    untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
+                    isOnRoute: next.source == .route && booth.night?.request != nil,
                     metrics: metrics, isNoteExpanded: $isNoteExpanded
                 )
                 mixedIn(metrics)

@@ -30,7 +30,7 @@ struct BoothHost: ViewModifier {
             }
             #endif
             #if DEBUG
-            .task { await BoothDebugLaunch.run(app: app, booth: booth, library: library) }
+            .onAppear { BoothDebugLaunch.start(app: app, booth: booth, library: library) }
             #endif
             // The Home Screen quick action: the first window to look opens Booth, on the open night or the
             // empty state.

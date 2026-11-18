@@ -78,6 +78,9 @@ public struct BoothPlan: Sendable, Hashable {
     /// Songs Mix check mustn't offer: Now, Up Next, the set's next song, the proven ones, and every song
     /// played tonight.
     public let excludedFromPredictions: Set<String>
+    /// Where Now sits in the set (0 based), when it was played as one of its slots: the Mix check's energy
+    /// slope at that spot.
+    public let nowIndex: Int?
 
     /// - Parameters:
     ///   - night: Now, Up Next, the set and the songs played.
@@ -88,6 +91,9 @@ public struct BoothPlan: Sendable, Hashable {
         let live = Set(songs.lazy.filter { !$0.isDeleted }.map(\.id))
         let played = night.playedIDs
         let upNextID = night.upNext?.songID
+        nowIndex = setlist?.id == night.setID
+            ? night.now?.slotID.flatMap { slot in setlist?.items.firstIndex { $0.itemID == slot } }
+            : nil
         guard let nowID = night.nowID, live.contains(nowID) else {
             self.nowID = nil
             upNextLink = nil

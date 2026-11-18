@@ -829,6 +829,198 @@
         }
       }
     },
+    "booth.mix.doubleTime" : {
+      "comment" : "Booth, a predicted song's line of reasons, after the tempos: the next song is played at double time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "double time"
+          }
+        }
+      }
+    },
+    "booth.mix.energyDown" : {
+      "comment" : "Booth, a predicted song's line of reasons: the energy step down, spelled (\"energy down two\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "energy down %@"
+          }
+        }
+      }
+    },
+    "booth.mix.energySame" : {
+      "comment" : "Booth, a predicted song's line of reasons: the energy doesn't move.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "same energy"
+          }
+        }
+      }
+    },
+    "booth.mix.energyUp" : {
+      "comment" : "Booth, a predicted song's line of reasons: the energy step, spelled (\"energy up one\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "energy up %@"
+          }
+        }
+      }
+    },
+    "booth.mix.halfTime" : {
+      "comment" : "Booth, a predicted song's line of reasons, after the tempos: the next song is played at half time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "half time"
+          }
+        }
+      }
+    },
+    "booth.mix.hard" : {
+      "comment" : "Booth, Could Work: the mix check's lowest band shown, as a capsule.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard"
+          }
+        }
+      }
+    },
+    "booth.mix.key" : {
+      "comment" : "Booth, a predicted song's line of reasons: the two Camelot keys (\"8A to 9A\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "booth.mix.needsTrick" : {
+      "comment" : "Booth, Could Work: the mix check's middle predicted band, as a capsule.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a trick"
+          }
+        }
+      }
+    },
+    "booth.mix.shiftDown1" : {
+      "comment" : "Booth, Needs a trick: the key works with the next song a semitone down.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch it down a semitone"
+          }
+        }
+      }
+    },
+    "booth.mix.shiftDown2" : {
+      "comment" : "Booth, Needs a trick: the key works with the next song two semitones down.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch it down two semitones"
+          }
+        }
+      }
+    },
+    "booth.mix.shiftUp1" : {
+      "comment" : "Booth, Needs a trick: the key works with the next song a semitone up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch it up a semitone"
+          }
+        }
+      }
+    },
+    "booth.mix.shiftUp2" : {
+      "comment" : "Booth, Needs a trick: the key works with the next song two semitones up.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "works if you pitch it up two semitones"
+          }
+        }
+      }
+    },
+    "booth.mix.shouldWork" : {
+      "comment" : "Booth, Could Work: the mix check's best predicted band, as a capsule.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Should work"
+          }
+        }
+      }
+    },
+    "booth.mix.tempo" : {
+      "comment" : "Booth, a predicted song's line of reasons: the tempos and the pitch change (\"126 to 128 BPM (+1.6%)\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ to %2$@ BPM (%3$@)"
+          }
+        }
+      }
+    },
+    "booth.mix.trickCut" : {
+      "comment" : "Booth, Needs a trick: a cut, drop or spinback hides the key.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cut rather than blend"
+          }
+        }
+      }
+    },
+    "booth.mix.trickPitch" : {
+      "comment" : "Booth, Needs a trick: the tempos are far apart, so the pitch has to move.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ride the pitch"
+          }
+        }
+      }
+    },
     "booth.mixedIn" : {
       "comment" : "Booth's gold button: the mix into Up Next is done, so Up Next becomes Now.",
       "extractionState" : "manual",

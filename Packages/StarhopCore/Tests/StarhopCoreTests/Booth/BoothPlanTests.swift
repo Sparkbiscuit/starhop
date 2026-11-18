@@ -143,6 +143,38 @@ struct BoothPlanTests {
         #expect(pool == ["c", "r", "s"])
     }
 
+    @Test("Could Work from the Mix check never offers Now, Up Next, the set's next, Proven or a song played")
+    func couldWorkPool() {
+        let set = BoothNightTests.set(["a", "b"])
+        var night = BoothNight.set(set, date: Self.t0)
+        night.choose("p", source: .proven)
+        night.mixIn(at: Self.t0, in: set)
+        night.choose("u", source: .predicted)
+        let ids = ["a", "b", "p", "u", "q", "r", "s", "t", "v", "w"]
+        let songs = Self.songs(ids)
+        let links = [Self.link("p", "q", flames: 4)]
+        let graph = TransitionGraph(links)
+        let plan = BoothPlan(night: night, setlist: set, songs: songs, graph: graph)
+        let suggested = MixCheck.suggestions(
+            after: songs[2], among: plan.predictionCandidates(from: songs), limit: BoothPlan.couldWorkLimit,
+            context: MixCheck.Context(graph: graph)
+        )
+        #expect(!suggested.isEmpty)
+        #expect(suggested.count <= BoothPlan.couldWorkLimit)
+        #expect(Set(suggested.map(\.song.id)).isDisjoint(with: ["a", "b", "p", "u", "q"]))
+        #expect(suggested.allSatisfy { $0.result.band != .proven && $0.result.band.isSuggestible })
+    }
+
+    @Test("Now's place in the set, when it was played as a slot; none off the set")
+    func nowIndex() {
+        let set = BoothNightTests.set(["a", "b", "c"])
+        var night = BoothNight.set(set, at: "slot-1", date: Self.t0)
+        #expect(Self.plan(night, set: set, songs: ["a", "b", "c", "x"], links: []).nowIndex == 1)
+        night.choose("x", source: .proven)
+        night.mixIn(at: Self.t0, in: set)
+        #expect(Self.plan(night, set: set, songs: ["a", "b", "c", "x"], links: []).nowIndex == nil)
+    }
+
     @Test("With nothing on there are no options")
     func emptyNight() {
         let set = BoothNightTests.set([])

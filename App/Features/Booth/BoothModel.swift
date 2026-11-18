@@ -60,13 +60,33 @@ final class BoothModel {
         BoothPlan(night: night ?? BoothNight(), setlist: setlist, songs: library.songs, graph: library.graph)
     }
 
-    /// Could Work: Mix check's predictions from Now, best first, at most `BoothPlan.couldWorkLimit`, never
-    /// "Unlikely" (docs/design/booth.md, Predicted under proven). Mix check isn't merged yet: it plugs in
-    /// here, scoring `plan.predictionCandidates(from: library.songs)` from Now. Until then Could Work is
-    /// empty and its section doesn't show.
+    /// Could Work: Mix check's suggestions after Now, in the order it ships with, at most
+    /// `BoothPlan.couldWorkLimit`, never Unlikely (docs/design/booth.md, Predicted under proven). From the
+    /// plan's pool, so nothing in Proven, In the Set, Up Next or played tonight. Worked out once per Now,
+    /// options and library, not on every redraw.
     func couldWork(_ plan: BoothPlan) -> [BoothPrediction] {
-        []
+        guard let nowID = plan.nowID, let now = library.song(nowID) else { return [] }
+        let key = "\(nowID)|\(library.revision)|\(plan.excludedFromPredictions.sorted().joined(separator: ","))|\(plan.nowIndex ?? -1)"
+        if let cached = couldWorkCache, cached.key == key { return cached.value }
+        let value = BoothMixCheck.couldWork(
+            after: now, candidates: plan.predictionCandidates(from: library.songs), context: mixContext(plan)
+        )
+        couldWorkCache = (key, value)
+        return value
     }
+
+    /// The band and line for an Up Next that isn't a saved transition: a predicted pick, a route's untried
+    /// hop, or a request with no route.
+    func untriedCheck(from nowID: String, to nextID: String, plan: BoothPlan) -> BoothPrediction? {
+        guard let now = library.song(nowID), let next = library.song(nextID) else { return nil }
+        return BoothMixCheck.check(from: now, to: next, context: mixContext(plan))
+    }
+
+    private func mixContext(_ plan: BoothPlan) -> MixCheck.Context {
+        BoothMixCheck.context(graph: library.graph, setlist: setlist, nowIndex: plan.nowIndex)
+    }
+
+    @ObservationIgnored private var couldWorkCache: (key: String, value: [BoothPrediction])?
 
     /// The key Now is played in, when the transition it came in by shifts it.
     var nowPlayedKey: MusicalKey? {
