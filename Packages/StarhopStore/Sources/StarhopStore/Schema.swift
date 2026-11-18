@@ -14,18 +14,23 @@ import StarhopCore
 /// - Every table has `deletedAt`, the sync tombstone, and `v`, the record format version CloudKit carries.
 /// - Transitions name their songs as plain text with no foreign key, so a transition can arrive by sync
 ///   before its songs do.
+/// - From v4, triggers mark every insert, update and delete on those six tables as a pending sync change
+///   (`syncPending`). A later migration that rewrites rows is marked too, so the rewrite syncs; one that
+///   shouldn't sync must set `syncState.applyingRemote` around its writes, as applying iCloud's changes does.
 public enum StarhopSchema {
     /// The record format version written into every row's `v`.
     public static let recordVersion = 1
 
     /// The registered migrations, oldest first.
-    public static let migrationIDs = ["v1", "v2", "v3"]
+    public static let migrationIDs = ["v1", "v2", "v3", "v4"]
 
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1", migrate: createV1)
         migrator.registerMigration("v2", migrate: addDurationSource)
         migrator.registerMigration("v3", migrate: addTransitionKeys)
+        // v4: iCloud sync's local bookkeeping and change tracking (Sync/SyncSchema.swift).
+        migrator.registerMigration("v4", migrate: addSyncTracking)
         return migrator
     }
 

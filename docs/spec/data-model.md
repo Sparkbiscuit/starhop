@@ -75,7 +75,9 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 - **Storage:** SQLite through GRDB, one table per type, with migrations from day one.
   - v1 (M0): the tables.
   - v2 (2026-11-16): adds `song.durationSource`, in place, so no other column of a row changes (`updatedAt` included). Rows from v1 with a length and an Apple Music ID are marked `appleMusic`, by the web rule below: until v2 every song came from a backup, and every length in one traces back to a web backup. Other lengths stay nil.
+  - v4 (2026-11-17): iCloud sync's local bookkeeping (`syncPending`, `syncRecord`, `syncState`) and triggers that mark every insert, update and delete on the six synced tables. No library row changes (docs/plans/sync.md).
 - **Sync:** CKSyncEngine, a custom zone in the user's private database, one record type per table (Song, Transition, Set, Idea, Settings, Alias).
+- **Merges as built (2026-11-17)** are field by field against the server's last copy, and the rules below settle only fields both sides changed. `StarhopStore/Sync/SyncMerge.swift` has the full rules; docs/plans/sync.md has the two departures (field by field, and notes lines kept in the notes until there's a history).
 - **Merges, by record (v1).** Fields carry no timestamps of their own, so the record with the newer `updatedAt` wins, except:
   - Tags union.
   - Rating takes the higher value.
