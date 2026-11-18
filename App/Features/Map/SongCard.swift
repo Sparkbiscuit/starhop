@@ -648,8 +648,9 @@ struct MapBPM: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3 * scale) {
-            // No tempo is blank, never a "?" (docs/design/usability-1.md, 2).
-            Text(verbatim: bpm.map(BPMText.format) ?? BPMText.blank)
+            // No tempo is blank, never a "?" (docs/design/usability-1.md, 2). Whole, as every list shows it:
+            // only the Song page's tile keeps the decimal (usability-2, 9).
+            Text(verbatim: bpm.map(BPMText.whole) ?? BPMText.blank)
                 .font(.system(size: (prominent ? 22 : compactSize) * scale, weight: prominent ? .semibold : .medium).monospacedDigit())
                 .foregroundStyle(.primary)
                 .lineLimit(1)

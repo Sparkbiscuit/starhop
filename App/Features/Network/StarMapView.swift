@@ -658,7 +658,8 @@ private struct StarNameplate: View {
                                 PlayedKeyBadge(key: playedKey)
                             }
                             if let bpm = info.bpm {
-                                Text(verbatim: BPMText.format(bpm))
+                                // Whole, as the Library shows it (usability-2, 9).
+                                Text(verbatim: BPMText.whole(bpm))
                                     .font(.caption.weight(.semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(Color.ink2)
