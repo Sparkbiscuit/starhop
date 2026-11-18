@@ -4,6 +4,8 @@ M2 step 1, first half (docs/milestones.md; tonight's sprint, item F). The engine
 
 ## What only Nick can do, in order
 
+**Done 2026-11-18, 09:15 (the session, in the browser pane):** step 1, Push Notifications on for `com.christoforakis.starhop` (not Broadcast); step 2, the App ID's iCloud (CloudKit) lists `iCloud.com.christoforakis.starhop`, checked. Also for next sprint: the App Group `group.com.christoforakis.starhop` registered and assigned to both App IDs (the app and `com.christoforakis.starhop.widgets`), and ShazamKit was already on for the app's App ID. Each change invalidated the App IDs' provisioning profiles; the release scripts' automatic signing makes new ones.
+
 **2026-11-18:** Nick handed the portal steps over ("go for it... just keep me informed afterwards"): a session does 1 and 2 (and 7 when it's time) in the built-in browser and tells him. Planned right after the 1pm build is VALID, not before, since a capability change regenerates the provisioning profiles. Steps 3 and 4 still need his hands.
 
 1. **Turn on Push Notifications for the App ID** (developer portal, Identifiers, `com.christoforakis.starhop`). It's been open since 2026-11-15 (HANDOFF.md). CKSyncEngine hears about the other device's changes through silent pushes. A session can do it in the browser pane if Nick asks in chat (confirm the field first).
