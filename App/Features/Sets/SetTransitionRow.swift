@@ -192,11 +192,7 @@ struct SetTransitionRow: View {
                     save
                         .layoutPriority(3)
                 }
-                Text(verbatim: MixCheckText.line(result, from: line.from, to: line.to))
-                    .font(.caption)
-                    .setSecondaryText()
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                MixCheckReason(line: MixCheckText.line(result, from: line.from, to: line.to))
             }
             .padding(.vertical, 5)
             .frame(maxWidth: .infinity, alignment: .leading)

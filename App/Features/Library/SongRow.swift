@@ -8,6 +8,9 @@ import SwiftUI
 /// artist.
 struct SongRow: View {
     let song: Song
+    /// While the Library fits a song: what the mix check says about this one after it, shown after the
+    /// artist (the band, or a proven link's flames).
+    var fit: MixCheckResult?
 
     @Environment(AppModel.self) private var app
     @Environment(PreviewPlayer.self) private var player
@@ -64,10 +67,17 @@ struct SongRow: View {
                 .font(.body)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Text(verbatim: song.display.artists)
-                .font(.subheadline)
-                .foregroundStyle(.ink2)
-                .lineLimit(1)
+            HStack(spacing: 6) {
+                // The artist truncates first; the band keeps its words.
+                Text(verbatim: song.display.artists)
+                    .font(.subheadline)
+                    .foregroundStyle(.ink2)
+                    .lineLimit(1)
+                if let fit {
+                    LibraryFitMark(result: fit)
+                        .layoutPriority(1)
+                }
+            }
         }
     }
 
@@ -89,6 +99,9 @@ struct SongRow: View {
             Text(verbatim: song.display.artists)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
+            if let fit {
+                LibraryFitMark(result: fit)
+            }
             SongRowFacts(song: song)
                 .padding(.top, 2)
         }
