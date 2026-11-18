@@ -6756,7 +6756,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play %1$@ from %2$@"
+            "value" : "Play %1$@ from %2$@"
           }
         }
       }

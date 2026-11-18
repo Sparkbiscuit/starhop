@@ -360,11 +360,14 @@ struct PlayedKeyRow: View {
                 }
             }
         } label: {
-            HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                // Wraps to two lines rather than cutting the song's name, with the badge on the first
+                // (desk 2026-11-17-full-songs).
                 Text(.transitionKeyPlays(song.display.title))
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer(minLength: 8)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if let shift = Self.semitones(from: song.effectiveKey, to: key), let own = song.effectiveKey {
                     // "10B +4": where it's moved from, and how far (desk 2026-11-17-keys).
                     Text(verbatim: KeyName.code(own) + " " + shift)

@@ -196,7 +196,9 @@ struct MixCheckSummary: View {
         Text(verbatim: line)
             .font(.caption)
             .foregroundStyle(Color.ink2)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+            // Two lines on iPhone, where one truncated the reasons; one on iPad and the Mac, where it fits
+            // (desk 2026-11-17-full-songs ruling). Booth's cards keep their own one line.
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : (MapDevice.current == .phone ? 2 : 1))
             .truncationMode(.tail)
     }
 }
