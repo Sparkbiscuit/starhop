@@ -579,3 +579,5 @@ starMap.showInOneSong
 command.backTo
 command.forwardTo
 command.importFromDjay
+tip.stars.title
+tip.stars.message

@@ -70,7 +70,7 @@ I read these pages in full: Tab bars, Sidebars, Split views, Toolbars, Modality,
 
 ## The redesign, in build order
 
-Each change says which strings it rewords ("rewords, needs Nick") and which are new (no approval needed).
+Each change says which strings it rewords and which are new. Since c39cd49 (docs/decisions.md), wording is decided here and doesn't wait for Nick.
 
 ### 1. One control for the map's three views
 
@@ -89,12 +89,9 @@ Each change says which strings it rewords ("rewords, needs Nick") and which are 
 - **One Song shows the selected song.** In Keys or Links, a selected star is the song One Song will open on. With nothing selected, it's the last focus, as now.
 - **The Mac View menu** gets "Keys", "Links" and "One Song" as a picker, with ⌥⌘1 to ⌥⌘3 (⌘1 to ⌘4 are the places).
 - **The hop glyph** means the Star Map, and nothing else: the tab, the sidebar row, the app. It never appears on a button that changes the view.
-- **Names are Nick's call.**
-  - My pick, plain words: "Keys · Links · One Song". A DJ reads them in a second.
-  - The poetic set, if he'd rather keep the world's names: "Wheel · Constellations · One Song". But "Constellations" makes a newcomer ask what a constellation is.
-  - Either way, it's three words where today there are three glyphs.
+- **Names: "Keys · Links · One Song".** Plain words a DJ reads in a second. "Wheel · Constellations" kept the world's names, but "Constellations" makes a newcomer ask what a constellation is. Settled; it's three words where today there are three glyphs.
 - **Strings:**
-  - **Rewords, needs Nick:** "Constellations" → "Links"; "Wheel" → "Keys". These are existing strings.
+  - **Rewords (settled):** "Constellations" → "Links"; "Wheel" → "Keys".
   - **New:** "One Song"; the picker's label "View".
 - **Default:** Keys the first time (today's Wheel default), then remembered per window as now (`@SceneStorage`).
 
@@ -125,7 +122,7 @@ Each change says which strings it rewords ("rewords, needs Nick") and which are 
 
 ### 3. "Show in Star Map", and where it lands
 
-**Name:** "Show in Star Map". "Map" alone is what confused Nick, and Star Map is the tab's name, so it says where you'll go. **Rewords, needs Nick:** "Show on Map" → "Show in Star Map".
+**Name:** "Show in Star Map". "Map" alone is what confused Nick, and Star Map is the tab's name, so it says where you'll go. **Rewords (settled):** "Show on Map" → "Show in Star Map".
 
 **Where it lands:**
 1. It switches to the Star Map (tab or sidebar row).
@@ -239,7 +236,7 @@ These rulings come from the lead's menu list (main at d80af07).
 
 If time runs short, 1 to 4 are the ones Nick will feel. They answer his three notes: the three permutations, the phone's opacity, and the 240 songs he couldn't see.
 
-**For Nick (three rewords):**
+**The three rewords (settled, being built):**
 - "Constellations" → "Links"
 - "Wheel" → "Keys"
 - "Show on Map" → "Show in Star Map"
