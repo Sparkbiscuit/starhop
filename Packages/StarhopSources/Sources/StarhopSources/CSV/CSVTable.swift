@@ -42,18 +42,22 @@ public struct CSVTable: Sendable, Hashable {
         return (best?.value ?? 0) > 0 ? best?.key ?? "," : ","
     }
 
+    /// Walks Unicode scalars rather than Characters: every separator and quote is one scalar, and a CR LF
+    /// pair is read as one line break.
     static func parse(_ text: Substring, delimiter: Character) -> [[String]] {
+        let separator = delimiter.unicodeScalars.first ?? ","
         var rows: [[String]] = []
         var row: [String] = []
-        var field = ""
+        var field = String.UnicodeScalarView()
         var inQuotes = false
         var fieldWasQuoted = false
-        var iterator = text.makeIterator()
-        var pending: Character?
+        var iterator = text.unicodeScalars.makeIterator()
+        var pending: Unicode.Scalar?
 
         func endField() {
-            row.append(fieldWasQuoted ? field : field.trimmingCharacters(in: .whitespaces))
-            field = ""
+            let value = String(field)
+            row.append(fieldWasQuoted ? value : value.trimmingCharacters(in: .whitespaces))
+            field = String.UnicodeScalarView()
             fieldWasQuoted = false
         }
         func endRow() {
@@ -62,10 +66,10 @@ public struct CSVTable: Sendable, Hashable {
             row = []
         }
 
-        while let character = pending ?? iterator.next() {
+        while let scalar = pending ?? iterator.next() {
             pending = nil
             if inQuotes {
-                if character == "\"" {
+                if scalar == "\"" {
                     let next = iterator.next()
                     if next == "\"" {
                         field.append("\"")
@@ -74,21 +78,25 @@ public struct CSVTable: Sendable, Hashable {
                         pending = next
                     }
                 } else {
-                    field.append(character)
+                    field.append(scalar)
                 }
                 continue
             }
-            switch character {
-            case "\"" where field.trimmingCharacters(in: .whitespaces).isEmpty:
+            switch scalar {
+            case "\"" where field.allSatisfy({ $0 == " " || $0 == "\t" }):
                 inQuotes = true
                 fieldWasQuoted = true
-                field = ""
-            case delimiter:
+                field = String.UnicodeScalarView()
+            case separator:
                 endField()
-            case "\n", "\r\n", "\r":
+            case "\r":
+                endRow()
+                let next = iterator.next()
+                if next != "\n" { pending = next }
+            case "\n":
                 endRow()
             default:
-                field.append(character)
+                field.append(scalar)
             }
         }
         if !field.isEmpty || !row.isEmpty || fieldWasQuoted { endRow() }
