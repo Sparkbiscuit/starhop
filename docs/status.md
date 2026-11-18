@@ -2,6 +2,21 @@
 
 Newest at the top.
 
+## 2026-11-18, 5pm: on main for tomorrow's build
+
+- **Analyzer step 3:** after Import, each music file is read from start to end while its scope is held, and BPM, key and energy go to the song it landed on (`FullTrackQueue`, `SongRepository.applyEstimates(_:toFile:...)`).
+  - It's one file at a time on iPhone and iPad and two on the Mac. It pauses in Low Power Mode and when hot, and cancels on going to the background.
+  - The Library says "reading files, 3 of 12", and the Song page says "Read from the whole file".
+  - Analyzer version 3; `wantsPreviewAnalysis` fixed.
+  - Tests: StarhopStore 232, StarhopCore 774, StarhopAnalysis 45, and WholeFileTests on both simulators.
+  - Not yet: failure states (step 9), bookmarks (quit mid-read and the rest stay unread), and any real-device check.
+- **Polish:**
+  - Jot's chips wrap at accessibility sizes (art director: pass, cb56624).
+  - The audit counts a Dynamic Type finding only if it finds it again, which ends the iPhone Listen flake (ListenTests 8/8 three times).
+  - The iPad last-rows contrast is the dimmed Library behind the sheet, so it stays a narrow known issue.
+- **Checked on the merge:** iOS build, smoke-mac.sh, strings check. The full UI suites haven't run on the merged main yet; that's first thing tomorrow, before the morning build.
+- **Hand checks:** Jot at AX5 on a phone (art director).
+
 ## 2026-11-18, 3:45pm: build 478 on TestFlight
 
 - **Build 0.1.0 (478)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal, What to Test set), from ec59530. New since 442, each passed by the art director:
