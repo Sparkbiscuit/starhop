@@ -33,7 +33,8 @@ final class EverySongTests: StarhopUITestCase {
         let line = byID(app, "starMap.keyFinding")
         // The queues look a few seconds after launch; until they've tried, nothing is called keyless for good.
         waitFor(line, "the line about keys", settle: 1, timeout: 30)
-        let deadline = Date().addingTimeInterval(60)
+        // Nick's 32 songs are read first (about 70 seconds on the simulator), then the five are looked for.
+        let deadline = Date().addingTimeInterval(180)
         while !line.label.hasSuffix("Set one on the song's page."), Date() < deadline { pause(0.5) }
         XCTAssertTrue(line.label.hasSuffix("Set one on the song's page."), "the line reads \(line.label)")
     }
