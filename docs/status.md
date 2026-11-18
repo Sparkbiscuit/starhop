@@ -2,6 +2,12 @@
 
 Newest at the top.
 
+## 2026-11-18, 5am: build 395 on TestFlight
+
+- **Build 0.1.0 (395)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, What to Test set), from 15a9d54. It's usability pass 1: the Star Map's one control (Keys, Links, One Song), every song in the sky with a "No key yet" cluster, Show in Star Map landing on the star, Add Songs as its own place in the sidebar and the iPhone Library, Jot alone behind the pencil, no question marks for unknowns, offline words when Apple Music can't be reached, and Mix check's Fits and confidence calls.
+- **Tests:** the full UI suites on both simulators. All 15 failures from the 3am run are fixed (5 tests updated for intended changes, 4 regressions fixed in the tests or the app, audit findings fixed or recorded as known with a reason in `UITests/Audit.swift`). Three tests flaked once each and then passed: two Show in Star Map landings on iPhone and the iPad sky's live line under Dynamic Type. smoke-mac.sh passed.
+- **For Nick:** after updating, open the 240-song playlist's songs. The backfill should fill in artwork, previews, BPM and key within a few minutes, with progress in the Library and the Star Map.
+
 ## 2026-11-18, early morning: build 339 on TestFlight
 
 - **Build 0.1.0 (339)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, What to Test set), from 5d2ffc0. It's an interim build for the Apple Music fix: on the Mac, MusicKit gives library songs no catalog ID, and their device-local IDs had been taken for catalog ones, so a playlist import came in bare. A backfill now repairs those songs on launch, with progress in the Library.
