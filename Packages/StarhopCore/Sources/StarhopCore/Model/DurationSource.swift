@@ -10,6 +10,12 @@ public enum DurationSource: String, Codable, Sendable, Hashable, CaseIterable {
     case appleMusic
     /// The user's djay library (Mac), read by the djay importer (StarhopSources).
     case djay
+    /// A rekordbox collection's `TotalTime` (StarhopSources, rekordbox XML).
+    case rekordbox
+    /// A music file the user imported, read from the file itself.
+    case file
+    /// A playlist exported as CSV (Exportify's or TuneMyMusic's duration column).
+    case playlistExport
 
     /// The source of a length in a web (Segue) backup, which doesn't record one, from what the web app does:
     /// - A catalog song's length only ever came from Apple: `trackTimeMillis` (`web/src/lib/itunes.ts`,
@@ -27,11 +33,13 @@ public enum DurationSource: String, Codable, Sendable, Hashable, CaseIterable {
 }
 
 /// What the Song page's stat strip says under a song's length: "Apple Music" when the length is recorded
-/// as Apple's, "From your DJ app" when it came from djay, "From your backup" for any other (every other
-/// length so far came in a backup that didn't say where it came from).
+/// as Apple's, "From your DJ app" when it came from djay or rekordbox, "From your files" for a music file or
+/// a playlist export, "From your backup" for any other (every other length came in a backup that didn't
+/// say where it came from).
 public enum LengthCredit: Sendable, Hashable, CaseIterable {
     case appleMusic
     case djApp
+    case files
     case backup
 
     /// The credit for a length, or nil when there's no length to show: none, or none above zero.
@@ -39,7 +47,8 @@ public enum LengthCredit: Sendable, Hashable, CaseIterable {
         guard let durationMs, durationMs > 0 else { return nil }
         switch source {
         case .appleMusic: self = .appleMusic
-        case .djay: self = .djApp
+        case .djay, .rekordbox: self = .djApp
+        case .file, .playlistExport: self = .files
         case nil: self = .backup
         }
     }

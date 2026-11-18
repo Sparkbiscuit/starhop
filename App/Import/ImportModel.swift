@@ -10,6 +10,10 @@ import StarhopStore
 ///
 /// On the Mac it also runs Import from djay (`importFromDjay`, `DjayImport`), whose result shows in the same
 /// sheet; `origin` tells the sheet which words to use.
+///
+/// The same three ways in take a rekordbox collection (.xml), a CSV playlist (.csv) and music files
+/// (`ImportFileKind`). Those are read off the main actor (`FileImportReader`) and open their review
+/// (`review`, `FileImportSheet`); a file that doesn't read says why in the import sheet.
 @Observable @MainActor
 final class ImportModel {
     enum State: Equatable, Sendable {
@@ -18,6 +22,8 @@ final class ImportModel {
         case failed(BackupOpeningFailure)
         /// Import from djay (Mac) didn't finish.
         case djayFailed(DjayImportFailure)
+        /// A rekordbox collection, CSV playlist or music files didn't read.
+        case fileFailed(FileImportFailure)
     }
 
     /// Where the import in `state` comes from, which picks the sheet's words.
@@ -26,6 +32,8 @@ final class ImportModel {
         case backup
         /// The djay library on this Mac (`DjayImport`).
         case djay
+        /// A rekordbox collection, a CSV playlist or music files, read for their review.
+        case file
     }
 
     /// What the sheet shows; nil when there's no import.
@@ -35,6 +43,8 @@ final class ImportModel {
     private(set) var isReadingVisible = false
     /// The file picker.
     var isImporterPresented = false
+    /// The review of a rekordbox collection, CSV playlist or music files that has read.
+    var review: FileImportModel?
     /// Bumped when an import ends, for the success or error haptic.
     private(set) var finishedCount = 0
     private(set) var lastSucceeded = false
@@ -50,7 +60,7 @@ final class ImportModel {
         switch state {
         case .none: false
         case .reading: isReadingVisible
-        case .finished, .failed, .djayFailed: true
+        case .finished, .failed, .djayFailed, .fileFailed: true
         }
     }
 
@@ -71,26 +81,43 @@ final class ImportModel {
         isReadingVisible = false
     }
 
-    /// The file picker's answer.
-    func handlePicked(_ result: Result<URL, any Error>) {
+    /// The file picker's answer: one file, or several music files.
+    func handlePicked(_ result: Result<[URL], any Error>) {
         switch result {
-        case let .success(url): importFile(at: url)
+        case let .success(urls): importFiles(urls)
         case .failure: break
         }
     }
 
-    /// Dropped items: the first file URL imports. Returns false when there's nothing to take.
+    /// Dropped items: their file URLs import. Returns false when there's nothing to take.
     @discardableResult
     func importDropped(_ urls: [URL]) -> Bool {
-        guard let url = urls.first(where: \.isFileURL), !isBusy else { return false }
-        importFile(at: url)
+        let files = urls.filter(\.isFileURL)
+        guard !files.isEmpty, !isBusy else { return false }
+        importFiles(files)
         return true
     }
 
+    /// Imports what was picked, dropped or opened: when the first is a music file, every music file among
+    /// them, in one review; otherwise the first file, whatever it is.
+    func importFiles(_ urls: [URL]) {
+        guard !isBusy, let first = urls.first else { return }
+        if ImportFileKind(first) == .audio {
+            readForReview(urls.filter { ImportFileKind($0) == .audio }, kind: .audio)
+        } else {
+            importFile(at: first)
+        }
+    }
+
     /// Imports the file and shows the sheet. With `showSheet` false (the debug harness), the result is kept
-    /// but no sheet comes up.
+    /// but no sheet comes up. A rekordbox collection, CSV playlist or music file opens its review instead.
     func importFile(at url: URL, showSheet: Bool = true) {
         guard !isBusy else { return }
+        let kind = ImportFileKind(url)
+        guard kind == .backup else {
+            readForReview([url], kind: kind)
+            return
+        }
         // Busy at once, so nothing else (a second drop, Import from djay) starts in the meantime.
         origin = .backup
         state = .reading(fileName: url.lastPathComponent)
@@ -118,6 +145,39 @@ final class ImportModel {
         case let .failure(failure):
             finish(.failed(failure), showSheet: showSheet)
             return nil
+        }
+    }
+
+    // MARK: - rekordbox, CSV and music files
+
+    /// Reads a rekordbox collection, CSV playlist or music files off the main actor, then opens the review.
+    /// A file that doesn't read shows why in the import sheet.
+    func readForReview(_ urls: [URL], kind: ImportFileKind) {
+        guard !isBusy, let first = urls.first else { return }
+        origin = .file
+        let name = urls.count == 1 ? first.lastPathComponent : String(localized: .fileImportFileCount(urls.count))
+        state = .reading(fileName: name)
+        isReadingVisible = false
+        Task {
+            guard kind != .unsupported else {
+                finish(.fileFailed(.unsupported), showSheet: true)
+                return
+            }
+            let reveal = revealReadingAfterDelay(showSheet: true)
+            let outcome = await FileImportReader.read(urls, kind: kind)
+            reveal.cancel()
+            switch outcome {
+            case let .success(batch):
+                await library.open()
+                let wasShowing = isReadingVisible
+                state = nil
+                isReadingVisible = false
+                // A sheet asked for while another is still going is dropped on iOS: let the reading one go.
+                if wasShowing { try? await Task.sleep(for: .milliseconds(450)) }
+                review = FileImportModel(batch: batch, fileName: name)
+            case let .failure(failure):
+                finish(.fileFailed(failure), showSheet: true)
+            }
         }
     }
 
@@ -162,7 +222,7 @@ final class ImportModel {
 
     private func finish(_ result: State, showSheet: Bool) {
         switch result {
-        case .failed, .djayFailed: lastSucceeded = false
+        case .failed, .djayFailed, .fileFailed: lastSucceeded = false
         case .reading, .finished: lastSucceeded = true
         }
         finishedCount += 1

@@ -5,8 +5,8 @@ import UIKit
 #endif
 
 /// One window: picks the compact root (iPhone tabs) or the regular root (the split view on iPad and the
-/// Mac) by size class, and hosts what every screen shares: the three ways a backup comes in (Open Backup…,
-/// a drop anywhere on the window, a file opened from another app), the import sheet, the Song Picker
+/// Mac) by size class, and hosts what every screen shares: the three ways a file comes in (Import a File…,
+/// a drop anywhere on the window, a file opened from another app), the import sheet and a file's review, the Song Picker
 /// (`PickerHost`), and the menu commands' view of this window. The window's `AppModel` and
 /// `LibraryActions` survive a size-class change; the actions register undo on the window's `UndoManager`.
 struct RootView: View {
@@ -68,9 +68,14 @@ struct RootView: View {
             .accessibilityHidden(true)
         }
         #endif
-        .fileImporter(isPresented: $importer.isImporterPresented, allowedContentTypes: [.json]) { result in
+        .fileImporter(
+            isPresented: $importer.isImporterPresented, allowedContentTypes: ImportFileKind.contentTypes,
+            allowsMultipleSelection: true
+        ) { result in
             importer.handlePicked(result)
         }
+        // A rekordbox collection, CSV playlist or music files, once read: their review.
+        .fileImportSheet($importer.review, app: app, actions: actions)
         .sheet(isPresented: sheetBinding) {
             if let state = importer.state {
                 ImportSheet(

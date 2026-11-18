@@ -159,11 +159,14 @@ final class AppleMusic {
     }
 
     /// Resolves every note, three at a time, and reports each as it's done with its index in `references`.
+    /// `isrcs` gives each reference's ISRC, by index, when it has one (a CSV row, a file's tag): that's
+    /// looked up first.
     func resolve(
         _ references: [ParsedNotes.Reference],
+        isrcs: [String?] = [],
         onUpdate: @escaping @MainActor (Int, CatalogResolution) -> Void
     ) async {
-        await CatalogResolver(source: Source(music: self)).resolve(references) { index, resolution in
+        await CatalogResolver(source: Source(music: self)).resolve(references, isrcs: isrcs) { index, resolution in
             await onUpdate(index, resolution)
         }
     }

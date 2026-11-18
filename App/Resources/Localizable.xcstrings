@@ -61,6 +61,18 @@
         }
       }
     },
+    "add.importFile" : {
+      "comment" : "Add menu and an empty library's choices: opens the file picker, which takes a Starhop backup, a rekordbox collection (.xml), a CSV playlist or music files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a File…"
+          }
+        }
+      }
+    },
     "add.openBackup" : {
       "comment" : "Add menu: opens a .starhop.json backup file.",
       "extractionState" : "manual",
@@ -817,6 +829,18 @@
         }
       }
     },
+    "command.importFile" : {
+      "comment" : "File menu (⌘O): opens the file picker for a backup, a rekordbox collection, a CSV playlist or music files.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a File…"
+          }
+        }
+      }
+    },
     "command.jot" : {
       "comment" : "File menu item, ⌘N.",
       "extractionState" : "manual",
@@ -1273,6 +1297,126 @@
         }
       }
     },
+    "fileImport.failed" : {
+      "comment" : "File review: under the list when Import couldn't save.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't import that file. Try again."
+          }
+        }
+      }
+    },
+    "fileImport.fileCount" : {
+      "comment" : "File review: the name shown for several music files picked or dropped at once.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fileImport.menu.own" : {
+      "comment" : "File review: a song's menu item that keeps the song as the file has it, with no Apple Music match.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use the File's Details"
+          }
+        }
+      }
+    },
+    "fileImport.rekordbox.notAffiliated" : {
+      "comment" : "File review (rekordbox): the non-affiliation line under the file's name (docs/spec/legal.md).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop isn't affiliated with rekordbox or AlphaTheta."
+          }
+        }
+      }
+    },
+    "fileImport.runningOrder" : {
+      "comment" : "File review (CSV): a switch that saves each song into the next, in the playlist's order, as transition ideas.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save the running order as transitions"
+          }
+        }
+      }
+    },
+    "fileImport.section.history" : {
+      "comment" : "File review (rekordbox): the header over pairs the DJ's history played one into the next, each ticked to keep as a transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Your History"
+          }
+        }
+      }
+    },
+    "fileImport.section.sets" : {
+      "comment" : "File review: the header over the file's playlists, each ticked to become a set.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Sets"
+          }
+        }
+      }
+    },
+    "fileImport.suggestion.sessions" : {
+      "comment" : "File review (rekordbox): under a pair from the history, how many history sessions it was played in.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Played in %lld session"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Played in %lld sessions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "flow.legend.bpm" : {
       "comment" : "The flow chart's legend, beside the short dashed line.",
       "extractionState" : "manual",
@@ -1453,6 +1597,54 @@
         }
       }
     },
+    "import.error.noAudio.title" : {
+      "comment" : "Import sheet: none of the music files picked or dropped would open.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop can't read those music files"
+          }
+        }
+      }
+    },
+    "import.error.noSongs.title" : {
+      "comment" : "Import sheet: a rekordbox collection or CSV with nothing to import.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No songs in that file"
+          }
+        }
+      }
+    },
+    "import.error.noTitleColumn.message" : {
+      "comment" : "Import sheet: under 'Starhop can't find the songs in that CSV'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It needs a column of song titles, headed Title, Track or Name."
+          }
+        }
+      }
+    },
+    "import.error.noTitleColumn.title" : {
+      "comment" : "Import sheet: a CSV file with no column of song titles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop can't find the songs in that CSV"
+          }
+        }
+      }
+    },
     "import.error.notBackup.message" : {
       "comment" : "Import sheet body when the file isn't a Starhop backup.",
       "extractionState" : "manual",
@@ -1477,6 +1669,30 @@
         }
       }
     },
+    "import.error.notRekordbox.message" : {
+      "comment" : "Import sheet: how to make the right file, under 'That's not a rekordbox collection'.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In rekordbox, choose File, then Export Collection in xml format."
+          }
+        }
+      }
+    },
+    "import.error.notRekordbox.title" : {
+      "comment" : "Import sheet: an .xml file that isn't a rekordbox collection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's not a rekordbox collection"
+          }
+        }
+      }
+    },
     "import.error.unreadable.title" : {
       "comment" : "Import sheet headline when the file couldn't be read or imported.",
       "extractionState" : "manual",
@@ -1485,6 +1701,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't open that file"
+          }
+        }
+      }
+    },
+    "import.error.unsupported.message" : {
+      "comment" : "Import sheet and the Import page's drop zone: the kinds of file Starhop opens.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop opens its backups, rekordbox collections, CSV playlists and music files."
+          }
+        }
+      }
+    },
+    "import.error.unsupported.title" : {
+      "comment" : "Import sheet: a file that isn't a backup, rekordbox collection, CSV or music file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop can't open that kind of file"
           }
         }
       }
@@ -1593,6 +1833,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opening backup…"
+          }
+        }
+      }
+    },
+    "import.readingFile" : {
+      "comment" : "Import sheet: a rekordbox collection, CSV playlist or music files being read before their review.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the file…"
           }
         }
       }
@@ -1815,6 +2067,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import from djay"
+          }
+        }
+      }
+    },
+    "importHome.dropZone.fileTitle" : {
+      "comment" : "Import page (iPad and Mac): the drop zone's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop a file here"
           }
         }
       }
@@ -4865,6 +5129,18 @@
         }
       }
     },
+    "stat.source.playlistExport" : {
+      "comment" : "Song page: a BPM or key that came from a CSV playlist export (Exportify's Tempo and Key).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your playlist export"
+          }
+        }
+      }
+    },
     "stat.source.you" : {
       "comment" : "Song stat strip source: the user typed or picked the value.",
       "extractionState" : "manual",
@@ -5293,6 +5569,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Idea"
+          }
+        }
+      }
+    },
+    "undo.importFile" : {
+      "comment" : "Undo name after a rekordbox collection, CSV playlist or music files import ('Undo Import File').",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import File"
           }
         }
       }

@@ -56,6 +56,8 @@ struct ImportSheet: View {
                 failed(failure)
             case let .djayFailed(failure):
                 djayFailed(failure)
+            case let .fileFailed(failure):
+                cannotOpen(title: fileFailureTitle(failure), message: fileFailureMessage(failure))
             }
         }
         .padding(.horizontal, 24)
@@ -71,12 +73,20 @@ struct ImportSheet: View {
             Spacer(minLength: 0)
             ProgressView()
                 .controlSize(.large)
-            Text(origin == .djay ? LocalizedStringResource.importHomeDjayReading : .importReading)
+            Text(readingTitle)
                 .font(.headline)
                 .foregroundStyle(.ink2)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, minHeight: 200)
+    }
+
+    private var readingTitle: LocalizedStringResource {
+        switch origin {
+        case .djay: .importHomeDjayReading
+        case .file: .importReadingFile
+        case .backup: .importReading
+        }
     }
 
     /// The file's name under the headline; djay's library has none to show.
@@ -162,16 +172,21 @@ struct ImportSheet: View {
     }
 
     private func failed(_ failure: BackupOpeningFailure) -> some View {
+        cannotOpen(title: failureTitle(failure), message: failureMessage(failure))
+    }
+
+    /// A file that didn't open: the reason, and Choose Another File… beside Done.
+    private func cannotOpen(title: LocalizedStringResource, message: LocalizedStringResource?) -> some View {
         VStack(spacing: 14) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 34, weight: .medium))
                 .foregroundStyle(.ink2)
                 .accessibilityHidden(true)
                 .padding(.top, 4)
-            Text(failureTitle(failure))
+            Text(title)
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-            if let message = failureMessage(failure) {
+            if let message {
                 Text(message)
                     .font(.body)
                     .foregroundStyle(.ink2)
@@ -327,6 +342,26 @@ struct ImportSheet: View {
         case .notBackup: .importErrorNotBackupTitle
         case .newerVersion: .importErrorNewerTitle
         case .unreadable: .importErrorUnreadableTitle
+        }
+    }
+
+    private func fileFailureTitle(_ failure: FileImportFailure) -> LocalizedStringResource {
+        switch failure {
+        case .notRekordbox: .importErrorNotRekordboxTitle
+        case .noTitleColumn: .importErrorNoTitleColumnTitle
+        case .noSongs: .importErrorNoSongsTitle
+        case .noAudio: .importErrorNoAudioTitle
+        case .unsupported: .importErrorUnsupportedTitle
+        case .unreadable: .importErrorUnreadableTitle
+        }
+    }
+
+    private func fileFailureMessage(_ failure: FileImportFailure) -> LocalizedStringResource? {
+        switch failure {
+        case .notRekordbox: .importErrorNotRekordboxMessage
+        case .noTitleColumn: .importErrorNoTitleColumnMessage
+        case .unsupported: .importErrorUnsupportedMessage
+        case .noSongs, .noAudio, .unreadable: nil
         }
     }
 

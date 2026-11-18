@@ -1,0 +1,7 @@
+# A file's review (rekordbox XML, CSV, music files), on made-up files bundled in Debug builds
+# (App/Debug/ImportReviewFixtures.swift), over Nick's library so some songs show In library.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh). The CSV and files match against Apple
+# Music as they open, so give them WAIT=15.
+phone|file-review-rekordbox|dark|-StarhopReset YES -StarhopImport @seed -StarhopFileReview rekordbox
+phone|file-review-csv|dark|-StarhopReset YES -StarhopImport @seed -StarhopFileReview csv
+ipad|file-review-files|dark|-StarhopReset YES -StarhopImport @seed -StarhopFileReview files
