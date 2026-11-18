@@ -49,7 +49,7 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 **Words**
 - Every word a user sees goes in `Localizable.xcstrings`. New strings no longer wait for Nick's approval (Nick, 2026-11-17: "in the future, you needn't even ask for approval on that"): add the key to `Tools/strings/approved.txt` when you add the string, with no DRAFT step, and list new words in the status note so he sees them.
 - Copy follows Nick's writing style (the `my-writing-style` skill): no em or en dashes, short, contractions, point first. Use the plain register: names and facts, no explaining voice on the screen.
-- A whole copy pass (rewording strings he already has) still goes to him first: every string in one table (current, proposed or CUT, and why).
+- Wording, copy rewords and design calls don't wait for him (2026-11-18: "Don't let asking me for approval slow you down, especially not for something as trivial as words"). Decide with the art director, ship, and note notable changes in What to Test or the status note. He approves only the consequential things and what truly needs a human eye; otherwise he comments on the TestFlight build.
 
 **Quality**
 - The bar is Nick's: "really high quality, not look like slop", "magical and beautiful and ultra-functional".
