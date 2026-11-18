@@ -31,6 +31,8 @@ struct BoothScreen: View {
     @State private var isEnding = false
     @State private var isNightListShown = false
     @State private var isNoteExpanded = false
+    /// The constellation's newest hop line, drawing in after Mixed In.
+    @State private var reveal = 1.0
     /// The option the Mac's arrow keys are on.
     @State private var keyedOption: String?
     @FocusState private var isFocused: Bool
@@ -78,7 +80,6 @@ struct BoothScreen: View {
         .modifier(KeepsScreenAwake())
         #if os(iOS)
         .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
         #endif
         #if os(macOS)
         .focusable()
@@ -106,6 +107,11 @@ struct BoothScreen: View {
         }
         .onDisappear { booth.isShowing = false }
         .onChange(of: booth.night?.upNext) { isNoteExpanded = false }
+        .onChange(of: booth.night?.played.count ?? 0) { old, new in
+            guard new > old, !reduceMotion else { return }
+            reveal = 0
+            withAnimation(.easeOut(duration: 0.3)) { reveal = 1 }
+        }
         .accessibilityIdentifier("booth")
     }
 
@@ -223,7 +229,7 @@ struct BoothScreen: View {
                 isNightListShown = true
             } label: {
                 ScrollView(.horizontal) {
-                    BoothConstellation(stars: night.stars, lines: night.lines)
+                    BoothConstellation(stars: night.stars, lines: night.lines, reveal: reveal)
                 }
                 .scrollIndicators(.hidden)
                 .defaultScrollAnchor(.trailing)
@@ -304,11 +310,31 @@ struct BoothScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
                 BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
+                    .id(nowID)
+                    .transition(nowTransition)
             }
             upNext(plan: plan, metrics: metrics)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
+    }
+
+    /// Mixed In: the new Now slides up from Up Next's place while the old one fades out. Back runs it in
+    /// reverse. Reduce Motion crossfades.
+    private var nowTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return booth.lastMove == .forward
+            ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity)
+            : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// A pick lifts into Up Next's slot from the options below; Mixed In carries it up into Now. Back brings
+    /// it down from Now again.
+    private var upNextTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return booth.lastMove == .forward
+            ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .move(edge: .top).combined(with: .opacity))
+            : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
     }
 
     @ViewBuilder
@@ -329,10 +355,7 @@ struct BoothScreen: View {
                 mixedIn(metrics)
             }
             .id(next.songID)
-            .transition(reduceMotion ? .opacity : .asymmetric(
-                insertion: .move(edge: .bottom).combined(with: .opacity),
-                removal: .move(edge: .top).combined(with: .opacity)
-            ))
+            .transition(upNextTransition)
         } else {
             HStack(spacing: 8) {
                 BoothLabel(.boothLabelUpNext, metrics)
@@ -412,6 +435,7 @@ struct BoothScreen: View {
             }
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.night?.nowID)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
     // MARK: - The foot: Back's pill, Back and Request

@@ -5,7 +5,7 @@ import SwiftUI
 /// star in its key colour, joined by the Star Map's hop lines (weight by rating, dashed where the pair was
 /// untried), Now 10pt with the selection ring, and a request arrived at marked with the route glyph above
 /// its star. It's drawn at rest: nothing moves unless a song is mixed in.
-struct BoothConstellation: View {
+struct BoothConstellation: View, Animatable {
     struct Star: Hashable {
         let songID: String
         let key: MusicalKey?
@@ -25,6 +25,13 @@ struct BoothConstellation: View {
     var starSize: CGFloat = 6
     var nowSize: CGFloat = 10
     var height: CGFloat = 44
+    /// How far the newest hop line has drawn, 0 to 1: a new star draws its line in over 0.3s.
+    var reveal: Double = 1
+
+    nonisolated var animatableData: Double {
+        get { reveal }
+        set { reveal = newValue }
+    }
 
     /// The night's stars and lines, from the night and the library.
     static func make(night: BoothNight?, library: LibraryModel) -> (stars: [Star], lines: [Line]) {
@@ -62,7 +69,8 @@ struct BoothConstellation: View {
                 let style = line.untried
                     ? StrokeStyle(lineWidth: max(width, 1.2), lineCap: .butt, dash: [4, 4])
                     : StrokeStyle(lineWidth: width, lineCap: .round)
-                context.stroke(path, with: shading, style: style)
+                let isNewest = i == lines.count - 1
+                context.stroke(isNewest ? path.trimmedPath(from: 0, to: reveal) : path, with: shading, style: style)
             }
             for (i, star) in stars.enumerated() {
                 let p = point(i)

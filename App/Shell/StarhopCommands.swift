@@ -290,8 +290,8 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut(.space, modifiers: [])
             // Off while a text field has focus, so Space types a space, and while the import sheet is up,
-            // so Space presses its focused button.
-            .disabled(!plainKeysAllowed || !(commandSong?.hasPreview ?? player.isLoaded))
+            // so Space presses its focused button. Off while Booth is up: Booth never makes sound.
+            .disabled(booth.isShowing || !plainKeysAllowed || !(commandSong?.hasPreview ?? player.isLoaded))
             Button {
                 if let id = commandSong?.id { app?.showOnMap(id) }
             } label: {

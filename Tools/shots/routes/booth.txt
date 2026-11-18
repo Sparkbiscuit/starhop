@@ -1,0 +1,11 @@
+# Booth (docs/design/booth.md, What the gate checks), from Nick's library and the demo set "Longest chain".
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+# The iPad's two columns need landscape, which a shoot can't hold (docs/lessons.md): BoothTests shoots it on
+# the iPad. The Mac's Booth is its own window; the lead shoots that frame.
+phone|booth-set|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothUpNext YES
+phone|booth-mixed|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2
+phone|booth-request|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothRequest Spring
+phone|booth-ax3|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothUpNext YES -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL
+phone|booth-empty|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth empty
+phone|booth-end|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothSheet end
+ipad|booth-portrait|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothUpNext YES

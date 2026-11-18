@@ -23,6 +23,15 @@ final class BoothModel {
         let songID: String
     }
 
+    /// Which way the night last moved: Mixed In and picks go forward, Back goes back. The screen's motion
+    /// runs the matching way.
+    private(set) var lastMove: Move = .forward
+
+    enum Move {
+        case forward
+        case back
+    }
+
     /// A route is being found for the request.
     private(set) var isFindingRoute = false
 
@@ -103,12 +112,14 @@ final class BoothModel {
 
     /// An option tapped: it's Up Next.
     func choose(_ songID: String, slotID: String? = nil, source: BoothNight.Source) {
+        lastMove = .forward
         guard night?.choose(songID, slotID: slotID, source: source) == true else { return }
         Haptics.selection()
     }
 
     /// Mixed In: Up Next is Now. Back's pill shows for five seconds; a request off its route is routed again.
     func mixIn() {
+        lastMove = .forward
         guard let previous = night?.nowID, night?.mixIn(at: Date(), in: setlist) != nil else { return }
         BoothHaptics.success()
         showBackPill(previous)
@@ -117,6 +128,7 @@ final class BoothModel {
 
     /// Back: the last Mixed In taken back.
     func back() {
+        lastMove = .back
         guard night?.back() != nil else { return }
         cancelRoute()
         dismissBackPill()
@@ -124,6 +136,7 @@ final class BoothModel {
 
     /// The night's list: back again and again until the song at `index` is Now.
     func back(to index: Int) {
+        lastMove = .back
         guard night?.back(to: index) == true else { return }
         cancelRoute()
         dismissBackPill()
