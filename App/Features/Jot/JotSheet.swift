@@ -1035,7 +1035,7 @@ private struct JotKeyMenu: View {
 
     var body: some View {
         Menu {
-            Button { key = nil } label: { Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? "?")) }
+            Button { key = nil } label: { Text(.transitionKeyOwn(song.effectiveKey.map(KeyName.code) ?? String(localized: .transitionFactUnknown))) }
             Divider()
             ForEach(CamelotKey.all, id: \.self) { camelot in
                 let musical = Camelot.fromCamelot(camelot)
@@ -1047,9 +1047,12 @@ private struct JotKeyMenu: View {
             HStack(spacing: 6) {
                 Image(systemName: "tuningfork")
                     .foregroundStyle(isShifted ? Color.goldText : Color.ink2)
-                Text(verbatim: played.map(KeyName.code) ?? "?")
-                    .font(.subheadline.monospaced().weight(.semibold))
-                    .foregroundStyle(isShifted ? Color.primary : Color.ink2)
+                // No key yet: the fork alone, never a "?" (docs/design/usability-1.md, 2).
+                if let played {
+                    Text(verbatim: KeyName.code(played))
+                        .font(.subheadline.monospaced().weight(.semibold))
+                        .foregroundStyle(isShifted ? Color.primary : Color.ink2)
+                }
             }
             .padding(.horizontal, 12)
             .frame(height: 32)
