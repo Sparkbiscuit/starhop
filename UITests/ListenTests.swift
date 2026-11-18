@@ -221,10 +221,14 @@ extension KnownIssue {
                    place: .labelsOrUnnamed(#"^(Tiësto, Jonas Blue & Rita Ora|Tiësto, Matthew Koma)$"#))
     }
 
-    /// The iPad's Jot results: the audit fails the contrast of the last rows the sheet shows ("Sammy Virji &
-    /// Skepta", "1A"; "Kein Kokain", "11B", "154"). SprintTests.testJotATransition fails the same way on
-    /// main before Listen (build/uitests/ipad-20261118-082616.log in the main checkout). Left to Jot's owner.
-    /// Listen's own words are left out, so a contrast failure on them still fails.
+    /// The iPad's Jot results: the audit sometimes fails the contrast of the list's last row ("Sammy Virji &
+    /// Skepta", "1A", "136"; "Drunken Masters & Ikkimel", "11B"). Not a defect, checked 2026-11-18: the form
+    /// sheet is {315, 50.5, 580 x 650}, so its bottom edge is at y 700.5, and the list lays out the next row
+    /// from y 695 on (text at 704 to 745) past that edge, where the sheet clips it and the audit measures the
+    /// Library's dimmed rows behind; the row that shows ("Kein Kokain", at 635 to 695) is white on navy in
+    /// the shot, and the audit passes it. SprintTests.testJotATransition failed the same way on main before
+    /// Listen (build/uitests/ipad-20261118-082616.log in the main checkout). It's the Listen tests' and that
+    /// test's, on iPad only. Listen's own words are left out, so a contrast failure on them still fails.
     static var jotResultsContrastPad: KnownIssue {
         KnownIssue(name: "the iPad Jot results' last rows as the audit measures their contrast", types: .contrast,
                    place: .labels(#"^(?!(Try Again|Open Settings|Matched by Shazam|Apple Music|Saves as Heard|Shazam couldn't.*|Listening needs.*|Starhop can't.*|Still .*)$).*$"#))
