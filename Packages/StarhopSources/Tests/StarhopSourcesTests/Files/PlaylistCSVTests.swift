@@ -151,6 +151,8 @@ struct PlaylistCSVTests {
         #expect(PlaylistCSV.spotifyURI("https://open.spotify.com/track/0AbCdEfGhIjKlMnOpQrStU?si=x") == "spotify:track:0AbCdEfGhIjKlMnOpQrStU")
         #expect(PlaylistCSV.spotifyURI("0AbCdEfGhIjKlMnOpQrStU") == "spotify:track:0AbCdEfGhIjKlMnOpQrStU")
         #expect(PlaylistCSV.spotifyURI("not an id") == nil)
+        #expect(PlaylistCSV.spacedArtists("Dom Dolla,Tiësto") == "Dom Dolla, Tiësto")
+        #expect(PlaylistCSV.spacedArtists("Dom Dolla;Tiësto; Rita Ora") == "Dom Dolla, Tiësto, Rita Ora")
     }
 
     @Test("A playlist ten times bigger than a big one reads quickly")

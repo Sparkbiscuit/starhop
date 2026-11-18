@@ -159,9 +159,10 @@ public enum PlaylistCSV {
 
     // MARK: - Values
 
-    /// Exportify joins artists with a bare comma: "Dom Dolla,Tiësto" reads "Dom Dolla, Tiësto".
+    /// Exportify joins artists with a bare comma (or, in some versions, a semicolon): "Dom Dolla,Tiësto"
+    /// reads "Dom Dolla, Tiësto".
     static func spacedArtists(_ text: String) -> String {
-        text.split(separator: ",", omittingEmptySubsequences: true)
+        text.split(whereSeparator: { $0 == "," || $0 == ";" })
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .joined(separator: ", ")
     }
