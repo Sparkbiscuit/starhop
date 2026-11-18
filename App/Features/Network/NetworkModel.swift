@@ -1123,12 +1123,16 @@ final class NetworkModel {
             )
             return StarMapCamera(zoom: placement.zoom, center: placement.center)
         case .wheel:
-            // The dial, and below it the "No key yet" cluster when there is one, centred in the visible area.
+            // The dial, and below it the "No key yet" cluster when there is one, centred in the visible area;
+            // with the cluster, in the part clear of the view control and the line over it, which it would
+            // otherwise run under.
             let bounds = wheel?.bounds ?? MapRect(x: -200, y: -200, width: 400, height: 400)
-            let halfWidth = Double(safe.width) / 2 - device.margin
-            let halfHeight = Double(safe.height) / 2 - device.margin
+            let area = wheel?.cluster != nil ? clearRect : visibleRect
+            let halfWidth = Double(area.width) / 2 - device.margin
+            let halfHeight = Double(area.height) / 2 - device.margin
             let zoom = min(1, max(0.2, min(halfWidth / (bounds.width / 2), halfHeight / (bounds.height / 2))))
-            return StarMapCamera(zoom: zoom, center: MapPoint(x: 0, y: bounds.midY))
+            let offset = Double(area.midY - viewport.safeCenter.y) / zoom
+            return StarMapCamera(zoom: zoom, center: MapPoint(x: 0, y: bounds.midY - offset))
         }
     }
 
