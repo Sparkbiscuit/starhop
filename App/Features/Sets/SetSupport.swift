@@ -100,7 +100,7 @@ struct SetLabel: View {
         Label {
             title
         } icon: {
-            Image(systemName: symbol)
+            Image.symbol(symbol)
         }
     }
 }

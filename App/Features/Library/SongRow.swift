@@ -48,7 +48,7 @@ struct SongRow: View {
                 Label {
                     Text(.commandShowOnMap)
                 } icon: {
-                    Image(systemName: AppSection.map.systemImage)
+                    Image.symbol(AppSection.map.systemImage)
                 }
             }
             .tint(.swipeSlate)
@@ -115,7 +115,7 @@ struct SongMenuItems: View {
             Label {
                 Text(.commandShowOnMap)
             } icon: {
-                Image(systemName: AppSection.map.systemImage)
+                Image.symbol(AppSection.map.systemImage)
             }
         }
         Button {

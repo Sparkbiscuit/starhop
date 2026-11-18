@@ -385,8 +385,8 @@ private struct SetPageContent: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                Image(systemName: setlist.kind.systemImage)
-                    .foregroundStyle(.ink3)
+                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
+                StarhopMark(animated: false, size: 56, lit: false)
             }
         } actions: {
             SetsGoldButton(title: .commandAddSongs, systemImage: "plus") {

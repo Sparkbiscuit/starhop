@@ -89,7 +89,7 @@ struct TransitionRow: View {
         Button {
             app.showOnMap(other.id)
         } label: {
-            Label { Text(.commandShowOnMap) } icon: { Image(systemName: AppSection.map.systemImage) }
+            Label { Text(.commandShowOnMap) } icon: { Image.symbol(AppSection.map.systemImage) }
         }
         Button {
             player.toggle(other)

@@ -280,7 +280,7 @@ private struct SidebarRow: View {
     }
 
     private var label: some View {
-        Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
+        Label { Text(section.title) } icon: { Image.symbol(section.systemImage) }
     }
 }
 
