@@ -42,5 +42,6 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 2026-11-17 | An App Intent's title as `.jotTitle` failed the metadata export ("must be initialized with a call to its initializer or a string literal") | In App Intents write `LocalizedStringResource("jot.title")` with the key as a literal | the lead | words
 2026-11-17 | A `.glass` button with `.tint(.goldText)` drew as a gold fill on the Mac, so a secondary button looked primary | Colour the label with `.foregroundStyle` and leave glass untinted; only the primary gets the starGold fill | the lead | look
 2026-11-17 | After the Star Map became the default, the tree tests and Show on Map assumed the tree; Show on Map left the sky up | Show on Map requests a reveal (into the tree); UI tests open on the tree unless they pass -StarhopMapMode | the lead | words
+2026-11-17 | Tools/shots/shoot.sh installs the app only when it boots the simulator, so a reshoot onto a simulator left booted by a UI run quietly used an older build (Star Map agent) | Shut both simulators down before shooting, or install the build yourself first | anyone shooting | words
 
 ## Archive
