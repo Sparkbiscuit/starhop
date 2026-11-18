@@ -7,12 +7,32 @@ import XCTest
 /// (Tools/uitests/extract-shots.sh pulls them out). Nick's library, so the songs have Apple Music IDs and the
 /// footnote has its Apple Music link.
 final class ListenTests: StarhopUITestCase {
+    /// On iPad the results' last row, at the sheet's bottom edge, sometimes fails contrast in any Jot audit (on
+    /// main too); it's accepted in every Listen audit there, never on Listen's own words.
+    @MainActor private var padResults: [KnownIssue] { isPad ? [.jotResultsContrastPad] : [] }
+
     @MainActor
     private func openJot(_ listen: String, delay: String = "2.5", _ more: String...) throws -> XCUIApplication {
         let app = try launch(.nicks, arguments: ["-StarhopSection", "library", "-StarhopListen", listen,
                                                  "-StarhopListenDelay", delay, "-StarhopJot", "open"] + more)
         waitFor(byID(app, "jot.listen.from"), "Listen in Jot's From field", settle: 0.8)
         return app
+    }
+
+    /// The field has keyboard focus (within a few seconds). On iPhone the keyboard is up too.
+    @MainActor
+    private func assertFocused(_ element: XCUIElement, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(4)
+        var focused = false
+        while Date() < deadline {
+            if (element.value(forKey: "hasKeyboardFocus") as? Bool) == true { focused = true; break }
+            pause(0.2)
+        }
+        XCTAssertTrue(focused, message, file: file, line: line)
+        if !isPad {
+            XCTAssertTrue(XCUIApplication().keyboards.firstMatch.waitForExistence(timeout: 3), "the keyboard, after: " + message,
+                          file: file, line: line)
+        }
     }
 
     @MainActor
@@ -41,7 +61,7 @@ final class ListenTests: StarhopUITestCase {
         XCTAssertEqual(byID(app, "jot.into").placeholderValue, "Listen for the next song")
         XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard after a match")
         attachShot("listen-from-matched")
-        try audit(app, "Jot, From heard", known: [.chips, .jotChips], modal: true)
+        try audit(app, "Jot, From heard", known: [.chips, .jotChips] + padResults, modal: true)
 
         byID(app, "jot.listen.into").tap()
         waitFor(byID(app, "jot.listen.savesAsHeard"), "Saves as Heard, both songs heard", settle: 1)
@@ -49,7 +69,7 @@ final class ListenTests: StarhopUITestCase {
         let notes = byID(app, "jot.notes")
         XCTAssertTrue(notes.placeholderValue?.hasPrefix("Heard ") == true, "the dated note: \(notes.placeholderValue ?? "none")")
         attachShot("listen-both-matched")
-        try audit(app, "Jot, both heard", known: [.chips, .jotChips], modal: true)
+        try audit(app, "Jot, both heard", known: [.chips, .jotChips] + padResults, modal: true)
 
         let save = byID(app, "jot.save")
         XCTAssertTrue(save.isEnabled, "Save, once both songs are in")
@@ -91,9 +111,10 @@ final class ListenTests: StarhopUITestCase {
         XCTAssertEqual(byID(app, "jot.listen.note.from").label,
                        "Shazam couldn't name it. DJ edits and pitched mixes often don't match.")
         XCTAssertTrue(byID(app, "jot.from").exists, "From's field is back")
+        assertFocused(byID(app, "jot.from"), "From takes focus after no match")
         if app.keyboards.firstMatch.waitForExistence(timeout: 3) { pause(1.5) }
         attachShot("listen-nomatch")
-        try audit(app, "Jot, no match", known: isPad ? [.jotResultsContrastPad] : [], modal: true)
+        try audit(app, "Jot, no match", known: padResults, modal: true)
     }
 
     /// Offline: the footnote says to type instead.
@@ -104,6 +125,7 @@ final class ListenTests: StarhopUITestCase {
         let note = byID(app, "jot.listen.note.from")
         waitFor(note, "the offline footnote", settle: 1)
         XCTAssertEqual(note.label, "Listening needs the internet. Type the song instead.")
+        assertFocused(byID(app, "jot.from"), "From takes focus after offline")
         if app.keyboards.firstMatch.waitForExistence(timeout: 3) { pause(1.5) }
         attachShot("listen-offline")
     }
@@ -117,7 +139,7 @@ final class ListenTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "jot.listening").exists, "nothing listened")
         XCTAssertEqual(byID(app, "jot.listen.note.from").label, "Starhop can't listen without the microphone.")
         attachShot("listen-denied")
-        try audit(app, "Jot, microphone refused", modal: true)
+        try audit(app, "Jot, microphone refused", known: padResults, modal: true)
     }
 
     /// Accessibility Large: the footnote wraps and nothing in the field pushes the Listen button out.
@@ -130,6 +152,10 @@ final class ListenTests: StarhopUITestCase {
         let listen = byID(app, "jot.listen.into")
         XCTAssertTrue(listen.isHittable, "Into's Listen on screen at AX L")
         XCTAssertGreaterThanOrEqual(listen.frame.width, 44)
+        let matched = byID(app, "jot.listen.matched.from"), link = byID(app, "jot.listen.appleMusic.from")
+        XCTAssertGreaterThanOrEqual(link.frame.midY, matched.frame.maxY, "Apple Music under Matched by Shazam at AX L")
+        XCTAssertLessThanOrEqual(abs(link.frame.minX - matched.frame.minX), 40, "both leading")
+        XCTAssertGreaterThan(link.frame.width, link.frame.height, "Apple Music on one line, not a letter a line")
         attachShot("listen-axl")
     }
 
