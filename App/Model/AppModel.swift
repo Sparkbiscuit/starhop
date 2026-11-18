@@ -100,6 +100,10 @@ final class AppModel {
     /// Jot a Transition (`JotSheet`), up while this is set: Add's tap, ⌘N, the Home Screen quick action.
     var jotRequest: JotRequest?
 
+    /// Listen asked for from outside while Jot is already open: the open sheet listens in its first empty
+    /// field (`JotSheet`).
+    var jotListenNudge: UUID?
+
     struct JotRequest: Identifiable, Hashable, Sendable {
         let id = UUID()
         /// The song the jot starts from: the one you're on, when there is one.

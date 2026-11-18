@@ -118,6 +118,9 @@ struct JotSheet: View {
         .onAppear { app.isEditingText = true }
         .onDisappear { app.isEditingText = false }
         .onDisappear { listenTask?.cancel() }
+        .onChange(of: app.jotListenNudge) {
+            if from == nil { listen(in: .from) } else if into == nil { listen(in: .into) }
+        }
         // The split waits for a pause in typing, so letters typed while focus moves to Into aren't lost.
         .task(id: fromQuery) {
             guard JotText.split(fromQuery) != nil else { return }

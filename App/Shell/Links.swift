@@ -17,9 +17,14 @@ extension StarhopLink {
 extension AppModel {
     /// Jot a Transition, asked for from outside the window (the intent, the quick action, the widget's
     /// link). It starts empty, since the song on screen isn't what was heard; `listening` starts From
-    /// listening (`starhop://listen`). A jot already open stays as it is, with whatever was typed.
+    /// listening (`starhop://listen`). A jot already open stays as it is, with whatever was typed, and
+    /// listens in its first empty field when asked to.
     func jotFromOutside(listening: Bool = false) {
-        guard jotRequest == nil else { return }
+        guard jotRequest == nil else {
+            // Already open: Listen starts there, in its first empty field.
+            if listening { jotListenNudge = UUID() }
+            return
+        }
         jotRequest = JotRequest(fromSongID: nil, listens: listening)
     }
 
