@@ -1,0 +1,133 @@
+# iCloud sync: the engine, and what's left
+
+M2 step 1, first half (docs/milestones.md; tonight's sprint, item F). The engine is built and tested in StarhopStore. It isn't wired into the app: that needs the iCloud capability, push, Nick's devices and a two-device soak, all below.
+
+## What only Nick can do, in order
+
+1. **Turn on Push Notifications for the App ID** (developer portal, Identifiers, `com.christoforakis.starhop`). It's been open since 2026-11-15 (HANDOFF.md). CKSyncEngine hears about the other device's changes through silent pushes. A session can do it in the browser pane if Nick asks in chat (confirm the field first).
+2. **Check the App ID's iCloud box** lists the container `iCloud.com.christoforakis.starhop` (registered 2026-11-15; just look).
+3. **Register his iPhone for development.** Plug it into this Mac, trust the Mac, and turn on Developer Mode on the phone (Settings, Privacy & Security, Developer Mode, then restart). With automatic signing, Xcode registers the phone on the first Development build. The Mac registers itself the same way.
+4. **Same iCloud account on both**, signed in, with iCloud on for apps (Settings, his name, iCloud).
+5. **Say go for the wiring branch** (below). It adds the entitlements, so builds from then on need a provisioning profile: Development builds for the soak, and the release scripts already handle TestFlight.
+6. **Run the soak** (below, about an hour spread over two days), and tell the session what he saw.
+7. **Deploy the schema to Production** in the CloudKit Console (icloud.developer.apple.com, the container, Schema, Deploy Schema Changes) once the soak passes. Production is add-only from then on. TestFlight and App Store builds only ever talk to Production, so until this step, TestFlight builds can't sync.
+
+Steps 1 to 4 take about ten minutes. Nothing here costs money.
+
+## What's built
+
+All of it is in `Packages/StarhopStore/Sources/StarhopStore/Sync/`, inside StarhopStore rather than a new package. Sync has to read and write rows below the repositories' "live only" filters, use the record types in Records.swift, and own a migration; inside the target those stay internal instead of being made public for another package. The app already links StarhopStore, and CloudKit is a system framework that needs no entitlement until a container is touched, so linking it changes nothing for the app today. Only `CloudSyncEngine.swift` imports CloudKit.
+
+| File | What it does |
+|---|---|
+| `SyncSchema.swift` | The v4 migration: three local tables and the triggers that mark changes |
+| `SyncRecordType.swift` | The six record types (Song, Transition, Set, Idea, Settings, Alias) and record names |
+| `SyncFields.swift` | Rows to CloudKit fields and back, for every type |
+| `SyncMerge.swift` | The merge rules, written out in its doc comment |
+| `SyncRepairs.swift` | After a fetch: follow aliases, fold the same song under two IDs |
+| `SyncStore.swift` | The database side: pending changes, the server's last copies, applying, conflicts, the purge, accounts |
+| `SyncCoordinator.swift` | The engine's delegate logic, behind `SyncEngineDriver`, so a fake stands in for tests |
+| `CloudSyncEngine.swift` | The real `CKSyncEngine`: translates its events, errors and records. Compiled, never run yet |
+
+### The v4 migration
+
+- **What it adds:** `syncPending` (one row per record with a change iCloud hasn't taken), `syncRecord` (the server's last copy of each record: change tag and field values), `syncState` (the engine's saved state, the account, a pause), and 18 triggers, an insert, update and delete trigger on each of the six synced tables.
+- **What it does to an existing library: nothing.** No library row changes, `updatedAt` included (a test opens a v3 library and compares every row). Nothing is marked pending until sync starts for an account, which then marks the whole library once.
+- **Cost:** each insert, update or delete writes one small indexed row in the same transaction. A test times a 2,000-song import with and without it.
+- **Older builds:** GRDB opens a database a newer build migrated and ignores migrations it doesn't know, so a TestFlight build without v4 still opens a library a Development build migrated. v4's triggers keep marking its edits, which is what we'd want.
+- **Merging with other branches:** if another branch tonight also adds a migration called v4, one of them has to be renumbered. The migration tests list the IDs (`["v1", "v2", "v3", "v4"]` in StarhopStoreTests, LibraryEditorTests and LengthSourceTests).
+
+### Change tracking
+
+Local edits need nothing from the code that makes them. The triggers mark every insert, update and delete on the six tables, so `LibraryEditor`, both importers, the analyzer, the repositories and the debug seed are all covered, and anything added later is too. What comes from iCloud is written inside one transaction with `syncState.applyingRemote` set, so the triggers skip it and it never echoes back (a test counts iCloud's writes before and after). A merge whose result differs from iCloud's copy is marked by hand, so it goes up.
+
+Every change gets a rising `seq`. A save clears only the change it carried, so an edit made while that save was in flight still goes up (tested by editing between building a batch and sending it).
+
+### Record mapping
+
+- **The mapping is the table:** every column of a synced table is a CloudKit field of the same name. INTEGER is an integer (dates are epoch milliseconds, booleans 0 or 1), REAL a double, TEXT a string (the JSON columns too), BLOB bytes. A test checks every type's fields against its columns, and another round-trips one of each type with every field set.
+- **Add-only:** a column a later migration adds becomes a field with no mapping code. A field from a newer build is ignored coming in and never written going out, so the server keeps it. A field an older build's record lacks reads as the column's default. Only changed fields are sent (CloudKit's `changedKeys`), so an older build never wipes a newer field. Never rename a field or change its type; to change a meaning, add a field and raise `StarhopSchema.recordVersion` (every record carries `v`).
+- **Record names:** a song's is its ID (`am:1440`), a transition's its ID (`tr:…`). Sets, ideas and aliases get a prefix (`set:`, `idea:`, `alias:`): an alias's old ID is also a song's ID, and one zone holds every type. An ID CloudKit can't take is escaped or hashed.
+- **One custom zone,** `Starhop`, in the private database of `iCloud.com.christoforakis.starhop`.
+
+### Merge rules
+
+Written out in `SyncMerge.swift`'s doc comment; in short:
+
+1. **Field by field against the base,** the server's copy as this device last saw it. A field only one side changed keeps that change, so a technique set on the phone and bars set on the Mac both survive. Only a field both changed, differently, is a conflict.
+2. **A conflict goes to the newer record,** except: ratings take the higher; status never moves back; tags keep both sides' additions; notes keep the newer text and add the lines the older side wrote; BPM, key and energy take the better source on the ladder; a set's running order goes to the newer, and the older version is saved as "Name (conflict copy)".
+3. **A delete against an edit: the later one wins,** a tie to the delete. A stale edit can't bring a record back; restoring it or adding it again afterwards does. Tombstones are purged after 30 days, here and in iCloud; that's the window.
+4. **The same song from two devices:** under the same ID it merges as above, with a blank base, so whatever either knew is kept. Under two IDs (an `isrc:` song from djay on the Mac, the `am:` song from Apple Music on the phone), it's folded into the better ID with both sides' details, the way a re-key folds. Two catalog songs never fold: an album track and its single share an ISRC.
+5. **Re-keys follow aliases:** anything still naming an old ID on the other device (an edit it made meanwhile) moves to the new one.
+
+Two departures from docs/spec/data-model.md's merge list, both deliberate:
+- **Field by field rather than whole records.** The data model's rule ("the record with the newer updatedAt wins") is the tie-breaker for fields both sides changed. Whole-record wins would undo the phone's edit whenever the Mac touched anything else on the same transition.
+- **Notes conflicts keep the older side's new lines in the notes,** not in a notes history: there's no history yet, and text Nick can't see is lost to him. When a history arrives, move them there.
+
+### The engine
+
+- `SyncCoordinator` (an actor) makes every decision: hands pending changes to the engine, builds each record with only its changed fields, applies fetches, merges conflicts, and saves the engine's state in `syncState`.
+- **Errors:** a conflict merges with the server's copy and sends again only if the merge differs from it. A missing zone is made again and everything goes up. A record iCloud lost goes up as new. A full iCloud stops sending (status `iCloudFull`) until the next launch or `retry()`; nothing is lost, the changes wait in the database. Network trouble, rate limits and a busy zone are the engine's to retry.
+- **Accounts:** signing in uploads the library to that account. Signing out keeps the library and forgets only what the device knew about iCloud. A different account than the library last synced with pauses sync until the person chooses: keep the library and merge it into the new account, or remove it from the device and take the new account's (the old account's iCloud copy is untouched). If Starhop's data is deleted from iCloud in Settings, sync pauses and asks before uploading again; an encrypted-data reset uploads again on its own, as Apple advises.
+- **Status** for the app's quiet row: `on`, `signedOut`, `paused(accountChanged or iCloudDataDeleted)`, `iCloudFull`.
+
+### Tests
+
+`swift test --package-path Packages/StarhopStore`: **199 tests in 28 suites pass** (145 before; 54 new in four suites):
+- **Sync: the v4 migration and change tracking** (8): the tables and triggers, a v3 library unchanged, the editor and both importers marked, `seq`, purge deletes, no marks while applying, the tracking cost.
+- **Sync: record names and fields** (9, one of them run for each of the six types): names, escaping, every column a field, round trips, older and newer builds' records, `CKRecord` values and system fields, CloudKit errors, only changed fields sent.
+- **Sync: merge rules** (11): each rule above, and that merging is settled.
+- **Sync: two devices** (26): a phone and a Mac on a fake iCloud that behaves as CloudKit does (change tags, conflicts, only sent fields written, a change feed, a full quota, a lost zone), through the coordinator and a fake engine. Jot and edit, different and same fields, an edit in flight, settings, delete against a stale edit, adding again and undo, deleting songs with their transitions and slots, the 30-day purge, the same song added on both, the djay and Apple Music song folded, album and single kept apart, a re-key followed, a set conflict copy, changes made before a relaunch, batches, a lost zone, a full iCloud, a lost record, an unreadable record, the engine's state, sign-out, both account-switch choices, and iCloud data deleted.
+
+The app builds for the iOS simulator with the engine in the package (`xcodebuild ... -destination 'generic/platform=iOS Simulator'`).
+
+## Not verified
+
+- **Nothing here has talked to CloudKit.** `CloudSyncEngine` compiles, and its record and error translation is tested with real `CKRecord`s and `CKError`s, but no engine has run: that needs the entitlements and a signed Development build. The fake follows CloudKit's documented behaviour; the soak is where we find where it doesn't.
+- **What CKSyncEngine does when the record provider returns nil** (the coordinator relies on it dropping the change), **whether it keeps a failed save pending on a retryable error** (the coordinator adds it again either way), and **whether it emits `signIn` for a fresh engine** (the coordinator also hands everything over on its own after a restart).
+- **Push:** that silent pushes arrive and wake a fetch on both platforms.
+- **Production schema:** what the Development schema looks like after the soak (field types are set by the first save of each field).
+
+## What's left to wire (a session, after Nick's step 5)
+
+1. **project.yml:** an entitlements file for both platforms with `com.apple.developer.icloud-container-identifiers: [iCloud.com.christoforakis.starhop]`, `com.apple.developer.icloud-services: [CloudKit]` and `aps-environment` (`com.apple.developer.aps-environment` on the Mac); `UIBackgroundModes: [remote-notification]` on iOS. Update the M0/M1 entitlements comment there.
+2. **Launch:** after the database opens, make one `CloudSyncEngine(database:context:)` with a `SyncMergeContext` whose `conflictCopyName` comes from the string catalog, and call `start()`. Register for remote notifications on both platforms.
+3. **Status row** in Settings (and the Mac's): "iCloud sync is on", "off (no iCloud account)", "iCloud is full", "paused". Quiet, per data-model.md.
+4. **The two questions:** on `paused(.accountChanged)`, ask whether to keep this device's library in the new account or remove it (`keepLocalLibrary()`, `removeLocalLibrary()`); on `paused(.iCloudDataDeleted)`, ask before `uploadLibraryAgain()`. New strings in the catalog and `Tools/strings/approved.txt`.
+5. **`retry()`** when the app comes to the front, so a full iCloud tries again once there's room.
+6. **A debug row** (Debug builds only) with the pending count, the last error and the account, for the soak.
+7. **Pro gating** waits for StoreKit (M3); the soak runs ungated.
+8. **Undo across devices:** an undo after the other device changed the same field does nothing, by `EditStep`'s rules; nothing to wire, but worth a line in What to Test.
+
+## The soak (M2 step 1)
+
+Development builds on Nick's iPhone and this Mac, both signed in to his iCloud, on the Development environment. TestFlight builds use Production and can't take part.
+
+**Before:** back up the library on both (Back Up Library), since the Mac's Development build shares the TestFlight app's library (docs/lessons.md, 2026-11-16). Launch the Mac build without `-StarhopReset`. Have the CloudKit Console open on the Development environment to watch records arrive.
+
+**The script.** Each line: do it, wait up to a minute, check the other device. "Offline" means airplane mode on the phone, or Wi-Fi off on the Mac.
+
+1. Phone: jot a transition between two new songs. Mac: it appears, with both songs.
+2. Mac: rate it and add a note. Phone: both show.
+3. Phone offline: set the technique. Mac: set the bars and add a note line. Phone online. Both: technique, bars and both note lines.
+4. Both offline: rate it 2 on the phone, 4 on the Mac. Both online. Both: 4.
+5. Phone offline: delete the transition. Mac: change its notes (after the delete). Phone online. Both: the transition is back, with the Mac's notes (the later change wins).
+6. Mac offline: rate the transition. Phone: delete it (after the rating). Mac online. Both: deleted.
+7. Phone: delete a song that's in a set. Mac: the song, its transitions and its slot are gone. Phone: undo. Mac: all of it back.
+8. Both offline: reorder the same set differently. Both online. Both: the later order, and a "(conflict copy)" set with the other.
+9. Mac: Import from djay. Phone, offline at the same time: add from Apple Music a song djay streams from Apple Music (or one with an ISRC). Both online. Both: one song with djay's BPM and Apple's artwork, not two.
+10. Phone: change the key notation. Mac: it follows.
+11. Quit both apps. Phone offline: jot three transitions and quit. Relaunch online. Mac: all three.
+12. Mac: delete 20 songs at once. Phone: gone, and Undo on the Mac brings all 20 back on the phone.
+13. Leave both overnight with Starhop closed. Next day, open the phone first, then the Mac: no duplicates, nothing missing, nothing marked as a conflict that wasn't one.
+
+**Passes when** every line matches on both devices, the debug row shows no pending changes once both are online and idle, and the Console shows one record per song, transition and set (no duplicates, no stray conflict copies). Anything else gets fixed and the failing lines run again. Then Nick deploys the schema to Production (step 7 above), and the next TestFlight build syncs.
+
+## Known limits
+
+- **An automatic change counts as an edit.** If the analyzer fills in a song's BPM on one device after the other deleted the song, and before the delete arrived, the song comes back (its change is later). Rare, since deletes usually arrive within seconds; worth watching in the soak.
+- **A device offline for more than 30 days** brings back records the other device deleted and purged meanwhile, if it edited them. That's the window data-model.md sets.
+- **A database error while applying a fetch** throws away what this device knew about iCloud and fetches everything again. Safe (merges are settled), but slow on a big library.
+- **A record a newer build wrote that this build can't read** is skipped, not stored; a later save of it brings a readable copy.
+- **Folding needs an Apple Music ID or an ISRC.** A djay song with neither (a `local:` ID from djay's title ID) and the same song added from Apple Music on the other device stay two songs: sync never folds by title and artist, which can't tell a remix from the original. Changing the match on the Song page re-keys it, and the re-key syncs.
+- **Pending changes wait for sync to start.** Until the app wires the engine, the triggers mark every edit; the table holds at most one row per record, so it stays small.
