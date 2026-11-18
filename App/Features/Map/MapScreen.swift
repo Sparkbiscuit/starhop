@@ -908,6 +908,8 @@ private struct MapOverlays: ViewModifier {
                             Haptics.selection()
                         }
                     ))
+                    // Large, so each segment is a 44pt target for a thumb.
+                    .controlSize(.large)
                     .padding(6)
                     .glassEffect(.regular, in: Capsule())
                     .padding(.bottom, 12)

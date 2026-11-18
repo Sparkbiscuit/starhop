@@ -97,7 +97,7 @@ Music's shape: places, then your sets listed by name. Places: Star Map, Library,
 | Menu | Items |
 |---|---|
 | File | Jot a Transition ⌘N; Add from Apple Music…; Paste Notes… ⇧⌘V; Import a File… ⌘O; Import from djay… (Mac); New Window ⌥⌘N; New Set ⇧⌘N; New Chain ⌥⇧⌘N; Back Up Library |
-| View | the places, ⌘1 to ⌘5; Keys ⌥⌘1, Links ⌥⌘2, One Song ⌥⌘3 (checked); Show Unlinked Songs (checked); Tidy Up; Show or Hide Inspector ⌥⌘I; Zoom In ⌘+, Zoom Out ⌘−, Fit Map ⌘0; Booth ⇧⌘B |
+| View | the places, ⌘1 to ⌘5; Show or Hide Inspector ⌥⌘I; Zoom In ⌘+, Zoom Out ⌘−, Fit Map ⌘0; Booth ⇧⌘B; Keys ⌥⌘1, Links ⌥⌘2, One Song ⌥⌘3 (checked); Show Unlinked Songs (checked); Tidy Up |
 | Go | Back ⌘[, Forward ⌘] (One Song only); Go to Song… ⌘K |
 | Song | Play Preview Space; Show in Star Map ⌘L; Find a Path… ⌥⌘P; Open in Apple Music; Add Next… N; Add Before… ⇧N; Add to Set ▸ |
 
