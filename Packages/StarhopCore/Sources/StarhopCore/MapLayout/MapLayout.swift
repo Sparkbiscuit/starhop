@@ -116,6 +116,26 @@ public struct MapLayout: Sendable, Hashable {
         public var id: String { side.rawValue }
     }
 
+    /// A ghost card: a song the mix check suggests for an empty side (`MapTree.Suggestions`), beside its add
+    /// slot. It isn't on the map: no line reaches it and it's no card's parent. Left to right the slot and
+    /// its ghosts stack in step 1's column, the slot first, centred on the focus; top to bottom the ghosts
+    /// sit in one row of node cards just past the slot (then `suggestionSlotLength` long), centred. Either way they're a sibling gap from the
+    /// slot and from each other, so nothing touches the focus card, the slot or a neighbour.
+    public struct Suggestion: Sendable, Hashable, Identifiable {
+        public let songID: String
+        public let side: Side
+        /// Its place among its side's ghosts, best first from 0.
+        public let index: Int
+        public let frame: MapRect
+
+        /// "suggestion.after.<song ID>": never a card's identity, which is a song ID or a tree key.
+        public var id: String { "suggestion." + side.rawValue + "." + songID }
+    }
+
+    /// Top to bottom, an empty side's slot with ghosts past it is this long at zoom 1 (a 44pt target and
+    /// room round its words), not a card's 72: the ghosts are the card-sized things there.
+    public static let suggestionSlotLength = 48.0
+
     public let axis: MapAxis
     public let metrics: MapMetrics
     /// Every card, in play order: before step 4 to before step 1, the focus, then after step 1 to after
@@ -125,10 +145,13 @@ public struct MapLayout: Sendable, Hashable {
     public let edges: [Edge]
     public let more: [More]
     public let empties: [EmptySlot]
-    /// Everything drawn: cards, "N more" slots and empty slots.
+    /// The ghost cards beside the empty sides' slots, before side first, best first.
+    public let suggestions: [Suggestion]
+    /// Everything drawn: cards, "N more" slots, empty slots and ghost cards.
     public let bounds: MapRect
-    /// The cards and "N more" slots, without the empty sides' slots: what the edge fade fades where it runs
-    /// on past an edge (`MapEdgeFade`). An empty side's slot never needs the fade: it shows only whole.
+    /// The cards and "N more" slots, without the empty sides' slots and their ghosts: what the edge fade
+    /// fades where it runs on past an edge (`MapEdgeFade`). An empty side's slot and its ghosts never need
+    /// the fade: they show only whole.
     public let treeBounds: MapRect
 
     public var focus: Card? { cards.first(where: \.isFocus) }
@@ -143,6 +166,7 @@ public struct MapLayout: Sendable, Hashable {
         for card in cards where card.step <= step { rect = rect.union(card.frame) }
         for slot in more where slot.step <= step { rect = rect.union(slot.frame) }
         for empty in empties { rect = rect.union(empty.frame) }
+        for suggestion in suggestions { rect = rect.union(suggestion.frame) }
         return rect
     }
 
@@ -154,6 +178,7 @@ public struct MapLayout: Sendable, Hashable {
         var placed: [Placed] = []
         var more: [More] = []
         var empties: [EmptySlot] = []
+        var suggestions: [Suggestion] = []
 
         for (side, root) in [(Side.after, tree.after), (Side.before, tree.before)] {
             guard let root else { continue }
@@ -162,13 +187,23 @@ public struct MapLayout: Sendable, Hashable {
             more += result.more
             if result.placed.isEmpty, result.more.isEmpty {
                 let geometry = Geometry(axis: axis, metrics: metrics, side: side)
+                var seen: Set<String> = [tree.focusID]
+                let ghosts = (side == .after ? tree.suggestions.after : tree.suggestions.before)
+                    .filter { seen.insert($0).inserted }
+                    .prefix(max(0, metrics.suggestionLimit))
+                let frames = geometry.emptyFrames(suggestions: ghosts.count)
                 empties.append(EmptySlot(
                     side: side,
                     reason: tree.libraryHasTransitions ? .nothingOnThisSide : .noTransitions,
-                    frame: geometry.emptyFrame()
+                    frame: frames.slot
                 ))
+                for (index, (songID, frame)) in zip(ghosts, frames.suggestions).enumerated() {
+                    suggestions.append(Suggestion(songID: songID, side: side, index: index, frame: frame))
+                }
             }
         }
+        // Before side first, as VoiceOver and the cards read.
+        suggestions.sort { ($0.side == .before ? 0 : 1, $0.index) < ($1.side == .before ? 0 : 1, $1.index) }
 
         let ids = identities(placed, focusID: tree.focusID, claim: tree.claim)
         let focusCard = Card(
@@ -218,10 +253,11 @@ public struct MapLayout: Sendable, Hashable {
         for slot in more { treeBounds = treeBounds.union(slot.frame) }
         var bounds = treeBounds
         for empty in empties { bounds = bounds.union(empty.frame) }
+        for suggestion in suggestions { bounds = bounds.union(suggestion.frame) }
 
         return MapLayout(
-            axis: axis, metrics: metrics, cards: cards, edges: edges, more: more, empties: empties, bounds: bounds,
-            treeBounds: treeBounds
+            axis: axis, metrics: metrics, cards: cards, edges: edges, more: more, empties: empties,
+            suggestions: suggestions, bounds: bounds, treeBounds: treeBounds
         )
     }
 
@@ -343,6 +379,42 @@ private struct Geometry {
     /// director, M1 gate: the slot was a sibling card's 176), or `emptyLength` long when given.
     func emptyFrame() -> MapRect {
         frame(step: 1, breadthCenter: 0, across: loneAcross, along: metrics.emptyLength)
+    }
+
+    /// An empty side's slot with `count` ghost cards beside it (`MapLayout.Suggestion`), each a node card's
+    /// size and a sibling gap from its neighbours. With none, the slot is `emptyFrame()`.
+    ///
+    /// - Left to right: the slot and the ghosts are one column at step 1, the slot first (top), the column
+    ///   centred on the focus's middle as step 1's cards would be.
+    /// - Top to bottom: the slot stays at step 1, 48 long rather than a card's 72 (`suggestionSlotLength`),
+    ///   and the ghosts are one row just past it, centred, so the row never reaches back over the slot or
+    ///   the focus, and on an iPhone 17 Pro the whole map fits at zoom 1 clear of the view control floating
+    ///   at the bottom.
+    func emptyFrames(suggestions count: Int) -> (slot: MapRect, suggestions: [MapRect]) {
+        guard count > 0 else { return (emptyFrame(), []) }
+        let gap = metrics.siblingGap
+        switch axis {
+        case .horizontal:
+            let total = loneAcross + Double(count) * (nodeAcross + gap)
+            let top = -total / 2
+            let slot = frame(step: 1, breadthCenter: top + loneAcross / 2, across: loneAcross, along: metrics.emptyLength)
+            let ghosts = (0..<count).map { i in
+                let start = top + loneAcross + gap + Double(i) * (nodeAcross + gap)
+                return frame(step: 1, breadthCenter: start + nodeAcross / 2, across: nodeAcross)
+            }
+            return (slot, ghosts)
+        case .vertical:
+            let slotAlong = min(metrics.emptyLength ?? nodeAlong, MapLayout.suggestionSlotLength * metrics.zoom)
+            let slot = frame(step: 1, breadthCenter: 0, across: loneAcross, along: slotAlong)
+            let start = near(1) + slotAlong + gap
+            let total = Double(count) * nodeAcross + Double(count - 1) * gap
+            let ghosts = (0..<count).map { i in
+                let center = -total / 2 + Double(i) * (nodeAcross + gap) + nodeAcross / 2
+                let along0 = side == .after ? start : -start - nodeAlong
+                return MapRect(x: center - nodeAcross / 2, y: along0, width: nodeAcross, height: nodeAlong)
+            }
+            return (slot, ghosts)
+        }
     }
 
     /// Across the axis, where the line from a card at `step` (breadth `from`) to its child at the next step

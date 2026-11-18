@@ -51,6 +51,7 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | `starMap.view` | The Star Map's view control, a segmented control with the buttons Keys, Links and One Song (`viewControl`, `showView`): bottom centre on iPhone, the toolbar on iPad |
 | `starMap.nameplate`, `starMap.pathFromHere` | The selected star's nameplate (its label starts "Title, Artists."; a tap opens the Song page) and its Path From Here row |
 | `map.goToSong`, `map.more` | The Star Map toolbar's magnifier (Go to Song) and More |
+| `suggestion.after.<songID>`, `suggestion.before.<songID>` | A lonely song's ghost cards in One Song, beside Add Next… and Add Before… (GhostCardTests): buttons labelled "Suggested next: Title by Artists. Should work. Key. BPM." A tap saves the transition and opens it |
 
 How undo is tested: ⌘Z from a hardware keyboard, which XCUITest sends to the simulator. The iPhone's undo is a shake or a three-finger swipe, which XCUITest can't send, so the two undo tests (`EditingTests/testUndo...`) skip on iPhone and the flows before the undo run on both.
 

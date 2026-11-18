@@ -212,7 +212,7 @@ struct MapScreen: View {
         #endif
         .onChange(of: library.revision, initial: true) {
             let titles = titles
-            model.setLibrary(graph: library.graph, titles: titles)
+            model.setLibrary(graph: library.graph, titles: titles, songs: library.songs, mixContext: library.mixContext)
             network.setLibrary(songs: library.songs, transitions: networkTransitions, titles: titles, graph: library.graph)
         }
         .onChange(of: app.focusID) { _, id in

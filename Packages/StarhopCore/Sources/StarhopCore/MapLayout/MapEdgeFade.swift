@@ -54,7 +54,8 @@ public enum MapEdgeFade {
     /// What the canvas shows for one camera position.
     public struct State: Sendable, Hashable {
         public var fades: MapFadeEdges
-        /// The empty sides (`MapLayout.EmptySlot.id`) whose add slot is hidden.
+        /// The empty sides (`MapLayout.EmptySlot.id`) whose add slot is hidden, and the ghost cards
+        /// (`MapLayout.Suggestion.id`) that are.
         public var hiddenEmpties: Set<String>
 
         public init(fades: MapFadeEdges = .none, hiddenEmpties: Set<String> = []) {
@@ -92,6 +93,10 @@ public enum MapEdgeFade {
         var hidden: Set<String> = []
         for empty in layout.empties where !showsWhole(moved(empty.frame), in: frame, fades: fades) {
             hidden.insert(empty.id)
+        }
+        // A ghost card beside a slot is a button too, with the same dashed edge: whole or not at all.
+        for suggestion in layout.suggestions where !showsWhole(moved(suggestion.frame), in: frame, fades: fades) {
+            hidden.insert(suggestion.id)
         }
         return State(fades: fades, hiddenEmpties: hidden)
     }

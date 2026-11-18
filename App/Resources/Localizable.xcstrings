@@ -4205,6 +4205,66 @@
         }
       }
     },
+    "map.suggestion.before" : {
+      "comment" : "The Map, VoiceOver: a ghost card before a song with no transitions, a song the mix check suggests playing before it. The song (\"Ritual by Tiësto\") fills in; its band and facts follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested before: %@"
+          }
+        }
+      }
+    },
+    "map.suggestion.byArtist" : {
+      "comment" : "The Map, VoiceOver: a ghost card's song, its title then its artists (\"Ritual by Tiësto\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ by %2$@"
+          }
+        }
+      }
+    },
+    "map.suggestion.hint" : {
+      "comment" : "The Map, VoiceOver hint on a ghost card: a tap saves the transition (an idea) and opens it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves this transition and opens it."
+          }
+        }
+      }
+    },
+    "map.suggestion.next" : {
+      "comment" : "The Map, VoiceOver: a ghost card after a song with no transitions, a song the mix check suggests playing next. The song (\"Ritual by Tiësto\") fills in; its band and facts follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggested next: %@"
+          }
+        }
+      }
+    },
+    "map.suggestion.save" : {
+      "comment" : "The Map: a ghost card's menu item, what a tap on it does: saves the transition as an idea and opens it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Transition"
+          }
+        }
+      }
+    },
     "menu.go" : {
       "comment" : "Menu bar menu with Back, Forward and Go to Song.",
       "extractionState" : "manual",

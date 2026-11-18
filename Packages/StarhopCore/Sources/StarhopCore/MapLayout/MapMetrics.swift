@@ -94,6 +94,10 @@ public struct MapMetrics: Sendable, Hashable {
     public var emptyLength: Double?
     /// The zoom these lengths are scaled by (1 for the table's values).
     public private(set) var zoom: Double
+    /// The most ghost cards (`MapTree.Suggestions`) an empty side shows: 3, where they stack in step 1's
+    /// column beside the add slot (left to right), and 2 on iPhone portrait, where they sit in one row of
+    /// node cards past it and a third would run off the screen.
+    public var suggestionLimit: Int
 
     public init(
         focusStyle: FocusStyle, focusSize: MapSize, focusArt: Double, nodeSize: MapSize, nodeArt: Double,
@@ -101,8 +105,9 @@ public struct MapMetrics: Sendable, Hashable {
         limits: [Int], steps: Int = 4,
         moreBreadthHorizontal: Double = 32, moreBreadthVertical: Double = 88, moreThickness: Double = 28,
         moreGap: Double = 8, minimumControlOffset: Double = 40, loneNodeAcross: Double? = nil,
-        emptyLength: Double? = nil
+        emptyLength: Double? = nil, suggestionLimit: Int = 3
     ) {
+        self.suggestionLimit = suggestionLimit
         self.focusStyle = focusStyle
         self.focusSize = focusSize
         self.focusArt = focusArt
@@ -141,11 +146,11 @@ public struct MapMetrics: Sendable, Hashable {
     }
 
     /// iPhone portrait: top to bottom, the compact focus card (338×148, art 132), nodes 176×72 with art 56,
-    /// or 260 wide when a card is alone in its row.
+    /// or 260 wide when a card is alone in its row. Two ghost cards a side, side by side in 364pt.
     public static let phonePortrait = MapMetrics(
         focusStyle: .compact, focusSize: MapSize(width: 338, height: 148), focusArt: 132,
         nodeSize: MapSize(width: 176, height: 72), nodeArt: 56, stepGap: 40, siblingGap: 12, limits: phoneLimits,
-        loneNodeAcross: 260
+        loneNodeAcross: 260, suggestionLimit: 2
     )
 
     /// iPhone landscape: left to right, the compact focus card, nodes 208×56 with art 40.
