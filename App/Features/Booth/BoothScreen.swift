@@ -350,6 +350,9 @@ struct BoothScreen: View {
             }
             upNext(plan: plan, metrics: metrics)
         }
+        .overlayPreferenceValue(BoothHopAnchors.self) { anchors in
+            hopLine(plan: plan, anchors: anchors)
+        }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
@@ -372,16 +375,40 @@ struct BoothScreen: View {
             : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
     }
 
+    /// The hop line from just under Now's key badge, centred on it, to Up Next's card edge (desk
+    /// 2026-11-17-booth, 35). Only while both are there and the run is long enough to read as a line.
+    @ViewBuilder
+    private func hopLine(plan: BoothPlan, anchors: BoothHopAnchors.Value) -> some View {
+        if let badge = anchors.badge, let card = anchors.card, let nowID = plan.nowID,
+           let next = booth.night?.upNext, let song = library.song(next.songID) {
+            GeometryReader { proxy in
+                let from = proxy[badge]
+                let to = proxy[card]
+                let top = from.maxY + 3
+                if to.minY - top > 8 {
+                    let link = plan.upNextLink
+                    BoothHopLine(
+                        from: link?.nowKey ?? booth.nowPlayedKey ?? library.song(nowID)?.effectiveKey,
+                        to: link?.nextKey ?? song.effectiveKey,
+                        untried: link == nil
+                    )
+                    .frame(height: to.minY - top)
+                    .position(x: from.midX, y: (top + to.minY) / 2)
+                }
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity)
+        }
+    }
+
     @ViewBuilder
     private func upNext(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
-            BoothHopLine(
-                from: link?.nowKey ?? booth.nowPlayedKey ?? library.song(nowID)?.effectiveKey,
-                to: link?.nextKey ?? song.effectiveKey,
-                untried: link == nil
-            )
-            .padding(.leading, 2)
+            // The hop line's room: `hopLine` draws it over this gap, from Now's badge to the card.
+            Color.clear
+                .frame(height: 36)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 12) {
                 BoothUpNextCard(
                     song: song, link: link,
@@ -390,6 +417,7 @@ struct BoothScreen: View {
                     metrics: metrics, isNoteExpanded: $isNoteExpanded
                 )
             }
+            .anchorPreference(key: BoothHopAnchors.self, value: .bounds) { BoothHopAnchors.Value(card: $0) }
             .id(next.songID)
             .transition(upNextTransition)
         } else {

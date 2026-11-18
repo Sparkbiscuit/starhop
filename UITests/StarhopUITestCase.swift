@@ -210,6 +210,15 @@ extension StarhopUITestCase {
         let segment = viewControl(app).buttons[name]
         XCTAssertTrue(segment.waitForExistence(timeout: 10), "the view control's \(name) never showed", file: file, line: line)
         segment.tap()
+        // On iPhone, right after Show in Star Map switched tabs with the tab bar minimized, a synthesized tap on
+        // the segment was now and then dropped: nothing changed, and the app wasn't frozen (2026-11-18, twice
+        // in five runs; the recording shows no flicker). Tapped again and logged, so a real dead control still
+        // fails the caller's checks and the drops can be counted.
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: segment)
+        if XCTWaiter.wait(for: [selected], timeout: 2) != .completed {
+            print("VIEW CONTROL: the tap on \(name) was dropped; tapping again")
+            segment.tap()
+        }
     }
 
     /// The first element of any kind whose label is `label`.

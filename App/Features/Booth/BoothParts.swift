@@ -34,6 +34,7 @@ struct BoothNowBlock: View {
                     // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
                     let played = booth.nowPlayedKey
                     BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil, songID: song.id)
+                        .anchorPreference(key: BoothHopAnchors.self, value: .bounds) { BoothHopAnchors.Value(badge: $0) }
                     if let bpm = song.effectiveBPM {
                         Text(verbatim: BPMText.whole(bpm))
                             .font(.booth(metrics.facts, design: .monospaced))
@@ -74,8 +75,10 @@ struct BoothNowBlock: View {
     }
 }
 
-/// The hop line between Now and Up Next: 2pt, on the left margin, from Now's key colour into Up Next's
-/// (the played keys if shifted), as Jot draws its connector. Solid for a saved transition, dashed untried.
+/// The hop line between Now and Up Next (desk 2026-11-17-booth, 35): 2pt, from just under Now's key badge,
+/// centred on it, down to Up Next's card edge without a gap, from Now's key colour into Up Next's (the played
+/// keys if shifted), as Jot draws its connector. Solid for a saved transition, dashed untried. It fills the
+/// frame it's given: `BoothHopAnchors` measures the run.
 struct BoothHopLine: View {
     let from: MusicalKey?
     let to: MusicalKey?
@@ -88,16 +91,32 @@ struct BoothHopLine: View {
     var body: some View {
         Canvas { context, size in
             var path = Path()
-            path.move(to: CGPoint(x: 1, y: 0))
-            path.addLine(to: CGPoint(x: 1, y: size.height))
+            path.move(to: CGPoint(x: size.width / 2, y: 0))
+            path.addLine(to: CGPoint(x: size.width / 2, y: size.height))
             let shading = GraphicsContext.Shading.linearGradient(
                 Gradient(colors: [color(from), color(to)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
             )
             context.stroke(path, with: shading, style: StrokeStyle(lineWidth: 2, dash: untried ? [4, 4] : []))
         }
-        .frame(width: 2, height: 24)
-        .padding(.vertical, 6)
+        .frame(width: 2)
         .accessibilityHidden(true)
+    }
+}
+
+/// Where the hop line runs: Now's key badge and Up Next's card publish their bounds, and the stack that holds
+/// both draws the line between them (`BoothScreen.playing`).
+struct BoothHopAnchors: PreferenceKey {
+    struct Value {
+        var badge: Anchor<CGRect>?
+        var card: Anchor<CGRect>?
+    }
+
+    static var defaultValue: Value { Value() }
+
+    static func reduce(value: inout Value, nextValue: () -> Value) {
+        let next = nextValue()
+        if let badge = next.badge { value.badge = badge }
+        if let card = next.card { value.card = card }
     }
 }
 
