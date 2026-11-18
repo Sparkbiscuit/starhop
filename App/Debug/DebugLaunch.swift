@@ -67,6 +67,9 @@ import SwiftUI
 ///   `empty` opens the empty state. Then `-StarhopBoothMixed <n>` mixes in the first option n times,
 ///   `-StarhopBoothUpNext YES` makes the first option Up Next, `-StarhopBoothRequest <title text>` requests
 ///   that song, and `-StarhopBoothSheet end|night|request` opens that sheet (read by `BoothScreen`).
+///   `-StarhopBoothPillSeconds <seconds>` keeps Back's pill up that long instead of five seconds.
+///   `-StarhopBoothDemo YES` adds three made-up transitions out of Now (the best with cues, a technique,
+///   bars, a played key and a note), and `-StarhopBoothUpNext proven` makes the best of them Up Next.
 @MainActor
 enum DebugLaunch {
     /// Before anything opens the database: `-StarhopReset`.

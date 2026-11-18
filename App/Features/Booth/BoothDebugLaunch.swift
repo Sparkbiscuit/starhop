@@ -30,16 +30,52 @@ enum BoothDebugLaunch {
         } else if let song = library.song(titleContaining: value) {
             booth.debugReplace(.song(song.id, at: Date()))
         }
+        if DebugFlags.bool("StarhopBoothDemo"), let nowID = booth.night?.nowID {
+            await addDemoLinks(from: nowID, booth: booth, library: library)
+        }
         let mixes = Int(DebugFlags.string("StarhopBoothMixed") ?? "") ?? 0
         for _ in 0..<mixes {
             guard chooseFirst(booth) else { break }
             booth.mixIn()
         }
-        if DebugFlags.bool("StarhopBoothUpNext") { _ = chooseFirst(booth) }
+        switch DebugFlags.string("StarhopBoothUpNext")?.lowercased() {
+        case "proven":
+            if let link = booth.plan.proven.first { booth.choose(link.songID, source: .proven) }
+        case "yes", "1", "true":
+            _ = chooseFirst(booth)
+        default:
+            break
+        }
         if let title = DebugFlags.string("StarhopBoothRequest"), let song = library.song(titleContaining: title) {
             booth.request(song.id)
         }
         app.isBoothPresented = true
+    }
+
+    /// `-StarhopBoothDemo YES`: made-up transitions out of Now, so Proven has several cards and the best has
+    /// cues, a technique, bars, a played key and a note, as the gate's first shot asks. Nick's library has a
+    /// link or so per song and no cues. Debug builds only, in the database the shots reset.
+    private static func addDemoLinks(from nowID: String, booth: BoothModel, library: LibraryModel) async {
+        guard let database = library.database else { return }
+        let taken = Set(library.graph.outEdges(nowID).map(\.to)).union([nowID]).union(booth.plan.setNext.map { [$0.songID] } ?? [])
+        let targets = library.songs.filter { !taken.contains($0.id) && $0.effectiveKey != nil }.prefix(3)
+        guard targets.count == 3 else { return }
+        let ids = targets.map(\.id)
+        let links = [
+            StarhopCore.Transition(
+                from: nowID, to: ids[0], rating: 4, technique: .echo, bars: 8, outAt: 192, inAt: 32,
+                notes: "drop the vocal before the hook, then ride the filter out for the last eight bars",
+                toKey: ids.first.flatMap { library.song($0)?.effectiveKey }.map { MusicalKey(tonic: ($0.tonic + 1) % 12, mode: $0.mode) },
+                status: .played, starred: true
+            ),
+            StarhopCore.Transition(from: nowID, to: ids[1], rating: 2, outAt: 201, status: .tested),
+            StarhopCore.Transition(from: nowID, to: ids[2], rating: 1, status: .idea),
+        ]
+        let count = library.transitions.count
+        for link in links { try? database.transitions.save(link) }
+        for _ in 0..<50 where library.transitions.count < count + links.count {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
     }
 
     /// The first option: In the Set, else the best proven link.

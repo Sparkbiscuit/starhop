@@ -194,8 +194,13 @@ final class BoothModel {
         let pill = BackPill(songID: songID)
         backPill = pill
         pillTask?.cancel()
-        pillTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+        var seconds = 5.0
+        #if DEBUG
+        // `-StarhopBoothPillSeconds`: longer, so a shot launched straight into a night can catch the pill.
+        seconds = DebugFlags.double("StarhopBoothPillSeconds") ?? seconds
+        #endif
+        pillTask = Task { [weak self, seconds] in
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, let self, self.backPill == pill else { return }
             self.backPill = nil
         }
