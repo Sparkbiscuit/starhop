@@ -250,7 +250,8 @@ struct StatStrip: View {
                 ?? String(localized: .statLengthUnknown),
             valueHeight: valueHeight
         ) {
-            Text(verbatim: duration?.formatted(.time(pattern: .minuteSecond)) ?? "?")
+            // Unknown is blank, never a "?" (docs/design/usability-1.md, 2); the space keeps the line's height.
+            Text(verbatim: duration?.formatted(.time(pattern: .minuteSecond)) ?? " ")
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(duration == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
@@ -291,7 +292,7 @@ private struct EnergyValue: View {
     var body: some View {
         let scale = scale
         HStack(alignment: .lastTextBaseline, spacing: fitsWhole ? Self.gap : Self.tightGap) {
-            Text(verbatim: energy.map(String.init) ?? "?")
+            Text(verbatim: energy.map(String.init) ?? " ")
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(energy == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
