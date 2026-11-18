@@ -553,6 +553,570 @@
         }
       }
     },
+    "booth.back" : {
+      "comment" : "Booth's bottom bar: take the last Mixed In back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "booth.backHere" : {
+      "comment" : "Booth's night list, a played song's action: Back again and again until this song is Now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to Here"
+          }
+        }
+      }
+    },
+    "booth.backTo" : {
+      "comment" : "Booth, the pill shown for five seconds after Mixed In. The argument is the song before.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to %@"
+          }
+        }
+      }
+    },
+    "booth.bars" : {
+      "comment" : "Booth, Up Next's how line: the transition's length in bars.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bar"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bars"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "booth.cue.in" : {
+      "comment" : "Booth, Up Next's cues: where the mix lands in Up Next (\"In 0:32\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@"
+          }
+        }
+      }
+    },
+    "booth.cue.out" : {
+      "comment" : "Booth, Up Next's cues: where the mix leaves Now (\"Out 3:12\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out %@"
+          }
+        }
+      }
+    },
+    "booth.empty" : {
+      "comment" : "Booth with no song on: above the search field. The spec's draft.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick what's playing"
+          }
+        }
+      }
+    },
+    "booth.end" : {
+      "comment" : "Booth, top leading: opens the end sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        }
+      }
+    },
+    "booth.end.count" : {
+      "comment" : "Booth's end sheet: the song count and how long the night ran (\"14 songs, 2h 10m\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "booth.end.endNight" : {
+      "comment" : "Booth's end sheet: close Booth and end the night.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Night"
+          }
+        }
+      }
+    },
+    "booth.end.keepGoing" : {
+      "comment" : "Booth's end sheet: back to Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Going"
+          }
+        }
+      }
+    },
+    "booth.end.saveSet" : {
+      "comment" : "Booth's end sheet, primary: a set of tonight's songs in the order played.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save as a Set"
+          }
+        }
+      }
+    },
+    "booth.end.saveTransitions" : {
+      "comment" : "Booth's end sheet: save the pairs played tonight that weren't saved transitions, as played.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save New Transitions"
+          }
+        }
+      }
+    },
+    "booth.end.songs" : {
+      "comment" : "Booth's end sheet: how many songs were played tonight.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "booth.end.title" : {
+      "comment" : "Booth's end sheet title, and the title of the night's list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonight"
+          }
+        }
+      }
+    },
+    "booth.label.couldWork" : {
+      "comment" : "Booth, section label over Mix check's predictions. Shown in capitals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Work"
+          }
+        }
+      }
+    },
+    "booth.label.inTheSet" : {
+      "comment" : "Booth, section label over the set's next song. Shown in capitals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the Set"
+          }
+        }
+      }
+    },
+    "booth.label.now" : {
+      "comment" : "Booth, section label over the song that's playing. Shown in capitals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        }
+      }
+    },
+    "booth.label.proven" : {
+      "comment" : "Booth, section label over saved transitions from the song that's playing. Shown in capitals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proven"
+          }
+        }
+      }
+    },
+    "booth.label.upNext" : {
+      "comment" : "Booth, section label over the song picked to mix into next. Shown in capitals.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up Next"
+          }
+        }
+      }
+    },
+    "booth.mixedIn" : {
+      "comment" : "Booth's gold button: the mix into Up Next is done, so Up Next becomes Now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed In"
+          }
+        }
+      }
+    },
+    "booth.pickNext" : {
+      "comment" : "Booth, the Up Next block with nothing picked yet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick what's next"
+          }
+        }
+      }
+    },
+    "booth.position.spoken" : {
+      "comment" : "VoiceOver, Booth's position estimate under Now. The arguments are times (\"2 minutes 58 seconds\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "booth.position.spokenShort" : {
+      "comment" : "VoiceOver, Booth's position estimate under Now, for a song with no known length.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@"
+          }
+        }
+      }
+    },
+    "booth.request" : {
+      "comment" : "Booth's bottom bar: find a song and route to it from Now.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request"
+          }
+        }
+      }
+    },
+    "booth.route" : {
+      "comment" : "Booth's route strip. The first argument is the requested song's title, the second how many hops (\"3 hops\" or \"3 hops, 1 untried\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Route to %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "booth.route.clear" : {
+      "comment" : "Booth's route strip, the close button (spoken and its tooltip): drops the request.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Routing"
+          }
+        }
+      }
+    },
+    "booth.route.finding" : {
+      "comment" : "Booth's route strip while the route is found again from the new Now. The argument is the requested song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Route to %@"
+          }
+        }
+      }
+    },
+    "booth.route.hops" : {
+      "comment" : "Booth's route strip: how many hops to the requested song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hop"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hops"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "booth.route.hopsUntried" : {
+      "comment" : "Booth's route strip: the hop count and how many hops aren't saved transitions (\"3 hops, 1 untried\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld untried"
+          }
+        }
+      }
+    },
+    "booth.route.mark" : {
+      "comment" : "VoiceOver: Up Next is the next song on a request's route.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the route"
+          }
+        }
+      }
+    },
+    "booth.saveTransitions.save" : {
+      "comment" : "Booth's Save New Transitions list: saves the pairs ticked, as played.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "booth.saveTransitions.saved" : {
+      "comment" : "Booth's end sheet, after Save as a Set or Save New Transitions has saved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved"
+          }
+        }
+      }
+    },
+    "booth.setName" : {
+      "comment" : "The name of a set saved from Booth's end sheet. The argument is the short date (\"Nov 17\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ night"
+          }
+        }
+      }
+    },
+    "booth.spoken.constellation" : {
+      "comment" : "VoiceOver, Booth's constellation strip, which opens the night's list. The argument is the song count (\"3 songs\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonight, %@"
+          }
+        }
+      }
+    },
+    "booth.spoken.inAt" : {
+      "comment" : "VoiceOver, Booth's Up Next: the in cue.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in at %@"
+          }
+        }
+      }
+    },
+    "booth.spoken.note" : {
+      "comment" : "VoiceOver, Booth's Up Next: the transition's note.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "note: %@"
+          }
+        }
+      }
+    },
+    "booth.spoken.now" : {
+      "comment" : "VoiceOver, Booth's Now. The arguments are the title and the artists; the key, tempo and position follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now, %1$@ by %2$@"
+          }
+        }
+      }
+    },
+    "booth.spoken.outAt" : {
+      "comment" : "VoiceOver, Booth's Up Next: the out cue (\"out at 3 minutes 12 seconds\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "out at %@"
+          }
+        }
+      }
+    },
+    "booth.spoken.star" : {
+      "comment" : "VoiceOver, a song in Booth's night list: the title, then where it was in the night.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "booth.spoken.upNext" : {
+      "comment" : "VoiceOver, Booth's Up Next. The argument is the title; the played key, cues, how and note follow.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up next, %@"
+          }
+        }
+      }
+    },
+    "booth.startHere" : {
+      "comment" : "A set row's context menu, the Song page's and the Star Map nameplate's More menu: start Booth from this song.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Booth Here"
+          }
+        }
+      }
+    },
+    "booth.title" : {
+      "comment" : "Booth mode (docs/design/booth.md): the set page's toolbar button, the View menu item, the Home Screen quick action and the Mac window's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booth"
+          }
+        }
+      }
+    },
+    "booth.untried" : {
+      "comment" : "Booth: Up Next is a pair with no saved transition, such as a request with no route.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untried"
+          }
+        }
+      }
+    },
     "bpm.spoken" : {
       "comment" : "VoiceOver for a tempo (\"112 BPM\").",
       "extractionState" : "manual",

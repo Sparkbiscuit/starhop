@@ -9,6 +9,7 @@ import UIKit
 final class QuickActions {
     static let shared = QuickActions()
     static let jotType = "com.christoforakis.starhop.jot"
+    static let boothType = "com.christoforakis.starhop.booth"
 
     static func register() {
         UIApplication.shared.shortcutItems = [
@@ -16,11 +17,19 @@ final class QuickActions {
                 type: jotType, localizedTitle: String(localized: .jotTitle), localizedSubtitle: nil,
                 icon: UIApplicationShortcutIcon(systemImageName: "square.and.pencil")
             ),
+            UIApplicationShortcutItem(
+                type: boothType, localizedTitle: String(localized: .boothTitle), localizedSubtitle: nil,
+                icon: UIApplicationShortcutIcon(systemImageName: "headphones")
+            ),
         ]
     }
 
     @discardableResult
     func handle(_ item: UIApplicationShortcutItem) -> Bool {
+        if item.type == Self.boothType {
+            BoothRequests.shared.request()
+            return true
+        }
         guard item.type == Self.jotType else { return false }
         JotRequests.shared.request()
         return true

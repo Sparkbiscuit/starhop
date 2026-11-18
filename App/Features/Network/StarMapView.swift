@@ -722,6 +722,7 @@ private struct StarMenu: View {
         } label: {
             Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
         }
+        StartBoothHereButton(start: .song(song.id))
         Button {
             app.requestPicker(.next(from: song.id))
         } label: {

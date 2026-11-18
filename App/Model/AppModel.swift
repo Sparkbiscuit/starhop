@@ -74,6 +74,10 @@ final class AppModel {
         routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
     }
 
+    /// Booth's full-screen cover (iPhone and iPad; the Mac opens its Booth window instead). While it's up the
+    /// player bar is hidden, and Booth stopped the preview as it opened: Booth never makes sound.
+    var isBoothPresented = false
+
     /// Paste Notes (`PasteNotesSheet`): rough notes in, reviewed, imported.
     var isPasteNotesPresented = false
 

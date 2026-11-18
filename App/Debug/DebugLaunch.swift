@@ -62,6 +62,11 @@ import SwiftUI
 ///   many songs instead of the real one, for timing.
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
+/// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
+///   first set whose name contains it (from its first song), else the first song whose title does, and
+///   `empty` opens the empty state. Then `-StarhopBoothMixed <n>` mixes in the first option n times,
+///   `-StarhopBoothUpNext YES` makes the first option Up Next, `-StarhopBoothRequest <title text>` requests
+///   that song, and `-StarhopBoothSheet end|night|request` opens that sheet (read by `BoothScreen`).
 @MainActor
 enum DebugLaunch {
     /// Before anything opens the database: `-StarhopReset`.
@@ -70,6 +75,8 @@ enum DebugLaunch {
             LibraryModel.deleteDefaultDatabase()
             UserDefaults.standard.removeObject(forKey: AppModel.lastFocusKey)
             UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
+            UserDefaults.standard.removeObject(forKey: BoothStore.openKey)
+            UserDefaults.standard.removeObject(forKey: BoothStore.historyKey)
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()

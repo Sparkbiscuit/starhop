@@ -248,6 +248,25 @@ struct BoothNightTests {
         #expect(night.upNext?.songID == "z")
     }
 
+    @Test("A route found again after a pick made meanwhile keeps that pick as Up Next")
+    func keepsPickWhileRefinding() {
+        var night = BoothNight.song("a", at: Self.t0)
+        night.requestSong("z")
+        night.setRoute(["a", "m", "z"], to: "z")
+        night.choose("q", source: .proven)
+        night.mixIn(at: Self.t0, in: nil)
+        night.choose("p", source: .proven)
+        let changed = night.setRoute(["q", "n", "z"], to: "z", keepingUpNext: true)
+        #expect(changed)
+        #expect(night.request?.path == ["q", "n", "z"])
+        #expect(night.upNext?.songID == "p")
+        night.clearUpNext()
+        night.dropRequest()
+        night.requestSong("z")
+        night.setRoute(["q", "n", "z"], to: "z", keepingUpNext: true)
+        #expect(night.upNext?.songID == "n", "with nothing picked, the route fills Up Next")
+    }
+
     @Test("No route at all: the request is Up Next on its own, untried, and the request ends")
     func noRoute() {
         var night = BoothNight.song("a", at: Self.t0)

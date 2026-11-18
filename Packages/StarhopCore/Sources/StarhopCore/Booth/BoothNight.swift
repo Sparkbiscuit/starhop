@@ -267,20 +267,22 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
 
     /// The route to the request, found from Now: its next song becomes Up Next. With no route at all, the
     /// request becomes Up Next on its own (untried) and the request ends. A route for another request, or
-    /// from another song than Now, is ignored (it was found before something changed). Returns whether
+    /// from another song than Now, is ignored (it was found before something changed). With
+    /// `keepingUpNext`, a song picked while the route was being found again stays Up Next. Returns whether
     /// anything changed.
     @discardableResult
-    public mutating func setRoute(_ path: [String]?, to songID: String) -> Bool {
+    public mutating func setRoute(_ path: [String]?, to songID: String, keepingUpNext: Bool = false) -> Bool {
         guard var open = request, open.songID == songID, let nowID else { return false }
+        let keeps = keepingUpNext && upNext != nil
         guard let path else {
             request = nil
-            upNext = UpNext(songID: songID, source: .request)
+            if !keeps { upNext = UpNext(songID: songID, source: .request) }
             return true
         }
         guard path.count >= 2, path.first == nowID, path.last == songID else { return false }
         open.path = path
         request = open
-        upNext = UpNext(songID: path[1], source: .route)
+        if !keeps { upNext = UpNext(songID: path[1], source: .route) }
         return true
     }
 

@@ -318,6 +318,9 @@ private struct PageChrome: ViewModifier {
                     ToolbarItem(placement: .primaryAction) {
                         SongAddToSetMenu(songID: song.id, library: library, actions: actions)
                     }
+                    ToolbarItem(placement: .primaryAction) {
+                        BoothSongMoreMenu(songID: song.id)
+                    }
                 }
         } else {
             content

@@ -7,6 +7,8 @@ struct StarhopApp: App {
     @State private var appleMusic = AppleMusic()
     /// BPM, key and energy from previews, for every window (App/Analysis).
     @State private var analysis: PreviewAnalysisQueue
+    /// Booth's night, for every window and the Mac's Booth window.
+    @State private var booth: BoothModel
     #if os(iOS)
     @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
     #endif
@@ -18,6 +20,7 @@ struct StarhopApp: App {
         let library = LibraryModel()
         _library = State(initialValue: library)
         _analysis = State(initialValue: PreviewAnalysisQueue(library: library))
+        _booth = State(initialValue: BoothModel(library: library))
     }
 
     /// The main window's scene ID, for New Window (⌥⌘N) on the Mac.
@@ -30,6 +33,7 @@ struct StarhopApp: App {
                 .environment(player)
                 .environment(appleMusic)
                 .environment(analysis)
+                .environment(booth)
                 // Waits for the library to open, then a few seconds more, so launch never waits on it.
                 .task { analysis.start() }
                 #if os(macOS)
@@ -42,8 +46,20 @@ struct StarhopApp: App {
         .windowResizability(.contentMinSize)
         #endif
         .commands {
-            StarhopCommands(library: library, player: player)
+            StarhopCommands(library: library, player: player, booth: booth)
             NetworkCommands()
         }
+        #if os(macOS)
+        // Booth on the Mac: its own window, which can go full screen (docs/design/booth.md, Calls).
+        Window(Text(.boothTitle), id: BoothWindow.id) {
+            BoothWindowRoot(library: library)
+                .environment(library)
+                .environment(player)
+                .environment(appleMusic)
+                .environment(booth)
+        }
+        .defaultSize(width: 1280, height: 800)
+        .windowResizability(.contentMinSize)
+        #endif
     }
 }

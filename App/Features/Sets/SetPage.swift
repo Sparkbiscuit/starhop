@@ -153,6 +153,7 @@ private struct SetPageContent: View {
             #endif
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
+                    BoothToolbarButton(setlist: setlist)
                     Button {
                         app.requestPicker(.addToSet(setID: setlist.id))
                     } label: {
