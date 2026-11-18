@@ -6,5 +6,6 @@ Usability pass 2: the places you could get lost are fixed, and a song with no li
 - Ideas and Sets say what they're for. Find a Path says "Show in Star Map" and "Another Path" in words, and key steps read "Key +1".
 - Booth: the line from Now runs into Up Next, and Could Work leads with the trick ("Needs a trick: ride the pitch...") so titles aren't cut.
 - The set page: Booth has its word, and Add Songs is the row under the songs. The Song page has one More menu.
-- Whole BPMs everywhere but the Song page's BPM tile. Fixed a rare crash removing a song from a set.
+- Whole BPMs everywhere but the Song page's BPM tile.
+- Fixed: a rare crash removing a song from a set; Booth's window reopening at launch on the Mac; VoiceOver couldn't pick songs in Booth on the Mac.
 Try: on iPad held upright, find the Library; open a song with no links in One Song and tap a suggestion.
