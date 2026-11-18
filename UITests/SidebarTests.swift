@@ -123,6 +123,8 @@ final class SidebarTests: StarhopUITestCase {
 
     /// iPadOS 26 in a window (Settings, Multitasking & Gestures, Windowed Apps), where the system moves the
     /// sidebar's button beside the window's controls: each root still has it, and it brings the places.
+    /// Launched this way the app's window fills the screen (834 by 1210 upright, 2026-11-18), so a smaller
+    /// window, with its controls beside the button, still needs a look by hand.
     /// Opt-in, since it changes the simulator's own setting for the length of the test and puts it back
     /// after: `TEST_RUNNER_STARHOP_WINDOWED=1 Tools/uitests/run.sh ipad -only-testing:StarhopUITests/SidebarTests/testInAWindow`.
     @MainActor
@@ -182,10 +184,13 @@ final class SidebarTests: StarhopUITestCase {
         }
         row.tap()
         pause(1)
-        let modes = ["Full Screen Apps", "Windowed Apps", "Stage Manager"]
-        let previous = modes.first { settings.cells.containing(.staticText, identifier: $0).firstMatch.isSelected
-            || settings.buttons[$0].firstMatch.isSelected }
-        let target = settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", mode)).firstMatch
+        attachShot("settings-multitasking")
+        func option(_ name: String) -> XCUIElement {
+            settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+        }
+        let previous = ["Full Screen Apps", "Windowed Apps", "Stage Manager"].first { option($0).exists && option($0).isSelected }
+        print("WINDOW multitasking was \(previous ?? "unknown"); choosing \(mode)")
+        let target = option(mode)
         guard target.waitForExistence(timeout: 5) else {
             attachShot("settings-no-\(mode)")
             throw XCTSkip("Settings has no \(mode) option")
