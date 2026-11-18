@@ -49,10 +49,11 @@ struct NowPlayingBar: View {
         case .accessory:
             content(song)
                 .padding(.horizontal, isInline ? 4 : 10)
-                // The accessory's own glass, tinted night as the capsule's is, so rows under it don't show
-                // through its words (the whole-app audit, item 6).
+                // The accessory's own glass, tinted night so rows under it don't show through its words (the
+                // whole-app audit, item 6). The tab bar accessory's glass is lighter than the capsule's, so
+                // 0.9 here where the capsule needs 0.72 (desk 2026-11-17-full-songs).
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.nightNavy.opacity(0.72), in: .capsule)
+                .background(Color.nightNavy.opacity(0.9), in: .capsule)
         case .capsule:
             content(song)
                 .padding(.leading, 8)
