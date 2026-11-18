@@ -95,6 +95,7 @@ struct StarhopCommands: Commands {
             }
         }
         #if os(macOS)
+        BoothWindow.wasAsked = true
         openWindow(id: BoothWindow.id)
         #else
         app?.isBoothPresented = true

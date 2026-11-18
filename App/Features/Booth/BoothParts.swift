@@ -390,6 +390,9 @@ struct BoothOptionCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
         .accessibilityAddTraits(.isButton)
+        // A combined element drops the button's own action: on the Mac, VoiceOver's press and the
+        // accessibility API did nothing (2026-11-18). iOS fell back to a touch at the centre.
+        .accessibilityAction { action() }
     }
 
     /// Solid in the key colour for a proven link, dashed in the band's colour for a prediction.

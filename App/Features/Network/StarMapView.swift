@@ -682,6 +682,8 @@ private struct StarNameplate: View {
             .accessibilityLabel(Text(verbatim: spoken))
             .accessibilityHint(Text(.mapShowSong))
             .accessibilityAddTraits(.isButton)
+            // The combined element's own press, which a combined element loses (BoothOptionCard has the story).
+            .accessibilityAction { onShowSong() }
             .accessibilityIdentifier("starMap.nameplate")
         }
     }

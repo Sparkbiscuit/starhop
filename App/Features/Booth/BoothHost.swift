@@ -26,6 +26,7 @@ struct BoothHost: ViewModifier {
             .onChange(of: app.isBoothPresented) { _, presented in
                 guard presented else { return }
                 app.isBoothPresented = false
+                BoothWindow.wasAsked = true
                 openWindow(id: BoothWindow.id)
             }
             #endif
@@ -63,6 +64,11 @@ final class BoothRequests {
 /// The Mac's Booth window: its scene ID, and how to open it.
 enum BoothWindow {
     static let id = "booth"
+
+    /// Whether something asked for Booth this launch (⇧⌘B, Start Booth Here, a quick action). The Booth
+    /// window that macOS brings back by itself at launch closes again: `.restorationBehavior(.disabled)`
+    /// didn't hold after Quit and Keep Windows (usability-1, Mac 10; checked by hand 2026-11-18).
+    @MainActor static var wasAsked = false
 }
 
 /// Opens Booth from a window: the cover on iPhone and iPad, the Booth window on the Mac.
@@ -75,6 +81,7 @@ struct OpenBooth {
 
     func callAsFunction() {
         #if os(macOS)
+        BoothWindow.wasAsked = true
         openWindow(id: BoothWindow.id)
         #else
         app.isBoothPresented = true
@@ -184,7 +191,14 @@ struct BoothWindowRoot: View {
             .environment(actions)
             .frame(minWidth: 640, minHeight: 560)
             .background(Color.boothBlack)
-            .onAppear { booth.resumeOrEmpty() }
+            .onAppear {
+                // Brought back by macOS at launch, not asked for: close it again.
+                guard BoothWindow.wasAsked else {
+                    dismissWindow(id: BoothWindow.id)
+                    return
+                }
+                booth.resumeOrEmpty()
+            }
             .onChange(of: undoManager, initial: true) { _, manager in
                 actions.undoManager = manager
             }

@@ -356,6 +356,10 @@ private struct SongTryNext: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spokenLabel(suggestion)))
         .accessibilityAddTraits(.isButton)
+        // The combined element's own press, which a combined element loses (BoothOptionCard has the story).
+        .accessibilityAction {
+            app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
+        }
         .accessibilityAction(named: Text(.songTryNextJot(other.display.title))) {
             app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
         }
