@@ -287,8 +287,19 @@ struct BoothPrediction: Identifiable, Hashable, Sendable {
 /// Where the open night and the ended ones are kept: small JSON in UserDefaults. The open night is read at
 /// launch (Resume); ended nights stay seven days (docs/design/booth.md, Back and End).
 enum BoothStore {
-    static let openKey = "booth.night"
-    static let historyKey = "booth.history"
+    static let openKey = "booth.night" + scratchSuffix
+    static let historyKey = "booth.history" + scratchSuffix
+
+    /// The Mac's Debug build shares its container, and so its defaults, with the TestFlight app: a run on
+    /// the scratch library (`-StarhopScratch`) keeps its night apart too, so `-StarhopReset` never ends a
+    /// night Nick has open.
+    private static var scratchSuffix: String {
+        #if DEBUG
+        DebugFlags.bool("StarhopScratch") ? ".scratch" : ""
+        #else
+        ""
+        #endif
+    }
     static let keepDays = 7.0
 
     struct Ended: Codable {
