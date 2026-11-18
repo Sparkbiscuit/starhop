@@ -248,7 +248,7 @@ struct LibraryTable: View {
 
         if showsStatColumns {
             TableColumn(header(.bpm, .librarySortBpm), sortUsing: SongComparator(.bpm, order: .forward)) { song in
-                BPMText(song.effectiveBPM)
+                BPMText(song.effectiveBPM, style: .row)
                     .cellText()
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .ownCellColors()
@@ -467,8 +467,7 @@ struct LibraryTable: View {
     private func compactStats(_ song: Song) -> some View {
         KeyBadge(song.effectiveKey)
             .frame(width: compactKeyColumn, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
-        BPMText(song.effectiveBPM)
-            .font(.subheadline)
+        BPMText(song.effectiveBPM, style: .row)
             .cellText()
             .frame(width: compactBPMColumn, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
     }

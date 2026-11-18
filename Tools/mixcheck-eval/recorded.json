@@ -1,0 +1,28 @@
+{
+  "data" : "DJ notes.enriched.segue.json",
+  "folds" : 10,
+  "holdOut" : 0.2,
+  "scores" : {
+    "baseline" : {
+      "hitAt10" : 0.43333333333333335,
+      "meanRank" : 14.466666666666667,
+      "mrr" : 0.15345669729880257,
+      "trials" : 30
+    },
+    "mixCheck" : {
+      "hitAt10" : 0.3333333333333333,
+      "meanRank" : 15.4,
+      "mrr" : 0.129301208238835,
+      "trials" : 30
+    },
+    "shipped" : {
+      "hitAt10" : 0.43333333333333335,
+      "meanRank" : 14.466666666666667,
+      "mrr" : 0.15345669729880257,
+      "trials" : 30
+    }
+  },
+  "seed" : 1,
+  "songs" : 32,
+  "transitions" : 14
+}

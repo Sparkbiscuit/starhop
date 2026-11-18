@@ -16,10 +16,14 @@ struct RegularRoot: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var detailFrame: CGRect = .zero
     @State private var dropTopInset: CGFloat = 0
+    @State private var columns: NavigationSplitViewVisibility = .automatic
+    /// The sidebar's visibility before an inspector in iPad portrait put it away, to put it back on close.
+    @State private var columnsBeforeInspector: NavigationSplitViewVisibility?
+    @State private var isPortrait = false
 
     var body: some View {
         @Bindable var app = app
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: sidebarSelection) {
                 ForEach(AppSection.places) { section in
                     SidebarRow(section: section, count: sidebarCount(for: section))
@@ -28,8 +32,24 @@ struct RegularRoot: View {
                 // Sets, the way Music lists playlists (docs/design/navigation.md, The sidebar): All Sets, then
                 // each set and chain by name, most recently edited first.
                 Section {
-                    Label { Text(.navSetsAll) } icon: { Image(systemName: "square.grid.2x2") }
-                        .tag(SidebarItem.section(.sets))
+                    // All Sets draws its own highlight too, so the sidebar has one selection: All Sets on the
+                    // Sets page, the open set's row on its page, never both (Mac addendum b).
+                    Button {
+                        app.setsPath.removeAll()
+                        app.section = .sets
+                    } label: {
+                        // ink2 like the places' glyphs: a plain button would draw it in the Mac's accent blue.
+                        Label { Text(.navSetsAll) } icon: { Image(systemName: "square.grid.2x2").foregroundStyle(Color.ink2) }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(
+                        app.section == .sets && app.currentSetID == nil
+                            ? RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.surface2)
+                            : nil
+                    )
+                    .accessibilityAddTraits(app.section == .sets && app.currentSetID == nil ? .isSelected : [])
                     // Buttons, not selectable rows: a change of the sidebar's selection resets the detail
                     // column's stack in a split view, so selecting a set's row as its page opened popped the
                     // page straight off again (iPad EditingTests). The open set's row draws its own highlight.
@@ -50,16 +70,22 @@ struct RegularRoot: View {
                     SidebarSetsHeader()
                 }
             }
-            // At accessibility sizes the column widens, so "Map" and "Library" stay whole words.
+            // 280 so set names stay whole ("Longest chain", desk 2026-11-17-whole-app, item 10); at
+            // accessibility sizes wider again, so "Star Map" and "Library" stay whole words.
             .navigationSplitViewColumnWidth(
-                min: 200, ideal: dynamicTypeSize.isAccessibilitySize ? 320 : 220,
-                max: dynamicTypeSize.isAccessibilitySize ? 360 : 240
+                min: 240, ideal: dynamicTypeSize.isAccessibilitySize ? 320 : 280,
+                max: dynamicTypeSize.isAccessibilitySize ? 360 : 320
             )
             #if os(macOS)
             // One night across the window (art gap 2, navigation.md): the sidebar on navy, not the system's
             // flat grey panel beside the sky.
             .scrollContentBackground(.hidden)
             .background(Color.nightNavy)
+            #else
+            // iPadOS's sidebar glass reads as a neutral grey beside the night; surface1 under it keeps the
+            // temperature across the split (desk 2026-11-17-whole-app, item 10).
+            .scrollContentBackground(.hidden)
+            .background(Color.surface1)
             #endif
             #if os(iOS)
             .navigationTitle(Text(.appName))
@@ -101,6 +127,21 @@ struct RegularRoot: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        #if os(iOS)
+        // iPad portrait: the inspector opening beside the sidebar laid itself over the table and dimmed it.
+        // Put the sidebar away while it's open, as Music and Files do, so the table keeps its width (desk
+        // 2026-11-17-whole-app, item 11), and bring it back on close.
+        .onGeometryChange(for: Bool.self) { $0.size.height > $0.size.width } action: { isPortrait = $0 }
+        .onChange(of: app.inspectorShown.wrappedValue) { _, shown in
+            if shown, isPortrait, columns != .detailOnly {
+                columnsBeforeInspector = columns
+                withAnimation(Motion.standard.current) { columns = .detailOnly }
+            } else if !shown, let before = columnsBeforeInspector {
+                columnsBeforeInspector = nil
+                withAnimation(Motion.standard.current) { columns = before }
+            }
+        }
+        #endif
     }
 
     /// The detail stack's path: the set pages while Sets shows, and nothing for the other sections, which
@@ -144,7 +185,9 @@ struct RegularRoot: View {
     /// The row for what's on screen: a set's own row while its page shows, otherwise its place's.
     private var sidebarSelection: Binding<SidebarItem?> {
         Binding(
-            get: { .section(app.section) },
+            // Sets draws its rows' highlights itself (All Sets and each set are buttons), so the list's own
+            // selection is only ever a place.
+            get: { app.section == .sets ? nil : .section(app.section) },
             set: { item in
                 switch item {
                 case let .section(section)?:
@@ -222,7 +265,9 @@ private struct SidebarSetRow: View {
                 #endif
             }
         } icon: {
+            // ink2 like the places' glyphs (Mac addendum c): the row is a plain button, which drew it blue.
             Image(systemName: setlist.kind.systemImage)
+                .foregroundStyle(Color.ink2)
         }
         #if os(macOS)
         .badge(setlist.items.count)
@@ -274,7 +319,7 @@ private struct SidebarRow: View {
     }
 
     private var label: some View {
-        Label { Text(section.title) } icon: { Image(systemName: section.systemImage) }
+        Label { Text(section.title) } icon: { Image.symbol(section.systemImage) }
     }
 }
 
@@ -348,10 +393,15 @@ private struct RegularInspector: View {
 
 extension AppModel {
     /// The inspector, presented: as the user left it, but never beside Ideas or Import, which have nothing to
-    /// show in it (on the Mac an empty column stood open beside the Import page, 2026-11-17).
+    /// show in it (on the Mac an empty column stood open beside the Import page, 2026-11-17), and never empty:
+    /// a set page with nothing selected collapses it until a song or a transition is (desk
+    /// 2026-11-17-whole-app, Mac addendum a). The user's preference stays for the pages that fill it.
     var inspectorShown: Binding<Bool> {
         Binding(
-            get: { self.isInspectorPresented && self.section.hasInspector },
+            get: {
+                self.isInspectorPresented && self.section.hasInspector
+                    && !(self.section == .sets && self.inspectorItem == nil)
+            },
             set: { shown in if self.section.hasInspector { self.isInspectorPresented = shown } }
         )
     }

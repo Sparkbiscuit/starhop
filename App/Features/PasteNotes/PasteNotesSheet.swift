@@ -397,6 +397,8 @@ extension View {
             PasteNotesSheet { isPresented.wrappedValue = false }
                 .preferredColorScheme(.dark)
                 #if os(iOS)
+                // Outside RootView's tint: the ✕ and Import go gold like Jot's (desk 2026-11-17-imports, 1).
+                .tint(.goldText)
                 .presentationDetents([.large])
                 .presentationSizing(.form)
                 #endif
@@ -407,23 +409,39 @@ extension View {
 // MARK: - Parts
 
 /// A gold button (goldInk on starGold, never white on gold): full width on touch, its own width on the Mac.
+/// Disabled, it waits quietly in `surface2` with an `ink3` label, so it reads as waiting, not broken
+/// (desk 2026-11-17-whole-app, item 12).
 struct NotesGoldButton: View {
     let title: LocalizedStringResource
     let action: () -> Void
 
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.goldInk)
-                #if os(iOS)
-                .frame(maxWidth: .infinity)
-                #endif
-                .padding(.horizontal, 6)
+        if isEnabled {
+            Button(action: action) {
+                label.foregroundStyle(.goldInk)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.starGold)
+            .controlSize(.large)
+        } else {
+            Button(action: action) {
+                label
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 48)
+            }
+            .buttonStyle(.secondary)
         }
-        .buttonStyle(.glassProminent)
-        .tint(.starGold)
-        .controlSize(.large)
+    }
+
+    private var label: some View {
+        Text(title)
+            .font(.body.weight(.semibold))
+            #if os(iOS)
+            .frame(maxWidth: .infinity)
+            #endif
+            .padding(.horizontal, 6)
     }
 }
 

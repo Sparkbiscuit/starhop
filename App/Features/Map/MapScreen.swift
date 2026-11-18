@@ -562,7 +562,7 @@ struct MapScreen: View {
     private var viewOptions: some View {
         if mode == .network {
             Picker(selection: $arrangement) {
-                Label { Text(.starMapConstellations) } icon: { Image(systemName: "sparkles") }
+                Label { Text(.starMapConstellations) } icon: { Image.symbol(Image.hopSymbolName) }
                     .tag(NetworkArrangement.constellations)
                 Label { Text(.starMapWheel) } icon: { Image(systemName: "circle.circle") }
                     .tag(NetworkArrangement.wheel)
@@ -636,7 +636,7 @@ struct MapScreen: View {
 
     // MARK: - The star button
 
-    /// The star button (navigation.md, The star button), on every device: in the tree it shows `sparkles`
+    /// The star button (navigation.md, The star button), on every device: in the tree it shows the hop
     /// and goes out to the sky; in the sky it shows the tree's glyph and goes into the selected star, or the
     /// song you were last on. One width for both symbols, so nothing beside it moves.
     private var starButton: some View {
@@ -646,7 +646,7 @@ struct MapScreen: View {
             Label {
                 Text(mode == .tree ? .networkViewShowNetwork : .networkViewShowTree)
             } icon: {
-                Image(systemName: Self.symbol(mode.other))
+                Image.symbol(Self.symbol(mode.other))
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: mode)
                     .frame(width: 30)
@@ -657,9 +657,9 @@ struct MapScreen: View {
         .accessibilityIdentifier("map.starButton")
     }
 
-    /// `sparkles` (three stars, like the Starhop mark) for the sky; the tree's own glyph for a song's tree.
+    /// The hop (the Starhop mark's own glyph) for the sky; the tree's own glyph for a song's tree.
     private static func symbol(_ mode: MapMode) -> String {
-        mode == .tree ? "point.3.connected.trianglepath.dotted" : "sparkles"
+        mode == .tree ? "point.3.connected.trianglepath.dotted" : Image.hopSymbolName
     }
 
     /// The capsule's widest on iPhone: as wide as it can be (up to 220pt) and still sit in the middle of the
@@ -947,7 +947,7 @@ private struct StarMapArrangementControl: View {
     var body: some View {
         GlassEffectContainer(spacing: 0) {
             HStack(spacing: 0) {
-                segment(.constellations, symbol: "sparkles", title: .starMapConstellations)
+                segment(.constellations, symbol: Image.hopSymbolName, title: .starMapConstellations)
                 segment(.wheel, symbol: "circle.circle", title: .starMapWheel)
             }
             .padding(3)
@@ -963,7 +963,7 @@ private struct StarMapArrangementControl: View {
             withAnimation(Motion.standard.current) { arrangement = value }
             Haptics.selection()
         } label: {
-            Image(systemName: symbol)
+            Image.symbol(symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(isOn ? Color.goldText : Color.ink2)
                 .frame(width: 52, height: 36)

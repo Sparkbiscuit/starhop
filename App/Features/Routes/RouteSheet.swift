@@ -237,7 +237,7 @@ struct RouteSheet: View {
         .animation(Motion.standard, value: route.id)
     }
 
-    /// Save as Chain leads (a `starGold` fill); Jot the Links is the quieter glass beside it, and Show in
+    /// Save as Chain leads (a `starGold` fill); Jot the Links is the secondary beside it, and Show in
     /// the Sky draws the path on the Star Map.
     private func actionsRow(_ route: Route) -> some View {
         VStack(spacing: 10) {
@@ -248,14 +248,13 @@ struct RouteSheet: View {
             app.skyRoute = route.songIDs
             dismiss()
         } label: {
-            Label { Text(.routeShowInSky) } icon: { Image(systemName: "sparkles") }
-                .foregroundStyle(Color.goldText)
-                .frame(maxWidth: .infinity, minHeight: 36)
+            Label { Text(.routeShowInSky) } icon: { Image.symbol(Image.hopSymbolName) }
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: 50)
         }
-        // Plain glass: Save as Chain is the one gold fill (nav gate, note 3); a tint turned this one gold
-        // on the Mac.
-        .buttonStyle(.glass)
-        .controlSize(.large)
+        // Secondary (surface2, ink1, a gold glyph): Save as Chain is the one gold fill (desk 2026-11-17-
+        // whole-app, item 3).
+        .buttonStyle(.secondary)
         .accessibilityIdentifier("route.showInSky")
         HStack(spacing: 10) {
             Button {
@@ -276,11 +275,10 @@ struct RouteSheet: View {
                 Label { Text(didSave ? .jotSaved : .routeJotLinks) } icon: {
                     Image(systemName: didSave ? "checkmark" : "square.and.pencil")
                 }
-                .foregroundStyle(Color.goldText)
-                .frame(maxWidth: .infinity, minHeight: 36)
+                .font(.body.weight(.medium))
+                .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.glass)
-            .controlSize(.large)
+            .buttonStyle(.secondary)
             .disabled(didSave || newLinks(route).isEmpty)
         }
         }
@@ -342,9 +340,7 @@ private struct RouteSongRow: View {
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
             Spacer(minLength: 8)
-            KeyBadge(song.effectiveKey, size: .small)
-            BPMText(song.effectiveBPM)
-                .font(.subheadline)
+            SongRowFacts(song: song)
         }
         .frame(minHeight: 52)
     }
@@ -397,9 +393,15 @@ private struct RouteHopRow: View {
                 RelationChips(from: from, to: to, proven: saved != nil, wraps: true)
             }
             if let step = energyStep {
-                Text(.routeEnergyStep(step > 0 ? "+\(step)" : "\(step)"))
-                    .font(.caption.weight(.semibold))
+                // A neutral chip beside the relation chips, in their font (desk 2026-11-17-whole-app, item 4).
+                Text(.routeEnergyStep(step > 0 ? "+\(step)" : RelationChips.minus + "\(-step)"))
+                    .font(.caption2.weight(.semibold).monospacedDigit())
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
                     .foregroundStyle(.ink2)
+                    .background(Color.surface3, in: Capsule())
             }
             if let saved, saved.flames > 0 {
                 Flames(saved.flames)

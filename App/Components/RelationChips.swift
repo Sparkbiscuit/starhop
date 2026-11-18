@@ -2,7 +2,7 @@ import StarhopCore
 import SwiftUI
 
 /// How two songs relate, as small capsules (docs/design/m0-screens.md, Components): the key move ("Same
-/// key", "+1", "Relative", "Clash") and the tempo change ("+2.7%", "×2"), in `.caption2.monospaced()`, with
+/// key", "+1", "Relative", "Clash") and the tempo change ("+2.7%", "×2"), in `.caption2` semibold with aligned digits, with
 /// U+2212 for minus. Each is coloured by its score: 0.85 and up `bandGood`, 0.55 and up `bandTrick`, lower
 /// `bandHard`. A proven pair (rated, tested or played) goes neutral, `ink2` on `surface2`.
 struct RelationChips: View {
@@ -59,7 +59,7 @@ struct RelationChips: View {
                 Image(systemName: "tuningfork")
                 Text(verbatim: KeyName.code(toKey))
             }
-                .font(.caption2.monospaced().weight(.semibold))
+                .font(.caption2.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 6)
@@ -78,7 +78,7 @@ struct RelationChips: View {
     private func chip(_ text: String, score: Double) -> some View {
         let band = Self.band(score)
         return Text(verbatim: text)
-            .font(.caption2.monospaced().weight(.medium))
+            .font(.caption2.weight(.semibold).monospacedDigit())
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 6)

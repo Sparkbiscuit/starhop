@@ -89,7 +89,7 @@ struct TransitionRow: View {
         Button {
             app.showOnMap(other.id)
         } label: {
-            Label { Text(.commandShowOnMap) } icon: { Image(systemName: AppSection.map.systemImage) }
+            Label { Text(.commandShowOnMap) } icon: { Image.symbol(AppSection.map.systemImage) }
         }
         Button {
             player.toggle(other)
@@ -112,10 +112,7 @@ struct TransitionRow: View {
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                KeyBadge(other.effectiveKey, size: .small)
-                BPMText(other.effectiveBPM)
-                    .font(.subheadline)
-                    .frame(minWidth: bpmColumn, alignment: .trailing)
+                SongRowFacts(song: other)
             }
             Text(verbatim: other.display.artists)
                 .font(.subheadline)
@@ -139,11 +136,7 @@ struct TransitionRow: View {
             Text(verbatim: other.display.artists)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-            HStack(spacing: 12) {
-                KeyBadge(other.effectiveKey, size: .small)
-                BPMText(other.effectiveBPM)
-                    .font(.subheadline)
-            }
+            SongRowFacts(song: other)
             // The chips, marks and flames don't shrink, so where a row is too narrow for them side by side
             // (the 360pt inspector at AX5) they go one under the other rather than pushing the whole
             // inspector past its edges.
@@ -220,8 +213,14 @@ struct TransitionRow: View {
         if isIdea || isHeard || isMashup {
             HStack(spacing: 6) {
                 if isMashup {
-                    Image(systemName: "arrow.triangle.merge")
-                        .accessibilityLabel(Text(.transitionKindMashup))
+                    // With its word, as Jot has it: alone at caption size the merge mark read as a stray
+                    // character (desk 2026-11-17-whole-app, Mac addendum).
+                    HStack(spacing: 2) {
+                        Image(systemName: "arrow.triangle.merge")
+                        Text(.transitionKindMashup)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(.transitionKindMashup))
                 }
                 if isHeard {
                     Image(systemName: "ear")

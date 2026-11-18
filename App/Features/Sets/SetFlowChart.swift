@@ -3,7 +3,7 @@ import StarhopCore
 import SwiftUI
 
 /// The set page's flow chart (docs/design/m1-screens.md, Sets, "The flow chart"): the shape of an evening.
-/// Energy is a gold area with its line and points, BPM a dashed grey line on its own scale, and each song's
+/// Energy is a line and points in the songs' key colours over a faint fill of the same, BPM a dashed grey line on its own scale, and each song's
 /// key sits beneath its point. No axis numbers, no gridlines.
 ///
 /// A self-contained card: `surface1`, radius 16, a hairline and 12pt padding, as wide as it's given and a
@@ -46,13 +46,25 @@ private struct FlowCard: View {
     /// The air between the lowest mark and the keys' row.
     private static let keyGap: CGFloat = 6
     /// The y range the plot shows, a little past 0 to 1 so a point on the lowest or highest value keeps its
-    /// whole dot inside the plot. The gold area runs down to the bottom of it.
+    /// whole dot inside the plot. The energy fill runs down to the bottom of it.
     private static let yDomain: ClosedRange<Double> = -0.1...1.1
-    private static let energyGradient = LinearGradient(
-        colors: [Color.starGold.opacity(0.3), Color.starGold.opacity(0)],
-        startPoint: .top,
-        endPoint: .bottom
-    )
+    /// The colour of the song at a position: its key's, or `ink3` without one.
+    private func keyColor(at position: Int) -> Color {
+        guard flow.slots.indices.contains(position), let key = flow.slots[position].key else { return .ink3 }
+        return KeyPalette.color(key, scheme: colorScheme)
+    }
+
+    /// A run's line, left to right from each song's key colour into the next: the tree's line language
+    /// (desk 2026-11-17-whole-app, item 7). A line's gradient spans its own series, so the stops are placed
+    /// along the run, not the whole chart.
+    private func energyLine(_ run: SetFlow.Run, opacity: Double = 1) -> LinearGradient {
+        let first = Double(run.points.first?.position ?? 0)
+        let span = max(Double(run.points.last?.position ?? 0) - first, 1)
+        let stops = run.points.map { point in
+            Gradient.Stop(color: keyColor(at: point.position).opacity(opacity), location: (Double(point.position) - first) / span)
+        }
+        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
+    }
 
     private var device: MapDevice { MapDevice.current }
 
@@ -107,12 +119,12 @@ private struct FlowCard: View {
 
     // MARK: - Legend
 
-    /// Top leading: a short gold line and "Energy", a short dashed line and "BPM". Only what's drawn.
+    /// Top leading: a short solid line and "Energy", a short dashed line and "BPM". Only what's drawn.
     private var legend: some View {
         HStack(spacing: 14) {
             if flow.hasEnergy {
                 LegendEntry(label: Text(.flowLegendEnergy)) {
-                    Capsule().fill(Color.starGold).frame(width: 10, height: 2)
+                    Capsule().fill(Color.ink1).frame(width: 10, height: 2)
                 }
             }
             if flow.hasTempo {
@@ -138,7 +150,7 @@ private struct FlowCard: View {
                             series: .value("Run", "energy-area-\(run.id)")
                         )
                         .interpolationMethod(.monotone)
-                        .foregroundStyle(Self.energyGradient)
+                        .foregroundStyle(energyLine(run, opacity: 0.1))
                     }
                     ForEach(run.points) { point in
                         LineMark(
@@ -147,7 +159,7 @@ private struct FlowCard: View {
                             series: .value("Run", "energy-line-\(run.id)")
                         )
                         .interpolationMethod(.monotone)
-                        .foregroundStyle(Color.starGold)
+                        .foregroundStyle(energyLine(run))
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     }
                 }
@@ -161,20 +173,20 @@ private struct FlowCard: View {
                             series: .value("Run", "tempo-line-\(run.id)")
                         )
                         .interpolationMethod(.monotone)
-                        .foregroundStyle(Color.ink2)
-                        .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 3]))
+                        .foregroundStyle(Color.ink3)
+                        .lineStyle(StrokeStyle(lineWidth: 1, lineCap: .round, dash: [4, 3]))
                     }
                 }
             }
             ForEach(flow.energyPoints) { point in
                 PointMark(x: .value("Position", Double(point.position)), y: .value("Energy", point.fraction))
-                    .symbolSize(CGSize(width: 5, height: 5))
-                    .foregroundStyle(Color.starGold)
+                    .symbolSize(CGSize(width: 6, height: 6))
+                    .foregroundStyle(keyColor(at: point.position))
             }
             ForEach(flow.tempoPoints) { point in
                 PointMark(x: .value("Position", Double(point.position)), y: .value("BPM", point.fraction))
                     .symbolSize(CGSize(width: 3, height: 3))
-                    .foregroundStyle(Color.ink2)
+                    .foregroundStyle(Color.ink3)
             }
         }
         .chartXScale(domain: flow.positionDomain)
@@ -250,7 +262,7 @@ private struct LegendDash: View {
             path.move(to: CGPoint(x: 0, y: 1))
             path.addLine(to: CGPoint(x: 10, y: 1))
         }
-        .stroke(Color.ink2, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+        .stroke(Color.ink3, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         .frame(width: 10, height: 2)
     }
 }

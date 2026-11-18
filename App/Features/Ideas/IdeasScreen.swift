@@ -111,8 +111,8 @@ struct IdeasScreen: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                Image(systemName: AppSection.ideas.systemImage)
-                    .foregroundStyle(.ink3)
+                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
+                StarhopMark(animated: false, size: 56, lit: false)
             }
         }
         .accessibilityIdentifier("ideas.empty")
@@ -362,7 +362,10 @@ private struct IdeaCell: View {
 
     private var line: some View {
         IdeaLine(kind: idea.kind) {
-            IdeaText(text: idea.text)
+            VStack(alignment: .leading, spacing: 2) {
+                IdeaText(text: idea.text)
+                IdeaSubtitle(idea: idea)
+            }
         }
     }
 
@@ -493,15 +496,31 @@ private struct IdeaLine<Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: kind.systemImage)
                 .font(.system(size: glyphSize))
-                // `ink2` doesn't read on the Mac's accent-coloured selection.
-                .foregroundStyle(prominence == .increased ? Color.white.opacity(0.85) : Color.ink2)
+                // `ink3`: the words lead (desk 2026-11-17-whole-app, item 13). It doesn't read on the Mac's
+                // accent-coloured selection, so white there.
+                .foregroundStyle(prominence == .increased ? Color.white.opacity(0.85) : Color.ink3)
                 .frame(width: glyphColumn)
                 .accessibilityHidden(true)
             content
-                .font(.body.weight(kind == .artist ? .semibold : .regular))
+                // One weight for every kind; the subtitle says which kind it is.
+                .font(.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: 52)
+    }
+}
+
+/// What kind of idea, and when it was jotted: "Artist · Nov 15", caption in `ink2`.
+private struct IdeaSubtitle: View {
+    let idea: Idea
+
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        Text(.ideasRowSubtitle(idea.kind.title, idea.createdAt.formatted(.dateTime.month(.abbreviated).day())))
+            .font(.caption)
+            .foregroundStyle(prominence == .increased ? Color.white.opacity(0.7) : Color.ink2)
+            .lineLimit(1)
     }
 }
 
@@ -520,6 +539,15 @@ private struct IdeaText: View {
 }
 
 extension Idea.Kind {
+    /// "Artist", "Note", "Song to Find": the row's subtitle.
+    var title: String {
+        switch self {
+        case .artist: String(localized: .ideasKindArtist)
+        case .note: String(localized: .ideasKindNote)
+        case .unresolved: String(localized: .ideasKindUnresolved)
+        }
+    }
+
     /// An artist `person`, a note `text.quote`, an unresolved song line `questionmark.circle`.
     var systemImage: String {
         switch self {

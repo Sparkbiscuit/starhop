@@ -10,7 +10,8 @@ import UIKit
 /// Each command acts on the key window's `AppModel` and edits through its `LibraryActions`, so every edit
 /// is an undo step named in the Edit menu ("Undo Delete Transition"). Undo and Redo are the system's.
 ///
-/// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Open Backup… ⌘O.
+/// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Import a File… ⌘O (a backup, a rekordbox collection, a CSV
+///   playlist or music files).
 /// - **Edit:** Delete ⌫ removes the selected set song or deletes the selected idea: the Mac's own Delete
 ///   item (`RootView`'s `onDeleteCommand`), and on iPad this menu's (UIKit's comes out, MainMenuSetup.swift).
 /// - **Song:** Show in Tree ↩ (in Network, for the ringed star), Add Next… N, Add Before… ⇧N, Add to Set ▸
@@ -33,6 +34,7 @@ struct StarhopCommands: Commands {
     @FocusedValue(LibraryActions.self) private var actions
     @FocusedValue(ImportModel.self) private var importer
     @FocusedValue(\.networkShowInTree) private var networkShowInTree
+    @FocusedValue(\.mapMode) private var mapMode
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -123,10 +125,11 @@ struct StarhopCommands: Commands {
             #if os(macOS)
             Divider()
             BackupShareLink()
+                .environment(library) // menus don't inherit the window's environment
             Button {
                 importer?.presentImporter()
             } label: {
-                Text(.commandOpenBackup)
+                Text(.commandImportFile)
             }
             .keyboardShortcut("o")
             .disabled(importer == nil || importer?.isBusy == true)
@@ -237,6 +240,22 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("]")
             .disabled(app?.canGoForward != true)
+            Divider()
+            // Down into a song's tree, up out to the sky: the star button's two ways, on the key window's Map.
+            Button {
+                mapMode?.wrappedValue = .tree
+            } label: {
+                Text(.networkViewShowTree)
+            }
+            .keyboardShortcut(.downArrow)
+            .disabled(mapMode == nil || mapMode?.wrappedValue == .tree)
+            Button {
+                mapMode?.wrappedValue = .network
+            } label: {
+                Text(.networkViewShowNetwork)
+            }
+            .keyboardShortcut(.upArrow)
+            .disabled(mapMode == nil || mapMode?.wrappedValue == .network)
             Divider()
             Button {
                 app?.section = .map

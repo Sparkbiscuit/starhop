@@ -40,6 +40,11 @@ From rekordbox: File, Export Collection in xml format. The web importer is the s
 - **Playlists:** `PLAYLISTS/NODE` with Type 1 holds the playlists; folders nest.
 - **Transitions:** check whether exported histories appear as playlists. If they do, consecutive songs become suggested transitions, as with djay.
 - **Matching:** by Location for files on this device, and by ISRC or title and artist to the catalog. BPM and key are tier 1.
+- **As built (2026-11-17, M1 step 5).** `StarhopSources/Rekordbox` (`RekordboxXMLReader`, `RekordboxCollection`), into the shared `ImportBatch` and its review (`App/Import/FileImportSheet.swift`).
+  - Title, artist, album, genre, `TotalTime`, `AverageBpm` and `Tonality` at tier 1 (source `rekordbox`), an `ISRC` attribute when another tool wrote one. A song new to the library is `isrc:` with an ISRC, else a `local:` ID hashed from its Location, so a re-import lands on the same songs.
+  - Cues: a song keeps only mix in and out (`SongCues`), so only cues that say what they are count: fade-in and fade-out marks, cues named "Mix In"/"In"/"Mix Out"/"Out", else the first and last of two or more memory cues. Hot cues and loops are read but not kept.
+  - Playlists (folders flattened) are offered as sets, none ticked. A playlist named "HISTORY …" or inside a HISTORY folder is a history: its consecutive tracks are suggested transitions, ranked by how many histories hold the pair, each ticked to keep (status tested, source `rekordboxHistory`). Unverified against a real rekordbox 6 or 7 export: whether it still writes histories.
+  - Matched to the library only, not Apple Music (a collection can hold thousands of songs; djay's import does the same). Resolving those songs to the catalog is the same follow-up as djay's `local:` songs.
 
 ## Files and tags
 
@@ -60,6 +65,8 @@ From rekordbox: File, Export Collection in xml format. The web importer is the s
 
 **Analysis:** v1 reads tags; full-track analysis lands in M2 (spec/bpm-key.md).
 
+**As built (2026-11-17, M1 step 5).** `StarhopSources/Files` (`AudioFileReader`, `AudioTags`): picked, dropped or opened files (several at once), read with AVFoundation inside their security scope. Only the tags, the length and a fingerprint (`SongID.fileFingerprint`, the first and last 256 KB) are read; nothing is copied or kept, and no bookmark is saved yet (watched folders are later). TBPM/TKEY/TSRC, MP4 `tmpo` and `initialkey`, Mixed In Key's "8A - 126" comment (tier 1 when it agrees with TKEY) and Serato's Autotags BPM (tier 1) are read; bare tags are tier 3. Each file is matched to the library, then Apple Music (ISRC first), in the same review; a file with no match is a `file:` song (or `isrc:`). Tested on MP4 and ID3 files the tests write; FLAC/Vorbis comments and Serato's GEOB are unverified against real files.
+
 ## CSV (playlists exported from Spotify and others)
 
 - **Exporters:** Exportify (exportify.app) and TuneMyMusic.
@@ -67,6 +74,7 @@ From rekordbox: File, Export Collection in xml format. The web importer is the s
 - **Exportify extras:** may also include Spotify's Tempo, Key and Mode. If present, import them as a tier 3 source named "Spotify (exported)" (key is pitch class 0 to 11, mode 1 major and 0 minor).
 - **Wording:** "Import a playlist exported from Spotify", never a Spotify integration. No Spotify logo.
 - **Transitions:** consecutive rows can become suggested transitions if the user ticks "Save the running order as transitions".
+- **As built (2026-11-17, M1 step 5).** `StarhopSources/CSV` (`CSVTable`, `PlaylistCSV`): Exportify, TuneMyMusic (one set per `Playlist name`) and a generic layout whose title, artist, album, ISRC, length, BPM, key and playlist columns are found by header. Exportify's Tempo, Key and Mode come in as tier 3, source `playlistExport`. Every row is matched like a line of Paste Notes: the library first, then Apple Music by ISRC, then title and artist, with the same review (Check this one, alternatives, Search…). The playlist is ticked as a set; "Save the running order as transitions" saves ideas (source `playlistOrder`).
 
 ## Notes text
 
