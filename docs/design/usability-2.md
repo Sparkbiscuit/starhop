@@ -231,3 +231,31 @@ The ruling: in a window narrower than about 1,000 points (iPad upright, or a nar
 - **The iPad sidebar button in a small window,** beside the window controls. It needs hands.
 - **The dropped One Song tap** (finding 3): shots can't tap.
 - **The Mac by-hand list** above, still waiting for its screen.
+
+## The re-gate, shot 2026-11-18 08:24
+
+**Verdict: the three should-fix items pass. One should-fix is left, in the same place as the first: One Song on iPad held upright with the sidebar showing.** Shot from main at 24eeae9, 16 frames (`build/verify/usability2/regate.txt`, shots and sheets in `shots/regate/`).
+
+- **1, the iPad held upright:** passes for Keys, Links, the Library and the set page.
+  - The sidebar comes in at first launch.
+  - The map fits the room beside it, with the whole wheel in view.
+  - The title hides rather than drawing "S", and the view control stays in the bar.
+  - With the sidebar away, Keys and Links show "Star Map" and its counts, One Song shows the song's name, and the ghost cards show three a side with Add Before in view.
+  - One thing to know: on iPadOS 26 the "overlay" doesn't dim or cover the map. The map gets a leading inset and lays itself out beside the floating sidebar, which is the right result here.
+- **2, Booth at accessibility sizes:** passes. "Saving Up" has the whole width, with its key, BPM and flames on the line under it, in Proven, In the Set and Could Work, on both iPhone and iPad. Default sizes are unchanged.
+- **3, the iPhone Song page:** passes. ‹ sits on a hard edge, and the gold tile no longer shows through it.
+
+### Should-fix
+
+**One Song, upright, with the sidebar showing: the canvas is empty, and the view control folds into ».** This is `ipad-r06-ghosts.png`, which is first launch with Afterhours Tram in One Song. The bar holds ‹ ›, •••, Jot, Find, the inspector and », with Keys, Links and One Song inside ». The canvas beside the sidebar has no tree on it. You reach it by tapping Show Sidebar in One Song upright, or by relaunching with the sidebar left open while the map was in One Song.
+- **The tree:** One Song fits its tree to the room beside the sidebar, as Keys fits the wheel. The fit runs again when the sidebar comes or goes.
+- **The bar:** when it's narrow, ‹ › go before the view control does. History is still in •••, and on a keyboard with ⌘[ and ⌘]. The view control is how you get back to the whole map, so it must never be in ».
+
+### Not covered by this shoot
+
+- **Turning the iPad:** shoot.sh can't turn it. SidebarTests turn it, so their pass covers it.
+- **Booth's untried Up Next card, the iPad sidebar button in a small window, and the dropped tap:** as at the gate.
+
+### The Mac set page
+
+On the Mac set page, Booth gets its word too: headphones and "Booth". It's the set page's main action, and finding 6 was that the bare headphones glyph makes you guess. A help tag only shows after you hover. Jot and the inspector stay as glyphs, since both follow the Mac's own conventions.
