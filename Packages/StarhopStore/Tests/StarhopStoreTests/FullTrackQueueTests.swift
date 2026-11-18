@@ -159,9 +159,15 @@ struct FullTrackQueueTests {
         let state = Mutex(State())
         let estimates: AnalyzerEstimates
         let during: (@Sendable (URL) async -> Void)?
+        /// How long each file takes. A moment by default, so overlap would show; none to time the queue alone.
+        let pause: Duration
 
-        init(estimates: AnalyzerEstimates, held: Bool = false, during: (@Sendable (URL) async -> Void)? = nil) {
+        init(
+            estimates: AnalyzerEstimates, held: Bool = false, pause: Duration = .milliseconds(1),
+            during: (@Sendable (URL) async -> Void)? = nil
+        ) {
             self.estimates = estimates
+            self.pause = pause
             self.during = during
             state.withLock { $0.held = held }
         }
@@ -181,8 +187,7 @@ struct FullTrackQueueTests {
                 }
                 defer { state.withLock { $0.running -= 1 } }
                 if let during { await during(url) }
-                // A file takes a moment, so overlap would show.
-                try? await Task.sleep(for: .milliseconds(1))
+                if pause > .zero { try? await Task.sleep(for: pause) }
                 while state.withLock({ $0.held }) {
                     if Task.isCancelled { return .cancelled }
                     try? await Task.sleep(for: .milliseconds(2))
@@ -380,24 +385,29 @@ struct FullTrackQueueTests {
         #expect(stub.calls.count == 1)
     }
 
-    @Test("2,000 files: the bookkeeping and the writes take a fraction of the reading's time")
+    @Test("2,000 files into a 2,000-song library: the queue's own work is noise beside the reading")
     func twoThousand() async throws {
         let count = 2_000
         let database = try library(count)
-        let stub = Stub(estimates: whole())
+        // A stub that answers at once, so the time is the queue's: its bookkeeping, the hops to and from the
+        // main actor, finding each song by fingerprint and writing it.
+        let stub = Stub(estimates: whole(), pause: .zero)
         let queue = FullTrackQueue(versions: versions, maxConcurrent: FullTrackQueue.concurrency(onMac: false), read: stub.read)
         let clock = ContinuousClock()
         let start = clock.now
         queue.enqueue((0..<count).map { job($0) }, into: database)
+        let enqueued = clock.now - start
         await queue.waitUntilIdle()
         let elapsed = clock.now - start
-        print("FullTrackQueue: \(count) files with a stub analyzer (1 ms each) in \(elapsed)")
+        let perFile = elapsed / count
+        print("FullTrackQueue: \(count) files, stub analyzer answering at once: \(elapsed) (enqueue \(enqueued), \(perFile) a file)")
         #expect(queue.runDone == count)
         #expect(queue.writtenCount == count)
         #expect(stub.calls.count == count)
         #expect(try database.songs.songs().allSatisfy { $0.bpm?.source == .fullTrackAnalysis })
-        // A real file takes one to two seconds on a phone, so 2,000 take about an hour; the queue's own share
-        // must be noise beside that. The stub sleeps 1 ms a file, so 2 s of the budget is the stub's.
-        #expect(elapsed < .seconds(20))
+        // A real file takes one to two seconds on a phone, so 2,000 take about an hour. The queue's share
+        // must stay a few milliseconds a file, under 1% of that, even on a loaded Mac in Debug.
+        #expect(enqueued < .milliseconds(500))
+        #expect(perFile < .milliseconds(10))
     }
 }
