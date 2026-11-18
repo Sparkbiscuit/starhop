@@ -190,7 +190,10 @@ final class MapModel {
 
     // MARK: - Layout
 
-    var axis: MapAxis { MapAxis.forCanvasWidth(viewport.size.width) }
+    /// Across or down, by the room the camera frames (`safeSize`), not the full-bleed canvas: iPadOS 26's
+    /// floating sidebar lies over the canvas's leading edge, and upright it leaves One Song about 514 of 834pt,
+    /// where a tree laid across drew nothing (usability-2 re-gate). The sidebar coming or going turns it.
+    var axis: MapAxis { MapAxis.forCanvasWidth(viewport.safeSize.width) }
     var baseMetrics: MapMetrics { MapMetrics.standard(device: device, axis: axis) }
     /// A node card's artist line and tempo: 13pt on the iPad, where the map is usually drawn at 0.8 to 0.9
     /// on a mostly empty sky (gate round 2); 12 elsewhere.
@@ -425,7 +428,7 @@ final class MapModel {
     /// it was once it's been moved by hand.
     func viewportChanged(from old: MapViewport, focus: String?) {
         guard !viewport.isEmpty else { return }
-        guard isPlaced, !old.isEmpty, MapAxis.forCanvasWidth(old.size.width) == axis else {
+        guard isPlaced, !old.isEmpty, MapAxis.forCanvasWidth(old.safeSize.width) == axis else {
             place(focus: focus ?? focusID)
             return
         }

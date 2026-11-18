@@ -557,7 +557,7 @@ struct MapScreen: View {
             }
         } else {
             // Back and forward only in One Song, where there's song history, at the bar's leading edge.
-            if mode == .tree {
+            if mode == .tree, showsHistoryButtons {
                 ToolbarItemGroup(placement: Self.historyPlacement) {
                     Group {
                         backButton
@@ -591,6 +591,17 @@ struct MapScreen: View {
                 .goldToolbarTint()
             }
         }
+    }
+
+    /// Back and Forward give way first in a narrow bar (iPad upright beside the floating sidebar, ~514pt), so
+    /// the view control is never folded into the bar's overflow (usability-2 re-gate). More takes them then,
+    /// and ⌘[ ⌘] still go back and forward. The Mac's bar keeps them.
+    private var showsHistoryButtons: Bool {
+        #if os(macOS)
+        true
+        #else
+        viewport.isEmpty || toolbarWidth >= 700
+        #endif
     }
 
     /// Back and Forward on iPad and the Mac: leading. On iPad, beside the middle's secondary actions, the
@@ -686,6 +697,12 @@ struct MapScreen: View {
                 }
             }
         } else {
+            // Back and Forward, here while the narrow bar has put its buttons away.
+            if !showsHistoryButtons, !app.isCompact {
+                backButton
+                forwardButton
+                Divider()
+            }
             showPicker
                 .pickerStyle(.inline)
             Divider()

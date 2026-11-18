@@ -202,7 +202,10 @@ private struct SetPageContent: View {
                     #if os(iOS)
                     SetBoothButton(setlist: setlist)
                     #else
+                    // Its word on the Mac too: the page's main action, and a help tag only comes on hover
+                    // (usability-2 re-gate).
                     BoothToolbarButton(setlist: setlist)
+                        .labelStyle(.titleAndIcon)
                     #endif
                 }
                 #if os(iOS)
