@@ -50,8 +50,9 @@ enum MixCheckText {
         let reasons = result.reasons
         var clauses: [(lead: MixCheckResult.Lead, text: String)] = []
         if let tempo = reasons.tempo {
-            let a = BPMText.format(tempo.fromBPM)
-            let b = BPMText.format(tempo.toBPM)
+            // Whole, as the rows beside them show (art director, 2026-11-18); the percent keeps its decimal.
+            let a = BPMText.whole(tempo.fromBPM)
+            let b = BPMText.whole(tempo.toBPM)
             let change = percent(tempo)
             let text = switch tempo.multiplier {
             case .single: String(localized: .mixcheckReasonTempo(a, b, change))
