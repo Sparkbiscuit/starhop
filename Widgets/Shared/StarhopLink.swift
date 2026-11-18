@@ -1,10 +1,13 @@
 import Foundation
 
 /// The links into Starhop from outside a window, as `starhop://` URLs (the scheme is registered in
-/// project.yml): Jot a Transition, which the Lock Screen widget opens, and a song's page or a transition,
-/// which is what a Spotlight result names (`SpotlightIndexer` uses the link as the item's identifier).
+/// project.yml): Jot a Transition, Booth and the Star Map, which the widgets open (Booth's Live Activity
+/// opens Booth too), and a song's page or a transition, which is what a Spotlight result names
+/// (`SpotlightIndexer` uses the link as the item's identifier).
 ///
 /// - `starhop://jot`
+/// - `starhop://booth`: Booth, on the night in progress or its empty state
+/// - `starhop://map`: the Star Map
 /// - `starhop://song?id=<song ID>`
 /// - `starhop://transition?id=<transition ID>`
 ///
@@ -12,6 +15,8 @@ import Foundation
 /// both compile this file. A link only opens something: none of them saves or changes anything.
 enum StarhopLink: Hashable, Sendable {
     case jot
+    case booth
+    case map
     case song(String)
     case transition(String)
 
@@ -23,6 +28,10 @@ enum StarhopLink: Hashable, Sendable {
         switch self {
         case .jot:
             components.host = "jot"
+        case .booth:
+            components.host = "booth"
+        case .map:
+            components.host = "map"
         case let .song(id):
             components.host = "song"
             components.queryItems = [URLQueryItem(name: "id", value: id)]
@@ -43,6 +52,10 @@ enum StarhopLink: Hashable, Sendable {
         switch host {
         case "jot":
             self = .jot
+        case "booth":
+            self = .booth
+        case "map":
+            self = .map
         case "song":
             guard let id, !id.isEmpty else { return nil }
             self = .song(id)

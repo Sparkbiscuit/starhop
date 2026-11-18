@@ -110,7 +110,7 @@
       }
     },
     "app.name" : {
-      "comment" : "The app's name, over the iPad sidebar and above Jot a Transition in the Lock Screen widget's rectangle.",
+      "comment" : "The app's name, over the iPad sidebar and above Jot a Transition in the Lock Screen widget's rectangle, and the medium Home Screen widget's name in the widget gallery.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -1334,7 +1334,7 @@
       }
     },
     "booth.title" : {
-      "comment" : "Booth mode (docs/design/booth.md): the set page's toolbar button, the View menu item, the Home Screen quick action and the Mac window's title.",
+      "comment" : "Booth mode (docs/design/booth.md): the set page's toolbar button, the View menu item, the Home Screen quick action, the Mac window's title and the medium Home Screen widget's Booth row.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3236,7 +3236,7 @@
       }
     },
     "jot.title" : {
-      "comment" : "Jot sheet title, the Add button's first item, the Home Screen quick action, and the Control Center control and Lock Screen widget (their name in the gallery and their label).",
+      "comment" : "Jot sheet title, the Add button's first item, the Home Screen quick action, the Control Center control and Lock Screen widget (their name in the gallery and their label), and the Home Screen widgets (the small one's gallery name, and both widgets' label).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5862,7 +5862,7 @@
       }
     },
     "section.map" : {
-      "comment" : "The Star Map: the iPhone tab, the sidebar row and the View menu item. The whole library as a sky, and each song's tree up close.",
+      "comment" : "The Star Map: the iPhone tab, the sidebar row, the View menu item and the medium Home Screen widget's row. The whole library as a sky, and each song's tree up close.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7345,6 +7345,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename Set"
+          }
+        }
+      }
+    },
+    "widget.home.description" : {
+      "comment" : "The medium Home Screen widget's description in the widget gallery (iPhone, iPad and the Mac): its three doors, Jot a Transition, Booth and the Star Map. Its name is app.name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot a transition, open Booth or go to the Star Map."
+          }
+        }
+      }
+    },
+    "widget.jot.description" : {
+      "comment" : "The small Home Screen widget's description in the widget gallery (iPhone, iPad and the Mac). Its name is jot.title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot a transition the moment you hear it."
           }
         }
       }

@@ -9,30 +9,12 @@ struct JotLockScreenWidget: Widget {
     static let kind = "com.christoforakis.starhop.jot.lockScreen"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: JotTimeline()) { _ in
+        StaticConfiguration(kind: Self.kind, provider: FixedTimeline()) { _ in
             JotLockScreenView()
         }
         .configurationDisplayName(LocalizedStringResource("jot.title"))
         .description(LocalizedStringResource("jot.intentDescription"))
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
-    }
-}
-
-struct JotTimeline: TimelineProvider {
-    struct Entry: TimelineEntry {
-        let date: Date
-    }
-
-    func placeholder(in context: Context) -> Entry {
-        Entry(date: .now)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-        completion(Entry(date: .now))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
-        completion(Timeline(entries: [Entry(date: .now)], policy: .never))
     }
 }
 

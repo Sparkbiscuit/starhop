@@ -65,6 +65,8 @@ targets:
       - path: UITests
         excludes:
           - README.md
+      # For StarhopLinkTests, which check the links themselves without a launch.
+      - path: Widgets/Shared/StarhopLink.swift
     dependencies:
       - target: Starhop
     settings:
@@ -188,7 +190,8 @@ targets:
         # than a copy in Documents/Inbox, so one import path serves both and nothing is left to clean up.
         # App Store validation asks for this key whenever CFBundleDocumentTypes is declared.
         LSSupportsOpeningDocumentsInPlace: true
-        # starhop://jot opens Jot a Transition (the Lock Screen widget); starhop://song?id= and
+        # starhop://jot opens Jot a Transition (the Lock Screen and Home Screen widgets), starhop://booth
+        # Booth and starhop://map the Star Map (the Home Screen widgets); starhop://song?id= and
         # starhop://transition?id= open a song's page or a transition (Spotlight's results carry these).
         # Widgets/Shared/StarhopLink.swift reads and writes them.
         CFBundleURLTypes:
@@ -201,8 +204,10 @@ targets:
   # iOS and the Mac (ControlWidget, macOS 26 has them in Control Center and the menu bar) and a Lock Screen
   # widget on iOS (the accessory families don't exist on the Mac). The control runs JotTransitionIntent,
   # which both targets compile (Widgets/Shared): Apple opens the app only for an intent in both, and runs
-  # it in the app. The widget opens starhop://jot. No App Group: the extension reads nothing of the app's.
-  # Its strings are the app's catalog, so every word stays in one place.
+  # it in the app. The widget opens starhop://jot. The Home Screen widgets (iOS and the Mac's desktop,
+  # docs/design/widgets.md) open starhop://jot, starhop://booth and starhop://map. No App Group: the
+  # extension reads nothing of the app's. Its strings and colours are the app's catalogs, so every word and
+  # token stays in one place.
   StarhopWidgets:
     type: app-extension
     platform: auto
@@ -212,6 +217,8 @@ targets:
         excludes:
           - Supporting/Info.plist
       - path: App/Resources/Localizable.xcstrings
+      # The app's colour tokens and the hop glyph, so the widgets draw in the app's palette (no retyping).
+      - path: App/Resources/Assets.xcassets
     settings:
       base:
         PRODUCT_NAME: StarhopWidgets
@@ -220,6 +227,8 @@ targets:
         CODE_SIGN_IDENTITY: Apple Development
         # Tells the shared intent it's in the extension, where there's no window to open Jot in.
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) STARHOP_WIDGETS
+        # Color.nightNavy, Image(.hop) and the rest, as in the app.
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": ["$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks"]
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
