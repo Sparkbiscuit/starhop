@@ -46,7 +46,7 @@ Base scores on the Camelot wheel:
 
 - **Pitch-shift options.** Also score B shifted ±1 and ±2 semitones (one semitone is 7 steps on the wheel), at −0.1 per semitone. If that wins, say so: "works if you pitch B down a semitone".
 - **Without key lock** (a setting; the default assumes key lock on), the tempo change moves B's key by `round(12 × log2(r))` semitones.
-- **Weight by confidence.** `effective = c × score + (1 − c) × 0.6`, where c is the lower of the two songs' key confidences.
+- **Weight by confidence.** `effective = c × score + (1 − c) × 0.6`, where c is the lower of the two songs' key confidences. From 0.5 up, c counts as 1: preview estimates land around 0.6, and the weighting held every pair of them under Should work (on Nick's library, none of 992 pairs). The line ends "keys estimated" when either key is a preview estimate, instead of the band dropping for it (2026-11-18). The eval's own order is no worse for it: hit@10 0.333 either way, mean rank 15.8 to 15.7.
 - **Cuts.** For cut, drop and spinback transitions the key weight is halved; they matter for party rap and pop.
 
 ### Energy (weight 0.2)
@@ -86,6 +86,7 @@ Only where real data exists: tags, rekordbox cues, local-file analysis (M2). Oth
 - The transition picker, sorted best first.
 - Between rows in a set.
 - Booth mode: proven first, then predicted.
+- The Library's "fits the selected song" filter: the tight list. Proven, Should work, and Needs a trick within the maximum pitch (6%); pitch rides past it stay in Try Next and Booth's Could Work, not here (2026-11-18: on Nick's library, from 11.8 songs a fit on average to 5.9, Language from 17 to 6).
 - The path-finder: costs favour proven, highly rated transitions; predicted edges appear only as dashed "untried" hops when no proven path exists.
 
 ## Evaluation (do this before shipping)

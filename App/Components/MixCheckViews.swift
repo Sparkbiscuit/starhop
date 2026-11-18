@@ -99,6 +99,10 @@ enum MixCheckText {
         if reasons.isPartial, let basis = basis(reasons) {
             parts.append(String(localized: basis))
         }
+        // An estimate counts in full for the band from 0.5 up, so the line says so instead.
+        if reasons.key?.isEstimated == true {
+            parts.append(String(localized: .mixcheckReasonKeysEstimated))
+        }
         let line = parts.joined(separator: ", ")
         return line.prefix(1).uppercased() + line.dropFirst()
     }

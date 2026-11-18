@@ -73,6 +73,9 @@ enum BoothMixCheck {
         if result.band == .needsTrick, let trick = trickLine(result) {
             parts.append(trick)
         }
+        if result.reasons.key?.isEstimated == true {
+            parts.append(String(localized: .boothMixKeysEstimated))
+        }
         return parts.joined(separator: ", ")
     }
 
