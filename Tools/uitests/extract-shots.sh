@@ -13,7 +13,7 @@
 # manifest.json naming them; the manifest is how the files get their names back.
 set -euo pipefail
 
-tmo() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+tmo() { /Users/nichris/Desktop/Starhop/Tools/time-limit.sh "$@"; }
 log() { printf '%s\n' "$*" >&2; }
 
 all=0

@@ -20,7 +20,9 @@ lock="$main/build/shots.lock"
 derived="$root/build/DerivedData"
 out="$root/build/uitests"
 
-tmo() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+# A time limit that stops the command and everything it started; perl alarm stopped only xcodebuild
+# and could leave its compilers running (docs/lessons.md, 2026-11-18).
+tmo() { /Users/nichris/Desktop/Starhop/Tools/time-limit.sh "$@"; }
 log() { printf '%s\n' "$*" >&2; }
 
 build=1

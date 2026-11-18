@@ -40,7 +40,9 @@ wait_ios=${WAIT:-6}
 mac_delay=${MAC_DELAY:-4}
 out_root=${OUT:-$root/shots}
 
-tmo() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+# A time limit that stops the command and everything it started; perl alarm stopped only xcodebuild
+# and could leave its compilers running (docs/lessons.md, 2026-11-18).
+tmo() { /Users/nichris/Desktop/Starhop/Tools/time-limit.sh "$@"; }
 log() { printf '%s\n' "$*" >&2; }
 
 build=1
