@@ -266,6 +266,8 @@ struct BoothOptionCard: View {
     let isKeyed: Bool
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
 
     /// The key the song is played in for this link, else its own.
@@ -282,7 +284,9 @@ struct BoothOptionCard: View {
                         Text(verbatim: song.display.title)
                             .font(.booth(prediction == nil ? metrics.optionTitle : metrics.predictedTitle, weight: .semibold))
                             .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.85))
-                            .lineLimit(1)
+                            // At accessibility sizes titles wrap to two lines rather than truncate.
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil)
                         if let bpm = song.effectiveBPM {

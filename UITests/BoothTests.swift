@@ -46,10 +46,38 @@ final class BoothTests: StarhopUITestCase {
         XCTAssertTrue(now.waitForNonExistence(timeout: 5), "End Night closes Booth")
     }
 
+    /// From a song (iPhone): the Song page's More menu, Start Booth Here, opened over the Library tab. Booth
+    /// opens on that song with no set; Request finds a song and routes to it.
+    @MainActor
+    func testBoothFromASong() throws {
+        guard !isPad else { throw XCTSkip("the Song page's More menu is the iPhone's; iPad opens Song in the inspector") }
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted")
+        let more = byID(app, "song.more")
+        waitFor(more, "the Song page's More menu")
+        more.tap()
+        let start = byID(app, "booth.startHere")
+        waitFor(start, "Start Booth Here", settle: 0.5)
+        start.tap()
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Wasted", settle: 1)
+        XCTAssertTrue(now.label.contains("Wasted"), "Now is the song Booth started from")
+        byID(app, "booth.request").tap()
+        let field = byID(app, "booth.search")
+        waitFor(field, "Request's search", settle: 1)
+        field.typeText("Spring")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Spring'")).firstMatch
+        waitFor(row, "Spring in the results", settle: 0.5)
+        row.tap()
+        waitFor(byID(app, "booth.route"), "the route strip", settle: 1.5)
+        waitFor(byID(app, "booth.upNext"), "the route's first song as Up Next", settle: 0.5)
+        attachShot("booth-request")
+        try audit(app, "Booth, with a request", known: [.boothType])
+    }
+
     /// With no song on, Booth asks what's playing above its search, and a pick begins the night.
     @MainActor
     func testBoothEmptyState() throws {
-        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopBooth", "empty")
+        let app = try launch(.nicks, "-StarhopBooth", "empty")
         let field = byID(app, "booth.search")
         waitFor(field, "the empty state's search")
         attachShot("booth-empty")

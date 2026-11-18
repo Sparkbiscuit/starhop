@@ -185,7 +185,7 @@ struct BoothScreen: View {
     private func wide(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(spacing: 0) {
-                topBar(metrics)
+                topBar(metrics, showsClock: false)
                 routeStrip(metrics)
                 ScrollView {
                     playing(plan: plan, metrics: metrics)
@@ -197,6 +197,13 @@ struct BoothScreen: View {
             }
             .frame(width: width * 0.55)
             VStack(spacing: 0) {
+                // The clock keeps the screen's top trailing corner, over the options.
+                HStack {
+                    Spacer(minLength: 0)
+                    clock(metrics)
+                }
+                .padding(.horizontal, metrics.margin - 8)
+                .frame(minHeight: 44)
                 ScrollView {
                     options(plan: plan, metrics: metrics)
                         .padding(.horizontal, metrics.margin)
@@ -211,7 +218,7 @@ struct BoothScreen: View {
 
     // MARK: - The top: End, the constellation, the clock
 
-    private func topBar(_ metrics: BoothMetrics) -> some View {
+    private func topBar(_ metrics: BoothMetrics, showsClock: Bool = true) -> some View {
         let night = BoothConstellation.make(night: booth.night, library: library)
         return HStack(spacing: 12) {
             Button {
@@ -243,16 +250,21 @@ struct BoothScreen: View {
             .disabled(night.stars.isEmpty)
             .accessibilityLabel(Text(.boothSpokenConstellation(String(localized: .boothEndSongs(night.stars.count)))))
             .accessibilityIdentifier("booth.constellation")
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text(verbatim: BoothText.clock(context.date))
-                    .font(.booth((17 * metrics.scale).rounded(), weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.boothInk2)
-                    .fixedSize()
-            }
+            if showsClock { clock(metrics) }
         }
         .padding(.horizontal, metrics.margin - 8)
         .frame(minHeight: 44)
+    }
+
+    /// The time, in place of the hidden status bar.
+    private func clock(_ metrics: BoothMetrics) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Text(verbatim: BoothText.clock(context.date))
+                .font(.booth((17 * metrics.scale).rounded(), weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(Color.boothInk2)
+                .fixedSize()
+        }
     }
 
     /// "Route to Levels · 3 hops", with ✕, while a request is open.
