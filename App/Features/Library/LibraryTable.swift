@@ -32,6 +32,9 @@ import SwiftUI
 /// and lets the table's own column sizing handle a narrow window.
 struct LibraryTable: View {
     let songs: [Song]
+    /// While the Library fits a song: what the mix check says about each row's song after it, shown after
+    /// the artist.
+    var fitResults: [String: MixCheckResult] = [:]
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -423,10 +426,16 @@ struct LibraryTable: View {
                     .font(.body)
                     .cellText()
                     .lineLimit(nameLines)
-                Text(verbatim: song.display.artists)
-                    .font(.subheadline)
-                    .cellText(.secondary)
-                    .lineLimit(nameLines)
+                HStack(spacing: 6) {
+                    Text(verbatim: song.display.artists)
+                        .font(.subheadline)
+                        .cellText(.secondary)
+                        .lineLimit(nameLines)
+                    if let fit = fitResults[song.id] {
+                        LibraryFitMark(result: fit)
+                            .layoutPriority(1)
+                    }
+                }
                 #if os(iOS)
                 // At accessibility sizes the title cell's key and BPM go under the artist, as on iPhone.
                 if statsInTitle && dynamicTypeSize.isAccessibilitySize {

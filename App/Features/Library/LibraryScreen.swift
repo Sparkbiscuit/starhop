@@ -30,7 +30,9 @@ struct LibraryScreen: View {
         let query = LibraryQuery(app.searchText)
         let graph = library.graph
         let fits = app.fitsSongID.flatMap { library.song($0) }
-        let songs = query.filter(fits.map(fitting) ?? app.sort.order.sorted(library.songs) { id in
+        let fitted = fits.map(fitting)
+        let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
+        let songs = query.filter(fitted?.map(\.song) ?? app.sort.order.sorted(library.songs) { id in
             let degree = graph.degree(of: id)
             return degree.incoming + degree.outgoing
         })
@@ -38,8 +40,8 @@ struct LibraryScreen: View {
             if app.isCompact {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
                 LibraryPhoneList(
-                    songs: songs, showsIdeas: query.isEmpty && fits == nil, fits: fits, catalog: query.isEmpty ? nil : catalog,
-                    onAdd: add
+                    songs: songs, showsIdeas: query.isEmpty && fits == nil, fits: fits, fitResults: fitResults,
+                    catalog: query.isEmpty ? nil : catalog, onAdd: add
                 )
             } else {
                 if songs.isEmpty && !query.isEmpty {
@@ -50,7 +52,7 @@ struct LibraryScreen: View {
                     }
                     .background(Color.nightNavy)
                 } else {
-                    LibraryTable(songs: songs)
+                    LibraryTable(songs: songs, fitResults: fitResults)
                         .safeAreaInset(edge: .top, spacing: 0) {
                             if let fits {
                                 LibraryFitsToken(song: fits)
@@ -134,11 +136,13 @@ struct LibraryScreen: View {
         }
     }
 
-    /// The songs that fit after `song`: proven, Should work and Needs a trick, best first.
-    private func fitting(_ song: Song) -> [Song] {
+    /// The songs that fit after `song`, with what the mix check says: proven, then Should work and Needs a
+    /// trick (not Worth a try, Hard or Unlikely), in `MixCheck.shippedRanking`'s order. The bands decide
+    /// what's in; the baseline only decides the order. A filter narrows, so it's stricter than Try Next
+    /// (desk 2026-11-18-mixcheck: Fits on Language listed 17 of 32 songs).
+    private func fitting(_ song: Song) -> [MixSuggestion] {
         MixCheck.ranked(after: song, among: library.songs, context: library.mixContext)
             .filter { [.proven, .shouldWork, .needsTrick].contains($0.result.band) }
-            .map(\.song)
     }
 
     /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".
@@ -185,6 +189,8 @@ private struct LibraryPhoneList: View {
     let showsIdeas: Bool
     /// The song the list is filtered to fit after, whose token heads the list.
     let fits: Song?
+    /// While it is, what the mix check says about each song after it, for the rows' bands.
+    let fitResults: [String: MixCheckResult]
     /// While a search is on: Apple Music's songs that aren't in the library, under the library's.
     let catalog: LibraryCatalogSearch?
     let onAdd: (CatalogCandidate) -> Void
@@ -220,7 +226,7 @@ private struct LibraryPhoneList: View {
             }
             Section {
                 ForEach(songs) { song in
-                    SongRow(song: song)
+                    SongRow(song: song, fit: fitResults[song.id])
                         // No line between the search field and the first song, when it is the first row.
                         .listRowSeparator(!showsIdeas && fits == nil && song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
                         .listRowBackground(Color.clear)

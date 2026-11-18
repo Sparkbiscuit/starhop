@@ -35,7 +35,10 @@ final class MixCheckUITests: StarhopUITestCase {
         let app = try launch(.nicks, "-StarhopFits", "Wasted")
         let token = byID(app, "library.fits")
         waitFor(token, "the Fits token", settle: 1)
-        try audit(app, "the Library filtered to fit Wasted", known: isPad ? [.libraryTable, .sidebar] : [])
+        // Each row's band follows the artist, which truncates first (desk 2026-11-18-mixcheck);
+        // DynamicTypeTests/testLibraryFitsAtLargestText reads the same list at AX5, where the artist wraps
+        // and the band goes under it.
+        try audit(app, "the Library filtered to fit Wasted", known: isPad ? [.libraryTable, .sidebar] : [], checkedAtAX5: true)
         byID(app, "library.fits.clear").tap()
         XCTAssertTrue(token.waitForNonExistence(timeout: 5), "the token leaves once cleared")
     }

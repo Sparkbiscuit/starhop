@@ -11,6 +11,14 @@ final class DynamicTypeTests: StarhopUITestCase {
         try assertReadable(app, "the library at AX5", known: isPad ? [.libraryTable, .sidebar] : [])
     }
 
+    /// The Library's Fits filter (Mix check): each row's band under its artist, nothing clipped.
+    @MainActor
+    func testLibraryFitsAtLargestText() throws {
+        let app = try launch(.nicks, "-StarhopFits", "Wasted", largestText: true)
+        waitFor(byID(app, "library.fits"), "the Fits token", settle: 1)
+        try assertReadable(app, "the Library filtered to fit Wasted at AX5", known: isPad ? [.libraryTable, .sidebar] : [])
+    }
+
     @MainActor
     func testSongAtLargestText() throws {
         let app = try launch(.nicks, "-StarhopFocus", "Wasted", "-StarhopSong", "Wasted", largestText: true)
