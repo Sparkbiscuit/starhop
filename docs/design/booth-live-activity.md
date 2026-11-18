@@ -1,0 +1,108 @@
+# Booth's Live Activity
+
+**Ruling: build it, for iPhone, for the 1pm build.** Booth keeps the screen awake while it's up, but the phone still locks, gets swiped away to djay, or sits on its side charging beside the decks. The Live Activity keeps the night in sight from all three: the Lock Screen, the Dynamic Island, and StandBy. It's a glance, like Booth, and it carries Booth's rules into the system's frames: black, key colour as the only colour, and the hop line between Now and Up Next.
+
+Sources: docs/design/booth.md (the three things on screen, Up Next in detail, the hop line, colour), docs/design/art-bar.md.
+
+## What it shows
+
+Two songs and the line between them, and nothing else:
+- **Now:** title, key, BPM, and the position estimate ("≈ 2:58 / 3:41"), as Booth draws it under Now.
+- **Up Next:** title, key (the played key, `⑂ 2B`, when the transition shifts it) and BPM. Then one line of how:
+  - **Proven:** the cues, then the technique: "Out 3:12 → In 0:32 · Echo out". A missing cue is left out, and so is a missing technique. With neither, there's no line.
+  - **Untried** (a Could Work or requested pick): the band word in its colour, a colon, then Mix check's reason in `boothInk2`, trick first, as in Could Work. For example, "Needs a trick: ride the pitch, 115 to 120 BPM…".
+- **No Up Next:** "UP NEXT  Pick what's next" in `boothInk2`, as Booth says it. There's no hop line and no how line.
+
+Not shown: the options, the constellation, the note, flames, the set's name. The note is too long for a glance and flames don't help mid-mix. The rest is Booth's.
+
+## Lock Screen and StandBy
+
+```
+┌────────────────────────────────────────────┐  boothBlack
+│ NOW                          ≈ 2:58 / 3:41 │  11pt label · 15pt mono, boothInk2
+│ ┃ brand new chanel$            [2B]  126   │  17pt semibold, boothInk
+│ ┃                                          │  the hop line, 2B into 2B
+│ ┃ UP NEXT                                  │
+│ ┃ Wasted                     ⑂[2B]  112    │  17pt semibold
+│   Out 3:12 → In 0:32 · Echo out            │  15pt mono semibold, boothInk
+└────────────────────────────────────────────┘
+```
+
+- **Background:** `activityBackgroundTint(.black)`, Booth's black. `activitySystemActionForegroundColor` is `boothInk`. 16pt insets all round, with the whole frame under the system's 160pt.
+- **Labels:** NOW and UP NEXT are 11pt semibold with 0.08em tracking, in `ink3`. That's Booth's label style, and its one allowed use of `ink3` (4.6:1 on black).
+- **Titles:** 17pt semibold `boothInk`, one line, cut at the tail. Now and Up Next are the same size: on the Lock Screen they're read as a pair.
+- **Key badges:** Booth's badge at 13pt mono semibold: the code in its key colour on a 16% tint, 6pt corners. The BPM beside each is 15pt mono `boothInk2`, a whole number.
+- **The hop line:** 2pt, on the left margin, from Now's title row down to Up Next's. It goes from Now's key colour into Up Next's (the played key if shifted), solid for proven and dashed (5, 4) for untried. It's the same line as Booth's, and the only drawing on the card.
+- **Position estimate:** top right, "≈ " then a running timer, " / " and Now's length. Leave it out for the first song of the night, as Booth does.
+- **Always-On and StandBy at night** (`isLuminanceReduced`): leave the position estimate out, since it would be stale. Everything else stays.
+- **StandBy:** the system scales this layout up. Nothing extra is needed, and it's the best place for it: the phone on its side, charging, beside the decks.
+
+## Dynamic Island
+
+| Presentation | Shows | Detail |
+|---|---|---|
+| **Compact leading** | Now's key | The code ("2B") in its key colour, 13pt mono bold. No badge tint: the island is already black. |
+| **Compact trailing** | Up Next's key | `arrow.right` at 10pt in `boothInk2`, then Up Next's code in its colour (the played key if shifted). **No Up Next:** `headphones` in `boothInk2`. |
+| **Minimal** | Now's key | The code in its key colour. When another app's activity shares the island, this is the one that's kept. |
+| **Expanded** | Now and Up Next | The table below. |
+
+Expanded, by region:
+```
+┌ leading ───┬ center ─────────────────┬ trailing ┐
+│ [2B]       │ brand new chanel$  126  │ ≈ 2:58   │
+├────────────┴─────────────────────────┴──────────┤  bottom
+│ ┃ UP NEXT  Wasted               ⑂[2B]  112      │
+│ ┃ Out 3:12 → In 0:32 · Echo out                 │
+└─────────────────────────────────────────────────┘
+```
+- **Leading:** Now's key badge.
+- **Center:** Now's title and BPM.
+- **Trailing:** "≈ " and the running position, with no length (no room).
+- **Bottom:** the hop line on the left margin, then UP NEXT, Up Next's title, key and BPM, and the how line. With no Up Next it's "UP NEXT  Pick what's next".
+- **`keylineTint`:** Now's key colour, so the island's rim carries what's playing.
+
+## Colour
+
+- **Black**, white ink, and key colours, exactly as in Booth.
+- **Band colours** (`bandGood`, `bandTrick`, `bandHard`) appear only in an untried how line.
+- **No gold anywhere.** Gold in Booth is Mixed In, the hop itself, and the Live Activity has no Mixed In. It's a glance, not a control (see Not now).
+- **Key colours come from the app's `KeyPalette` (dark)**, compiled into the extension as `StarhopLink` is. Don't copy them into a second table. The content state carries key codes, not colours.
+
+## When it starts, changes and ends
+
+- **Starts** when the night has a Now: Booth opened from a set or a song, or the empty state's first pick. Booth opened empty starts nothing.
+- **Updates** on Mixed In, Up Next chosen or cleared, Back, and a route's next song. Every update is silent: no `alertConfiguration`, so it never lights the screen or buzzes in a dark booth.
+- **The position runs by itself:** `Text(timerInterval:)` from Mixed In's time minus Now's in cue. The app never updates the activity once a second. Booth's gold out cue (30 seconds before) stays in the app, since the activity would need an update at that moment to show it.
+- **Ends** on End Night, at once (`.immediate`). Keep Going leaves it alone.
+- **Relaunch:** Booth's night persists, so on launch:
+  - a night with no activity starts one;
+  - an activity with no night (a crash after End) is ended.
+- **ActivityKit's 8-hour cap:** if the system ends the activity in a long night, the next update starts a new one.
+- **A tap anywhere** opens Booth on the night: a new `starhop://booth` link, which the quick action's `BoothRequests` already answers by resuming the night or showing the empty state.
+
+## Accessibility
+
+- **VoiceOver:** Now and Up Next read as one element each, with Booth's own words ("Now, brand new chanel$, 2B, 126 BPM, about 2 minutes 58 in"; "Up next, Wasted, played in 2B, out at 3 12, in at 0 32, echo out"). The compact key codes read "Now in 2B" and "Up next in 2B".
+- **Dynamic Type:** the system caps an activity's text. Titles stay one line, cut at the tail. The how line is the first thing cut.
+
+## Strings (new, DRAFT)
+
+- `booth.activity.position`: "≈ %@ / %@" (the running time, then the length)
+- `booth.activity.spokenNow`: "Now, %@"
+- `booth.activity.spokenUpNext`: "Up next, %@"
+- **Reused:** NOW, UP NEXT and "Pick what's next" are Booth's own (`booth.label.now`, `booth.label.upNext`, `booth.pickNext`). So are the band words and the reason line.
+
+## What the gate checks
+
+On starhop-phone, through `shoot.sh` once the plumbing lands, with a debug flag that starts Booth's demo night and locks the screen, or by hand:
+1. **Lock Screen, Up Next proven:** both titles, both keys, the hop line solid in two colours, and the cue line.
+2. **Lock Screen, Up Next untried:** the dashed hop line, and "Needs a trick: …" with the trick first.
+3. **Lock Screen, no Up Next:** "Pick what's next", with no line.
+4. **Dynamic Island**, compact and expanded, over another app.
+5. **End Night:** the activity is gone at once.
+
+## Not now
+
+- **Mixed In from the Lock Screen or the island** (a `LiveActivityIntent` button). It's the obvious next step and would be magic mid-mix. But a pocket or a sleeve could claim a mix that didn't happen, and a gold button on the Lock Screen needs its own design for that. Next sprint, with Back beside it.
+- **The out cue turning gold** in the activity. It needs a scheduled update, or push, which waits for sync's server.
+- **iPad and the Mac.** iPad has no Dynamic Island, and Booth's Mac window is already its own glance.
