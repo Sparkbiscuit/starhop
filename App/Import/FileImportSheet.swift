@@ -253,7 +253,7 @@ struct FileImportSheet: View {
             .controlSize(.large)
             .accessibilityIdentifier("fileImport.done")
             if let songID = model.result?.showSongID {
-                NotesGoldButton(title: .pasteNotesDoneShowMap) {
+                NotesGoldButton(title: .commandShowOnMap) {
                     app.showOnMap(songID)
                     onDone()
                 }

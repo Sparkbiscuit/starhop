@@ -10,12 +10,14 @@ import UIKit
 /// Each command acts on the key window's `AppModel` and edits through its `LibraryActions`, so every edit
 /// is an undo step named in the Edit menu ("Undo Delete Transition"). Undo and Redo are the system's.
 ///
-/// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Import a File… ⌘O (a backup, a rekordbox collection, a CSV
-///   playlist or music files).
+/// - **File:** every way in, as the Add Songs page lists them (Jot a Transition ⌘N, Add from Apple Music…,
+///   Paste Notes… ⇧⌘V, Import a File… ⌘O, Import from djay… on the Mac), then New Window ⌥⌘N, New Set ⇧⌘N
+///   and New Chain ⌥⇧⌘N.
 /// - **Edit:** Delete ⌫ removes the selected set song or deletes the selected idea: the Mac's own Delete
 ///   item (`RootView`'s `onDeleteCommand`), and on iPad this menu's (UIKit's comes out, MainMenuSetup.swift).
-/// - **Song:** Show in Tree ↩ (in Network, for the ringed star), Add Next… N, Add Before… ⇧N, Add to Set ▸
-///   (New Set, then every set and chain).
+/// - **Go:** Back ⌘[ and Forward ⌘] (One Song's songs), Go to Song… ⌘K.
+/// - **Song:** Play Preview Space, Show in Star Map ⌘L, Find a Path… ⌥⌘P, Open in Apple Music, Add Next… N,
+///   Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
 /// - **Transition:** Rating ▸ (0 to 5), Status ▸, Technique ▸, Star or Unstar, Delete Transition ⌘⌫, for
 ///   the transition in the sheet or the inspector (`AppModel.currentTransitionID`).
 /// - **Set:** Add Songs…, Move Up ⌥⌘↑, Move Down ⌥⌘↓, Remove from Set, Rename, Duplicate, Delete Set, on a
@@ -35,8 +37,7 @@ struct StarhopCommands: Commands {
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
     @FocusedValue(ImportModel.self) private var importer
-    @FocusedValue(\.networkShowInTree) private var networkShowInTree
-    @FocusedValue(\.mapMode) private var mapMode
+    @FocusedValue(\.mapView) private var mapView
     @FocusedValue(\.boothBack) private var boothBack
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -46,6 +47,9 @@ struct StarhopCommands: Commands {
 
     /// The map's zoom and Fit work while the map is on screen with a library.
     private var isMapShowing: Bool { app?.section == .map && hasLibrary }
+
+    /// The key window's Star Map is in One Song, where Back and Forward walk its songs.
+    private var isOneSongShowing: Bool { app?.section == .map && mapView?.wrappedValue == .oneSong }
 
     private var commandSong: Song? {
         app?.commandSongID.flatMap { library.song($0) }
@@ -95,8 +99,9 @@ struct StarhopCommands: Commands {
     }
 
     var body: some Commands {
-        // Jot a Transition takes ⌘N, as a new note does in Notes: it's the thing Starhop is for
-        // (docs/design/navigation.md, Menus). New Window moves to ⌥⌘N on the Mac.
+        // Every way in, in the Add Songs page's order (docs/design/usability-1.md, 8): Jot a Transition takes
+        // ⌘N, as a new note does in Notes, since it's the thing Starhop is for; then Apple Music, Paste Notes,
+        // a file and djay. New Window moves to ⌥⌘N on the Mac, after them with New Set and New Chain.
         CommandGroup(replacing: .newItem) {
             Button {
                 app?.jot()
@@ -106,28 +111,42 @@ struct StarhopCommands: Commands {
             .keyboardShortcut("n")
             .disabled(!canEdit)
             Button {
+                app?.isPlaylistImportPresented = true
+            } label: {
+                Text(.addFromAppleMusic)
+            }
+            .disabled(!canEdit)
+            Button {
                 app?.isPasteNotesPresented = true
             } label: {
                 Text(.addPasteNotes)
             }
             .keyboardShortcut("v", modifiers: [.command, .shift])
             .disabled(!canEdit)
-            Button {
-                app?.isPlaylistImportPresented = true
-            } label: {
-                Text(.addFromAppleMusic)
-            }
-            .disabled(!canEdit)
             #if os(macOS)
+            Button {
+                importer?.presentImporter()
+            } label: {
+                Text(.commandImportFile)
+            }
+            .keyboardShortcut("o")
+            .disabled(importer == nil || importer?.isBusy == true)
+            Button {
+                importer?.importFromDjay()
+            } label: {
+                Text(.commandImportFromDjay)
+            }
+            .disabled(importer == nil || importer?.isBusy == true)
+            Divider()
             Button {
                 openWindow(id: StarhopApp.mainWindowID)
             } label: {
                 Text(.commandNewWindow)
             }
             .keyboardShortcut("n", modifiers: [.command, .option])
+            #else
+            Divider()
             #endif
-        }
-        CommandGroup(after: .newItem) {
             Button {
                 if let actions { app?.newSet(kind: .set, using: actions) }
             } label: {
@@ -142,19 +161,14 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command, .shift, .option])
             .disabled(!canEdit)
-            #if os(macOS)
+        }
+        #if os(macOS)
+        CommandGroup(after: .newItem) {
             Divider()
             BackupShareLink()
                 .environment(library) // menus don't inherit the window's environment
-            Button {
-                importer?.presentImporter()
-            } label: {
-                Text(.commandImportFile)
-            }
-            .keyboardShortcut("o")
-            .disabled(importer == nil || importer?.isBusy == true)
-            #endif
         }
+        #endif
 
         #if os(macOS)
         CommandGroup(after: .textEditing) {
@@ -260,6 +274,8 @@ struct StarhopCommands: Commands {
             Divider()
         }
 
+        // Back and Forward walk the songs One Song has shown, as a browser's do (docs/design/usability-1.md,
+        // 4), so they work only there. Keys, Links and One Song are the View menu's (`NetworkCommands`).
         CommandMenu(Text(.menuGo)) {
             Button {
                 app?.goBack()
@@ -267,30 +283,14 @@ struct StarhopCommands: Commands {
                 Text(.commandBack)
             }
             .keyboardShortcut("[")
-            .disabled(app?.canGoBack != true)
+            .disabled(app?.canGoBack != true || !isOneSongShowing)
             Button {
                 app?.goForward()
             } label: {
                 Text(.commandForward)
             }
             .keyboardShortcut("]")
-            .disabled(app?.canGoForward != true)
-            Divider()
-            // Down into a song's tree, up out to the sky: the star button's two ways, on the key window's Map.
-            Button {
-                mapMode?.wrappedValue = .tree
-            } label: {
-                Text(.networkViewShowTree)
-            }
-            .keyboardShortcut(.downArrow)
-            .disabled(mapMode == nil || mapMode?.wrappedValue == .tree)
-            Button {
-                mapMode?.wrappedValue = .network
-            } label: {
-                Text(.networkViewShowNetwork)
-            }
-            .keyboardShortcut(.upArrow)
-            .disabled(mapMode == nil || mapMode?.wrappedValue == .network)
+            .disabled(app?.canGoForward != true || !isOneSongShowing)
             Divider()
             Button {
                 app?.section = .map
@@ -330,15 +330,6 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("p", modifiers: [.command, .option])
             .disabled(app == nil || !hasLibrary)
-            // In Network: the ringed star in the tree, as a tap on it does. Return, a plain key, is off while a
-            // text field has focus.
-            Button {
-                networkShowInTree?.perform()
-            } label: {
-                Text(.networkCommandShowInTree)
-            }
-            .keyboardShortcut(.return, modifiers: [])
-            .disabled(!plainKeysAllowed || networkShowInTree == nil)
             Button {
                 if let url = commandSong?.appleMusicURL { open(url) }
             } label: {

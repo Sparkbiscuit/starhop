@@ -376,7 +376,7 @@ struct PasteNotesSheet: View {
             .controlSize(.large)
             .accessibilityIdentifier("pasteNotes.done")
             if let songID = model.result?.showSongID {
-                NotesGoldButton(title: .pasteNotesDoneShowMap) {
+                NotesGoldButton(title: .commandShowOnMap) {
                     app.showOnMap(songID)
                     onDone()
                 }
