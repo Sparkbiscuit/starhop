@@ -37,6 +37,9 @@ public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
     case fileTags
     /// The BPM typed into Apple's Music app (`beatsPerMinute`).
     case musicApp
+    /// A playlist exported from Spotify (Exportify's Tempo, Key and Mode columns): "Spotify (exported)" in
+    /// docs/spec/sources.md, CSV.
+    case playlistExport
     /// A value from a version 1 web bundle, which doesn't record where its values came from.
     case web
 
@@ -55,7 +58,7 @@ public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
         case .user: 0
         case .djay, .rekordbox, .mixedInKey, .traktor, .serato, .engineDJ: 1
         case .community, .fullTrackAnalysis: 2
-        case .fileTags, .musicApp, .web: 3
+        case .fileTags, .musicApp, .playlistExport, .web: 3
         case .getSongBPM, .previewEstimate: 4
         }
     }

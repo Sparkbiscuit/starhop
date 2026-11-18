@@ -12,6 +12,9 @@ struct DurationSourceTests {
     func creditFollowsTheRecordedSource() {
         #expect(LengthCredit(durationMs: 201_000, source: .appleMusic) == .appleMusic)
         #expect(LengthCredit(durationMs: 201_000, source: .djay) == .djApp)
+        #expect(LengthCredit(durationMs: 201_000, source: .rekordbox) == .djApp)
+        #expect(LengthCredit(durationMs: 201_000, source: .file) == .files)
+        #expect(LengthCredit(durationMs: 201_000, source: .playlistExport) == .files)
         #expect(LengthCredit(durationMs: 201_000, source: nil) == .backup)
         #expect(LengthCredit(durationMs: nil, source: .djay) == nil)
     }
