@@ -48,8 +48,11 @@ struct StarhopCommands: Commands {
     /// The map's zoom and Fit work while the map is on screen with a library.
     private var isMapShowing: Bool { app?.section == .map && hasLibrary }
 
-    /// The key window's Star Map is in One Song, where Back and Forward walk its songs.
-    private var isOneSongShowing: Bool { app?.section == .map && mapView?.wrappedValue == .oneSong }
+    /// The key window's Star Map is in One Song, where Back and Forward walk its songs (iPad and the Mac: the
+    /// iPhone has no focus-history Back).
+    private var isOneSongShowing: Bool {
+        app?.section == .map && app?.isCompact == false && mapView?.wrappedValue == .oneSong
+    }
 
     private var commandSong: Song? {
         app?.commandSongID.flatMap { library.song($0) }
