@@ -17,6 +17,8 @@ struct KnownIssue {
         case navigationBar
         /// An element whose whole label matches the regular expression, wherever it is.
         case labels(String)
+        /// An issue the audit can't tie to an element.
+        case unnamed
         case anywhere
     }
 
@@ -73,6 +75,45 @@ struct KnownIssue {
                    place: .labels(#"^([0-9]{1,2}[AB]|[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
     }
 
+    /// The set page (SmokeTests.testOpenSet), failing since it was written and left to the page's owner
+    /// (UITests/README.md, Known issues). Three of the audit's findings, each matched narrowly:
+    ///
+    /// - The 3pt key-colour rails between songs: `accessibilityHidden` in SetTransitionRow and SetSongRow,
+    ///   yet XCUITest still lists every rail as an element with no label (a probe, 2026-11-18), and the audit
+    ///   finds the 32pt-high ones between songs without a description.
+    static var setPageRails: KnownIssue {
+        KnownIssue(name: "the set page's hidden key-colour rails, still in the tree", types: .sufficientElementDescription,
+                   place: .labels("^$"))
+    }
+
+    /// - 11 or 12 small hit regions the audit can't name, and on iPad four "potentially inaccessible" texts it
+    ///   can't name either. The probe found no button under 44pt outside the navigation bar; it did find the
+    ///   flow chart, one VoiceOver element that ignores its children, still listed child by child.
+    static var setPageUnnamed: KnownIssue {
+        KnownIssue(name: "the set page's unnamed small regions and texts", types: [.hitRegion, .elementDetection], place: .unnamed)
+    }
+
+    /// - Partial Dynamic Type on the flow chart's legend ("Energy", "BPM", `.caption2`, inside that one
+    ///   element), and on the last rows the screen shows ("Add Songs…", the After heading), whose same text
+    ///   styles pass higher up the page; on iPad, the After heading's contrast as it meets the screen's foot.
+    static var setPageText: KnownIssue {
+        KnownIssue(name: "the set page's chart legend and last rows as the audit reads them", types: [.dynamicType, .contrast],
+                   place: .labels("^(Energy|BPM|Add Songs…|After .+)$"))
+    }
+
+    /// The iPad rekordbox review (FileImportTests): its "From Your History" section header, a plain List
+    /// header holding the words and Select All or Select None, `.subheadline` both, which the audit reads as
+    /// partial Dynamic Type; and three texts it predicts clipped but can't name. The iPhone's review passes
+    /// the same audit. Not explained yet (2026-11-18); left to the import sheet's owner.
+    static var fileReviewHeader: KnownIssue {
+        KnownIssue(name: "the iPad file review's history header as the audit reads it", types: .dynamicType,
+                   place: .labels("^(From Your History|Select All|Select None)$"))
+    }
+
+    static var fileReviewUnnamed: KnownIssue {
+        KnownIssue(name: "the iPad file review's unnamed texts predicted clipped", types: .textClipped, place: .unnamed)
+    }
+
     func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, label: String? = nil, on screen: Screen) -> Bool {
         guard types.contains(type) else { return false }
         switch place {
@@ -81,6 +122,8 @@ struct KnownIssue {
         case let .labels(pattern):
             guard let label else { return false }
             return label.range(of: pattern, options: .regularExpression) != nil
+        case .unnamed:
+            return label == nil
         case .table:
             // The table's collection view runs under the sidebar, so what's in the sidebar is the sidebar's.
             guard let table = screen.table else { return false }

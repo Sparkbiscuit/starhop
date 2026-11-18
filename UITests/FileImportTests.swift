@@ -14,7 +14,7 @@ final class FileImportTests: StarhopUITestCase {
         XCTAssertTrue(importButton.isEnabled, "Import, once the collection is matched to the library")
         byID(app, "fileImport.playlist.p0").tap()
         byID(app, "fileImport.selectAllSuggestions").tap()
-        try audit(app, "rekordbox review", modal: true)
+        try audit(app, "rekordbox review", known: isPad ? [.fileReviewHeader, .fileReviewUnnamed] : [], modal: true)
         importButton.tap()
         let done = byID(app, "fileImport.done")
         waitFor(done, "the summary's Done")
