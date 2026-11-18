@@ -118,6 +118,15 @@ Size **S**. No strings.
   - **Ruling:** Could Work shows Should work, Needs a trick and Worth a try. Hard shows only when nothing better exists, as the last rows.
 - Size **S** each. No strings.
 
+**Addendum (after 02b16b6): the hop line passes.** It runs from under the 2B badge into Up Next's card with no gap. In Could Work, though, "Saving Up" truncates to "Saving…" at the default size: the "Needs a trick" capsule takes the room the title needs, and the reason line cuts off before the trick ("…2B to 2A, energ…").
+
+- **The title row is the title, key and BPM.** No capsule there. The title takes what's left and truncates only when it alone doesn't fit. The dashed rule in the band's colour, at the row's leading edge, still marks it as a guess.
+- **The band's word leads the second line,** in the band's colour and semibold, then a colon, then the reason in boothInk2, on one line with tail truncation: "Needs a trick: ride the pitch, 126 to 130 BPM (+3.2%), …". At accessibility sizes the line may take two lines, as the title does.
+- **For Needs a trick, the trick comes first** in `BoothMixCheck.reasonLine`, then tempo, key, energy and "keys estimated". That's Mix check's rule (desk 2026-11-18-mixcheck, should-fix 2): whatever sets the band goes first, so the part you can still read is the part that explains it. Today the trick is appended after energy and is always cut off.
+- **Up Next's untried card** keeps its capsule, because it has a row to itself. Its line also leads with the trick.
+- VoiceOver keeps reading the band, then the reason.
+- Size **S**. No new strings.
+
 ### 9. Smaller
 
 - **BPM with decimals in two lists.** Go to Song shows 98.7, 152.7, 124.1 and 116.1, while the Library shows 99 for the same Dummo Loop.
