@@ -68,3 +68,7 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 2026-11-18 | XCUITest's snapshot of the set page listed `accessibilityHidden` rails and the children of an element with `children: .ignore`, and the audit flagged them (UI test gate) | When the audit names something VoiceOver shouldn't see, dump `app.snapshot()` before changing the view; record what you can't explain as a narrow KnownIssue | UI tests | words
 
 ## Archive
+
+## Agent worktrees fill the disk (2026-11-18)
+
+Every agent with `isolation: worktree` gets a full copy of the project under `.claude/worktrees/`, builds into its own `build/` there, and the Agent tool keeps the worktree after the agent finishes. By the morning of 2026-11-18 there were 23 of them, about 5 GB each, and the Mac was down to 8 GB free. Once an agent's branch is merged, run `Tools/cleanup-worktrees.sh`: it removes only worktrees whose HEAD is on main and that hold nothing but build output, and keeps their branches. Also keep `build/` to the derived data the tools use (`DerivedData`, `-lead`, `-smoke`, `-release`) and clear old `build/uitests/*.xcresult` bundles; each has a screen recording.
