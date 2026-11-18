@@ -199,6 +199,91 @@ struct NetworkLayoutTests {
         #expect(unlinked.reduce(0, +) / Double(unlinked.count) > linked.reduce(0, +) / Double(linked.count))
     }
 
+    @Test("All Songs keeps the constellations where Linked Songs has them, and belts the rest round them")
+    func beltKeepsConstellations() {
+        let linked = nick(.linked), all = nick(.all)
+        for star in linked.stars { #expect(all.star(star.id)?.position == star.position, "\(star.id) moved") }
+        #expect(all.belt == Set(NetworkFixtures.nickUnlinked))
+        #expect(all.show == .all)
+        #expect(all.removingBelt() == linked)
+        // Clear of the constellations by most of the gap.
+        for id in NetworkFixtures.nickUnlinked {
+            let p = all.star(id)!.position
+            let nearest = linked.stars.map { hypot($0.position.x - p.x, $0.position.y - p.y) }.min()!
+            #expect(nearest > NetworkLayout.beltGap / 2, "\(id) is \(nearest) from a constellation")
+        }
+    }
+
+    @Test("The belt is grouped by key in the wheel's order, with the songs with no key at 6 o'clock")
+    func beltByKey() throws {
+        let library = NetworkFixtures.library(count: 160, linked: 40)
+        let unlinked = Array(library.songs.dropFirst(40))
+        var keys: [String: CamelotKey] = [:]
+        for (i, id) in unlinked.enumerated() where i % 9 != 0 {
+            keys[id] = CamelotKey(number: i % 12 + 1, letter: i % 2 == 0 ? .a : .b)
+        }
+        let layout = NetworkLayout.compute(songIDs: library.songs, transitions: library.transitions, show: .all, keys: keys)
+        #expect(layout.stars.count == 160)
+        let core = layout.removingBelt()
+        let middle = MapPoint(x: core.bounds.midX, y: core.bounds.midY)
+        // Clockwise from 6 o'clock, the keyed songs come in the wheel's order: 7A, 7B ... 6B.
+        func clockwiseFromSix(_ p: MapPoint) -> Double {
+            let a = WheelLayout.angle(of: MapPoint(x: p.x - middle.x, y: p.y - middle.y)) - .pi
+            return a < 0 ? a + 2 * .pi : a
+        }
+        let keyed = unlinked.filter { keys[$0] != nil }.sorted { clockwiseFromSix(layout.star($0)!.position) < clockwiseFromSix(layout.star($1)!.position) }
+        let ranks = keyed.map { id -> Int in
+            let key = keys[id]!
+            return ((key.number - 7 + 12) % 12) * 2 + (key.letter == .a ? 0 : 1)
+        }
+        // Rows stagger, so neighbours a row apart may swap; the order holds within one key step.
+        for (r0, r1) in zip(ranks, ranks.dropFirst()) { #expect(r1 >= r0 - 1, "\(r0) then \(r1)") }
+        // The songs with no key sit below the constellations' middle, about the middle line.
+        let unkeyed = unlinked.filter { keys[$0] == nil }.map { layout.star($0)!.position }
+        let meanX = unkeyed.map(\.x).reduce(0, +) / Double(unkeyed.count)
+        #expect(unkeyed.allSatisfy { $0.y > middle.y })
+        #expect(abs(meanX - middle.x) < core.bounds.width / 4)
+        // A key changes only the belt.
+        var moreKeys = keys
+        moreKeys[unlinked[0]] = CamelotKey(number: 3, letter: .b)
+        let next = NetworkLayout.compute(songIDs: library.songs, transitions: library.transitions, show: .all, keys: moreKeys)
+        for star in core.stars { #expect(next.star(star.id)?.position == star.position) }
+    }
+
+    @Test("A belt round an empty sky, and a pinned belt star stays put")
+    func beltAlone() {
+        let songs = (0..<50).map { String(format: "x%02d", $0) }
+        let layout = NetworkLayout.compute(songIDs: songs, transitions: [], show: .all, pins: ["x07": MapPoint(x: 900, y: 40)])
+        #expect(layout.stars.count == 50)
+        #expect(layout.star("x07")?.position == MapPoint(x: 900, y: 40))
+        #expect(NetworkLayout.compute(songIDs: songs, transitions: [], show: .linked).isEmpty)
+        for (i, a) in layout.stars.enumerated() {
+            for b in layout.stars[(i + 1)...] {
+                #expect(hypot(a.position.x - b.position.x, a.position.y - b.position.y) >= 32, "\(a.id) and \(b.id)")
+            }
+        }
+    }
+
+    /// Nick's import made a library of 271 songs, 240 with no transitions; this is 2,000, 300 linked. In
+    /// Release the forces see only the linked songs, so it's well inside the 500-song budget.
+    @Test("2,000 songs, 300 linked, inside the time budget")
+    func twoThousand() {
+        #if DEBUG
+        let budget = Duration.seconds(30)
+        #else
+        let budget = Duration.milliseconds(150)
+        #endif
+        let library = NetworkFixtures.library(count: 2000, linked: 300)
+        let clock = ContinuousClock()
+        var layout: NetworkLayout?
+        let elapsed = clock.measure {
+            layout = NetworkLayout.compute(songIDs: library.songs, transitions: library.transitions, show: .all)
+        }
+        #expect(layout?.stars.count == 2000)
+        #expect(layout?.belt.count == 1700)
+        #expect(elapsed < budget, "2,000 songs took \(elapsed)")
+    }
+
     @Test("The forces make a sky wider than tall; a tall canvas turns it")
     func orientation() {
         let layout = nick(.all)
@@ -233,7 +318,8 @@ struct NetworkCameraTests {
 
     @Test("Star sizes by magnitude, scaled between 0.85 and 1.3")
     func stars() {
-        #expect([0, 1, 2, 3, 4, 9].map(NetworkMetrics.coreDiameter(links:)) == [4, 8, 10, 12, 15, 15])
+        // An unlinked star is 70% of a one-link star (docs/design/usability-1.md, 2).
+        #expect([0, 1, 2, 3, 4, 9].map(NetworkMetrics.coreDiameter(links:)) == [5.6, 8, 10, 12, 15, 15])
         #expect([0, 1, 2, 3, 4, 9].map { StarMagnitude(links: $0).rawValue } == [5, 4, 3, 2, 1, 1])
         #expect(StarMagnitude.allCases.map(\.bloomDiameter) == [68, 52, 42, 34, 0])
         #expect(StarMagnitude.allCases.filter(\.hasSpikes) == [.first])
