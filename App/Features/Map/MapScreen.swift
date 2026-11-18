@@ -551,9 +551,9 @@ struct MapScreen: View {
                 .goldToolbarTint()
             }
         } else {
-            // Back and forward only in One Song, where there's song history.
+            // Back and forward only in One Song, where there's song history, at the bar's leading edge.
             if mode == .tree {
-                ToolbarItemGroup(placement: .navigation) {
+                ToolbarItemGroup(placement: Self.historyPlacement) {
                     Group {
                         backButton
                         forwardButton
@@ -586,6 +586,16 @@ struct MapScreen: View {
                 .goldToolbarTint()
             }
         }
+    }
+
+    /// Back and Forward on iPad and the Mac: leading. On iPad, beside the middle's secondary actions, the
+    /// navigation placement went to the trailing side, by More.
+    private static var historyPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .navigation
+        #else
+        .topBarLeading
+        #endif
     }
 
     /// Where the view control goes on iPad and the Mac: the middle of the bar.

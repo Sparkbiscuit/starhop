@@ -176,13 +176,22 @@ struct SongCard: View, Animatable {
         let isHero = metrics.focusStyle == .hero
         let titleLines = isHero ? min(max(heroTitleLines, 1), 2) : 2
         let artistLines = isHero ? 1 : 2
+        // The compact focus card's › sits at the end of its title row: its stats row has no room to spare.
+        // From halfway, as the title takes its focus lines.
+        let titleChevron = card.isFocus && towardFocus && !isHero
         return VStack(alignment: .leading, spacing: (1 + t) * s) {
-            Text(verbatim: parts.title)
-                .font(.system(size: (15 + 2 * t) * s, weight: .semibold))
-                .foregroundStyle(.primary)
-                .lineLimit(towardFocus ? titleLines : 1)
-                .minimumScaleFactor(towardFocus ? 0.9 : 0.8)
-                .allowsTightening(!towardFocus)
+            HStack(alignment: .firstTextBaseline, spacing: 6 * s) {
+                Text(verbatim: parts.title)
+                    .font(.system(size: (15 + 2 * t) * s, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(towardFocus ? titleLines : 1)
+                    .minimumScaleFactor(towardFocus ? 0.9 : 0.8)
+                    .allowsTightening(!towardFocus)
+                if titleChevron {
+                    Spacer(minLength: 0)
+                    FocusCardChevron(scale: s)
+                }
+            }
             Text(verbatim: parts.artists)
                 .font(.system(size: (nodeDetailSize + (14 - nodeDetailSize) * t) * s))
                 .foregroundStyle(Color.ink2)
@@ -223,8 +232,9 @@ struct SongCard: View, Animatable {
         }
     }
 
-    /// The focus card's key, tempo and energy, in one row, and at its trailing end the › that says a tap on
-    /// the card opens the song's page, as the sky's nameplate says (docs/design/navigation.md, The rules).
+    /// The focus card's key, tempo and energy, in one row. On the hero card (iPad and the Mac) the row ends
+    /// in the › that says a tap on the card opens the song's page, as the sky's nameplate says
+    /// (docs/design/navigation.md, The rules); the compact card's is on its title row (`names`).
     private func focusStats(s: CGFloat) -> some View {
         HStack(spacing: 6 * s) {
             MapKeyBadge(key: song.effectiveKey, size: .large, scale: s)
@@ -232,13 +242,20 @@ struct SongCard: View, Animatable {
                 .layoutPriority(-1)
             if metrics.focusStyle == .hero { Spacer(minLength: 0) }
             MapEnergyMeter(value: song.effectiveEnergy, scale: s)
-            // Below the tempo's priority, so the tempo keeps its width and the › takes what's left.
-            if metrics.focusStyle == .compact { Spacer(minLength: 0).layoutPriority(-2) }
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13 * s, weight: .semibold))
-                .foregroundStyle(Color.ink2)
-                .accessibilityHidden(true)
+            if metrics.focusStyle == .hero { FocusCardChevron(scale: s) }
         }
+    }
+}
+
+/// The focus card's ›: a tap on the card opens the song's page.
+private struct FocusCardChevron: View {
+    let scale: CGFloat
+
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13 * scale, weight: .semibold))
+            .foregroundStyle(Color.ink2)
+            .accessibilityHidden(true)
     }
 }
 
