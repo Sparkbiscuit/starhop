@@ -160,9 +160,11 @@ struct MixCheckTests {
         #expect(Self.near(step.score, 0.9))
     }
 
-    @Test("Key: weighted by confidence, c × score + (1 − c) × 0.6, with c the lower of the two")
+    @Test("Key: weighted by confidence, c × score + (1 − c) × 0.6, with c the lower of the two; 0.5 and up counts in full")
     func keyConfidence() {
-        #expect(Self.near(keyFactor("8A", "8A", confidence: 0.5)!.score, 0.8))
+        #expect(Self.near(keyFactor("8A", "8A", confidence: 0.5)!.score, 1))
+        #expect(Self.near(keyFactor("8A", "9A", confidence: 0.6)!.score, 0.9))
+        #expect(Self.near(keyFactor("8A", "8A", confidence: 0.4)!.score, 0.4 + 0.6 * 0.6))
         #expect(Self.near(keyFactor("8A", "8A", confidence: 0)!.score, 0.6))
         #expect(Self.near(keyFactor("8A", "9A", confidence: 0.25)!.score, 0.25 * 0.9 + 0.75 * 0.6))
         let a = Self.song("a", key: "8A", confidence: 0.9)
@@ -404,12 +406,36 @@ struct MixCheckTests {
         #expect(MixCheck.check(from: a, to: Self.song("d", bpm: 128, key: "8A", energy: 5)).trick == nil)
     }
 
-    @Test("Worth a try: in Needs a trick's range with no trick to name, led by what holds it back")
-    func worthATry() {
-        // Wasted into Messy: −0.9%, 10B to 11B, the same energy, but another genre ten years on, with the
-        // analyzer's key confidences.
+    @Test("Estimated keys from 0.5 count in full: Wasted into Messy should work, and says its keys are estimated")
+    func estimatedKeysShouldWork() {
+        // Wasted into Messy: −0.9%, 10B to 11B, the same energy, another genre ten years on, with the
+        // analyzer's key confidences (0.75 and 0.6). Before 2026-11-18 it was Worth a try.
         let wasted = Self.song("wasted", bpm: 112, key: "10B", confidence: 0.75, energy: 6, genres: ["Dance"], year: 2014)
         let messy = Self.song("messy", bpm: 111, key: "11B", confidence: 0.6, energy: 6, genres: ["Alternative"], year: 2024)
+        let result = MixCheck.check(from: wasted, to: messy)
+        #expect(result.band == .shouldWork)
+        #expect(result.reasons.key?.isEstimated == true)
+        #expect(result.reasons.key?.confidence == 0.6)
+        // The same key at 1.5% with estimates at 0.55: Should work.
+        let a = Self.song("a", bpm: 120, key: "8A", confidence: 0.55, energy: 5)
+        #expect(MixCheck.check(from: a, to: Self.song("b", bpm: 121.8, key: "8A", confidence: 0.55, energy: 5)).band == .shouldWork)
+        // Under 0.5 the spec's weighting holds.
+        let unsure = Self.song("c", bpm: 120, key: "8A", confidence: 0.3, energy: 5)
+        #expect(Self.near(MixCheck.check(from: unsure, to: unsure).reasons.key!.score, 0.3 + 0.7 * 0.6))
+        // A key the user set isn't an estimate.
+        var set = messy
+        set.keyOverride = Camelot.parseKey("11B")
+        var setWasted = wasted
+        setWasted.keyOverride = Camelot.parseKey("10B")
+        #expect(MixCheck.check(from: setWasted, to: set).reasons.key?.isEstimated == false)
+    }
+
+    @Test("Worth a try: in Needs a trick's range with no trick to name, led by what holds it back")
+    func worthATry() {
+        // Wasted into Messy as above, but with keys the analyzer is unsure of (0.4): another genre ten years
+        // on holds it back, and no trick fixes that.
+        let wasted = Self.song("wasted", bpm: 112, key: "10B", confidence: 0.4, energy: 6, genres: ["Dance"], year: 2014)
+        let messy = Self.song("messy", bpm: 111, key: "11B", confidence: 0.4, energy: 6, genres: ["Alternative"], year: 2024)
         let result = MixCheck.check(from: wasted, to: messy)
         #expect((MixCheck.needsTrickFrom..<MixCheck.shouldWorkFrom).contains(result.score!))
         #expect(result.band == .worthATry)
@@ -420,13 +446,13 @@ struct MixCheckTests {
 
     @Test("Needs a trick always names its trick, and says what set it first")
     func needsATrickNamesIt() {
-        let a = Self.song("a", bpm: 120, key: "8A", confidence: 0.7, energy: 5, genres: ["Dance"], year: 2015)
+        let a = Self.song("a", bpm: 120, key: "8A", confidence: 0.4, energy: 5, genres: ["Dance"], year: 2015)
         var seen: Set<MixBand> = []
         for bpm in stride(from: 100.0, through: 140, by: 1.5) {
             for key in ["8A", "9A", "3A", "11A", "2B", "8B"] {
                 for energy in [3, 5, 8] {
                     for (genre, year) in [("Dance", 2015), ("Rock", 1995)] {
-                        let b = Self.song("b", bpm: bpm, key: key, confidence: 0.7, energy: energy, genres: [genre], year: year)
+                        let b = Self.song("b", bpm: bpm, key: key, confidence: 0.4, energy: energy, genres: [genre], year: year)
                         let result = MixCheck.check(from: a, to: b)
                         seen.insert(result.band)
                         switch result.band {
@@ -451,6 +477,35 @@ struct MixCheckTests {
         #expect(MixCheck.check(from: b, to: Self.song("e", bpm: 128, key: "3A", energy: 5),
                                context: MixCheck.Context(toKey: Camelot.parseKey("8A"))).lead == .key)
         #expect(MixCheck.check(from: b, to: Self.song("f", bpm: 128, key: "8A", energy: 9)).lead == .energy)
+    }
+
+    @Test("Fits is the tight list: proven, Should work, Needs a trick within 6%; rides past it, Worth a try and Hard stay out")
+    func tightFit() {
+        let a = Self.song("a", bpm: 100, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        func check(_ bpm: Double, _ key: String = "8A", energy: Int = 5, genre: String = "Dance", year: Int = 2020) -> MixCheckResult {
+            MixCheck.check(from: a, to: Self.song("b", bpm: bpm, key: key, energy: energy, genres: [genre], year: year))
+        }
+        let same = check(101)
+        #expect(same.band == .shouldWork && same.isTightFit)
+        let ride5 = check(105)
+        #expect(ride5.band == .needsTrick && ride5.trick == .pitch && ride5.isTightFit)
+        let ride8 = check(108)
+        #expect(ride8.band == .needsTrick && ride8.trick == .pitch)
+        #expect(ride8.band.isFit && !ride8.isTightFit)
+        let shift = check(101, "3A")
+        #expect(shift.trick == .keyShift && shift.isTightFit)
+        let cut = check(101, energy: 9, genre: "Rock")
+        #expect(cut.trick == .cut && cut.isTightFit)
+        let saved = MixCheck.check(
+            from: a, to: Self.song("b", bpm: 130, key: "2B"),
+            context: MixCheck.Context(graph: TransitionGraph([Transition(from: "a", to: "b", createdAt: Self.epoch)]))
+        )
+        #expect(saved.band == .proven && saved.isTightFit)
+        let unsure = MixCheck.check(
+            from: Self.song("u", bpm: 112, key: "10B", confidence: 0.4, energy: 6, genres: ["Dance"], year: 2014),
+            to: Self.song("v", bpm: 111, key: "11B", confidence: 0.4, energy: 6, genres: ["Alternative"], year: 2024)
+        )
+        #expect(unsure.band == .worthATry && !unsure.isTightFit)
     }
 
     // MARK: - Proven

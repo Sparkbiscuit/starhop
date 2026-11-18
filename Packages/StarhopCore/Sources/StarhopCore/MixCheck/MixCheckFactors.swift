@@ -69,6 +69,16 @@ extension MixCheck {
     static let keyConfidenceFloor = 0.6
 
     /// A song's key confidence, 0 to 1: a key the user set (or a played key) is sure.
+    /// A key confidence from here up counts in full for the band. Preview estimates land around 0.6, and the
+    /// spec's weighting held every same-key pair of them under Should work (2026-11-18: none of Nick's 32
+    /// songs' pairs read Should work); the line says "keys estimated" instead.
+    public static let fullKeyConfidence = 0.5
+
+    /// True when the song's own key is the analyzer's preview estimate.
+    static func isEstimatedKey(_ song: Song) -> Bool {
+        song.keyOverride == nil && song.key?.source == .previewEstimate
+    }
+
     static func keyConfidence(_ song: Song) -> Double {
         if song.keyOverride != nil { return 1 }
         guard let key = song.key else { return 0 }
@@ -114,10 +124,12 @@ extension MixCheck {
             }
         }
         let confidence = min(playsA ? 1 : keyConfidence(a), playsB ? 1 : keyConfidence(b))
-        let effective = confidence * best + (1 - confidence) * keyConfidenceFloor
+        let counted = confidence >= fullKeyConfidence ? 1 : confidence
+        let effective = counted * best + (1 - counted) * keyConfidenceFloor
+        let isEstimated = (!playsA && isEstimatedKey(a)) || (!playsB && isEstimatedKey(b))
         return MixReasons.Key(
             from: keyA, to: keyB, relation: relation.kind, shift: shift, isPlayedKey: isPlayed, drift: drift,
-            confidence: confidence, score: effective
+            confidence: confidence, score: effective, isEstimated: isEstimated
         )
     }
 

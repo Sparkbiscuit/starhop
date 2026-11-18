@@ -925,6 +925,18 @@
         }
       }
     },
+    "booth.mix.keysEstimated" : {
+      "comment" : "Booth, Could Work, last in the reason line: one of the keys is estimated from the preview.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keys estimated"
+          }
+        }
+      }
+    },
     "booth.mix.needsTrick" : {
       "comment" : "Booth, Could Work: the mix check's middle predicted band, as a capsule.",
       "extractionState" : "manual",
@@ -4333,6 +4345,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "mixcheck.reason.keysEstimated" : {
+      "comment" : "Mix check reason, last: one of the keys is estimated from the preview, so the band takes it on trust.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keys estimated"
           }
         }
       }
