@@ -192,3 +192,41 @@ With each pair it writes both songs' title, artist, key, whole BPM, the band, Mi
    - **In Booth:** it stops at Now's length, and 30 seconds past the length it's left out until the next Mixed In.
    - **In the Live Activity:** the timer's interval ends at the length (`Text(timerInterval: start...start + length)`), so it stops at "3:10" by itself.
 2. **The reason line's BPMs aren't whole.** Dummo Loop's row says 99, and its reason says "112 to 98.7 BPM". The reason line takes `BPMText.whole` like every row, and the percentage keeps its one decimal: "112 to 99 BPM (−11.9%)".
+
+## The gate, Try Next and the controls, 2026-11-18 15:50
+
+**Try Next: pass, with one wording fix before the cut.** Branch `worktree-agent-ac11e3a078240acda` at 2d057d3. Shots are in that worktree's `build/widget-shots/trynext-*`.
+
+**What passed:**
+- **Small, as drawn:**
+  - the two arts overlapped, with the dashed hop line from A's key colour into B's;
+  - "3am", then "→ Pretty Fly (Fo…";
+  - the band word in its colour;
+  - no gold.
+- **Medium, as drawn:** A and B, each with art, title, artist, key badge and whole BPM, and the dashed line between them.
+- **Empty states:** both sentences are as written, in `ink2`, in small and medium.
+- **Taps:**
+  - a pair opens Jot with both songs filled;
+  - all tried opens Jot empty;
+  - no library opens Add Songs.
+- **The gallery:** name and description as written.
+  - The placeholder shows Ritual and Saving Up on key-colour tiles with `music.note`, not their album art. That's right: the extension mustn't bundle real album art.
+
+**Two changes, accepted:**
+1. **The small widget shows the band word alone** ("Needs a trick"). The trick and the reason are on the medium widget, and in Jot after a tap.
+2. **In tinted mode the art is desaturated and takes the tint,** rather than going flat white. The words still carry the pair.
+
+**Fix before the cut: the medium widget's bottom line has two colons in a row.** It reads "Needs a trick: key shift: Works if you pitch…".
+- **What to show:** the band, with its trick when there is one, in the band colour, as Jot's band badge writes it. Then " · ", then the reason in `ink2`, cut at the tail.
+  - "Needs a trick: key shift · Works if you pitch Pretty Fly…"
+  - "Should work · 115 to 130 BPM (+13%), 2B to 2A"
+- **The same separator** as the Lock Screen's how line.
+- **VoiceOver** reads it with a comma in place of the dot.
+
+**After the merge, check:** the reason's BPMs are whole ("116 to 123 BPM"), from the lead's a972813.
+
+**The Listen and Booth controls: accepted unseen.** The simulator draws their glyphs blank and doesn't answer taps. They use Jot's control plumbing with the glyphs and links ruled above. On the first TestFlight build, on a real iPhone, check:
+1. Control Center's gallery lists Jot, Listen, Booth, in that order.
+2. Listen shows `shazam.logo` and Booth shows `headphones`, both white; only Jot is gold.
+3. Each opens what it says: Listen opens Jot already listening, and Booth opens Booth, or the night that's open.
+4. One on the Action button.
