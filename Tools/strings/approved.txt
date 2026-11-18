@@ -613,3 +613,9 @@ map.suggestion.hint
 map.suggestion.save
 # Usability 2, finding 1, 2026-11-18: the iPad's own sidebar button on each place's root.
 command.showSidebar
+# Booth's Live Activity, 2026-11-18 (docs/design/booth-live-activity.md, Strings).
+booth.activity.position
+booth.activity.positionShort
+booth.activity.spokenNow
+booth.activity.spokenNowKey
+booth.activity.spokenUpNextKey

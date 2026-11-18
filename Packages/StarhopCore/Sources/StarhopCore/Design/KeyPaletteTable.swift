@@ -1,5 +1,9 @@
 import Foundation
 
+// Self-contained (Foundation only): the widget extension compiles this file as well (project.yml,
+// StarhopWidgets), so Booth's Live Activity draws the same key colours without linking StarhopCore. The
+// lookups by `MusicalKey` and `CamelotKey` are in KeyPalette+Camelot.swift.
+
 /// A colour as plain sRGB components, 0 to 1. StarhopCore has no SwiftUI, so the app turns this into a
 /// `Color`; the numbers live here so the contrast test can check them headless.
 public struct SRGBColor: Sendable, Hashable {
@@ -93,28 +97,16 @@ public enum KeyPalette {
         highContrast ? 0.70 : 0.35
     }
 
-    /// The key's colour for text, glyphs, rails and map lines in `scheme`.
-    public static func color(_ key: MusicalKey, scheme: Scheme) -> SRGBColor {
-        color(Camelot.toCamelot(key), scheme: scheme)
-    }
-
-    public static func color(_ camelot: CamelotKey, scheme: Scheme) -> SRGBColor {
-        let entry = entries[camelot.number - 1]
-        switch (scheme, camelot.letter) {
-        case (.dark, .a): return entry.darkA
-        case (.dark, .b): return entry.darkB
-        case (.light, .a): return entry.lightA
-        case (.light, .b): return entry.lightB
+    /// The colour for Camelot `number` (1 to 12) on the A ring or, with `b`, the B ring, in `scheme`.
+    /// Out of range numbers wrap round the wheel.
+    public static func color(camelotNumber number: Int, b: Bool, scheme: Scheme) -> SRGBColor {
+        let entry = entries[((number - 1) % 12 + 12) % 12]
+        switch (scheme, b) {
+        case (.dark, false): return entry.darkA
+        case (.dark, true): return entry.darkB
+        case (.light, false): return entry.lightA
+        case (.light, true): return entry.lightB
         }
-    }
-
-    /// The colour a badge's fill and stroke are drawn from: the dark colour in both schemes.
-    public static func fillBase(_ key: MusicalKey) -> SRGBColor {
-        color(Camelot.toCamelot(key), scheme: .dark)
-    }
-
-    public static func fillBase(_ camelot: CamelotKey) -> SRGBColor {
-        color(camelot, scheme: .dark)
     }
 
     private static func entry(_ darkA: UInt32, _ darkB: UInt32, _ lightA: UInt32, _ lightB: UInt32) -> Entry {

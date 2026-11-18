@@ -577,6 +577,66 @@
         }
       }
     },
+    "booth.activity.position" : {
+      "comment" : "Booth's Live Activity, the position estimate on the Lock Screen: the running time, then Now's length (\"≈ 2:58 / 3:41\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "booth.activity.positionShort" : {
+      "comment" : "Booth's Live Activity, the position estimate in the Dynamic Island, or with no known length: the running time (\"≈ 2:58\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@"
+          }
+        }
+      }
+    },
+    "booth.activity.spokenNow" : {
+      "comment" : "VoiceOver, Booth's Live Activity: Now. The argument is the title, key and tempo (\"brand new chanel$, 2B, F sharp major, 126 BPM\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now, %@"
+          }
+        }
+      }
+    },
+    "booth.activity.spokenNowKey" : {
+      "comment" : "VoiceOver, Booth's Live Activity in the Dynamic Island: Now's key code (\"Now in 2B\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now in %@"
+          }
+        }
+      }
+    },
+    "booth.activity.spokenUpNextKey" : {
+      "comment" : "VoiceOver, Booth's Live Activity in the Dynamic Island: Up Next's key code (\"Up next in 2B\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up next in %@"
+          }
+        }
+      }
+    },
     "booth.back" : {
       "comment" : "Booth's bottom bar: take the last Mixed In back.",
       "extractionState" : "manual",

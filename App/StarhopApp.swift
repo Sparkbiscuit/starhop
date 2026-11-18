@@ -14,6 +14,8 @@ struct StarhopApp: App {
     /// Songs and transitions in Spotlight, kept in step with the library (App/Model/SpotlightIndexer.swift).
     @State private var spotlight: SpotlightIndexer
     #if os(iOS)
+    /// Booth's night on the Lock Screen and in the Dynamic Island (App/Features/Booth/BoothLiveActivity.swift).
+    @State private var liveActivity: BoothLiveActivity
     @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
     #endif
 
@@ -28,7 +30,11 @@ struct StarhopApp: App {
         _appleMusic = State(initialValue: appleMusic)
         _analysis = State(initialValue: PreviewAnalysisQueue(library: library))
         _backfill = State(initialValue: CatalogBackfillQueue(library: library, music: appleMusic))
-        _booth = State(initialValue: BoothModel(library: library))
+        let booth = BoothModel(library: library)
+        _booth = State(initialValue: booth)
+        #if os(iOS)
+        _liveActivity = State(initialValue: BoothLiveActivity(booth: booth))
+        #endif
         _spotlight = State(initialValue: SpotlightIndexer(library: library))
     }
 
@@ -48,6 +54,10 @@ struct StarhopApp: App {
                 .task { analysis.start() }
                 .task { backfill.start() }
                 .task { spotlight.start() }
+                #if os(iOS)
+                // Once, for the app: it watches the night whatever the windows show.
+                .task { liveActivity.start() }
+                #endif
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif

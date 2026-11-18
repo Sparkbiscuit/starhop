@@ -46,9 +46,20 @@ enum BoothDebugLaunch {
             guard chooseFirst(booth) else { break }
             booth.mixIn()
         }
+        // `after`: the demo links go out of the Now the mixes leave, so Up Next's cues sit under a running
+        // position (the Live Activity's shots). YES put them out of the night's first song, above.
+        if DebugFlags.string("StarhopBoothDemo")?.lowercased() == "after", let nowID = booth.night?.nowID {
+            await addDemoLinks(from: nowID, booth: booth, library: library)
+        }
         switch DebugFlags.string("StarhopBoothUpNext")?.lowercased() {
         case "proven":
             if let link = booth.plan.proven.first { booth.choose(link.songID, source: .proven) }
+        case "predicted":
+            // Could Work's first pick, Needs a trick if there is one (its line leads with the trick).
+            let picks = booth.couldWork(booth.plan)
+            if let pick = picks.first(where: { $0.bandColor == .trick }) ?? picks.first {
+                booth.choose(pick.songID, source: .predicted)
+            }
         case "yes", "1", "true":
             _ = chooseFirst(booth)
         default:
