@@ -8,8 +8,8 @@ import SwiftUI
 /// - **A full song** (Apple Music subscribers): the same row, one line for the title and artists, and under
 ///   it the song's place: elapsed, a gold line to drag or tap (the playhead), and the time left. Same
 ///   height as the preview's, so nothing around the bar moves when one plays.
-/// - `.accessory`: inside the iPhone tab bar's bottom accessory, which supplies the glass. When the tab
-///   bar minimizes, the inline form shows the art and play/pause only.
+/// - `.accessory`: inside the iPhone tab bar's bottom accessory, which supplies the glass (tinted night
+///   here too). When the tab bar minimizes, the inline form shows the art and play/pause only.
 /// - `.capsule`: its own glass capsule, at most 480 wide, for iPad, the Mac and the iPhone fallback, tinted
 ///   night so rows scrolling under it don't fight its words (the whole-app audit, item 6).
 struct NowPlayingBar: View {
@@ -40,6 +40,10 @@ struct NowPlayingBar: View {
             case .accessory:
                 content(song)
                     .padding(.horizontal, isInline ? 4 : 10)
+                    // The accessory's own glass, tinted night as the capsule's is, so rows under it don't
+                    // show through its words (the whole-app audit, item 6).
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.nightNavy.opacity(0.72), in: .capsule)
             case .capsule:
                 content(song)
                     .padding(.leading, 8)
@@ -125,38 +129,39 @@ struct NowPlayingBar: View {
 
     // MARK: - A full song
 
-    /// The art and the title line open the song; the line under the title is the scrubber, so it takes
-    /// its own touches.
+    /// The whole 44pt strip of art and words opens the song, as a preview's does; the scrubber lies over
+    /// the slot left for it under the title, so it takes its own touches.
     private func fullSongInfo(_ song: Song) -> some View {
-        HStack(spacing: 10) {
-            Button {
-                app.showSong(song.id)
-            } label: {
+        Button {
+            app.showSong(song.id)
+        } label: {
+            HStack(spacing: 10) {
                 ArtworkView(template: song.artworkURL, size: 32, key: song.effectiveKey)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // The title beside it says the same, once, to VoiceOver.
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Button {
-                    app.showSong(song.id)
-                } label: {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(Self.titleLine(song))
                         .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
+                    Color.clear
+                        .frame(height: Scrubber.height)
+                        .anchorPreference(key: ScrubberSlot.self, value: .bounds) { $0 }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: song.display.title + ", " + song.display.artists))
-                .accessibilityHint(Text(.playerOpenSongHint))
-
-                Scrubber(elapsed: player.elapsed, duration: player.duration) { player.seek(to: $0) }
-                    .accessibilityIdentifier("player.position")
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: song.display.title + ", " + song.display.artists))
+        .accessibilityHint(Text(.playerOpenSongHint))
+        .overlayPreferenceValue(ScrubberSlot.self) { slot in
+            GeometryReader { proxy in
+                if let slot {
+                    let frame = proxy[slot]
+                    Scrubber(elapsed: player.elapsed, duration: player.duration) { player.seek(to: $0) }
+                        .accessibilityIdentifier("player.position")
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(x: frame.minX, y: frame.minY)
+                }
+            }
         }
     }
 
@@ -198,6 +203,9 @@ struct NowPlayingBar: View {
 /// it moves the song there when it's let go. VoiceOver reads it as an adjustable position, 15 seconds a
 /// swipe.
 private struct Scrubber: View {
+    /// The row's height: the times and the track.
+    static let height: CGFloat = 14
+
     let elapsed: TimeInterval
     let duration: TimeInterval
     let onSeek: (TimeInterval) -> Void
@@ -279,7 +287,16 @@ private struct Scrubber: View {
                     }
             )
         }
-        .frame(height: 14)
+        .frame(height: Self.height)
+    }
+}
+
+/// Where the scrubber goes in the full song's strip: the slot under the title.
+private struct ScrubberSlot: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = value ?? nextValue()
     }
 }
 

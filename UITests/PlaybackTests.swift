@@ -6,7 +6,7 @@ import XCTest
 /// the fallback to the preview when MusicKit throws or never answers. The real thing is checked on a phone.
 final class PlaybackTests: StarhopUITestCase {
     /// A whole song: the bar's play/pause says Pause (not Pause Preview), the scrubber is there, starts where
-    /// asked, and moves 15 seconds a VoiceOver swipe; the bar passes the audit.
+    /// asked, and a tap on its line moves the song there; the bar passes the audit.
     @MainActor
     func testFullSongBar() throws {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopPlay", "Wasted",
@@ -16,10 +16,11 @@ final class PlaybackTests: StarhopUITestCase {
         XCTAssertEqual(byID(app, "player.playPause").label, "Pause", "play/pause on a whole song")
         let start = position.value as? String ?? ""
         XCTAssertTrue(start.hasPrefix("1 minute, 1"), "the song starts 72 seconds in; the scrubber reads \(start)")
-        position.increment()
+        // Wasted is 3:10; 60% across the row is about two thirds along the line, past two minutes.
+        position.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
         pause(1)
         let moved = position.value as? String ?? ""
-        XCTAssertTrue(moved.hasPrefix("1 minute, 2") || moved.hasPrefix("1 minute, 3"), "15 seconds on; it reads \(moved)")
+        XCTAssertTrue(moved.hasPrefix("2 minutes"), "a tap two thirds along; it reads \(moved)")
         try audit(app, "the player with a whole song")
     }
 
@@ -53,6 +54,7 @@ final class PlaybackTests: StarhopUITestCase {
     func testPlayFromTheCue() throws {
         let app = try launch(.nicks, "-StarhopFakeFullSongs", "play", "-StarhopTransition", "Wasted|Ritual", "-StarhopCueIn", "112")
         let row = byID(app, "transition.cuePlay")
+        scrollToCues(app, until: row)
         waitFor(row, "Play Ritual from 1:52 in Cue Points", settle: 1)
         XCTAssertEqual(row.label, "Play Ritual from 1:52")
         try audit(app, "the transition editor with the cue's play row", modal: !isPad)
@@ -69,7 +71,21 @@ final class PlaybackTests: StarhopUITestCase {
     func testPreviewsOnlyHasNoCueRow() throws {
         let app = try launch(.nicks, "-StarhopPreviewsOnly", "YES", "-StarhopTransition", "Wasted|Ritual", "-StarhopCueIn", "112")
         waitFor(byID(app, "transition.editor"), "the transition editor", settle: 1)
+        let into = app.textFields["Into Ritual"].firstMatch
+        scrollToCues(app, until: into)
+        XCTAssertTrue(into.exists, "the Into Ritual cue field, so the section is on screen")
         XCTAssertFalse(byID(app, "transition.cuePlay").exists, "Play from the cue shows only with whole songs")
+    }
+
+    /// Scrolls the transition editor until `element` is there (Cue Points sits below the fold).
+    private func scrollToCues(_ app: XCUIApplication, until element: XCUIElement) {
+        let editor = byID(app, "transition.editor")
+        _ = editor.waitForExistence(timeout: 20)
+        pause(1)
+        for _ in 0..<6 where !element.exists || !element.isHittable {
+            editor.swipeUp()
+            pause(0.5)
+        }
     }
 
     /// A set's Share menu offers Apple Music Playlist on iPhone and iPad. Not tapped: on the simulator it
