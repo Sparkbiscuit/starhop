@@ -138,3 +138,32 @@ Expanded, with the buttons:
 - **Mixed In on the Lock Screen.** The island has it (above). The Lock Screen stays a glance, for the reasons given there.
 - **The out cue turning gold** in the activity. It needs a scheduled update, or push, which waits for sync's server.
 - **iPad and the Mac.** iPad has no Dynamic Island, and Booth's Mac window is already its own glance.
+
+## The gate, 2026-11-18 13:10
+
+**Pass. One small fix and one polish, neither blocking the 14:30 build.** Branch `worktree-agent-a5ad7f5d5968ef3c3` at f8a995e. Shots are in that worktree's `build/live-shots/`.
+
+**Lock Screen:**
+- Proven: both titles, ⑂ keys and whole BPMs, "≈ 0:18 / 3:10", the solid hop line from 2B into 3B, and "Out 3:12 → In 0:32 · Echo Out".
+- Untried: the dashed line, and "Needs a trick: cut rather than blend, …" with the trick first.
+- No Up Next: "UP NEXT  Pick what's next", with no line.
+- The tint is black. The system draws its own translucency over the wallpaper, which is the system's to draw.
+
+**The island:**
+- Compact: Now's code in its colour leading. Trailing is "→ 3B", "→ 11B", or headphones with no Up Next.
+- Expanded: Now's badge, title and BPM, and "≈ 0:10"; then Up Next and the how line beside the hop line.
+- `keylineTint` is set.
+
+**End Night:** the island is gone in the next frame.
+
+**The position** stops by itself: the timer runs over `start...start + length`.
+
+**The agent's two calls, both accepted:**
+1. **NOW lines up with the titles,** not with the hop line. The line reads as joining the two songs either way, and the labels line up with what they label.
+2. **"Echo Out" as the app writes it.** Booth's own card says "Echo Out", and the activity uses the app's words.
+
+**Small fix:** with no Up Next, the expanded island centres "UP NEXT  Pick what's next". Every other state starts that line at the leading edge, beside where the hop line would be. Lead-align it, so the empty state reads as the same place with nothing in it.
+
+**Polish, for the 5pm build if there's time:** only the cues are monospaced, "Out 3:12 → In 0:32". The technique after the dot ("Echo Out") goes in the proportional face at the same size and weight. In mono it reads as code.
+
+**Not covered:** a real iPhone, Always-On, the minimal island, VoiceOver and StandBy. Please check them by hand on Nick's phone from the TestFlight build. The minimal island needs a second app's activity alongside, such as a timer.
