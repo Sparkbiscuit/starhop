@@ -296,6 +296,22 @@ struct FullTrackQueueTests {
         #expect(queue.outcomes.values.allSatisfy { $0 == .written })
     }
 
+    @Test("Back in front before the cancelled file answers: it still goes again, not counted as done")
+    func quickReturn() async throws {
+        let database = try library(1)
+        let stub = Stub(estimates: whole(), held: true)
+        let queue = FullTrackQueue(versions: versions, maxConcurrent: 1, read: stub.read)
+        queue.enqueue([job(0)], into: database)
+        #expect(await eventually { stub.calls.count == 1 })
+        queue.setConditions(.init(isInBackground: true))
+        queue.setConditions(.init())
+        #expect(await eventually { stub.calls.count == 2 }, "read again once the cancelled answer came back")
+        stub.release()
+        await queue.waitUntilIdle()
+        #expect(queue.runDone == 1)
+        #expect(queue.outcomes[fingerprint(0)] == .written)
+    }
+
     @Test("An edit made while the file is read survives the write")
     func editDuringRead() async throws {
         let database = try library(1)

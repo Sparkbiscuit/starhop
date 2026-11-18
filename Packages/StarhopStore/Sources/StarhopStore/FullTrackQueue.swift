@@ -267,8 +267,9 @@ public final class FullTrackQueue {
         workers[fingerprint] = nil
         inFlight[fingerprint] = nil
         switch outcome {
-        case .cancelled where pause == .background:
-            // Sent to the background mid-file: first in line on return.
+        case .cancelled:
+            // Only the queue cancels a reading (the app went to the background; `stop()`'s answers never get
+            // here), and the app may be back in front before the answer comes: first in line either way.
             waiting.insert(job, at: 0)
         case .failed(.timedOut) where timeouts[fingerprint, default: 0] < Self.retriesAfterTimeout:
             // Usually iCloud still downloading it: once more, after the rest.
