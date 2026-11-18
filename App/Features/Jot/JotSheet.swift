@@ -389,25 +389,8 @@ struct JotSheet: View {
         let pick = field == .from ? from : into
         let side = field == .from ? "from" : "into"
         if let pick, pick.heard {
-            // One layout at every size (the audit reads a layout that switches as partial Dynamic Type): the
-            // words wrap before they squeeze, and the link keeps the trailing edge.
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: "shazam.logo")
-                    .accessibilityHidden(true)
-                Text(.listenMatched)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .layoutPriority(1)
-                    .accessibilityIdentifier("jot.listen.matched.\(side)")
-                Spacer(minLength: 8)
-                if let url = pick.appleMusicURL {
-                    appleMusicLink(url, side: side)
-                }
-            }
-            .frame(minHeight: 28)
-            .font(.footnote)
-            .foregroundStyle(.ink2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .transition(.opacity)
+            ListenMatchedFootnote(side: side, appleMusicURL: pick.appleMusicURL)
+                .transition(.opacity)
         } else if pick == nil, let note = listenNotes[field] {
             VStack(alignment: .leading, spacing: 0) {
                 Text(message(for: note))
@@ -428,23 +411,6 @@ struct JotSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .transition(.opacity)
         }
-    }
-
-    /// "Apple Music ↗": the song in Apple Music, required for every match there (DPLA 3.3.6(E)). Its 44pt
-    /// target comes from padding, so the words grow with Dynamic Type.
-    private func appleMusicLink(_ url: URL, side: String) -> some View {
-        Link(destination: url) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(.listenAppleMusic)
-                    .fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "arrow.up.forward")
-                    .imageScale(.small)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, 13)
-            .contentShape(Rectangle())
-        }
-        .accessibilityIdentifier("jot.listen.appleMusic.\(side)")
     }
 
     /// A `goldText` link under a footnote (Try Again, Open Settings), its 44pt target from padding.
@@ -521,6 +487,16 @@ struct JotSheet: View {
         }
     }
 
+    /// Focuses a field that's coming back in this update (the listening row leaving): focus set in the same
+    /// update found no field to take it, so it's asked for a moment later, if the field is still empty.
+    private func focusWhenBack(_ field: Field) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard listeningSlot == nil, (field == .from ? from : into) == nil else { return }
+            focus = field
+        }
+    }
+
     /// Stop: the field goes back to how it was.
     private func stopListening() {
         listenTask?.cancel()
@@ -558,10 +534,10 @@ struct JotSheet: View {
             if field == .from, into == nil { listenFocus = .into }
         case .noMatch:
             listenNotes[field] = .noMatch
-            focus = field
+            focusWhenBack(field)
         case .offline:
             listenNotes[field] = .offline
-            focus = field
+            focusWhenBack(field)
         case .denied:
             listenNotes[field] = .denied
         case .cancelled:
@@ -1455,5 +1431,69 @@ private struct JotKeyMenu: View {
         .accessibilityLabel(Text(.jotKeyLabel))
         .accessibilityValue(Text(verbatim: played.map(KeyName.long) ?? ""))
         .accessibilityIdentifier("jot.key")
+    }
+}
+
+// MARK: - Listen's matched footnote
+
+/// "Matched by Shazam" with the Apple Music link, under a field holding a heard song. One line with the link at
+/// the trailing edge; at accessibility sizes the link goes on the line under the words, leading. Its own view so
+/// only the footnote reads the Dynamic Type size, not the whole sheet.
+private struct ListenMatchedFootnote: View {
+    let side: String
+    let appleMusicURL: URL?
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) {
+                    mark.padding(.top, 6)
+                    link
+                }
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    mark
+                    Spacer(minLength: 8)
+                    link
+                }
+            }
+        }
+        .frame(minHeight: 28)
+        .font(.footnote)
+        .foregroundStyle(.ink2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var mark: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "shazam.logo")
+                .accessibilityHidden(true)
+            Text(.listenMatched)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                .accessibilityIdentifier("jot.listen.matched.\(side)")
+        }
+    }
+
+    /// "Apple Music ↗": the song in Apple Music, required for every match there (DPLA 3.3.6(E)). The words and
+    /// the arrow stay together on one line at every size; the 44pt target comes from padding.
+    @ViewBuilder
+    private var link: some View {
+        if let appleMusicURL {
+            Link(destination: appleMusicURL) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(.listenAppleMusic)
+                        .lineLimit(1)
+                    Image(systemName: "arrow.up.forward")
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                }
+                .fixedSize()
+                .padding(.vertical, 13)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("jot.listen.appleMusic.\(side)")
+        }
     }
 }
