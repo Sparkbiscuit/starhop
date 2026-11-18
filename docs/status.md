@@ -2,6 +2,29 @@
 
 Newest at the top.
 
+## 2026-11-18, 3:45pm: build 478 on TestFlight
+
+- **Build 0.1.0 (478)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal, What to Test set), from ec59530. New since 442, each passed by the art director:
+  - **Shazam capture:** Listen in Jot's empty slots; a pair from two Listens saves as Heard, and Jot stays open for the next. Also the "Listen" quick action and `starhop://listen`.
+  - **Booth's Dynamic Island:** Mixed In and Back in the expanded island.
+  - **Controls:** Listen and Booth controls beside Jot's.
+  - **Try Next:** the widget, small and medium, through the App Group `group.com.christoforakis.starhop`.
+  - **Sync:** wired, but off in Release behind `SyncLaunch.isOnInRelease`, so TestFlight says "iCloud sync is coming soon".
+  - **Polish:** whole BPMs in mix check's reasons; the Lock Screen's "In 0:32 · Echo Out".
+- **Signing:** two trial archives validated first. The exported app carries the App Group, production iCloud and push. The widget carries the App Group.
+- **Tests:**
+  - iPad: Jot, Listen, links, Spotlight and Smoke clean.
+  - iPhone: Live Activity, Jot, links and Spotlight clean. Earlier runs on both devices covered Booth, GhostCard, VoiceOver and Sidebar. smoke-mac.sh passed.
+  - **Open:** on the iPhone, under heavy load, one Listen audit each run flags "partially unsupported" text sizes on every plain Jot label while the keyboard is up (testNoMatch, then testHeardPairSavesAndListensOn). It passed in the agent's own runs, and an agent is making it robust for tomorrow.
+- **Only a real iPhone can check:**
+  - Control Center lists Jot, Listen, Booth, with only Jot gold, and each opens what it says.
+  - A real Shazam match from a speaker, and the microphone prompt.
+  - Mixed In from the island with the app closed.
+  - The Try Next widget's 6am rollover and refresh.
+  - The Mac's microphone under the sandbox.
+- **Portal:** Tools/release/archive.sh now passes `-allowProvisioningDeviceRegistration`, which can register this Mac as a development device for the Mac's iCloud profile. The archive log doesn't say whether it did. The portal was signed out, so it's unchecked.
+- **Also on main for tomorrow:** the analyzer's whole-file reader (step 1, StarhopAnalysis.FullTrackAnalyzer, 44 package tests) and its scoring tool (step 2, Tools/analysis-eval, 23 tests). The app doesn't call the reader yet. The scoring tool's first record: BPM matches RESULTS.md, and key exact is 27/46 through the app's decoder against 28/46 through ffmpeg (three songs flip key).
+
 ## 2026-11-18, 1:30pm: build 442 on TestFlight
 
 - **Build 0.1.0 (442)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal, What to Test set), from a5bf0d7. New since 395:
