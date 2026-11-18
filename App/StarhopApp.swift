@@ -64,6 +64,10 @@ struct StarhopApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+        // Booth opens when asked (⇧⌘B, Start Booth Here), never by itself at launch in front of the main
+        // window: the night is kept, so asking again picks it up where it was.
+        .restorationBehavior(.disabled)
+        .defaultLaunchBehavior(.suppressed)
         #endif
     }
 }
