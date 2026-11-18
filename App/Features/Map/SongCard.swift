@@ -604,10 +604,10 @@ struct MapKeyBadge: View {
                 .overlay(shape.strokeBorder(stroke, lineWidth: 1))
                 .accessibilityHidden(true)
         } else {
-            // No key yet: the badge's shape, dashed, empty, never a "?" (docs/design/usability-1.md, 2).
+            // No key yet: the badge's shape, outlined, empty, never a "?" (docs/design/usability-1.md, 2).
             Color.clear
                 .frame(width: m.minWidth * scale, height: m.height * scale)
-                .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.dash))
+                .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
                 .accessibilityHidden(true)
         }
     }

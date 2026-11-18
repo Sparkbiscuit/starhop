@@ -369,7 +369,7 @@ private struct StarMapChart: View {
                 if scene.noKeyCaption != nil {
                     Text(.starMapNoKeyYet)
                         .font(.system(size: model.captionFontSize))
-                        .foregroundStyle(Color.ink3)
+                        .foregroundStyle(Color.ink2)
                         .lineLimit(1)
                         .fixedSize()
                         .shadow(color: .nightNavy, radius: 2)
@@ -678,7 +678,7 @@ private struct PlayedKeyBadge: View {
 }
 
 /// The nameplate's key: `KeyBadge`'s look, in a text style so it follows Dynamic Type all the way. With no
-/// key yet, the badge's shape in a dashed `ink3` outline, empty, or holding a small spinner while the song
+/// key yet, the badge's shape in a solid `ink3` outline, empty, or holding a small spinner while the song
 /// waits to be analysed (docs/design/usability-1.md, 2).
 private struct NameplateKey: View {
     let key: MusicalKey?
@@ -703,7 +703,7 @@ private struct NameplateKey: View {
                         lineWidth: 1
                     )
                 } else {
-                    shape.strokeBorder(Color.ink3, style: EmptyKeyBadge.dash)
+                    shape.strokeBorder(Color.ink3, style: EmptyKeyBadge.outline)
                     if let songID { KeyFindingSpinner(songID: songID) }
                 }
             }

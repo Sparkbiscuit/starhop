@@ -6341,18 +6341,6 @@
         }
       }
     },
-    "starMap.findingKeys" : {
-      "comment" : "Star Map: the one line over the view control while keys are being found for new songs (\"Finding keys · 218 to go\"). The count is the songs still to analyse.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finding keys · %lld to go"
-          }
-        }
-      }
-    },
     "starMap.noKeyCount" : {
       "comment" : "Star Map: the line over the view control once every song still without a key is one the app couldn't find a key for (\"3 songs have no key. Set one on the song's page.\").",
       "extractionState" : "manual",
@@ -6421,6 +6409,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wheel"
+          }
+        }
+      }
+    },
+    "starMap.work.finding" : {
+      "comment" : "Star Map: the one line over the view control while songs that came in without a preview are looked up in Apple Music (\"Finding 240 in Apple Music\"). The Library subtitle's words (library.work.finding), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding %lld in Apple Music"
+          }
+        }
+      }
+    },
+    "starMap.work.reading" : {
+      "comment" : "Star Map: the one line over the view control while BPM and key are read from the songs' previews: how many are done of how many (\"Reading BPM and key, 37 of 240\"). The Library subtitle's words (library.work.reading), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading BPM and key, %1$lld of %2$lld"
           }
         }
       }

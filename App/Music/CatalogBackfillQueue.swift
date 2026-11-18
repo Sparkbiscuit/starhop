@@ -35,6 +35,9 @@ final class CatalogBackfillQueue {
     private(set) var runDone = 0
     /// Songs found and written since launch.
     private(set) var foundCount = 0
+    /// Whether it has looked at the library yet (a few seconds after launch): until then a song with no
+    /// preview isn't known to be beyond finding, so the sky doesn't call it keyless for good (`KeyFinding`).
+    private(set) var hasLooked = false
     /// Songs that moved to their `am:` ID since launch, old ID to new, so a page open on the old one can
     /// follow it.
     private(set) var moved: [String: String] = [:]
@@ -127,6 +130,7 @@ final class CatalogBackfillQueue {
     }
 
     private func update(_ songs: [Song], database: StarhopDatabase) {
+        if !hasLooked { hasLooked = true }
         for song in songs { songsByID[song.id] = song }
         let queue = songs.map(\.id).filter { !tried.contains($0) && !inFlight.contains($0) }
         // A new run counts from nothing.

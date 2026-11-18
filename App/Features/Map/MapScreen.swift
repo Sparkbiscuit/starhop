@@ -153,7 +153,7 @@ struct MapScreen: View {
                 safeFrame = frame
             }
             .modifier(SkyOverlays(mode: mode, isNetworkPresent: isNetworkPresent, arrangement: $arrangement))
-            // "Finding keys · 218 to go", over the view control while keys are being found (KeyFinding.swift).
+            // "Reading BPM and key, 37 of 240", over the view control while the library works (KeyFinding.swift).
             .modifier(SkyKeyFindingOverlay(isShown: mode == .network && isNetworkPresent, network: network, isCompact: app.isCompact))
             // Off screen (iPhone: the other tab, a Song page pushed over the map) the camera holds what
             // it's owed, and asks again once the map is back.

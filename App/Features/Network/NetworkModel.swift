@@ -2415,11 +2415,11 @@ final class NetworkModel {
         return wheel.bounds.maxY * zoom
     }
 
-    /// The height of the "Finding keys" line over the arrangement control, while it shows (with its gap).
+    /// The height of the line about keys (`KeyFindingLine`) over the arrangement control, while it shows (with its gap).
     var statusLineHeight: CGFloat = 0
 
     /// The visible area less the shell's floating chrome: the arrangement control at the bottom (and the
-    /// "Finding keys" line over it), and the route chip at the top while a route shows (MapScreen).
+    /// line about keys over it), and the route chip at the top while a route shows (MapScreen).
     var clearRect: CGRect {
         var r = visibleRect
         let bottom: CGFloat = (device == .phone ? 62 : 70) + statusLineHeight

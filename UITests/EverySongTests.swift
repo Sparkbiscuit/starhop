@@ -4,15 +4,17 @@ import XCTest
 /// `-StarhopDemoKeyless` adds: eight with keys and no transitions, five with no key and no preview.
 final class EverySongTests: StarhopUITestCase {
     /// The sky shows every song by default: a song with no key is a star under "No key yet", and the line
-    /// over the view control says keys are being found.
+    /// over the view control says, in the Library's words, that keys are being read.
     @MainActor
     func testSkyShowsEverySongWhileKeysAreFound() throws {
         let app = try launch(
             .nicks, "-StarhopMapMode", "network", "-StarhopNetworkArrangement", "wheel", "-StarhopDemoKeyless", "pending"
         )
         let line = byID(app, "starMap.keyFinding")
-        waitFor(line, "the Finding keys line", settle: 2)
-        XCTAssertTrue(line.label.hasPrefix("Finding keys · "), "the line reads \(line.label)")
+        waitFor(line, "the line about keys", settle: 2)
+        XCTAssertTrue(
+            line.label.hasPrefix("Reading BPM and key, ") || line.label.hasPrefix("Finding "), "the line reads \(line.label)"
+        )
         let caption = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "No key yet")).firstMatch
         XCTAssertTrue(caption.exists, "No key yet, over the cluster")
         let keyless = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Neon Weather,")).firstMatch
@@ -23,14 +25,15 @@ final class EverySongTests: StarhopUITestCase {
         try audit(app, "the sky with every song", known: isPad ? [.sidebar] : [])
     }
 
-    /// Nothing will find these keys (no preview): the line says so, and points at the song's page.
+    /// Nothing will find these keys (no preview, and Apple Music doesn't know them): once the backfill has
+    /// tried, the line says so, and points at the song's page.
     @MainActor
     func testSkySaysWhichSongsHaveNoKey() throws {
         let app = try launch(.nicks, "-StarhopMapMode", "network", "-StarhopNetworkArrangement", "constellations", "-StarhopDemoKeyless", "YES")
         let line = byID(app, "starMap.keyFinding")
-        // The analysis queue looks a few seconds after launch; until then nothing is called stuck.
-        waitFor(line, "the no key line", settle: 1, timeout: 30)
-        let deadline = Date().addingTimeInterval(20)
+        // The queues look a few seconds after launch; until they've tried, nothing is called keyless for good.
+        waitFor(line, "the line about keys", settle: 1, timeout: 30)
+        let deadline = Date().addingTimeInterval(60)
         while !line.label.hasSuffix("Set one on the song's page."), Date() < deadline { pause(0.5) }
         XCTAssertTrue(line.label.hasSuffix("Set one on the song's page."), "the line reads \(line.label)")
     }

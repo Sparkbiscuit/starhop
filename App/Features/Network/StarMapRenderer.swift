@@ -264,7 +264,7 @@ enum StarMapRenderer {
                 }
             }
         }
-        // "No key yet", in ink3 over the cluster below 6 o'clock (docs/design/usability-1.md, 2).
+        // "No key yet", in ink2 over the cluster below 6 o'clock (docs/design/usability-1.md, 2).
         if let caption = s.noKeyCaption, fade > 0.001, let symbol = context.resolveSymbol(id: StarMapSymbol.noKeyCaption) {
             var ctx = context
             ctx.opacity = fade

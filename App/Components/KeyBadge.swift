@@ -4,7 +4,7 @@ import SwiftUI
 /// A key as a badge in its own colour (docs/design/m0-screens.md, Components): the Camelot code in
 /// monospaced semibold, key-colour text on a fill of the key colour, with a stroke. Heights and minimum
 /// widths are fixed per size (and scale with Dynamic Type), so a column of badges lines up. No key is never
-/// a "?" (docs/design/usability-1.md, 2): the badge's shape with a 1pt dashed `ink3` outline and nothing
+/// a "?" (docs/design/usability-1.md, 2): the badge's shape with a solid 1pt `ink3` outline and nothing
 /// inside, or a small `ink3` spinner while `songID` waits to be analysed; spoken "Key unknown".
 struct KeyBadge: View {
     enum Size: Sendable {
@@ -69,7 +69,7 @@ struct KeyBadge: View {
             } else {
                 Color.clear
                     .frame(width: metrics.width, height: metrics.height)
-                    .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.dash))
+                    .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
                     .overlay {
                         if let songID { KeyFindingSpinner(songID: songID, diameter: metrics.height * 0.6) }
                     }

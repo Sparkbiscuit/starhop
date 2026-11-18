@@ -584,7 +584,6 @@ spotlight.mashup
 
 # New, 2026-11-18: usability pass 1, change 2 (every song in the sky, never "?").
 starMap.noKeyYet
-starMap.findingKeys
 starMap.noKeyCount
 transition.fact.unknown
 section.addSongs
@@ -598,3 +597,5 @@ booth.mix.worthATry
 library.work.finding
 library.work.reading
 stat.reading
+starMap.work.finding
+starMap.work.reading

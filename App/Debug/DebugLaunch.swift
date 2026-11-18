@@ -44,7 +44,8 @@ import SwiftUI
 ///   something to show (docs/design/usability-1.md, 2): eight with keys round the wheel (the Keys rim and the
 ///   Links belt) and five with no key and no preview (the "No key yet" cluster, the empty key badge). With
 ///   `pending` the five read as waiting for analysis, without the network: their badges spin and the sky says
-///   "Finding keys · 5 to go"; with YES nothing will find their keys, so it says "5 songs have no key".
+///   "Reading BPM and key, 0 of 5"; with YES the Apple Music backfill looks for them,
+///   finds nothing, and the sky ends at "5 songs have no key".
 ///   `-StarhopDemoKeyArrives <seconds>` then gives the first of them a key that long after launch, once, for
 ///   recording its star's move. Once: songs already there are left as they are (the key too).
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets

@@ -5,7 +5,7 @@ import SwiftUI
 /// and Energy. Each shows the change as its value, in the band colour the relation chips use (or `.primary`
 /// once the pair is proven, rated, tested or played), its name under it, and the two songs' values under
 /// that ("10B → 2B"). Built like the Song stat strip: `surface1`, radius 16, hairline dividers, never glass.
-/// With no value "Unknown" in `ink3`, never a "?" (docs/design/usability-1.md, 2). At accessibility sizes
+/// With no value "Unknown" in `ink2`, never a "?" (docs/design/usability-1.md, 2). At accessibility sizes
 /// the three stack.
 struct TransitionFacts: View {
     let from: Song
@@ -68,7 +68,7 @@ struct TransitionFacts: View {
         let name: Name
         /// The change: "Clash", "+2.7%", "+2"; "Unknown" when there's nothing to compare.
         let value: String
-        /// Nothing to compare: `value` is "Unknown", in `ink3`.
+        /// Nothing to compare: `value` is "Unknown", in `ink2` (art bar rule 15: text people read).
         var isUnknown = false
         let tone: Color?
         /// "10B → 2B", the songs' own values; nil when neither song has one.
@@ -198,7 +198,7 @@ private struct FactColumn: View {
     }
 
     private var valueStyle: AnyShapeStyle {
-        if fact.isUnknown { return AnyShapeStyle(Color.ink3) }
+        if fact.isUnknown { return AnyShapeStyle(Color.ink2) }
         return fact.tone.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary)
     }
 }
