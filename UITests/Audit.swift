@@ -114,6 +114,15 @@ struct KnownIssue {
         KnownIssue(name: "the iPad file review's unnamed texts predicted clipped", types: .textClipped, place: .unnamed)
     }
 
+    /// The iPhone's first launch: the audit predicts the two longest Add buttons, "Jot a Transition" and "Add
+    /// from Apple Music…", clipped at larger sizes. Shot and measured at XXXL, AX-L and AX5 (a probe,
+    /// 2026-11-18), both stayed whole: one line at XXXL, then they wrap and grow, and the empty state
+    /// scrolls. On iPad, where the column needn't wrap, it passes.
+    static var firstLaunchButtons: KnownIssue {
+        KnownIssue(name: "the iPhone's first-launch Add buttons as the audit predicts them", types: .textClipped,
+                   place: .labels("^(Jot a Transition|Add from Apple Music…)$"))
+    }
+
     func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, label: String? = nil, on screen: Screen) -> Bool {
         guard types.contains(type) else { return false }
         switch place {
