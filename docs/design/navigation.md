@@ -151,6 +151,7 @@ The same Add button is the top leading item in every tab (Star Map, Library, Set
 The frictionless jot is "hear Ritual, think Saving Up, done". Two cheap things get there faster than any toolbar:
 - **Tonight:** a Home Screen quick action, "Jot a Transition", as a static `UIApplicationShortcutItem`. Long press the icon, tap, type.
 - **Follow:** an App Intent "Jot a Transition", which gives the Action button, Control Center, Siri and Shortcuts for free; and filling the first song from what Apple Music is playing.
+- **Jot from anywhere (2026-11-17, item D):** the widget extension (`Widgets/`) adds a Jot a Transition control for Control Center, the Lock Screen's corners and the Action button (and the Mac's Control Center and menu bar), which runs the intent; and a Lock Screen widget (circle, rectangle, inline) that opens `starhop://jot`. Songs and transitions are in Spotlight (`SpotlightIndexer`); a result opens the song's page or the transition. All of them land in the same place: Jot opens empty, or the page opens as a tap in the app would open it.
 
 ## Dark
 

@@ -71,6 +71,38 @@ class CheckBuildTests(unittest.TestCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn("CFBundleShortVersionString", bad.stderr)
 
+    def app_with_extension(self, *, mac, bundle=BUNDLE_ID + ".widgets", version="0.1.0", build="57"):
+        app = self.dir / ("Mac" if mac else "iOS") / "Starhop.app"
+        root = app / "Contents" if mac else app
+        root.mkdir(parents=True)
+        (root / "Info.plist").write_bytes(plistlib.dumps(
+            {"CFBundleIdentifier": BUNDLE_ID, "CFBundleShortVersionString": "0.1.0", "CFBundleVersion": "57"}))
+        appex = root / "PlugIns/StarhopWidgets.appex"
+        appex_root = appex / "Contents" if mac else appex
+        appex_root.mkdir(parents=True)
+        (appex_root / "Info.plist").write_bytes(plistlib.dumps(
+            {"CFBundleIdentifier": bundle, "CFBundleShortVersionString": version, "CFBundleVersion": build}))
+        return app
+
+    def check_app(self, app):
+        return run("app", app, "--bundle-id", BUNDLE_ID, "--version", "0.1.0", "--build", "57")
+
+    def test_an_app_and_its_extension_of_one_build_pass(self):
+        for mac in (False, True):
+            with self.subTest(mac=mac):
+                result = self.check_app(self.app_with_extension(mac=mac))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("with StarhopWidgets.appex", result.stdout)
+
+    def test_an_extension_of_another_build_or_app_fails(self):
+        result = self.check_app(self.app_with_extension(mac=False, build="56"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("StarhopWidgets.appex's CFBundleVersion is '56'", result.stderr)
+        result = self.check_app(self.app_with_extension(mac=True, bundle="com.example.widgets", version="0.2.0"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("expected one under com.christoforakis.starhop", result.stderr)
+        self.assertIn("StarhopWidgets.appex's CFBundleShortVersionString is '0.2.0'", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

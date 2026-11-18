@@ -104,7 +104,7 @@ actor SpotlightWriter {
             } else {
                 try await deleteAll()
                 try await batch(state) {
-                    $0.indexSearchableItems(entries.map(Self.item), completionHandler: nil)
+                    if !entries.isEmpty { $0.indexSearchableItems(entries.map(Self.item), completionHandler: nil) }
                 }
                 Self.log.info("Spotlight: indexed \(entries.count) items from scratch")
             }

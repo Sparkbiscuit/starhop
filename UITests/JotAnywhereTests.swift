@@ -43,4 +43,47 @@ final class JotAnywhereTests: StarhopUITestCase {
         let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopSpotlight", "Night Drive|Low Tide")
         waitForTransitionEditor(app)
     }
+
+    /// The whole trip through the real Spotlight: the library is indexed at launch, Home Screen search finds
+    /// Warehouse Edit, and tapping the result opens its page in Starhop.
+    @MainActor
+    func testHomeScreenSearchFindsASongAndOpensIt() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "map")
+        waitFor(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Map around ")).firstMatch,
+                "the map")
+        // The index takes a moment once the library is in.
+        pause(4)
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(springboard.wait(for: .runningForeground, timeout: 10), "the Home Screen")
+        pause(1)
+        // The Home Screen's Search pill (above the dock), or a swipe down, opens search with the keyboard up.
+        let pill = springboard.descendants(matching: .any).matching(identifier: "spotlight-pill").firstMatch
+        if pill.waitForExistence(timeout: 3) {
+            pill.tap()
+        } else {
+            springboard.swipeDown()
+        }
+        let field = springboard.descendants(matching: .any).matching(NSPredicate(
+            format: "elementType == %d OR elementType == %d",
+            XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue
+        )).firstMatch
+        if !field.waitForExistence(timeout: 5) {
+            print(springboard.debugDescription)
+            XCTFail("Home Screen search didn't open")
+            return
+        }
+        pause(1)
+        springboard.typeText("Warehouse Edit")
+        let result = springboard.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS %@ AND elementType != %d AND elementType != %d",
+            "Warehouse Edit", XCUIElement.ElementType.searchField.rawValue, XCUIElement.ElementType.textField.rawValue
+        )).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 20), "Warehouse Edit in Home Screen search")
+        result.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "Starhop, after the result's tap")
+        waitForSong(app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Warehouse Edit")).firstMatch.exists,
+                      "Warehouse Edit's page, after its Spotlight result")
+    }
 }
