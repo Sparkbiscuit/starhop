@@ -131,9 +131,9 @@ struct CuePlayRow: View {
 
     @Environment(PreviewPlayer.self) private var player
 
+    /// Gold words with the glyph before them, as the set page's Add Songs row: an action in a list.
     var body: some View {
         let playing = player.isPlaying(song.id)
-        let phase: PreviewGlyph.Phase = playing ? .playing : player.isLoading(song.id) ? .loading : .stopped
         Button {
             if playing {
                 player.pause()
@@ -141,16 +141,25 @@ struct CuePlayRow: View {
                 player.play(song, from: seconds)
             }
         } label: {
-            Label {
+            HStack(spacing: 8) {
+                ZStack {
+                    if player.isLoading(song.id) {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                            .font(.body.weight(.semibold))
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                }
                 Text(playing ? .transitionCuePause(song.display.title) : .transitionCuePlay(song.display.title, CueTime.format(seconds)))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            } icon: {
-                PreviewGlyph(phase: phase, size: 13)
+                    .font(.body)
             }
+            .foregroundStyle(Color.goldText)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityIdentifier("transition.cuePlay")
     }
 }

@@ -36,22 +36,30 @@ struct NowPlayingBar: View {
 
     var body: some View {
         if let song = player.song {
-            switch style {
-            case .accessory:
-                content(song)
-                    .padding(.horizontal, isInline ? 4 : 10)
-                    // The accessory's own glass, tinted night as the capsule's is, so rows under it don't
-                    // show through its words (the whole-app audit, item 6).
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.nightNavy.opacity(0.72), in: .capsule)
-            case .capsule:
-                content(song)
-                    .padding(.leading, 8)
-                    .padding(.trailing, 6)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: 480)
-                    .glassEffect(.regular.tint(Color.nightNavy.opacity(0.72)), in: .capsule)
-            }
+            bar(song)
+                // One container, so the UI tests can treat the bar's glass as they do the tab bar's.
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("player.bar")
+        }
+    }
+
+    @ViewBuilder
+    private func bar(_ song: Song) -> some View {
+        switch style {
+        case .accessory:
+            content(song)
+                .padding(.horizontal, isInline ? 4 : 10)
+                // The accessory's own glass, tinted night as the capsule's is, so rows under it don't show
+                // through its words (the whole-app audit, item 6).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.nightNavy.opacity(0.72), in: .capsule)
+        case .capsule:
+            content(song)
+                .padding(.leading, 8)
+                .padding(.trailing, 6)
+                .padding(.vertical, 6)
+                .frame(maxWidth: 480)
+                .glassEffect(.regular.tint(Color.nightNavy.opacity(0.72)), in: .capsule)
         }
     }
 

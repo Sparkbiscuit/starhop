@@ -21,7 +21,8 @@ final class PlaybackTests: StarhopUITestCase {
         pause(1)
         let moved = position.value as? String ?? ""
         XCTAssertTrue(moved.hasPrefix("2 minutes"), "a tap two thirds along; it reads \(moved)")
-        try audit(app, "the player with a whole song")
+        // As the Library's own audit: its clipping is DynamicTypeTests' to check at AX5.
+        try audit(app, "the player with a whole song", known: isPad ? [.libraryTable, .sidebar] : [], checkedAtAX5: true)
     }
 
     /// MusicKit never answers: within the time limit the preview plays instead, and the bar isn't left
@@ -71,13 +72,15 @@ final class PlaybackTests: StarhopUITestCase {
     func testPreviewsOnlyHasNoCueRow() throws {
         let app = try launch(.nicks, "-StarhopPreviewsOnly", "YES", "-StarhopTransition", "Wasted|Ritual", "-StarhopCueIn", "112")
         waitFor(byID(app, "transition.editor"), "the transition editor", settle: 1)
-        let into = app.textFields["Into Ritual"].firstMatch
-        scrollToCues(app, until: into)
-        XCTAssertTrue(into.exists, "the Into Ritual cue field, so the section is on screen")
+        // Delete Transition sits under Cue Points: once it's on screen, so is the section.
+        let delete = byID(app, "transition.delete")
+        scrollToCues(app, until: delete)
+        XCTAssertTrue(delete.isHittable, "Delete Transition, under Cue Points, on screen")
         XCTAssertFalse(byID(app, "transition.cuePlay").exists, "Play from the cue shows only with whole songs")
     }
 
     /// Scrolls the transition editor until `element` is there (Cue Points sits below the fold).
+    @MainActor
     private func scrollToCues(_ app: XCUIApplication, until element: XCUIElement) {
         let editor = byID(app, "transition.editor")
         _ = editor.waitForExistence(timeout: 20)
