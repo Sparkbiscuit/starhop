@@ -17,6 +17,8 @@ enum KeyFinding {
         case noKey(Int)
         /// Previews can't load for lack of a connection.
         case offline
+        /// Music files wait for Low Power Mode to end (`lowPower`) or the device to cool.
+        case filesPaused(lowPower: Bool)
 
         var text: LocalizedStringResource {
             switch self {
@@ -24,6 +26,8 @@ enum KeyFinding {
             case let .reading(done, total): .starMapWorkReading(done, total)
             case let .noKey(count): .starMapNoKeyCount(count)
             case .offline: .starMapWorkOffline
+            case .filesPaused(lowPower: true): .starMapWorkFilesPausedLowPower
+            case .filesPaused(lowPower: false): .starMapWorkFilesPausedHot
             }
         }
     }
@@ -40,6 +44,7 @@ enum KeyFinding {
             case let .finding(remaining): return .finding(remaining)
             // The sky says what the files are read for: BPM and key.
             case let .readingFiles(done, total), let .reading(done, total): return .reading(done: done, total: total)
+            case let .filesPaused(lowPower): return .filesPaused(lowPower: lowPower)
             case .waitingForConnection: return .offline
             }
         }

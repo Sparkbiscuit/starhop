@@ -118,10 +118,13 @@ struct FullTrackQueueTests {
         #expect(try database.songs.song(id: s.id)?.bpm?.value == 126, "a raised floor re-reads it")
     }
 
-    @Test("The reading finds its song by fingerprint, whatever ID it took; else where the import landed it")
+    @Test("The reading goes to the song the import put the file on; once that's re-keyed, it finds it by fingerprint")
     func findsTheSong() throws {
         let database = try StarhopDatabase.inMemory()
-        // Matched in Apple Music at import: an am: ID, the fingerprint in its references.
+        // Imported as file:<fp>, then re-keyed by a catalog match while it was read: the landed ID is gone,
+        // and the am: song carries the fingerprint.
+        var rekeyed = fileSong(1)
+        rekeyed.deletedAt = added
         let matched = fileSong(1, id: "am:1440833089")
         // Merged into a library song that already had another file's fingerprint.
         var library = fileSong(2, id: "am:555")
@@ -129,17 +132,22 @@ struct FullTrackQueueTests {
         // A deleted song with the fingerprint is left alone.
         var deleted = fileSong(3)
         deleted.deletedAt = added
-        try database.songs.save(matched)
-        try database.songs.save(library)
-        try database.songs.save(deleted)
+        // Once matched to one song, now imported onto another: only the new one is filled.
+        let before = fileSong(4, id: "am:400")
+        var now = fileSong(4, id: "am:401")
+        now.refs.fileFingerprint = fingerprint(98)
+        for song in [rekeyed, matched, library, deleted, before, now] { try database.songs.save(song) }
 
-        let one = try database.songs.applyEstimates(whole(), toFile: fingerprint(1), landedOn: "am:wrong", versions: versions, at: read)
+        let one = try database.songs.applyEstimates(whole(), toFile: fingerprint(1), landedOn: rekeyed.id, versions: versions, at: read)
         #expect(one.songs.map(\.id) == ["am:1440833089"])
         let two = try database.songs.applyEstimates(whole(), toFile: fingerprint(2), landedOn: "am:555", versions: versions, at: read)
         #expect(two.songs.map(\.id) == ["am:555"])
         #expect(try database.songs.song(id: "am:555")?.key?.source == .fullTrackAnalysis)
         let three = try database.songs.applyEstimates(whole(), toFile: fingerprint(3), landedOn: nil, versions: versions, at: read)
         #expect(three.songs.isEmpty)
+        let four = try database.songs.applyEstimates(whole(), toFile: fingerprint(4), landedOn: "am:401", versions: versions, at: read)
+        #expect(four.songs.map(\.id) == ["am:401"])
+        #expect(try database.songs.song(id: "am:400")?.key == nil, "the song the file was on before is left alone")
         // A fingerprint that's a prefix of another's doesn't match it.
         #expect(try database.reader.read { db in try SongRepository.songs(db, fileFingerprint: "1000001-") }.isEmpty)
     }
@@ -154,7 +162,8 @@ struct FullTrackQueueTests {
             var running = 0
             var most = 0
             var held = false
-            var answers: [String: FullTrackQueue.Reading] = [:]
+            /// Answers to give, in turn, by file name; then the estimates.
+            var answers: [String: [FullTrackQueue.Reading]] = [:]
         }
         let state = Mutex(State())
         let estimates: AnalyzerEstimates
@@ -176,7 +185,7 @@ struct FullTrackQueueTests {
         var most: Int { state.withLock { $0.most } }
         func release() { state.withLock { $0.held = false } }
         func hold() { state.withLock { $0.held = true } }
-        func answer(_ name: String, _ reading: FullTrackQueue.Reading) { state.withLock { $0.answers[name] = reading } }
+        func answer(_ name: String, _ reading: FullTrackQueue.Reading) { state.withLock { $0.answers[name, default: []].append(reading) } }
 
         var read: FullTrackQueue.Read {
             { [self] url, _ in
@@ -193,7 +202,13 @@ struct FullTrackQueueTests {
                     try? await Task.sleep(for: .milliseconds(2))
                 }
                 if Task.isCancelled { return .cancelled }
-                if let answer = state.withLock({ $0.answers.removeValue(forKey: url.lastPathComponent) }) { return answer }
+                let answer = state.withLock { s -> FullTrackQueue.Reading? in
+                    guard var queued = s.answers[url.lastPathComponent], !queued.isEmpty else { return nil }
+                    let first = queued.removeFirst()
+                    s.answers[url.lastPathComponent] = queued
+                    return first
+                }
+                if let answer { return answer }
                 return .read(estimates)
             }
         }
@@ -368,6 +383,42 @@ struct FullTrackQueueTests {
         #expect(queue.runTotal == 1, "a new run counts from nothing")
         await queue.waitUntilIdle()
         #expect(queue.outcomes[fingerprint(0)] == .noSong)
+
+        // Timed out twice: the second time it's a failure, not another go.
+        stub.answer("Track 3.mp3", .failed(.timedOut))
+        stub.answer("Track 3.mp3", .failed(.timedOut))
+        let callsBefore = stub.calls.count
+        queue.enqueue([job(3)], into: database)
+        await queue.waitUntilIdle()
+        #expect(stub.calls.count - callsBefore == 2)
+        #expect(queue.failures == [fingerprint(3): .timedOut])
+    }
+
+    @Test("A file's scope is held while it's read, and let go once it's written")
+    func scopeHeldWhileReading() async throws {
+        /// The file, weakly, so the queue's job is its only holder once it's queued.
+        final class Watch: Sendable {
+            struct Ref { weak var file: ScopedFile? }
+            let ref = Mutex(Ref())
+            let aliveDuringRead = Mutex<Bool?>(nil)
+            var isAlive: Bool { ref.withLock { $0.file != nil } }
+        }
+        let database = try library(1)
+        let watch = Watch()
+        let stub = Stub(estimates: whole()) { _ in
+            let alive = watch.isAlive
+            watch.aliveDuringRead.withLock { $0 = alive }
+        }
+        let queue = FullTrackQueue(versions: versions, maxConcurrent: 1, read: stub.read)
+        do {
+            let first = job(0)
+            watch.ref.withLock { $0.file = first.file }
+            queue.enqueue([first], into: database)
+        }
+        await queue.waitUntilIdle()
+        #expect(watch.aliveDuringRead.withLock { $0 } == true, "held while the analyzer read it")
+        #expect(queue.outcomes[fingerprint(0)] == .written)
+        #expect(await eventually { !watch.isAlive }, "let go once it was written")
     }
 
     @Test("Stop drops every file, and an answer from before it is ignored")

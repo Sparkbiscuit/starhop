@@ -41,10 +41,16 @@ struct StatStrip: View {
     }
 
     /// Something the strip shows as unknown is on its way: the song is waiting for its preview to be found or
-    /// read, or for its music file to be read.
+    /// read, or for its music file to be read (not while the file waits for Low Power Mode or heat: the
+    /// Library says so, and "Reading" would sit there).
     private var isReading: Bool {
         (song.effectiveBPM == nil || song.effectiveKey == nil || song.effectiveEnergy == nil)
-            && (analysis.isPending(song.id) || backfill.isPending(song.id) || (fileReading?.isPending(song) ?? false))
+            && (analysis.isPending(song.id) || backfill.isPending(song.id) || isFileReading)
+    }
+
+    private var isFileReading: Bool {
+        guard let fileReading, fileReading.pause == nil else { return false }
+        return fileReading.isPending(song)
     }
 
     /// A tile's source line, or none when the footer says it for all three.

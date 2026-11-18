@@ -655,3 +655,7 @@ sync.conflictCopyName
 library.work.readingFiles
 stat.source.wholeFile
 song.stats.allWholeFile
+library.work.filesPausedLowPower
+library.work.filesPausedHot
+starMap.work.filesPausedLowPower
+starMap.work.filesPausedHot

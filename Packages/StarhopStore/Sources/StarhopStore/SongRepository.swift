@@ -168,10 +168,12 @@ public struct SongRepository: Sendable {
         public var changed: [String] = []
     }
 
-    /// Writes a whole file's reading (`fullTrackAnalysis`) over the songs the file belongs to, found by its
-    /// fingerprint whatever ID they've taken since the import (`songs(_:fileFingerprint:)`). When none
-    /// carries it (the file was merged into a library song that already had another file's fingerprint),
-    /// it goes to `songID`, the song the import said the file landed on. Each song is written as
+    /// Writes a whole file's reading (`fullTrackAnalysis`) over the song the file belongs to: `songID`, the
+    /// song this import put the file on, while it's live (it may not carry the fingerprint: the file was
+    /// merged into a library song that already had another file's); otherwise every song carrying the
+    /// fingerprint, whatever ID it has taken since the import (a catalog match re-keys a file song, and the
+    /// fingerprint goes with it; `songs(_:fileFingerprint:)`). So a file once matched to one song and now
+    /// imported onto another fills only the one it's on now. Each song is written as
     /// `applyEstimates(_:toSong:versions:refresh:at:)` writes one, in one transaction: the ladder holds (a
     /// whole file replaces a preview estimate and a bare tag, never the user's DJ software, never an
     /// override), the songs are read inside the write so an edit made during the reading is kept, and
@@ -183,9 +185,11 @@ public struct SongRepository: Sendable {
     ) throws -> FileReadingWrite {
         let stamp = EpochMilliseconds.normalized(date)
         return try writer.write { db in
-            var targets = try Self.songs(db, fileFingerprint: fingerprint)
-            if targets.isEmpty, let songID, let landed = try Self.song(db, id: songID) {
+            let targets: [Song]
+            if let songID, let landed = try Self.song(db, id: songID) {
                 targets = [landed]
+            } else {
+                targets = try Self.songs(db, fileFingerprint: fingerprint)
             }
             var write = FileReadingWrite()
             for current in targets {
