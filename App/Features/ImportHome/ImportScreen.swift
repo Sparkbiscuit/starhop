@@ -158,9 +158,9 @@ private struct ImportDropZone: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title3) private var glyphSize: CGFloat = 40
 
-    /// A backup being read: Import from djay shows its own spinner in its row.
+    /// A file being read: Import from djay shows its own spinner in its row.
     private var isReading: Bool {
-        importer.isBusy && importer.isReadingVisible && importer.origin == .backup
+        importer.isBusy && importer.isReadingVisible && importer.origin != .djay
     }
 
     var body: some View {
@@ -182,7 +182,7 @@ private struct ImportDropZone: View {
         }
         .buttonStyle(DropZoneStyle())
         .disabled(importer.isBusy)
-        .accessibilityHint(Text(.actionOpenBackup))
+        .accessibilityHint(Text(.addImportFile))
         .accessibilityIdentifier("importHome.dropZone")
     }
 
@@ -193,10 +193,10 @@ private struct ImportDropZone: View {
                 .foregroundStyle(.ink2)
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
-                Text(.importHomeDropZoneTitle)
+                Text(.importHomeDropZoneFileTitle)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(.primary)
-                Text(.importErrorNotBackupMessage)
+                Text(.importErrorUnsupportedMessage)
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
             }
@@ -209,7 +209,7 @@ private struct ImportDropZone: View {
         VStack(spacing: 14) {
             ProgressView()
                 .controlSize(.large)
-            Text(.importReading)
+            Text(importer.origin == .file ? LocalizedStringResource.importReadingFile : .importReading)
                 .font(.headline)
                 .foregroundStyle(.ink2)
         }

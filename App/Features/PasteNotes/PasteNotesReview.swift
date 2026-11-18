@@ -174,7 +174,8 @@ private struct NoteReviewRow: View {
         return switch row.choice {
         case .library: ("checkmark", .appleMusicImportInLibrary, .ink2)
         case .catalog where row.confidence == .exact: ("plus", .jotAppleMusic, .ink2)
-        case .catalog: ("exclamationmark.triangle", .pasteNotesRowCheck, .goldText)
+        // A warning, so the warning colour, not gold (desk 2026-11-17-imports, should-fix 2).
+        case .catalog: ("exclamationmark.triangle", .pasteNotesRowCheck, .bandTrick)
         case .typed: ("plus", .jotNewSongBadge, .ink2)
         case .idea: ("lightbulb", .mapStatusIdea, .ink2)
         case .skip: ("xmark", .pasteNotesRowSkipped, .ink2)

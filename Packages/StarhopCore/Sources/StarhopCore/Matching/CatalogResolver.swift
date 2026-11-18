@@ -118,9 +118,11 @@ public struct CatalogResolver: Sendable {
 
     /// Resolves every note, three at a time (as the web does, to stay under the public search's rate limit),
     /// calling `onUpdate` with each one's index in `references` as it's done. Stops starting new ones when
-    /// the task is cancelled.
+    /// the task is cancelled. `isrcs`, when given, holds an ISRC (or nil) for each reference, by index: a
+    /// CSV row or a file's tag, looked up first.
     public func resolve(
         _ references: [ParsedNotes.Reference],
+        isrcs: [String?] = [],
         concurrency: Int = 3,
         onUpdate: @escaping @Sendable (Int, CatalogResolution) async -> Void
     ) async {
@@ -130,8 +132,9 @@ public struct CatalogResolver: Sendable {
                 guard next < references.count, !Task.isCancelled else { return }
                 let index = next
                 next += 1
+                let isrc = index < isrcs.count ? isrcs[index] : nil
                 group.addTask {
-                    await onUpdate(index, await resolve(references[index]))
+                    await onUpdate(index, await resolve(references[index], isrc: isrc))
                 }
             }
             for _ in 0..<max(1, concurrency) { startNext() }

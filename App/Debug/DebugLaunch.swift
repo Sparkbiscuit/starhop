@@ -21,6 +21,9 @@ import SwiftUI
 ///   library").
 /// - `-StarhopImportWrong YES`: import a JSON file that isn't a backup, with the sheet ("That's not a
 ///   Starhop backup").
+/// - `-StarhopFileReview rekordbox|csv|files`: open a file's review on a small made-up rekordbox collection,
+///   Exportify CSV or three music files (`ImportReviewFixtures`). The CSV and files are matched to Apple
+///   Music as a real import's are, so their rows fill in as the answers arrive.
 /// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
 ///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
@@ -110,7 +113,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview",
     ]
 
     static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
@@ -212,6 +215,9 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(600))
                 app.isGoToSongPresented = true
             }
+        case "StarhopFileReview":
+            try? await Task.sleep(for: .milliseconds(500))
+            importer.review = ImportReviewFixtures.review(value)
         case "StarhopPasteNotes":
             if DebugFlags.bool(flag) {
                 try? await Task.sleep(for: .milliseconds(500))

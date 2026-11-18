@@ -10,7 +10,8 @@ import UIKit
 /// Each command acts on the key window's `AppModel` and edits through its `LibraryActions`, so every edit
 /// is an undo step named in the Edit menu ("Undo Delete Transition"). Undo and Redo are the system's.
 ///
-/// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Open Backup… ⌘O.
+/// - **File:** New Set ⇧⌘N, New Chain ⌥⇧⌘N, Import a File… ⌘O (a backup, a rekordbox collection, a CSV
+///   playlist or music files).
 /// - **Edit:** Delete ⌫ removes the selected set song or deletes the selected idea: the Mac's own Delete
 ///   item (`RootView`'s `onDeleteCommand`), and on iPad this menu's (UIKit's comes out, MainMenuSetup.swift).
 /// - **Song:** Show in Tree ↩ (in Network, for the ringed star), Add Next… N, Add Before… ⇧N, Add to Set ▸
@@ -147,7 +148,7 @@ struct StarhopCommands: Commands {
             Button {
                 importer?.presentImporter()
             } label: {
-                Text(.commandOpenBackup)
+                Text(.commandImportFile)
             }
             .keyboardShortcut("o")
             .disabled(importer == nil || importer?.isBusy == true)

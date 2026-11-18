@@ -32,7 +32,7 @@ struct AddButton: View {
             Button {
                 importer.presentImporter()
             } label: {
-                Label { Text(.addOpenBackup) } icon: { Image(systemName: "doc") }
+                Label { Text(.addImportFile) } icon: { Image(systemName: "doc") }
             }
             .disabled(importer.isBusy)
             #if os(macOS)

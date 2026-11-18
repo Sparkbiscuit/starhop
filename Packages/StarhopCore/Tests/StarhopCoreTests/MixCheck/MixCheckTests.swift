@@ -1,0 +1,464 @@
+import Foundation
+import Testing
+@testable import StarhopCore
+
+/// The mix check against docs/spec/mix-check.md, table by table.
+@Suite("MixCheck: bands and reasons from the spec's tables")
+struct MixCheckTests {
+    static let epoch = Date(timeIntervalSince1970: 0)
+
+    static func year(_ y: Int) -> Date {
+        var c = DateComponents()
+        c.year = y
+        c.month = 6
+        c.day = 1
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar.date(from: c)!
+    }
+
+    /// A song with a key the user set (confidence 1) unless `confidence` says otherwise.
+    static func song(
+        _ id: String, bpm: Double? = nil, key: String? = nil, confidence: Double = 1, energy: Int? = nil,
+        genres: [String] = [], tags: [String] = [], year: Int? = nil, title: String? = nil, deleted: Bool = false
+    ) -> Song {
+        Song(
+            id: id,
+            title: title ?? id,
+            artist: "Artist",
+            genres: genres,
+            releaseDate: year.map(Self.year),
+            bpm: bpm.map { ResolvedValue(value: $0, source: .previewEstimate, confidence: 0.6, date: epoch) },
+            key: key.flatMap(Camelot.parseKey).map { ResolvedValue(value: $0, source: .previewEstimate, confidence: confidence, date: epoch) },
+            energy: energy.map { ResolvedValue(value: $0, source: .previewEstimate, confidence: 0, date: epoch) },
+            tags: tags,
+            addedAt: epoch,
+            deletedAt: deleted ? epoch : nil
+        )
+    }
+
+    static func near(_ a: Double?, _ b: Double, _ tolerance: Double = 1e-6) -> Bool {
+        guard let a else { return false }
+        return abs(a - b) <= tolerance
+    }
+
+    // MARK: - Tempo
+
+    @Test("Tempo: 1 up to 2%, falling to 0.6 at 4%, 0.3 at 6% and 0 at 10%, piecewise linear")
+    func tempoTable() {
+        let table: [(Double, Double)] = [
+            (0, 1), (1, 1), (2, 1), (3, 0.8), (4, 0.6), (5, 0.45), (6, 0.3), (8, 0.15), (10, 0), (12, 0), (50, 0),
+        ]
+        for (pitch, score) in table {
+            #expect(Self.near(MixCheck.tempoScore(pitch: pitch), score), "\(pitch)%")
+        }
+    }
+
+    @Test("Tempo: the best of ×1, ×2 and ×½; half and double time score 0.9 of the line")
+    func tempoMultiples() {
+        let same = MixCheck.tempo(126, 128)!
+        #expect(same.multiplier == .single)
+        #expect(Self.near(same.percent, (128.0 / 126 - 1) * 100))
+        #expect(same.score == 1)
+
+        let double = MixCheck.tempo(128, 64)!
+        #expect(double.multiplier == .double)
+        #expect(Self.near(double.score, 0.9))
+        let half = MixCheck.tempo(64, 128)!
+        #expect(half.multiplier == .half)
+        #expect(Self.near(half.score, 0.9))
+
+        let close = MixCheck.tempo(100, 102.5)!
+        #expect(close.multiplier == .single)
+        #expect(Self.near(close.score, 0.9))
+
+        #expect(MixCheck.tempo(nil, 120) == nil)
+        #expect(MixCheck.tempo(120, 0) == nil)
+        #expect(MixCheck.tempo(.nan, 120) == nil)
+    }
+
+    @Test("Tempo: past the maximum pitch (6% by default) the band is Needs a trick at best, and the trick is pitch")
+    func maxPitch() {
+        let a = Self.song("a", bpm: 120, key: "8A", energy: 5)
+        let b = Self.song("b", bpm: 127.5, key: "8A", energy: 5)
+        let result = MixCheck.check(from: a, to: b)
+        #expect(result.reasons.tempo?.isOverMaxPitch == true)
+        #expect(result.band >= .needsTrick)
+        // A looser maximum lifts the cap; the tempo line still scores 6.25% at about 0.28.
+        let loose = MixCheck.check(from: a, to: b, context: MixCheck.Context(maxPitchPercent: 8))
+        #expect(loose.reasons.tempo?.isOverMaxPitch == false)
+
+        let gentle = Self.song("c", bpm: 127, key: "8A", energy: 5)
+        let capped = MixCheck.check(from: a, to: Self.song("d", bpm: 112.6, key: "8A", energy: 5))
+        #expect(capped.reasons.tempo!.pitch > 6)
+        #expect(MixCheck.check(from: a, to: gentle).reasons.tempo?.isOverMaxPitch == false)
+    }
+
+    @Test("Tempo past the maximum caps a pair that would otherwise work at Needs a trick: pitch")
+    func maxPitchCapsTheBand() {
+        // 6.5% scores about 0.26 on the line, so to see the cap alone the maximum is lowered under a small change.
+        let a = Self.song("a", bpm: 120, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        let b = Self.song("b", bpm: 123, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        let free = MixCheck.check(from: a, to: b)
+        #expect(free.band == .shouldWork)
+        let strict = MixCheck.check(from: a, to: b, context: MixCheck.Context(maxPitchPercent: 2))
+        #expect(strict.band == .needsTrick)
+        #expect(strict.trick == .pitch)
+        #expect(strict.score == free.score)
+    }
+
+    // MARK: - Key
+
+    @Test("Key: same 1, ±1 or relative 0.9, +2 or diagonal 0.7, +7 0.6, −2 or −7 0.5, anything else 0.2")
+    func keyTable() {
+        let table: [(String, String, KeyRelation.Kind, Double)] = [
+            ("8A", "8A", .same, 1),
+            ("8A", "9A", .up1, 0.9),
+            ("8A", "7A", .down1, 0.9),
+            ("8A", "8B", .relative, 0.9),
+            ("8A", "10A", .boost2, 0.7),
+            ("8A", "9B", .diagonal, 0.7),
+            ("8A", "3A", .lift7, 0.6),
+            ("8A", "6A", .drop2, 0.5),
+            ("8A", "1A", .drop7, 0.5),
+            ("8A", "11A", .clash, 0.2),
+        ]
+        for (from, to, kind, score) in table {
+            let relation = Camelot.keyRelation(Camelot.parseKey(from), Camelot.parseKey(to))
+            #expect(relation.kind == kind, "\(from) to \(to)")
+            #expect(MixCheck.baseKeyScore(kind) == score, "\(kind)")
+        }
+        #expect(MixCheck.baseKeyScore(.unknown) == nil)
+    }
+
+    private func keyFactor(_ from: String, _ to: String, confidence: Double = 1, toKey: String? = nil, keyLock: Bool = true, bpm: (Double, Double)? = nil) -> MixReasons.Key? {
+        let a = Self.song("a", bpm: bpm?.0, key: from, confidence: confidence)
+        let b = Self.song("b", bpm: bpm?.1, key: to, confidence: confidence)
+        let tempo = bpm.flatMap { MixCheck.tempo($0.0, $0.1) }
+        return MixCheck.key(a, b, fromKey: nil, toKey: toKey.flatMap(Camelot.parseKey), tempo: tempo, assumesKeyLock: keyLock)
+    }
+
+    @Test("Key: a semitone or two of pitch shift on B is tried, a tenth off per semitone, and says so when it wins")
+    func pitchShiftOptions() {
+        // 8A to 3A is up a semitone (0.6); B a semitone down is 8A, the same key, at 0.9.
+        let up = keyFactor("8A", "3A")!
+        #expect(up.relation == .lift7)
+        #expect(up.shift == -1)
+        #expect(Self.near(up.score, 0.9))
+        #expect(up.isShifted)
+
+        // 8A to 11A clashes (0.2); B two semitones down is 9A, one step up (0.9 − 0.2).
+        let clash = keyFactor("8A", "11A")!
+        #expect(clash.shift == -2)
+        #expect(Self.near(clash.score, 0.7))
+
+        // A shift never wins a tie: 8A to 9A stays put at 0.9.
+        let step = keyFactor("8A", "9A")!
+        #expect(step.shift == 0)
+        #expect(!step.isShifted)
+        #expect(Self.near(step.score, 0.9))
+    }
+
+    @Test("Key: weighted by confidence, c × score + (1 − c) × 0.6, with c the lower of the two")
+    func keyConfidence() {
+        #expect(Self.near(keyFactor("8A", "8A", confidence: 0.5)!.score, 0.8))
+        #expect(Self.near(keyFactor("8A", "8A", confidence: 0)!.score, 0.6))
+        #expect(Self.near(keyFactor("8A", "9A", confidence: 0.25)!.score, 0.25 * 0.9 + 0.75 * 0.6))
+        let a = Self.song("a", key: "8A", confidence: 0.9)
+        let b = Self.song("b", key: "8A", confidence: 0.4)
+        #expect(Self.near(MixCheck.key(a, b, fromKey: nil, toKey: nil, tempo: nil, assumesKeyLock: true)!.confidence, 0.4))
+        // A key the user set is sure.
+        var set = b
+        set.keyOverride = Camelot.parseKey("8A")
+        #expect(MixCheck.key(a, set, fromKey: nil, toKey: nil, tempo: nil, assumesKeyLock: true)!.confidence == 0.9)
+    }
+
+    @Test("Key: without key lock the tempo change moves B's key, by 12 × log2 of the speed it's played at")
+    func withoutKeyLock() {
+        // B at 127.2 is slowed 6% to meet 120: about a semitone down, so 8A plays as 1A (−7 on the wheel),
+        // and a semitone up brings it back.
+        let drifted = keyFactor("8A", "8A", keyLock: false, bpm: (120, 127.2))!
+        #expect(drifted.drift == -1)
+        #expect(drifted.relation == .drop7)
+        #expect(drifted.shift == 1)
+        let locked = keyFactor("8A", "8A", keyLock: true, bpm: (120, 127.2))!
+        #expect(locked.drift == 0)
+        #expect(locked.relation == .same)
+    }
+
+    @Test("Key: a cut, drop or spinback halves the key's weight")
+    func cutsHalveTheKey() {
+        let a = Self.song("a", bpm: 128, key: "8A", energy: 5)
+        let b = Self.song("b", bpm: 128, key: "2A", energy: 5)
+        let blend = MixCheck.check(from: a, to: b, context: MixCheck.Context(technique: .blend)).score!
+        let cut = MixCheck.check(from: a, to: b, context: MixCheck.Context(technique: .cut)).score!
+        let key = MixCheck.check(from: a, to: b).reasons.key!.score
+        #expect(Self.near(blend, (0.45 * key + 0.2) / 0.65))
+        #expect(Self.near(cut, (0.225 * key + 0.2) / 0.425))
+        #expect(cut > blend)
+        #expect(Technique.drop.masksKeyClash && Technique.spinback.masksKeyClash && !Technique.echo.masksKeyClash)
+    }
+
+    @Test("A played key counts as the trick: Needs a trick, key shift")
+    func playedKey() {
+        let a = Self.song("a", bpm: 128, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        let b = Self.song("b", bpm: 128, key: "3A", energy: 5, genres: ["Dance"], year: 2020)
+        let played = MixCheck.check(from: a, to: b, context: MixCheck.Context(toKey: Camelot.parseKey("8A")))
+        #expect(played.reasons.key?.isPlayedKey == true)
+        #expect(played.reasons.key?.relation == .same)
+        #expect(played.reasons.key?.shift == 0)
+        #expect(played.band == .needsTrick)
+        #expect(played.trick == .keyShift)
+        // The check's own shift lands in the same place.
+        let suggested = MixCheck.check(from: a, to: b)
+        #expect(suggested.reasons.key?.shift == -1)
+        #expect(suggested.band == .needsTrick)
+        #expect(suggested.trick == .keyShift)
+        // A played key that is the song's own key is no shift.
+        let own = MixCheck.check(from: a, to: a, context: MixCheck.Context(toKey: Camelot.parseKey("8A")))
+        #expect(own.reasons.key?.isPlayedKey == false)
+    }
+
+    // MARK: - Energy
+
+    @Test("Energy: exp(−((ΔE − slope)²) / (2 × 1.2²)), slope 0 for a pair on its own")
+    func energy() {
+        #expect(MixCheck.energyScore(step: 0, slope: 0) == 1)
+        #expect(Self.near(MixCheck.energyScore(step: 1, slope: 0), exp(-1 / 2.88)))
+        #expect(Self.near(MixCheck.energyScore(step: -2, slope: 0), exp(-4 / 2.88)))
+        #expect(MixCheck.energyScore(step: 1, slope: 1) == 1)
+        #expect(MixCheck.energyScore(step: 1, slope: 0.5) == MixCheck.energyScore(step: 0, slope: 0.5))
+    }
+
+    @Test("Energy slope: from the set's shape, else build through the first two thirds and hold")
+    func setSlope() {
+        #expect(MixCheck.setSlope(at: 0, count: 9) == MixCheck.buildSlope)
+        #expect(MixCheck.setSlope(at: 4, count: 9) == MixCheck.buildSlope)
+        #expect(MixCheck.setSlope(at: 6, count: 9) == 0)
+        #expect(MixCheck.setSlope(at: 7, count: 9) == 0)
+        #expect(MixCheck.setSlope(at: 8, count: 9) == 0)
+        #expect(MixCheck.setSlope(at: 0, count: 1) == 0)
+        // 4 to 8 over five songs: up one a song.
+        for i in 0..<4 {
+            #expect(Self.near(MixCheck.setSlope(at: i, count: 5, energyShape: [4, 8]), 1))
+        }
+        // Up, then down.
+        #expect(MixCheck.setSlope(at: 0, count: 3, energyShape: [4, 8, 4]) == 4)
+        #expect(MixCheck.setSlope(at: 1, count: 3, energyShape: [4, 8, 4]) == -4)
+    }
+
+    // MARK: - Graph
+
+    @Test("Graph: Adamic-Adar over shared neighbours, a bridge at least 0.8, a saved reverse at least 0.6, silent otherwise")
+    func graphFactor() {
+        let t = { (from: String, to: String) in Transition(from: from, to: to, createdAt: Self.epoch) }
+        // z neighbours both a and b, and only them: one shared neighbour with two links.
+        let shared = TransitionGraph([t("z", "a"), t("z", "b")])
+        let factor = MixCheck.graph("a", "b", in: shared)!
+        #expect(factor.sharedNeighbours == 1)
+        #expect(Self.near(factor.score, 1 - exp(-1 / log(2.0))))
+        #expect(!factor.hasBridge && !factor.hasReverse)
+
+        let bridge = MixCheck.graph("a", "b", in: TransitionGraph([t("a", "x"), t("x", "b")]))!
+        #expect(bridge.hasBridge)
+        #expect(bridge.score >= 0.8)
+
+        let reverse = MixCheck.graph("a", "b", in: TransitionGraph([t("b", "a")]))!
+        #expect(reverse.hasReverse)
+        #expect(reverse.score >= 0.6)
+
+        #expect(MixCheck.graph("a", "b", in: TransitionGraph([t("a", "c"), t("d", "b")])) == nil)
+        #expect(MixCheck.adamicAdarScore(0) == 0)
+    }
+
+    // MARK: - Genre and era
+
+    @Test("Genre and era: 0.6 × Jaccard over genres and tags + 0.4 × exp(−year gap / 8)")
+    func genreAndEra() {
+        let a = Self.song("a", genres: ["Dance"], year: 2020)
+        #expect(Self.near(MixCheck.genre(a, Self.song("b", genres: ["Dance"], year: 2020))!.score, 1))
+        #expect(Self.near(MixCheck.genre(a, Self.song("b", genres: ["Pop"], year: 2012))!.score, 0.4 * exp(-1)))
+        let tagged = MixCheck.genre(Self.song("a", genres: ["Dance"], tags: ["party"]), Self.song("b", genres: ["Pop"], tags: ["Party"]))!
+        #expect(Self.near(tagged.overlap!, 1.0 / 3))
+        #expect(tagged.yearGap == nil)
+        #expect(Self.near(tagged.score, 1.0 / 3))
+        #expect(MixCheck.genre(Self.song("a"), Self.song("b")) == nil)
+        // Apple's catch-all says nothing.
+        #expect(MixCheck.genre(Self.song("a", genres: ["Music"]), Self.song("b", genres: ["Music"])) == nil)
+    }
+
+    // MARK: - Combining
+
+    @Test("The spec's line: 126 to 128 BPM (+1.6%), 8A to 9A, energy up one, Should work")
+    func specExample() {
+        let a = Self.song("a", bpm: 126, key: "8A", energy: 6)
+        let b = Self.song("b", bpm: 128, key: "9A", energy: 7)
+        let result = MixCheck.check(from: a, to: b)
+        let tempo = result.reasons.tempo!
+        #expect(tempo.fromBPM == 126 && tempo.toBPM == 128 && tempo.multiplier == .single)
+        #expect(abs(tempo.percent - 1.587) < 0.001)
+        #expect(result.reasons.key?.relation == .up1)
+        #expect(result.reasons.energy?.step == 1)
+        // Tempo 1 × (0.45 × 0.9 + 0.2 × e^(−1/2.88)) / 0.65; no graph, no genre.
+        #expect(Self.near(result.score, (0.45 * 0.9 + 0.2 * exp(-1 / 2.88)) / 0.65))
+        #expect(result.band == .shouldWork)
+        #expect(result.trick == nil)
+        #expect(!result.reasons.isPartial)
+    }
+
+    @Test("Tempo multiplies the weighted mean, so an impossible tempo can't be rescued")
+    func tempoGates() {
+        let a = Self.song("a", bpm: 100, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        let far = Self.song("b", bpm: 115, key: "8A", energy: 5, genres: ["Dance"], year: 2020)
+        let result = MixCheck.check(from: a, to: far)
+        #expect(result.score == 0)
+        #expect(result.band == .unlikely)
+    }
+
+    @Test("Missing factors drop out and the weights renormalize; the reasons say the line is partial")
+    func missingFactors() {
+        let a = Self.song("a", bpm: 128, key: "8A")
+        let b = Self.song("b", bpm: 128, key: "9A")
+        let result = MixCheck.check(from: a, to: b)
+        #expect(result.reasons.energy == nil)
+        #expect(result.reasons.isPartial)
+        #expect(Self.near(result.score, 0.9))
+
+        let noTempo = MixCheck.check(from: Self.song("a", key: "8A", energy: 5), to: Self.song("b", key: "8A", energy: 5))
+        #expect(noTempo.reasons.tempo == nil)
+        #expect(Self.near(noTempo.score, 1))
+
+        // Tempo alone: 2.5% scores 0.9 on the line, and there's nothing to average.
+        let tempoOnly = MixCheck.check(from: Self.song("a", bpm: 120), to: Self.song("b", bpm: 123))
+        #expect(Self.near(tempoOnly.score, 0.9))
+    }
+
+    @Test("With neither tempo nor key the check has nothing to say")
+    func unknown() {
+        let result = MixCheck.check(from: Self.song("a", energy: 5, genres: ["Pop"]), to: Self.song("b", energy: 5, genres: ["Pop"]))
+        #expect(result.band == .unknown)
+        #expect(result.score == nil)
+        #expect(!result.band.isSuggestible)
+    }
+
+    @Test("Bands: Should work from 0.75, Needs a trick from 0.5, Hard from 0.3, Unlikely under")
+    func bands() {
+        #expect(MixBand(score: 1) == .shouldWork)
+        #expect(MixBand(score: 0.75) == .shouldWork)
+        #expect(MixBand(score: 0.7499) == .needsTrick)
+        #expect(MixBand(score: 0.5) == .needsTrick)
+        #expect(MixBand(score: 0.4999) == .hard)
+        #expect(MixBand(score: 0.3) == .hard)
+        #expect(MixBand(score: 0.2999) == .unlikely)
+        #expect(MixBand(score: 0) == .unlikely)
+        #expect(MixBand.proven < .shouldWork && MixBand.shouldWork < .needsTrick && MixBand.hard < .unlikely)
+    }
+
+    @Test("Needs a trick names it: a key shift, pitch for a stretch of tempo, a cut for a leap in energy")
+    func tricks() {
+        // 8A to 2B clashes (0.2); B a semitone up is 9B, the diagonal (0.7 − 0.1).
+        let a = Self.song("a", bpm: 128, key: "8A", energy: 5)
+        let clash = MixCheck.check(from: a, to: Self.song("b", bpm: 128, key: "2B", energy: 5))
+        #expect(clash.reasons.key?.shift == 1)
+        #expect(Self.near(clash.score, (0.45 * 0.6 + 0.2) / 0.65))
+        #expect(clash.band == .needsTrick)
+        #expect(clash.trick == .keyShift)
+        // Up four in energy at the same key and tempo: a cut, a drop or a spinback.
+        let leap = MixCheck.check(from: a, to: Self.song("e", bpm: 128, key: "8A", energy: 9))
+        #expect(leap.band == .needsTrick)
+        #expect(leap.trick == .cut)
+        // The same key at 3.5%: the tempo is what's in the way.
+        let stretch = MixCheck.check(from: a, to: Self.song("c", bpm: 132.5, key: "8A", energy: 5))
+        #expect(stretch.band == .needsTrick)
+        #expect(stretch.trick == .pitch)
+        // Other bands name no trick.
+        #expect(MixCheck.check(from: a, to: Self.song("d", bpm: 128, key: "8A", energy: 5)).trick == nil)
+    }
+
+    // MARK: - Proven
+
+    @Test("A saved transition is proven and never scored; a mashup is proven both ways")
+    func proven() {
+        let a = Self.song("a", bpm: 128, key: "8A")
+        let b = Self.song("b", bpm: 100, key: "2B")
+        let saved = Transition(from: "a", to: "b", rating: Rating(3), createdAt: Self.epoch)
+        let context = MixCheck.Context(graph: TransitionGraph([saved]))
+        let result = MixCheck.check(from: a, to: b, context: context)
+        #expect(result.band == .proven)
+        #expect(result.score == nil)
+        #expect(result.transition?.id == saved.id)
+        #expect(result.reasons.tempo != nil)
+        // The other way it's a prediction (with the saved reverse in the graph factor).
+        let back = MixCheck.check(from: b, to: a, context: context)
+        #expect(back.band != .proven)
+        #expect(back.reasons.graph?.hasReverse == true)
+
+        let mashup = Transition(from: "a", to: "b", kind: .mashup, createdAt: Self.epoch)
+        let both = MixCheck.Context(graph: TransitionGraph([mashup]))
+        #expect(MixCheck.check(from: b, to: a, context: both).band == .proven)
+        // A deleted transition proves nothing.
+        var gone = saved
+        gone.deletedAt = Self.epoch
+        #expect(MixCheck.check(from: a, to: b, context: MixCheck.Context(graph: TransitionGraph([gone]))).band != .proven)
+    }
+
+    // MARK: - Suggestions
+
+    @Test("Suggestions: ranked, Unlikely hidden, the song itself, excluded and deleted songs left out, proven first")
+    func suggestions() {
+        let a = Self.song("a", bpm: 128, key: "8A", energy: 5)
+        let library = [
+            a,
+            Self.song("same", bpm: 128, key: "8A", energy: 5),
+            Self.song("step", bpm: 128, key: "9A", energy: 6),
+            Self.song("far", bpm: 100, key: "8A", energy: 5),
+            Self.song("noKey", bpm: 128, energy: 5),
+            Self.song("nothing", energy: 5),
+            Self.song("gone", bpm: 128, key: "8A", energy: 5, deleted: true),
+            Self.song("saved", bpm: 90, key: "3B", energy: 9),
+            Self.song("skip", bpm: 128, key: "8A", energy: 5),
+        ]
+        let graph = TransitionGraph([Transition(from: "a", to: "saved", createdAt: Self.epoch)])
+        let found = MixCheck.suggestions(after: a, among: library, excluding: ["skip"], limit: 10, context: MixCheck.Context(graph: graph))
+        #expect(found.map(\.id) == ["saved", "same", "step", "noKey"])
+        #expect(found[0].result.band == .proven)
+        #expect(found.allSatisfy { $0.result.band.isSuggestible })
+
+        let ranked = MixCheck.ranked(after: a, among: library, excluding: ["skip"])
+        // Both "far" and "saved" score 0 (no tempo multiple within 10%): the title breaks the tie.
+        #expect(ranked.map(\.id) == ["same", "step", "far", "saved", "noKey", "nothing"])
+        #expect(ranked.last?.result.band == .unknown)
+
+        #expect(MixCheck.suggestions(after: a, among: library, limit: 2).count == 2)
+        #expect(MixCheck.suggestions(after: a, among: library, limit: 0).isEmpty)
+        // Without a graph nothing is proven.
+        #expect(!MixCheck.suggestions(after: a, among: library).contains { $0.result.band == .proven })
+    }
+
+    @Test("Lists ship in the baseline's order (the eval's rule); the mix check's own order is one argument away")
+    func rankings() {
+        let a = Self.song("a", bpm: 128, key: "8A", energy: 5)
+        // Same key and tempo, but up four in energy: the baseline's 1.0, the mix check's 0.69.
+        let leap = Self.song("leap", bpm: 128, key: "8A", energy: 9)
+        // One step up, same energy: the baseline's 0.95, the mix check's 0.93.
+        let step = Self.song("step", bpm: 128, key: "9A", energy: 5)
+        #expect(MixCheck.shippedRanking == .baseline)
+        #expect(MixCheck.ranked(after: a, among: [step, leap]).map(\.id) == ["leap", "step"])
+        #expect(MixCheck.ranked(after: a, among: [step, leap], ranking: .mixCheck).map(\.id) == ["step", "leap"])
+        // Either way the bands are the mix check's.
+        let shipped = MixCheck.suggestions(after: a, among: [step, leap])
+        #expect(shipped.map(\.result.band) == [.needsTrick, .shouldWork])
+        #expect(shipped[0].result.trick == .cut)
+    }
+
+    @Test("A song with no tempo or no key goes after every song that has both, whatever its score")
+    func incompleteGoLast() {
+        let a = Self.song("a", bpm: 128, key: "8A", energy: 5)
+        let library = [
+            Self.song("noTempo", key: "8A", energy: 5),
+            Self.song("hardish", bpm: 128, key: "2B", energy: 8),
+        ]
+        let ranked = MixCheck.ranked(after: a, among: library)
+        #expect(ranked.map(\.id) == ["hardish", "noTempo"])
+    }
+}
