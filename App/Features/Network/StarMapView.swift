@@ -10,7 +10,7 @@ import SwiftUI
 ///   and the View menu and the debug flag still switch it.
 /// - `route`: song IDs in order (Find a Path). Its stars light, the rest dim, the path draws on and the
 ///   camera frames it.
-/// - `onShowInTree`: the fly-in, with the song's ID (the nameplate, a double tap on a star, Return).
+/// - `onShowInTree`: One Song on the song, with its ID (a double tap on a star, Return, the star's menu).
 /// - `onPathTo`: with a star selected, a long press on a second star asks for a path (from, to).
 ///
 /// The selection is the model's: read `NetworkModel.selection`, set it with `select(_:)`.
@@ -63,7 +63,6 @@ struct NetworkLayer: View {
             applyDebug()
             #endif
         }
-        .focusedSceneValue(\.starMapArrangement, arrangementBinding)
         .focusedSceneValue(\.starMapTidyUp, model.hasPins ? StarMapAction { model.tidyUp() } : nil)
     }
 
@@ -134,7 +133,8 @@ private struct NetworkEmptyState: View {
 /// surface that takes every touch, pointer and click (the model hit-tests the stars), the nameplate of the
 /// selected star, and clear elements for VoiceOver where the stars are.
 ///
-/// Touch: a tap selects, a double tap or the nameplate shows the song in the tree, a drag on a star moves
+/// Touch: a tap selects, a double tap shows the song in One Song, the nameplate's › opens its page (pushed
+/// on iPhone, the inspector on iPad and the Mac; docs/design/navigation.md, The rules), a drag on a star moves
 /// it (Constellations: it stays, pinned; the Wheel: it springs home), a drag on the sky pans, a pinch zooms,
 /// a long press selects (or, with another star selected, asks for a path there). The Mac: the same with
 /// the pointer, hover lighting a star's lines, the scroll wheel panning (⌘ zooms), right click for the
@@ -442,6 +442,7 @@ private struct StarNameplateLayer: View {
     let model: NetworkModel
 
     @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var nameplateSize = CGSize(width: 240, height: 64)
 
@@ -451,6 +452,8 @@ private struct StarNameplateLayer: View {
             StarNameplate(
                 info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
                 playedKey: model.hopPlayedKey(into: id),
+                onShowSong: { app.showSong(id) },
+                onPathFromHere: { app.findPath(from: id) },
                 onShowInTree: { model.onShowInTree?(id) }
             )
                 .fixedSize(horizontal: false, vertical: true)
@@ -527,7 +530,8 @@ private struct StarNameplateLayer: View {
 }
 
 /// One star for VoiceOver: "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. 2 transitions." Its
-/// default action shows it in the tree; Play Preview, Show Song and Add Next are named actions.
+/// default action selects it, as a tap does, and its nameplate shows; Play Preview, Show in One Song, Show
+/// Song, Path From Here and Add Next are named actions.
 private struct StarAccessibilityElement: View {
     let star: AccessibleStar
     let model: NetworkModel
@@ -546,9 +550,12 @@ private struct StarAccessibilityElement: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: NetworkText.starLabel(song, links: star.links, isPlaying: playing)))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAction { model.onShowInTree?(star.id) }
+                .accessibilityAddTraits(model.selection == star.id ? .isSelected : [])
+                .accessibilityAction { model.select(star.id) }
                 .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
+                .accessibilityAction(named: Text(.starMapShowInOneSong)) { model.onShowInTree?(star.id) }
                 .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
+                .accessibilityAction(named: Text(.starMapPathFromHere)) { app.findPath(from: song.id) }
                 .accessibilityAction(named: Text(.commandAddNext)) { app.requestPicker(.next(from: song.id)) }
                 .accessibilitySortPriority(-Double(star.rank))
         }
@@ -556,26 +563,74 @@ private struct StarAccessibilityElement: View {
 }
 
 /// The selected star's card (docs/design/star-map.md, The nameplate): art that plays, the title and
-/// artists, the key and tempo, and a chevron; a tap on it shows the song in the tree. Long press or right
-/// click for the star's menu. Opaque. Its text wraps rather than truncating, and the card grows with
-/// Dynamic Type (to `maximumWidth`, the room the screen has).
+/// artists, the key and tempo, and a chevron; a tap on it opens the song's page, since › means "open this
+/// page" everywhere (docs/design/navigation.md, The rules). Under them, Path From Here opens Find a Path from
+/// this song, where you think of it (docs/design/usability-1.md, 4). Long press or right click for the star's
+/// menu. Opaque. Its text wraps rather than truncating, and the card grows with Dynamic Type (to
+/// `maximumWidth`, the room the screen has).
 private struct StarNameplate: View {
     let info: StarSong
     let song: Song?
     let maximumWidth: CGFloat
     /// The key it's played in on the hop the card is about (a route step), when that differs from its own.
     var playedKey: MusicalKey?
+    let onShowSong: () -> Void
+    let onPathFromHere: () -> Void
     let onShowInTree: () -> Void
 
     @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 272
     @ScaledMetric(relativeTo: .subheadline) private var artSize: CGFloat = 36
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            songRow
+            Rectangle()
+                .fill(Color.hairline)
+                .frame(height: 1)
+                .padding(.top, 8)
+            pathFromHere
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 10)
+        .frame(width: min(width, maximumWidth), alignment: .leading)
+        // Opaque: it's content, and the dial mustn't show through it.
+        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.hairline, lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
+        .contextMenu {
+            if let song {
+                StarMenu(song: song, onShowInTree: { _ in onShowInTree() })
+            }
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// Find a Path from this song: a row across the card's foot, 44pt tall.
+    private var pathFromHere: some View {
+        Button(action: onPathFromHere) {
+            Label {
+                Text(.starMapPathFromHere)
+            } icon: {
+                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.goldText)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityIdentifier("starMap.pathFromHere")
+    }
+
+    private var songRow: some View {
         HStack(spacing: 10) {
             if let song {
                 PreviewButton(song: song, style: .artwork, artSize: min(artSize, 56))
             }
-            Button(action: onShowInTree) {
+            Button(action: onShowSong) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: info.title)
@@ -614,24 +669,10 @@ private struct StarNameplate: View {
             .buttonStyle(PressableButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: spoken))
-            .accessibilityHint(Text(.networkCommandShowInTree))
+            .accessibilityHint(Text(.mapShowSong))
             .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("starMap.nameplate")
         }
-        .padding(10)
-        .frame(width: min(width, maximumWidth), alignment: .leading)
-        // Opaque: it's content, and the dial mustn't show through it.
-        .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.hairline, lineWidth: 1)
-        }
-        .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
-        .contextMenu {
-            if let song {
-                StarMenu(song: song, onShowInTree: { _ in onShowInTree() })
-            }
-        }
-        .environment(\.colorScheme, .dark)
     }
 
     /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. Played in 2B, F sharp major."
@@ -691,7 +732,8 @@ private struct NameplateKey: View {
     }
 }
 
-/// A star's menu: Play Preview, Show in Tree, Show Song, Add Next…, Add to Set, Open in Apple Music.
+/// A star's menu: Play Preview, Show in One Song, Show Song, Path From Here, Booth, Add Next…, Add to Set,
+/// Open in Apple Music.
 private struct StarMenu: View {
     let song: Song
     let onShowInTree: (String) -> Void
@@ -716,12 +758,17 @@ private struct StarMenu: View {
         Button {
             onShowInTree(song.id)
         } label: {
-            Label { Text(.networkCommandShowInTree) } icon: { Image(systemName: "point.3.connected.trianglepath.dotted") }
+            Label { Text(.starMapShowInOneSong) } icon: { Image(systemName: "point.3.connected.trianglepath.dotted") }
         }
         Button {
             app.showSong(song.id)
         } label: {
             Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
+        }
+        Button {
+            app.findPath(from: song.id)
+        } label: {
+            Label { Text(.starMapPathFromHere) } icon: { Image(systemName: "point.topleft.down.to.point.bottomright.curvepath") }
         }
         StartBoothHereButton(start: .song(song.id))
         Button {
@@ -746,8 +793,6 @@ struct StarMapAction {
 }
 
 extension FocusedValues {
-    /// The window's Star Map arrangement, while its Star Map shows.
-    @Entry var starMapArrangement: Binding<NetworkArrangement>?
     /// Tidy Up, while the window's Star Map has stars placed by hand.
     @Entry var starMapTidyUp: StarMapAction?
 }

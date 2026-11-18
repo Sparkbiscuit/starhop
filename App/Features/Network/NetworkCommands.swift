@@ -1,24 +1,77 @@
 import StarhopCore
 import SwiftUI
 
-/// What the Map shows (docs/design/m1-network.md, The switch): the tree around the focus song, or the
-/// whole library as a star chart. Remembered per window (`@SceneStorage` in `MapScreen`); a new window
-/// opens in Tree.
+/// What the Map shows underneath: a song's tree, or the whole library as a star chart (the sky). Remembered
+/// per window (`@SceneStorage` in `MapScreen`). People never see this pair: they see the three views,
+/// `MapViewKind`, which put it together with the sky's arrangement.
 enum MapMode: String, Sendable, Hashable, CaseIterable {
     case tree
     case network
+}
 
-    /// The other one: what the iPhone's switch shows and goes to.
-    var other: MapMode { self == .tree ? .network : .tree }
+/// The Star Map's three views, far to near (docs/design/usability-1.md, 1): one map seen three ways, as
+/// Photos has Years, Months and Days. One segmented control switches them, with text labels, in the iPhone's
+/// bottom glass and the iPad and Mac toolbar's principal place; the View menu has them as a checked set on
+/// ⌥⌘1 to ⌥⌘3.
+enum MapViewKind: String, Sendable, Hashable, CaseIterable, Identifiable {
+    /// Every song, placed by key around the wheel (the sky's Wheel).
+    case keys
+    /// Every song, placed near what it mixes with (the sky's Constellations).
+    case links
+    /// The selected song with what comes before and after (the tree).
+    case oneSong
+
+    var id: Self { self }
+
+    /// Its name in the control and the View menu: one string each, so a rename is a one-line change.
+    var title: LocalizedStringResource {
+        switch self {
+        case .keys: .starMapWheel
+        case .links: .starMapConstellations
+        case .oneSong: .starMapOneSong
+        }
+    }
+
+    /// The View menu's shortcut: ⌥⌘1 to ⌥⌘3 (⌘1 to ⌘5 are the places).
+    var shortcut: KeyEquivalent {
+        switch self {
+        case .keys: "1"
+        case .links: "2"
+        case .oneSong: "3"
+        }
+    }
+
+    /// The sky's arrangement for this view; nil for One Song.
+    var arrangement: NetworkArrangement? {
+        switch self {
+        case .keys: .wheel
+        case .links: .constellations
+        case .oneSong: nil
+        }
+    }
+
+    init(mode: MapMode, arrangement: NetworkArrangement) {
+        self = mode == .tree ? .oneSong : (arrangement == .wheel ? .keys : .links)
+    }
+
+    /// `-StarhopMapMode` (Debug): the three views' names, and the old `tree` and `network`; `network` leaves
+    /// the sky's arrangement as it was (nil).
+    static func debugValue(_ text: String) -> (mode: MapMode, arrangement: NetworkArrangement?)? {
+        switch text.lowercased() {
+        case "tree", "onesong", "one-song", "one song": (.tree, nil)
+        case "network", "sky": (.network, nil)
+        case "keys", "wheel": (.network, .wheel)
+        case "links", "constellations": (.network, .constellations)
+        default: nil
+        }
+    }
 }
 
 extension FocusedValues {
-    /// The window's Tree or Network, while its Map is on screen.
-    @Entry var mapMode: Binding<MapMode>?
+    /// The window's Star Map view (Keys, Links or One Song), while its Map is on screen.
+    @Entry var mapView: Binding<MapViewKind>?
     /// The window's Network Show (Linked Songs or All Songs), while its Map is on screen.
     @Entry var networkShow: Binding<NetworkShow>?
-    /// Song > Show in Tree (Return): while the window's Network shows a ringed star.
-    @Entry var networkShowInTree: NetworkShowInTree?
     /// Booth's Back, while Booth is the key window or cover: ⌘Z takes back the last Mixed In there, never
     /// the library's last edit (the Edit menu's Undo would otherwise win over Booth's own shortcut).
     @Entry var boothBack: BoothBackAction?
@@ -30,59 +83,53 @@ struct BoothBackAction {
     let perform: @MainActor () -> Void
 }
 
-/// Show in Tree for the ringed star: it takes the focus and the tree comes back round it, as a tap on the
-/// star does (`MapScreen.showInTree`).
-struct NetworkShowInTree {
-    let songID: String
-    let perform: @MainActor () -> Void
-}
-
-/// The View menu's All Songs, a checked item that works in the Star Map, the arrangement pair and Tidy Up
-/// (docs/design/m1-network.md, Keyboard and menus). On the Mac, and on iPad with a keyboard. They act on the
-/// key window's Map, so they're off while another section shows, as Zoom and Fit are. Flying between the
-/// tree and the sky is in Go (Show Tree ⌘↓, Show Star Map ⌘↑, `StarhopCommands`): View ▸ Star Map is the
-/// place, and "Star Map" twice in one menu read as a mistake (desk 2026-11-17-whole-app, Mac addendum d).
+/// The View menu's Star Map items (docs/design/usability-1.md, 8), on the Mac and on iPad with a keyboard:
+/// the three views as a checked set, Keys ⌥⌘1, Links ⌥⌘2 and One Song ⌥⌘3; Show Unlinked Songs, the same
+/// checked item More has; and Tidy Up. They act on the key window's Map, so they're off while another
+/// section shows, as Zoom and Fit are. ⌘↓ (One Song on the selected star) and ⌘↑ (back to the last sky
+/// view) are the views' extra shortcuts, on the Map itself (`MapViewShortcuts`), since a menu item holds
+/// only one.
 struct NetworkCommands: Commands {
-    @FocusedValue(\.mapMode) private var mode
+    @FocusedValue(\.mapView) private var view
     @FocusedValue(\.networkShow) private var show
-    @FocusedValue(\.starMapArrangement) private var arrangement
     @FocusedValue(\.starMapTidyUp) private var tidyUp
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
-            Toggle(isOn: allSongs) {
-                Text(.networkShowAll)
+            // Checked toggles rather than a Picker, so each carries its own shortcut; they check as a
+            // picker's items do.
+            ForEach(MapViewKind.allCases) { kind in
+                Toggle(isOn: viewIs(kind)) {
+                    Text(kind.title)
+                }
+                .keyboardShortcut(kind.shortcut, modifiers: [.command, .option])
+                .disabled(view == nil)
             }
-            .disabled(mode?.wrappedValue != .network || show == nil)
-            // The Star Map's arrangement (docs/design/star-map.md), a checked pair, and Tidy Up.
-            Toggle(isOn: arrangementIs(.wheel)) {
-                Text(.starmapArrangementWheel)
+            Toggle(isOn: showsUnlinked) {
+                Text(.starMapShowUnlinked)
             }
-            .disabled(arrangement == nil)
-            Toggle(isOn: arrangementIs(.constellations)) {
-                Text(.starmapArrangementConstellations)
-            }
-            .disabled(arrangement == nil)
+            .disabled(view == nil || view?.wrappedValue == .oneSong || show == nil)
             Button {
                 tidyUp?.perform()
             } label: {
-                Text(.starmapTidy)
+                Text(.starMapTidyUp)
             }
-            .disabled(tidyUp == nil || arrangement?.wrappedValue != .constellations)
+            .disabled(tidyUp == nil || view?.wrappedValue != .links)
             Divider()
         }
     }
 
-    /// Checked when the window's Star Map is in `target`; choosing it morphs there.
-    private func arrangementIs(_ target: NetworkArrangement) -> Binding<Bool> {
+    /// Checked when the window's Star Map shows `target`; choosing it goes there (choosing the checked one
+    /// again keeps it).
+    private func viewIs(_ target: MapViewKind) -> Binding<Bool> {
         Binding(
-            get: { arrangement?.wrappedValue == target },
-            set: { _ in arrangement?.wrappedValue = target }
+            get: { view?.wrappedValue == target },
+            set: { _ in view?.wrappedValue = target }
         )
     }
 
-    /// Checked when the window shows `target`; choosing it shows it (choosing the checked one again keeps it).
-    private var allSongs: Binding<Bool> {
+    /// Show Unlinked Songs: the sky's All Songs, as a checked item.
+    private var showsUnlinked: Binding<Bool> {
         Binding(
             get: { show?.wrappedValue == .all },
             set: { show?.wrappedValue = $0 ? .all : .linked }

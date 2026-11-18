@@ -211,18 +211,12 @@ map.addBefore
 map.addNext
 menu.set
 menu.transition
-network.command.showInTree
 network.count.transitions
 network.empty.showAll
 network.empty.title
-network.show.all
-network.show.linked
 network.spoken
 network.subtitle
 network.view.network
-network.view.showNetwork
-network.view.showTree
-network.view.tree
 picker.empty.title
 picker.inSet
 picker.saved
@@ -290,7 +284,6 @@ jot.typedSubtitleBy
 jot.ideaSubtitle
 undo.jot
 nav.add
-nav.addHelp
 add.openBackup
 add.fromDjay
 command.jot
@@ -362,7 +355,6 @@ command.findPathBetween
 # Paste Notes, 2026-11-17 (new strings need no approval from here on).
 pasteNotes.done.ideas
 pasteNotes.done.nothing
-pasteNotes.done.showMap
 pasteNotes.done.songs
 pasteNotes.done.transitions
 pasteNotes.empty
@@ -400,10 +392,6 @@ undo.importNotes
 add.pasteNotes
 
 # Added 2026-11-17 evening: the Star Map's arrangement and Tidy Up.
-starmap.arrangement.constellations
-starmap.arrangement.wheel
-starmap.tidy
-starMap.arrangement
 starMap.constellations
 starMap.wheel
 starMap.tidyUp
@@ -582,6 +570,15 @@ mixcheck.reason.otherGenreYearsApart
 spotlight.transition
 spotlight.mashup
 section.addSongs
+# Added 2026-11-18, usability pass 1 (view control agent): the view control, Path From Here, One
+# Song's Back and Forward tooltips, File > Import from djay. Nick: wording needs no approval.
+starMap.oneSong
+starMap.view
+starMap.pathFromHere
+starMap.showInOneSong
+command.backTo
+command.forwardTo
+command.importFromDjay
 tip.stars.title
 tip.stars.message
 # Mix check gate fixes, 2026-11-18.

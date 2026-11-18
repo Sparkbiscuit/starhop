@@ -224,12 +224,14 @@ final class AppModel {
     var windowWidth: CGFloat = 0
 
     struct MapRequest: Equatable, Sendable {
-        enum Kind: Sendable {
+        enum Kind: Equatable, Sendable {
             case zoomIn
             case zoomOut
             case fit
-            /// "Show Map" after an import: fit, then draw every line on.
+            /// One Song on the focus: place it, then draw every line on (a star shown in One Song).
             case reveal
+            /// Show in Star Map: the song's star in the sky, selected with its nameplate and in the middle.
+            case showStar(String)
         }
 
         let kind: Kind
@@ -480,13 +482,15 @@ final class AppModel {
         if inspectedTransitionID == id { inspectedTransitionID = nil }
     }
 
-    /// Show on Map (⌘L): the song becomes the focus and the map comes forward, on its tree: from the sky
-    /// too, since the Star Map opens on the sky now (the reveal brings the tree in).
+    /// Show in Star Map (⌘L; docs/design/usability-1.md, 3): the Star Map comes forward (its tab or sidebar
+    /// row) in Keys or Links, whichever the window was in (Links from One Song), with the song's star selected,
+    /// its nameplate up and the camera on it; unlinked songs show if they were hidden and this is one. The
+    /// song becomes the focus too, so One Song opens on it.
     func showOnMap(_ id: String) {
         focus(on: id)
         mapPath.removeAll()
         section = .map
-        requestMap(.reveal)
+        requestMap(.showStar(id))
     }
 
     /// Whether Find… (⌘F) has anything to find: the Library's search, or Go to Song on the map.

@@ -68,12 +68,14 @@ import SwiftUI
 ///   the map has a focus with many neighbours. Only in the debug database the shots reset.
 /// - `-StarhopHop <title text>`: refocus the map on that song `-StarhopHopDelay` seconds (2.5) after
 ///   launch, as a tap on its card would, for recording the hop.
+/// - `-StarhopShowInStarMap <title text>`: Show in Star Map on that song `-StarhopShowInStarMapDelay` seconds
+///   (2.5) after launch, as the Song menu's does.
 /// - `-StarhopGoToSong YES`: open Go to Song; `-StarhopGoToQuery <text>` types into it.
 /// - `-StarhopMapZoom <zoom>`: two seconds in, the map zooms to that (read by `MapScreen`).
 /// - `-StarhopMapHover "<from title text>,<to title text>"`: that line of the tree looks hovered, so its label
 ///   shows (read by `MapCanvas`).
-/// - `-StarhopMapMode network|tree`: the Map opens in that view, whatever the window remembered (read by
-///   `MapScreen`). `-StarhopNetworkShow linked|all` picks the Network's Show; `-StarhopNetworkNoLinks YES`
+/// - `-StarhopMapMode keys|links|onesong`: the Map opens in that view, whatever the window remembered (read by
+///   `MapScreen`); the old `network` (the sky, in the arrangement it had) and `tree` (One Song) still work. `-StarhopNetworkShow linked|all` picks the Network's Show; `-StarhopNetworkNoLinks YES`
 ///   draws the Network as if there were no transitions, for its empty state.
 /// - The Star Map (read by `NetworkLayer` and `NetworkModel`, once the sky is placed):
 ///   `-StarhopNetworkArrangement wheel|constellations`; `-StarhopNetworkSelect <title text>` selects that
@@ -131,7 +133,7 @@ enum DebugLaunch {
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
-        "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop",
+        "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopFits",
         "StarhopSpotlight", "StarhopSpotlightFind",
     ]
@@ -306,6 +308,14 @@ enum DebugLaunch {
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(delay))
                     app.focus(on: song.id)
+                }
+            }
+        case "StarhopShowInStarMap":
+            if let song = library.song(titleContaining: value) {
+                let delay = DebugFlags.double("StarhopShowInStarMapDelay") ?? 2.5
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(delay))
+                    app.showOnMap(song.id)
                 }
             }
         default:

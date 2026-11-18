@@ -55,16 +55,41 @@ final class SprintTests: StarhopUITestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 5), "a path after Another Path")
     }
 
-    /// The sky: the Wheel with a star selected, and the arrangement control.
+    /// The sky: Keys with a star selected, its nameplate with Path From Here, and the view control.
     @MainActor
     func testStarMapSky() throws {
         let app = try launch(.nicks, "-StarhopMapMode", "network", "-StarhopNetworkArrangement", "wheel",
                              "-StarhopNetworkSelect", "Wasted")
-        let wheel = byID(app, "starMap.arrangement.wheel")
-        waitFor(wheel, "the arrangement control", settle: 2)
-        XCTAssertTrue(byID(app, "map.starButton").exists, "the star button")
+        let control = viewControl(app)
+        waitFor(control, "the view control", settle: 2)
+        XCTAssertTrue(control.buttons["Keys"].isSelected, "Keys, the view the sky opened in")
+        XCTAssertTrue(byID(app, "starMap.pathFromHere").exists, "Path From Here on the selected star's nameplate")
+        XCTAssertFalse(byID(app, "map.starButton").exists, "no star button")
         try audit(app, "the Star Map's sky", known: isPad ? [.sidebar] : [])
-        byID(app, "starMap.arrangement.constellations").tap()
+        showView(app, "Links")
         pause(1.5)
+        XCTAssertTrue(control.buttons["Links"].isSelected, "Links, once chosen")
+    }
+
+    /// The view control (usability pass 1): One Song opens on the star selected in Keys; Back is there on iPad
+    /// (One Song's songs) and not on iPhone; and More starts with Find a Path, with no arrangement in it.
+    @MainActor
+    func testOneSongOpensOnTheSelectedStar() throws {
+        let app = try launch(.nicks, "-StarhopMapMode", "keys", "-StarhopNetworkSelect", "Wasted")
+        waitFor(byID(app, "starMap.nameplate"), "Wasted's nameplate", settle: 1)
+        XCTAssertTrue(byID(app, "starMap.nameplate").label.hasPrefix("Wasted, "), "the nameplate is Wasted's")
+        showView(app, "One Song")
+        waitForMap(app, around: "Wasted")
+        XCTAssertTrue(viewControl(app).buttons["One Song"].isSelected, "One Song, once chosen")
+        let back = app.navigationBars.buttons["Back"]
+        if isPad {
+            XCTAssertTrue(back.exists, "Back through One Song's songs on iPad")
+        } else {
+            XCTAssertFalse(back.exists, "no focus-history Back on iPhone")
+        }
+        byID(app, "map.more").tap()
+        waitFor(app.buttons["Find a Path…"].firstMatch, "More's Find a Path", settle: 0.5)
+        XCTAssertFalse(app.buttons["Constellations"].exists, "no Constellations in More")
+        XCTAssertFalse(app.buttons["Wheel"].exists, "no Wheel in More")
     }
 }

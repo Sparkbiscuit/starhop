@@ -18,7 +18,7 @@ struct AddButton: View {
         } label: {
             Label { Text(.jotTitle) } icon: { Image(systemName: "square.and.pencil") }
         }
-        .help(Text(.navAddHelp))
+        .help(Text(.jotTitle))
         .accessibilityIdentifier("toolbar.add")
     }
 }
