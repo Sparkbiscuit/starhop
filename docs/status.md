@@ -2,6 +2,13 @@
 
 Newest at the top.
 
+## 2026-11-18, early morning: build 339 on TestFlight
+
+- **Build 0.1.0 (339)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, What to Test set), from 5d2ffc0. It's an interim build for the Apple Music fix: on the Mac, MusicKit gives library songs no catalog ID, and their device-local IDs had been taken for catalog ones, so a playlist import came in bare. A backfill now repairs those songs on launch, with progress in the Library.
+- Also new since 251: Booth, Mix check (with the tempo gate), full songs for subscribers, Add Songs as a place, Jot from Control Center, the Lock Screen and Spotlight, imports (rekordbox XML, CSV, music files), the design pass, the sync engine (unwired).
+- **Not in 339:** usability pass 1's view control and navigation (merged after), Mix check's Fits and confidence calls, and the sky showing every song (in progress). Those come at 1pm.
+- **Not run for 339:** the full UI test suites; smoke-mac.sh passed.
+
 ## 2026-11-17, evening: build 245 on TestFlight
 
 - **Build 0.1.0 (245)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal, What to Test set), from 361a4c9. New since 215: the nebula Wheel, playing a song in another key for a transition, Tap Tempo and corrections on the Song page, Share a set (text, CSV, M3U8, rekordbox XML), Back Up Library, the iPad sidebar and sheet fixes, and the new icon.
