@@ -1,0 +1,181 @@
+import StarhopCore
+import SwiftUI
+
+/// Booth's search (docs/design/booth.md, Request and The empty state): a 28pt field, focused, that searches
+/// the library first and Apple Music when the library has nothing for it. Rows are 64pt with a 22pt title.
+/// Picking an Apple Music song adds it to the library first, so Booth only ever routes between library
+/// songs. Request shows it as a sheet; with no song on, it sits in the middle of Booth.
+struct BoothSearch: View {
+    let metrics: BoothMetrics
+    /// The library song picked.
+    let onPick: (String) -> Void
+
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+    @Environment(AppleMusic.self) private var appleMusic
+    @State private var query = ""
+    @State private var catalog: (query: String, results: [CatalogCandidate]) = ("", [])
+    @FocusState private var isFocused: Bool
+
+    private var trimmed: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var results: [Song] {
+        trimmed.isEmpty ? [] : Array(MapText.search(library.songs, query: trimmed).prefix(40))
+    }
+
+    private var fieldSize: CGFloat { (28 * metrics.scale).rounded() }
+
+    var body: some View {
+        let results = results
+        VStack(spacing: 12) {
+            field
+            ScrollView {
+                LazyVStack(spacing: 8) {
+                    ForEach(results) { song in
+                        row(title: song.display.title, artists: song.display.artists, key: song.effectiveKey,
+                            bpm: song.effectiveBPM, art: song.artworkURL) { onPick(song.id) }
+                    }
+                    if results.isEmpty, catalog.query == trimmed, !catalog.results.isEmpty {
+                        HStack {
+                            Text(.jotAppleMusic)
+                                .textCase(.uppercase)
+                                .font(.booth(metrics.label, weight: .semibold))
+                                .tracking(metrics.label * 0.08)
+                                .foregroundStyle(metrics.labelColor)
+                            Spacer()
+                        }
+                        .padding(.top, 8)
+                        ForEach(catalog.results, id: \.self) { candidate in
+                            row(title: candidate.title, artists: candidate.artist, key: nil, bpm: nil, art: candidate.artworkURL) {
+                                add(candidate)
+                            }
+                        }
+                    }
+                }
+                .padding(.bottom, 16)
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .task(id: results.isEmpty ? trimmed : "") {
+            await searchCatalog(trimmed, libraryHasResults: !results.isEmpty)
+        }
+        .onAppear { isFocused = true }
+    }
+
+    private var field: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.booth(fieldSize * 0.8, weight: .semibold))
+                .foregroundStyle(Color.boothInk2)
+                .accessibilityHidden(true)
+            TextField(text: $query, prompt: Text(.librarySearchPrompt).foregroundStyle(Color.ink3)) {
+                Text(.librarySearchPrompt)
+            }
+            .font(.booth(fieldSize))
+            .foregroundStyle(Color.boothInk)
+            .focused($isFocused)
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            #endif
+            .submitLabel(.search)
+            .onSubmit {
+                if let first = results.first { onPick(first.id) }
+            }
+            .accessibilityIdentifier("booth.search")
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: max(64, fieldSize * 2.2))
+        .background(Color.surface1, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.surface3, lineWidth: metrics.border)
+        }
+    }
+
+    private func row(
+        title: String, artists: String, key: MusicalKey?, bpm: Double?, art: String?, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                ArtworkView(template: art, size: 44, key: key, cornerRadius: 6)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(.booth((22 * metrics.scale).rounded(), weight: .semibold))
+                        .foregroundStyle(Color.boothInk)
+                        .lineLimit(1)
+                    Text(verbatim: artists)
+                        .font(.booth((17 * metrics.scale).rounded()))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if let key {
+                    BoothKeyBadge(key: key, size: (17 * metrics.scale).rounded())
+                }
+                if let bpm {
+                    Text(verbatim: BPMText.format(bpm))
+                        .font(.booth((17 * metrics.scale).rounded(), design: .monospaced))
+                        .foregroundStyle(Color.boothInk2)
+                        .fixedSize()
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: max(64, 64 * metrics.scale), alignment: .leading)
+            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func searchCatalog(_ query: String, libraryHasResults: Bool) async {
+        guard query.count >= 2, !libraryHasResults else {
+            if !catalog.results.isEmpty { catalog = ("", []) }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        let found = (try? await appleMusic.search(query, limit: 12)) ?? []
+        guard !Task.isCancelled else { return }
+        catalog = (query, CatalogMatcher.rank(query, found).map(\.candidate))
+    }
+
+    /// An Apple Music song: into the library, then picked as the song it landed on.
+    private func add(_ candidate: CatalogCandidate) {
+        let song = Song(candidate: candidate, origin: SongOrigin(kind: .search, raw: trimmed))
+        guard let landed = actions.addSongs([song])?[song.id] else { return }
+        onPick(landed)
+    }
+}
+
+/// Request as a sheet: the search, focused, on Booth's black.
+struct BoothRequestSheet: View {
+    let metrics: BoothMetrics
+    let onPick: (String) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text(.boothRequest)
+                    .font(.booth(metrics.secondary, weight: .bold))
+                    .foregroundStyle(Color.boothInk)
+                Spacer()
+                Button(role: .close) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+            }
+            BoothSearch(metrics: metrics) { id in
+                onPick(id)
+                dismiss()
+            }
+        }
+        .padding(metrics.margin)
+        .background(Color.boothBlack)
+        .preferredColorScheme(.dark)
+        #if os(macOS)
+        .frame(width: 560, height: 640)
+        #endif
+    }
+}

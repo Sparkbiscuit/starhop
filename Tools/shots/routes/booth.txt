@@ -1,0 +1,15 @@
+# Booth (docs/design/booth.md, What the gate checks), from Nick's library and the demo set "Longest chain".
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+# Nick's library has a link or so per song and no cues, so the gate's first shot adds three made-up links out
+# of Now (-StarhopBoothDemo): Up Next has cues, a technique, bars, a played key and a note, In the Set and
+# Proven both show. Could Work arrives with Mix check. The iPad's two columns need landscape, which a shoot
+# can't hold (docs/lessons.md): BoothTests attaches those from the iPad. The Mac's Booth window is the lead's.
+phone|booth-1-set|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven
+phone|booth-2-mixed|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothPillSeconds 60
+phone|booth-3-request|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothRequest Spring
+phone|booth-4-couldwork|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth Ritual
+phone|booth-5-ax3|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL
+phone|booth-6-empty|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth empty
+phone|booth-7-end|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothSheet end
+phone|booth-set-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven
+ipad|booth-portrait|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven

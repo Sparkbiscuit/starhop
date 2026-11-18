@@ -29,6 +29,8 @@ import UIKit
 struct StarhopCommands: Commands {
     let library: LibraryModel
     let player: PreviewPlayer
+    /// Passed in, not read from the environment: menus don't inherit it.
+    let booth: BoothModel
 
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
@@ -72,6 +74,23 @@ struct StarhopCommands: Commands {
               let index = set.items.firstIndex(where: { $0.itemID == itemID })
         else { return nil }
         return (set.id, itemID, index, set.items.count)
+    }
+
+    private func openBooth() {
+        if booth.night?.played.isEmpty != false {
+            if let song = commandSong {
+                booth.start(song: song.id)
+            } else if let set = currentSet {
+                booth.start(set: set)
+            } else {
+                booth.resumeOrEmpty()
+            }
+        }
+        #if os(macOS)
+        openWindow(id: BoothWindow.id)
+        #else
+        app?.isBoothPresented = true
+        #endif
     }
 
     var body: some Commands {
@@ -223,6 +242,16 @@ struct StarhopCommands: Commands {
             .keyboardShortcut("0")
             .disabled(!isMapShowing)
             Divider()
+            // View > Booth (docs/design/booth.md, Entry points): resumes the open night, or starts from the
+            // selected song or the set on screen; the Booth window on the Mac, the cover on iPad.
+            Button {
+                openBooth()
+            } label: {
+                Text(.boothTitle)
+            }
+            .keyboardShortcut("b", modifiers: [.command, .shift])
+            .disabled(app == nil && booth.night == nil)
+            Divider()
         }
 
         CommandMenu(Text(.menuGo)) {
@@ -279,8 +308,8 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut(.space, modifiers: [])
             // Off while a text field has focus, so Space types a space, and while the import sheet is up,
-            // so Space presses its focused button.
-            .disabled(!plainKeysAllowed || !(commandSong.map(player.canPlay) ?? player.isLoaded))
+            // so Space presses its focused button. Off while Booth is up: Booth never makes sound.
+            .disabled(booth.isShowing || !plainKeysAllowed || !(commandSong.map(player.canPlay) ?? player.isLoaded))
             Button {
                 if let id = commandSong?.id { app?.showOnMap(id) }
             } label: {

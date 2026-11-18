@@ -1,0 +1,413 @@
+import StarhopCore
+import SwiftUI
+
+/// NOW: the title (40pt bold, 56 on iPad and the Mac), the artists, the key and BPM, and the position
+/// estimate ("≈ 2:58 / 3:41"), read by VoiceOver as one element. The estimate is Now's in cue plus the time
+/// since Mixed In, so it's hidden for the night's first song; it changes once a second, and that's all
+/// that moves here.
+struct BoothNowBlock: View {
+    let song: Song
+    let metrics: BoothMetrics
+    /// Up Next's out cue, which the estimate counts down to.
+    let upNextOut: Double?
+
+    @Environment(BoothModel.self) private var booth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var lineLimit: Int { dynamicTypeSize.isAccessibilitySize ? 2 : 1 }
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let position = booth.position(at: context.date)
+            VStack(alignment: .leading, spacing: 4) {
+                BoothLabel(.boothLabelNow, metrics)
+                Text(verbatim: song.display.title)
+                    .font(.booth(metrics.now, weight: .bold))
+                    .foregroundStyle(Color.boothInk)
+                    .lineLimit(lineLimit)
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
+                Text(verbatim: song.display.artists)
+                    .font(.booth(metrics.secondary))
+                    .foregroundStyle(Color.boothInk2)
+                    .lineLimit(lineLimit)
+                HStack(spacing: 12) {
+                    // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
+                    let played = booth.nowPlayedKey
+                    BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil)
+                    if let bpm = song.effectiveBPM {
+                        Text(verbatim: BPMText.format(bpm))
+                            .font(.booth(metrics.facts, design: .monospaced))
+                            .foregroundStyle(Color.boothInk2)
+                            .fixedSize()
+                    }
+                    Spacer(minLength: 8)
+                    if let position {
+                        Text(verbatim: estimate(position))
+                            .font(.booth(metrics.facts, design: .monospaced))
+                            .foregroundStyle(Color.boothInk2)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                .padding(.top, 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: BoothText.spokenNow(song, playedKey: booth.nowPlayedKey, position: position.map(spokenEstimate))))
+            .accessibilityIdentifier("booth.now")
+        }
+    }
+
+    private var length: Double? {
+        song.durationMs.map { Double($0) / 1000 }
+    }
+
+    private func estimate(_ position: TimeInterval) -> String {
+        let now = CueTime.format(position)
+        return length.map { "≈ \(now) / \(CueTime.format($0))" } ?? "≈ \(now)"
+    }
+
+    private func spokenEstimate(_ position: TimeInterval) -> String {
+        let now = BoothText.spokenTime(position)
+        if let length { return String(localized: .boothPositionSpoken(now, BoothText.spokenTime(length))) }
+        return String(localized: .boothPositionSpokenShort(now))
+    }
+}
+
+/// The hop line between Now and Up Next: 2pt, on the left margin, from Now's key colour into Up Next's
+/// (the played keys if shifted), as Jot draws its connector. Solid for a saved transition, dashed untried.
+struct BoothHopLine: View {
+    let from: MusicalKey?
+    let to: MusicalKey?
+    let untried: Bool
+
+    private func color(_ key: MusicalKey?) -> Color {
+        key.map { KeyPalette.color($0, scheme: .dark) } ?? .ink3
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            var path = Path()
+            path.move(to: CGPoint(x: 1, y: 0))
+            path.addLine(to: CGPoint(x: 1, y: size.height))
+            let shading = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: [color(from), color(to)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
+            )
+            context.stroke(path, with: shading, style: StrokeStyle(lineWidth: 2, dash: untried ? [4, 4] : []))
+        }
+        .frame(width: 2, height: 24)
+        .padding(.vertical, 6)
+        .accessibilityHidden(true)
+    }
+}
+
+/// UP NEXT: the song picked, and how to mix into it, largest first. The title (32pt bold) with `⑂ key` when
+/// the transition plays it shifted; the cues ("Out 3:12 → In 0:32", a missing one left out, and the line
+/// with neither); the how (technique, bars, flames); the note in quotes, two lines
+/// and the rest a tap away. An untried pick says so in place of the flames and note. The card is
+/// `surface2`, so it reads as chosen.
+struct BoothUpNextCard: View {
+    let song: Song
+    let link: BoothPlan.Link?
+    /// The Mix check's band and line for Now into this song, when it isn't a saved transition.
+    let untried: BoothPrediction?
+    let isOnRoute: Bool
+    let metrics: BoothMetrics
+    @Binding var isNoteExpanded: Bool
+
+    @Environment(BoothModel.self) private var booth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                BoothLabel(.boothLabelUpNext, metrics, onCard: true)
+                Spacer(minLength: 8)
+                if let played = link?.nextKey {
+                    BoothKeyBadge(key: played, size: metrics.label * 1.3, played: true)
+                }
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(verbatim: song.display.title)
+                    .font(.booth(metrics.upNext, weight: .bold))
+                    .foregroundStyle(Color.boothInk)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
+                if isOnRoute {
+                    Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                        .font(.booth(metrics.facts, weight: .semibold))
+                        .foregroundStyle(Color.boothInk2)
+                }
+            }
+            if let link, link.cueOut != nil || link.cueIn != nil {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    cues(link, nearing: isNearing(link, at: context.date))
+                }
+            }
+            how
+            if let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+                Button {
+                    withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
+                } label: {
+                    Text(verbatim: "\u{201C}\(note)\u{201D}")
+                        .font(.booth(metrics.note))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(isNoteExpanded ? nil : 2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.surface2, in: shape)
+        .overlay { shape.strokeBorder(Color.surface3, lineWidth: metrics.border) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
+        .accessibilityIdentifier("booth.upNext")
+    }
+
+    /// Within 30 seconds of the out cue (by the position estimate), the out cue turns gold: the hop is
+    /// coming. With no out cue, or no estimate, nothing does.
+    private func isNearing(_ link: BoothPlan.Link, at date: Date) -> Bool {
+        guard let out = link.cueOut, let position = booth.position(at: date) else { return false }
+        return position >= out - 30
+    }
+
+    /// "Out 3:12 → In 0:32"; a missing cue is left out ("In 0:32" alone), never a guessed time.
+    /// On one line while it fits; otherwise (the largest text sizes) Out above In, each whole.
+    private func cues(_ link: BoothPlan.Link, nearing: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                if let out = link.cueOut {
+                    cue(.boothCueOut(CueTime.format(out)), gold: nearing)
+                }
+                if link.cueOut != nil, link.cueIn != nil {
+                    Image(systemName: "arrow.right")
+                        .font(.booth(metrics.cues * 0.6, weight: .semibold))
+                        .foregroundStyle(Color.boothInk2)
+                }
+                if let into = link.cueIn {
+                    cue(.boothCueIn(CueTime.format(into)), gold: false)
+                }
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                if let out = link.cueOut {
+                    cue(.boothCueOut(CueTime.format(out)), gold: nearing)
+                }
+                if let into = link.cueIn {
+                    cue(.boothCueIn(CueTime.format(into)), gold: false)
+                }
+            }
+        }
+        .lineLimit(1)
+    }
+
+    private func cue(_ text: LocalizedStringResource, gold: Bool) -> some View {
+        Text(text)
+            .font(.booth(metrics.cues, weight: .semibold))
+            .monospacedDigit()
+            .foregroundStyle(gold ? Color.starGold : Color.boothInk)
+    }
+
+    /// The technique, bars and flames on one line, each left out when empty; "Untried" for a pick that
+    /// isn't a saved transition.
+    @ViewBuilder
+    private var how: some View {
+        if let link {
+            let words = howWords(link)
+            if !words.isEmpty || link.rating.value > 0 {
+                // One line while it fits; at the largest sizes the flames go under the words, which wrap.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        if !words.isEmpty {
+                            howText(words)
+                                .fixedSize()
+                        }
+                        BoothFlames(rating: link.rating.value, size: metrics.reason)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !words.isEmpty {
+                            howText(words)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        BoothFlames(rating: link.rating.value, size: metrics.reason)
+                    }
+                }
+            }
+        } else {
+            // Untried: the Mix check's band and its line in place of flames and note.
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    Text(.boothUntried)
+                        .font(.booth(metrics.reason, weight: .medium))
+                        .foregroundStyle(Color.boothInk2)
+                    if let untried {
+                        BoothBandCapsule(prediction: untried, metrics: metrics)
+                    }
+                }
+                if let untried {
+                    Text(verbatim: untried.reason)
+                        .font(.booth(metrics.reason))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .truncationMode(.tail)
+                }
+            }
+        }
+    }
+
+    private func howText(_ words: [String]) -> some View {
+        Text(verbatim: words.joined(separator: " · "))
+            .font(.booth(metrics.reason, weight: .medium))
+            .foregroundStyle(Color.boothInk2)
+    }
+
+    private func howWords(_ link: BoothPlan.Link) -> [String] {
+        var words: [String] = []
+        if let technique = link.technique { words.append(String(localized: Technique.title(technique))) }
+        if let bars = link.bars, bars > 0 { words.append(String(localized: .boothBars(bars))) }
+        return words
+    }
+
+    /// "Up next, Wasted, played in 2B, out at 3 minutes 12 seconds, in at 32 seconds, Echo Out, 8 bars, 4
+    /// flames, note: ...".
+    private var spoken: String {
+        var parts = [String(localized: .boothSpokenUpNext(song.display.title))]
+        if isOnRoute { parts.append(String(localized: .boothRouteMark)) }
+        guard let link else {
+            parts.append(String(localized: .boothUntried))
+            if let untried { parts += [untried.band, untried.reason] }
+            return parts.joined(separator: ", ")
+        }
+        if let played = link.nextKey { parts.append(String(localized: .mapSpokenPlayedIn(KeyName.code(played)))) }
+        if let out = link.cueOut { parts.append(String(localized: .boothSpokenOutAt(BoothText.spokenTime(out)))) }
+        if let into = link.cueIn { parts.append(String(localized: .boothSpokenInAt(BoothText.spokenTime(into)))) }
+        parts += howWords(link)
+        if link.rating.value > 0 { parts.append(String(localized: .ratingSpoken(link.rating.value))) }
+        let note = link.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !note.isEmpty { parts.append(String(localized: .boothSpokenNote(note))) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// An option: In the Set, Proven or Could Work. A card at least 72pt tall with a 2pt rule down its left:
+/// solid in the key colour for your own links, dashed in the band's colour for Mix check's guesses, which
+/// are quieter (a smaller title at 85%, the band's word in a capsule, the reason line, no flames). Tap and
+/// it's Up Next.
+struct BoothOptionCard: View {
+    let song: Song
+    let link: BoothPlan.Link?
+    let prediction: BoothPrediction?
+    let metrics: BoothMetrics
+    /// The Mac's arrow keys are on it.
+    let isKeyed: Bool
+    let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
+
+    /// The key the song is played in for this link, else its own.
+    private var key: MusicalKey? {
+        link?.nextKey ?? song.effectiveKey
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                rule
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
+                        Text(verbatim: song.display.title)
+                            .font(.booth(prediction == nil ? metrics.optionTitle : metrics.predictedTitle, weight: .semibold))
+                            .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.85))
+                            // At accessibility sizes titles wrap to two lines rather than truncate.
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        BoothKeyBadge(key: key, size: metrics.facts, played: link?.nextKey != nil)
+                        if let bpm = song.effectiveBPM {
+                            Text(verbatim: BPMText.format(bpm))
+                                .font(.booth(metrics.facts, design: .monospaced))
+                                .foregroundStyle(Color.boothInk2)
+                                .fixedSize()
+                        }
+                        if let prediction {
+                            BoothBandCapsule(prediction: prediction, metrics: metrics)
+                        } else if let link {
+                            BoothFlames(rating: link.rating.value, size: metrics.facts * 0.85)
+                        }
+                    }
+                    if let prediction {
+                        Text(verbatim: prediction.reason)
+                            .font(.booth(metrics.reason))
+                            .foregroundStyle(Color.boothInk2)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+            }
+            .padding(.vertical, 10)
+            .padding(.trailing, 16)
+            .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
+            .background(Color.surface1, in: shape)
+            .overlay { shape.strokeBorder(isKeyed ? Color.boothInk2 : Color.surface3, lineWidth: isKeyed ? 2 : metrics.border) }
+            .contentShape(shape)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// Solid in the key colour for a proven link, dashed in the band's colour for a prediction.
+    private var rule: some View {
+        Canvas { context, size in
+            var path = Path()
+            path.move(to: CGPoint(x: 1, y: 0))
+            path.addLine(to: CGPoint(x: 1, y: size.height))
+            if let prediction {
+                context.stroke(path, with: .color(prediction.bandColor.color), style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+            } else {
+                context.stroke(path, with: .color(key.map { KeyPalette.color($0, scheme: .dark) } ?? .ink3), lineWidth: 2)
+            }
+        }
+        .frame(width: 2)
+        .padding(.vertical, 12)
+        .padding(.leading, 12)
+    }
+
+    private var spoken: String {
+        var parts = [song.display.title, song.display.artists, KeyName.accessibilityLabel(key)]
+        if let played = link?.nextKey { parts.append(String(localized: .mapSpokenPlayedIn(KeyName.code(played)))) }
+        if let bpm = song.effectiveBPM { parts.append(BPMText.accessibilityLabel(bpm)) }
+        if let prediction {
+            parts += [prediction.band, prediction.reason]
+        } else if let link, link.rating.value > 0 {
+            parts.append(String(localized: .ratingSpoken(link.rating.value)))
+        }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// The Mix check's band word as a capsule: 15pt semibold in the band's colour on a 16% tint ("Should work",
+/// "Needs a trick", "Hard").
+struct BoothBandCapsule: View {
+    let prediction: BoothPrediction
+    let metrics: BoothMetrics
+
+    var body: some View {
+        Text(verbatim: prediction.band)
+            .font(.booth((15 * metrics.scale).rounded(), weight: .semibold))
+            .foregroundStyle(prediction.bandColor.color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(prediction.bandColor.color.opacity(0.16), in: Capsule())
+            .fixedSize()
+    }
+}

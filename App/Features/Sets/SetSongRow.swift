@@ -299,6 +299,7 @@ struct SetSongMenuItems: View {
         } label: {
             SetLabel(.commandShowOnMap, AppSection.map.systemImage)
         }
+        StartBoothHereButton(start: .slot(setlist, entry.id))
         Menu {
             Button {
                 actions.newSet(kind: .set, songIDs: [song.id])

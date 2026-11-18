@@ -90,11 +90,16 @@ struct Screen {
         elements.first { $0.type == .collectionView && $0.label == "Sidebar" }
     }
 
+    /// The system's bars, and the bars the app draws itself (`appBars`): rows scroll under both.
     var bars: [CGRect] {
-        // The player bar too (NowPlayingBar's "player.bar"): rows scroll under its night-tinted glass as
-        // they do under the tab bar's, dimmed on purpose (the whole-app audit, item 6).
-        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) || $0.identifier == "player.bar" }.map(\.frame)
+        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) || Self.appBars.contains($0.identifier) }
+            .map(\.frame)
     }
+
+    /// Bars the app draws itself, by identifier. The player bar (NowPlayingBar's "player.bar"): rows scroll
+    /// under its night-tinted glass as they do under the tab bar's, dimmed on purpose (the whole-app audit,
+    /// item 6). Booth's bottom bar, over its options.
+    static let appBars: Set<String> = ["player.bar", "booth.foot"]
 
     /// Some text of the app's own sits under a bar: a row scrolled beneath the tab bar's glass.
     var hasTextUnderBars: Bool {

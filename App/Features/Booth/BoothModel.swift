@@ -1,0 +1,364 @@
+import Foundation
+import Observation
+import StarhopCore
+
+/// Booth's night, for the whole app (docs/design/booth.md): one night at a time, shared by every window and
+/// by the Mac's Booth window, and written down on every change so a crash or a swipe away resumes it
+/// exactly (Resume). The night itself is `BoothNight` (StarhopCore); this model reads the library around it
+/// (`plan`), finds Request's routes off the main actor, keeps Back's pill for five seconds, and saves what
+/// End offers.
+@Observable @MainActor
+final class BoothModel {
+    /// The open night, or nil once ended (or before the first).
+    private(set) var night: BoothNight? {
+        didSet { if night != oldValue { BoothStore.saveOpen(night) } }
+    }
+
+    /// Back's pill, for five seconds after Mixed In ("Back to brand new chanel$").
+    private(set) var backPill: BackPill?
+
+    struct BackPill: Equatable {
+        let id = UUID()
+        /// The song Back returns to.
+        let songID: String
+    }
+
+    /// Which way the night last moved: Mixed In and picks go forward, Back goes back. The screen's motion
+    /// runs the matching way.
+    private(set) var lastMove: Move = .forward
+
+    enum Move {
+        case forward
+        case back
+    }
+
+    /// A route is being found for the request.
+    private(set) var isFindingRoute = false
+
+    /// Booth is on screen somewhere: the screen stays awake and nothing plays (`BoothScreen`).
+    var isShowing = false
+
+    @ObservationIgnored let library: LibraryModel
+    @ObservationIgnored private var routeTask: Task<Void, Never>?
+    @ObservationIgnored private var pillTask: Task<Void, Never>?
+
+    init(library: LibraryModel) {
+        self.library = library
+        night = BoothStore.loadOpen()
+        BoothStore.pruneHistory(now: Date())
+    }
+
+    // MARK: - Reading
+
+    /// The night's set as it stands in the library.
+    var setlist: Setlist? {
+        night?.setID.flatMap { library.setlist($0) }
+    }
+
+    /// What Booth offers after Now, from the library as it stands.
+    var plan: BoothPlan {
+        BoothPlan(night: night ?? BoothNight(), setlist: setlist, songs: library.songs, graph: library.graph)
+    }
+
+    /// Could Work: Mix check's suggestions after Now, in the order it ships with, at most
+    /// `BoothPlan.couldWorkLimit`, never Unlikely (docs/design/booth.md, Predicted under proven). From the
+    /// plan's pool, so nothing in Proven, In the Set, Up Next or played tonight. Worked out once per Now,
+    /// options and library, not on every redraw.
+    func couldWork(_ plan: BoothPlan) -> [BoothPrediction] {
+        guard let nowID = plan.nowID, let now = library.song(nowID) else { return [] }
+        let key = "\(nowID)|\(library.revision)|\(plan.excludedFromPredictions.sorted().joined(separator: ","))|\(plan.nowIndex ?? -1)"
+        if let cached = couldWorkCache, cached.key == key { return cached.value }
+        let value = BoothMixCheck.couldWork(
+            after: now, candidates: plan.predictionCandidates(from: library.songs), context: mixContext(plan)
+        )
+        couldWorkCache = (key, value)
+        return value
+    }
+
+    /// The band and line for an Up Next that isn't a saved transition: a predicted pick, a route's untried
+    /// hop, or a request with no route.
+    func untriedCheck(from nowID: String, to nextID: String, plan: BoothPlan) -> BoothPrediction? {
+        guard let now = library.song(nowID), let next = library.song(nextID) else { return nil }
+        return BoothMixCheck.check(from: now, to: next, context: mixContext(plan))
+    }
+
+    private func mixContext(_ plan: BoothPlan) -> MixCheck.Context {
+        BoothMixCheck.context(graph: library.graph, setlist: setlist, nowIndex: plan.nowIndex)
+    }
+
+    @ObservationIgnored private var couldWorkCache: (key: String, value: [BoothPrediction])?
+
+    /// The key Now is played in, when the transition it came in by shifts it.
+    var nowPlayedKey: MusicalKey? {
+        night?.nowPlayedKey(in: library.graph)
+    }
+
+    /// Where Now is at `date` (Now's in cue plus the time since Mixed In), or nil for the first song.
+    func position(at date: Date) -> TimeInterval? {
+        night?.position(at: date, in: library.graph)
+    }
+
+    // MARK: - Starting
+
+    /// Start Booth Here from a song: a new night on it, or the open night when that song is already Now.
+    func start(song songID: String) {
+        guard night?.nowID != songID else { return }
+        replaceNight(with: .song(songID, at: Date()))
+    }
+
+    /// Booth from a set page (its first song) or a set row (that slot): the open night when it's playing
+    /// this set and the slot asked for (if any) is already Now; otherwise a new night.
+    func start(set setlist: Setlist, at slotID: String? = nil) {
+        if let night, night.setID == setlist.id, slotID == nil || night.now?.slotID == slotID { return }
+        replaceNight(with: .set(setlist, at: slotID, date: Date()))
+    }
+
+    /// The quick action and the Mac's View > Booth with nothing selected: the open night, or an empty one
+    /// that asks what's playing.
+    func resumeOrEmpty() {
+        if night == nil { night = BoothNight() }
+    }
+
+    /// A new night replaces an open one; the open one goes to Booth's history (seven days), as End Night
+    /// without saving does.
+    private func replaceNight(with new: BoothNight) {
+        if let night, !night.played.isEmpty { BoothStore.archive(night, endedAt: Date()) }
+        cancelRoute()
+        backPill = nil
+        night = new
+    }
+
+    // MARK: - The night
+
+    /// The first song, from the empty state's search.
+    func begin(with songID: String) {
+        night?.begin(with: songID, in: setlist, at: Date())
+    }
+
+    /// An option tapped: it's Up Next.
+    func choose(_ songID: String, slotID: String? = nil, source: BoothNight.Source) {
+        lastMove = .forward
+        guard night?.choose(songID, slotID: slotID, source: source) == true else { return }
+        Haptics.selection()
+    }
+
+    /// Mixed In: Up Next is Now. Back's pill shows for five seconds; a request off its route is routed again.
+    func mixIn() {
+        lastMove = .forward
+        guard let previous = night?.nowID, night?.mixIn(at: Date(), in: setlist) != nil else { return }
+        BoothHaptics.success()
+        showBackPill(previous)
+        if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }
+    }
+
+    /// Back: the last Mixed In taken back.
+    func back() {
+        lastMove = .back
+        guard night?.back() != nil else { return }
+        cancelRoute()
+        dismissBackPill()
+    }
+
+    /// The night's list: back again and again until the song at `index` is Now.
+    func back(to index: Int) {
+        lastMove = .back
+        guard night?.back(to: index) == true else { return }
+        cancelRoute()
+        dismissBackPill()
+    }
+
+    // MARK: - Request
+
+    /// Request: route from Now to the song (or, with nothing on yet, the song is the night's first).
+    func request(_ songID: String) {
+        guard let night else { return }
+        if night.played.isEmpty {
+            begin(with: songID)
+            return
+        }
+        guard self.night?.requestSong(songID) == true else { return }
+        findRoute(to: songID, keepingUpNext: false)
+    }
+
+    /// ✕ on the route strip.
+    func dropRequest() {
+        cancelRoute()
+        night?.dropRequest()
+    }
+
+    private func findRoute(to songID: String, keepingUpNext: Bool) {
+        guard let nowID = night?.nowID else { return }
+        cancelRoute()
+        isFindingRoute = true
+        let songs = library.songs, transitions = library.transitions, played = night?.playedIDs ?? []
+        routeTask = Task { [weak self] in
+            let route = await Self.route(from: nowID, to: songID, songs: songs, transitions: transitions, played: played)
+            guard !Task.isCancelled, let self else { return }
+            self.isFindingRoute = false
+            self.night?.setRoute(route?.songIDs, to: songID, keepingUpNext: keepingUpNext)
+        }
+    }
+
+    private func cancelRoute() {
+        routeTask?.cancel()
+        routeTask = nil
+        isFindingRoute = false
+    }
+
+    /// RouteFinder over the whole library takes a moment in a debug build, so it runs off the main actor.
+    @concurrent
+    private nonisolated static func route(
+        from nowID: String, to songID: String, songs: [Song], transitions: [Transition], played: Set<String>
+    ) async -> Route? {
+        BoothRoute.route(from: nowID, to: songID, songs: songs, transitions: transitions, played: played)
+    }
+
+    // MARK: - Back's pill
+
+    private func showBackPill(_ songID: String) {
+        let pill = BackPill(songID: songID)
+        backPill = pill
+        pillTask?.cancel()
+        var seconds = 5.0
+        #if DEBUG
+        // `-StarhopBoothPillSeconds`: longer, so a shot launched straight into a night can catch the pill.
+        seconds = DebugFlags.double("StarhopBoothPillSeconds") ?? seconds
+        #endif
+        pillTask = Task { [weak self, seconds] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, let self, self.backPill == pill else { return }
+            self.backPill = nil
+        }
+    }
+
+    private func dismissBackPill() {
+        pillTask?.cancel()
+        backPill = nil
+    }
+
+    // MARK: - End
+
+    /// The pairs played tonight that aren't saved transitions, for Save New Transitions.
+    var untriedPairs: [(from: String, to: String)] {
+        night?.untriedPairs(in: library.graph) ?? []
+    }
+
+    /// Save as a Set: tonight's songs in the order played, named for the date ("Nov 17 night"). Returns the
+    /// set's ID.
+    @discardableResult
+    func saveAsSet(using actions: LibraryActions, at date: Date = Date()) -> String? {
+        guard let night, !night.played.isEmpty,
+              let setlist = actions.newSet(kind: .set, songIDs: night.played.map(\.songID))
+        else { return nil }
+        let day = date.formatted(.dateTime.month(.abbreviated).day())
+        actions.renameSet(setlist.id, to: String(localized: .boothSetName(day)))
+        return setlist.id
+    }
+
+    /// Save New Transitions: each pair picked goes in as a transition, played, in one undo step.
+    func saveTransitions(_ pairs: [(from: String, to: String)], using actions: LibraryActions) {
+        guard !pairs.isEmpty else { return }
+        actions.undoManager?.beginUndoGrouping()
+        for pair in pairs {
+            if let transition = actions.addTransition(from: pair.from, to: pair.to) {
+                actions.setStatus(.played, for: transition.id)
+            }
+        }
+        actions.undoManager?.endUndoGrouping()
+    }
+
+    /// End Night: the night goes to Booth's history for seven days (so nothing is lost when it wasn't
+    /// saved), and Booth closes.
+    func endNight() {
+        if let night, !night.played.isEmpty { BoothStore.archive(night, endedAt: Date()) }
+        cancelRoute()
+        dismissBackPill()
+        night = nil
+    }
+
+    #if DEBUG
+    /// The debug harness: a night already some way in (`-StarhopBoothMixed`).
+    func debugReplace(_ night: BoothNight) {
+        replaceNight(with: night)
+    }
+    #endif
+}
+
+/// One of Mix check's predictions for Could Work. Mix check fills these in once it lands: the band ("Should
+/// work", "Needs a trick", "Hard") and its one line of reasons.
+struct BoothPrediction: Identifiable, Hashable, Sendable {
+    let songID: String
+    /// The band's word, shown as a capsule.
+    let band: String
+    /// The band's colour: `bandGood`, `bandTrick` or `bandHard`.
+    let bandColor: BandColor
+    /// Mix check's line, verbatim ("126 to 128 BPM (+1.6%), 8A to 9A, energy up one").
+    let reason: String
+
+    var id: String { songID }
+
+    enum BandColor: Hashable, Sendable {
+        case good
+        case trick
+        case hard
+    }
+}
+
+/// Where the open night and the ended ones are kept: small JSON in UserDefaults. The open night is read at
+/// launch (Resume); ended nights stay seven days (docs/design/booth.md, Back and End).
+enum BoothStore {
+    static let openKey = "booth.night" + scratchSuffix
+    static let historyKey = "booth.history" + scratchSuffix
+
+    /// The Mac's Debug build shares its container, and so its defaults, with the TestFlight app: a run on
+    /// the scratch library (`-StarhopScratch`) keeps its night apart too, so `-StarhopReset` never ends a
+    /// night Nick has open.
+    private static var scratchSuffix: String {
+        #if DEBUG
+        DebugFlags.bool("StarhopScratch") ? ".scratch" : ""
+        #else
+        ""
+        #endif
+    }
+    static let keepDays = 7.0
+
+    struct Ended: Codable {
+        let night: BoothNight
+        let endedAt: Date
+    }
+
+    static func loadOpen(_ defaults: UserDefaults = .standard) -> BoothNight? {
+        defaults.data(forKey: openKey).flatMap { try? JSONDecoder().decode(BoothNight.self, from: $0) }
+    }
+
+    static func saveOpen(_ night: BoothNight?, _ defaults: UserDefaults = .standard) {
+        if let night, let data = try? JSONEncoder().encode(night) {
+            defaults.set(data, forKey: openKey)
+        } else {
+            defaults.removeObject(forKey: openKey)
+        }
+    }
+
+    static func history(_ defaults: UserDefaults = .standard) -> [Ended] {
+        defaults.data(forKey: historyKey).flatMap { try? JSONDecoder().decode([Ended].self, from: $0) } ?? []
+    }
+
+    static func archive(_ night: BoothNight, endedAt: Date, _ defaults: UserDefaults = .standard) {
+        var ended = history(defaults).filter { $0.night.id != night.id }
+        ended.append(Ended(night: night, endedAt: endedAt))
+        write(ended, now: endedAt, defaults)
+    }
+
+    static func pruneHistory(now: Date, _ defaults: UserDefaults = .standard) {
+        write(history(defaults), now: now, defaults)
+    }
+
+    private static func write(_ ended: [Ended], now: Date, _ defaults: UserDefaults) {
+        let kept = ended.filter { now.timeIntervalSince($0.endedAt) < keepDays * 86_400 }
+        if kept.isEmpty {
+            defaults.removeObject(forKey: historyKey)
+        } else if let data = try? JSONEncoder().encode(kept) {
+            defaults.set(data, forKey: historyKey)
+        }
+    }
+}
