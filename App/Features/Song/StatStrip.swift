@@ -56,7 +56,7 @@ struct StatStrip: View {
             } else if allEstimates {
                 Text(.songStatsAllEstimates)
                     .font(.caption)
-                    .foregroundStyle(.ink3)
+                    .foregroundStyle(.ink2)
                     .padding(.leading, 4)
                     .transition(.opacity)
             }

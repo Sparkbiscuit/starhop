@@ -58,8 +58,10 @@ struct LibraryWorkRing: View {
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: size, height: size)
-        .padding(.horizontal, 4)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: work.fraction)
+        // A toolbar element is 44pt, as the audit expects of everything in a bar, though nothing taps it.
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
         .accessibilityElement()
         .accessibilityLabel(Text(work.words))
         .accessibilityValue(Text(verbatim: work.fraction.formatted(.percent.precision(.fractionLength(0)))))

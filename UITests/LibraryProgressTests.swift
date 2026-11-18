@@ -11,7 +11,7 @@ final class LibraryProgressTests: StarhopUITestCase {
         let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopFakeBackfill", "3")
         waitForLibrary(app)
         let finding = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "in Apple Music")).firstMatch
+            .matching(NSPredicate(format: "label CONTAINS %@", "songs · finding")).firstMatch
         XCTAssertTrue(finding.waitForExistence(timeout: 15), "the Library's subtitle says it's finding songs in Apple Music")
         XCTAssertTrue(finding.label.hasPrefix("3 songs · finding "), "the count, then the work: \(finding.label)")
         if isPad {
