@@ -31,7 +31,7 @@ All of it is in `Packages/StarhopStore/Sources/StarhopStore/Sync/`, inside Starh
 
 ### The v4 migration
 
-- **What it adds:** `syncPending` (one row per record with a change iCloud hasn't taken), `syncRecord` (the server's last copy of each record: change tag and field values), `syncState` (the engine's saved state, the account, a pause), and 18 triggers, an insert, update and delete trigger on each of the six synced tables.
+- **What it adds:** `syncPending` (one row per record with a change iCloud hasn't taken), `syncRecord` (the server's last copy of each record: change tag and field values), `syncState` (the engine's saved state, the account, a pause, a refetch owed), and 18 triggers, an insert, update and delete trigger on each of the six synced tables.
 - **What it does to an existing library: nothing.** No library row changes, `updatedAt` included (a test opens a v3 library and compares every row). Nothing is marked pending until sync starts for an account, which then marks the whole library once.
 - **Cost:** each insert, update or delete writes one small indexed row in the same transaction. A test times a 2,000-song import with and without it.
 - **Older builds:** GRDB opens a database a newer build migrated and ignores migrations it doesn't know, so a TestFlight build without v4 still opens a library a Development build migrated. v4's triggers keep marking its edits, which is what we'd want.
