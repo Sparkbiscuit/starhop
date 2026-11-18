@@ -208,25 +208,35 @@ struct FileImportSheet: View {
         return lines
     }
 
+    /// What came in, centred: the tick, the headline, a line for each of the rest. Plain text styles that
+    /// wrap and scroll at every size (ContentUnavailableView capped the type and cut "Made a set: …" short).
     private var summaryPage: some View {
         let lines = summaryLines
-        return ContentUnavailableView {
-            Label {
-                Text(model.result?.isNothingNew == false ? lines.first ?? .pasteNotesDoneNothing : .pasteNotesDoneNothing)
-                    .font(.emptyStateTitle)
-                    .foregroundStyle(.primary)
-            } icon: {
-                Image(systemName: "checkmark.circle")
-                    .foregroundStyle(.goldText)
-            }
-        } description: {
-            VStack(spacing: 4) {
-                ForEach(Array(lines.dropFirst(model.result?.isNothingNew == false ? 1 : 0).enumerated()), id: \.offset) { _, line in
-                    Text(line)
+        let hasNews = model.result?.isNothingNew == false
+        return GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle")
+                        .font(.largeTitle)
+                        .foregroundStyle(.goldText)
+                        .accessibilityHidden(true)
+                    Text(hasNews ? lines.first ?? .pasteNotesDoneNothing : .pasteNotesDoneNothing)
+                        .font(.emptyStateTitle)
+                        .foregroundStyle(.primary)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(Array(lines.dropFirst(hasNews ? 1 : 0).enumerated()), id: \.offset) { _, line in
+                        Text(line)
+                            .font(.body)
+                            .foregroundStyle(.ink2)
+                    }
                 }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(24)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var summaryButtons: some View {
@@ -318,6 +328,9 @@ private struct FileImportReview: View {
                             Text(model.areAllSuggestionsPicked ? .appleMusicImportSelectNone : .appleMusicImportSelectAll)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.goldText)
+                                // A 44pt target, though the words are a header's size.
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .textCase(nil)
