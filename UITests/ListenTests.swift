@@ -159,8 +159,9 @@ extension KnownIssue {
     /// The iPad's Jot results: the audit fails the contrast of the last rows the sheet shows ("Sammy Virji &
     /// Skepta", "1A"; "Kein Kokain", "11B", "154"). SprintTests.testJotATransition fails the same way on
     /// main before Listen (build/uitests/ipad-20261118-082616.log in the main checkout). Left to Jot's owner.
+    /// Listen's own words are left out, so a contrast failure on them still fails.
     static var jotResultsContrastPad: KnownIssue {
         KnownIssue(name: "the iPad Jot results' last rows as the audit measures their contrast", types: .contrast,
-                   place: .anywhere)
+                   place: .labels(#"^(?!(Try Again|Open Settings|Matched by Shazam|Apple Music|Saves as Heard|Shazam couldn't.*|Listening needs.*|Starhop can't.*|Still .*)$).*$"#))
     }
 }

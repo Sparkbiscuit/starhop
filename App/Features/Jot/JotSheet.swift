@@ -313,7 +313,7 @@ struct JotSheet: View {
         .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(focus == field || isListening ? Color.goldText.opacity(0.6) : Color.hairline)
+                .strokeBorder((pick == nil && focus == field) || isListening ? Color.goldText.opacity(0.6) : Color.hairline)
         }
         .opacity(isWaiting ? 0.5 : 1)
         .disabled(isWaiting)
@@ -452,10 +452,11 @@ struct JotSheet: View {
         _ title: LocalizedStringResource, id: String, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
+            // Hugging its word: a full-width target is mostly background, and the audit's contrast reading
+            // of it failed on iPad.
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 13)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
