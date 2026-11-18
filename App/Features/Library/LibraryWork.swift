@@ -1,12 +1,16 @@
+import StarhopStore
 import SwiftUI
 
 /// What the library is doing in the background, as the Library says it: songs being found in Apple Music
-/// (`CatalogBackfillQueue`), then BPM, key and energy being read from their previews
-/// (`PreviewAnalysisQueue`). Nil when neither has work, so nothing shows and nothing moves at rest.
+/// (`CatalogBackfillQueue`), then imported music files being read from start to end (`FullTrackQueue`),
+/// then BPM, key and energy being read from previews (`PreviewAnalysisQueue`). Nil when none has work, so
+/// nothing shows and nothing moves at rest.
 struct LibraryWork: Equatable {
     enum Stage: Equatable {
         /// Looking songs up in Apple Music: how many are left.
         case finding(remaining: Int)
+        /// Reading imported music files: how many files are done, of how many.
+        case readingFiles(done: Int, total: Int)
         /// Reading previews: how many are done, of how many.
         case reading(done: Int, total: Int)
         /// Apple Music can't be asked, or previews can't load: no connection. Says why the count has stopped.
@@ -17,13 +21,18 @@ struct LibraryWork: Equatable {
     /// How far the stage is, 0 to 1.
     var fraction: Double
 
-    /// The Apple Music lookups come first; the analysis follows them on its own.
+    /// The Apple Music lookups come first, then the files, then the previews. Files count every file
+    /// imported, read or not yet: each is read once, so there's no silent re-read to leave out.
     @MainActor
-    init?(backfill: CatalogBackfillQueue, analysis: PreviewAnalysisQueue) {
+    init?(backfill: CatalogBackfillQueue, analysis: PreviewAnalysisQueue, files: FullTrackQueue? = nil) {
         if backfill.isBusy {
             let total = backfill.runDone + backfill.remaining
             stage = backfill.looksOffline ? .waitingForConnection : .finding(remaining: backfill.remaining)
             fraction = total > 0 ? Double(backfill.runDone) / Double(total) : 0
+        } else if let files, files.isBusy {
+            let total = files.runTotal
+            stage = .readingFiles(done: files.runDone, total: total)
+            fraction = total > 0 ? Double(files.runDone) / Double(total) : 0
         } else if analysis.missingRemaining > 0 {
             // Only songs missing a key or BPM count; re-reads of songs that have both run silently, so the
             // line never sits at "0 of 32" over a library that's complete (usability-1 gate, 1).
@@ -41,6 +50,7 @@ struct LibraryWork: Equatable {
     var words: LocalizedStringResource {
         switch stage {
         case let .finding(remaining): .libraryWorkFinding(remaining)
+        case let .readingFiles(done, total): .libraryWorkReadingFiles(done, total)
         case let .reading(done, total): .libraryWorkReading(done, total)
         case .waitingForConnection: .libraryWorkOffline
         }

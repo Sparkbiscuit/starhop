@@ -16,6 +16,8 @@ extension LibraryActions {
         var setNames: [String] = []
         /// The song to show first on the Star Map, as it's stored.
         var showSongID: String?
+        /// Where each of the plan's songs landed, by its incoming ID, when that's another song's ID.
+        var landedSongIDs: [String: String] = [:]
 
         var isNothingNew: Bool {
             newSongs == 0 && transitions == 0 && setNames.isEmpty
@@ -60,6 +62,7 @@ extension LibraryActions {
                 result.setNames.append(name)
             }
             result.showSongID = plan.firstSongID.map { landed[$0] ?? $0 }
+            result.landedSongIDs = landed
             return result
         }
     }

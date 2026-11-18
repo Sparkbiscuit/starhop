@@ -3929,6 +3929,18 @@
         }
       }
     },
+    "library.work.readingFiles" : {
+      "comment" : "Library subtitle, after the song count, while imported music files are read from start to end for BPM, key and energy: how many files are done of how many (\"271 songs · reading files, 3 of 12\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading files, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "map.addBefore" : {
       "comment" : "The Map: the empty side before the focus song, a dashed slot where the first card would land; a tap opens the Song Picker for what leads in.",
       "extractionState" : "manual",
@@ -6425,6 +6437,18 @@
         }
       }
     },
+    "song.stats.allWholeFile" : {
+      "comment" : "Under the Song page stats when key, BPM and energy were all read from the song's whole music file.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read from the whole file"
+          }
+        }
+      }
+    },
     "song.tryNext.jot" : {
       "comment" : "VoiceOver action on a Try Next row: opens Jot a Transition from this song into that one. The other song's title fills in.",
       "extractionState" : "manual",
@@ -6829,6 +6853,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "From your playlist export"
+          }
+        }
+      }
+    },
+    "stat.source.wholeFile" : {
+      "comment" : "Song stat strip source: Starhop read the value from the song's whole music file (not its tags, not the preview).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole file"
           }
         }
       }

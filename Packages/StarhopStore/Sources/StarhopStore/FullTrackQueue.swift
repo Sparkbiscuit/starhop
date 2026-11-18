@@ -166,8 +166,9 @@ public final class FullTrackQueue {
     @ObservationIgnored private var tokens: [String: Int] = [:]
     @ObservationIgnored private var nextToken = 0
     @ObservationIgnored private var timeouts: [String: Int] = [:]
-    @ObservationIgnored private var pendingFingerprints: Set<String> = []
-    @ObservationIgnored private var pendingSongIDs: [String: Int] = [:]
+    /// Observed, so a Song page saying "Reading BPM and key…" follows its file through the queue.
+    private var pendingFingerprints: Set<String> = []
+    private var pendingSongIDs: [String: Int] = [:]
     @ObservationIgnored private var idleWaiters: [CheckedContinuation<Void, Never>] = []
 
     private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "analysis")

@@ -167,14 +167,19 @@ final class ImportModel {
             let outcome = await FileImportReader.read(urls, kind: kind)
             reveal.cancel()
             switch outcome {
-            case let .success(batch):
+            case let .success(read):
                 await library.open()
                 let wasShowing = isReadingVisible
                 state = nil
                 isReadingVisible = false
                 // A sheet asked for while another is still going is dropped on iOS: let the reading one go.
                 if wasShowing { try? await Task.sleep(for: .milliseconds(450)) }
-                review = FileImportModel(batch: batch, fileName: name)
+                var matchesCatalog = true
+                #if DEBUG
+                // The whole-file UI test: the file comes in as its tags have it, with no Apple Music lookup.
+                if DebugFlags.bool("StarhopNoCatalog") { matchesCatalog = false }
+                #endif
+                review = FileImportModel(batch: read.batch, fileName: name, files: read.files, matchesCatalog: matchesCatalog)
             case let .failure(failure):
                 finish(.fileFailed(failure), showSheet: true)
             }

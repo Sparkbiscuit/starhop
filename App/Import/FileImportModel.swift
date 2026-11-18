@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import StarhopCore
 import StarhopSources
+import StarhopStore
 
 /// The review of a rekordbox collection, CSV playlist or music files (docs/spec/sources.md: "Every import
 /// ends on a review screen that lists matches marked 'check' with alternatives, and adds everything in one
@@ -36,10 +37,16 @@ final class FileImportModel: Identifiable {
     @ObservationIgnored private var task: Task<Void, Never>?
     /// The batch's tracks by ID: a collection can hold tens of thousands.
     @ObservationIgnored private let tracksByID: [String: ImportedTrack]
+    /// Music files: each track's file, its security scope held until Import hands it to the whole-file
+    /// reading, or the review closes and lets it go.
+    @ObservationIgnored private let files: [String: ScopedFile]
+    @ObservationIgnored private let catalogMatching: Bool
 
-    init(batch: ImportBatch, fileName: String) {
+    init(batch: ImportBatch, fileName: String, files: [String: ScopedFile] = [:], matchesCatalog: Bool = true) {
         self.batch = batch
         self.fileName = fileName
+        self.files = files
+        catalogMatching = matchesCatalog
         tracksByID = Dictionary(batch.tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // A CSV is a playlist: a set from it, as Add from Apple Music does. A rekordbox collection's
         // playlists are mostly crates, so none until picked.
@@ -52,7 +59,7 @@ final class FileImportModel: Identifiable {
 
     /// Only CSV playlists and music files are looked up in Apple Music.
     var matchesCatalog: Bool {
-        batch.source != .rekordbox
+        catalogMatching && batch.source != .rekordbox
     }
 
     var total: Int { batch.tracks.count }
@@ -165,13 +172,38 @@ final class FileImportModel: Identifiable {
         !isMatching && result == nil && batch.tracks.contains { rows[$0.id]?.choice != .skip }
     }
 
-    func performImport(actions: LibraryActions) {
+    /// Imports what the review says, then hands each imported music file to the whole-file reading
+    /// (`fileReading`), its scope still held, aimed at the song it landed on.
+    func performImport(actions: LibraryActions, fileReading: FullTrackQueue? = nil, database: StarhopDatabase? = nil) {
         guard canImport else { return }
-        if let result = actions.importFile(plan()) {
+        let plan = plan()
+        if let result = actions.importFile(plan) {
             self.result = result
             importFailed = false
+            if let fileReading, let database {
+                let jobs = Self.readingJobs(batch: batch, rows: rows, plan: plan, landed: result.landedSongIDs, files: files)
+                if !jobs.isEmpty { fileReading.enqueue(jobs, into: database) }
+            }
         } else {
             importFailed = true
+        }
+    }
+
+    /// One whole-file reading per imported music file, in the file's order: skipped tracks and files with no
+    /// fingerprint are left out. Each carries the file's fingerprint, which finds its song whatever ID it
+    /// takes, and the song the import says it landed on.
+    static func readingJobs(
+        batch: ImportBatch, rows: [String: NoteRow], plan: ImportPlan, landed: [String: String], files: [String: ScopedFile]
+    ) -> [FullTrackQueue.Job] {
+        var planned: [String: String] = [:]
+        for song in plan.songs {
+            if let fingerprint = song.refs.fileFingerprint, planned[fingerprint] == nil { planned[fingerprint] = song.id }
+        }
+        return batch.tracks.compactMap { track in
+            guard rows[track.id]?.choice != .skip, let file = files[track.id],
+                  let fingerprint = track.refs.fileFingerprint, !fingerprint.isEmpty else { return nil }
+            let songID = planned[fingerprint].map { landed[$0] ?? $0 }
+            return FullTrackQueue.Job(file: file, fingerprint: fingerprint, songID: songID)
         }
     }
 }

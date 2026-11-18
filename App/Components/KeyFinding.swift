@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopStore
 import SwiftUI
 
 /// The Star Map's one line about keys (docs/design/usability-1.md, 2): while the library works, the Library
@@ -30,12 +31,15 @@ enum KeyFinding {
     /// The line now. Nothing about songs without a key until both queues have looked at the library (a few
     /// seconds after launch), so a song isn't called keyless for good before anything has tried.
     @MainActor
-    static func line(songs: [Song], analysis: PreviewAnalysisQueue?, backfill: CatalogBackfillQueue?) -> Line? {
+    static func line(
+        songs: [Song], analysis: PreviewAnalysisQueue?, backfill: CatalogBackfillQueue?, files: FullTrackQueue? = nil
+    ) -> Line? {
         guard let analysis, let backfill else { return nil }
-        if let work = LibraryWork(backfill: backfill, analysis: analysis) {
+        if let work = LibraryWork(backfill: backfill, analysis: analysis, files: files) {
             switch work.stage {
             case let .finding(remaining): return .finding(remaining)
-            case let .reading(done, total): return .reading(done: done, total: total)
+            // The sky says what the files are read for: BPM and key.
+            case let .readingFiles(done, total), let .reading(done, total): return .reading(done: done, total: total)
             case .waitingForConnection: return .offline
             }
         }
@@ -104,9 +108,10 @@ struct KeyFindingLine: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewAnalysisQueue.self) private var analysis: PreviewAnalysisQueue?
     @Environment(CatalogBackfillQueue.self) private var backfill: CatalogBackfillQueue?
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
 
     var body: some View {
-        if let line = KeyFinding.line(songs: library.songs, analysis: analysis, backfill: backfill) {
+        if let line = KeyFinding.line(songs: library.songs, analysis: analysis, backfill: backfill, files: fileReading) {
             Text(line.text)
                 .font(.caption)
                 .monospacedDigit()
