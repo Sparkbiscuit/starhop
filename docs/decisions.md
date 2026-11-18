@@ -122,3 +122,7 @@ Nick played with 143 on iPhone and Mac and wrote a long list (docs/plans/sprint-
 
 - **Approvals are for the consequential only.** Nick: "I don't need to approve wordings etc. There's very little that I need to approve really, only the very consequential stuff and the things that truly need a human eye. But typically I can just look at a TestFlight build and give comments if anything is wrong. Don't let asking me for approval slow you down, especially not for something as trivial as words." This replaces 2026-11-16's rule that a copy pass rewording existing strings goes to him first. What stays his: external TestFlight, App Review and anything public, purchases, his sign-ins and portal steps.
 - **Usability pass 1's names are settled:** Keys, Links and One Song for the map's three views; Show in Star Map; Add Songs as a place.
+
+## 2026-11-18, morning: no external TestFlight yet; sync and the analyzer next, and more native features before M3
+
+Nick, after build 395 ("The app makes significantly more sense"; the 240-song playlist filled in): hold the first external TestFlight (M1 step 11). Switch on sync and the analysis (M2) first, and add more native features before M3, among them Live Activities, ShazamKit, widgets and Control Center ("and more that I haven't thought of yet"). The 1pm build takes what fits: a Booth Live Activity and quick-action Home Screen widgets, designed by the art director. ShazamKit needs its App Service turned on for the App ID in the portal, and widgets with library data need an App Group: both next sprint.
