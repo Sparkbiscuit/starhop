@@ -1,3 +1,4 @@
+import CoreSpotlight
 import StarhopCore
 import SwiftUI
 #if os(iOS)
@@ -102,8 +103,17 @@ struct RootView: View {
             if debugDropOverlay { app.isDropTargeted = true }
         }
         .onOpenURL { url in
-            guard url.isFileURL else { return }
-            importer.importFile(at: url)
+            if url.isFileURL {
+                importer.importFile(at: url)
+            } else if let link = StarhopLink(url: url) {
+                // starhop://jot from the Lock Screen widget; a song or transition from any app.
+                Task { await app.open(link, library: library) }
+            }
+        }
+        // A Spotlight result: a song's page or a transition (SpotlightIndexer).
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            guard let link = StarhopLink(activity: activity) else { return }
+            Task { await app.open(link, library: library) }
         }
         #if os(macOS)
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
@@ -134,9 +144,10 @@ struct RootView: View {
         } action: { width in
             app.windowWidth = width
         }
-        // Jot a Transition from outside: the Home Screen's quick action, Siri, Shortcuts, the Action button.
+        // Jot a Transition from outside: the Home Screen's quick action, Siri, Shortcuts, the Action button,
+        // the Control Center control.
         .onChange(of: JotRequests.shared.pending, initial: true) {
-            if JotRequests.shared.take() { app.jotRequest = AppModel.JotRequest(fromSongID: nil) }
+            if JotRequests.shared.take() { app.jotFromOutside() }
         }
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager

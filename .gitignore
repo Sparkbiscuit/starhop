@@ -17,6 +17,7 @@ deploy.config.json
 *.starhop.json
 *.xcodeproj
 App/Supporting/Info.plist
+Widgets/Supporting/Info.plist
 *.entitlements
 build/
 .build/

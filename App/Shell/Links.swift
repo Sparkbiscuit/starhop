@@ -1,0 +1,51 @@
+import CoreSpotlight
+import Foundation
+import StarhopCore
+
+/// Following a `StarhopLink` into a window: a `starhop://` URL (the Lock Screen widget's, or any app's) or a
+/// Spotlight result. `RootView` hands both here, and so does the debug harness's `-StarhopSpotlight`.
+extension StarhopLink {
+    /// The link a Spotlight result carries: its item's identifier, which `SpotlightIndexer` sets to the
+    /// link's URL. Nil for any other activity.
+    init?(activity: NSUserActivity) {
+        guard activity.activityType == CSSearchableItemActionType,
+              let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return nil }
+        self.init(string: identifier)
+    }
+}
+
+extension AppModel {
+    /// Jot a Transition, asked for from outside the window (the intent, the quick action, the widget's
+    /// link). It starts empty, since the song on screen isn't what was heard. A jot already open stays as
+    /// it is, with whatever was typed.
+    func jotFromOutside() {
+        guard jotRequest == nil else { return }
+        jotRequest = JotRequest(fromSongID: nil)
+    }
+
+    /// Opens what the link names: Jot, a song's page (pushed on iPhone, the inspector on iPad and the Mac),
+    /// or a transition's editor (a sheet on iPhone, the inspector elsewhere). A song or transition waits for
+    /// the library to open, and one that's gone since Spotlight indexed it opens nothing.
+    func open(_ link: StarhopLink, library: LibraryModel) async {
+        switch link {
+        case .jot:
+            jotFromOutside()
+        case let .song(id):
+            guard await Self.waitForReady(library), library.song(id) != nil else { return }
+            showSong(id)
+        case let .transition(id):
+            guard await Self.waitForReady(library), library.transition(id) != nil else { return }
+            editTransition(id)
+        }
+    }
+
+    /// Waits for the library's first read after it opens (a link can arrive with the launch), up to ten
+    /// seconds. False if it failed or is still loading.
+    private static func waitForReady(_ library: LibraryModel) async -> Bool {
+        await library.open()
+        for _ in 0..<200 where library.phase == .loading {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return library.phase == .ready
+    }
+}

@@ -129,6 +129,8 @@ class Sandbox:
         shutil.copytree(RELEASE, self.root / "Tools/release",
                         ignore=shutil.ignore_patterns("tests", "__pycache__", "README.md"))
         (self.root / "Tools/release/asc.py").write_text(STUB_ASC)
+        # The tests' own What to Test: the real one changes with every build.
+        (self.root / "Tools/release/whats-to-test.txt").write_text("An early test build of Starhop.\n")
         (self.root / "project.yml").write_text('name: Starhop\nsettings:\n  base:\n    MARKETING_VERSION: "0.1.0"\n')
         (self.root / "HANDOFF.md").write_text("# Handoff\n")   # tracked, and edited mid-run by some tests
         # The real ignore rules, so the tests see what git ignores in the real repo, and a few tracked

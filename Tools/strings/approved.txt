@@ -578,3 +578,6 @@ mixcheck.reason.sameKey
 mixcheck.reason.otherGenre
 mixcheck.reason.yearsApart
 mixcheck.reason.otherGenreYearsApart
+# Added 2026-11-17, Jot from anywhere (controls agent): Spotlight's titles for a transition and a mashup.
+spotlight.transition
+spotlight.mashup

@@ -5,7 +5,9 @@
   check-build.py export <Starhop.ipa|Starhop.pkg> --bundle-id ID --build B
 
 app     The archived app's Info.plist must carry the bundle ID, marketing version and build number the
-        release scripts asked for.
+        release scripts asked for. So must each app extension in its PlugIns (the widget extension), with a
+        bundle ID under the app's: App Store Connect refuses an extension whose versions differ from its
+        app's.
 export  The export must be for internal TestFlight only. For an .ipa, the app's Info.plist inside it must
         carry TFInternalTestingOnly (Xcode writes it when the export options set
         testFlightInternalTestingOnly, and Apple then keeps the build away from external TestFlight and
@@ -36,19 +38,43 @@ def compare(info: dict, key: str, want: str | None, what: str) -> list[str]:
     return [f"{what} {key} is {info.get(key)!r}, expected {want!r}"]
 
 
+def read_info(bundle: Path) -> tuple[dict | None, list[str]]:
+    plist_file = info_plist_path(bundle)
+    if not plist_file.is_file():
+        return None, [f"{plist_file} is missing"]
+    try:
+        return plistlib.loads(plist_file.read_bytes()), []
+    except (plistlib.InvalidFileException, ValueError) as error:
+        return None, [f"could not read {plist_file}: {error}"]
+
+
+def extensions_of(app: Path) -> list[Path]:
+    # Contents/PlugIns in a native macOS bundle, PlugIns in an iOS one.
+    plugins = app / "Contents" / "PlugIns" if (app / "Contents").is_dir() else app / "PlugIns"
+    return sorted(plugins.glob("*.appex")) if plugins.is_dir() else []
+
+
 def check_app(app: Path, bundle_id: str, version: str, build: str) -> list[str]:
     if not app.is_dir() or app.suffix.lower() != ".app":
         return [f"{app} is not an .app folder"]
-    plist_file = info_plist_path(app)
-    if not plist_file.is_file():
-        return [f"{plist_file} is missing"]
-    try:
-        info = plistlib.loads(plist_file.read_bytes())
-    except (plistlib.InvalidFileException, ValueError) as error:
-        return [f"could not read {plist_file}: {error}"]
-    return (compare(info, "CFBundleIdentifier", bundle_id, "the app's")
-            + compare(info, "CFBundleShortVersionString", version, "the app's")
-            + compare(info, "CFBundleVersion", build, "the app's"))
+    info, problems = read_info(app)
+    if info is None:
+        return problems
+    problems = (compare(info, "CFBundleIdentifier", bundle_id, "the app's")
+                + compare(info, "CFBundleShortVersionString", version, "the app's")
+                + compare(info, "CFBundleVersion", build, "the app's"))
+    for extension in extensions_of(app):
+        info, unread = read_info(extension)
+        if info is None:
+            problems += unread
+            continue
+        what = f"{extension.name}'s"
+        if not str(info.get("CFBundleIdentifier", "")).startswith(bundle_id + "."):
+            problems.append(f"{what} CFBundleIdentifier is {info.get('CFBundleIdentifier')!r}, expected one "
+                            f"under {bundle_id}")
+        problems += (compare(info, "CFBundleShortVersionString", version, what)
+                     + compare(info, "CFBundleVersion", build, what))
+    return problems
 
 
 def check_export(package: Path, bundle_id: str, build: str) -> list[str]:
@@ -102,8 +128,10 @@ def main(argv: list[str]) -> int:
     for problem in problems:
         print(f"check-build: {problem}", file=sys.stderr)
     if not problems:
+        extensions = extensions_of(args.path) if args.mode == "app" else []
         print(f"check-build: {args.path.name} is build {args.build} of {args.bundle_id}"
-              + (", internal testing only" if args.mode == "export" else ""))
+              + (", internal testing only" if args.mode == "export" else "")
+              + (f", with {', '.join(e.name for e in extensions)}" if extensions else ""))
     return 1 if problems else 0
 
 

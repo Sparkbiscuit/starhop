@@ -1,20 +1,6 @@
 import AppIntents
 import Observation
 
-/// Jot a Transition from outside the app (docs/design/navigation.md, Capture outside the app): Siri,
-/// Spotlight, the Shortcuts app and the iPhone's Action button all run this, and Starhop opens on Jot.
-struct JotTransitionIntent: AppIntent {
-    static let title = LocalizedStringResource("jot.title")
-    static let description = IntentDescription(LocalizedStringResource("jot.intentDescription"))
-    static let openAppWhenRun = true
-
-    @MainActor
-    func perform() async throws -> some IntentResult {
-        JotRequests.shared.request()
-        return .result()
-    }
-}
-
 /// The shortcut the system offers without any setup.
 struct StarhopShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -27,7 +13,8 @@ struct StarhopShortcuts: AppShortcutsProvider {
     }
 }
 
-/// Jots asked for from outside a window (the intent, the Home Screen's quick action): the first window to
+/// Jots asked for from outside a window (`JotTransitionIntent` in Widgets/Shared, so Siri, Shortcuts, the
+/// Action button and the Control Center control; and the Home Screen's quick action): the first window to
 /// look takes each one.
 @MainActor @Observable
 final class JotRequests {
