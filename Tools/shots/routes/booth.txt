@@ -7,6 +7,7 @@
 phone|booth-1-set|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven
 phone|booth-2-mixed|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothPillSeconds 60
 phone|booth-3-request|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothRequest Spring
+phone|booth-4-couldwork|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth Ritual
 phone|booth-5-ax3|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL
 phone|booth-6-empty|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth empty
 phone|booth-7-end|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothSheet end
