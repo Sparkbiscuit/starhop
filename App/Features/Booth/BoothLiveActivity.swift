@@ -64,7 +64,8 @@ final class BoothLiveActivity {
         }
     }
 
-    /// Starts watching the night. Calling it again does nothing.
+    /// Starts watching the night. Calling it again does nothing. The app starts it as it launches, window or
+    /// not, so a launch in the background for a press on the island keeps the activity in step too.
     func start() {
         guard watching == nil else { return }
         let booth = booth
@@ -72,12 +73,31 @@ final class BoothLiveActivity {
             let snapshots = Observations { @MainActor in BoothLiveActivity.snapshot(of: booth) }
             for await snapshot in snapshots {
                 guard let self else { return }
-                await self.apply(snapshot)
+                await self.enqueue(snapshot)
             }
         }
     }
 
+    /// Brings the activity up to the night now, and returns once it's sent: a press on the island updates
+    /// the activity before its intent returns, since a background launch may be suspended right after.
+    func sync() async {
+        await enqueue(Self.snapshot(of: booth))
+    }
+
     // MARK: - Starting, updating and ending
+
+    /// The last apply queued: applies run one at a time, in order, whether from watching or `sync`.
+    private var queue: Task<Void, Never>?
+
+    private func enqueue(_ snapshot: Snapshot) async {
+        let previous = queue
+        let next = Task { @MainActor [weak self] in
+            await previous?.value
+            await self?.apply(snapshot)
+        }
+        queue = next
+        await next.value
+    }
 
     private func apply(_ snapshot: Snapshot) async {
         if !didReconcile {
@@ -243,7 +263,8 @@ final class BoothLiveActivity {
                 bpm: now.bpm.map(BPMText.whole), positionStart: now.positionStart, length: now.length,
                 spoken: spokenNow(now)
             ),
-            next: next
+            next: next,
+            backTo: glance.backTo
         )
         return .showing(Content(nightID: glance.nightID, state: state))
     }
@@ -263,10 +284,9 @@ final class BoothLiveActivity {
         var cues: [String] = []
         if let out = next.cueOut { cues.append(String(localized: .boothCueOut(CueTime.format(out)))) }
         if let into = next.cueIn { cues.append(String(localized: .boothCueIn(CueTime.format(into)))) }
-        var parts: [String] = []
-        if !cues.isEmpty { parts.append(cues.joined(separator: " \u{2192} ")) }
-        if let technique = next.technique { parts.append(String(localized: Technique.title(technique))) }
-        return parts.isEmpty ? nil : .cues(parts.joined(separator: " \u{00B7} "))
+        let technique = next.technique.map { String(localized: Technique.title($0)) }
+        guard !cues.isEmpty || technique != nil else { return nil }
+        return .proven(cues: cues.isEmpty ? nil : cues.joined(separator: " \u{2192} "), technique: technique)
     }
 
     /// "Now, brand new chanel$, 2B, F sharp major, 126 BPM", or "played in 2B" when the hop shifted it.
@@ -300,6 +320,48 @@ final class BoothLiveActivity {
             if let technique = next.technique { parts.append(String(localized: Technique.title(technique))) }
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// Mixed In and Back pressed in the Live Activity's expanded island (`BoothMixInIntent`, `BoothBackIntent`).
+/// A `LiveActivityIntent` runs in the app's process: in the app if it's running, in front or not, or in the
+/// app launched in the background, with no window, if it isn't. Either way `StarhopApp`'s init has made the
+/// library, Booth's model (which reads the persisted night) and the activity's controller, and hands them
+/// here. A press opens the library if it isn't yet, makes Booth's own change, and updates the activity
+/// before returning.
+@MainActor
+enum BoothActivityPresses {
+    static var booth: BoothModel?
+    static var liveActivity: BoothLiveActivity?
+
+    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "booth.liveActivity")
+
+    static func perform(_ action: BoothRemote.Action, nightID: String) async {
+        guard let booth, let liveActivity else {
+            log.error("A press on Booth's Live Activity arrived before the app was set up")
+            return
+        }
+        await waitForLibrary(booth)
+        if !booth.perform(action, nightID: nightID) {
+            log.info("A press on Booth's Live Activity did nothing: \(String(describing: BoothRemote.check(action, nightID: nightID, night: booth.night)), privacy: .public)")
+        }
+        await liveActivity.sync()
+    }
+
+    /// A launch in the background opens the library here: Mixed In reads the night's set for its slot, and
+    /// the activity's update reads the songs. Up to ten seconds, then the press goes ahead regardless.
+    private static func waitForLibrary(_ booth: BoothModel) async {
+        let library = booth.library
+        await library.open()
+        for _ in 0..<200 where library.phase == .loading {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        // Sets arrive in an observation of their own, a moment after the songs.
+        if let setID = booth.night?.setID {
+            for _ in 0..<40 where library.setlist(setID) == nil {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 }
 #endif

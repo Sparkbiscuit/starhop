@@ -33,7 +33,13 @@ struct StarhopApp: App {
         let booth = BoothModel(library: library)
         _booth = State(initialValue: booth)
         #if os(iOS)
-        _liveActivity = State(initialValue: BoothLiveActivity(booth: booth))
+        // Started here, not from a window: a press on the island can launch the app in the background with
+        // no window, and the activity has to follow the night then too.
+        let liveActivity = BoothLiveActivity(booth: booth)
+        _liveActivity = State(initialValue: liveActivity)
+        BoothActivityPresses.booth = booth
+        BoothActivityPresses.liveActivity = liveActivity
+        liveActivity.start()
         #endif
         _spotlight = State(initialValue: SpotlightIndexer(library: library))
     }
@@ -54,10 +60,6 @@ struct StarhopApp: App {
                 .task { analysis.start() }
                 .task { backfill.start() }
                 .task { spotlight.start() }
-                #if os(iOS)
-                // Once, for the app: it watches the night whatever the windows show.
-                .task { liveActivity.start() }
-                #endif
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif
