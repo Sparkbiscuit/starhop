@@ -151,6 +151,9 @@ struct JotSheet: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 12)
+                    // The fields first, the results below in what's left: an even split squeezed a heard
+                    // pair's footnotes into the hop (usability, Listen).
+                    .layoutPriority(1)
                 Divider().overlay(Color.hairline)
                 results(rows)
             }
@@ -187,6 +190,7 @@ struct JotSheet: View {
             fields
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
+                .layoutPriority(1)
             Divider()
             results(rows)
             Divider()
@@ -366,7 +370,8 @@ struct JotSheet: View {
             Button(action: stopListening) {
                 Text(.listenStop)
                     .font(.body)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .padding(.vertical, 11)
+                    .padding(.horizontal, 6)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -384,32 +389,34 @@ struct JotSheet: View {
         let pick = field == .from ? from : into
         let side = field == .from ? "from" : "into"
         if let pick, pick.heard {
-            HStack(spacing: 6) {
+            let mark = HStack(spacing: 6) {
                 Image(systemName: "shazam.logo")
                     .accessibilityHidden(true)
                 Text(.listenMatched)
                     .accessibilityIdentifier("jot.listen.matched.\(side)")
-                Spacer(minLength: 8)
+            }
+            Group {
                 if let url = pick.appleMusicURL {
-                    // A 44pt target that lays out as a line of text, so From's footnote fits the hop's 28pt
-                    // and Into doesn't move when From fills (art-bar rule 4).
-                    Link(destination: url) {
-                        HStack(spacing: 2) {
-                            Text(.listenAppleMusic)
-                            Image(systemName: "arrow.up.forward")
-                                .imageScale(.small)
-                                .accessibilityHidden(true)
+                    // One line where it fits; else Apple Music under the words, never the words squeezed.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            mark.fixedSize()
+                            Spacer(minLength: 0)
+                            appleMusicLink(url, side: side).fixedSize()
                         }
-                        .padding(.vertical, 14)
-                        .contentShape(Rectangle())
+                        VStack(alignment: .leading, spacing: 0) {
+                            mark.fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 6)
+                            appleMusicLink(url, side: side)
+                        }
                     }
-                    .padding(.vertical, -14)
-                    .accessibilityIdentifier("jot.listen.appleMusic.\(side)")
+                } else {
+                    mark.frame(minHeight: 28)
                 }
             }
             .font(.footnote)
             .foregroundStyle(.ink2)
-            .frame(minHeight: 28)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .transition(.opacity)
         } else if pick == nil, let note = listenNotes[field] {
             VStack(alignment: .leading, spacing: 0) {
@@ -420,19 +427,9 @@ struct JotSheet: View {
                     .accessibilityIdentifier("jot.listen.note.\(side)")
                 switch note {
                 case .noMatch:
-                    Button { listen(in: field) } label: {
-                        Text(.listenTryAgain).frame(minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.goldText)
-                    .accessibilityIdentifier("jot.listen.tryAgain")
+                    footnoteButton(.listenTryAgain, id: "jot.listen.tryAgain") { listen(in: field) }
                 case .denied:
-                    Button(action: openSettings) {
-                        Text(settingsTitle).frame(minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.goldText)
-                    .accessibilityIdentifier("jot.listen.openSettings")
+                    footnoteButton(settingsTitle, id: "jot.listen.openSettings", action: openSettings)
                 case .offline, .same:
                     Spacer().frame(height: 6)
                 }
@@ -441,6 +438,38 @@ struct JotSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .transition(.opacity)
         }
+    }
+
+    /// "Apple Music ↗": the song in Apple Music, required for every match there (DPLA 3.3.6(E)). Its 44pt
+    /// target comes from padding, so the words grow with Dynamic Type.
+    private func appleMusicLink(_ url: URL, side: String) -> some View {
+        Link(destination: url) {
+            HStack(spacing: 2) {
+                Text(.listenAppleMusic)
+                Image(systemName: "arrow.up.forward")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, 13)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("jot.listen.appleMusic.\(side)")
+    }
+
+    /// A `goldText` link under a footnote (Try Again, Open Settings), its 44pt target from padding.
+    private func footnoteButton(
+        _ title: LocalizedStringResource, id: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 13)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.goldText)
+        .accessibilityIdentifier(id)
     }
 
     private func message(for note: ListenNote) -> LocalizedStringResource {
