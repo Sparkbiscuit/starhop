@@ -177,6 +177,12 @@ final class MapModel {
     /// started.
     @ObservationIgnored private var cameraMove: Int?
     @ObservationIgnored private var cameraMoves = 0
+    /// The library's songs and the mix check's context for them (`setLibrary`), for the ghost cards a
+    /// lonely focus shows (`suggestions(for:)`).
+    @ObservationIgnored private var songs: [Song] = []
+    @ObservationIgnored private var mixContext = MixCheck.Context.standalone
+    /// The ghost cards worked out for each focus since the library last changed.
+    @ObservationIgnored private var suggestionCache: [String: MapTree.Suggestions] = [:]
 
     init(device: MapDevice) {
         self.device = device
@@ -271,8 +277,34 @@ final class MapModel {
     ) -> MapTree {
         MapTree(
             graph: graph, focusID: focus, steps: metrics.steps, limits: metrics.limits, show: show ?? self.show,
-            titles: titles, expanded: expanded, claim: claim
+            titles: titles, expanded: expanded, claim: claim, suggestions: suggestions(for: focus)
         )
+    }
+
+    /// The ghost cards for `focus` (docs/design/usability-1.md, 7): for a song with no transitions at all,
+    /// the songs the mix check says could follow it and could lead into it, by the rules Try Next uses
+    /// (`MixBand.isFit`: Should work, Needs a trick, Worth a try, in `MixCheck.shippedRanking`'s order), as
+    /// many a side as this screen's layout shows (`MapMetrics.suggestionLimit`: three, or two on iPhone
+    /// portrait). A song the after side offers isn't offered again before, so the two sides never show the
+    /// same pair of cards and a lonely song has as many places to go as there's room for. None for a song
+    /// with any transition, in or out: its sides have their own cards.
+    func suggestions(for focus: String) -> MapTree.Suggestions {
+        let limit = baseMetrics.suggestionLimit
+        let key = "\(limit)|" + focus
+        if let cached = suggestionCache[key] { return cached }
+        var found = MapTree.Suggestions.none
+        if limit > 0, graph.outEdges(focus).isEmpty, graph.inEdges(focus).isEmpty,
+           let song = songs.first(where: { $0.id == focus }), !song.isDeleted {
+            func fits(_ ranked: [MixSuggestion]) -> [String] {
+                ranked.lazy.filter { $0.result.band.isFit }.prefix(limit).map(\.song.id)
+            }
+            found.after = fits(MixCheck.ranked(after: song, among: songs, context: mixContext))
+            found.before = fits(MixCheck.ranked(
+                before: song, among: songs, excluding: Set(found.after), context: mixContext
+            ))
+        }
+        suggestionCache[key] = found
+        return found
     }
 
     /// How far the tree around `focus` spreads at `zoom` in the visible area now (`MapSpread.solve`), for a
@@ -410,14 +442,24 @@ final class MapModel {
     /// an edit in the inspector beside the map never moves it. When the shape changes under a placed map
     /// (an import, a new transition, a rating that reorders cards), a fitted map fits again, and otherwise
     /// the focus keeps its place on screen: one request to the scroll view either way.
-    func setLibrary(graph: TransitionGraph, titles: [String: String]) {
+    ///
+    /// `songs` and `mixContext` are for a lonely focus's ghost cards (`suggestions(for:)`): a change to
+    /// them (a tempo or key found, a song added) counts as a new shape when it changes the ghosts in focus.
+    func setLibrary(
+        graph: TransitionGraph, titles: [String: String], songs: [Song] = [], mixContext: MixCheck.Context = .standalone
+    ) {
         let shape = MapLibraryShape(graph: graph, titles: titles)
-        let reshaped = shape != libraryShape
-        let oldOrigin = reshaped ? current.map { content(for: $0).origin } : nil
-        libraryShape = shape
+        let oldLayout = current
+        let oldSuggestions = focusID.map { suggestions(for: $0) }
         // Stored either way, so a layout's transitions are never older than the library's (their notes and
         // cues); the same shape lays out the same map, so the canvas draws what it did.
         self.graph = graph
+        self.songs = songs
+        self.mixContext = mixContext
+        suggestionCache.removeAll()
+        let reshaped = shape != libraryShape || focusID.map { suggestions(for: $0) } != oldSuggestions
+        let oldOrigin = reshaped ? oldLayout.map { content(for: $0).origin } : nil
+        libraryShape = shape
         if reshaped { self.titles = titles }
         libraryRevision += 1
         guard reshaped else { return }
@@ -556,7 +598,9 @@ final class MapModel {
         )
         if move {
             new.fades = new.fades.union(edgeState.fades)
-            new.hiddenEmpties.formUnion(edgeState.hiddenEmpties.intersection(layout.empties.map(\.id)))
+            new.hiddenEmpties.formUnion(
+                edgeState.hiddenEmpties.intersection(layout.empties.map(\.id) + layout.suggestions.map(\.id))
+            )
         }
         if ghost != nil { new.fades = new.fades.union(ghostFades) }
         guard new != edgeState else { return }
@@ -854,12 +898,14 @@ final class MapModel {
         }
     }
 
-    /// The keys `held` uses for what's in `layout`: each card's identity, each "N more" slot's, and each
-    /// empty side's. The new focus is never held (it's the tapped card growing); the old one is a mover.
+    /// The keys `held` uses for what's in `layout`: each card's identity, each "N more" slot's, each empty
+    /// side's and each ghost card's. The new focus is never held (it's the tapped card growing); the old one
+    /// is a mover.
     private static func heldKeys(_ layout: MapLayout, withFocus: Bool) -> Set<String> {
         var keys = Set(layout.cards.lazy.filter { withFocus || !$0.isFocus }.map(\.id))
         keys.formUnion(layout.more.map(\.id))
         keys.formUnion(layout.empties.map(heldKey(empty:)))
+        keys.formUnion(layout.suggestions.map(\.id))
         return keys
     }
 

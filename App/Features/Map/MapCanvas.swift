@@ -214,8 +214,8 @@ private struct TreeOpacity: ViewModifier {
     }
 }
 
-/// The map's tree, back to front: the lines, the cards, the "N more" capsules and the empty sides, each
-/// placed in the scroll content's coordinates. Its pieces are the canvas's own children (no stack of their
+/// The map's tree, back to front: the lines, the cards, the "N more" capsules, the empty sides and a lonely
+/// song's ghost cards beside them, each placed in the scroll content's coordinates. Its pieces are the canvas's own children (no stack of their
 /// own), so VoiceOver reads the cards in play order inside the canvas.
 ///
 /// The canvas draws it live; a `MapGhost` draws a frozen copy of the old tree over the canvas while a jump
@@ -263,6 +263,15 @@ struct MapLayers: View {
             let isHeld = held.contains(MapModel.heldKey(empty: slot))
             MapWholeSlot(model: model, id: slot.id, frozen: hiddenEmpties) {
                 emptyView(slot)
+                    .opacity(isHeld ? 0 : 1)
+            }
+            .transition(isHeld ? .identity : .opacity)
+        }
+        // A lonely song's ghost cards, beside its add slots: shown only whole, as the slots are.
+        ForEach(layout.suggestions) { suggestion in
+            let isHeld = held.contains(suggestion.id)
+            MapWholeSlot(model: model, id: suggestion.id, frozen: hiddenEmpties) {
+                suggestionView(suggestion)
                     .opacity(isHeld ? 0 : 1)
             }
             .transition(isHeld ? .identity : .opacity)
@@ -426,6 +435,69 @@ struct MapLayers: View {
         .position(x: slot.frame.midX + content.origin.x, y: slot.frame.midY + content.origin.y)
     }
 
+    /// A ghost card (docs/design/usability-1.md, 7): a song the mix check suggests beside an empty side's
+    /// slot, with its verdict on the pair in the side's direction (the focus into it after, it into the
+    /// focus before). A tap saves the transition and opens it; its menu also has the song's preview and
+    /// page. VoiceOver reads it after the slot, as a suggestion: "Suggested next: Ritual by Tiësto. Should
+    /// work. …", with a hint that it saves the transition.
+    @ViewBuilder
+    private func suggestionView(_ suggestion: MapLayout.Suggestion) -> some View {
+        if let focusID = layout.focus?.songID, let focus = library.song(focusID), let song = library.song(suggestion.songID) {
+            let after = suggestion.side == .after
+            let result = MixCheck.check(from: after ? focus : song, to: after ? song : focus, context: library.mixContext)
+            let playing = player.isPlaying(song.id)
+            MapSuggestionCard(
+                song: song, result: result, axis: layout.axis, nodeArt: model.baseMetrics.nodeArt,
+                detailSize: model.nodeDetailSize, zoom: layout.metrics.zoom,
+                size: CGSize(width: suggestion.frame.width, height: suggestion.frame.height), isLive: isLive
+            ) {
+                startTransition(suggestion)
+            }
+            .contextMenu {
+                Button {
+                    startTransition(suggestion)
+                } label: {
+                    Label { Text(.mapSuggestionSave) } icon: { Image(systemName: "plus") }
+                }
+                Button {
+                    player.toggle(song)
+                } label: {
+                    Label {
+                        Text(player.toggleLabel(for: song, playing: playing))
+                    } icon: {
+                        Image(systemName: playing ? "pause.fill" : "play.fill")
+                    }
+                }
+                .disabled(!player.canPlay(song))
+                Button {
+                    app.showSong(song.id)
+                } label: {
+                    Label { Text(.mapShowSong) } icon: { Image(systemName: "music.note") }
+                }
+            }
+            .accessibilityLabel(Text(verbatim: isLive ? MapText.suggestionLabel(song, side: suggestion.side, result: result) : ""))
+            .accessibilityHint(Text(.mapSuggestionHint))
+            .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
+            .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
+            .accessibilityIdentifier(suggestion.id)
+            // After the slot it stands beside: past it on the after side, before it on the before side.
+            .accessibilitySortPriority(priority(side: suggestion.side, step: 2, frame: suggestion.frame))
+            .position(x: suggestion.frame.midX + content.origin.x, y: suggestion.frame.midY + content.origin.y)
+        }
+    }
+
+    /// A ghost card was tapped: the transition is saved (or found, when the pair already is one) and opens,
+    /// as a pick in the Song Picker's Add Next… or Add Before… does (`PickerHost`): a sheet on iPhone, the
+    /// inspector on iPad and the Mac. The song now has a transition, so the ghosts go and its card comes in.
+    private func startTransition(_ suggestion: MapLayout.Suggestion) {
+        guard isLive, let focus = layout.focus?.songID else { return }
+        let after = suggestion.side == .after
+        guard let transition = actions.addTransition(
+            from: after ? focus : suggestion.songID, to: after ? suggestion.songID : focus
+        ) else { return }
+        app.editTransition(transition.id)
+    }
+
     // MARK: - Transitions
 
     /// New cards fade in, travelling with the sky during a hop.
@@ -478,8 +550,8 @@ struct MapLayers: View {
     }
 }
 
-/// An empty side's add slot while it's whole on screen (art director, M1 re-gate: a dashed sliver under the
-/// sidebar read as broken). It shows only while all of it is inside the visible map and clear of the fade
+/// An empty side's add slot, or a ghost card beside it, while it's whole on screen (art director, M1
+/// re-gate: a dashed sliver under the sidebar read as broken). It shows only while all of it is inside the visible map and clear of the fade
 /// (`MapModel.edgeState`), fades out with `Motion.standard` when a pan or a camera move would leave part of
 /// it hidden, and back in once it's whole again; gone, it takes no tap and VoiceOver doesn't meet it (the
 /// focus card's Add Next… and Add Before… actions still reach it). It reads the model itself, so a slot

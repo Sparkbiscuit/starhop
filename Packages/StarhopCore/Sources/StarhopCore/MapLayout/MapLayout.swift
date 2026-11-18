@@ -119,7 +119,7 @@ public struct MapLayout: Sendable, Hashable {
     /// A ghost card: a song the mix check suggests for an empty side (`MapTree.Suggestions`), beside its add
     /// slot. It isn't on the map: no line reaches it and it's no card's parent. Left to right the slot and
     /// its ghosts stack in step 1's column, the slot first, centred on the focus; top to bottom the ghosts
-    /// sit in one row of node cards just past the slot, centred. Either way they're a sibling gap from the
+    /// sit in one row of node cards just past the slot (then `suggestionSlotLength` long), centred. Either way they're a sibling gap from the
     /// slot and from each other, so nothing touches the focus card, the slot or a neighbour.
     public struct Suggestion: Sendable, Hashable, Identifiable {
         public let songID: String
@@ -131,6 +131,10 @@ public struct MapLayout: Sendable, Hashable {
         /// "suggestion.after.<song ID>": never a card's identity, which is a song ID or a tree key.
         public var id: String { "suggestion." + side.rawValue + "." + songID }
     }
+
+    /// Top to bottom, an empty side's slot with ghosts past it is this long at zoom 1 (a 44pt target and
+    /// room round its words), not a card's 72: the ghosts are the card-sized things there.
+    public static let suggestionSlotLength = 48.0
 
     public let axis: MapAxis
     public let metrics: MapMetrics
@@ -382,8 +386,10 @@ private struct Geometry {
     ///
     /// - Left to right: the slot and the ghosts are one column at step 1, the slot first (top), the column
     ///   centred on the focus's middle as step 1's cards would be.
-    /// - Top to bottom: the slot stays where it is, and the ghosts are one row just past it, centred, so
-    ///   the row never reaches back over the slot or the focus.
+    /// - Top to bottom: the slot stays at step 1, 48 long rather than a card's 72 (`suggestionSlotLength`),
+    ///   and the ghosts are one row just past it, centred, so the row never reaches back over the slot or
+    ///   the focus, and on an iPhone 17 Pro the whole map fits at zoom 1 clear of the view control floating
+    ///   at the bottom.
     func emptyFrames(suggestions count: Int) -> (slot: MapRect, suggestions: [MapRect]) {
         guard count > 0 else { return (emptyFrame(), []) }
         let gap = metrics.siblingGap
@@ -398,8 +404,8 @@ private struct Geometry {
             }
             return (slot, ghosts)
         case .vertical:
-            let slot = emptyFrame()
-            let slotAlong = metrics.emptyLength ?? nodeAlong
+            let slotAlong = min(metrics.emptyLength ?? nodeAlong, MapLayout.suggestionSlotLength * metrics.zoom)
+            let slot = frame(step: 1, breadthCenter: 0, across: loneAcross, along: slotAlong)
             let start = near(1) + slotAlong + gap
             let total = Double(count) * nodeAcross + Double(count - 1) * gap
             let ghosts = (0..<count).map { i in

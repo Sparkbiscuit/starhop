@@ -601,3 +601,10 @@ mixcheck.reason.keysEstimated
 booth.mix.keysEstimated
 library.work.offline
 starMap.work.offline
+
+# Ghost cards on a lonely song in One Song (usability-1, 7), 2026-11-18.
+map.suggestion.next
+map.suggestion.before
+map.suggestion.byArtist
+map.suggestion.hint
+map.suggestion.save

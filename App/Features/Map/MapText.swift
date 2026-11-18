@@ -63,6 +63,20 @@ enum MapText {
         return sentences(parts)
     }
 
+    /// A ghost card (`MapSuggestionCard`): "Suggested next: Ritual by Tiësto. Should work. 2B, F sharp
+    /// major. 115 BPM."
+    static func suggestionLabel(_ song: Song, side: MapLayout.Side, result: MixCheckResult) -> String {
+        let title = song.display.title, artists = song.display.artists
+        let names = artists.isEmpty ? title : String(localized: .mapSuggestionByArtist(title, artists))
+        var parts = [
+            side == .before ? String(localized: .mapSuggestionBefore(names)) : String(localized: .mapSuggestionNext(names)),
+        ]
+        if let band = MixCheckText.band(result) { parts.append(String(localized: band)) }
+        parts.append(KeyName.accessibilityLabel(song.effectiveKey))
+        parts.append(BPMText.accessibilityLabel(song.effectiveBPM))
+        return sentences(parts)
+    }
+
     /// Joins facts as short sentences: "A. B. C."
     private static func sentences(_ parts: [String]) -> String {
         parts.filter { !$0.isEmpty }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")

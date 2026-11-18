@@ -28,20 +28,23 @@ struct MapSuggestionLayoutTests {
     func phonePortrait() throws {
         let layout = MapLayout.compute(tree: lonely(), axis: .vertical, metrics: .phonePortrait)
         #expect(layout.cards.map(\.songID) == ["solo"])
-        // The slots stay where they were, 260 wide, a step gap from the focus.
+        // The slots stay at step 1, 260 wide, a step gap from the focus, and 48 long: the ghosts are the
+        // card-sized things here.
         let after = try #require(layout.empties.first { $0.side == .after })
         let before = try #require(layout.empties.first { $0.side == .before })
-        #expect(after.frame == MapRect(x: -130, y: 114, width: 260, height: 72))
-        #expect(before.frame == MapRect(x: -130, y: -186, width: 260, height: 72))
+        #expect(after.frame == MapRect(x: -130, y: 114, width: 260, height: 48))
+        #expect(before.frame == MapRect(x: -130, y: -162, width: 260, height: 48))
         // Two a side (a third would run off the screen), a sibling gap past the slot and from each other.
         #expect(layout.suggestions.map(\.songID) == ["b1", "b2", "a1", "a2"])
         let frames = Dictionary(uniqueKeysWithValues: layout.suggestions.map { ($0.songID, $0.frame) })
-        #expect(frames["a1"] == MapRect(x: -182, y: 198, width: 176, height: 72))
-        #expect(frames["a2"] == MapRect(x: 6, y: 198, width: 176, height: 72))
-        #expect(frames["b1"] == MapRect(x: -182, y: -270, width: 176, height: 72))
-        #expect(frames["b2"] == MapRect(x: 6, y: -270, width: 176, height: 72))
-        // 364 wide in all: inside an iPhone 17 Pro's 402 less its 16pt margins.
-        #expect(layout.bounds == MapRect(x: -182, y: -270, width: 364, height: 540))
+        #expect(frames["a1"] == MapRect(x: -182, y: 174, width: 176, height: 72))
+        #expect(frames["a2"] == MapRect(x: 6, y: 174, width: 176, height: 72))
+        #expect(frames["b1"] == MapRect(x: -182, y: -246, width: 176, height: 72))
+        #expect(frames["b2"] == MapRect(x: 6, y: -246, width: 176, height: 72))
+        // 364 wide in all: inside an iPhone 17 Pro's 402 less its 16pt margins. 492 tall: at zoom 1 in the
+        // 682 its bars leave, 95 clear above and below, so the view control floating at the bottom (about
+        // 70) never reaches the row.
+        #expect(layout.bounds == MapRect(x: -182, y: -246, width: 364, height: 492))
         // The ghosts aren't tree: the fade never looks at them.
         let focus = try #require(layout.focus)
         #expect(layout.treeBounds == focus.frame)
