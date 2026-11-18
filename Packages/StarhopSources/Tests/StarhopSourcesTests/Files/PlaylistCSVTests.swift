@@ -26,6 +26,7 @@ struct PlaylistCSVTests {
         #expect(CSVTable(text: "Title;Artist\nA;B, C\n").rows == [["Title", "Artist"], ["A", "B, C"]])
         #expect(CSVTable(text: "Title\tArtist\nA\tB\n").rows == [["Title", "Artist"], ["A", "B"]])
         #expect(CSVTable(text: "Title\nOnly\n").rows == [["Title"], ["Only"]])
+        #expect(CSVTable(text: "sep=;\r\nTitle;Artist\r\nA, Part 2;B\r\n").rows == [["Title", "Artist"], ["A, Part 2", "B"]])
     }
 
     @Test("Windows Latin 1 still reads")

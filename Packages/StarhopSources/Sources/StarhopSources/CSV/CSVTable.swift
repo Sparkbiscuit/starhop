@@ -19,8 +19,14 @@ public struct CSVTable: Sendable, Hashable {
     public init(text: String) {
         var text = Substring(text)
         if text.first == "\u{FEFF}" { text = text.dropFirst() }
-        let delimiter = Self.delimiter(for: text)
-        rows = Self.parse(text, delimiter: delimiter)
+        // Excel's "sep=;" first line names the separator.
+        var delimiter: Character?
+        if text.prefix(4).lowercased() == "sep=", let end = text.firstIndex(where: \.isNewline) {
+            let line = text[..<end].dropFirst(4)
+            delimiter = line.count == 1 ? line.first : nil
+            text = text[text.index(after: end)...]
+        }
+        rows = Self.parse(text, delimiter: delimiter ?? Self.delimiter(for: text))
     }
 
     /// The header line's most common separator among comma, semicolon and tab, outside quotes.
