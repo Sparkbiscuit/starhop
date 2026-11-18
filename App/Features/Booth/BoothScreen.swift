@@ -570,6 +570,9 @@ struct BoothScreen: View {
             .padding(.horizontal, metrics.margin)
         }
         .frame(maxWidth: .infinity)
+        // A container, so its name stays its own: on a plain stack it named every element inside, the search
+        // field too.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("booth.empty")
     }
 

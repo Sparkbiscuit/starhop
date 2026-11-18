@@ -22,14 +22,14 @@ final class BoothTests: StarhopUITestCase {
         let option = byID(app, "booth.option.set")
         waitFor(option, "In the Set's card")
         attachShot("booth-set")
-        try audit(app, "Booth, from a set", known: [.boothType, .boothTruncation, .boothFoot])
+        try audit(app, "Booth, from a set", known: [.boothType, .boothTruncation])
 
         option.tap()
         let mixedIn = byID(app, "booth.mixedIn")
         waitFor(mixedIn, "Mixed In, once there's an Up Next", settle: 0.8)
         XCTAssertTrue(byID(app, "booth.upNext").exists, "Up Next")
         attachShot("booth-upnext")
-        try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation, .boothFoot])
+        try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation])
 
         mixedIn.tap()
         let pill = byID(app, "booth.backPill")
@@ -73,7 +73,7 @@ final class BoothTests: StarhopUITestCase {
         waitFor(byID(app, "booth.route"), "the route strip", settle: 1.5)
         waitFor(byID(app, "booth.upNext"), "the route's first song as Up Next", settle: 0.5)
         attachShot("booth-request")
-        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation, .boothFoot])
+        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation])
     }
 
     /// With no song on, Booth asks what's playing above its search, and a pick begins the night. Reached as
@@ -92,7 +92,7 @@ final class BoothTests: StarhopUITestCase {
         let field = byID(app, "booth.search")
         waitFor(field, "the empty state's search")
         attachShot("booth-empty")
-        try audit(app, "Booth's empty state", known: [.boothType, .boothTruncation, .boothFoot])
+        try audit(app, "Booth's empty state", known: [.boothType, .boothTruncation])
         field.tap()
         field.typeText("Wasted")
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wasted'")).firstMatch
@@ -115,10 +115,6 @@ extension KnownIssue {
     /// Booth's two truncations by design (docs/design/booth.md): Could Work's line of reasons is one line
     /// that ends in an ellipsis, and Up Next's note shows two lines with the rest a tap away. VoiceOver
     /// reads both whole, in the card's label.
-    static var boothFoot: KnownIssue {
-        KnownIssue(name: "an option scrolled half under Booth's bottom bar", types: .contrast, place: .crossing("booth.foot"))
-    }
-
     static var boothTruncation: KnownIssue {
         KnownIssue(name: "Could Work's reason line and Up Next's note, cut by design", types: .textClipped, place: .anywhere)
     }

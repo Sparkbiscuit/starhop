@@ -90,9 +90,14 @@ struct Screen {
         elements.first { $0.type == .collectionView && $0.label == "Sidebar" }
     }
 
+    /// The system's bars, and the bars the app draws itself (`appBars`): rows scroll under both.
     var bars: [CGRect] {
-        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) }.map(\.frame)
+        elements.filter { [.navigationBar, .tabBar, .toolbar].contains($0.type) || Self.appBars.contains($0.identifier) }
+            .map(\.frame)
     }
+
+    /// Bars the app draws itself, by identifier: Booth's bottom bar, over its options.
+    static let appBars: Set<String> = ["booth.foot"]
 
     /// Some text of the app's own sits under a bar: a row scrolled beneath the tab bar's glass.
     var hasTextUnderBars: Bool {
