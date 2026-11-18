@@ -162,3 +162,33 @@ With each pair it writes both songs' title, artist, key, whole BPM, the band, Mi
 - `widget.tryNext.spoken`: "Try next, %1$@ into %2$@, %3$@"
 
 **The gate:** small and medium, full colour and tinted, for three states: a pair, no library, all tried. Plus one tap that opens Jot filled.
+
+## The gate, 2026-11-18 13:00
+
+**Pass.** Branch `worktree-agent-ac11e3a078240acda` at e5f0228. Shots are in that worktree's `build/widget-shots/`.
+
+**What passed:**
+- **Small and medium, as drawn.**
+  - The night navy ground holds on dark and light Home Screens.
+  - The gold circle has the `goldInk` glyph.
+  - "Jot a Transition" sits bottom left.
+  - Booth and Star Map are white glyphs in `surface1` rows.
+- **Tinted:** the circle takes the tint with its glyph knocked out, the rows go to the material, and every door keeps its word.
+- **Gallery:** the names and descriptions are as written.
+- **Taps:**
+  - Jot opens with From focused.
+  - Booth opens its empty state, "Pick what's playing".
+  - Star Map opens the map as it was left.
+  - The Mac's Booth link opens the Booth window.
+
+**Two departures, accepted:**
+- **The system's content margins** in place of a fixed 16pt. The system's are right per device and per size.
+- **Fixed point sizes on the Mac,** since Mac widgets don't scale with text size.
+
+**Not shot, to look at before the 5pm build:** the iPad Home Screen, StandBy, clear mode, and a large text size (does "Jot a Transition" keep its two lines?).
+
+**Seen in passing, for Booth rather than the widgets** (`mac-link-booth-window.png`):
+1. **The position estimate runs past the song.** It reads "≈ 1:15:32 / 3:10" on a night resumed an hour later. An estimate past the length means nothing.
+   - **In Booth:** it stops at Now's length, and 30 seconds past the length it's left out until the next Mixed In.
+   - **In the Live Activity:** the timer's interval ends at the length (`Text(timerInterval: start...start + length)`), so it stops at "3:10" by itself.
+2. **The reason line's BPMs aren't whole.** Dummo Loop's row says 99, and its reason says "112 to 98.7 BPM". The reason line takes `BPMText.whole` like every row, and the percentage keeps its one decimal: "112 to 99 BPM (−11.9%)".
