@@ -333,6 +333,7 @@ enum StatSource {
         switch credit {
         case .appleMusic: .statSourceAppleMusic
         case .djApp: .statSourceDjApp
+        case .files: .statSourceFiles
         case .backup: .statSourceBackup
         }
     }
@@ -343,6 +344,7 @@ enum StatSource {
         case .djay, .rekordbox, .mixedInKey, .traktor, .serato, .engineDJ: .statSourceDjApp
         case .community: .statSourceCommunity
         case .fullTrackAnalysis, .fileTags, .musicApp: .statSourceFiles
+        case .playlistExport: .statSourcePlaylistExport
         case .web: .statSourceBackup
         case .getSongBPM: .statSourceLookup
         case .previewEstimate: .statSourceEstimate

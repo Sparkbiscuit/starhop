@@ -431,3 +431,27 @@ map.spoken.playedIn
 relation.spokenPlayedIn
 transition.keyShiftSpoken
 starmap.playedIn
+
+# 2026-11-17 sprint, more imports (rekordbox XML, CSV, music files).
+add.importFile
+command.importFile
+import.readingFile
+import.error.notRekordbox.title
+import.error.notRekordbox.message
+import.error.noTitleColumn.title
+import.error.noTitleColumn.message
+import.error.noSongs.title
+import.error.noAudio.title
+import.error.unsupported.title
+import.error.unsupported.message
+importHome.dropZone.fileTitle
+fileImport.fileCount
+fileImport.failed
+fileImport.runningOrder
+fileImport.section.sets
+fileImport.section.history
+fileImport.suggestion.sessions
+fileImport.menu.own
+fileImport.rekordbox.notAffiliated
+undo.importFile
+stat.source.playlistExport

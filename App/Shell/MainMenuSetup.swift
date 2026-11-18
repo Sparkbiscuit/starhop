@@ -48,7 +48,7 @@ final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
         super.buildMenu(with: builder)
         guard builder.system == .main else { return }
         let openBackup = UIKeyCommand(
-            title: String(localized: .commandOpenBackup), action: #selector(openBackup(_:)),
+            title: String(localized: .commandImportFile), action: #selector(openBackup(_:)),
             input: "o", modifierFlags: .command
         )
         let find = UIKeyCommand(

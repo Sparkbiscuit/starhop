@@ -126,7 +126,7 @@ struct StarhopCommands: Commands {
             Button {
                 importer?.presentImporter()
             } label: {
-                Text(.commandOpenBackup)
+                Text(.commandImportFile)
             }
             .keyboardShortcut("o")
             .disabled(importer == nil || importer?.isBusy == true)

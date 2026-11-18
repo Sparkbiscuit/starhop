@@ -14,7 +14,8 @@ extension Font {
     }
 }
 
-/// Open Backup…: the gold button in empty states (goldInk on starGold, never white on gold).
+/// Import a File…: the gold button on the Import page (goldInk on starGold, never white on gold). It opens
+/// the file picker, which takes backups, rekordbox collections, CSV playlists and music files.
 struct OpenBackupProminentButton: View {
     @Environment(ImportModel.self) private var importer
 
@@ -23,7 +24,7 @@ struct OpenBackupProminentButton: View {
             importer.presentImporter()
         } label: {
             Label {
-                Text(.actionOpenBackup)
+                Text(.addImportFile)
             } icon: {
                 Image(systemName: "square.and.arrow.down")
             }
@@ -203,7 +204,8 @@ struct DelayedProgressView: View {
 #endif
 
 /// An empty library's ways in (docs/design/navigation.md, Empty and first launch): Jot a Transition leads,
-/// then Apple Music, Paste Notes, and a Starhop backup (or djay, on the Mac).
+/// then Apple Music, Paste Notes, djay on the Mac, and a file: a Starhop backup, a rekordbox collection, a
+/// CSV playlist or music files.
 struct AddChoices: View {
     @Environment(AppModel.self) private var app
     @Environment(ImportModel.self) private var importer
@@ -229,7 +231,7 @@ struct AddChoices: View {
                 #if os(macOS)
                 choice(.addFromDjay, symbol: "dial.medium") { importer.importFromDjay() }
                 #endif
-                choice(.addOpenBackup, symbol: "doc") { importer.presentImporter() }
+                choice(.addImportFile, symbol: "doc") { importer.presentImporter() }
             }
             .disabled(importer.isBusy)
         }

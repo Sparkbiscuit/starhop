@@ -154,12 +154,31 @@ targets:
         # Backups (.starhop.json) and the web's bundles (.segue.json) are plain JSON. Declaring public.json at
         # the Alternate rank puts Starhop in "Open With" for a file AirDropped or opened from Files without
         # claiming JSON from the user's editors. The import checks the file's `app` key (segue or starhop).
+        # A rekordbox collection (File > Export Collection in xml format), a CSV playlist (Exportify,
+        # TuneMyMusic) and music files open the same way, each into its review (docs/spec/sources.md), also at
+        # the Alternate rank: Starhop is in "Open With" without claiming XML, CSV or audio from other apps.
         CFBundleDocumentTypes:
           - CFBundleTypeName: JSON
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - public.json
+          - CFBundleTypeName: rekordbox Collection
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.xml
+          - CFBundleTypeName: CSV Playlist
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.comma-separated-values-text
+              - public.tab-separated-values-text
+          - CFBundleTypeName: Music File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.audio
         # Open in place: iOS hands over a security-scoped URL to the original (as fileImporter does) rather
         # than a copy in Documents/Inbox, so one import path serves both and nothing is left to clean up.
         # App Store validation asks for this key whenever CFBundleDocumentTypes is declared.
