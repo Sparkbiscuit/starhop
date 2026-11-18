@@ -175,11 +175,14 @@ extension StarhopUITestCase {
     /// text there, so a clipping the audit only predicts, on an element it can't name, is left to it.
     func audit(_ app: XCUIApplication, _ name: String, known: [KnownIssue] = [], modal: Bool = false,
                checkedAtAX5: Bool = false, file: StaticString = #filePath, line: UInt = #line) throws {
+        waitUntilKeyboardSteady(app)
         let screen = try screen(app)
         let unreadable = unreadableText(app, on: screen)
         var knownHits: [Int: [String]] = [:]
         var ignored: [String: Int] = [:]
         var unnamedHitRegions = 0
+        // Dynamic Type findings are looked at again (below) before they count.
+        var dynamicTypeFindings: [String] = []
         continueAfterFailure = true
         defer { continueAfterFailure = false }
         try app.performAccessibilityAudit { issue in
@@ -198,8 +201,49 @@ extension StarhopUITestCase {
                 knownHits[index, default: []].append(what)
                 return true
             }
+            if issue.auditType == .dynamicType {
+                dynamicTypeFindings.append(what)
+                return true
+            }
             print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "") \(element.map { "\($0.elementType.rawValue)" } ?? ""): \(issue.detailedDescription)")
             return false
+        }
+        // The audit changes the text size itself, and when the machine is busy the screen can still be
+        // catching up with the change as it measures: twice on 2026-11-18, under heavy load, every plain label
+        // in Jot ("From", "Into", "Best Matches", "Recently Added", the empty fields, Listen's own footnote)
+        // read as partial Dynamic Type, in one audit and not in the next, on a view that didn't change. So a
+        // Dynamic Type finding counts only if it comes back when the audit asks again on a settled screen, up
+        // to twice. A label that really doesn't scale fails every time; a flake doesn't come back.
+        var lookAgain = 0
+        var cameBack = false
+        while !dynamicTypeFindings.isEmpty, lookAgain < 2 {
+            lookAgain += 1
+            let last = lookAgain == 2
+            print("AUDIT LOOKING AGAIN [\(name)] \(dynamicTypeFindings.count)× Dynamic Type: " + dynamicTypeFindings.prefix(4).joined(separator: "; "))
+            dynamicTypeFindings = []
+            pause(2)
+            waitUntilKeyboardSteady(app)
+            let settled = try self.screen(app)
+            try app.performAccessibilityAudit(for: .dynamicType) { issue in
+                let element = issue.element
+                let frame = element?.frame
+                let what = "\(issue.compactDescription) on '\(element?.label ?? "an unnamed element")'"
+                if self.falsePositive(issue, element: element, frame: frame, on: settled, modal: modal,
+                                      checkedAtAX5: checkedAtAX5, unreadable: nil) != nil
+                    || known.contains(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, on: settled) }) {
+                    return true
+                }
+                if !last {
+                    dynamicTypeFindings.append(what)
+                    return true
+                }
+                cameBack = true
+                print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "") \(element.map { "\($0.elementType.rawValue)" } ?? ""): \(issue.detailedDescription) (on the third look)")
+                return false
+            }
+        }
+        if lookAgain > 0, !cameBack {
+            print("AUDIT LOOKED AGAIN [\(name)] the Dynamic Type findings didn't come back (look \(lookAgain))")
         }
         if let unreadable, !unreadable.isEmpty {
             print("UNREADABLE [\(name)] " + unreadable.joined(separator: "; "))
@@ -222,6 +266,22 @@ extension StarhopUITestCase {
         // (none, now that iPad draws its own 44pt header).
         let shortHeaders = screen.tableHeaders.filter { $0.frame.height < 44 }.count
         XCTAssertLessThanOrEqual(unnamedHitRegions, shortHeaders, "\(name): unnamed small hit regions beyond the table's headers", file: file, line: line)
+    }
+
+    /// With the keyboard up, waits for it to stop moving (the same frame three looks running, 0.3s apart, six
+    /// seconds at most): the audit's own text-size change, with the keyboard still rising or settling under a
+    /// busy machine, is when its Dynamic Type findings flaked. Nothing to wait for without a keyboard.
+    func waitUntilKeyboardSteady(_ app: XCUIApplication, limit: TimeInterval = 6) {
+        let keyboard = app.keyboards.firstMatch
+        guard keyboard.exists else { return }
+        let deadline = Date().addingTimeInterval(limit)
+        var last = CGRect.zero, steady = 0
+        while steady < 3, Date() < deadline {
+            let frame = keyboard.exists ? keyboard.frame : .zero
+            steady = frame == last ? steady + 1 : 0
+            last = frame
+            pause(0.3)
+        }
     }
 
     /// Why an audit issue isn't a defect in Starhop, or nil when it is one.

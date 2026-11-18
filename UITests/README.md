@@ -90,6 +90,7 @@ The shots, dark, on Nick's library with `-StarhopDemoSet` ("Longest chain": bran
 - Text in a navigation bar: the bar caps its size and offers the Large Content Viewer.
 - The system's search field placeholder, a one-line text field's prompt (it scrolls sideways as it's typed: Jot's From and Into), the keyboard's QuickType bar, its key caps, and the iPad table's column headers.
 - Text seen through a bar's glass, or behind a sheet or popover: VoiceOver stays in the sheet on purpose. The contrast of rows the keyboard covers (what's measured there is the keys).
+- A Dynamic Type finding that doesn't come back: the audit changes the text size itself, and on a busy machine the screen can still be catching up as it measures (2026-11-18, Jot, in the Listen audits and SprintTests: every plain label, "From", "Into", "Best Matches", "Recently Added", the empty fields, in one audit and not in the next). `audit()` waits for the keyboard to stop moving first, and looks at a Dynamic Type finding again after a pause, up to twice; it counts only if it's there each time. The log says `AUDIT LOOKING AGAIN` and then `AUDIT LOOKED AGAIN ... didn't come back`. A label that really doesn't scale fails all three looks.
 - Map card text under the iPad sidebar or the inspector: the map fades out under a panel's edge on purpose.
 - Contrast the audit misreads on Liquid Glass and selection pills: each element it names is measured again from its pixels, and an unnamed one only passes when every piece of text on screen measures 4.5:1 or better.
 
