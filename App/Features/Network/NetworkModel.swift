@@ -748,13 +748,30 @@ final class NetworkModel {
                 fromKey: looks[line.from].camelot, toKey: looks[line.to].camelot, rating: transition.rating.value, style: style
             )
         }
+        sortByTitle()
     }
 
     private func wheelEntries() -> [WheelLayout.Entry] {
-        looks.map { look in
-            WheelLayout.Entry(id: look.id, key: look.camelot, bpm: songs[look.id]?.bpm, links: look.links)
+        byTitle.map { i in
+            let look = looks[i]
+            return WheelLayout.Entry(id: look.id, key: look.camelot, bpm: songs[look.id]?.bpm, links: look.links)
         }
-        .sorted { (titles[$0.id] ?? $0.id).localizedStandardCompare(titles[$1.id] ?? $1.id) == .orderedAscending }
+    }
+
+    /// The stars by title (then ID), sorted once per chart: the Wheel's entries, and the labels' order after
+    /// links, read them each time the map rests, and with every song shown that's up to 2,000 titles.
+    @ObservationIgnored private var byTitle: [Int] = []
+    /// Each star's place in `byTitle`.
+    @ObservationIgnored private var titleRank: [Int] = []
+
+    private func sortByTitle() {
+        byTitle = looks.indices.sorted { a, b in
+            let ta = titles[looks[a].id] ?? looks[a].id, tb = titles[looks[b].id] ?? looks[b].id
+            let c = ta.localizedStandardCompare(tb)
+            return c == .orderedSame ? looks[a].id < looks[b].id : c == .orderedAscending
+        }
+        titleRank = Array(repeating: 0, count: looks.count)
+        for (rank, i) in byTitle.enumerated() { titleRank[i] = rank }
     }
 
     /// The dial's radius for this screen (docs/design/star-map.md, Geometry): Fit frames the dial and its
@@ -1548,13 +1565,12 @@ final class NetworkModel {
                 for i in 0..<n where looks[i].camelot.map(harmonic.contains) == true { priority.insert(i) }
             }
         }
+        let ranks = titleRank.count == n ? titleRank : Array(0..<n)
         let order = (0..<n).sorted { a, b in
             let pa = priority.contains(a), pb = priority.contains(b)
             if pa != pb { return pa }
             if looks[a].links != looks[b].links { return looks[a].links > looks[b].links }
-            let ta = titles[looks[a].id] ?? looks[a].id, tb = titles[looks[b].id] ?? looks[b].id
-            let c = ta.localizedStandardCompare(tb)
-            return c == .orderedSame ? looks[a].id < looks[b].id : c == .orderedAscending
+            return ranks[a] < ranks[b]
         }
         func size(_ i: Int) -> MapSize {
             let size = labelSize(titles[looks[i].id] ?? "")
