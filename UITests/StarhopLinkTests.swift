@@ -18,9 +18,29 @@ final class StarhopLinkTests: XCTestCase {
         XCTAssertEqual(StarhopLink(string: "starhop://MAP"), .map)
     }
 
+    /// The Listen control opens exactly this (docs/design/listen.md), and Try Next's empty state Add Songs.
+    func testListenAndImportLinks() throws {
+        XCTAssertEqual(StarhopLink.listen.url.absoluteString, "starhop://listen")
+        XCTAssertEqual(StarhopLink(string: "starhop://listen"), .listen)
+        XCTAssertEqual(StarhopLink.addSongs.url.absoluteString, "starhop://import")
+        XCTAssertEqual(StarhopLink(string: "starhop://Import"), .addSongs)
+    }
+
+    /// Try Next's pair: Jot with both songs, `starhop://jot?from=&into=`. Half a pair is plain Jot.
+    func testJotPairLink() throws {
+        let pair = StarhopLink.jotPair(from: "a", into: "b")
+        XCTAssertEqual(pair.url.absoluteString, "starhop://jot?from=a&into=b")
+        XCTAssertEqual(StarhopLink(string: "starhop://jot?into=b&from=a"), pair, "in either order")
+        XCTAssertEqual(StarhopLink(string: "starhop://jot?from=a"), .jot)
+        XCTAssertEqual(StarhopLink(string: "starhop://jot?from=a&into="), .jot)
+    }
+
     /// Every link reads back as itself from its URL, an ID with a space, a slash and a question mark too.
     func testEveryLinkRoundTrips() {
-        let links: [StarhopLink] = [.jot, .booth, .map, .song("a b/c?d"), .transition("t-1")]
+        let links: [StarhopLink] = [
+            .jot, .jotPair(from: "a b/c?d", into: "e f/g?h"), .booth, .listen, .map, .addSongs, .song("a b/c?d"),
+            .transition("t-1"),
+        ]
         for link in links {
             XCTAssertEqual(StarhopLink(url: link.url), link, link.url.absoluteString)
         }

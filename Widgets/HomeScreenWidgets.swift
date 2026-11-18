@@ -1,9 +1,9 @@
 import SwiftUI
 import WidgetKit
 
-/// The Home Screen widgets (docs/design/widgets.md), on iPhone, iPad and the Mac's desktop: doors into the
-/// app, never data. With no App Group the extension knows nothing of the library, so nothing here pretends
-/// to; each widget is the same always, one entry kept.
+/// The Home Screen's doors (docs/design/widgets.md), on iPhone, iPad and the Mac's desktop: ways into the
+/// app, never data, so each is the same always, one entry kept. Try Next (TryNextWidget.swift) is the one
+/// widget that shows the library.
 ///
 /// - Small, Jot a Transition: the gold circle and the words, opening `starhop://jot`.
 /// - Medium, Starhop: Jot on the left, the same as the small one; Booth and the Star Map on the right,
@@ -177,7 +177,7 @@ private enum DoorType {
 /// their dark values here too, light Home Screen or not. The system draws the container background outside
 /// the content's environment (on a light Home Screen it came out in `nightNavy`'s light value, under white
 /// words), so the background's colour is resolved dark here.
-private struct NightGround: ViewModifier {
+struct NightGround: ViewModifier {
     func body(content: Content) -> some View {
         var dark = EnvironmentValues()
         dark.colorScheme = .dark

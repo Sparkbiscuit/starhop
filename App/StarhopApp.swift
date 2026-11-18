@@ -13,6 +13,8 @@ struct StarhopApp: App {
     @State private var booth: BoothModel
     /// Songs and transitions in Spotlight, kept in step with the library (App/Model/SpotlightIndexer.swift).
     @State private var spotlight: SpotlightIndexer
+    /// The Try Next widget's pairs, kept in step with the library (App/Model/TryNextWriter.swift).
+    @State private var tryNext: TryNextWriter
     #if os(iOS)
     @UIApplicationDelegateAdaptor(StarhopAppDelegate.self) private var appDelegate
     #endif
@@ -30,6 +32,7 @@ struct StarhopApp: App {
         _backfill = State(initialValue: CatalogBackfillQueue(library: library, music: appleMusic))
         _booth = State(initialValue: BoothModel(library: library))
         _spotlight = State(initialValue: SpotlightIndexer(library: library))
+        _tryNext = State(initialValue: TryNextWriter(library: library))
     }
 
     /// The main window's scene ID, for New Window (⌥⌘N) on the Mac.
@@ -48,6 +51,7 @@ struct StarhopApp: App {
                 .task { analysis.start() }
                 .task { backfill.start() }
                 .task { spotlight.start() }
+                .task { tryNext.start() }
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif

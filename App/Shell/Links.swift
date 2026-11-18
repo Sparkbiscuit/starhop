@@ -1,5 +1,6 @@
 import CoreSpotlight
 import Foundation
+import Observation
 import StarhopCore
 
 /// Following a `StarhopLink` into a window: a `starhop://` URL (a widget's, Booth's Live Activity's, or any
@@ -24,14 +25,29 @@ extension AppModel {
         jotRequest = JotRequest(fromSongID: nil)
     }
 
-    /// Opens what the link names: Jot; Booth, on the night in progress or its empty state (the cover on
-    /// iPhone and iPad, the Booth window on the Mac); the Star Map as it was left (on iPhone, the Map tab at
-    /// its root); a song's page (pushed on iPhone, the inspector on iPad and the Mac), or a transition's
-    /// editor (a sheet on iPhone, the inspector elsewhere). A song or transition waits for the library to
-    /// open, and one that's gone since Spotlight indexed it opens nothing.
+    /// Opens what the link names: Jot, empty or with Try Next's pair filled; Booth, on the night in
+    /// progress or its empty state (the cover on iPhone and iPad, the Booth window on the Mac); the Star Map
+    /// as it was left (on iPhone, the Map tab at its root); Add Songs; a song's page (pushed on iPhone, the
+    /// inspector on iPad and the Mac), or a transition's editor (a sheet on iPhone, the inspector
+    /// elsewhere). A song or transition waits for the library to open, and one that's gone since Spotlight
+    /// indexed it opens nothing.
+    ///
+    /// Listen opens Jot for now: listening is the Shazam capture branch's (docs/design/listen.md).
     func open(_ link: StarhopLink, library: LibraryModel) async {
         switch link {
         case .jot:
+            jotFromOutside()
+        case let .jotPair(from, into):
+            // As a Try Next row on the Song page does, but a jot already open keeps what was typed. A song
+            // that's gone since the widget's snapshot leaves Jot empty.
+            guard jotRequest == nil else { return }
+            guard await Self.waitForReady(library), library.song(from) != nil, library.song(into) != nil else {
+                jotFromOutside()
+                return
+            }
+            guard jotRequest == nil else { return }
+            jotRequest = JotRequest(fromSongID: from, toSongID: into)
+        case .listen:
             jotFromOutside()
         case .booth:
             // As the Home Screen's quick action does: `BoothHost` resumes the night or opens the empty
@@ -40,6 +56,8 @@ extension AppModel {
         case .map:
             mapPath.removeAll()
             section = .map
+        case .addSongs:
+            showAddSongs()
         case let .song(id):
             guard await Self.waitForReady(library), library.song(id) != nil else { return }
             showSong(id)
@@ -57,5 +75,21 @@ extension AppModel {
             try? await Task.sleep(for: .milliseconds(50))
         }
         return library.phase == .ready
+    }
+}
+
+/// Links asked for by an intent rather than a URL (the Listen control's `OpenListenIntent`): the first
+/// window to look opens each one, as `RootView` opens a URL.
+@MainActor @Observable
+final class LinkRequests {
+    static let shared = LinkRequests()
+    private(set) var pending: [StarhopLink] = []
+
+    func request(_ link: StarhopLink) {
+        pending.append(link)
+    }
+
+    func take() -> StarhopLink? {
+        pending.isEmpty ? nil : pending.removeFirst()
     }
 }

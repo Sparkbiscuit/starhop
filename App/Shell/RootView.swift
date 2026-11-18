@@ -150,6 +150,12 @@ struct RootView: View {
         .onChange(of: JotRequests.shared.pending, initial: true) {
             if JotRequests.shared.take() { app.jotFromOutside() }
         }
+        // A link from an intent: the Listen control.
+        .onChange(of: LinkRequests.shared.pending, initial: true) {
+            while let link = LinkRequests.shared.take() {
+                Task { await app.open(link, library: library) }
+            }
+        }
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager
         }

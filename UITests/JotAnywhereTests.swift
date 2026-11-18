@@ -91,6 +91,18 @@ final class JotAnywhereTests: StarhopUITestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Map around '")).firstMatch
     }
 
+    /// The Try Next widget's tap: the app writes its pairs into the App Group from Nick's library, and
+    /// `-StarhopTryNextOpen` reads them back as the widget does and follows today's pair's link
+    /// (`starhop://jot?from=&into=`). Jot opens with both songs in, the mix check under them and Save ready.
+    @MainActor
+    func testTryNextPairOpensJotFilled() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopTryNextOpen", "YES")
+        let save = byID(app, "jot.save")
+        waitFor(save, "Jot's Save, after Try Next's pair", settle: 1, timeout: 30)
+        XCTAssertTrue(save.isEnabled, "Save, with both songs in")
+        XCTAssertTrue(byID(app, "jot.mixCheck").exists, "the mix check's line under the hop")
+    }
+
     /// A Spotlight result for a song: its page opens (pushed on the Map tab on iPhone, in the inspector on
     /// iPad). The map behind is the tree, whose cards each read as one element, so the only text that reads
     /// just "Low Tide" is the page's title.

@@ -129,6 +129,18 @@ targets:
         "ENABLE_USER_SELECTED_FILES[sdk=macosx*]": readonly
         "ENABLE_FILE_ACCESS_MUSIC_FOLDER[sdk=macosx*]": readonly
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
+      # The Mac's Debug builds are signed ad hoc (smoke-mac, shots), which can't carry an App Group, and
+      # always run with -StarhopScratch, which leaves Try Next alone; so no entitlements file there.
+      configs:
+        Debug:
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ""
+    # The App Group the Try Next widget reads (docs/design/widgets.md, Afternoon rulings, b): the app writes
+    # its pairs and their art there (App/Model/TryNextWriter.swift). XcodeGen writes the file (ignored by git).
+    entitlements:
+      path: App/Supporting/Starhop.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.christoforakis.starhop
     info:
       path: App/Supporting/Info.plist
       properties:
@@ -190,8 +202,9 @@ targets:
         # than a copy in Documents/Inbox, so one import path serves both and nothing is left to clean up.
         # App Store validation asks for this key whenever CFBundleDocumentTypes is declared.
         LSSupportsOpeningDocumentsInPlace: true
-        # starhop://jot opens Jot a Transition (the Lock Screen and Home Screen widgets), starhop://booth
-        # Booth and starhop://map the Star Map (the Home Screen widgets); starhop://song?id= and
+        # starhop://jot opens Jot a Transition (the Lock Screen and Home Screen widgets; with ?from=&into=,
+        # Try Next's pair), starhop://booth Booth, starhop://listen Listen, starhop://map the Star Map and
+        # starhop://import Add Songs (the widgets and controls); starhop://song?id= and
         # starhop://transition?id= open a song's page or a transition (Spotlight's results carry these).
         # Widgets/Shared/StarhopLink.swift reads and writes them.
         CFBundleURLTypes:
@@ -205,9 +218,9 @@ targets:
   # widget on iOS (the accessory families don't exist on the Mac). The control runs JotTransitionIntent,
   # which both targets compile (Widgets/Shared): Apple opens the app only for an intent in both, and runs
   # it in the app. The widget opens starhop://jot. The Home Screen widgets (iOS and the Mac's desktop,
-  # docs/design/widgets.md) open starhop://jot, starhop://booth and starhop://map. No App Group: the
-  # extension reads nothing of the app's. Its strings and colours are the app's catalogs, so every word and
-  # token stays in one place.
+  # docs/design/widgets.md) open starhop://jot, starhop://booth and starhop://map; Listen and Booth are
+  # controls too, and Try Next reads the pairs the app writes into the App Group (its only read of the
+  # app's). Its strings and colours are the app's catalogs, so every word and token stays in one place.
   StarhopWidgets:
     type: app-extension
     platform: auto
@@ -236,6 +249,16 @@ targets:
         # A Mac extension must be sandboxed; it needs nothing else (no network, no files).
         "ENABLE_APP_SANDBOX[sdk=macosx*]": YES
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
+      # As the app's: no App Group in the Mac's ad hoc Debug builds.
+      configs:
+        Debug:
+          "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ""
+    # The App Group, for Try Next's pairs and art, which the widget only reads.
+    entitlements:
+      path: Widgets/Supporting/StarhopWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.christoforakis.starhop
     info:
       path: Widgets/Supporting/Info.plist
       properties:

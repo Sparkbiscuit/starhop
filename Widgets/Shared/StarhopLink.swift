@@ -1,13 +1,16 @@
 import Foundation
 
 /// The links into Starhop from outside a window, as `starhop://` URLs (the scheme is registered in
-/// project.yml): Jot a Transition, Booth and the Star Map, which the widgets open (Booth's Live Activity
-/// opens Booth too), and a song's page or a transition, which is what a Spotlight result names
-/// (`SpotlightIndexer` uses the link as the item's identifier).
+/// project.yml): Jot a Transition, Booth, Listen, the Star Map and Add Songs, which the widgets and
+/// controls open (Booth's Live Activity opens Booth too), and a song's page or a transition, which is what
+/// a Spotlight result names (`SpotlightIndexer` uses the link as the item's identifier).
 ///
 /// - `starhop://jot`
+/// - `starhop://jot?from=<song ID>&into=<song ID>`: Jot with both songs filled, as Try Next opens it
 /// - `starhop://booth`: Booth, on the night in progress or its empty state
+/// - `starhop://listen`: Jot with From already listening (docs/design/listen.md)
 /// - `starhop://map`: the Star Map
+/// - `starhop://import`: Add Songs
 /// - `starhop://song?id=<song ID>`
 /// - `starhop://transition?id=<transition ID>`
 ///
@@ -15,8 +18,12 @@ import Foundation
 /// both compile this file. A link only opens something: none of them saves or changes anything.
 enum StarhopLink: Hashable, Sendable {
     case jot
+    /// Jot with From and Into filled: the Try Next widget's pair.
+    case jotPair(from: String, into: String)
     case booth
+    case listen
     case map
+    case addSongs
     case song(String)
     case transition(String)
 
@@ -28,10 +35,17 @@ enum StarhopLink: Hashable, Sendable {
         switch self {
         case .jot:
             components.host = "jot"
+        case let .jotPair(from, into):
+            components.host = "jot"
+            components.queryItems = [URLQueryItem(name: "from", value: from), URLQueryItem(name: "into", value: into)]
         case .booth:
             components.host = "booth"
+        case .listen:
+            components.host = "listen"
         case .map:
             components.host = "map"
+        case .addSongs:
+            components.host = "import"
         case let .song(id):
             components.host = "song"
             components.queryItems = [URLQueryItem(name: "id", value: id)]
@@ -48,19 +62,31 @@ enum StarhopLink: Hashable, Sendable {
         guard url.scheme?.lowercased() == Self.scheme,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let host = components.host?.lowercased() else { return nil }
-        let id = components.queryItems?.first { $0.name == "id" }?.value
+        func value(_ name: String) -> String? {
+            components.queryItems?.first { $0.name == name }?.value.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let id = value("id")
         switch host {
         case "jot":
-            self = .jot
+            // Both songs or neither: half a pair opens Jot as it always does.
+            if let from = value("from"), let into = value("into") {
+                self = .jotPair(from: from, into: into)
+            } else {
+                self = .jot
+            }
         case "booth":
             self = .booth
+        case "listen":
+            self = .listen
         case "map":
             self = .map
+        case "import":
+            self = .addSongs
         case "song":
-            guard let id, !id.isEmpty else { return nil }
+            guard let id else { return nil }
             self = .song(id)
         case "transition":
-            guard let id, !id.isEmpty else { return nil }
+            guard let id else { return nil }
             self = .transition(id)
         default:
             return nil
