@@ -50,16 +50,22 @@ struct RegularRoot: View {
                     SidebarSetsHeader()
                 }
             }
-            // At accessibility sizes the column widens, so "Map" and "Library" stay whole words.
+            // 280 so set names stay whole ("Longest chain", desk 2026-11-17-whole-app, item 10); at
+            // accessibility sizes wider again, so "Star Map" and "Library" stay whole words.
             .navigationSplitViewColumnWidth(
-                min: 200, ideal: dynamicTypeSize.isAccessibilitySize ? 320 : 220,
-                max: dynamicTypeSize.isAccessibilitySize ? 360 : 240
+                min: 240, ideal: dynamicTypeSize.isAccessibilitySize ? 320 : 280,
+                max: dynamicTypeSize.isAccessibilitySize ? 360 : 320
             )
             #if os(macOS)
             // One night across the window (art gap 2, navigation.md): the sidebar on navy, not the system's
             // flat grey panel beside the sky.
             .scrollContentBackground(.hidden)
             .background(Color.nightNavy)
+            #else
+            // iPadOS's sidebar glass reads as a neutral grey beside the night; surface1 under it keeps the
+            // temperature across the split (desk 2026-11-17-whole-app, item 10).
+            .scrollContentBackground(.hidden)
+            .background(Color.surface1)
             #endif
             #if os(iOS)
             .navigationTitle(Text(.appName))

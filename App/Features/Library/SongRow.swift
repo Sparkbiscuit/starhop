@@ -76,11 +76,7 @@ struct SongRow: View {
         HStack(spacing: 8) {
             names
                 .frame(minWidth: 0, idealWidth: namesMinimum, maxWidth: .infinity, alignment: .leading)
-            KeyBadge(song.effectiveKey)
-                .frame(width: keyColumn, alignment: .trailing)
-            BPMText(song.effectiveBPM)
-                .font(.subheadline)
-                .frame(width: bpmColumn, alignment: .trailing)
+            SongRowFacts(song: song)
         }
     }
 
@@ -93,12 +89,8 @@ struct SongRow: View {
             Text(verbatim: song.display.artists)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-            HStack(spacing: 12) {
-                KeyBadge(song.effectiveKey)
-                BPMText(song.effectiveBPM)
-                    .font(.subheadline)
-            }
-            .padding(.top, 2)
+            SongRowFacts(song: song)
+                .padding(.top, 2)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

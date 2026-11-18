@@ -431,3 +431,8 @@ map.spoken.playedIn
 relation.spokenPlayedIn
 transition.keyShiftSpoken
 starmap.playedIn
+ideas.kind.artist
+ideas.kind.note
+ideas.kind.unresolved
+ideas.row.subtitle
+song.stats.allEstimates

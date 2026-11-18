@@ -340,9 +340,7 @@ private struct RouteSongRow: View {
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
             Spacer(minLength: 8)
-            KeyBadge(song.effectiveKey, size: .small)
-            BPMText(song.effectiveBPM)
-                .font(.subheadline)
+            SongRowFacts(song: song)
         }
         .frame(minHeight: 52)
     }
