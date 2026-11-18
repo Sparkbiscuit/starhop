@@ -19,6 +19,15 @@ extension FocusedValues {
     @Entry var networkShow: Binding<NetworkShow>?
     /// Song > Show in Tree (Return): while the window's Network shows a ringed star.
     @Entry var networkShowInTree: NetworkShowInTree?
+    /// Booth's Back, while Booth is the key window or cover: ⌘Z takes back the last Mixed In there, never
+    /// the library's last edit (the Edit menu's Undo would otherwise win over Booth's own shortcut).
+    @Entry var boothBack: BoothBackAction?
+}
+
+/// Back in Booth, for the Edit menu's ⌘Z.
+struct BoothBackAction {
+    let canGoBack: Bool
+    let perform: @MainActor () -> Void
 }
 
 /// Show in Tree for the ringed star: it takes the focus and the tree comes back round it, as a tap on the

@@ -37,6 +37,7 @@ struct StarhopCommands: Commands {
     @FocusedValue(ImportModel.self) private var importer
     @FocusedValue(\.networkShowInTree) private var networkShowInTree
     @FocusedValue(\.mapMode) private var mapMode
+    @FocusedValue(\.boothBack) private var boothBack
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -172,20 +173,25 @@ struct StarhopCommands: Commands {
         // EditingTests, and by hand on the simulator). These go to the window's undo manager directly; a
         // text field's typing is on the same manager. The Mac's Edit menu reaches it through the window.
         CommandGroup(replacing: .undoRedo) {
+            // In Booth, ⌘Z is Back (the last Mixed In taken back), not the library's Undo.
             Button {
-                actions?.undoManager?.undo()
+                if let boothBack { boothBack.perform() } else { actions?.undoManager?.undo() }
             } label: {
-                Text(verbatim: actions?.undoManager?.undoMenuItemTitle ?? UndoManager().undoMenuItemTitle)
+                if boothBack != nil {
+                    Text(.commandBack)
+                } else {
+                    Text(verbatim: actions?.undoManager?.undoMenuItemTitle ?? UndoManager().undoMenuItemTitle)
+                }
             }
             .keyboardShortcut("z")
-            .disabled(actions?.undoManager == nil)
+            .disabled(boothBack.map { !$0.canGoBack } ?? (actions?.undoManager == nil))
             Button {
                 actions?.undoManager?.redo()
             } label: {
                 Text(verbatim: actions?.undoManager?.redoMenuItemTitle ?? UndoManager().redoMenuItemTitle)
             }
             .keyboardShortcut("z", modifiers: [.command, .shift])
-            .disabled(actions?.undoManager == nil)
+            .disabled(boothBack != nil || actions?.undoManager == nil)
         }
         #endif
 

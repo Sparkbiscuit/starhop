@@ -70,6 +70,7 @@ struct BoothScreen: View {
         // Gold is Mixed In's alone here: the text cursor and system controls take Booth's white.
         .tint(Color.boothInk)
         .modifier(KeepsScreenAwake())
+        .focusedSceneValue(\.boothBack, BoothBackAction(canGoBack: (booth.night?.played.count ?? 0) > 1) { booth.back() })
         #if os(iOS)
         .statusBarHidden()
         #endif
