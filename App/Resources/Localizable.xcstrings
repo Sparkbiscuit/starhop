@@ -6780,7 +6780,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "0:00"
+            "value" : "m:ss"
           }
         }
       }
