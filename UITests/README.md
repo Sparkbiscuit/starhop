@@ -48,6 +48,9 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | `importHome.dropZone`, `importHome.openBackup` | The Import page's two buttons (iPad) |
 | `song.tryNext.<songID>`, `jot.mixCheck` | A Try Next row on the Song page (a tap opens Jot with both songs in); the mix check's line in Jot (MixCheckUITests) |
 | `library.fits`, `library.fits.clear` | The Library's "Fits Wasted" token and its button that shows every song again |
+| `starMap.view` | The Star Map's view control, a segmented control with the buttons Keys, Links and One Song (`viewControl`, `showView`): bottom centre on iPhone, the toolbar on iPad |
+| `starMap.nameplate`, `starMap.pathFromHere` | The selected star's nameplate (its label starts "Title, Artists."; a tap opens the Song page) and its Path From Here row |
+| `map.goToSong`, `map.more` | The Star Map toolbar's magnifier (Go to Song) and More |
 
 How undo is tested: ⌘Z from a hardware keyboard, which XCUITest sends to the simulator. The iPhone's undo is a shake or a three-finger swipe, which XCUITest can't send, so the two undo tests (`EditingTests/testUndo...`) skip on iPhone and the flows before the undo run on both.
 
