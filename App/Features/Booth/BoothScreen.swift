@@ -67,6 +67,8 @@ struct BoothScreen: View {
         }
         .preferredColorScheme(.dark)
         .foregroundStyle(Color.boothInk)
+        // Gold is Mixed In's alone here: the text cursor and system controls take Booth's white.
+        .tint(Color.boothInk)
         .modifier(KeepsScreenAwake())
         #if os(iOS)
         .statusBarHidden()
@@ -213,7 +215,8 @@ struct BoothScreen: View {
         let night = BoothConstellation.make(night: booth.night, library: library)
         return HStack(spacing: 12) {
             Button {
-                isEnding = true
+                // With nothing played there's nothing to save: End just closes.
+                if night.stars.isEmpty { endNight() } else { isEnding = true }
             } label: {
                 Text(.boothEnd)
                     .font(.booth((17 * metrics.scale).rounded(), weight: .semibold))
@@ -263,7 +266,18 @@ struct BoothScreen: View {
                     .accessibilityHidden(true)
                 Group {
                     if let hops = request.hops {
-                        Text(.boothRoute(song.display.title, hopsText(hops: hops, path: request.path ?? [])))
+                        let count = hopsText(hops: hops, path: request.path ?? [])
+                        // One line when it fits; on a narrow phone the count goes under the song, whole,
+                        // rather than ending in an ellipsis.
+                        ViewThatFits(in: .horizontal) {
+                            Text(.boothRoute(song.display.title, count))
+                                .fixedSize()
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(.boothRouteFinding(song.display.title))
+                                Text(verbatim: count)
+                                    .font(.booth(metrics.reason, weight: .medium))
+                            }
+                        }
                     } else {
                         Text(.boothRouteFinding(song.display.title))
                     }
@@ -271,6 +285,7 @@ struct BoothScreen: View {
                 .font(.booth(metrics.reason, weight: .semibold))
                 .foregroundStyle(Color.boothInk2)
                 .lineLimit(1)
+                .padding(.vertical, 6)
                 Spacer(minLength: 8)
                 Button {
                     booth.dropRequest()
@@ -467,7 +482,9 @@ struct BoothScreen: View {
                     booth.back()
                 } label: {
                     Label { Text(.boothBack) } icon: { Image(systemName: "arrow.uturn.backward") }
-                        .font(.booth(metrics.secondary, weight: .semibold))
+                        .font(.booth(metrics.barText, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(booth.night?.canGoBack == true ? Color.boothInk : Color.ink3)
                         .padding(.horizontal, 16)
                         .frame(minHeight: metrics.barHeight)
@@ -483,7 +500,9 @@ struct BoothScreen: View {
                 } label: {
                     Label { Text(.boothRequest) } icon: { Image(systemName: "magnifyingglass") }
                         .labelStyle(TrailingIconLabelStyle())
-                        .font(.booth(metrics.secondary, weight: .semibold))
+                        .font(.booth(metrics.barText, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(Color.boothInk)
                         .padding(.horizontal, 22)
                         .frame(minHeight: metrics.barHeight)

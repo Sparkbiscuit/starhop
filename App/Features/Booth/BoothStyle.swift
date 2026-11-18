@@ -52,6 +52,9 @@ struct BoothMetrics {
     /// Now's artists and the bottom bar's words.
     var secondary: CGFloat { pick(20, 22) }
     var button: CGFloat { pick(22, 24) }
+    /// Back and Request: they grow with the text to 1.4 times and no further, so the two always share the
+    /// bottom bar's one line.
+    var barText: CGFloat { min(secondary, (size == .large ? 22 : 20) * 1.4) }
     var mixedInHeight: CGFloat { max(72, (72 * scale).rounded()) }
     var barHeight: CGFloat { max(56, (56 * scale).rounded()) }
     var optionMinHeight: CGFloat { max(72, (72 * scale).rounded()) }
