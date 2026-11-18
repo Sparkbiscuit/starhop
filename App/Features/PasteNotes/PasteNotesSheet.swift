@@ -232,7 +232,7 @@ struct PasteNotesSheet: View {
                     Text(.pasteNotesExample)
                         .font(.body)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(.ink3)
+                        .foregroundStyle(.ink2)
                         .padding(24)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

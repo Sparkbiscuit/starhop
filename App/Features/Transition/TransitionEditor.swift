@@ -372,7 +372,7 @@ struct PlayedKeyRow: View {
                     // "10B +4": where it's moved from, and how far (desk 2026-11-17-keys).
                     Text(verbatim: KeyName.code(own) + " " + shift)
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(.ink3)
+                        .foregroundStyle(.ink2)
                         .accessibilityLabel(Text(.transitionKeyShiftSpoken(shift, KeyName.code(own))))
                 }
                 KeyBadge(played)

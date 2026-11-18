@@ -938,7 +938,7 @@ private struct JotRowView: View {
         case .catalog:
             Text(.jotAppleMusic)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.ink3)
+                .foregroundStyle(.ink2)
         case let .playing(pick):
             KeyBadge(pick.song.effectiveKey, size: .small)
         case .typed, .idea:

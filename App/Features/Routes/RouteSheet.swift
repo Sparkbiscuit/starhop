@@ -155,7 +155,7 @@ struct RouteSheet: View {
                     KeyBadge(song.effectiveKey, size: .small)
                 } else {
                     Text(.routePickSong)
-                        .foregroundStyle(.ink3)
+                        .foregroundStyle(.ink2)
                     Spacer(minLength: 0)
                 }
                 Image(systemName: "chevron.up.chevron.down")
