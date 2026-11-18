@@ -1,0 +1,175 @@
+# Usability pass 2
+
+**Verdict: pass 1 landed. The map now explains itself, and a newcomer on iPhone can answer all five of pass 1's questions from the screen. What's left is narrower and sharper: two places where the app still loses you (iPad portrait, and arriving on the iPhone map), one sentence on the map that's wrong about the lines, and a handful of words and glyphs that make you guess.** Nine changes, all small. The first four are the ones a newcomer will feel.
+
+This is pass 2, of more. Nick's bar: "gorgeous and magical design can only be achieved if it is, at minimum, intuitively usable and highly functional."
+
+What I walked:
+- **iPhone (starhop-phone) and iPad (starhop-ipad, portrait)**, from main at 22fe039 (build 395): 29 iPhone and 23 iPad frames in `build/verify/usability2/shots/walk/`, routes in `build/verify/usability2/walk.txt`, contact sheets in `build/verify/usability2/shots/sheets/`.
+- First launch with nothing, every place empty, then Nick's seed library: the import sheet, where you land, Keys, a selected star, Links, One Song, the Song page, the Library, Ideas, Add Songs, Sets, a set, Jot, Paste Notes, Find a Path, Go to Song, Fits, Booth on a set and on a song, Show in Star Map, and Keys at a large text size.
+- **The Mac** from the code and the menus (`StarhopCommands.swift`, `NetworkCommands.swift`, `RegularRoot.swift`): its screen is locked. What needs hands is listed at the end.
+- **Not covered:** the lonely card in One Song (the ghost cards agent has it).
+
+The HIG lines are pass 1's (usability-1.md, "What the HIG says"). Two more matter here:
+- **Sidebars:** in a split view the sidebar must always be one tap away. On iPad, people expect its button at the leading edge of the bar.
+- **Tab bars:** a tab bar that minimizes on scroll comes back when you scroll up. A screen that doesn't scroll has no way to bring it back.
+
+## Did pass 1 land?
+
+| Pass 1 | Now |
+|---|---|
+| One view control, "Keys · Links · One Song" | **Yes**, on both devices. Bottom centre on iPhone, in the bar on iPad. |
+| The sky shows every song | **Yes.** "32 songs, 14 transitions" on iPad agrees with the Library's 32. |
+| No "?" for key and BPM | **Yes.** |
+| Show in Star Map lands on the star | **On iPad, yes. On iPhone, no: it still centres and pushes the wheel off the screen** (finding 2). |
+| Tap and Back rules | **Yes.** iPhone Back only pops. iPad Back and Forward appear only in One Song, beside the song's name. |
+| Add Songs is a place; the pencil is Jot | **Yes.** The Library's first row on iPhone, a place on iPad. The four buttons share one column. |
+| The one tip | **Yes**, but its sentence about lines is wrong (finding 4). |
+| The progress line | **Yes:** gone over a complete library, "waiting for a connection" when reading stalls. **The finding stage still has no offline words** (finding 9). |
+| Tidy Up glyph, Booth not restored, title menu gone | **Yes.** |
+| Mac menus | **Yes** (desk read, 2026-11-18). ⌘↓ and ⌘↑ do exist, as hidden buttons (`MapViewShortcuts`); my desk read missed them. |
+| Mix check fixes (140d275) | **Yes.** Fits on Language lists 6 of 32, each with its band ("Needs a trick: pitch"). |
+| Booth polish | Now's facts are 22 and 28 now. **The hop line is still a stub** (finding 8). |
+
+## Findings, ranked
+
+### 1. On iPad, the section roots have no sidebar button
+
+- In portrait the sidebar starts hidden. On Star Map, Library, Sets, Ideas and Add Songs, the bar's leading edge shows only the title ("Star Map", "32 songs, 14 transitions"). There's no sidebar button.
+- The set page, a pushed page, does show one beside ‹. So the system can draw it; something about the roots keeps it out. A likely suspect is the Map's `.toolbarRole(.editor)`, but the Library and Sets roots lack it too.
+- **What it costs:** a newcomer on an iPad held upright sees the sky and nothing that leads to the Library, Sets, Ideas or Add Songs. The edge swipe works, but nothing says so.
+- **Ruling:** the sidebar button is at the leading edge of every root, at rest, in both orientations.
+  - If the system won't place it on a root, add our own leading toolbar item that toggles `columns` between `.detailOnly` and `.all`, with the system's glyph (`sidebar.leading`) and label "Show Sidebar" / "Hide Sidebar".
+  - On first launch in portrait, open with the sidebar showing (`columns = .all`), so the places are the first thing you see. After that, it remembers.
+- **Check by hand** on the iPad simulator in windowed and full-screen modes, since iPadOS 26 moves the button beside the window controls in a window. A still frame may not show those controls.
+- Size **S**. No strings.
+
+### 2. Show in Star Map on iPhone still centres, and the wheel goes off the screen
+
+- From Friends Now's Song page, the sky puts Friends Now at the exact centre of the screen. The wheel slides right and down, and 2B to 4B are cut off. It's the same frame as pass 1 (`showinmap.png` puts pass 1, pass 2 and a plain selection side by side).
+- On iPad it's right: the star is selected, the nameplate rises, the wheel doesn't move.
+- **The cause is in the code.** `NetworkModel.showStar` does the right thing (`bringIntoView`, should-fix 2's fix). But Show in Star Map also moves the window's focus, and `NetworkModel.focusChanged(to:)` (NetworkModel.swift:1272) still calls `center(on:)`. On iPhone the map appears after the request, so that second path runs last and wins.
+- **Ruling:** `focusChanged` uses `bringIntoView`, not `center(on:)`. One rule for every arrival: Show in Star Map, Go to Song, and an Idea's lookup. The camera moves only as far as it must.
+- Size **S**. No strings. Shoot `-StarhopShowInStarMap Friends` on the phone to confirm.
+
+### 3. The Star Map tab can arrive with its tab bar minimized, and then it never comes back
+
+From the lead's UI test runs:
+- Show in Star Map from a scrolled Library or Song page lands on the Map with the tab bar minimized: only the hop glyph bottom left, the player inline beside it.
+- The Map doesn't scroll, so nothing brings the bar back. A newcomer sees no tabs at all.
+
+**Ruling: the Star Map tab always shows the whole tab bar.** `.tabBarMinimizeBehavior(app.section == .map ? .never : .onScrollDown)` in `CompactRoot`. Switching to the Map expands it; leaving gives the other tabs their scroll behaviour back.
+
+**The dropped tap on One Song** (two in five runs, right after that landing):
+- I couldn't tap by hand through shoot.sh, so this is from the code. The view control's binding drops nothing except a tap on the current view (`switchView`'s `guard kind != view`).
+- The likely cause is layout. The control sits bottom centre, just above the tab bar. While the bar is minimized or expanding, the inline player moves through that band, and a tap that lands mid-move goes to the player or to nothing.
+- With the bar fixed on the Map, the band doesn't move. Re-run the tests without the retry after this change. If taps still drop, it's something else, and I'd want a screen recording.
+
+Size **S**. No strings.
+
+### 4. The tip says the lines are transitions you've played. Most of them aren't
+
+- In Nick's library most of the sky's lines are dashed. Dashed means an idea or a heard transition, not yet tried (`NetworkModel`, `.idea, .heard: .dashed`).
+- The tip says "Lines are transitions you've played." A newcomer reads the dashed lines as broken, or as played. In One Song, Wasted to Ritual is dashed with an "Idea" chip on the Song page, and nothing joins the two.
+- **Ruling:** reword the tip's body (`tip.stars.message`):
+  > Lines are transitions: solid once you've tried them, dashed if not yet. Colour is the song's key. Tap a star to see where it leads.
+- The title stays: "Each star is a song".
+- Size **XS**. Rewords one string.
+
+### 5. Ideas and Sets don't say what they are
+
+- **Empty Ideas** is a grey hop and "No ideas yet". **Empty Sets** is "No sets yet" and New Set. Neither says what goes there, or why you'd want one.
+- With Nick's library, Ideas is a list of "fkk · Song to Find", "Maurice Conrad · Artist", "Radw → Joost? · Note". Nothing says where they came from or what a tap does (it opens Go to Song on the words).
+- **Rulings:**
+  - Empty Ideas, a message under the title (new string, `ideas.empty.message`):
+    > Lines from your notes that aren't songs yet wait here, so you can find them later.
+  - Ideas with rows: the same sentence as the list's footer, plus what a tap does (new string, `ideas.footer`):
+    > Lines from your notes that aren't songs yet. Tap one to look for it.
+  - Empty Sets, a message under the title (new string, `sets.empty.message`):
+    > Put songs in the order you'll play them, and Starhop checks every transition between them.
+  - An Idea of kind "Song to Find" uses `magnifyingglass`, not `questionmark.circle`. Pass 1 took "?" out because it reads as an error, and the same holds here.
+- Size **S**. Three new strings.
+
+### 6. The set page's Booth is a bare headphones glyph, beside a second Add
+
+- The iPhone set page's bar is ‹, the title, 🎧, +, Edit. Booth is the set's live mode, the reason you made the set, and it's a glyph with no word. The + is Add Songs, which is also the gold "+ Add Songs…" row under the last song.
+- **Ruling:**
+  - Booth gets its word: a text-and-glyph button, "Booth" with `headphones` (`.labelStyle(.titleAndIcon)`), on iPhone and iPad.
+  - The toolbar + goes. The list's "Add Songs…" row is the one Add on the page, where the songs are.
+  - The bar becomes ‹, title, Booth, Edit. On the Mac, Set ▸ Add Songs… still has it.
+- Size **S**. No new strings (`booth.title` exists).
+
+### 7. Find a Path speaks three dialects
+
+- **"Show in the Sky"** is the only place the app says "sky". Everywhere else it's the Star Map.
+  - **Ruling:** "Show in Star Map" (reuse `command.showOnMap`; drop `route.showInSky`).
+- **The shuffle glyph** beside Songs Between is "Another Path", but nothing on screen says so, and shuffle reads as "play in random order".
+  - **Ruling:** the words "Another Path" in goldText, no glyph, trailing on the Songs Between row (`route.another` exists).
+- **Key steps are bare numbers.** One hop shows "+1  −0.9%", the next "Same key  −31% ½  Energy +1". Two "+1"s with different meanings, and only one of them says which.
+  - **Ruling:** `RelationChips.keyLabel` says "Key +1", "Key −1", "Key +2", "Key −2", "Key +7", "Key −7" (new string, `relation.keyStep`, "Key %@"). This matches "Energy +1". It changes every surface that uses the chips: the set page, Find a Path, the Song page.
+- "Jot the Links" stays. It saves each new hop as an idea, and in the sheet "links" reads as the hops shown.
+- Size **S**. Rewords one string, adds one, retires one.
+
+### 8. Booth: the hop line, and Hard in Could Work
+
+- **The hop line** under Now's facts is still a short stub (`BoothScreen.swift:390`, `BoothHopLine`). It reads as a text cursor.
+  - **Ruling as before:** draw it as an overlay from under Now's key badge to Up Next's top edge, no gap.
+- **Could Work lists Hard songs.** On Ritual, "Say My Name, Hard" and "Get Lucky, Hard" sit under the heading "Could work", which contradicts the badge.
+  - **Ruling:** Could Work shows Should work, Needs a trick and Worth a try. Hard shows only when nothing better exists, as the last rows.
+- Size **S** each. No strings.
+
+### 9. Smaller
+
+- **BPM with decimals in two lists.** Go to Song shows 98.7, 152.7, 124.1 and 116.1, while the Library shows 99 for the same Dummo Loop.
+  - Go to Song (`GoToSong.swift:198`) and the Idea lookup (`IdeaLookup.swift:183`) use `BPMText(..., style: .row)`.
+  - So does the sky's nameplate (`StarMapView.swift:364`).
+  - Only the Song page's BPM tile keeps the decimal.
+  - XS.
+- **The finding stage's offline words.** "finding 240 in Apple Music" still has no `isWaitingForConnection` branch (`LibraryWork.init`), so offline it sits at one count. It says "waiting for a connection", the same as reading. XS.
+- **The Song page's bar** is ‹, a bare Add to Set glyph, and a More that holds one item (Start Booth Here). A menu with one item, beside a glyph you have to guess, is two half-answers.
+  - **Ruling:** one More menu, holding Add to Set ▸ and Start Booth Here.
+  - The glyph goes; Add to Set is a menu item with its word.
+  - S.
+- **The Mac's ⌘1 to ⌘5** run Star Map, Library, Ideas, Sets, Add Songs, but the sidebar shows Add Songs fourth and Sets under it.
+  - Make `AppSection.sidebar` match what you see: ⌘4 Add Songs, ⌘5 Sets.
+  - XS. Nothing else changes.
+- **The iPhone Song page scrolled:** the gold Preview tile slides under the glass ‹ and makes it read as a gold button. That's a second gold fill for a moment. Check it by hand. If it reads that way on a phone, the scroll-edge effect goes `.hard` on the Song page. XS.
+- **Watch, don't change:** "Idea" is two things. It's a transition's first status (the chip, the dashed line) and the Ideas place (unmatched lines from notes). They're related but not the same. Renaming either is a call for Nick. I'll read his TestFlight comments for it.
+
+## Build order for window 3
+
+| Order | Change | Size | Strings |
+|---|---|---|---|
+| 1 | iPad sidebar button on every root; sidebar showing on first portrait launch (1) | S | None |
+| 2 | `focusChanged` brings into view, never centres (2) | S | None |
+| 3 | Star Map tab never minimizes its tab bar (3) | XS | None |
+| 4 | Tip body reword (4) | XS | Rewords `tip.stars.message` |
+| 5 | Ideas and Sets say what they are; Song to Find glyph (5) | S | New: `ideas.empty.message`, `ideas.footer`, `sets.empty.message` |
+| 6 | Set page: "Booth" with its word, toolbar + gone (6) | S | None |
+| 7 | Find a Path: Show in Star Map, Another Path in words, "Key +1" (7) | S | Rewords: Show in the Sky → Show in Star Map. New: `relation.keyStep` |
+| 8 | Whole BPMs in Go to Song, Idea lookup and the nameplate; finding stage offline words (9) | XS | None |
+| 9 | Booth hop line overlay; Hard after the rest in Could Work (8) | S | None |
+| 10 | Song page More menu; ⌘4 and ⌘5 swap; Song page scroll edge (9) | S | None |
+
+If time runs short, 1 to 4 are the ones a newcomer feels. 1 and 3 can each leave a person with no way to the rest of the app.
+
+## The Mac, for hands once it's unlocked
+
+From the code, the Mac passes the model. These need eyes and a pointer:
+1. **The view control in `.principal`** reads as the map's views, at the window's narrowest width too.
+2. **The gold sidebar glyphs** against the selection highlight, in light and dark.
+3. **The Add Songs sidebar count** appears while work runs (`sidebarCount`, `.importing` is in), and goes at zero.
+4. **⌘L Show in Star Map from the Library:** does the Mac take the `focusChanged` path too and centre? After change 2 it shouldn't.
+5. **Plain keys** (Space, 1 to 5, N and ⇧N) do nothing while a text field has focus: search, Jot, a set's name.
+6. **⌘↓ and ⌘↑** go to One Song on the selected star and back to the last sky view.
+7. **Booth's window** doesn't come back at launch.
+8. **The sidebar** is showing at first launch.
+
+## The gate
+
+I'll shoot the same walk after the build (`build/verify/usability2/walk.txt`). The pass is that a newcomer can, from the screen alone:
+- On iPad held upright, find the Library and Sets in one tap.
+- Show a song in the Star Map on iPhone and still see the whole wheel and the tab bar.
+- Say what a dashed line means.
+- Say what Ideas and Sets are for before there's anything in them.
+- Start Booth from a set without guessing a glyph.
