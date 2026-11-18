@@ -1,3 +1,7 @@
+Booth on the Lock Screen, Home Screen widgets, and usability pass 2.
+- New on iPhone: Booth's Live Activity. Open a night in Booth, then lock the phone or go home: Now and Up Next on the Lock Screen and in the Dynamic Island, keys in colour, with the hop line. Long-press the island for more. End Night takes it away. The first time, iOS asks to allow Live Activities.
+- New: Home Screen widgets on iPhone, iPad and Mac. Small: Jot a Transition. Medium: Jot, plus Booth and the Star Map.
+- Booth: the time estimate stops at the song's length, and the reason line's BPMs are whole.
 Usability pass 2: the places you could get lost are fixed, and a song with no links has somewhere to go.
 - iPad: every screen has a Show Sidebar button top left, and the sidebar is open the first time. Library, Sets, Ideas and Add Songs are always one tap away.
 - iPhone: Show in Star Map keeps the whole wheel on screen, and the Star Map always shows the tab bar.
@@ -8,4 +12,4 @@ Usability pass 2: the places you could get lost are fixed, and a song with no li
 - The set page: Booth has its word, and Add Songs is the row under the songs. The Song page has one More menu.
 - Whole BPMs everywhere but the Song page's BPM tile.
 - Fixed: a rare crash removing a song from a set; Booth's window reopening at launch on the Mac; VoiceOver couldn't pick songs in Booth on the Mac.
-Try: on iPad held upright, find the Library; open a song with no links in One Song and tap a suggestion.
+Try: lock the phone during a Booth night; add the medium widget and tap each part; on iPad held upright, find the Library.
