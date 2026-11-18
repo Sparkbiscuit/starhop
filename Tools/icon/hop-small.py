@@ -4,13 +4,17 @@ At 20pt the full mark's stars are specks and its masked line reads as a wand, so
 and fatter at the waist, spread further apart, and the line is a plain stroke trimmed short of each star
 (no mask: the asset catalog's SVG renderer is safest with plain paths). One colour; the app tints it.
 
+A straight diagonal from star to star still read as a magic wand at sidebar size (the art director's gate,
+2026-11-17), and a wand is the other "AI" glyph. So the stars rise gently and the line jumps between them in
+two high arcs: you see the hop, a thing moving from star to star, not a stick with a star on the end.
+
     python3 -I Tools/icon/hop-small.py > App/Resources/Assets.xcassets/Hop.imageset/hop.svg
 """
 import math
 
 BOX = 240
-STARS = [(36, 202, 33), (112, 126, 40), (190, 50, 46)]  # centre x, y, radius
-CONTROLS = [(46, 150), (140, 66)]                        # each arc's quadratic control point
+STARS = [(32, 164, 30), (117, 128, 34), (200, 84, 38)]  # centre x, y, radius: a gentle rise
+CONTROLS = [(70, 60), (156, 16)]                         # each arc's control: high, so each is a hop
 RATIOS = [1.0, 0.48, 0.74, 0.48]                          # long arm, waist, diagonal, waist
 LINE = 16                                                 # stroke width in box units
 GAP = 6                                                   # air between the line's end and a star
