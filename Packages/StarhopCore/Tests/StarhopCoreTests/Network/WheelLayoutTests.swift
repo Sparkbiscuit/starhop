@@ -258,6 +258,37 @@ struct NetworkSimulationTests {
         #expect(visited.lines.count == plain.lines.count)
     }
 
+    @Test("Visitors sit beside the route neighbour they join, an ordinary hop away, chained; nothing else moves")
+    func visitorPlaces() throws {
+        let plain = nick()
+        let route = ["ritual", "gimmelove", "spring"]
+        let places = plain.visitorPlaces(route: route, visitors: ["gimmelove", "spring"])
+        #expect(places.count == 2)
+        let hop = plain.medianLineLength
+        let ritual = try #require(plain.star("ritual")).position
+        let gimme = try #require(places["gimmelove"])
+        let spring = try #require(places["spring"])
+        #expect(abs(hypot(gimme.x - ritual.x, gimme.y - ritual.y) - hop) < 1e-6)
+        #expect(abs(hypot(spring.x - gimme.x, spring.y - gimme.y) - hop) < 1e-6)
+        // Toward empty sky: no charted star nearer a visitor than half a hop.
+        for star in plain.stars {
+            #expect(hypot(star.position.x - gimme.x, star.position.y - gimme.y) > hop / 2)
+        }
+        let visited = plain.addingVisitors(places)
+        #expect(visited.stars.count == plain.stars.count + 2)
+        for star in plain.stars { #expect(visited.star(star.id)?.position == star.position) }
+        for line in visited.lines {
+            #expect(visited.stars[line.from].id == line.transition.from)
+            #expect(visited.stars[line.to].id == line.transition.to)
+        }
+        #expect(visited.star("spring")?.links == 0)
+        // Deterministic.
+        #expect(plain.visitorPlaces(route: route, visitors: ["gimmelove", "spring"]) == places)
+        // A visitor first on the route joins the stop after it.
+        let backward = plain.visitorPlaces(route: ["spring", "ritual"], visitors: ["spring"])
+        #expect(abs(hypot(backward["spring"]!.x - ritual.x, backward["spring"]!.y - ritual.y) - hop) < 1e-6)
+    }
+
     @Test("Moving a chart's stars keeps its bounds tight")
     func moving() {
         let layout = nick()

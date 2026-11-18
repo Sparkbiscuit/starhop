@@ -175,7 +175,9 @@ struct StarMapCanvas: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(.networkSpoken(NetworkText.counts(songs: model.looks.count, transitions: model.lines.count))))
+        .accessibilityLabel(Text(.networkSpoken(NetworkText.counts(
+            songs: model.looks.count - model.visitorIndices.count, transitions: model.lines.count
+        ))))
         .focusable()
         .focused($keyboardFocused)
         .focusEffectDisabled()
@@ -443,11 +445,11 @@ private struct StarNameplateLayer: View {
     @State private var nameplateSize = CGSize(width: 240, height: 64)
 
     var body: some View {
-        if let id = model.selection, !model.isBusy, let i = model.index(of: id), let point = model.screenPoint(of: id),
-           let info = model.songs[id] {
-            let core = model.looks[i].magnitude.coreDiameter / 2 * model.starScale
+        if let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
+            let dock = dock(star: point)
             StarNameplate(
-                info: info, song: library.song(id), maximumWidth: max(200, model.clearRect.width - 24),
+                info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
+                playedKey: model.arrangement == .constellations ? model.playedKeyIn(id) : nil,
                 onShowInTree: { model.onShowInTree?(id) }
             )
                 .fixedSize(horizontal: false, vertical: true)
@@ -456,51 +458,70 @@ private struct StarNameplateLayer: View {
                 } action: { size in
                     nameplateSize = size
                 }
-                .position(position(star: point, core: core))
+                .position(dock.point)
                 .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
                 .id(id)
         }
     }
 
-    /// On the Wheel, off the dial (docs/design/desk/2026-11-17-nebula.md, blocker 1): just above its top
-    /// codes or just below its bottom ones, on the side away from the star, centred on the dial; where the
-    /// screen is wider than tall and there's no room above or below, beside the dial, away from the star.
-    /// Elsewhere (Constellations, or a Wheel zoomed past the room), docked at the top or bottom edge, away
-    /// from the star.
+    private struct Dock {
+        let point: CGPoint
+        let maximumWidth: CGFloat
+    }
+
+    /// Where the card goes (docs/design/desk/2026-11-17-nebula.md, blocker 1; nebula-build, Mac):
+    /// - The Wheel in a window wider than tall: in the wider side margin, level with the star, at least 24pt
+    ///   from the rim (clear of the codes), as wide as the margin allows (200pt at least).
+    /// - The Wheel otherwise: just above its top codes or just below its bottom ones, on the side away from the
+    ///   star, centred on the dial; failing that, beside it, away from the star.
+    /// - Constellations (and a Wheel zoomed past its room): docked at the top or bottom edge, away from the
+    ///   star, in line with it.
     /// Always inside the visible area and clear of the arrangement control and the route chip.
-    private func position(star: CGPoint, core: Double) -> CGPoint {
+    private func dock(star: CGPoint) -> Dock {
         _ = model.frame
-        let visible = model.clearRect.insetBy(dx: 12, dy: 8)
+        let clear = model.clearRect
+        let visible = clear.insetBy(dx: 12, dy: 8)
+        let standard = max(200, clear.width - 24)
         let w = nameplateSize.width, h = nameplateSize.height
-        func clampX(_ x: Double) -> Double { min(max(x, visible.minX + w / 2), max(visible.minX + w / 2, visible.maxX - w / 2)) }
+        func clampX(_ x: Double, _ w: Double) -> Double { min(max(x, visible.minX + w / 2), max(visible.minX + w / 2, visible.maxX - w / 2)) }
         func clampY(_ y: Double) -> Double { min(max(y, visible.minY + h / 2), max(visible.minY + h / 2, visible.maxY - h / 2)) }
-        if let extent = model.dialExtentOnScreen {
+        if let extent = model.dialExtentOnScreen, let rim = model.rimOnScreen {
             let c = model.origin
+            let clearance = max(rim + 24, extent + 6)
+            if clear.width > clear.height {
+                let leftRoom = (c.x - clearance) - visible.minX, rightRoom = visible.maxX - (c.x + clearance)
+                let onLeft = leftRoom >= rightRoom
+                let room = onLeft ? leftRoom : rightRoom
+                if room >= 200 {
+                    let width = min(w, room)
+                    let x = onLeft ? c.x - clearance - width / 2 : c.x + clearance + width / 2
+                    return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: room)
+                }
+            }
             let gap = 10.0
             let top = c.y - extent, bottom = c.y + extent
-            let starAbove = star.y < c.y
-            let vertical: [Bool] = starAbove ? [false, true] : [true, false]
+            let vertical: [Bool] = star.y < c.y ? [false, true] : [true, false]
             for above in vertical {
                 let room = above ? top - visible.minY : visible.maxY - bottom
                 if room >= h + gap {
-                    return CGPoint(x: clampX(c.x), y: above ? top - gap - h / 2 : bottom + gap + h / 2)
+                    return Dock(point: CGPoint(x: clampX(c.x, w), y: above ? top - gap - h / 2 : bottom + gap + h / 2), maximumWidth: standard)
                 }
             }
-            let left = c.x - extent, right = c.x + extent
-            let starLeft = star.x < c.x
-            let sides: [Bool] = starLeft ? [false, true] : [true, false]
+            let sides: [Bool] = star.x < c.x ? [false, true] : [true, false]
             for onLeft in sides {
-                let room = onLeft ? left - visible.minX : visible.maxX - right
-                if room >= w + gap {
-                    return CGPoint(x: onLeft ? left - gap - w / 2 : right + gap + w / 2, y: clampY(star.y))
+                let room = onLeft ? (c.x - clearance) - visible.minX : visible.maxX - (c.x + clearance)
+                if room >= 200 {
+                    let width = min(w, room)
+                    let x = onLeft ? c.x - clearance - width / 2 : c.x + clearance + width / 2
+                    return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: room)
                 }
             }
         }
-        // Constellations (and a Wheel zoomed past its room): docked at the edge of the visible area away
-        // from the star, in line with it, so it never covers the star or the constellation round it.
-        _ = core
         let starInTopHalf = star.y < visible.midY
-        return CGPoint(x: clampX(star.x), y: starInTopHalf ? visible.maxY - h / 2 : visible.minY + h / 2)
+        return Dock(
+            point: CGPoint(x: clampX(star.x, w), y: starInTopHalf ? visible.maxY - h / 2 : visible.minY + h / 2),
+            maximumWidth: standard
+        )
     }
 }
 
@@ -541,6 +562,8 @@ private struct StarNameplate: View {
     let info: StarSong
     let song: Song?
     let maximumWidth: CGFloat
+    /// The key it's played in on the way in, when that differs from its own (Constellations).
+    var playedKey: MusicalKey?
     let onShowInTree: () -> Void
 
     @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 272
@@ -569,6 +592,9 @@ private struct StarNameplate: View {
                                     .font(.caption.weight(.semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(Color.ink2)
+                            }
+                            if let playedKey {
+                                PlayedKeyBadge(key: playedKey)
                             }
                         }
                         .fixedSize()
@@ -606,12 +632,36 @@ private struct StarNameplate: View {
         .environment(\.colorScheme, .dark)
     }
 
-    /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM."
+    /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. Played in 2B, F sharp major."
     private var spoken: String {
-        [info.title + ", " + info.artists, KeyName.accessibilityLabel(info.key), BPMText.accessibilityLabel(info.bpm)]
+        var parts = [info.title + ", " + info.artists, KeyName.accessibilityLabel(info.key), BPMText.accessibilityLabel(info.bpm)]
+        if let playedKey { parts.append(String(localized: .starmapPlayedIn(KeyName.accessibilityLabel(playedKey)))) }
+        return parts
             .filter { !$0.isEmpty }
             .map { $0.hasSuffix(".") ? $0 : $0 + "." }
             .joined(separator: " ")
+    }
+}
+
+/// The key a song is played in on its way in (the key-shift gate): a tuning fork and the code, in the
+/// played key's colour on a 16% tint of it.
+private struct PlayedKeyBadge: View {
+    let key: MusicalKey
+
+    private let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "tuningfork")
+                .imageScale(.small)
+            Text(verbatim: KeyName.code(key))
+        }
+        .font(.system(.caption, design: .monospaced, weight: .semibold))
+        .foregroundStyle(KeyPalette.color(key, scheme: .dark))
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(KeyPalette.base(key).opacity(0.16), in: shape)
+        .accessibilityHidden(true)
     }
 }
 
@@ -703,8 +753,10 @@ extension FocusedValues {
 @MainActor
 enum NetworkText {
     /// "23 songs, 14 transitions".
+    /// A route's visitors aren't counted: the subtitle describes his map, which they aren't on yet.
     static func counts(_ layout: NetworkLayout) -> String {
-        counts(songs: layout.stars.count, transitions: layout.lines.count)
+        let songs = layout.show == .linked ? layout.stars.count { $0.links > 0 } : layout.stars.count
+        return counts(songs: songs, transitions: layout.lines.count)
     }
 
     static func counts(songs: Int, transitions: Int) -> String {

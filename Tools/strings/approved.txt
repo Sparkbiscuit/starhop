@@ -430,3 +430,4 @@ backup.nameStem
 map.spoken.playedIn
 relation.spokenPlayedIn
 transition.keyShiftSpoken
+starmap.playedIn

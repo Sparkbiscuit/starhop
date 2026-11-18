@@ -140,6 +140,79 @@ public struct NetworkLayout: Sendable, Equatable {
         self.bounds = Self.bounds(of: stars)
     }
 
+    // MARK: - Visitors
+
+    /// The chart's ordinary hop: the median length of its lines (110, the forces' link distance, with none).
+    public var medianLineLength: Double {
+        let lengths = lines.map { line in
+            let a = stars[line.from].position, b = stars[line.to].position
+            return ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
+        }.sorted()
+        guard !lengths.isEmpty else { return NetworkSimulation.linkDistance }
+        return lengths[lengths.count / 2]
+    }
+
+    /// Where a route's visitors go (docs/design/desk/2026-11-17-nebula-build.md, 1): each beside the route
+    /// neighbour it joins (the stop before it, else the one after), one ordinary hop away, toward the
+    /// emptiest of 24 directions (the one whose spot is furthest from every star and visitor already
+    /// placed). They chain: a visitor placed is a neighbour for the next. A route with no charted stop starts
+    /// at the chart's middle. Nothing already charted moves. Deterministic. Positions are in this chart's
+    /// own axes.
+    public func visitorPlaces(route: [String], visitors: Set<String>) -> [String: MapPoint] {
+        let wanted = visitors.subtracting(stars.map(\.id))
+        guard !wanted.isEmpty else { return [:] }
+        let hop = medianLineLength
+        var placed: [String: MapPoint] = [:]
+        var occupied = stars.map(\.position)
+        func position(_ id: String) -> MapPoint? { placed[id] ?? star(id)?.position }
+        func place(_ id: String, beside anchor: MapPoint) {
+            var best: (MapPoint, Double)?
+            for k in 0..<24 {
+                let angle = Double(k) * .pi / 12
+                let p = MapPoint(x: anchor.x + cos(angle) * hop, y: anchor.y + sin(angle) * hop)
+                let clearance = occupied.map { ((p.x - $0.x) * (p.x - $0.x) + (p.y - $0.y) * (p.y - $0.y)).squareRoot() }.min() ?? .infinity
+                if best == nil || clearance > best!.1 + 1e-9 { best = (p, clearance) }
+            }
+            let p = best?.0 ?? anchor
+            placed[id] = p
+            occupied.append(p)
+        }
+        // Forward from each charted or placed stop, then backward for any that only follow a visitor.
+        var progress = true
+        while progress, placed.count < wanted.count {
+            progress = false
+            for (k, id) in route.enumerated() where wanted.contains(id) && placed[id] == nil {
+                let before = k > 0 ? position(route[k - 1]) : nil
+                let after = k + 1 < route.count ? position(route[k + 1]) : nil
+                if let anchor = before ?? after {
+                    place(id, beside: anchor)
+                    progress = true
+                }
+            }
+            if !progress, let first = route.first(where: { wanted.contains($0) && placed[$0] == nil }) {
+                place(first, beside: MapPoint(x: bounds.midX, y: bounds.midY))
+                progress = true
+            }
+        }
+        return placed
+    }
+
+    /// The chart with visitors added where `places` puts them: unlinked stars, in ID order with the rest.
+    /// Nothing already charted moves; lines keep their songs.
+    public func addingVisitors(_ places: [String: MapPoint]) -> NetworkLayout {
+        let fresh = places.filter { indexByID[$0.key] == nil }
+        guard !fresh.isEmpty else { return self }
+        let all = (stars + fresh.map { Star(id: $0.key, position: $0.value, links: 0) }).sorted { $0.id < $1.id }
+        var index: [String: Int] = [:]
+        for (i, star) in all.enumerated() { index[star.id] = i }
+        let relinked = lines.map { line in
+            Line(transition: line.transition, from: index[stars[line.from].id]!, to: index[stars[line.to].id]!)
+        }
+        var copy = NetworkLayout(stars: all, lines: relinked, show: show, indexByID: index)
+        copy.isSwapped = isSwapped
+        return copy
+    }
+
     /// The same chart with the stars at `positions` (by index; a shorter array leaves the rest), as a drag
     /// left them.
     public func moving(to positions: [MapPoint]) -> NetworkLayout {
