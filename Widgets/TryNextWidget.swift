@@ -156,11 +156,12 @@ private struct TryNextMedium: View {
                     .layoutPriority(1)
             }
             Spacer(minLength: 6)
-            // The band word, a colon, then the reason, cut at its tail.
+            // The band, with its trick as Jot's badge writes it, then " · " and the reason, cut at its tail
+            // (the Lock Screen's how line has the same separator). VoiceOver reads the widget's own label.
             HStack(spacing: 0) {
-                BandWord(pair: pair, colon: true)
+                BandWord(pair: pair)
                     .fixedSize()
-                Text(verbatim: " " + pair.reason)
+                Text(verbatim: " \u{00B7} " + pair.reason)
                     .font(TryNextType.line)
                     .foregroundStyle(Color.ink2)
                     .truncationMode(.tail)
@@ -235,13 +236,12 @@ private struct TryNextLabel: View {
 /// the tint.
 private struct BandWord: View {
     let pair: TryNextSnapshot.Pair
-    var colon = false
     /// The band without its trick.
     var short = false
 
     var body: some View {
         let word = short ? Self.band(pair.band) : pair.bandWord
-        Text(verbatim: colon ? word + ":" : word)
+        Text(verbatim: word)
             .font(TryNextType.line.weight(.semibold))
             .foregroundStyle(pair.band == .shouldWork ? Color.bandGood : Color.bandTrick)
             .widgetAccentable()
