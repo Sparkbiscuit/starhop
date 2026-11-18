@@ -189,6 +189,7 @@ private struct LibraryPhoneList: View {
     let catalog: LibraryCatalogSearch?
     let onAdd: (CatalogCandidate) -> Void
 
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
@@ -203,6 +204,12 @@ private struct LibraryPhoneList: View {
             }
             if showsIdeas {
                 Section {
+                    // Every way songs come in, one tap from the Library (docs/design/usability-1.md, 5).
+                    LibraryPlaceRow(section: .importing) { app.showAddSongs() }
+                        .listRowSeparator(.hidden, edges: .top)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowSeparatorTint(.hairline)
                     LibraryIdeasRow()
                         // No line between the search field and the first row.
                         .listRowSeparator(.hidden, edges: .top)
@@ -248,6 +255,40 @@ private struct LibraryPhoneList: View {
 
 /// The Library's Ideas row: `lightbulb` in `goldText`, "Ideas", how many there are in `ink2` (left out at
 /// none) and the disclosure chevron. It pushes the ideas list (`AppModel.showIdeas()`).
+/// A place's row at the top of the iPhone Library, as Ideas' is: its glyph in gold, its name, a chevron.
+private struct LibraryPlaceRow: View {
+    let section: AppSection
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) private var glyphColumn: CGFloat = 28
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image.symbol(section.systemImage)
+                    .font(.system(size: glyphSize))
+                    .foregroundStyle(Color.goldText)
+                    .frame(width: glyphColumn)
+                    .accessibilityHidden(true)
+                Text(section.title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.ink3)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("library.place.\(section.rawValue)")
+    }
+}
+
 private struct LibraryIdeasRow: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library

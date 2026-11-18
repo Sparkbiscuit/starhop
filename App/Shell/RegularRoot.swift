@@ -38,8 +38,8 @@ struct RegularRoot: View {
                         app.setsPath.removeAll()
                         app.section = .sets
                     } label: {
-                        // ink2 like the places' glyphs: a plain button would draw it in the Mac's accent blue.
-                        Label { Text(.navSetsAll) } icon: { Image(systemName: "square.grid.2x2").foregroundStyle(Color.ink2) }
+                        // Gold like the places' glyphs: a plain button would draw it in the Mac's accent blue.
+                        Label { Text(.navSetsAll) } icon: { Image(systemName: "square.grid.2x2").foregroundStyle(Color.goldText) }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
                     }
@@ -265,13 +265,13 @@ private struct SidebarSetRow: View {
                 #endif
             }
         } icon: {
-            // ink2 like the places' glyphs (Mac addendum c): the row is a plain button, which drew it blue.
+            // Gold like the places' glyphs (usability-1, 5): the row is a plain button, which drew it blue.
             Image(systemName: setlist.kind.systemImage)
-                .foregroundStyle(Color.ink2)
+                .foregroundStyle(Color.goldText)
         }
         #if os(macOS)
         .badge(setlist.items.count)
-        .listItemTint(.monochrome)
+        .listItemTint(.fixed(Color.goldText))
         #endif
         .contextMenu {
             Button { app.requestRenameSet(setlist.id) } label: { Text(.commandRename) }
@@ -302,9 +302,9 @@ private struct SidebarRow: View {
         #if os(macOS)
         label
             .badge(count ?? 0)
-            // The Mac keeps the user's accent colour (call 6), and gold is only for our own controls, so
-            // the sidebar's icons are monochrome rather than system blue.
-            .listItemTint(.monochrome)
+            // Sidebar glyphs in the app's accent, gold, as the macOS HIG has them; the selection stays the
+            // system's (docs/design/usability-1.md, 5, revising whole-app ruling c).
+            .listItemTint(.fixed(Color.goldText))
         #else
         HStack(spacing: 8) {
             label

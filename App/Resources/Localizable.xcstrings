@@ -5693,6 +5693,18 @@
         }
       }
     },
+    "section.addSongs" : {
+      "comment" : "The place for every way songs come in: a sidebar row on iPad and the Mac, a Library row on iPhone, and its page title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Songs"
+          }
+        }
+      }
+    },
     "section.ideas" : {
       "comment" : "Sidebar row and View menu item for the ideas list (iPad and Mac).",
       "extractionState" : "manual",

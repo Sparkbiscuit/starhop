@@ -9,44 +9,14 @@ import UIKit
 /// the other ways in.
 struct AddButton: View {
     @Environment(AppModel.self) private var app
-    @Environment(ImportModel.self) private var importer
 
+    /// Jot a Transition, and only that, on every device (docs/design/usability-1.md, 5): the other ways in
+    /// are a place, Add Songs, and in the File menu.
     var body: some View {
-        Menu {
-            Button {
-                app.jot()
-            } label: {
-                Label { Text(.jotTitle) } icon: { Image(systemName: "square.and.pencil") }
-            }
-            Divider()
-            Button {
-                app.isPasteNotesPresented = true
-            } label: {
-                Label { Text(.addPasteNotes) } icon: { Image(systemName: "note.text") }
-            }
-            Button {
-                app.isPlaylistImportPresented = true
-            } label: {
-                Label { Text(.addFromAppleMusic) } icon: { Image(systemName: "music.note.list") }
-            }
-            Button {
-                importer.presentImporter()
-            } label: {
-                Label { Text(.addImportFile) } icon: { Image(systemName: "doc") }
-            }
-            .disabled(importer.isBusy)
-            #if os(macOS)
-            Button {
-                importer.importFromDjay()
-            } label: {
-                Label { Text(.addFromDjay) } icon: { Image(systemName: "dial.medium") }
-            }
-            .disabled(importer.isBusy)
-            #endif
-        } label: {
-            Label { Text(.navAdd) } icon: { Image(systemName: "square.and.pencil") }
-        } primaryAction: {
+        Button {
             app.jot()
+        } label: {
+            Label { Text(.jotTitle) } icon: { Image(systemName: "square.and.pencil") }
         }
         .help(Text(.navAddHelp))
         .accessibilityIdentifier("toolbar.add")
