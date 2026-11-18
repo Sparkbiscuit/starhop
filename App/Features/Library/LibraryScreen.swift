@@ -13,6 +13,11 @@ import SwiftUI
 /// Space act on, and clearing the search brings its row back selected. The shell shows the empty state
 /// itself, so this only ever runs with songs.
 ///
+/// While songs are being found in Apple Music or read for BPM and key in the background, the subtitle says
+/// so after the count ("271 songs · finding 240 in Apple Music", then "· reading BPM and key, 37 of 240"),
+/// and on iPad and the Mac a small ring in the toolbar fills as it goes (`LibraryWork`). Both leave when the
+/// work is done.
+///
 /// "Fits the selected song" (`AppModel.fitsSongID`, from Show What Fits in a song's menu) narrows the list
 /// to the songs the mix check says could come next after it: proven first, then Should work and Needs a
 /// trick, in `MixCheck.shippedRanking`'s order, whatever the sort. A token over the list names the song,
@@ -22,6 +27,8 @@ struct LibraryScreen: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppleMusic.self) private var appleMusic
+    @Environment(CatalogBackfillQueue.self) private var backfill
+    @Environment(PreviewAnalysisQueue.self) private var analysis
     @FocusState private var isSearchFocused: Bool
     @State private var catalog = LibraryCatalogSearch()
 
@@ -30,7 +37,10 @@ struct LibraryScreen: View {
         let query = LibraryQuery(app.searchText)
         let graph = library.graph
         let fits = app.fitsSongID.flatMap { library.song($0) }
-        let songs = query.filter(fits.map(fitting) ?? app.sort.order.sorted(library.songs) { id in
+        let fitted = fits.map(fitting)
+        let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
+        let work = LibraryWork(backfill: backfill, analysis: analysis)
+        let songs = query.filter(fitted?.map(\.song) ?? app.sort.order.sorted(library.songs) { id in
             let degree = graph.degree(of: id)
             return degree.incoming + degree.outgoing
         })
@@ -38,8 +48,8 @@ struct LibraryScreen: View {
             if app.isCompact {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
                 LibraryPhoneList(
-                    songs: songs, showsIdeas: query.isEmpty && fits == nil, fits: fits, catalog: query.isEmpty ? nil : catalog,
-                    onAdd: add
+                    songs: songs, showsIdeas: query.isEmpty && fits == nil, fits: fits, fitResults: fitResults,
+                    catalog: query.isEmpty ? nil : catalog, onAdd: add
                 )
             } else {
                 if songs.isEmpty && !query.isEmpty {
@@ -50,7 +60,7 @@ struct LibraryScreen: View {
                     }
                     .background(Color.nightNavy)
                 } else {
-                    LibraryTable(songs: songs)
+                    LibraryTable(songs: songs, fitResults: fitResults)
                         .safeAreaInset(edge: .top, spacing: 0) {
                             if let fits {
                                 LibraryFitsToken(song: fits)
@@ -98,7 +108,7 @@ struct LibraryScreen: View {
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil))
+        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil, work: work))
         .modifier(LibrarySearch(text: $app.searchText, isCompact: app.isCompact))
         .searchFocused($isSearchFocused)
         .onChange(of: app.searchFocusRequest) {
@@ -122,6 +132,13 @@ struct LibraryScreen: View {
             } else {
                 // The place's own control (Sort), then Add and the inspector, in the order every place
                 // keeps (docs/design/navigation.md, the toolbar). Open Backup… lives in Add's menu now.
+                if let work {
+                    ToolbarItem(placement: .primaryAction) {
+                        LibraryWorkRing(work: work)
+                            .transition(.opacity)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
                 ToolbarItem(placement: .primaryAction) {
                     LibrarySortMenu()
                 }
@@ -134,11 +151,13 @@ struct LibraryScreen: View {
         }
     }
 
-    /// The songs that fit after `song`: proven, Should work and Needs a trick, best first.
-    private func fitting(_ song: Song) -> [Song] {
+    /// The songs that fit after `song`, with what the mix check says: proven, then Should work and Needs a
+    /// trick (not Worth a try, Hard or Unlikely), in `MixCheck.shippedRanking`'s order. The bands decide
+    /// what's in; the baseline only decides the order. A filter narrows, so it's stricter than Try Next
+    /// (desk 2026-11-18-mixcheck: Fits on Language listed 17 of 32 songs).
+    private func fitting(_ song: Song) -> [MixSuggestion] {
         MixCheck.ranked(after: song, among: library.songs, context: library.mixContext)
             .filter { [.proven, .shouldWork, .needsTrick].contains($0.result.band) }
-            .map(\.song)
     }
 
     /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".
@@ -148,10 +167,12 @@ struct LibraryScreen: View {
         if actions.addSongs([song]) != nil { Haptics.lightImpact() }
     }
 
-    private func subtitle(showing shown: Int, searching: Bool) -> Text {
-        searching
-            ? Text(.libraryCountFiltered(shown, total: library.songs.count))
-            : Text(.libraryCount(library.songs.count))
+    private func subtitle(showing shown: Int, searching: Bool, work: LibraryWork?) -> Text {
+        if searching { return Text(.libraryCountFiltered(shown, total: library.songs.count)) }
+        guard let work else { return Text(.libraryCount(library.songs.count)) }
+        // Two facts, the count and what's happening: "271 songs · finding 240 in Apple Music".
+        let count = String(localized: .libraryCount(library.songs.count))
+        return Text(verbatim: count + " · " + String(localized: work.words))
     }
 }
 
@@ -185,10 +206,13 @@ private struct LibraryPhoneList: View {
     let showsIdeas: Bool
     /// The song the list is filtered to fit after, whose token heads the list.
     let fits: Song?
+    /// While it is, what the mix check says about each song after it, for the rows' bands.
+    let fitResults: [String: MixCheckResult]
     /// While a search is on: Apple Music's songs that aren't in the library, under the library's.
     let catalog: LibraryCatalogSearch?
     let onAdd: (CatalogCandidate) -> Void
 
+    @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
@@ -203,6 +227,12 @@ private struct LibraryPhoneList: View {
             }
             if showsIdeas {
                 Section {
+                    // Every way songs come in, one tap from the Library (docs/design/usability-1.md, 5).
+                    LibraryPlaceRow(section: .importing) { app.showAddSongs() }
+                        .listRowSeparator(.hidden, edges: .top)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                        .listRowSeparatorTint(.hairline)
                     LibraryIdeasRow()
                         // No line between the search field and the first row.
                         .listRowSeparator(.hidden, edges: .top)
@@ -213,7 +243,7 @@ private struct LibraryPhoneList: View {
             }
             Section {
                 ForEach(songs) { song in
-                    SongRow(song: song)
+                    SongRow(song: song, fit: fitResults[song.id])
                         // No line between the search field and the first song, when it is the first row.
                         .listRowSeparator(!showsIdeas && fits == nil && song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
                         .listRowBackground(Color.clear)
@@ -248,6 +278,40 @@ private struct LibraryPhoneList: View {
 
 /// The Library's Ideas row: `lightbulb` in `goldText`, "Ideas", how many there are in `ink2` (left out at
 /// none) and the disclosure chevron. It pushes the ideas list (`AppModel.showIdeas()`).
+/// A place's row at the top of the iPhone Library, as Ideas' is: its glyph in gold, its name, a chevron.
+private struct LibraryPlaceRow: View {
+    let section: AppSection
+    let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var glyphSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .body) private var glyphColumn: CGFloat = 28
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image.symbol(section.systemImage)
+                    .font(.system(size: glyphSize))
+                    .foregroundStyle(Color.goldText)
+                    .frame(width: glyphColumn)
+                    .accessibilityHidden(true)
+                Text(section.title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.ink3)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("library.place.\(section.rawValue)")
+    }
+}
+
 private struct LibraryIdeasRow: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library

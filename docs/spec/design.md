@@ -19,6 +19,7 @@ Native should feel like a first-class Apple app first and a port second: SF font
   | Proven | star gold |
   | Should work | green |
   | Needs a trick | amber |
+  | Worth a try | amber |
   | Hard | muted rose |
 
   "Unlikely" pairs are hidden, so they have no colour. Once a pair is proven, its chips go neutral.

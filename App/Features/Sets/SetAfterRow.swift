@@ -35,7 +35,7 @@ enum SetAfterSuggestions {
         context.energySlope = slope
         let fits = MixCheck.ranked(after: last, among: library.songs, excluding: seen, context: context)
             .lazy
-            .filter { $0.result.band == .shouldWork || $0.result.band == .needsTrick }
+            .filter { $0.result.band.isFit }
             .prefix(room)
             .map { SetAfterCandidate(song: $0.song, transition: nil, mixCheck: $0.result) }
         return saved + fits

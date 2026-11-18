@@ -33,22 +33,19 @@ struct ImportScreen: View {
             .scrollBounceBehavior(.basedOnSize)
         }
         .background(Color.nightNavy)
-        .navigationTitle(Text(.sectionImport))
+        .navigationTitle(Text(.sectionAddSongs))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
     }
 
+    /// Every way in, Jot first in gold (the most common way songs arrive), then Apple Music, Paste Notes,
+    /// a file and djay on the Mac, as the empty states list them, with the drop zone under them for files
+    /// (docs/design/usability-1.md, 5).
     private var column: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 24) {
+            AddChoices()
             ImportDropZone()
-            OpenBackupProminentButton()
-                .disabled(importer.isBusy)
-                .accessibilityIdentifier("importHome.openBackup")
-            #if os(macOS)
-            DjayImportRow()
-                .padding(.top, 16)
-            #endif
         }
         .frame(maxWidth: 520)
         .padding(.horizontal, 20)

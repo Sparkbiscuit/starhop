@@ -404,6 +404,55 @@ struct MixCheckTests {
         #expect(MixCheck.check(from: a, to: Self.song("d", bpm: 128, key: "8A", energy: 5)).trick == nil)
     }
 
+    @Test("Worth a try: in Needs a trick's range with no trick to name, led by what holds it back")
+    func worthATry() {
+        // Wasted into Messy: −0.9%, 10B to 11B, the same energy, but another genre ten years on, with the
+        // analyzer's key confidences.
+        let wasted = Self.song("wasted", bpm: 112, key: "10B", confidence: 0.75, energy: 6, genres: ["Dance"], year: 2014)
+        let messy = Self.song("messy", bpm: 111, key: "11B", confidence: 0.6, energy: 6, genres: ["Alternative"], year: 2024)
+        let result = MixCheck.check(from: wasted, to: messy)
+        #expect((MixCheck.needsTrickFrom..<MixCheck.shouldWorkFrom).contains(result.score!))
+        #expect(result.band == .worthATry)
+        #expect(result.trick == nil)
+        #expect(result.lead == .genre)
+        #expect(result.band.isFit && result.band.isSuggestible)
+    }
+
+    @Test("Needs a trick always names its trick, and says what set it first")
+    func needsATrickNamesIt() {
+        let a = Self.song("a", bpm: 120, key: "8A", confidence: 0.7, energy: 5, genres: ["Dance"], year: 2015)
+        var seen: Set<MixBand> = []
+        for bpm in stride(from: 100.0, through: 140, by: 1.5) {
+            for key in ["8A", "9A", "3A", "11A", "2B", "8B"] {
+                for energy in [3, 5, 8] {
+                    for (genre, year) in [("Dance", 2015), ("Rock", 1995)] {
+                        let b = Self.song("b", bpm: bpm, key: key, confidence: 0.7, energy: energy, genres: [genre], year: year)
+                        let result = MixCheck.check(from: a, to: b)
+                        seen.insert(result.band)
+                        switch result.band {
+                        case .needsTrick:
+                            #expect(result.trick != nil, "\(bpm) \(key) \(energy) \(genre)")
+                            #expect(result.lead != nil)
+                        case .worthATry:
+                            #expect(result.trick == nil)
+                            #expect(result.lead != nil)
+                        default:
+                            #expect(result.trick == nil && result.lead == nil)
+                        }
+                    }
+                }
+            }
+        }
+        #expect(seen.isSuperset(of: [.shouldWork, .needsTrick, .worthATry, .hard, .unlikely]))
+        // What sets each trick leads: the tempo for pitch, the shift for a key shift, the leap for a cut.
+        let b = Self.song("a", bpm: 128, key: "8A", energy: 5)
+        #expect(MixCheck.check(from: b, to: Self.song("c", bpm: 132.5, key: "8A", energy: 5)).lead == .tempo)
+        #expect(MixCheck.check(from: b, to: Self.song("d", bpm: 128, key: "3A", energy: 5)).lead == .keyShift)
+        #expect(MixCheck.check(from: b, to: Self.song("e", bpm: 128, key: "3A", energy: 5),
+                               context: MixCheck.Context(toKey: Camelot.parseKey("8A"))).lead == .key)
+        #expect(MixCheck.check(from: b, to: Self.song("f", bpm: 128, key: "8A", energy: 9)).lead == .energy)
+    }
+
     // MARK: - Proven
 
     @Test("A saved transition is proven and never scored; a mashup is proven both ways")

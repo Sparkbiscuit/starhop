@@ -8,11 +8,12 @@
 | Band | Score |
 |---|---|
 | Should work | 0.75 and up |
-| Needs a trick | 0.5 to 0.75 (say which: pitch, key shift, a cut) |
+| Needs a trick | 0.5 to 0.75 (say which: pitch, key shift, a cut; it always names one) |
+| Worth a try | 0.5 to 0.75 with no trick to name: genre and era, or an unsure key, hold it back |
 | Hard | 0.3 to 0.5 |
 | Unlikely | under 0.3, hidden from suggestions |
 
-Example line: "126 to 128 BPM (+1.6%), 8A to 9A, energy up one."
+Example line: "126 to 128 BPM (+1.6%), 8A to 9A, energy up one." For Needs a trick and Worth a try the line leads with what set the band (the tempo for pitch, "works if you pitch it down a semitone" for a key shift, the clash or the leap for a cut, "another genre, 10 years apart" for Worth a try), then the rest in this order, so a line cut short still explains its band (desk 2026-11-18-mixcheck).
 
 Mixgraph already markets a "chemistry score", so this serves the map. Don't lead the marketing with it, and make no "AI" claims anywhere.
 

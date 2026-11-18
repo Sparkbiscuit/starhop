@@ -70,7 +70,7 @@ I read these pages in full: Tab bars, Sidebars, Split views, Toolbars, Modality,
 
 ## The redesign, in build order
 
-Each change says which strings it rewords ("rewords, needs Nick") and which are new (no approval needed).
+Each change says which strings it rewords and which are new. Since c39cd49 (docs/decisions.md), wording is decided here and doesn't wait for Nick.
 
 ### 1. One control for the map's three views
 
@@ -89,12 +89,9 @@ Each change says which strings it rewords ("rewords, needs Nick") and which are 
 - **One Song shows the selected song.** In Keys or Links, a selected star is the song One Song will open on. With nothing selected, it's the last focus, as now.
 - **The Mac View menu** gets "Keys", "Links" and "One Song" as a picker, with ⌥⌘1 to ⌥⌘3 (⌘1 to ⌘4 are the places).
 - **The hop glyph** means the Star Map, and nothing else: the tab, the sidebar row, the app. It never appears on a button that changes the view.
-- **Names are Nick's call.**
-  - My pick, plain words: "Keys · Links · One Song". A DJ reads them in a second.
-  - The poetic set, if he'd rather keep the world's names: "Wheel · Constellations · One Song". But "Constellations" makes a newcomer ask what a constellation is.
-  - Either way, it's three words where today there are three glyphs.
+- **Names: "Keys · Links · One Song".** Plain words a DJ reads in a second. "Wheel · Constellations" kept the world's names, but "Constellations" makes a newcomer ask what a constellation is. Settled; it's three words where today there are three glyphs.
 - **Strings:**
-  - **Rewords, needs Nick:** "Constellations" → "Links"; "Wheel" → "Keys". These are existing strings.
+  - **Rewords (settled):** "Constellations" → "Links"; "Wheel" → "Keys".
   - **New:** "One Song"; the picker's label "View".
 - **Default:** Keys the first time (today's Wheel default), then remembered per window as now (`@SceneStorage`).
 
@@ -109,23 +106,23 @@ Each change says which strings it rewords ("rewords, needs Nick") and which are 
 - in Links, the unlinked stars ring the constellations in a loose outer belt, grouped by key.
 
 **A song with no key yet:**
-- **In Keys:** it sits in a small cluster below the wheel's 6 o'clock, under a caption in `ink3`: "No key yet". The stars are `ink3`, neutral, with no key colour, since we don't know one.
+- **In Keys:** it sits in a small cluster below the wheel's 6 o'clock, under a caption in `ink2`: "No key yet". The stars are `ink3`, neutral, with no key colour, since we don't know one.
 - **In Links:** it sits in the outer belt in `ink3`.
 - **When the backfill finds a key,** the star moves once to its key's place, 0.4s ease out. With Reduce Motion, it crossfades. Nothing moves at rest; this is a change of data, like a new transition.
-- **While keys are being found,** one line sits above the view control, in `ink2` caption: "Finding keys · 218 to go". It's the same line as the Library's progress header (the agent's), from the same model. It goes when the count reaches zero. No spinner on every star.
+- **While keys are being found,** one line sits above the view control, in `ink2` caption, in the words the Library's subtitle already uses (c0f5e39): "Reading BPM and key, 37 of 240", or "Finding 240 in Apple Music" before that. Same model, same words. It goes when the count reaches zero. No spinner on every star.
 - **Some never get a key** (no preview, nothing to analyse). They stay in the cluster. Under the caption, when every remaining song is one that failed, the line becomes: "3 songs have no key. Set one on the song's page." The Song page's key tile then offers a key picker, if one exists; if not, that line is a follow-up.
 
-**Never "?".** A missing key is an empty key badge: the badge's shape with a 1pt dashed `ink3` outline and nothing inside. A missing BPM is blank, with its 44pt column kept so rows still line up.
+**Never "?".** A missing key is an empty key badge: the badge's shape with a 1pt solid `ink3` outline and nothing inside (not dashed: art bar rule 11 keeps dashes for buttons and drop targets). A missing BPM is blank, with its 44pt column kept so rows still line up.
 - While a song is waiting to be analysed, the badge holds a small `ProgressView` in `ink3`.
 - This applies everywhere `KeyBadge` and `BPMText` draw, including Booth (`BoothStyle.swift:106`).
-- `TransitionFacts`' "?" (a relation with an unknown end) shows "Unknown" in `ink3`. That's a new string for an existing case; the value was never a word.
+- `TransitionFacts`' "?" (a relation with an unknown end) shows "Unknown" in `ink2` (art bar rule 15). That's a new string for an existing case; the value was never a word.
 - **Strings:**
-  - **New:** "No key yet", "Finding keys · %lld to go", "%lld songs have no key. Set one on the song's page.", "Unknown".
+  - **New:** "No key yet", "%lld songs have no key. Set one on the song's page.", "Unknown".
   - VoiceOver keeps the existing "key unknown" wording.
 
 ### 3. "Show in Star Map", and where it lands
 
-**Name:** "Show in Star Map". "Map" alone is what confused Nick, and Star Map is the tab's name, so it says where you'll go. **Rewords, needs Nick:** "Show on Map" → "Show in Star Map".
+**Name:** "Show in Star Map". "Map" alone is what confused Nick, and Star Map is the tab's name, so it says where you'll go. **Rewords (settled):** "Show on Map" → "Show in Star Map".
 
 **Where it lands:**
 1. It switches to the Star Map (tab or sidebar row).
@@ -166,7 +163,7 @@ Go to Song lands the same way: it selects in the sky, and refocuses in One Song.
   - Paste Notes…;
   - Import a File… (with the drop zone);
   - Import from djay (Mac).
-- **While an import runs,** the row shows a progress count on its trailing edge ("218"), and the page shows the same "Finding keys" line at the top.
+- **While an import runs,** the row shows a progress count on its trailing edge ("218"), and the page shows the same progress line at the top.
 - **⌘N** stays Jot; the File menu keeps every way in, as now.
 
 **The toolbar pencil is Jot, and only Jot,** on every device. The Mac's split ⌄ and the iPhone's long-press menu go.
@@ -239,7 +236,7 @@ These rulings come from the lead's menu list (main at d80af07).
 
 If time runs short, 1 to 4 are the ones Nick will feel. They answer his three notes: the three permutations, the phone's opacity, and the 240 songs he couldn't see.
 
-**For Nick (three rewords):**
+**The three rewords (settled, being built):**
 - "Constellations" → "Links"
 - "Wheel" → "Keys"
 - "Show on Map" → "Show in Star Map"

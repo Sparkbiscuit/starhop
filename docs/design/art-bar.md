@@ -39,6 +39,7 @@ Any screen, on iPhone, iPad or Mac, at any moment, could sit in Apple's own App 
 12. **Native first.** System bars, search fields, sheets, menus, context menus, swipe actions and keyboard shortcuts. Nothing painted behind system bars. iPhone feels like iOS, the Mac like a Mac app (menus, a toolbar, dense rows, the user's accent for selection), not a web page in a frame.
 13. **No web tells.** No toasts, no hover-only affordances on touch, no accent stripe down a card's side (the key rail on map cards and set rows is ours and stays), no chains of three facts joined by " · " (the album and year line is the one approved pair).
 14. **Every variant** is shot before it passes: each device, dark and light, AX5 and Increase Contrast where text or contrast changes, empty, one and many, and the longest names in Nick's library.
+15. **Text people read is `ink2` or brighter.** `ink3` (#6F7581) measures 4.3:1 on `nightNavy` and under 4:1 on every surface, so it fails 4.5:1 as text. It's for hairlines, outlines and inactive glyphs (3:1 is enough for those), and for disabled labels. Placeholders use the system field's own style. Booth's section labels are the one exception: on Booth's pure black, `ink3` is 4.6:1. (Ruled 2026-11-18, when the preview footnote failed the audit at `ink3`.)
 
 ## The departures Nick kept
 

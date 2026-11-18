@@ -19,8 +19,10 @@ import Foundation
 /// - **Genre and era** (0.15): genre and tag overlap, and the release-year gap.
 ///
 /// Missing factors drop out and the weights renormalize; the reasons say which were used. With neither the
-/// tempo nor the key known the band is `.unknown`. Suggestions are hints, never verdicts: they're ranked,
-/// Unlikely is hidden, and a song with no tempo or no key goes after every song that has both.
+/// tempo nor the key known the band is `.unknown`. "Needs a trick" always names its trick; a pair in its
+/// range with none to name is "Worth a try", and both say what set the band (`MixCheckResult.lead`).
+/// Suggestions are hints, never verdicts: they're ranked, Unlikely is hidden, and a song with no tempo or no
+/// key goes after every song that has both.
 ///
 /// It returns values only; the app writes the words.
 public enum MixCheck {
@@ -255,25 +257,42 @@ public enum MixCheck {
                 band = .needsTrick
             }
             var trick: MixTrick?
+            var lead: MixCheckResult.Lead?
             if band == .needsTrick {
                 if overMax || ridesPitch {
-                    trick = .pitch
+                    (trick, lead) = (.pitch, .tempo)
                 } else if shifted {
-                    trick = .keyShift
+                    (trick, lead) = (.keyShift, key?.shift != 0 ? .keyShift : .key)
                 } else {
                     // The weakest of what a trick can fix: a stretch of tempo wants the pitch; a key that
                     // doesn't fit, or a leap in energy, wants a cut.
-                    var weakest: (score: Double, trick: MixTrick)?
-                    func consider(_ score: Double, _ candidate: MixTrick) {
-                        if weakest == nil || score < weakest!.score { weakest = (score, candidate) }
+                    var weakest: (score: Double, trick: MixTrick, lead: MixCheckResult.Lead)?
+                    func consider(_ score: Double, _ candidate: MixTrick, _ factor: MixCheckResult.Lead) {
+                        if weakest == nil || score < weakest!.score { weakest = (score, candidate, factor) }
                     }
-                    if let tempo, tempo.pitch > 2 { consider(tempo.score, .pitch) }
-                    if let key, let base = MixCheck.baseKeyScore(key.relation), base < 0.6 { consider(base, .cut) }
-                    if let energy, energy.score < 0.5 { consider(energy.score, .cut) }
-                    trick = weakest?.trick
+                    if let tempo, tempo.pitch > 2 { consider(tempo.score, .pitch, .tempo) }
+                    if let key, let base = MixCheck.baseKeyScore(key.relation), base < 0.6 { consider(base, .cut, .key) }
+                    if let energy, energy.score < 0.5 { consider(energy.score, .cut, .energy) }
+                    if let weakest {
+                        (trick, lead) = (weakest.trick, weakest.lead)
+                    } else {
+                        // Nothing a trick fixes holds it back: "Worth a try", led by what does, the factor
+                        // with the most weight missing.
+                        band = .worthATry
+                        var most: (shortfall: Double, lead: MixCheckResult.Lead)?
+                        for (factor, score, weight) in [
+                            (MixCheckResult.Lead.key, key?.score, keyWeight), (.energy, energy?.score, MixCheck.energyWeight),
+                            (.genre, genre?.score, MixCheck.genreWeight),
+                        ] {
+                            guard let score else { continue }
+                            let shortfall = weight * (1 - score)
+                            if shortfall > (most?.shortfall ?? 0) { most = (shortfall, factor) }
+                        }
+                        lead = most?.lead
+                    }
                 }
             }
-            return MixCheckResult(band: band, score: score, trick: trick, reasons: reasons)
+            return MixCheckResult(band: band, score: score, trick: trick, reasons: reasons, lead: lead)
         }
     }
 }

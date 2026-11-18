@@ -40,6 +40,14 @@ final class PreviewAnalysisQueue {
     /// Whether it has looked at the library yet (a few seconds after launch): until then no song is known to
     /// be waiting, so none can be called stuck without a key (`KeyFinding`).
     private(set) var hasLooked = false
+    /// Songs finished since the queue last had nothing to do, whatever came of them: the progress so far,
+    /// for the Library's "reading BPM and key, 37 of 240".
+    private(set) var runDone = 0
+
+    /// Songs still to analyze in this run.
+    var remaining: Int {
+        waiting.count + inFlight.count
+    }
 
     var isBusy: Bool {
         !waiting.isEmpty || !inFlight.isEmpty
@@ -166,6 +174,8 @@ final class PreviewAnalysisQueue {
         for song in wanted.songs where !inFlight.contains(song.id) && !forcedIDs.contains(song.id) {
             if !tried.contains(Self.attemptKey(song)) { queue.append(song.id) }
         }
+        // A new run counts from nothing.
+        if !isBusy, !queue.isEmpty { runDone = 0 }
         waiting = queue
         pump(database)
     }
@@ -188,6 +198,7 @@ final class PreviewAnalysisQueue {
     private func finish(_ id: String, _ outcome: Outcome, database: StarhopDatabase) {
         workers[id] = nil
         inFlight.remove(id)
+        if outcome != .offline, outcome != .cancelled { runDone += 1 }
         switch outcome {
         case .written:
             analyzedCount += 1

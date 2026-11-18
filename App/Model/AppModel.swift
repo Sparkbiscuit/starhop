@@ -206,7 +206,7 @@ final class AppModel {
             if isCompact {
                 switch section {
                 case .ideas: showIdeas()
-                case .importing: section = .library
+                case .importing: showAddSongs()
                 case .map, .library, .sets: break
                 }
             } else if let presented = presentedTransition {
@@ -397,6 +397,16 @@ final class AppModel {
 
     /// Opens the ideas list: pushed on the Library on iPhone (from its Ideas row), the Ideas section on
     /// iPad and the Mac.
+    /// Add Songs: its section on iPad and the Mac, or pushed on the Library on iPhone, as Ideas is.
+    func showAddSongs() {
+        if isCompact {
+            section = .library
+            if libraryPath.last != AppRoute.addSongs { libraryPath = [.addSongs] }
+        } else {
+            section = .importing
+        }
+    }
+
     func showIdeas() {
         if isCompact {
             section = .library

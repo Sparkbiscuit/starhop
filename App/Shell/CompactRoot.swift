@@ -94,6 +94,7 @@ struct RouteDestination: View {
         case let .song(id): SongDetail(id: id, layout: .page)
         case let .set(id): SetPage(id: id)
         case .ideas: IdeasScreen()
+        case .addSongs: ImportScreen()
         }
     }
 }

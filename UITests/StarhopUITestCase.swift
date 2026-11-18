@@ -143,7 +143,9 @@ extension StarhopUITestCase {
 
     @discardableResult
     func launch(_ library: TestLibrary, arguments: [String], largestText: Bool = false, appearance: String = "dark") throws -> XCUIApplication {
-        var launchArguments = ["-StarhopReset", "YES", "-StarhopAppearance", appearance, "-StarhopMute", "YES"]
+        // -StarhopNoTips: the Star Map's one tip would otherwise pop over the screens the tests audit.
+        var launchArguments = ["-StarhopReset", "YES", "-StarhopAppearance", appearance, "-StarhopMute", "YES",
+                               "-StarhopNoTips", "YES"]
         switch library {
         case .empty: break
         case .nicks: launchArguments += ["-StarhopImport", try Self.nicksLibrary()]

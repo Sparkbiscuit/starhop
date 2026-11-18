@@ -16,6 +16,9 @@ import SwiftUI
 /// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
 ///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
 ///   values from djay, tags or the user stay.
+/// - `-StarhopFakeBackfill <n>`: the Apple Music backfill pretends the first n songs came in bare and takes
+///   two seconds over each, finding nothing and writing nothing, so the Library's "finding n in Apple Music"
+///   line and ring can be seen and tested without Apple Music (read by `CatalogBackfillQueue`).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your

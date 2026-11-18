@@ -1,3 +1,9 @@
-New tonight: the Wheel is a sky of nebulae, one faint cloud per key, brighter where your songs gather. A transition can play a song in another key: open a link and, under Keys, pick what Wasted plays in (G flat after Brand New Chanel), and the Star Map, the tree and the link's chips show it. Old notes like "Wasted in Gflat" become the played key. On a song page, tap BPM for Tap Tempo, or key and energy to correct them. Share a set as text, CSV, M3U8 or rekordbox XML from its title menu, and Back Up Library from the Library's sort menu (File on the Mac).
-Also: Jot a Transition from the compose button, ⌘N, a long press on the icon or Siri ("Ritual > Saving Up" fills both songs). Search Apple Music from the Library, add your playlists, paste rough notes, and Find a Path between any two songs. The app is dark.
-Try: jot a link with a key shift, then find it on the Wheel; switch between Wheel and Constellations; find a path from Ritual to Spring and show it in the sky.
+Fixed: songs from your Apple Music playlists came in bare. Open the app and wait a minute: the Library says "finding 240 in Apple Music", then "reading BPM and key", and the artwork, previews, links, BPM and key fill in by themselves. No re-import needed.
+New:
+- Booth (headphones on a set, or Start Booth Here): the screen for the night. Pick Up Next, tap Mixed In, Request a song.
+- Mix check: Try Next on a song page, the band between unsaved songs in a set, Show What Fits in the Library.
+- Whole songs for Apple Music subscribers, a scrubber, and Play from the cue in a transition.
+- Add Songs is a place now (sidebar, or the top of the Library on iPhone): Jot, Apple Music, Paste Notes, rekordbox XML, CSV and music files, djay. The pencil is just Jot.
+- Jot from Control Center, the Lock Screen and Spotlight.
+- A calmer look everywhere: the hop instead of sparkles, one gold button per screen.
+Coming at 1pm: one Keys, Links, One Song switch for the map, and the sky showing every song.

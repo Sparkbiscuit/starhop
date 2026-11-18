@@ -339,7 +339,8 @@ struct JotSheet: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let mixCheck {
-                MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into)
+                // Three lines: the sheet has room, and the clause that names the fix comes last.
+                MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into, lines: 3)
                     .padding(.horizontal, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("jot.mixCheck")

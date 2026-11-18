@@ -117,3 +117,8 @@ Nick played with 143 on iPhone and Mac and wrote a long list (docs/plans/sprint-
 - **Find a Path:** any two songs, a little random each time, with Songs Between set or Any. "Don't overweight that." It ships as a sheet with Save as Chain, Jot the Links and Show in the Sky.
 - **No toasts** (art-bar rule 13): saves confirm inside their sheet.
 - **A standing art director session** Nick can talk to directly, in his session list. Building stays in one lead loop with parallel builders on separable pieces (the article Nick shared: split by context, not by problem type).
+
+## 2026-11-18, night
+
+- **Approvals are for the consequential only.** Nick: "I don't need to approve wordings etc. There's very little that I need to approve really, only the very consequential stuff and the things that truly need a human eye. But typically I can just look at a TestFlight build and give comments if anything is wrong. Don't let asking me for approval slow you down, especially not for something as trivial as words." This replaces 2026-11-16's rule that a copy pass rewording existing strings goes to him first. What stays his: external TestFlight, App Review and anything public, purchases, his sign-ins and portal steps.
+- **Usability pass 1's names are settled:** Keys, Links and One Song for the map's three views; Show in Star Map; Add Songs as a place.

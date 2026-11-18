@@ -1033,6 +1033,18 @@
         }
       }
     },
+    "booth.mix.worthATry" : {
+      "comment" : "Booth, Could Work: the band for a pair with no trick to name, held back by genre and era or an unsure key (amber).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worth a try"
+          }
+        }
+      }
+    },
     "booth.mixedIn" : {
       "comment" : "Booth's gold button: the mix into Up Next is done, so Up Next becomes Now.",
       "extractionState" : "manual",
@@ -3737,6 +3749,30 @@
         }
       }
     },
+    "library.work.finding" : {
+      "comment" : "Library subtitle, after the song count, while songs that came in without a preview or artwork are looked up in Apple Music in the background (\"271 songs · finding 240 in Apple Music\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "finding %lld in Apple Music"
+          }
+        }
+      }
+    },
+    "library.work.reading" : {
+      "comment" : "Library subtitle, after the song count, while BPM, key and energy are read from the songs' previews in the background: how many are done of how many (\"271 songs · reading BPM and key, 37 of 240\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading BPM and key, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "map.addBefore" : {
       "comment" : "The Map: the empty side before the focus song, a dashed slot where the first card would land; a tap opens the Song Picker for what leads in.",
       "extractionState" : "manual",
@@ -4177,6 +4213,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlikely"
+          }
+        }
+      }
+    },
+    "mixcheck.band.worthATry" : {
+      "comment" : "Mix check: the band for a pair in Needs a trick's range with no trick to name (amber): genre and era, or an unsure key, hold it back. Desk 2026-11-18-mixcheck.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worth a try"
           }
         }
       }
@@ -5693,6 +5741,18 @@
         }
       }
     },
+    "section.addSongs" : {
+      "comment" : "The place for every way songs come in: a sidebar row on iPad and the Mac, a Library row on iPhone, and its page title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Songs"
+          }
+        }
+      }
+    },
     "section.ideas" : {
       "comment" : "Sidebar row and View menu item for the ideas list (iPad and Mac).",
       "extractionState" : "manual",
@@ -6497,6 +6557,18 @@
         }
       }
     },
+    "stat.reading" : {
+      "comment" : "Under the Song page's stats while this song's BPM, key and energy are still being read from its preview (or its preview is still being found in Apple Music), in place of the unknown values.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading BPM and key…"
+          }
+        }
+      }
+    },
     "stat.source.appleMusic" : {
       "comment" : "Song stat strip source under the length: the song's length came from Apple's catalog, as recorded when it came in (Song.durationSource).",
       "extractionState" : "manual",
@@ -6749,6 +6821,30 @@
         }
       }
     },
+    "tip.stars.message" : {
+      "comment" : "The Star Map's one concept tip: its body.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines are transitions you've played. Colour is the song's key. Tap a star to see where it leads."
+          }
+        }
+      }
+    },
+    "tip.stars.title" : {
+      "comment" : "The Star Map's one concept tip, shown once: its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each star is a song"
+          }
+        }
+      }
+    },
     "transition.cue.in" : {
       "comment" : "Transition editor, a cue point row: where the mix lands in the second song (\"Into Ritual\"). The song's title replaces %@.",
       "extractionState" : "manual",
@@ -6792,7 +6888,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "0:00"
+            "value" : "m:ss"
           }
         }
       }
