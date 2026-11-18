@@ -123,6 +123,7 @@ struct StarhopCommands: Commands {
             #if os(macOS)
             Divider()
             BackupShareLink()
+                .environment(library) // menus don't inherit the window's environment
             Button {
                 importer?.presentImporter()
             } label: {
