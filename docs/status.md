@@ -2,6 +2,22 @@
 
 Newest at the top.
 
+## 2026-11-18, 1:30pm: build 442 on TestFlight
+
+- **Build 0.1.0 (442)** is on internal TestFlight for iPhone, iPad and Mac (VALID on both, in Internal, What to Test set), from a5bf0d7. New since 395:
+  - Booth's Live Activity on the iPhone Lock Screen and in the Dynamic Island (art director's gate passed, 47e1197).
+  - The quick-action Home Screen widgets (gate passed, bed0500).
+  - The art director's two Booth fixes: the time estimate stops at the song's length; the reason line's BPMs are whole.
+  - Usability pass 2.
+- **Tests:** the targeted UI suites on starhop-phone and starhop-ipad, 0 failures. That's Booth, BoothLiveActivity, StarhopLink, JotAnywhere, GhostCard, VoiceOver, Sidebar and Smoke. smoke-mac.sh passed.
+- **Only Nick's iPhone can check:** the Live Activity on a real Lock Screen, Always-On, the minimal island, VoiceOver and StandBy. The first time, iOS asks to allow Live Activities. Also the widgets on the Mac desktop.
+- **Next, by 5pm:**
+  - the sync wiring, off in Release behind `SyncLaunch.isOnInRelease`;
+  - Shazam capture;
+  - the Listen and Booth controls;
+  - the Try Next widget;
+  - Mixed In and Back in the Dynamic Island.
+
 ## 2026-11-18, 12:30pm: the freeze, and the guard that stops it
 
 - **What happened:** at 09:16 three Swift compilers from the Live Activity agent's test compiles grew to 245 GB between them in six minutes, filled memory and the disk's free space with swap, and froze the Mac until Nick forced a restart at 12:16 (JetsamEvent-2026-11-18-092212). A Swift bug hung on one function in Widgets/BoothLiveActivity.swift (since rewritten), and each `perl alarm` time limit stopped only the driver and left its compiler running. It wasn't a leak in the Claude app, and it wasn't the number of agents.
