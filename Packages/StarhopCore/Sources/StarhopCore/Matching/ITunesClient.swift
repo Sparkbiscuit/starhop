@@ -4,7 +4,8 @@ import Foundation
 ///
 /// - Requests go through a `RequestThrottle` (a burst of 12, then one every 3.1 seconds).
 /// - Answers are kept in memory by URL, so the same search twice is one request, and two searches for the
-///   same thing at once share it. A failed request isn't kept.
+///   same thing at once share it. A failed request isn't kept. A cancelled caller stops waiting at once; the
+///   request it shared carries on, and is kept if it answers.
 /// - A 403 or 429 means the service is busy: every request waits (20 seconds, then 40, 60 and 80) and the
 ///   request is tried again, four times in all, then `Failure.busy`. An answer that isn't JSON (the service
 ///   sometimes sends a web page when it's overloaded) waits 30 seconds and tries again the same way.
@@ -112,14 +113,42 @@ public actor ITunesClient: CatalogSource {
     // MARK: - Requests
 
     private func data(for url: URL) async throws -> Data {
-        if let existing = cache[url] { return try await existing.value }
-        let task = Task { try await self.load(url) }
-        remember(task, for: url)
+        let task: Task<Data, any Error>
+        if let existing = cache[url] {
+            task = existing
+        } else {
+            task = Task { try await self.load(url) }
+            remember(task, for: url)
+        }
         do {
-            return try await task.value
+            return try await Self.value(of: task)
         } catch {
-            forget(url)
+            if error is CancellationError, Task.isCancelled {
+                // Only this caller stopped waiting; the load runs on for any other. If it then fails, nobody
+                // may be left to forget it, so that happens here once it has.
+                Task { await self.forgetIfFailed(task, for: url) }
+            } else {
+                forget(url, ifLoading: task)
+            }
             throw error
+        }
+    }
+
+    private func forgetIfFailed(_ task: Task<Data, any Error>, for url: URL) async {
+        if case .failure = await task.result { forget(url, ifLoading: task) }
+    }
+
+    /// Waits for `task`'s answer, but stops waiting (throwing `CancellationError`) when the caller is
+    /// cancelled. The shared load itself keeps going for any other caller waiting on it.
+    private static func value(of task: Task<Data, any Error>) async throws -> Data {
+        let gate = WaitGate()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                gate.arm(continuation)
+                Task { gate.finish(with: await task.result) }
+            }
+        } onCancel: {
+            gate.finish(with: .failure(CancellationError()))
         }
     }
 
@@ -155,9 +184,40 @@ public actor ITunesClient: CatalogSource {
         cacheOrder.removeAll { $0 == url }
     }
 
+    /// Forgets `url` unless a newer load has taken its place.
+    private func forget(_ url: URL, ifLoading task: Task<Data, any Error>) {
+        if cache[url] == task { forget(url) }
+    }
+
     private static let sessionFetch: Fetch = { url in
         let (data, response) = try await URLSession.shared.data(from: url)
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return (data, http)
+    }
+}
+
+/// Hands one waiter its answer exactly once: the load's, or a cancellation, whichever comes first.
+private final class WaitGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var outcome: Result<Data, any Error>?
+    private var waiting: CheckedContinuation<Data, any Error>?
+
+    func arm(_ continuation: CheckedContinuation<Data, any Error>) {
+        let ready: Result<Data, any Error>? = lock.withLock {
+            if let outcome { return outcome }
+            waiting = continuation
+            return nil
+        }
+        if let ready { continuation.resume(with: ready) }
+    }
+
+    func finish(with result: Result<Data, any Error>) {
+        let waiter: CheckedContinuation<Data, any Error>? = lock.withLock {
+            guard outcome == nil else { return nil }
+            outcome = result
+            defer { waiting = nil }
+            return waiting
+        }
+        waiter?.resume(with: result)
     }
 }
