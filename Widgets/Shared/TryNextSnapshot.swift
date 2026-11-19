@@ -79,7 +79,12 @@ struct TryNextSnapshot: Codable, Hashable, Sendable {
     /// restart when the app writes again.
     static func index(on date: Date, count: Int, calendar: Calendar = .current) -> Int {
         guard count > 0 else { return 0 }
-        let day = calendar.startOfDay(for: date.addingTimeInterval(-Double(rolloverHour) * 3600))
+        // Before 6am on the clock it's still the day before. Not six hours back: on the day the clocks go
+        // forward 6am is five hours after midnight, so that lands in the day before.
+        var day = calendar.startOfDay(for: date)
+        if calendar.component(.hour, from: date) < rolloverHour {
+            day = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: day) ?? day)
+        }
         let days = calendar.dateComponents([.day], from: Self.firstDay(calendar), to: day).day ?? 0
         return ((days % count) + count) % count
     }
