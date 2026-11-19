@@ -191,7 +191,9 @@ struct RouteSheet: View {
             Text(.routeBetween)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.ink2)
-            HStack(spacing: 8) {
+            // At accessibility sizes Another Path goes under the picker: side by side they ran past the
+            // sheet's edges (audit 2026-11-18 night).
+            (wraps ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))) {
             Picker(selection: $between) {
                 Text(.routeBetweenAny).tag(0)
                 ForEach(1...4, id: \.self) { count in
@@ -269,7 +271,8 @@ struct RouteSheet: View {
         // whole-app, item 3).
         .buttonStyle(.secondary)
         .accessibilityIdentifier("route.showInSky")
-        HStack(spacing: 10) {
+        // One under the other at accessibility sizes, where two side by side didn't fit their words.
+        (wraps ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
             Button {
                 saveChain(route)
             } label: {
@@ -381,6 +384,7 @@ private struct RouteHopRow: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Gold for a link he already has; otherwise the two keys' colours, the way Jot draws its hop.
     @ViewBuilder
@@ -403,6 +407,10 @@ private struct RouteHopRow: View {
                 .frame(width: 2, height: 28)
                 .padding(.leading, 21)
                 .accessibilityHidden(true)
+            // At accessibility sizes the chips, the energy step and the flames go one under the other.
+            (dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(spacing: 10))) {
             if let from, let to {
                 RelationChips(from: from, to: to, proven: saved != nil, wraps: true)
             }
@@ -419,6 +427,7 @@ private struct RouteHopRow: View {
             }
             if let saved, saved.flames > 0 {
                 Flames(saved.flames)
+            }
             }
             Spacer(minLength: 0)
         }
