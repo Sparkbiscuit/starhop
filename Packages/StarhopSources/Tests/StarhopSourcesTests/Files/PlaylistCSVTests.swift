@@ -156,6 +156,18 @@ struct PlaylistCSVTests {
         #expect(PlaylistCSV.spacedArtists("Dom Dolla;Tiësto; Rita Ora") == "Dom Dolla, Tiësto, Rita Ora")
     }
 
+    @Test("A length in milliseconds too big to be real is dropped, not a crash; a Duration column beside it still counts")
+    func impossibleLengths() throws {
+        func length(_ cells: String, header: String = "Title,Artist,Duration (ms)") throws -> Int? {
+            try PlaylistCSV.read(Data("\(header)\nSong,Art,\(cells)\n".utf8), name: "x", at: date).tracks.first?.durationMs
+        }
+        for cell in ["99999999999999999999", "inf", "infinity", "1e400", "nan", "-5"] {
+            #expect(try length(cell) == nil, "\(cell)")
+        }
+        #expect(try length("214000") == 214_000)
+        #expect(try length("1e20,3:45", header: "Title,Artist,Duration (ms),Duration") == 225_000)
+    }
+
     @Test("A playlist ten times bigger than a big one reads quickly")
     func largeFile() throws {
         var text = "Track Name,Artist Name(s),Duration (ms)\n"

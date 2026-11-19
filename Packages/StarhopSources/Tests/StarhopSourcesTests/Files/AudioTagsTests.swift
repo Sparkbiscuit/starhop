@@ -92,6 +92,17 @@ struct AudioTagsTests {
         #expect(file.fallbackSongID == "file:99-ff")
     }
 
+    @Test("A length too big to be real reads as none, not a crash; a day-long one still reads")
+    func impossibleLength() {
+        for seconds in [1e16, Double(Int64.max), 1e7] {
+            let track = AudioTags(title: "T", duration: seconds).track(id: "f0", fileName: "t.mp3", fingerprint: nil, at: date)
+            #expect(track.durationMs == nil, "\(seconds)")
+            #expect(track.durationSource == nil)
+        }
+        let day = AudioTags(title: "T", duration: 86_400).track(id: "f0", fileName: "t.mp3", fingerprint: nil, at: date)
+        #expect(day.durationMs == 86_400_000)
+    }
+
     // MARK: - Real files
 
     @Test("An MP4 file's iTunes tags read through AVFoundation, and the audio isn't touched")

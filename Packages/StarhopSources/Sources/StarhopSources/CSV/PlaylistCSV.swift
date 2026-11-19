@@ -85,7 +85,9 @@ public enum PlaylistCSV {
             } else {
                 trackID = "r\(index + 1)"
                 trackIDByIdentity[identity] = trackID
-                let durationMs = field(columns.durationMs).flatMap { Double($0) }.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
+                // Capped as djay's and rekordbox's lengths are: "inf", "1e400" or a run of nines would trap in Int().
+                let durationMs = field(columns.durationMs).flatMap { Double($0) }
+                    .flatMap { $0 > 0 && $0 <= Double(Int32.max) ? Int($0.rounded()) : nil }
                     ?? field(columns.duration).flatMap(Self.milliseconds)
                 tracks.append(ImportedTrack(
                     id: trackID,
