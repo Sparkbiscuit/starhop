@@ -247,6 +247,7 @@ public struct NetworkSimulation: Sendable {
         let n = x.count
         let strength = Self.charge * alpha
         let allFree = allFree
+        let nextFree = allFree ? [] : Self.firstFree(from: free)
         x.withUnsafeBufferPointer { x in
             y.withUnsafeBufferPointer { y in
                 vx.withUnsafeMutableBufferPointer { vx in
@@ -256,8 +257,11 @@ public struct NetworkSimulation: Sendable {
                                 let xi = x[i], yi = y[i]
                                 let freeI = allFree || free[i]
                                 var ax = 0.0, ay = 0.0
-                                for j in (i + 1)..<n {
-                                    if !freeI, !free[j] { continue }
+                                // A star that stays put meets only the free stars after it.
+                                var next = freeI ? i + 1 : nextFree[i + 1]
+                                while next < n {
+                                    let j = next
+                                    next = freeI ? j + 1 : nextFree[j + 1]
                                     var dx = x[j] - xi
                                     var dy = y[j] - yi
                                     var l = dx * dx + dy * dy
@@ -292,6 +296,7 @@ public struct NetworkSimulation: Sendable {
     private mutating func collide() {
         let n = x.count
         let allFree = allFree
+        let nextFree = allFree ? [] : Self.firstFree(from: free)
         x.withUnsafeBufferPointer { x in
             y.withUnsafeBufferPointer { y in
                 vx.withUnsafeMutableBufferPointer { vx in
@@ -302,8 +307,10 @@ public struct NetworkSimulation: Sendable {
                                     let ri = radii[i], ri2 = ri * ri
                                     let xi = x[i] + vx[i], yi = y[i] + vy[i]
                                     let freeI = allFree || free[i]
-                                    for j in (i + 1)..<n {
-                                        if !freeI, !free[j] { continue }
+                                    var next = freeI ? i + 1 : nextFree[i + 1]
+                                    while next < n {
+                                        let j = next
+                                        next = freeI ? j + 1 : nextFree[j + 1]
                                         let rj = radii[j], r = ri + rj
                                         var dx = xi - x[j] - vx[j]
                                         guard abs(dx) < r else { continue }
@@ -337,6 +344,16 @@ public struct NetworkSimulation: Sendable {
                 }
             }
         }
+    }
+
+    /// For every index up to `free.count`, the first free star at or after it (`free.count` when none is), so
+    /// a star that stays put steps straight from one free star to the next, not through every star between.
+    private static func firstFree(from free: [Bool]) -> [Int] {
+        var next = [Int](repeating: free.count, count: free.count + 1)
+        for k in free.indices.reversed() {
+            next[k] = free[k] ? k : next[k + 1]
+        }
+        return next
     }
 
     /// d3-force's random source: a linear congruential generator seeded with 1.

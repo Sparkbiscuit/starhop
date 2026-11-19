@@ -323,6 +323,31 @@ struct NetworkSimulationTests {
         #expect(sim.position(i) == target)
     }
 
+    @Test("At 2,000 songs a tick costs what its free stars need: with none free (Reduce Motion), a sliver of an all-free tick")
+    func dragCost() throws {
+        let library = NetworkFixtures.library(count: 2000, linked: 300)
+        let layout = NetworkLayout.compute(songIDs: library.songs, transitions: library.transitions, show: .all)
+        let i = try #require(layout.index(of: "s150"))
+        // Reduce Motion's pick up: nothing free, the dragged star pinned.
+        var still = layout.simulation()
+        still.setFree([])
+        still.pin(i, at: MapPoint(x: layout.stars[i].position.x + 140, y: layout.stars[i].position.y - 60))
+        still.alphaTarget = NetworkSimulation.dragAlphaTarget
+        var all = layout.simulation()
+        all.alphaTarget = NetworkSimulation.dragAlphaTarget
+
+        // Best of three, as a ratio, so it holds in Debug and Release alike. Every pair was visited: 0.28.
+        func perTick(_ sim: NetworkSimulation, ticks: Int) -> Duration {
+            (0..<3).map { _ in
+                var copy = sim
+                return ContinuousClock().measure { for _ in 0..<ticks { copy.tick() } } / ticks
+            }.min()!
+        }
+        let nothing = perTick(still, ticks: 10)
+        let everything = perTick(all, ticks: 2)
+        #expect(nothing < everything / 20, "a tick with nothing free took \(nothing), an all-free one \(everything)")
+    }
+
     @Test("Pins go into the next layout: a pinned star holds, and the rest settle round it")
     func pinsInLayout() throws {
         let plain = nick()
