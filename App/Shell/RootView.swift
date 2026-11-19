@@ -1,5 +1,6 @@
 import CoreSpotlight
 import StarhopCore
+import StarhopStore
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -14,6 +15,7 @@ struct RootView: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.undoManager) private var undoManager
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @State private var app = AppModel()
     @State private var actions: LibraryActions
     @State private var importer: ImportModel
@@ -168,7 +170,7 @@ struct RootView: View {
             await library.open()
             app.ensureFocus(in: library)
             #if DEBUG
-            await DebugLaunch.run(app: app, library: library, importer: importer, player: player)
+            await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
             #endif
         }
     }

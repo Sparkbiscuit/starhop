@@ -4,14 +4,14 @@ import StarhopCore
 import StarhopStore
 import SwiftUI
 
-/// The app's whole-file reading (docs/plans/analyzer.md, 3.2): `FullTrackQueue` (StarhopStore, where its
-/// tests drive it with a stub) reading with `FullTrackAnalyzer`, and told what the device is doing.
+/// The app's whole-file reading (docs/plans/analyzer.md, 3.2 to 3.4): `FullTrackQueue` (StarhopStore, where
+/// its tests drive it with a stub) reading with `FullTrackAnalyzer`, told what the device is doing, and
+/// started at launch (`FullTrackLaunch`).
 ///
 /// Files come from the file import (`FileImportModel.performImport`), each with its security scope still
-/// held, and the reading lands on the song the file landed on. One per app, shared by every window.
-///
-/// The known limit until step 5's bookmarks: a file is readable only while this launch holds its scope, so a
-/// quit mid-read leaves the rest unread until the files are imported again.
+/// held: the queue keeps a bookmark for each (`localFile`, local only), so a file not read before a quit is
+/// read on the next launch, and a file is read again when the analyzer improves. One per app, shared by
+/// every window.
 extension FullTrackQueue {
     static func app() -> FullTrackQueue {
         #if os(macOS)
@@ -19,8 +19,13 @@ extension FullTrackQueue {
         #else
         let onMac = false
         #endif
+        #if DEBUG
+        let read = DebugFileStates.reading(readWholeFile)
+        #else
+        let read = readWholeFile
+        #endif
         return FullTrackQueue(
-            versions: Analyzer.fullTrackVersions, maxConcurrent: concurrency(onMac: onMac), read: readWholeFile
+            versions: Analyzer.fullTrackVersions, maxConcurrent: concurrency(onMac: onMac), bookmarks: .system, read: read
         )
     }
 
@@ -45,6 +50,45 @@ extension FullTrackQueue {
         } catch {
             return Task.isCancelled ? .cancelled : .failed(.damaged)
         }
+    }
+}
+
+/// Starts the whole-file reading at launch and looks again for missing files later. One per app.
+///
+/// - **At launch,** once the library is open: every song's file state at once (`loadFiles`), then a few
+///   seconds on, so launch never waits on it, the look at every file (`checkFiles`): bookmarks resolved,
+///   stale ones refreshed, missing files marked, and the files whose song could take a new reading queued.
+/// - **Back in front,** when some file was missing or in iCloud: another look, at most every ten minutes, so a
+///   drive plugged back in or a download that finished is read without a relaunch.
+@MainActor
+final class FullTrackLaunch {
+    /// How long after the library opens the first look starts.
+    static let launchDelay: Duration = .seconds(3)
+    /// The least time between two looks for missing files.
+    static let lookAgainAfter: TimeInterval = 10 * 60
+
+    private let queue: FullTrackQueue
+    private var started = false
+
+    init(queue: FullTrackQueue) {
+        self.queue = queue
+    }
+
+    /// Later calls do nothing.
+    func start(library: LibraryModel) async {
+        guard !started else { return }
+        started = true
+        await library.open()
+        guard let database = library.database else { return }
+        await queue.loadFiles(from: database)
+        try? await Task.sleep(for: Self.launchDelay)
+        await queue.checkFiles(in: database)
+    }
+
+    func appBecameActive(library: LibraryModel) {
+        guard started, queue.hasMissingFiles, let database = library.database,
+              let last = queue.lastChecked, Date().timeIntervalSince(last) >= Self.lookAgainAfter else { return }
+        Task { await queue.checkFiles(in: database) }
     }
 }
 
@@ -87,10 +131,14 @@ final class FullTrackConditions {
 
     private func update() {
         let info = ProcessInfo.processInfo
-        queue.setConditions(FullTrackQueue.Conditions(
+        var conditions = FullTrackQueue.Conditions(
             isLowPower: info.isLowPowerModeEnabled,
             isHot: info.thermalState == .serious || info.thermalState == .critical,
             isInBackground: isInBackground
-        ))
+        )
+        #if DEBUG
+        DebugFileStates.pause(&conditions)
+        #endif
+        queue.setConditions(conditions)
     }
 }

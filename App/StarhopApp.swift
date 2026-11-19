@@ -11,6 +11,8 @@ struct StarhopApp: App {
     /// BPM, key and energy read from whole music files after an import, for every window (App/Analysis).
     @State private var fileReading: FullTrackQueue
     @State private var fileReadingConditions: FullTrackConditions
+    /// Reads, at launch, the files a quit left unread or the analyzer has improved on (App/Analysis).
+    @State private var fileReadingLaunch: FullTrackLaunch
     /// Previews, artwork and catalog IDs for songs that came in without them (App/Music).
     @State private var backfill: CatalogBackfillQueue
     /// Booth's night, for every window and the Mac's Booth window.
@@ -44,6 +46,7 @@ struct StarhopApp: App {
         let fileReading = FullTrackQueue.app()
         _fileReading = State(initialValue: fileReading)
         _fileReadingConditions = State(initialValue: FullTrackConditions(queue: fileReading))
+        _fileReadingLaunch = State(initialValue: FullTrackLaunch(queue: fileReading))
         _backfill = State(initialValue: CatalogBackfillQueue(library: library, music: appleMusic))
         let booth = BoothModel(library: library)
         _booth = State(initialValue: booth)
@@ -79,11 +82,17 @@ struct StarhopApp: App {
                 .task { backfill.start() }
                 .task { spotlight.start() }
                 .task { fileReadingConditions.start() }
+                // After the library opens, and a few seconds more: each file's state, then the look at them.
+                .task { await fileReadingLaunch.start(library: library) }
                 // After the library opens; nothing waits on it. Off on simulators and with -StarhopSyncOff.
                 .task { await sync.start(library: library) }
                 // Back in front: a full iCloud tries again, and the status is read afresh.
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { sync.appBecameActive(library: library) }
+                    if phase == .active {
+                        sync.appBecameActive(library: library)
+                        // A file that was missing or in iCloud may be back.
+                        fileReadingLaunch.appBecameActive(library: library)
+                    }
                     // iPhone and iPad: the whole-file reading stops in the background and goes on in front.
                     fileReadingConditions.scenePhaseChanged(phase)
                 }

@@ -107,6 +107,31 @@ extension Song {
             || wants(energy, overridden: energyOverride != nil, current: versions.energy)
     }
 
+    /// Whether reading this song's music file again could change it, when the file was last tried with
+    /// analyzer version `triedVersion` (nil: never) and the whole-file floors are `versions`
+    /// (docs/plans/analyzer.md, 3.4). Only a measure whose floor is above the version tried can read
+    /// differently, and that measure has to be able to take a whole-file value:
+    /// - it's missing;
+    /// - it's from a weaker tier (tags, a web backup, a preview estimate);
+    /// - it's a whole-file reading from before its floor.
+    ///
+    /// Never through an override, a tier 1 value (the user's DJ software) or the community's (the same tier,
+    /// another source: whichever is there stays), and never over a whole-file reading at or above the floor,
+    /// which another device may have made from its own copy of the file and synced here.
+    public func wantsWholeFileReading(triedVersion: Int?, versions: AnalyzerVersions) -> Bool {
+        guard !isDeleted else { return false }
+        let tried = triedVersion ?? 0
+        func wants<V>(_ value: ResolvedValue<V>?, overridden: Bool, floor: Int) -> Bool {
+            guard floor > tried, !overridden else { return false }
+            guard let value else { return true }
+            if value.source == .fullTrackAnalysis { return value.isEstimate(olderThan: floor) }
+            return value.source.tier > ValueSource.fullTrackAnalysis.tier
+        }
+        return wants(bpm, overridden: bpmOverride != nil, floor: versions.bpm)
+            || wants(key, overridden: keyOverride != nil, floor: versions.key)
+            || wants(energy, overridden: energyOverride != nil, floor: versions.energy)
+    }
+
     /// This song with the analyzer's estimates written in where the ladder allows
     /// (`ResolvedValue.keeping(_:orEstimate:oldestCurrent:refresh:)`). The user's overrides are separate
     /// fields and never change; `updatedAt` is the caller's to stamp. `refresh` lets the same version's new
