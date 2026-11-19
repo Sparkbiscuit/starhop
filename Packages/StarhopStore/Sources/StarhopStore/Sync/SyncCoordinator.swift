@@ -367,12 +367,12 @@ public actor SyncCoordinator {
     ) throws {
         var again: [SyncPendingChange] = []
         if !saved.isEmpty { iCloudFull = false }
+        // In one transaction, so the engine's and the status row's observers fire once per send, not per record.
+        var landed: [SyncStore.Saved] = []
         for record in saved {
-            let sent = inFlight.removeValue(forKey: record.recordName)
-            if try store.didSave(recordName: record.recordName, systemFields: record.systemFields, sent: sent) {
-                again.append(.save(record.recordName))
-            }
+            landed.append((record.recordName, record.systemFields, inFlight.removeValue(forKey: record.recordName)))
         }
+        again += try store.didSave(landed).map(SyncPendingChange.save)
 
         var zoneMissing = false, zoneDeletedByPerson = false
         var conflicts: [SyncRecord] = []
