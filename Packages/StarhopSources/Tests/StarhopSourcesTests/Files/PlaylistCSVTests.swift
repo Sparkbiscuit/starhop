@@ -156,6 +156,29 @@ struct PlaylistCSVTests {
         #expect(PlaylistCSV.spacedArtists("Dom Dolla;Tiësto; Rita Ora") == "Dom Dolla, Tiësto, Rita Ora")
     }
 
+    @Test("A length no song has reads as none instead of trapping: inf, 1e400, a 20-digit number, nan, a negative")
+    func hugeDurations() throws {
+        for text in ["inf", "-inf", "Infinity", "nan", "1e400", "99999999999999999999", "3000000000", "-5", "0", "1e19"] {
+            let csv = "Title,Artist,Duration (ms)\nSong,Someone,\(text)\n"
+            let batch = try PlaylistCSV.read(Data(csv.utf8), name: "x", at: date)
+            #expect(batch.tracks.count == 1, "\(text)")
+            #expect(batch.tracks[0].durationMs == nil, "\(text)")
+        }
+        // The same with the length in a plain column, which also reads m:ss.
+        for text in ["inf", "1e400", "99999999999999999999", "nan"] {
+            let csv = "Title,Artist,Duration\nSong,Someone,\(text)\n"
+            #expect(try PlaylistCSV.read(Data(csv.utf8), name: "x", at: date).tracks[0].durationMs == nil, "\(text)")
+        }
+        // The widest a length can be is the 32-bit cap djay's and rekordbox's share; one past it is none.
+        let widest = "Title,Artist,Duration (ms)\nSong,Someone,\(Int32.max)\n"
+        #expect(try PlaylistCSV.read(Data(widest.utf8), name: "x", at: date).tracks[0].durationMs == Int(Int32.max))
+        let pastIt = "Title,Artist,Duration (ms)\nSong,Someone,\(Int64(Int32.max) + 1)\n"
+        #expect(try PlaylistCSV.read(Data(pastIt.utf8), name: "x", at: date).tracks[0].durationMs == nil)
+        // Ordinary lengths are untouched, fractions rounded.
+        let fine = "Title,Artist,Duration (ms)\nSong,Someone,214000.6\n"
+        #expect(try PlaylistCSV.read(Data(fine.utf8), name: "x", at: date).tracks[0].durationMs == 214_001)
+    }
+
     @Test("A playlist ten times bigger than a big one reads quickly")
     func largeFile() throws {
         var text = "Track Name,Artist Name(s),Duration (ms)\n"

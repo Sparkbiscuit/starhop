@@ -43,9 +43,7 @@ extension DjaySong {
     /// Seconds as whole milliseconds; nil for a length no song has (the reader already drops those, and
     /// this never traps on one made by hand).
     static func milliseconds(_ seconds: TimeInterval) -> Int? {
-        let value = (seconds * 1000).rounded()
-        guard value.isFinite, value > 0, value <= Double(Int32.max) else { return nil }
-        return Int(value)
+        ImportedDuration.fromSeconds(seconds)
     }
 
     /// The title ID's 32 hex characters as a UUID, 8-4-4-4-12. Any other text (the reader never gives one)

@@ -197,8 +197,6 @@ extension RekordboxTrack {
     }
 
     static func milliseconds(_ seconds: TimeInterval) -> Int? {
-        let value = (seconds * 1000).rounded()
-        guard value.isFinite, value > 0, value <= Double(Int32.max) else { return nil }
-        return Int(value)
+        ImportedDuration.fromSeconds(seconds)
     }
 }

@@ -85,7 +85,7 @@ public enum PlaylistCSV {
             } else {
                 trackID = "r\(index + 1)"
                 trackIDByIdentity[identity] = trackID
-                let durationMs = field(columns.durationMs).flatMap { Double($0) }.flatMap { $0 > 0 ? Int($0.rounded()) : nil }
+                let durationMs = field(columns.durationMs).flatMap { Double($0) }.flatMap(ImportedDuration.fromMilliseconds)
                     ?? field(columns.duration).flatMap(Self.milliseconds)
                 tracks.append(ImportedTrack(
                     id: trackID,
@@ -191,7 +191,7 @@ public enum PlaylistCSV {
             seconds = values.reduce(0) { $0 * 60 + $1 }
         }
         guard seconds > 0, seconds < 36_000 else { return nil }
-        return Int((seconds * 1000).rounded())
+        return ImportedDuration.fromSeconds(seconds)
     }
 
     /// A tier 3 BPM, as Spotify or a spreadsheet wrote it.

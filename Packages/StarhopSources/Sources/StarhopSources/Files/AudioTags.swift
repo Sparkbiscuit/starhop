@@ -113,7 +113,7 @@ public struct AudioTags: Sendable, Hashable {
             album: album?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             genre: genre?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
             isrc: isrc,
-            durationMs: duration.flatMap { $0.isFinite && $0 > 0 ? Int(($0 * 1000).rounded()) : nil },
+            durationMs: duration.flatMap { ImportedDuration.fromSeconds($0) },
             durationSource: .file,
             bpm: bpmValue,
             key: keyValue,
