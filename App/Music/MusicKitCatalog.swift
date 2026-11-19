@@ -121,7 +121,7 @@ enum MusicKitCatalog {
     static func createPlaylist(name: String, description: String, author: String, catalogIDs: [String]) async throws -> Int {
         var unique: [String] = []
         var seen: Set<String> = []
-        for id in catalogIDs where seen.insert(id).inserted { unique.append(id) }
+        for id in catalogIDs where SongID.isCatalogID(id) && seen.insert(id).inserted { unique.append(id) }
         // A batch that fails leaves its songs out rather than the whole playlist.
         var byID: [String: MusicKit.Song] = [:]
         var lastError: (any Error)?
