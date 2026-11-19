@@ -45,6 +45,9 @@ fi
 
 mkdir -p "$out"
 if (( build )); then
+  # The project is generated and untracked: a checkout's copy goes stale when a merge adds files (on
+  # 2026-11-18 the main checkout's was from the morning and the widgets failed to compile).
+  (cd "$root" && xcodegen generate --spec project.yml --quiet) || { log "xcodegen failed"; exit 1; }
   log "building the UI tests"
   tmo 1500 xcodebuild build-for-testing -project "$root/Starhop.xcodeproj" -scheme StarhopUITests \
     -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \

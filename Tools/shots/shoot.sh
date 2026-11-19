@@ -125,6 +125,8 @@ trap 'exit 130' INT TERM
 # --- Build ----------------------------------------------------------------------------------------------
 if (( build )); then
   mkdir -p "$root/build"
+  # The project is generated and untracked, and goes stale when a merge adds files (2026-11-18).
+  (cd "$root" && xcodegen generate --spec project.yml --quiet) || { log "xcodegen failed"; exit 1; }
   if (( need_phone || need_ipad )); then
     log "building for the iOS Simulator"
     tmo 1500 xcodebuild build -project "$root/Starhop.xcodeproj" -scheme Starhop -configuration Debug \
