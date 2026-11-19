@@ -45,7 +45,7 @@ struct MapCanvas: View {
             }
             .frame(width: content.size.width, height: content.size.height, alignment: .topLeading)
             .simultaneousGesture(magnify)
-            .scaleEffect(model.liveScale, anchor: model.liveAnchor)
+            .modifier(LiveScale(model: model))
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(.mapSpokenAround(library.song(layout.focus?.songID ?? "")?.display.title ?? "")))
         }
@@ -211,6 +211,16 @@ private struct TreeOpacity: ViewModifier {
 
     func body(content: Content) -> some View {
         content.opacity(model.treeOpacity)
+    }
+}
+
+/// The pinch's live scale (`MapModel.liveScale`), read here rather than in the canvas's body, as the tree's
+/// opacity is: each step of a pinch then redraws only the scale, not every card.
+private struct LiveScale: ViewModifier {
+    let model: MapModel
+
+    func body(content: Content) -> some View {
+        content.scaleEffect(model.liveScale, anchor: model.liveAnchor)
     }
 }
 
