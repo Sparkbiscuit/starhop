@@ -12,7 +12,7 @@ import Foundation
 /// - **Fetch** at launch, when the app comes to the front (`syncNow()`), and on every push (`fetchNow()`),
 ///   one at a time: a request while one runs makes one more after it.
 /// - **Send** after every change handed to the engine (`sendSoon()`), a moment later so a burst of edits
-///   goes in one send, one at a time.
+///   goes in one send, one at a time, and never while a fetch is out: the fetch's merges go up with it.
 /// - **Back off** while sends fail or leave changes behind (offline, a conflict being merged, a busy
 ///   server): 2 seconds, then 4, 8, up to 5 minutes, until a send goes through. Only launch and coming to
 ///   the front (`syncNow()`) cut a backoff short; new changes join the next try, so a send that keeps
@@ -122,6 +122,12 @@ public actor SyncScheduler {
     private func runSends(_ generation: Int) async {
         try? await Task.sleep(for: timing.gather)
         repeat {
+            // A fetch that's running is applied first, so what goes up is already merged with it: at launch
+            // the pending changes are handed over while the launch's fetch is still out, and sending them
+            // then only meets a conflict and goes round again (seen on every launch in the soak).
+            while let fetching {
+                await fetching.value
+            }
             guard !Task.isCancelled else { return }
             sendAgain = false
             sendCount += 1

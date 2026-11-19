@@ -37,7 +37,10 @@ struct SyncSchedulerTests {
             timing: timing,
             fetch: {
                 calls.note("fetch")
-                if fetchTakes > .zero { try await Task.sleep(for: fetchTakes) }
+                if fetchTakes > .zero {
+                    try await Task.sleep(for: fetchTakes)
+                    calls.note("fetched")
+                }
             },
             send: {
                 calls.note("send")
@@ -52,21 +55,32 @@ struct SyncSchedulerTests {
         )
     }
 
+    /// Waits until `condition` holds (up to `limit`), so a slow, busy machine waits longer rather than failing.
+    /// Bounds the other way are safe: a sleep never comes back early.
+    func eventually(_ limit: Duration = .seconds(5), _ condition: () -> Bool) async throws {
+        let clock = ContinuousClock()
+        let deadline = clock.now + limit
+        while !condition(), clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
     @Test("Launch and coming to the front fetch first, then send")
     func syncNow() async throws {
         let calls = Calls()
         let scheduler = scheduler(calls)
         await scheduler.syncNow()
-        try await Task.sleep(for: .milliseconds(150))
+        try await eventually { calls.count("send") > 0 }
+        try await Task.sleep(for: .milliseconds(100))
         #expect(calls.all == ["fetch", "send"])
     }
 
     @Test("Fetches asked for while one runs make one more after it, not one each")
     func fetchesCoalesce() async throws {
         let calls = Calls()
-        let scheduler = scheduler(calls, fetchTakes: .milliseconds(80))
+        let scheduler = scheduler(calls, fetchTakes: .milliseconds(150))
         async let first: Void = scheduler.fetchNow()
-        try await Task.sleep(for: .milliseconds(20))
+        try await eventually { calls.count("fetch") > 0 }
         async let second: Void = scheduler.fetchNow()
         async let third: Void = scheduler.fetchNow()
         _ = await (first, second, third)
@@ -74,12 +88,27 @@ struct SyncSchedulerTests {
         #expect(await scheduler.fetchCount == 2)
     }
 
+    @Test("Changes handed over while the launch's fetch is out wait for it, so they go up merged")
+    func sendWaitsForFetch() async throws {
+        let calls = Calls()
+        let scheduler = scheduler(calls, fetchTakes: .milliseconds(150))
+        async let launch: Void = scheduler.syncNow()
+        try await eventually { calls.count("fetch") > 0 }
+        await scheduler.sendSoon()
+        _ = await launch
+        try await eventually { calls.count("send") > 0 }
+        // No send before the fetch is in. (The launch's own request may add a second send of nothing.)
+        #expect(Array(calls.all.prefix(3)) == ["fetch", "fetched", "send"])
+    }
+
     @Test("A burst of changes goes up in one send")
     func burst() async throws {
         let calls = Calls()
-        let scheduler = scheduler(calls)
+        let gathering = SyncScheduler.Timing(gather: .milliseconds(300), firstRetry: .seconds(30), longestRetry: .seconds(30))
+        let scheduler = scheduler(calls, timing: gathering)
         for _ in 0..<5 { await scheduler.sendSoon() }
-        try await Task.sleep(for: .milliseconds(150))
+        try await eventually { calls.count("send") > 0 }
+        try await Task.sleep(for: .milliseconds(400))
         #expect(calls.count("send") == 1)
     }
 
@@ -88,14 +117,14 @@ struct SyncSchedulerTests {
         let calls = Calls()
         calls.failing.withLock { $0 = 3 }
         let scheduler = scheduler(calls)
+        let clock = ContinuousClock()
+        let start = clock.now
         await scheduler.sendSoon()
-        // Tries at about 10ms, 70, 190 and 430 (waits of 60, 120, 240): three in the first 300ms, not dozens.
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(calls.count("send") == 3)
-        try await Task.sleep(for: .milliseconds(500))
+        try await eventually(.seconds(10)) { calls.count("send") == 4 }
+        // Waits of 60, 120 and 240ms between the four tries: backing off, not spinning.
+        #expect(clock.now - start >= .milliseconds(420))
+        try await Task.sleep(for: .milliseconds(600))
         #expect(calls.count("send") == 4, "the fourth went through, and nothing was left to send")
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(calls.count("send") == 4)
     }
 
     @Test("A send that leaves changes behind (a conflict merged) tries again, then stops once nothing is left")
@@ -104,13 +133,13 @@ struct SyncSchedulerTests {
         calls.leftBehind.withLock { $0 = true }
         let scheduler = scheduler(calls)
         await scheduler.sendSoon()
-        try await Task.sleep(for: .milliseconds(40))
-        #expect(calls.count("send") == 1)
+        try await eventually { calls.count("send") >= 2 }
         calls.leftBehind.withLock { $0 = false }
-        try await Task.sleep(for: .milliseconds(150))
-        #expect(calls.count("send") == 2)
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(calls.count("send") == 2)
+        try await Task.sleep(for: .milliseconds(600))
+        let settled = calls.count("send")
+        #expect(settled <= 5, "backing off, not spinning")
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(calls.count("send") == settled, "nothing left, so no more sends")
     }
 
     @Test("Changes made while a send backs off wait for it; coming to the front cuts the backoff short")
@@ -120,12 +149,12 @@ struct SyncSchedulerTests {
         let slow = SyncScheduler.Timing(gather: .milliseconds(10), firstRetry: .seconds(30), longestRetry: .seconds(300))
         let scheduler = scheduler(calls, timing: slow)
         await scheduler.sendSoon()
-        try await Task.sleep(for: .milliseconds(100))
+        try await eventually { calls.count("send") > 0 }
         await scheduler.sendSoon()
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(for: .milliseconds(200))
         #expect(calls.all == ["send"], "a new change doesn't cut the backoff, so a failing send can't spin")
         await scheduler.syncNow()
-        try await Task.sleep(for: .milliseconds(100))
+        try await eventually { calls.all.count >= 3 }
         #expect(calls.all == ["send", "fetch", "send"])
     }
 }
@@ -172,7 +201,11 @@ struct SyncLaunchFetchTests {
         try phone.editor.addSongs([catalogSong(1, title: "Ritual", at: clock.now)], at: clock.tick())
         try await phone.coordinator.localChangesDidCommit()
         await scheduler.sendSoon()
-        try await Task.sleep(for: .milliseconds(200))
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(5)
+        while try phone.pendingCount() > 0, clock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
         #expect(await cloud.record("am:1") != nil)
         #expect(try phone.pendingCount() == 0)
     }

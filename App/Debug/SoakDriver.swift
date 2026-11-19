@@ -1,4 +1,5 @@
 #if DEBUG
+import CloudKit
 import Foundation
 import GRDB
 import StarhopCore
@@ -218,6 +219,64 @@ enum SoakDriver {
                 }
             }
             say("fetches with records while watching: \(engine.count(of: "fetchedRecordZoneChanges") - before)")
+        case "recent":
+            // Read-only: every record in the zone changed after -StarhopSoakSince (ISO 8601), oldest first.
+            let since = DebugFlags.string("StarhopSoakSince").flatMap { try? Date($0, strategy: .iso8601) } ?? .distantPast
+            let zone = CKRecordZone.ID(zoneName: CloudSyncEngine.zoneName, ownerName: CKCurrentUserDefaultName)
+            let database = CKContainer(identifier: CloudSyncEngine.defaultContainerIdentifier).privateCloudDatabase
+            var token: CKServerChangeToken?
+            var more = true
+            var recent: [CKRecord] = []
+            var total = 0
+            while more {
+                let page = try await database.recordZoneChanges(inZoneWith: zone, since: token)
+                for (_, result) in page.modificationResultsByID {
+                    guard let record = try? result.get().record else { continue }
+                    total += 1
+                    let before = DebugFlags.string("StarhopSoakCreatedBefore").flatMap { try? Date($0, strategy: .iso8601) }
+                    if let before { if let created = record.creationDate, created < before { recent.append(record) } } else if let modified = record.modificationDate, modified > since { recent.append(record) }
+                }
+                token = page.changeToken
+                more = page.moreComing
+            }
+            say("\(total) records in the zone, \(recent.count) changed since \(since)")
+            for record in recent.sorted(by: { ($0.modificationDate ?? .distantPast) < ($1.modificationDate ?? .distantPast) }) {
+                let keys = ["updatedAt", "artworkURL", "previewURL", "energy", "analysis", "deletedAt"].filter { record[$0] != nil }
+                say("recent \(record.modificationDate.map { "\($0)" } ?? "-") \(record.recordType) \(record.recordID.recordName) created \(record.creationDate.map { "\($0)" } ?? "-") has \(keys) updatedAt=\(String(describing: record["updatedAt"] as Any))")
+            }
+        case "dbinfo":
+            // Read-only: this library's newest edits and its sync bookkeeping.
+            let lines: [String] = try await database.reader.read { db in
+                var lines: [String] = []
+                let account = try String.fetchOne(db, sql: "SELECT substr(accountID, 1, 10) FROM syncState") ?? "none"
+                let state = try Int.fetchOne(db, sql: "SELECT length(engineState) FROM syncState") ?? 0
+                let pending = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM syncPending") ?? -1
+                let records = try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM syncRecord WHERE systemFields IS NOT NULL") ?? -1
+                lines.append("dbinfo account=\(account) engineState=\(state) bytes pending=\(pending) recordsKnownOnServer=\(records)")
+                for row in try Row.fetchAll(db, sql: "SELECT id, title, updatedAt, artworkURL IS NOT NULL AS art FROM song ORDER BY updatedAt DESC LIMIT 8") {
+                    let updated: Int64 = row["updatedAt"]
+                    lines.append("dbinfo newest song \(row["id"] as String) \(row["title"] as String) updated \(Date(timeIntervalSince1970: Double(updated) / 1000)) art=\(row["art"] as Bool)")
+                }
+                return lines
+            }
+            for line in lines { say(line) }
+        case "records":
+            // The server's copies of -StarhopSoakRecords name,name,...: when each changed, and its fields.
+            let names = (DebugFlags.string("StarhopSoakRecords") ?? "").split(separator: ",").map(String.init)
+            let zone = CKRecordZone.ID(zoneName: CloudSyncEngine.zoneName, ownerName: CKCurrentUserDefaultName)
+            let database = CKContainer(identifier: CloudSyncEngine.defaultContainerIdentifier).privateCloudDatabase
+            let results = try await database.records(for: names.map { CKRecord.ID(recordName: $0, zoneID: zone) })
+            for (id, result) in results {
+                switch result {
+                case let .success(record):
+                    let fields = record.allKeys().sorted().map { key in
+                        "\(key)=\(String(describing: record[key] as Any).prefix(80))"
+                    }
+                    say("record \(id.recordName) created \(record.creationDate.map { "\($0)" } ?? "-") modified \(record.modificationDate.map { "\($0)" } ?? "-"): \(fields.joined(separator: " | "))")
+                case let .failure(error):
+                    say("record \(id.recordName): \(error)")
+                }
+            }
         case "probe":
             guard let engine = SyncModel.shared.debugEngine else {
                 say("no engine to probe")
@@ -386,6 +445,11 @@ enum SoakDriver {
             say("\(songs.count) with an Apple Music ID and djay's BPM")
             for song in songs.prefix(15) {
                 say("candidate \(song.id) | \(song.title) | \(song.artist) | bpm \(song.bpm?.value ?? 0) | artwork \(song.artworkURL != nil)")
+            }
+            // Same title and artist under two IDs in djay's own songs, with no iCloud involved.
+            let groups = Dictionary(grouping: try scratch.songs.songs()) { "\($0.title.lowercased()) / \($0.artist.lowercased())" }
+            for (key, group) in groups where group.count > 1 {
+                say("djay alone has \(key) x\(group.count): \(group.map { "\($0.id) isrc=\($0.isrc ?? "-") djay=\($0.refs.djayTitleID ?? "-")" })")
             }
         case let .failure(failure):
             say("djay scan failed: \(failure)")
@@ -569,7 +633,7 @@ enum SoakDriver {
                 arguments: ["Soak \(runTag):%"]
             )
             snapshot.duplicateTitles = try String.fetchAll(db, sql: """
-                SELECT title || ' / ' || artist || ' x' || COUNT(*) FROM song WHERE deletedAt IS NULL
+                SELECT title || ' / ' || artist || ' x' || COUNT(*) || ' [' || group_concat(id || ' isrc=' || COALESCE(isrc, '-') || ' added=' || addedAt, '; ') || ']' FROM song WHERE deletedAt IS NULL
                 GROUP BY lower(title), lower(artist) HAVING COUNT(*) > 1
                 """)
         }
