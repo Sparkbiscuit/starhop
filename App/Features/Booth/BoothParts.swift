@@ -30,18 +30,27 @@ struct BoothNowBlock: View {
                     .font(.booth(metrics.secondary))
                     .foregroundStyle(Color.boothInk2)
                     .lineLimit(lineLimit)
-                HStack(spacing: 12) {
-                    // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
-                    let played = booth.nowPlayedKey
-                    BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil, songID: song.id)
-                        .anchorPreference(key: BoothHopAnchors.self, value: .bounds) { BoothHopAnchors.Value(badge: $0) }
-                    if let bpm = song.effectiveBPM {
-                        Text(verbatim: BPMText.whole(bpm))
-                            .font(.booth(metrics.facts, design: .monospaced))
-                            .foregroundStyle(Color.boothInk2)
-                            .fixedSize()
+                // The key, the BPM and the estimate on one line; at accessibility sizes the estimate goes
+                // under them, since on one line it ran Booth past the screen's right edge (audit 2026-11-18
+                // night).
+                (dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 12))) {
+                    HStack(spacing: 12) {
+                        // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
+                        let played = booth.nowPlayedKey
+                        BoothKeyBadge(key: played ?? song.effectiveKey, size: metrics.facts, played: played != nil, songID: song.id)
+                            .anchorPreference(key: BoothHopAnchors.self, value: .bounds) { BoothHopAnchors.Value(badge: $0) }
+                        if let bpm = song.effectiveBPM {
+                            Text(verbatim: BPMText.whole(bpm))
+                                .font(.booth(metrics.facts, design: .monospaced))
+                                .foregroundStyle(Color.boothInk2)
+                                .fixedSize()
+                        }
                     }
-                    Spacer(minLength: 8)
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Spacer(minLength: 8)
+                    }
                     if let position {
                         Text(verbatim: estimate(position))
                             .font(.booth(metrics.facts, design: .monospaced))

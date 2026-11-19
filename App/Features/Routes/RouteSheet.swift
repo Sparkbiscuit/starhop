@@ -120,6 +120,9 @@ struct RouteSheet: View {
                 betweenPicker
                 if let route {
                     path(route)
+                    if wraps {
+                        actionsRow(route)
+                    }
                 } else if fromID != nil, toID != nil {
                     Text(fromID == toID ? .routeSameSong : .routeNone)
                         .font(.subheadline)
@@ -133,8 +136,10 @@ struct RouteSheet: View {
         .scrollContentBackground(.hidden)
         // The actions stay in reach at the foot of the sheet, over the path as it scrolls: on iPad the form
         // sheet put Save as Chain below the fold (audit 2026-11-18 night).
+        // Not at accessibility sizes: there three buttons would take half the screen, so they scroll with the
+        // path instead.
         .safeAreaBar(edge: .bottom) {
-            if let route {
+            if let route, !wraps {
                 actionsRow(route)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
@@ -148,30 +153,36 @@ struct RouteSheet: View {
         return Button {
             picking = end
         } label: {
-            HStack(spacing: 12) {
-                Text(end == .from ? .jotFrom : .routeTo)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.ink2)
-                    .fixedSize()
-                    .frame(minWidth: 44, alignment: .leading)
-                if let song {
-                    ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: song.display.title).font(.body.weight(.semibold)).lineLimit(wraps ? nil : 1)
-                        // The artists wrap rather than cut beside the badge: a long credit takes a second line
-                        // (the audit, 2026-11-18: "Tiësto, Jonas Blue & Rita Ora" was clipped).
-                        Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2)
+            Group {
+                if wraps, let song {
+                    // At accessibility sizes the names get the row's whole width under the label, art and key:
+                    // beside them the title broke a letter to a line (audit 2026-11-18 night).
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 12) {
+                            endLabel(end)
+                            ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
+                            Spacer(minLength: 0)
+                            KeyBadge(song.effectiveKey, size: .small, songID: song.id)
+                            chevron
+                        }
+                        names(song)
                     }
-                    Spacer(minLength: 0)
-                    KeyBadge(song.effectiveKey, size: .small, songID: song.id)
                 } else {
-                    Text(.routePickSong)
-                        .foregroundStyle(.ink2)
-                    Spacer(minLength: 0)
+                    HStack(spacing: 12) {
+                        endLabel(end)
+                        if let song {
+                            ArtworkView(template: song.artworkURL, size: 40, key: song.effectiveKey, cornerRadius: 6)
+                            names(song)
+                            Spacer(minLength: 0)
+                            KeyBadge(song.effectiveKey, size: .small, songID: song.id)
+                        } else {
+                            Text(.routePickSong)
+                                .foregroundStyle(.ink2)
+                            Spacer(minLength: 0)
+                        }
+                        chevron
+                    }
                 }
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.ink3)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, wraps ? 8 : 0)
@@ -186,12 +197,37 @@ struct RouteSheet: View {
         .accessibilityIdentifier("route.\(end.rawValue)")
     }
 
+    private func endLabel(_ end: End) -> some View {
+        Text(end == .from ? .jotFrom : .routeTo)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.ink2)
+            .fixedSize()
+            .frame(minWidth: 44, alignment: .leading)
+    }
+
+    private func names(_ song: Song) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: song.display.title).font(.body.weight(.semibold)).lineLimit(wraps ? nil : 1)
+            // The artists wrap rather than cut beside the badge: a long credit takes a second line
+            // (the audit, 2026-11-18: "Tiësto, Jonas Blue & Rita Ora" was clipped).
+            Text(verbatim: song.display.artists).font(.subheadline).foregroundStyle(.ink2)
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.up.chevron.down")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.ink3)
+    }
+
     private var betweenPicker: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(.routeBetween)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.ink2)
-            HStack(spacing: 8) {
+            // At accessibility sizes Another Path goes under the picker: side by side they ran past the
+            // sheet's edges (audit 2026-11-18 night).
+            (wraps ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))) {
             Picker(selection: $between) {
                 Text(.routeBetweenAny).tag(0)
                 ForEach(1...4, id: \.self) { count in
@@ -269,7 +305,8 @@ struct RouteSheet: View {
         // whole-app, item 3).
         .buttonStyle(.secondary)
         .accessibilityIdentifier("route.showInSky")
-        HStack(spacing: 10) {
+        // One under the other at accessibility sizes, where two side by side didn't fit their words.
+        (wraps ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))) {
             Button {
                 saveChain(route)
             } label: {
@@ -381,6 +418,7 @@ private struct RouteHopRow: View {
     }
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Gold for a link he already has; otherwise the two keys' colours, the way Jot draws its hop.
     @ViewBuilder
@@ -403,6 +441,10 @@ private struct RouteHopRow: View {
                 .frame(width: 2, height: 28)
                 .padding(.leading, 21)
                 .accessibilityHidden(true)
+            // At accessibility sizes the chips, the energy step and the flames go one under the other.
+            (dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                : AnyLayout(HStackLayout(spacing: 10))) {
             if let from, let to {
                 RelationChips(from: from, to: to, proven: saved != nil, wraps: true)
             }
@@ -419,6 +461,7 @@ private struct RouteHopRow: View {
             }
             if let saved, saved.flames > 0 {
                 Flames(saved.flames)
+            }
             }
             Spacer(minLength: 0)
         }

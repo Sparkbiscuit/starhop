@@ -19,6 +19,9 @@ struct BoothHost: ViewModifier {
             #if os(iOS)
             .fullScreenCover(isPresented: $app.isBoothPresented) {
                 BoothScreen { app.isBoothPresented = false }
+                    // Booth's type is already stage-sized; past AX3 it ran wider than the phone (audit
+                    // 2026-11-18 night). AX3 is still the largest type in the app.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                     .interactiveDismissDisabled()
             }
             #else
