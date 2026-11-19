@@ -24,6 +24,30 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
     private let zoneID: CKRecordZone.ID
     private let engine = Mutex<CKSyncEngine?>(nil)
     private let watcher = Mutex<AnyDatabaseCancellable?>(nil)
+    private let journalEntries = Mutex<[String]>([])
+    private let eventCounts = Mutex<[String: Int]>([:])
+
+    /// The last 200 events from CloudKit, one line each, oldest first, with any error's code: for the
+    /// two-device soak (App/Debug/SoakDriver.swift). Nothing reads it to decide anything.
+    public var journal: [String] {
+        journalEntries.withLock { $0 }
+    }
+
+    /// How many of each event this engine has handled (`"didFetchChanges"`, `"sentRecordZoneChanges"`,
+    /// ...), for the soak to tell when a fetch or a send has finished.
+    public func count(of event: String) -> Int {
+        eventCounts.withLock { $0[event] ?? 0 }
+    }
+
+    private func note(_ kind: String, _ detail: String) {
+        let line = detail.isEmpty ? kind : "\(kind) \(detail)"
+        let stamp = Date().formatted(.iso8601.time(includingFractionalSeconds: true))
+        journalEntries.withLock { entries in
+            entries.append("\(stamp) \(line)")
+            if entries.count > 200 { entries.removeFirst(entries.count - 200) }
+        }
+        eventCounts.withLock { $0[kind, default: 0] += 1 }
+    }
 
     public init(
         database: StarhopDatabase,
@@ -34,10 +58,31 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
         self.containerIdentifier = containerIdentifier
         self.zoneID = CKRecordZone.ID(zoneName: Self.zoneName, ownerName: CKCurrentUserDefaultName)
         self.coordinator = SyncCoordinator(database: database, context: context)
+        let scheduler = SyncScheduler(
+            fetch: { [weak self] in try await self?.current?.fetchChanges() },
+            send: { [weak self] in try await self?.current?.sendChanges() },
+            hasChangesToSend: { [weak self] in
+                guard let state = self?.current?.state else { return false }
+                return !state.pendingRecordZoneChanges.isEmpty || !state.pendingDatabaseChanges.isEmpty
+            }
+        )
+        schedulers.withLock { $0 = scheduler }
     }
 
-    /// Starts syncing: the engine from its saved state, the coordinator attached, and local changes
-    /// watched. The engine fetches and sends on its own from here (`automaticallySync`).
+    private let schedulers = Mutex<SyncScheduler?>(nil)
+
+    /// When this engine fetches and sends (`SyncScheduler`).
+    public var scheduler: SyncScheduler? {
+        schedulers.withLock { $0 }
+    }
+
+    /// Fetches, then sends what's waiting: at launch (`start()` does it) and when the app comes to the front.
+    public func syncNow() async {
+        await scheduler?.syncNow()
+    }
+
+    /// Starts syncing: the engine from its saved state, the coordinator attached, local changes watched,
+    /// and a first fetch and send (`SyncScheduler`, which fetches and sends from here).
     public func start() async throws {
         let state = try await coordinator.savedEngineState().flatMap(Self.decodeState)
         // The coordinator knows its engine before the engine exists, so an event it sends at once lands.
@@ -50,8 +95,14 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
         if let status = try? await container.accountStatus() {
             await coordinator.accountAvailable(status == .available)
             if status == .available, let user = try? await container.userRecordID() {
+                // The soak compares the two devices' accounts by this prefix of the user record name.
+                note("account", "available user=\(user.recordName.prefix(10))")
                 try await coordinator.confirmAccount(user.recordName)
+            } else {
+                note("account", "status=\(status.rawValue)")
             }
+        } else {
+            note("account", "status unreadable")
         }
         let coordinator = coordinator
         let observation = DatabaseRegionObservation(tracking: Table(SyncTables.pending))
@@ -59,25 +110,81 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
             Task { try? await coordinator.localChangesDidCommit() }
         })
         watcher.withLock { $0 = cancellable }
+        // The launch's fetch: whatever the other device did while this app was closed. Not awaited, so the
+        // status row doesn't wait on the network.
+        let scheduler = scheduler
+        Task { await scheduler?.syncNow() }
     }
 
     /// Stops watching and cancels what's in flight. Pending changes stay in the database.
     public func stop() async {
         watcher.withLock { $0 = nil }
+        await scheduler?.stop()
         let current = engine.withLock { $0 }
         await current?.cancelOperations()
     }
 
     private func makeEngine(state: CKSyncEngine.State.Serialization?) {
         let container = CKContainer(identifier: containerIdentifier)
-        let configuration = CKSyncEngine.Configuration(
+        var configuration = CKSyncEngine.Configuration(
             database: container.privateCloudDatabase, stateSerialization: state, delegate: self
         )
+        // Fetches and sends are `SyncScheduler`'s: with automatic sync, CKSyncEngine fetches only after a
+        // push, never at launch, and its fetchChanges() doesn't ask the server.
+        configuration.automaticallySync = false
         engine.withLock { $0 = CKSyncEngine(configuration) }
     }
 
     private var current: CKSyncEngine? {
         engine.withLock { $0 }
+    }
+
+    /// For the soak: the engine's own bookkeeping, and what Starhop's zone holds on the server, read
+    /// directly with no change token. Lines of text; it changes nothing.
+    public func probe() async -> [String] {
+        var lines: [String] = []
+        if let engine = current {
+            let state = engine.state
+            lines.append("engine pending records=\(state.pendingRecordZoneChanges.count) database=\(state.pendingDatabaseChanges.count) untracked=\(state.hasPendingUntrackedChanges)")
+        }
+        let database = CKContainer(identifier: containerIdentifier).privateCloudDatabase
+        do {
+            let zones = try await database.allRecordZones()
+            lines.append("zones on the server: \(zones.map(\.zoneID.zoneName))")
+        } catch {
+            lines.append("listing zones failed: \(error)")
+        }
+        do {
+            var token: CKServerChangeToken?
+            var count = 0
+            var ideas: [String] = []
+            var more = true
+            while more {
+                let result = try await database.recordZoneChanges(inZoneWith: zoneID, since: token)
+                count += result.modificationResultsByID.count
+                ideas += result.modificationResultsByID.keys.map(\.recordName).filter { $0.hasPrefix("idea:") }
+                token = result.changeToken
+                more = result.moreComing
+            }
+            lines.append("records in the zone: \(count); ideas: \(ideas.sorted())")
+        } catch {
+            lines.append("reading the zone failed: \(error)")
+        }
+        if let engine = current {
+            for (name, options) in [
+                ("all", CKSyncEngine.FetchChangesOptions()),
+                ("zone", CKSyncEngine.FetchChangesOptions(scope: .zoneIDs([zoneID]))),
+            ] {
+                let start = Date()
+                do {
+                    try await engine.fetchChanges(options)
+                    lines.append("fetchChanges(\(name)) returned in \(Date().timeIntervalSince(start))s")
+                } catch {
+                    lines.append("fetchChanges(\(name)) threw after \(Date().timeIntervalSince(start))s: \(error)")
+                }
+            }
+        }
+        return lines
     }
 
     // MARK: - SyncEngineDriver
@@ -93,8 +200,11 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
         }
     }
 
+    /// Hands changes to the engine and sends them soon (`SyncScheduler`; automatic sync is off). Called from
+    /// inside the engine's events too, so the send runs on its own task, never inside the event.
     public func add(_ changes: [SyncPendingChange]) {
         current?.state.add(pendingRecordZoneChanges: changes.map(engineChange))
+        sendSoon()
     }
 
     public func remove(_ changes: [SyncPendingChange]) {
@@ -103,19 +213,30 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
 
     public func addZoneSave() {
         current?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: zoneID))])
+        sendSoon()
     }
 
+    private func sendSoon() {
+        let scheduler = scheduler
+        Task { await scheduler?.sendSoon() }
+    }
+
+    /// Fetches from the server now, one fetch at a time (a push, the soak). Returns when it's applied.
     public func fetchChanges() async throws {
-        try await current?.fetchChanges()
+        await scheduler?.fetchNow()
     }
 
     public func sendChanges() async throws {
         try await current?.sendChanges()
     }
 
+    /// A fresh engine fetches nothing by itself with automatic sync off, so this starts its full fetch
+    /// (on its own task: this runs inside the coordinator, sometimes inside an event).
     public func restartFromScratch() async {
         await current?.cancelOperations()
         makeEngine(state: nil)
+        let scheduler = scheduler
+        Task { await scheduler?.syncNow() }
     }
 
     private func engineChange(_ change: SyncPendingChange) -> CKSyncEngine.PendingRecordZoneChange {
@@ -129,7 +250,10 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
 
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
         // Events from an engine replaced by a restart are stale.
-        guard syncEngine === current, let translated = translate(event) else { return }
+        guard syncEngine === current else { return }
+        let (kind, detail) = Self.describe(event)
+        note(kind, detail)
+        guard let translated = translate(event) else { return }
         await coordinator.handle(translated)
     }
 
@@ -149,6 +273,48 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
                 return nil
             }
             return record.makeCKRecord(zoneID: zoneID)
+        }
+    }
+
+    /// One line for the journal: the event's name, and what it carried (record names, capped, and errors).
+    static func describe(_ event: CKSyncEngine.Event) -> (String, String) {
+        func names(_ list: [String]) -> String {
+            list.count <= 12 ? list.joined(separator: ",") : list.prefix(12).joined(separator: ",") + ",+\(list.count - 12)"
+        }
+        func error(_ error: CKError) -> String {
+            "\(error.code.rawValue) \(error.localizedDescription)"
+        }
+        switch event {
+        case .stateUpdate:
+            return ("stateUpdate", "")
+        case let .accountChange(change):
+            switch change.changeType {
+            case .signIn: return ("accountChange", "signIn")
+            case .signOut: return ("accountChange", "signOut")
+            case .switchAccounts: return ("accountChange", "switchAccounts")
+            @unknown default: return ("accountChange", "unknown")
+            }
+        case let .fetchedDatabaseChanges(changes):
+            return ("fetchedDatabaseChanges", "modified=\(changes.modifications.count) deleted=\(changes.deletions.count)")
+        case let .fetchedRecordZoneChanges(changes):
+            let modified = changes.modifications.map(\.record.recordID.recordName)
+            let deleted = changes.deletions.map(\.recordID.recordName)
+            return ("fetchedRecordZoneChanges", "modified=\(modified.count)[\(names(modified))] deleted=\(deleted.count)[\(names(deleted))]")
+        case let .sentDatabaseChanges(sent):
+            let failed = sent.failedZoneSaves.map { "\($0.zone.zoneID.zoneName): \(error($0.error))" }
+            return ("sentDatabaseChanges", "savedZones=\(sent.savedZones.count) failedZoneSaves=\(failed)")
+        case let .sentRecordZoneChanges(sent):
+            let saved = sent.savedRecords.map(\.recordID.recordName)
+            let failedSaves = sent.failedRecordSaves.prefix(12).map { "\($0.record.recordID.recordName): \(error($0.error))" }
+            let failedDeletes = sent.failedRecordDeletes.prefix(12).map { "\($0.key.recordName): \(error($0.value))" }
+            return ("sentRecordZoneChanges", "saved=\(saved.count)[\(names(saved))] failedSaves=\(sent.failedRecordSaves.count)\(failedSaves) deleted=\(sent.deletedRecordIDs.count) failedDeletes=\(sent.failedRecordDeletes.count)\(failedDeletes)")
+        case .willFetchChanges: return ("willFetchChanges", "")
+        case .willFetchRecordZoneChanges: return ("willFetchRecordZoneChanges", "")
+        case .didFetchRecordZoneChanges: return ("didFetchRecordZoneChanges", "")
+        case .didFetchChanges: return ("didFetchChanges", "")
+        case .willSendChanges: return ("willSendChanges", "")
+        case .didSendChanges: return ("didSendChanges", "")
+        @unknown default: return ("unknownEvent", "")
         }
     }
 

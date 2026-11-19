@@ -46,6 +46,13 @@ final class SyncModel {
     @ObservationIgnored private var observation: AnyDatabaseCancellable?
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
 
+    #if DEBUG
+    /// The running engine, for the two-device soak's driver (App/Debug/SoakDriver.swift).
+    var debugEngine: CloudSyncEngine? { engine }
+    /// `CloudSyncEngine.start()` threw, for the soak's driver.
+    var debugStartFailed: Bool { startFailed }
+    #endif
+
     init(decision: SyncLaunch.Decision = SyncModel.launchDecision()) {
         self.decision = decision
         self.display = SyncDisplay(decision: decision, status: nil)
@@ -88,7 +95,7 @@ final class SyncModel {
     }
 
     /// The app came to the front: a full iCloud tries again, anything the engine dropped is handed over
-    /// again, and the status is read afresh.
+    /// again, the other device's changes are fetched, and the status is read afresh.
     func appBecameActive(library: LibraryModel) {
         guard isEnabled else { return }
         guard let engine else {
@@ -97,6 +104,9 @@ final class SyncModel {
         }
         Task {
             try? await engine.coordinator.retry()
+            // What the other device changed while this app was in the background: a push may not have
+            // woken it (SyncScheduler).
+            await engine.syncNow()
             await refresh()
         }
     }

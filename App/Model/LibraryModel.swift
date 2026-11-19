@@ -117,7 +117,10 @@ final class LibraryModel {
         let url = try StarhopDatabase.defaultURL()
         #if DEBUG
         if DebugFlags.bool("StarhopScratch") {
-            return url.deletingLastPathComponent().appending(path: "Scratch.sqlite", directoryHint: .notDirectory)
+            // `-StarhopScratchName Soak`: Soak.sqlite, a scratch library no other Debug run on this Mac opens
+            // (the sync soak's, App/Debug/SoakDriver.swift).
+            let name = DebugFlags.string("StarhopScratchName").map { $0 + ".sqlite" } ?? "Scratch.sqlite"
+            return url.deletingLastPathComponent().appending(path: name, directoryHint: .notDirectory)
         }
         #endif
         return url
