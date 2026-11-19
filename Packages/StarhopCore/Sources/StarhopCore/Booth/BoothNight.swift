@@ -355,9 +355,21 @@ extension BoothNight {
 }
 
 extension TransitionGraph {
-    /// The best saved transition that runs from `from` into `to` (a mashup counts either way), or nil.
+    /// The best saved transition that runs from `from` into `to` (a mashup counts either way), or nil, in
+    /// Booth's order (`BoothPlan`): rating, then the star, then status, then the graph's order. So Now's
+    /// played key and in cue come from the link Up Next showed.
     public func bestEdge(from: String, to: String) -> Edge? {
-        outEdges(from).first { $0.to == to }
+        var best: Edge?
+        for edge in outEdges(from) where edge.to == to {
+            guard let current = best else {
+                best = edge
+                continue
+            }
+            // The graph sorts by rating, then the star: only an edge level with the best on both can beat it.
+            let t = edge.transition, c = current.transition
+            if t.rating == c.rating, t.starred == c.starred, t.status > c.status { best = edge }
+        }
+        return best
     }
 }
 

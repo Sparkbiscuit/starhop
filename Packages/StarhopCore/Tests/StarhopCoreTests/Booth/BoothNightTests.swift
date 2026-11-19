@@ -373,6 +373,53 @@ struct BoothNightTests {
         #expect(edge?.cueIn == 50)
     }
 
+    @Test("Mixed in over a pair with a transition and a mashup, Now follows the link Up Next showed")
+    func nowFollowsUpNextLink() {
+        let t0 = Self.t0
+        // Older and untried: lands 60s in, plays as it is. Newer and played: lands at 0:00, in 2B. Same flames.
+        let idea = Transition(from: "a", to: "b", kind: .transition, inAt: 60, status: .idea, createdAt: t0)
+        let mashup = Transition(
+            from: "a", to: "b", kind: .mashup, inAt: 0, toKey: Camelot.parseKey("2B"), status: .played,
+            createdAt: t0.addingTimeInterval(10)
+        )
+        let graph = TransitionGraph([idea, mashup])
+        let songs = BoothPlanTests.songs(["a", "b"])
+        var night = BoothNight.song("a", at: t0)
+        night.choose("b", source: .proven)
+        let plan = BoothPlan(night: night, setlist: nil, songs: songs, graph: graph)
+        #expect(plan.upNextLink?.kind == .mashup)
+        #expect(plan.upNextLink?.nextKey == Camelot.parseKey("2B"))
+
+        let mixedAt = t0.addingTimeInterval(100)
+        night.mixIn(at: mixedAt, in: nil)
+        #expect(graph.bestEdge(from: "a", to: "b")?.transition.kind == .mashup)
+        #expect(night.nowPlayedKey(in: graph) == Camelot.parseKey("2B"))
+        #expect(night.position(at: mixedAt.addingTimeInterval(5), in: graph) == 5)
+        let after = BoothPlan(night: night, setlist: nil, songs: songs, graph: graph)
+        let glance = BoothGlance(night: night, plan: after, song: { id in songs.first { $0.id == id } }, graph: graph)
+        #expect(glance?.now.key == Camelot.parseKey("2B"))
+        #expect(glance?.now.positionStart == mixedAt)
+    }
+
+    @Test("Between two links on one pair, a higher rating beats status, and a full tie keeps the oldest, as in Up Next")
+    func bestEdgeOrder() {
+        let t0 = Self.t0
+        let better = Transition(from: "a", to: "b", kind: .transition, rating: Rating(3), inAt: 60, status: .idea, createdAt: t0.addingTimeInterval(10))
+        let played = Transition(from: "a", to: "b", kind: .mashup, rating: Rating(1), inAt: 0, status: .played, createdAt: t0)
+        let byRating = TransitionGraph([better, played])
+        var night = BoothNight.song("a", at: t0)
+        night.choose("b", source: .proven)
+        let songs = BoothPlanTests.songs(["a", "b"])
+        #expect(BoothPlan(night: night, setlist: nil, songs: songs, graph: byRating).upNextLink?.kind == .transition)
+        #expect(byRating.bestEdge(from: "a", to: "b")?.transition.kind == .transition)
+
+        let older = Transition(from: "a", to: "b", kind: .mashup, inAt: 5, status: .tested, createdAt: t0)
+        let newer = Transition(from: "a", to: "b", kind: .transition, inAt: 9, status: .tested, createdAt: t0.addingTimeInterval(10))
+        let tied = TransitionGraph([newer, older])
+        #expect(BoothPlan(night: night, setlist: nil, songs: songs, graph: tied).upNextLink?.kind == .mashup)
+        #expect(tied.bestEdge(from: "a", to: "b")?.transition.kind == .mashup)
+    }
+
     @Test("The night runs from its first song")
     func duration() {
         var night = BoothNight.song("a", at: Self.t0)
