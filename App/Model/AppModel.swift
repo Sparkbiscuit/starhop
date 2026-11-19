@@ -225,7 +225,8 @@ final class AppModel {
     /// Set by the root from the size class: compact pushes Song and presents a transition as a sheet,
     /// regular opens the inspector. The iPhone has no tab for Ideas or Import, so going compact on Ideas
     /// moves to Library with Ideas pushed on it, and on Import to Library. Going regular moves a transition
-    /// the sheet was showing to the inspector.
+    /// the sheet was showing to the inspector, and otherwise puts Ideas or Add Songs pushed on the Library
+    /// back in their own sections, so resizing loses neither.
     var isCompact = false {
         didSet {
             if isCompact {
@@ -238,6 +239,11 @@ final class AppModel {
                 presentedTransition = nil
                 inspectedTransitionID = presented.id
                 isInspectorPresented = true
+            } else if section == .library, let top = libraryPath.last, top == .ideas || top == .addSongs {
+                // The regular root shows only `section`. A transition sheet wins above, since it needs a
+                // section with an inspector.
+                libraryPath.removeAll()
+                section = top == .ideas ? .ideas : .importing
             }
         }
     }
