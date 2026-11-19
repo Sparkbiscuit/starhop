@@ -22,8 +22,6 @@ struct SongRow: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .footnote) private var keyColumn: CGFloat = 40
-    @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 48
     /// The least room the names need before the columns give way to the stacked layout.
     @ScaledMetric(relativeTo: .body) private var namesMinimum: CGFloat = 120
 

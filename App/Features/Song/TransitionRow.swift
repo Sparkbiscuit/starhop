@@ -25,7 +25,6 @@ struct TransitionRow: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 40
 
     /// The song whose page this is: the transition's other end.
     private var this: Song? {

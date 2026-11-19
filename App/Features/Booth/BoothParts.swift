@@ -8,8 +8,6 @@ import SwiftUI
 struct BoothNowBlock: View {
     let song: Song
     let metrics: BoothMetrics
-    /// Up Next's out cue, which the estimate counts down to.
-    let upNextOut: Double?
 
     @Environment(BoothModel.self) private var booth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

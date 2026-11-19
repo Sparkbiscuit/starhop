@@ -74,8 +74,6 @@ struct SetSongRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .subheadline) private var positionWidth: CGFloat = SetLayout.positionWidth
-    @ScaledMetric(relativeTo: .caption2) private var keyColumn: CGFloat = 36
-    @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 40
     /// The least room the names need before the columns give way to the stacked layout.
     @ScaledMetric(relativeTo: .body) private var namesMinimum: CGFloat = 120
     /// Bumped when a song goes into another set from the menu, for its light impact.

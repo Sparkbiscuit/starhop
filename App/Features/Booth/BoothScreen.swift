@@ -344,7 +344,7 @@ struct BoothScreen: View {
     private func playing(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
-                BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
+                BoothNowBlock(song: now, metrics: metrics)
                     .id(nowID)
                     .transition(nowTransition)
             }

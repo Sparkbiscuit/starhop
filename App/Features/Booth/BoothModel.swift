@@ -32,9 +32,6 @@ final class BoothModel {
         case back
     }
 
-    /// A route is being found for the request.
-    private(set) var isFindingRoute = false
-
     /// Booth is on screen somewhere: the screen stays awake and nothing plays (`BoothScreen`).
     var isShowing = false
 
@@ -208,12 +205,10 @@ final class BoothModel {
     private func findRoute(to songID: String, keepingUpNext: Bool) {
         guard let nowID = night?.nowID else { return }
         cancelRoute()
-        isFindingRoute = true
         let songs = library.songs, transitions = library.transitions, played = night?.playedIDs ?? []
         routeTask = Task { [weak self] in
             let route = await Self.route(from: nowID, to: songID, songs: songs, transitions: transitions, played: played)
             guard !Task.isCancelled, let self else { return }
-            self.isFindingRoute = false
             self.night?.setRoute(route?.songIDs, to: songID, keepingUpNext: keepingUpNext)
         }
     }
@@ -221,7 +216,6 @@ final class BoothModel {
     private func cancelRoute() {
         routeTask?.cancel()
         routeTask = nil
-        isFindingRoute = false
     }
 
     /// A request with no route yet (Mixed In or Back landed before it was found) is routed from the Now it
