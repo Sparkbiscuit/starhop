@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopStore
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -33,6 +34,8 @@ struct StarhopCommands: Commands {
     let player: PreviewPlayer
     /// Passed in, not read from the environment: menus don't inherit it.
     let booth: BoothModel
+    /// The music files' reading, for the Song menu's Read File Again and Locate File….
+    let fileReading: FullTrackQueue
 
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
@@ -342,6 +345,12 @@ struct StarhopCommands: Commands {
             .disabled(commandSong?.appleMusicURL == nil)
             Divider()
             songAddCommands
+            // Read File Again or Locate File…, only while the song's music file needs it
+            // (docs/design/analyzer-states.md, 7 and 10).
+            if let song = commandSong, FileActions.available(for: song, files: fileReading) != nil {
+                Divider()
+                SongFileMenuItem(song: song, files: fileReading, library: library, app: app)
+            }
         }
 
         CommandMenu(Text(.menuTransition)) {

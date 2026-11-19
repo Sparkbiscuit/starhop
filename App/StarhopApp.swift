@@ -119,7 +119,7 @@ struct StarhopApp: App {
         .windowResizability(.contentMinSize)
         #endif
         .commands {
-            StarhopCommands(library: library, player: player, booth: booth)
+            StarhopCommands(library: library, player: player, booth: booth, fileReading: fileReading)
             NetworkCommands()
         }
         #if os(macOS)

@@ -38,11 +38,29 @@ final class AppModel {
     /// Filters the Library to the songs that could come next after `id`, and shows it.
     func showFits(_ id: String) {
         fitsSongID = id
+        showsUnreadFiles = false
         if isCompact {
             libraryPath.removeAll()
         }
         section = .library
     }
+
+    /// The Library's Couldn't Read filter (docs/design/analyzer-states.md, 16): only the songs whose music
+    /// files couldn't be read, in the user's sort.
+    var showsUnreadFiles = false
+
+    /// Filters the Library to the songs whose files couldn't be read, and shows it.
+    func showUnreadFiles() {
+        showsUnreadFiles = true
+        fitsSongID = nil
+        if isCompact {
+            libraryPath.removeAll()
+        }
+        section = .library
+    }
+
+    /// Locate File…: the song whose music file the file picker is finding. The picker shows while it's set.
+    var locatingFileSongID: String?
 
     /// Bumped to ask the Library to focus its search field (⌘F).
     private(set) var searchFocusRequest = 0

@@ -34,6 +34,14 @@ public struct FileBookmarks: Sendable {
     }
 
     public static let system = FileBookmarks(make: SystemBookmarks.make, resolve: SystemBookmarks.resolve)
+
+    /// Where the file was when the bookmark was made, read from the bookmark without resolving it, so it
+    /// works for a file that's gone: Locate File's picker opens in that folder. Nil for data that isn't a
+    /// bookmark.
+    public static func storedURL(_ data: Data) -> URL? {
+        let values = URL.resourceValues(forKeys: [.pathKey], fromBookmarkData: data)
+        return values?.path.map { URL(fileURLWithPath: $0) }
+    }
 }
 
 enum SystemBookmarks {
