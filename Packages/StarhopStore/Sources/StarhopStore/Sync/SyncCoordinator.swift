@@ -324,8 +324,8 @@ public actor SyncCoordinator {
         try localChangesDidCommit()
     }
 
-    /// The end of a fetch: a clean one settles an owed refetch; then the purge, and everything pending is
-    /// handed over again, so nothing the engine dropped waits for a relaunch.
+    /// The end of a fetch: a clean one settles an owed refetch; then the purge, and a retry: everything pending
+    /// is handed over again, what a full iCloud held back included, so nothing waits for a relaunch.
     private func fetchEnded() throws {
         if fetchingEverything, !fetchFailed, try store.needsRefetch() {
             try store.setNeedsRefetch(false)
@@ -339,7 +339,7 @@ public actor SyncCoordinator {
         guard try store.pause() == nil else { return }
         let cutoff = context.now().addingTimeInterval(-SyncStore.tombstoneWindow)
         try store.purgeTombstones(before: cutoff)
-        try handOverAll()
+        try retry()
     }
 
     private func sent(
