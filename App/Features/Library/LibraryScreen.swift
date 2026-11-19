@@ -40,21 +40,20 @@ struct LibraryScreen: View {
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @FocusState private var isSearchFocused: Bool
     @State private var catalog = LibraryCatalogSearch()
+    /// The library in its order, sorted again only when the songs, transitions or sort change, not on every
+    /// keystroke or background tick.
+    @State private var sortedSongs = SortedSongs()
 
     var body: some View {
         @Bindable var app = app
         let query = LibraryQuery(app.searchText)
-        let graph = library.graph
         let fits = app.fitsSongID.flatMap { library.song($0) }
         let fitted = fits.map(fitting)
         let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
         let work = LibraryWork(backfill: backfill, analysis: analysis, files: fileReading)
         let unread = UnreadFiles(songs: library.songs, files: fileReading)
         let showsUnread = app.showsUnreadFiles && fits == nil
-        let sorted = app.sort.order.sorted(library.songs) { id in
-            let degree = graph.degree(of: id)
-            return degree.incoming + degree.outgoing
-        }
+        let sorted = sortedSongs.songs(library, sort: app.sort)
         let songs = query.filter(fitted?.map(\.song) ?? (showsUnread ? sorted.filter { unread.reasons[$0.id] != nil } : sorted))
         let fileReasons = showsUnread ? unread.reasons : [:]
         // Not over a search or a filter: it would read as one of their results.
@@ -221,6 +220,31 @@ struct LibraryScreen: View {
         // Two facts, the count and what's happening: "271 songs · finding 240 in Apple Music".
         let count = String(localized: .libraryCount(library.songs.count))
         return Text(verbatim: count + " · " + String(localized: work.words))
+    }
+
+    /// The library in `sort`'s order, worked out once per library revision (songs and transitions, which give
+    /// the link counts; `LibraryModel.apply` sets them together) and sort.
+    @MainActor
+    private final class SortedSongs {
+        private struct Key: Equatable {
+            let revision: Int
+            let sort: SongSort
+        }
+
+        private var key: Key?
+        private var cached: [Song] = []
+
+        func songs(_ library: LibraryModel, sort: SongSort) -> [Song] {
+            let key = Key(revision: library.revision, sort: sort)
+            if self.key == key { return cached }
+            let graph = library.graph
+            cached = sort.order.sorted(library.songs) { id in
+                let degree = graph.degree(of: id)
+                return degree.incoming + degree.outgoing
+            }
+            self.key = key
+            return cached
+        }
     }
 }
 
