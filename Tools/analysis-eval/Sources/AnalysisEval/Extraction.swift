@@ -4,9 +4,28 @@ import StarhopAnalysis
 /// Audio in, feature lines out: the one place that runs the analyzer.
 ///
 /// The clip pipeline is `Analyzer.analyze` over the first 45 seconds, which is what the app does with an Apple
-/// preview. The whole-file pipeline (step 1) plugs in beside it: a second `pipeline` name, the same
-/// `FeatureLine`, with `keyFeatures` filled in. Scoring doesn't change.
+/// preview. The whole-file pipeline sits beside it: `FullTrackAnalyzer.analyze` on the file's URL, as the app
+/// reads an imported file, written as a second `pipeline` name in the same `FeatureLine`. Scoring doesn't
+/// change.
 public enum Extraction {
+    public enum Pipeline: String, Sendable, CaseIterable {
+        /// `Analyzer.analyze` over the first 45 seconds of a file, decoded here.
+        case clip
+        /// `FullTrackAnalyzer.analyze`: the whole file, with its own reader.
+        case file
+    }
+
+    /// What the whole-file pipeline says in a line's `decoder`: AVFoundation's reader, inside
+    /// `FullTrackAnalyzer`, never `PreviewDecoder`.
+    public static let fileDecoder = "avfoundation"
+
+    /// The rate the whole-file analyzer decodes at, which a line's `sampleRate` states (it then decimates by
+    /// four for BPM and key).
+    static let fileSampleRate = 44100.0
+
+    /// What AVFoundation reads that we look for in a folder, by extension.
+    static let fileExtensions = ["m4a", "mp3", "wav", "aif", "aiff", "caf", "aac", "flac", "mp4"]
+
     public enum Decoder: String, Sendable, CaseIterable {
         /// `PreviewDecoder`, the app's own: any file AudioToolbox reads, in memory.
         case audiotoolbox
@@ -61,6 +80,20 @@ public enum Extraction {
         return found
     }
 
+    /// The audio files in `directory` by id, for the whole-file pipeline: any extension AVFoundation reads. Two
+    /// files with one stem give the first in name order.
+    public static func wholeFiles(in directory: URL) throws -> [String: URL] {
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+        var found: [String: URL] = [:]
+        for name in names {
+            let url = directory.appending(path: name)
+            guard fileExtensions.contains(url.pathExtension.lowercased()) else { continue }
+            let id = url.deletingPathExtension().lastPathComponent
+            if found[id] == nil { found[id] = url }
+        }
+        return found
+    }
+
     /// One track through the clip pipeline.
     public static func clipLine(id: String, url: URL, decoder: Decoder, tempoRange: Range<Double> = Analyzer.defaultTempoRange) throws -> FeatureLine {
         let clock = ContinuousClock()
@@ -77,6 +110,28 @@ public enum Extraction {
         return FeatureLine(
             id: id, pipeline: "clip", decoder: decoder.rawValue, sampleRate: audio.sampleRate, tempoRange: tempoRange, result: result,
             decodeMs: milliseconds(decodeTime), analysisMs: milliseconds(analysisTime)
+        )
+    }
+
+    /// One whole file through `FullTrackAnalyzer.analyzeWithKeyFeatures`: the same result `analyze` gives, and
+    /// the numbers behind its key (`KeyFeatures`, plan 3.5), which the line carries as `keyFeatures`. Decoding
+    /// and analysis are one call there, so the whole wall time is `analysisMs` and `decodeMs` is left out. A
+    /// failure keeps its typed reason ("protected", "damaged", "tooLong", ...) in the error's text.
+    public static func fileLine(
+        id: String, url: URL, tempoRange: Range<Double> = Analyzer.defaultTempoRange
+    ) async throws -> FeatureLine {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let reading: (result: AnalysisResult, keyFeatures: KeyFeatures)
+        do {
+            reading = try await FullTrackAnalyzer.analyzeWithKeyFeatures(url, tempoRange: tempoRange)
+        } catch {
+            throw ExtractionError.unreadable("\(url.lastPathComponent): \(error)")
+        }
+        let elapsed = start.duration(to: clock.now)
+        return FeatureLine(
+            id: id, pipeline: Pipeline.file.rawValue, decoder: fileDecoder, sampleRate: fileSampleRate, tempoRange: tempoRange,
+            result: reading.result, keyFeatures: reading.keyFeatures, analysisMs: milliseconds(elapsed)
         )
     }
 
@@ -146,6 +201,30 @@ public enum Extraction {
             progress?(id)
             do {
                 run.lines.append(try clipLine(id: id, url: file.url, decoder: file.decoder))
+            } catch {
+                run.failures.append((id, String(describing: error)))
+            }
+        }
+        return run
+    }
+
+    /// Every file in `directory` (or just `only`'s ids) through the whole-file pipeline, one at a time so the
+    /// timings are clean, in id order (or `only`'s order). A file that won't read is a failure with its
+    /// reason; the rest still run.
+    public static func runFiles(
+        directory: URL, only: [String]? = nil, progress: (@Sendable (String) -> Void)? = nil
+    ) async throws -> Run {
+        let files = try wholeFiles(in: directory)
+        let ids = only ?? files.keys.sorted()
+        var run = Run()
+        for id in ids {
+            guard let url = files[id] else {
+                run.noAudio.append(id)
+                continue
+            }
+            progress?(id)
+            do {
+                run.lines.append(try await fileLine(id: id, url: url))
             } catch {
                 run.failures.append((id, String(describing: error)))
             }

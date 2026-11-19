@@ -115,7 +115,12 @@ public struct LabelSet: Codable, Sendable {
     }
 
     public static func load(_ set: String, data: URL = EvalPaths.data) throws -> LabelSet {
-        let url = directory(set, data: data).appending(path: "labels.json")
+        try load(file: directory(set, data: data).appending(path: "labels.json"), expecting: set)
+    }
+
+    /// Labels from any file, for a set whose truth lives outside the repo (the owner's own files, under
+    /// build/datasets/). `name`, when given, must be the set the file says it is.
+    public static func load(file url: URL, expecting name: String? = nil) throws -> LabelSet {
         guard let bytes = try? Data(contentsOf: url) else { throw LabelError.missing(url) }
         let labels: LabelSet
         do {
@@ -123,7 +128,7 @@ public struct LabelSet: Codable, Sendable {
         } catch {
             throw LabelError.invalid("\(url.path) won't decode: \(error)")
         }
-        try labels.validate(expecting: set)
+        try labels.validate(expecting: name)
         return labels
     }
 

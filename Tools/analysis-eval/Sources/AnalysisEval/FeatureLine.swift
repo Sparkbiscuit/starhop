@@ -12,11 +12,11 @@ public struct FeatureLine: Codable, Sendable, Hashable {
     public var format: Int
     /// The label's `id` (the audio file's name without its extension).
     public var id: String
-    /// "clip": `Analyzer.analyze` over the first 45 seconds, as the app reads a preview. "file": the whole-file
-    /// analyzer (step 1), when it lands.
+    /// "clip": `Analyzer.analyze` over the first 45 seconds, as the app reads a preview. "file":
+    /// `FullTrackAnalyzer.analyze` over the whole file, as the app reads an import.
     public var pipeline: String
     /// "audiotoolbox": `PreviewDecoder`, the app's own. "f32": the web harness's ffmpeg decode, raw interleaved
-    /// stereo float at 44.1 kHz.
+    /// stereo float at 44.1 kHz. "avfoundation": the whole-file analyzer's own reader.
     public var decoder: String
     /// `Analyzer.version` when this was made. A line from an older version is stale.
     public var analyzerVersion: Int
