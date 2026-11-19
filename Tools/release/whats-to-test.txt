@@ -1,8 +1,7 @@
-Shazam capture, Booth from the Dynamic Island, and new widgets and controls.
-- New: Listen. In Jot, tap Listen in an empty song and Shazam names what's playing. When both songs came from Listen, the pair saves as Heard and Jot stays open for the next one (A to B, then B to C). DJ edits and pitched mixes often don't match. The first time, it asks for the microphone. On iPhone, iPad and Mac.
-- New: a Listen quick action (press and hold the app icon), and Listen and Booth controls for Control Center, the Lock Screen and the Action button, beside Jot's gold one.
-- New: the Try Next widget, small and medium. One untried pair that should work, a new one each day at 6am. Tap it to jot that pair.
-- Booth's Live Activity: long-press the Dynamic Island for Mixed In and Back. The Lock Screen's how line reads "In 0:32 · Echo Out".
-- iCloud sync is built in but stays off in TestFlight for now: the Library (and Settings on the Mac) says "iCloud sync is coming soon".
-- Mix check's reasons show whole BPMs.
-Try: Listen to a song from a speaker, then the next one; open Control Center and add Listen and Booth; press Mixed In in the island with the app closed.
+Your own music files, read from start to finish.
+- New: Import a File… (in the Add menu, or drop files on the window) takes music files: MP3, M4A, WAV, AIFF and FLAC. Starhop reads each one's BPM, key and energy from the whole track, not a 30-second preview. The Library says "reading files, 3 of 12" while it works, and the song page says "Read from the whole file". djay's values and your own corrections still win.
+- Copy-protected files (old iTunes purchases, Apple Music downloads) can't be read by any app.
+- If you quit mid-read, the rest wait until you import them again. Remembering your files comes next.
+- Jot's song chips wrap at the largest text sizes instead of cutting off.
+- iCloud sync stays off in TestFlight for now.
+Try: import the songs in your rips folder and compare their BPM and key with djay.
