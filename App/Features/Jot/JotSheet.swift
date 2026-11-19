@@ -888,7 +888,13 @@ struct JotSheet: View {
 
     private func clear(_ slot: Field) {
         withAnimation(Motion.standard.current) {
-            if slot == .from { from = nil } else { into = nil }
+            if slot == .from {
+                from = nil
+            } else {
+                into = nil
+                // The key was for the song that was Into; whichever song comes next plays in its own.
+                toKey = nil
+            }
             listenNotes[slot] = nil
         }
         focus = slot
@@ -898,6 +904,8 @@ struct JotSheet: View {
         withAnimation(Motion.standard.current) {
             (from, into) = (into, from)
             (fromQuery, intoQuery) = (intoQuery, fromQuery)
+            // The key was for the song that was Into; the pair has turned round.
+            toKey = nil
         }
     }
 
