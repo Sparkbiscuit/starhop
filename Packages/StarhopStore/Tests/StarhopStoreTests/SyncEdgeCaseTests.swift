@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import StarhopCore
+import Synchronization
 import Testing
 @testable import StarhopStore
 
@@ -164,6 +165,32 @@ struct SyncEdgeCaseTests {
         #expect(try await ipad.coordinator.status == .on)
         try await ipad.coordinator.confirmAccount("user-2")
         #expect(try await ipad.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
+    }
+
+    @Test("A send's saves land in one transaction, so syncPending's observers fire once, not once a record")
+    func savesLandTogether() async throws {
+        let clock = TestClock()
+        let device = try await Device.make("phone", cloud: FakeCloud(), clock: clock, batchSize: 400)
+        try device.database.sourceImporter.importSongs((1...400).map { catalogSong($0, title: "Song \($0)", at: clock.now) }, at: clock.tick())
+        try await device.coordinator.localChangesDidCommit()
+        var saved: [SyncRecord] = []
+        for case let .save(name) in device.engine.pendingChanges {
+            if let record = try await device.coordinator.recordToSave(named: name) {
+                saved.append(SyncRecord(
+                    recordType: record.recordType, recordName: name, fields: record.fields,
+                    systemFields: FakeCloud.systemFields(tag: 1, name: name)
+                ))
+            }
+        }
+        #expect(saved.count == 400)
+        let commits = Mutex(0)
+        let observation = DatabaseRegionObservation(tracking: Table(SyncTables.pending))
+            .start(in: device.database.writer, onError: { _ in }, onChange: { _ in commits.withLock { $0 += 1 } })
+        defer { observation.cancel() }
+        await device.coordinator.handle(.sentRecordChanges(saved: saved, failedSaves: [], deleted: [], failedDeletes: []))
+        #expect(try device.pendingCount() == 0)
+        #expect(await device.coordinator.lastError == nil)
+        #expect(commits.withLock { $0 } == 1)
     }
 
     // MARK: - Back on the library's own account before the person answered
