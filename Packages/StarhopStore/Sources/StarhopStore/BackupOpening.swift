@@ -62,9 +62,8 @@ public struct BackupOpeningReport: Sendable, Hashable {
 extension BackupImporter {
     /// Opens a backup the user picked, dropped or opened from another app: checks its `app` key, imports it
     /// in one transaction, and reports what happened. The caller reads the bytes (inside security-scoped
-    /// access) and passes the file's real name, which decides whether a web bundle's analysis values are
-    /// preview estimates (`WebBundle.analysisSource(forFileName:)`). Synchronous and thread-safe: the app
-    /// calls it off the main actor.
+    /// access) and passes the file's real name, for the report. Synchronous and thread-safe: the app calls it
+    /// off the main actor.
     public func open(_ data: Data, fileName: String, at date: Date = Date()) throws(BackupOpeningFailure) -> BackupOpeningReport {
         let file: BackupFile
         do {
@@ -72,7 +71,7 @@ extension BackupImporter {
         } catch {
             throw BackupOpeningFailure(error)
         }
-        let snapshot = file.snapshot(analysisSource: WebBundle.analysisSource(forFileName: fileName))
+        let snapshot = file.snapshot()
         do {
             return try writer.write { db in
                 let summary = try Self.merge(snapshot, into: db, at: date)

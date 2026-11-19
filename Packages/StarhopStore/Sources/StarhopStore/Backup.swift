@@ -54,25 +54,24 @@ public struct BackupImporter: Sendable {
         self.writer = writer
     }
 
-    /// Reads and imports the file at `url`. Its name decides the source of a web bundle's analysis values
-    /// (`WebBundle.analysisSource(forFileName:)`). The caller handles security-scoped access.
+    /// Reads and imports the file at `url`. The caller handles security-scoped access.
     /// - Throws: `BackupFileError` when the file isn't a library, or the read or database error.
     @discardableResult
     public func importFile(at url: URL, at date: Date = Date()) throws -> ImportSummary {
         try importData(Data(contentsOf: url), fileName: url.lastPathComponent, at: date)
     }
 
-    /// Checks and imports a file's bytes.
+    /// Checks and imports a file's bytes. The name no longer changes anything: a web bundle's analysis values
+    /// are preview estimates whatever the file is called (`WebTrack.webAnalyzerVersion`).
     /// - Throws: `BackupFileError` when the data isn't a library, or the database error.
     @discardableResult
     public func importData(_ data: Data, fileName: String? = nil, at date: Date = Date()) throws -> ImportSummary {
-        let file = try BackupFile.read(data)
-        return try importFile(file, analysisSource: WebBundle.analysisSource(forFileName: fileName), at: date)
+        try importFile(try BackupFile.read(data), at: date)
     }
 
     @discardableResult
-    public func importFile(_ file: BackupFile, analysisSource: ValueSource = .web, at date: Date = Date()) throws -> ImportSummary {
-        try importSnapshot(file.snapshot(analysisSource: analysisSource), at: date)
+    public func importFile(_ file: BackupFile, at date: Date = Date()) throws -> ImportSummary {
+        try importSnapshot(file.snapshot(), at: date)
     }
 
     @discardableResult

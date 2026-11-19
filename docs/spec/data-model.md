@@ -105,14 +105,14 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 | `highlighted` | `starred` |
 | `override.bpm` / `.key` / `.energy` | the override fields |
 | `imported` (rekordbox) | tier 1 values |
-| `analysis` | values with source `previewEstimate` |
+| `analysis` | values with source `previewEstimate`, analyzer version 1 |
 
 - **Keep as they are:** `url` (the Apple Music link), the track `rating` (kept, though not shown in v1) and the set `targetMinutes`.
 - **IDs and dates:** web link IDs (`ln:notes0`) are replaced by the deterministic transition ID. Dates are epoch milliseconds.
 - **Keys:** the web stores a key as `{tonic 0-11, mode}` (`web/src/lib/audio/types.ts`).
 
 - `.starhop.json` is the backup format: version 2 of the web's `.segue.json` bundle (`web/src/lib/state.ts`, `makeBundle`). It holds songs, transitions, sets and ideas.
-- The importer reads both. Version 1 (web) bundles have no song sources or confidence, so imported BPM/key values are marked with source `web`.
+- The importer reads both. A version 1 (web) bundle's `analysis` block only ever came from the web's preview analyzer (`web/src/lib/audio/analysis.ts`, version 1), so its BPM, key and energy are imported as preview estimates of analyzer version 1, whatever the file is called, and a newer analyzer replaces a measure it has moved on. Builds before 2026-11-18 imported them as `web` (tier 3), which nothing replaced, so the web's energy stuck; the store's v6 migration turns those stored values into version 1 preview estimates (only the exact source `web`, which nothing else ever wrote). `web` now means only a source this build doesn't know.
 - **Lengths in a web bundle.** The bundle doesn't say where a length came from, but the web only ever took a catalog song's length from Apple: iTunes Search's `trackTimeMillis` (`web/src/lib/itunes.ts`, `tools/make-seed.mjs`) or MusicKit's `durationInMillis` (`musickit.ts`), through `candidateToTrack` and `addCandidates`; changing a match takes the new song's, and a shared link carries the sharer's (`export.ts`). Its one other length is rekordbox's `TotalTime` (`ImportView.tsx`), on a `local:` song with no `appleId`. So a length on a track with an `appleId` is imported as `appleMusic`, and any other as unknown. A native backup carries `durationSource` as it is, and the exporter writes it.
 - `/Users/nichris/Desktop/Starhop/DJ notes.segue.json` is Nick's starter library: his four DJ notes, 32 songs, 14 transitions and 7 ideas, matched to Apple Music. It's the M0 test data.
 - Backup and export are always free, Pro or not.

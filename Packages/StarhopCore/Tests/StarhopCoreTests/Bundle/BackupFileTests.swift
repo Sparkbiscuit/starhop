@@ -79,7 +79,7 @@ struct BackupFileTests {
 struct StarhopBackupTests {
     @Test("Round-trips through its file with nothing lost")
     func roundTrip() throws {
-        var snapshot = BundleFixture.bundle().snapshot(analysisSource: .previewEstimate)
+        var snapshot = BundleFixture.bundle().snapshot()
         snapshot.aliases = [SongAlias(oldID: "local:old", newID: "am:101", createdAt: BundleFixture.date(50))]
         let backup = StarhopBackup(snapshot: snapshot, exportedAt: BundleFixture.date(100))
         let data = try backup.encoded()

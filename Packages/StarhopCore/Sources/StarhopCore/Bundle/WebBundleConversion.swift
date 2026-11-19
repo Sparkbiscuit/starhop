@@ -12,32 +12,19 @@ import Foundation
 /// | `highlighted` | `starred` |
 /// | `override.bpm` / `.key` / `.energy` | `bpmOverride` / `keyOverride` / `energyOverride` |
 /// | `imported` (rekordbox) | tier 1 values, source `rekordbox` |
-/// | `analysis` | resolved values with the caller's source: `previewEstimate` for the enriched seed, else `web` |
+/// | `analysis` | resolved values sourced `previewEstimate`, analyzer version 1 (`WebTrack.webAnalyzerVersion`) |
 /// | epoch milliseconds | `Date` |
 ///
 /// Kept as they are: `url`, the track `rating` and the set `targetMinutes`. Dropped: `analysisError` (a
 /// local diagnostic) and the analyzer's extras (chroma, beat offsets, loudness), which nothing native reads.
 extension WebBundle {
-    /// The file-name mark of M0's enriched seed. `web/tools/enrich-seed.ts` writes
-    /// `DJ notes.enriched.segue.json`: the plain seed with the web analyzer's preview estimates in
-    /// `track.analysis`, and nothing else changed, so nothing inside the file says it was enriched.
-    public static let enrichedFileMark = ".enriched."
-
-    /// Where a bundle's `analysis` values came from, judged by its file name: `previewEstimate` for the
-    /// enriched seed (docs/milestones.md, M0 step 5), `web` for any other web bundle, since version 1 doesn't
-    /// record its sources (docs/spec/data-model.md). A renamed enriched file reads as `web`, the safer label.
-    public static func analysisSource(forFileName fileName: String?) -> ValueSource {
-        guard let fileName, fileName.lowercased().contains(enrichedFileMark) else { return .web }
-        return .previewEstimate
-    }
-
     /// The bundle as native values. Self-links are dropped (the web's graph ignores them), and links that
     /// land on the same transition ID (a repeated pair, or a mashup saved both ways round) merge into one.
-    public func snapshot(analysisSource: ValueSource = .web) -> LibrarySnapshot {
+    public func snapshot() -> LibrarySnapshot {
         var songs: [Song] = []
         var songIndex: [String: Int] = [:]
         for track in tracks {
-            let song = track.song(analysisSource: analysisSource)
+            let song = track.song()
             if let index = songIndex[song.id] {
                 songs[index] = songs[index].fillingGaps(from: song)
             } else {
@@ -71,9 +58,18 @@ extension WebTrack {
     /// The confidence given to a tier 1 value from the user's DJ software: it matches what the decks show.
     static let djSoftwareConfidence = 1.0
 
-    public func song(analysisSource: ValueSource) -> Song {
+    /// The analyzer version a bundle's `analysis` values count as. Only the web's preview analyzer ever wrote
+    /// `track.analysis` (web/src/lib/audio/analysis.ts), at its version 1, which is also the version the
+    /// native analyzer's floors count from (`ResolvedValue.effectiveAnalyzerVersion`). So they're preview
+    /// estimates like the native analyzer's, and a newer analyzer replaces a measure it has moved on (energy
+    /// v1, 7 or 8 for nearly every club track) while a better source still replaces all of them. Builds
+    /// before 2026-11-18 stored them as `web` (tier 3), which nothing replaced; the store's v6 migration
+    /// re-tiers those.
+    public static let webAnalyzerVersion = 1
+
+    public func song() -> Song {
         let updated = EpochMilliseconds.date(updatedAt)
-        let values = resolvedValues(analysisSource: analysisSource, date: updated)
+        let values = resolvedValues(date: updated)
         return Song(
             id: id,
             title: title,
@@ -109,8 +105,10 @@ extension WebTrack {
     /// `trackKey`. Energy only ever comes from the analysis. Every value is dated by the track's `updatedAt`,
     /// the last time the web touched it; the analyzer doesn't date its results.
     private func resolvedValues(
-        analysisSource: ValueSource, date: Date
+        date: Date
     ) -> (bpm: ResolvedValue<Double>?, key: ResolvedValue<MusicalKey>?, energy: ResolvedValue<Int>?) {
+        let analysisSource = ValueSource.previewEstimate
+        let version = Self.webAnalyzerVersion
         var bpm: ResolvedValue<Double>?
         var key: ResolvedValue<MusicalKey>?
         var energy: ResolvedValue<Int>?
@@ -119,18 +117,20 @@ extension WebTrack {
             if let value = analysis.bpm.flatMap(Self.validBPM) {
                 bpm = ResolvedValue(
                     value: value, source: analysisSource, confidence: analysis.bpmConfidence ?? 0,
-                    candidates: (analysis.bpmCandidates ?? []).compactMap { Self.validBPM($0.bpm) }, date: date
+                    candidates: (analysis.bpmCandidates ?? []).compactMap { Self.validBPM($0.bpm) }, date: date,
+                    analyzerVersion: version
                 )
             }
             if let value = analysis.key {
                 key = ResolvedValue(
                     value: value, source: analysisSource, confidence: analysis.keyConfidence ?? 0,
-                    candidates: (analysis.keyCandidates ?? []).map(\.key), date: date
+                    candidates: (analysis.keyCandidates ?? []).map(\.key), date: date,
+                    analyzerVersion: version
                 )
             }
             if let value = analysis.energy.flatMap(Self.validEnergy) {
                 // The analyzer reports no confidence for energy.
-                energy = ResolvedValue(value: value, source: analysisSource, confidence: 0, date: date)
+                energy = ResolvedValue(value: value, source: analysisSource, confidence: 0, date: date, analyzerVersion: version)
             }
         }
         if let value = imported?.bpm.flatMap(Self.validBPM) {
