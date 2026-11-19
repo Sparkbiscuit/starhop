@@ -2575,7 +2575,9 @@ final class NetworkModel {
                 wheelness = Array(repeating: morph.toWheel ? 1 : 0, count: wheelness.count)
                 dialTrim = morph.toWheel ? 1 : 0
                 dialFade = dialTrim
-                if morph.dissolves { setFieldsAtRest() }
+                // A glide keeps the clouds at rest; one that took over a dissolving morph (the library
+                // changed as Keys and Links switched) finishes it here, while the chart is faded out.
+                setFieldsAtRest()
                 if morph.fit {
                     zoom = morph.toCamera.zoom
                     center = morph.toCamera.center
@@ -2625,7 +2627,8 @@ final class NetworkModel {
         dialTrim = morph.toWheel ? 1 : 0
         dialFade = dialTrim
         chartAlpha = 1
-        if morph.dissolves { setFieldsAtRest() }
+        // A glide keeps the clouds at rest; one that took over a dissolving morph finishes it here.
+        setFieldsAtRest()
         if morph.fit {
             zoom = morph.toCamera.zoom
             center = morph.toCamera.center
@@ -2770,7 +2773,8 @@ final class NetworkModel {
         let fromCamera: StarMapCamera
         let toCamera: StarMapCamera
         let fit: Bool
-        /// Switching arrangement: the clouds dissolve and re-form (a glide keeps them).
+        /// Switching arrangement: the clouds dissolve and re-form (a glide keeps them at rest, and finishes a
+        /// dissolve it took over).
         let dissolves: Bool
         var duration: Double {
             crossfade ? 0.2 : max(min(spring.settlingDuration, 1.1) + (delays.max() ?? 0), dissolves ? 0.8 : 0)
