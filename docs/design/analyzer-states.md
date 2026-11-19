@@ -152,3 +152,34 @@ With the bookmarks agent's Debug flags, on starhop-phone and starhop-ipad, and t
 4. The Star Map's line while files are read.
 5. AX L: the line wraps and the link goes under it; the notice row and the filtered rows don't cut.
 6. Then by hand on the Mac: move a file in Finder, open its song, Locate File…, and the song is read again.
+
+## The gate, 2026-11-18 23:40
+
+**Pass,** at 90d269c, on starhop-phone and starhop-ipad, 36 shots with the bookmarks agent's flags.
+
+**What passed:**
+- **The line under the strip, each state as worded:**
+  - 1 paused, "Paused in Low Power Mode";
+  - 3 "Read from the whole file";
+  - 6 copy-protected, over the preview's estimates;
+  - 7 damaged, with Read Again inline in `goldText`;
+  - 8 too long;
+  - 9 no beat, with the BPM tile empty, never "?";
+  - 10 not found, with Locate File… under it;
+  - 11 in iCloud, over empty tiles.
+- **The quiet states:** 4, 5 and 12 show nothing.
+- **The tiles** keep their own sources: "Estimate", "Whole file", "From your DJ app".
+- **The Library:**
+  - "reading files, 3 of 12", then the two paused lines in the subtitle;
+  - the Star Map's "Reading files, 3 of 12" over the view control.
+- **The notice:**
+  - on iPhone, a row above Add Songs: `waveform.slash` in `ink2`, "4 files couldn't be read", a chevron;
+  - on iPad, a capsule over the table with Show and ✕.
+- **The list:**
+  - "Couldn't Read · 4", with the reason after the artist: "Damaged", "File not found", "Over 15 minutes".
+  - Where it's tight, the artist gives way first ("Starhop D… · Over 15 minutes"), which is right.
+- **AX L:** the lines wrap, Locate File… goes under, and the notice and the list wrap without cutting.
+
+**One departure, accepted:** the filter token leaves with a ✕ in the capsule rather than a "Show All Songs" link. It's clear and compact. Next build, give the Fits token the same ✕ so the Library's two filters look alike.
+
+**Not shot:** state 2 ("Tidal Static" didn't open from the flag; it's the same line as 1, so it's low risk), the Read Again and Locate File… taps, and the Mac. By hand on the Mac, as the doc's step 6 says: move a file, Locate File…, and the song reads again.
