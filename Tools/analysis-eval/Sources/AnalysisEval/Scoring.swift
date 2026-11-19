@@ -211,6 +211,14 @@ public struct Scoring: Sendable {
         return Scoring(labels: labels, lines: try FeatureFile.read(features ?? FeatureFile.url(set: set, data: data)))
     }
 
+    /// A set whose labels live in a file of their own, outside `data/` (and outside the repo): the features
+    /// default to `features.jsonl` beside the labels. Nothing of this is ever recorded.
+    public static func load(labelsFile: URL, set: String? = nil, features: URL? = nil) throws -> Scoring {
+        let labels = try LabelSet.load(file: labelsFile, expecting: set)
+        let lines = try FeatureFile.read(features ?? labelsFile.deletingLastPathComponent().appending(path: "features.jsonl"))
+        return Scoring(labels: labels, lines: lines)
+    }
+
     public var all: Metrics {
         Metrics(tracks)
     }
