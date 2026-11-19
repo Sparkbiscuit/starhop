@@ -565,6 +565,18 @@
         }
       }
     },
+    "backup.beforeCleanupStem" : {
+      "comment" : "The start of the backup file's name written once, on its own, before the 2026-11-19 cleanup took the iCloud test's songs, sets and ideas out of the library; the date follows (\"Starhop Library before cleanup 2026-11-19.starhop.json\"). It's in the app's Documents folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Library before cleanup"
+          }
+        }
+      }
+    },
     "backup.nameStem" : {
       "comment" : "The start of a backup file's name, before its date (\"Starhop Library 2026-11-17.starhop.json\").",
       "extractionState" : "manual",

@@ -689,3 +689,6 @@ library.work.filesPausedLowPower
 library.work.filesPausedHot
 starMap.work.filesPausedLowPower
 starMap.work.filesPausedHot
+
+# Added 2026-11-19, the one-time cleanup after the sync soak: the name of the backup it writes first.
+backup.beforeCleanupStem

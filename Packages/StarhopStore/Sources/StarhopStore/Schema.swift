@@ -17,14 +17,14 @@ import StarhopCore
 /// - From v4, triggers mark every insert, update and delete on those six tables as a pending sync change
 ///   (`syncPending`). A later migration that rewrites rows is marked too, so the rewrite syncs; one that
 ///   shouldn't sync must set `syncState.applyingRemote` around its writes, as applying iCloud's changes does.
-/// - Tables that are this device's alone (the sync bookkeeping from v4, `localFile` from v5) have no
-///   triggers and belong to no `SyncRecordType`, so nothing in them ever leaves the device.
+/// - Tables that are this device's alone (the sync bookkeeping from v4, `localFile` from v5, `oneTimeJob`
+///   from v7) have no triggers and belong to no `SyncRecordType`, so nothing in them ever leaves the device.
 public enum StarhopSchema {
     /// The record format version written into every row's `v`.
     public static let recordVersion = 1
 
     /// The registered migrations, oldest first.
-    public static let migrationIDs = ["v1", "v2", "v3", "v4", "v5", "v6"]
+    public static let migrationIDs = ["v1", "v2", "v3", "v4", "v5", "v6", "v7"]
 
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -37,6 +37,8 @@ public enum StarhopSchema {
         migrator.registerMigration("v5", migrate: addLocalFiles)
         // v6: a web bundle's analysis values become the preview estimates they are.
         migrator.registerMigration("v6", migrate: retierWebAnalysis)
+        // v7: the one-time jobs that have run on this library (SoakCleanup.swift).
+        migrator.registerMigration("v7", migrate: addOneTimeJobs)
         return migrator
     }
 
