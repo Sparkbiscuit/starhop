@@ -35,6 +35,83 @@ struct PlaylistCSVTests {
         #expect(CSVTable(data: data).rows == [["Title"], ["Tiësto"]])
     }
 
+    // MARK: - Encodings
+
+    static let accented = "Title,Artist\r\nTiësto – Red Lights,Röyksopp\r\nStraße,Mötley Crüe\r\n"
+    static let accentedRows = [["Title", "Artist"], ["Tiësto – Red Lights", "Röyksopp"], ["Straße", "Mötley Crüe"]]
+
+    /// `text` as UTF-16, with a byte order mark unless `bom` is false, in either order (Excel's "Unicode
+    /// Text" is little endian).
+    static func utf16(_ text: String, bigEndian: Bool, bom: Bool = true) -> Data {
+        var bytes: [UInt8] = bom ? (bigEndian ? [0xFE, 0xFF] : [0xFF, 0xFE]) : []
+        for unit in text.utf16 {
+            bytes += bigEndian ? [UInt8(unit >> 8), UInt8(unit & 0xFF)] : [UInt8(unit & 0xFF), UInt8(unit >> 8)]
+        }
+        return Data(bytes)
+    }
+
+    @Test("UTF-16 with a byte order mark reads, either way round, ahead of the UTF-8 guess")
+    func utf16() {
+        #expect(CSVTable(data: Self.utf16(Self.accented, bigEndian: false)).rows == Self.accentedRows)
+        #expect(CSVTable(data: Self.utf16(Self.accented, bigEndian: true)).rows == Self.accentedRows)
+        // Tab separated, as Excel writes "Unicode Text": the separator is found after decoding.
+        let tabs = Self.utf16("Title\tArtist\r\nA, B\tC\r\n", bigEndian: false)
+        #expect(CSVTable(data: tabs).rows == [["Title", "Artist"], ["A, B", "C"]])
+        // And as a playlist: the titles come through whole, not as one letter between NULs.
+        let batch = try? PlaylistCSV.read(Self.utf16(Self.accented, bigEndian: false), name: "x")
+        #expect(batch?.tracks.map(\.title) == ["Tiësto – Red Lights", "Straße"])
+        #expect(batch?.tracks.map(\.artist) == ["Röyksopp", "Mötley Crüe"])
+        // A half character at the end (a cut file) doesn't lose the rest.
+        let cut = Self.utf16("Title\nA\n", bigEndian: false) + Data([0x41])
+        #expect(CSVTable(data: cut).rows == [["Title"], ["A"]])
+    }
+
+    @Test("UTF-8 reads with or without its byte order mark")
+    func utf8() {
+        #expect(CSVTable(data: Data(Self.accented.utf8)).rows == Self.accentedRows)
+        #expect(CSVTable(data: Data([0xEF, 0xBB, 0xBF]) + Data(Self.accented.utf8)).rows == Self.accentedRows)
+    }
+
+    @Test("Text with NULs is refused rather than imported as garbage")
+    func nuls() {
+        // UTF-16 with no byte order mark is NUL, letter, NUL, letter.
+        let bare = Self.utf16("Title,Artist\nA,B\n", bigEndian: false, bom: false)
+        #expect(CSVTable(data: bare).rows.isEmpty)
+        #expect(CSVTable(data: Self.utf16("Title,Artist\nA,B\n", bigEndian: true, bom: false)).rows.isEmpty)
+        #expect(CSVTable(data: Data("Title,Artist\nA\0,B\n".utf8)).rows.isEmpty)
+        #expect(CSVTable(text: "Title,Artist\nA,B\0\n").rows.isEmpty)
+        #expect(throws: PlaylistCSVError.noRows) {
+            try PlaylistCSV.read(bare, name: "x")
+        }
+        // A binary file isn't a playlist either.
+        #expect(throws: PlaylistCSVError.self) {
+            try PlaylistCSV.read(Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D]), name: "x")
+        }
+    }
+
+    @Test("Windows Latin 1 reads, curly quotes and dashes included")
+    func windows1252() throws {
+        let data = try #require(Self.accented.data(using: .windowsCP1252))
+        #expect(CSVTable(data: data).rows == Self.accentedRows)
+        let quoted = try #require("Title,Artist\nDon\u{2019}t Stop \u{2013} \u{201C}Remix\u{201D},Beyoncé\n".data(using: .windowsCP1252))
+        #expect(CSVTable(data: quoted).rows == [["Title", "Artist"], ["Don\u{2019}t Stop \u{2013} \u{201C}Remix\u{201D}", "Beyoncé"]])
+        // Accents alone, with no curly punctuation to go by: Windows, as before.
+        let plain = try #require("Title,Artist\nCafé del Mar,Zoë\n".data(using: .windowsCP1252))
+        #expect(CSVTable(data: plain).rows == [["Title", "Artist"], ["Café del Mar", "Zoë"]])
+    }
+
+    @Test("Mac Excel's CSV (Macintosh) is Mac Roman, and is told from Windows by where its letters land")
+    func macRoman() throws {
+        let data = try #require(Self.accented.data(using: .macOSRoman))
+        // Mac Roman's ë, ö, ü and ß are bytes Windows reads as punctuation or symbols between two letters.
+        #expect(CSVTable(data: data).rows == Self.accentedRows)
+        let german = try #require("Title,Artist\nÜber den Wolken,Reinhard Mey\nGrün,Müller\n".data(using: .macOSRoman))
+        #expect(CSVTable(data: german).rows == [["Title", "Artist"], ["Über den Wolken", "Reinhard Mey"], ["Grün", "Müller"]])
+        // Bytes Windows has no character for are Mac Roman for certain.
+        let undefined = try #require("Title,Artist\nÅsa,Françoise\nHélène,Gaëtan\n".data(using: .macOSRoman))
+        #expect(CSVTable(data: undefined).rows == [["Title", "Artist"], ["Åsa", "Françoise"], ["Hélène", "Gaëtan"]])
+    }
+
     // MARK: - Exportify
 
     static let exportify = """
