@@ -44,7 +44,7 @@ struct LocalFileStoreTests {
         #expect(before["syncPending"]?.isEmpty == false)
 
         let database = try StarhopDatabase(queue)
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5", "v6"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(try rows() == before, "no row in any table changed, updatedAt included")
         #expect(try database.localFiles.all().isEmpty)
         let columns = try database.reader.read { db in try db.columns(in: "localFile").map(\.name) }

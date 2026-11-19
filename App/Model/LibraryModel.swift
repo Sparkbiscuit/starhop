@@ -105,9 +105,13 @@ final class LibraryModel {
         }
     }
 
+    /// Opens and migrates the library, then runs the one-time cleanup after the sync soak
+    /// (`SoakCleanupLaunch`) before anything else can read it: everything waits on `open()`.
     @concurrent
     private nonisolated static func openDefault() async throws -> StarhopDatabase {
-        try StarhopDatabase.open(at: try databaseURL())
+        let database = try StarhopDatabase.open(at: try databaseURL())
+        SoakCleanupLaunch.run(on: database)
+        return database
     }
 
     /// The database file: `Library.sqlite`. In Debug builds `-StarhopScratch YES` opens `Scratch.sqlite`

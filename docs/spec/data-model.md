@@ -68,7 +68,7 @@ One table with a `kind`: `set` (a full set) or `chain` (a saved run of two to fo
 
 - **Ideas:** id, text, kind (artist, note, unresolved), createdAt. Lines from notes that aren't songs yet.
 - **Settings that sync:** key notation (Camelot, Open Key, musical), tempo fold range, maximum pitch for the mix check (default 6%), whether key lock is assumed (default on), learned mix-check weights, whether preview estimates are allowed.
-- **Local only, never synced:** folder bookmarks, file paths, waveform and analysis caches, the djay database snapshot, search caches, StoreKit state (StoreKit keeps its own).
+- **Local only, never synced:** folder bookmarks, file paths, waveform and analysis caches, the djay database snapshot, search caches, StoreKit state (StoreKit keeps its own), and which one-time jobs have run on this library (`oneTimeJob`, v7).
 
 ## Storage and sync
 
