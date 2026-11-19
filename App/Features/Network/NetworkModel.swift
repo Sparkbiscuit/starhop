@@ -1047,11 +1047,11 @@ final class NetworkModel {
         isPlaced = false
         hovered = nil
         isBusy = false
-        clock.stop()
+        clock.invalidate()
     }
 
     func disappeared() {
-        clock.stop()
+        clock.invalidate()
     }
 
     func appeared() {
