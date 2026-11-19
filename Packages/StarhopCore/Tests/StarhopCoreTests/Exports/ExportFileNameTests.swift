@@ -28,6 +28,10 @@ struct ExportFileNameTests {
         #expect(name("a / b") == "a - b.csv")
         #expect(name(#"C:\Music\set"#) == "C-Music-set.csv")
         #expect(name("1/2/3") == "1-2-3.csv")
+        // A combining mark after a separator doesn't hide it.
+        #expect(name("Friday/\u{0301}x") == "Friday-\u{0301}x.csv")
+        #expect(name("a:\u{0301}b") == "a-\u{0301}b.csv")
+        #expect(name("x\\\u{0301}y") == "x-\u{0301}y.csv")
     }
 
     @Test("Characters Windows refuses and control characters are dropped")

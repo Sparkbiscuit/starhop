@@ -60,7 +60,9 @@ public enum ExportFileName {
     }
 
     private static func safeStem(_ name: String) -> String {
-        let separated = name.replacing(/(\s*)[\/\\:]+(\s*)/) { match in
+        // By scalar, as the loop below: by Character, a separator with a combining mark after it ("/\u{301}")
+        // is one character that isn't "/", and it would stay in the name as a path separator.
+        let separated = name.replacing(/(\s*)[\/\\:]+(\s*)/.matchingSemantics(.unicodeScalar)) { match in
             match.1.isEmpty && match.2.isEmpty ? "-" : " - "
         }
         var kept = String.UnicodeScalarView()
