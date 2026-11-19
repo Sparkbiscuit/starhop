@@ -91,11 +91,11 @@ public struct SongRepository: Sendable {
         try writer.write { db in try SongRecord(song).save(db) }
     }
 
-    /// Tombstones the song for sync. Its transitions and set slots are left alone: the undoable delete
-    /// action that removes those too belongs to the app's actions (M1). Returns false when there was no
-    /// live song with `id`.
+    /// Tombstones the song alone, leaving its transitions and set slots live: for tests and the store's own
+    /// use. The app deletes songs with `LibraryEditor.deleteSongs(ids:at:)`, which takes those with it and
+    /// returns the undo. Returns false when there was no live song with `id`.
     @discardableResult
-    public func delete(id: String, at date: Date = Date()) throws -> Bool {
+    func delete(id: String, at date: Date = Date()) throws -> Bool {
         try writer.write { db in try Self.tombstone(db, ids: [id], at: date) > 0 }
     }
 
