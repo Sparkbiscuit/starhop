@@ -2,6 +2,25 @@
 
 Newest at the top.
 
+## 2026-11-19, night: bug sweep from a cloud session (branch claude/ios-codebase-cleanup-99b8rb)
+
+- **For Nick:** merge the branch into main when a Mac build is next made. Nothing here was built in Xcode: App and Widgets edits were checked by reading, by an independent compile review, and, where the logic allowed, by compiling a copy against stubs. The first Mac and iOS build of the branch is the real compile check.
+- **What it is:** 30 commits, each a bug or a waste that two agents found and confirmed, most with a test that fails before the fix. No wording, layout or design changes.
+  - **Data and sync:** a whole-file reading that lands as the app goes to the background goes again instead of counting as Not Saved; back on the library's own iCloud account, a pending account question clears instead of letting Keep drop the merge bases (lesson 49's regression); the next fetch clears "iCloud is full"; a send's saves land in one transaction (400 commits to 1).
+  - **Crashes:** a CSV length of inf, 1e400 or a run of nines, a music file with an absurd duration, and Booth's spoken time on an odd cue no longer trap.
+  - **Behaviour:** Now follows the link Up Next showed after Mixed In; Back routes a request with no route; a set slot restored by undo shows again; Jot's Swap drops the old played key; a regular window ignores what a compact one left pushed (Song menu, Jot), and widening goes back to Ideas or Add Songs; Try Next changes at 6am on clock-change days; the Star Map keeps a drop through a quick Keys/Links switch or a rotation, settles the clouds after a mid-switch library change, and draws one lit cloud, not two; export names and CSV fields handle a combining mark after "/" or a quote; a cancelled iTunes search stops waiting; a hung MusicKit catalog call times out to iTunes.
+  - **Speed:** a Star Map drag at 2,000 songs (2.5ms a tick to under 1; a Reduce Motion drop 240ms to 3ms); a pinch on the tree redraws only its scale; the Library sorts once per change, not per keystroke; Paste Notes' search runs once per query; the hidden sky isn't restyled; the reading order isn't sorted twice.
+  - **Debug safety:** -StarhopReset now fails closed off the simulator: it deletes only a scratch library (lesson 76).
+  - **Tidying:** dead code and write-only state removed (four store observations, LibraryList, Booth state, a loudness helper, a counter); the Star Map's display link is released when the sky leaves.
+- **Tests, run on Linux with Swift 6.4.2** (a mirror with small shims; App, Widgets and StarhopAnalysis can't build there):
+  - StarhopCore 801/801 (792 before, 9 new).
+  - StarhopStore 291/292 (284 before, 8 new). The one failure is the real-bookmark test, which needs Apple's bookmarks; CloudSyncEngine and SyncMappingTests' CloudKit cases didn't run.
+  - StarhopSources 109/111 (110 before, 1 new). Both failures are Linux Foundation quirks (path standardising, libxml2 accepting truncated XML); AudioTagsTests (1 new) needs AVFoundation and didn't run.
+  - Under heavy load two timing budgets tripped once each (MapFourStepTests, FullTrackRereadTests); both pass alone.
+- **Independent review** of every App and Widgets hunk for compile errors and regressions: none found. Trade-offs it named, all intended: a MusicKit catalog call slower than 15s now starts the two-minute iTunes back-off; -StarhopReset does nothing on a physical device without -StarhopScratch YES (UI tests run on simulators, where it still resets); a glide that takes over a cloud dissolve snaps the clouds to rest at its end rather than fading them.
+- **Only a Mac or a device can check:** the Xcode build itself; a Star Map pinch, drag and Keys/Links switch; set swipe-delete then Undo; Booth Back; a CSV with a bad length; the Try Next widget across the next clock change (March 2027).
+- **Found, not fixed:** one verifier suspects a retain cycle that keeps the Star Map's NetworkModel alive after MapScreen goes (model to `onShowInTree` closure to MapScreen to its State); unconfirmed, worth a look in the memory graph. The mirror of the size-class fix (a regular window's Library selection outliving a switch to compact) was left for a separate change.
+
 ## 2026-11-18, 5pm: on main for tomorrow's build
 
 - **Analyzer step 3:** after Import, each music file is read from start to end while its scope is held, and BPM, key and energy go to the song it landed on (`FullTrackQueue`, `SongRepository.applyEstimates(_:toFile:...)`).
