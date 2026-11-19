@@ -35,8 +35,6 @@ final class PreviewAnalysisQueue {
     private(set) var waiting: [String] = []
     /// Songs being fetched and analyzed now.
     private(set) var inFlight: Set<String> = []
-    /// Songs analyzed and written since launch.
-    private(set) var analyzedCount = 0
     /// Whether it has looked at the library yet (a few seconds after launch): until then no song is known to
     /// be waiting, so none can be called stuck without a key (`KeyFinding`).
     private(set) var hasLooked = false
@@ -221,8 +219,6 @@ final class PreviewAnalysisQueue {
         }
         isWaitingForConnection = outcome == .offline
         switch outcome {
-        case .written:
-            analyzedCount += 1
         case let .failed(reason):
             Self.log.notice("No estimate for \(id, privacy: .public): \(reason, privacy: .public)")
         case .offline, .cancelled:
@@ -230,7 +226,7 @@ final class PreviewAnalysisQueue {
             tried = tried.filter { !$0.hasPrefix(id + "|") }
             if outcome == .offline { retryLater(database) }
             return
-        case .unchanged, .skipped:
+        case .written, .unchanged, .skipped:
             break
         }
         pump(database)

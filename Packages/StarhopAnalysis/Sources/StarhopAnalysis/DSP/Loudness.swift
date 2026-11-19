@@ -78,11 +78,7 @@ enum Loudness {
         var peakShortTerm = -70.0
     }
 
-    /// Integrated loudness in LUFS: BS.1770 gating over 400 ms blocks with 75% overlap. The floor is -70.
-    static func integratedLUFS(_ channels: [[Float]], _ fs: Double) -> Double {
-        measure(channels, fs).integrated
-    }
-
+    /// BS.1770 loudness: gating over 400 ms blocks with 75% overlap, and the short-term peak. The floor is -70.
     static func measure(_ channels: [[Float]], _ fs: Double) -> Measured {
         let n = channels.map(\.count).min() ?? 0
         guard n > 0, fs > 0 else { return Measured() }
