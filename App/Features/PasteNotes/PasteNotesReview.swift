@@ -389,6 +389,8 @@ struct NoteSearchPage: View {
     @State private var results: [CatalogCandidate] = []
     @State private var phase: Phase = .idle
     @State private var membership: LibraryMembership?
+    /// The library's rows for the last query and revision.
+    @State private var memo = Memo()
     #if os(macOS)
     @FocusState private var isFieldFocused: Bool
     #endif
@@ -410,8 +412,26 @@ struct NoteSearchPage: View {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private struct RowsKey: Equatable {
+        let query: String
+        let revision: Int
+    }
+
+    @MainActor
+    private final class Memo {
+        var key: RowsKey?
+        var songs: [Song] = []
+    }
+
+    /// Worked out again only when the query or the library changes, not on every redraw: the body reads it
+    /// several times, and the search runs over every song.
     private var librarySongs: [Song] {
-        trimmed.isEmpty ? [] : Array(GoToSongSearch.results(library.songs, query: trimmed).prefix(6))
+        let key = RowsKey(query: trimmed, revision: library.revision)
+        if memo.key == key { return memo.songs }
+        let songs: [Song] = trimmed.isEmpty ? [] : Array(GoToSongSearch.results(library.songs, query: trimmed).prefix(6))
+        memo.key = key
+        memo.songs = songs
+        return songs
     }
 
     /// The catalog's songs that aren't the library's: those are above.
