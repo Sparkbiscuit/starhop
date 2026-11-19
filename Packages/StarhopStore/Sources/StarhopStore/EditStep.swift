@@ -330,12 +330,11 @@ extension LibraryEditor {
     public func addSongs(_ songs: [Song], reviving: Bool = false, at: Date = Date()) throws -> SongAddition {
         let date = EpochMilliseconds.normalized(at)
         return try writer.write { db in
-            let before = Set(try SongRecord.fetchAll(db).map(\.song.id))
             let report = try SourceImporter.merge(songs, transitions: [], into: db, at: date, reviving: reviving)
-            let revived = Set(report.revivedSongIDs)
+            let brought = Set(report.addedSongIDs + report.revivedSongIDs)
             var seen: Set<String> = []
             let added = songs.compactMap { report.songIDs[$0.id] }
-                .filter { (!before.contains($0) || revived.contains($0)) && seen.insert($0).inserted }
+                .filter { brought.contains($0) && seen.insert($0).inserted }
             return SongAddition(
                 songIDs: report.songIDs,
                 undo: added.isEmpty ? nil : .deleteSongs(ids: added),

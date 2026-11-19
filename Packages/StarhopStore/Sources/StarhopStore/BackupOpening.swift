@@ -78,14 +78,13 @@ extension BackupImporter {
                 let summary = try Self.merge(snapshot, into: db, at: date)
                 let aliases = try SongAliasRepository.map(db)
                 let fileSongIDs = Set(snapshot.songs.filter { !$0.isDeleted }.map { aliases.resolve($0.id) })
-                let songs = try SongRepository.live.order(Column("addedAt"), StoreColumn.id).fetchAll(db).map(\.song)
-                let complete = songs.filter { fileSongIDs.contains($0.id) && $0.effectiveBPM != nil && $0.effectiveKey != nil }
+                let complete = try SongRepository.liveIDsWithBPMAndKey(db).intersection(fileSongIDs)
                 let graph = TransitionGraph(try TransitionRepository.all(db))
                 return BackupOpeningReport(
                     fileName: fileName,
                     summary: summary,
                     songsWithBPMAndKey: complete.count,
-                    chainStartID: graph.chainStart(among: songs.map(\.id))
+                    chainStartID: graph.chainStart(among: try SongRepository.liveIDsOldestFirst(db))
                 )
             }
         } catch {
