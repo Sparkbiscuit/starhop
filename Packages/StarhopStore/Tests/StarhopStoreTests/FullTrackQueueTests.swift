@@ -332,6 +332,52 @@ struct FullTrackQueueTests {
         #expect(queue.outcomes[fingerprint(0)] == .written)
     }
 
+    @Test("A reading that comes back after the cancel isn't a failure: its write is refused, and it goes first again")
+    func readingAfterCancel() async throws {
+        let database = try library(1)
+        let estimates = whole()
+        let calls = Mutex(0)
+        // Like FullTrackAnalyzer past its last cancel check (pooling the windows, building the result): the
+        // cancel lands and the reading comes back anyway, so GRDB refuses the cancelled task's write.
+        let read: FullTrackQueue.Read = { _, _ in
+            let call = calls.withLock { $0 += 1; return $0 }
+            if call == 1 {
+                while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(2)) }
+            }
+            return .read(estimates)
+        }
+        let queue = FullTrackQueue(versions: versions, maxConcurrent: 1, read: read)
+        queue.enqueue([job(0)], into: database)
+        #expect(await eventually { calls.withLock { $0 } == 1 })
+
+        queue.setConditions(.init(isInBackground: true))
+        #expect(await eventually { queue.inFlight.isEmpty })
+        #expect(queue.failures.isEmpty)
+        #expect(queue.waiting.map(\.fingerprint) == [fingerprint(0)], "it goes first again on return")
+        #expect(queue.runDone == 0, "a cancelled file isn't done")
+
+        queue.setConditions(.init())
+        await queue.waitUntilIdle()
+        #expect(calls.withLock { $0 } == 2)
+        #expect(queue.outcomes[fingerprint(0)] == .written)
+        #expect(try database.songs.song(id: SongID.file(fingerprint: fingerprint(0)))?.key?.source == .fullTrackAnalysis)
+    }
+
+    @Test("A write that fails with nothing cancelled is still Not Saved, and leaves the song as it was")
+    func writeFails() async throws {
+        let database = try library(1)
+        try await database.writer.write { db in
+            try db.execute(sql: "CREATE TRIGGER failInsert BEFORE INSERT ON localFile BEGIN SELECT RAISE(ABORT, 'no'); END")
+            try db.execute(sql: "CREATE TRIGGER failUpdate BEFORE UPDATE ON localFile BEGIN SELECT RAISE(ABORT, 'no'); END")
+        }
+        let queue = FullTrackQueue(versions: versions, maxConcurrent: 1, read: Stub(estimates: whole()).read)
+        queue.enqueue([job(0)], into: database)
+        await queue.waitUntilIdle()
+        #expect(queue.failures[fingerprint(0)] == .notSaved)
+        #expect(queue.outcomes[fingerprint(0)] == .failed(.notSaved))
+        #expect(try database.songs.song(id: SongID.file(fingerprint: fingerprint(0)))?.key == nil, "rolled back")
+    }
+
     @Test("An edit made while the file is read survives the write")
     func editDuringRead() async throws {
         let database = try library(1)

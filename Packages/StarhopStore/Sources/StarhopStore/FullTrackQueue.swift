@@ -698,7 +698,9 @@ public final class FullTrackQueue {
                     return (write, file)
                 }
             } catch {
-                return Processed(outcome: .failed(.notSaved))
+                // A cancelled worker's write is refused before it starts (GRDB throws `CancellationError`) or
+                // interrupted and rolled back: nothing was saved, so the file goes again like any cancelled reading.
+                return Processed(outcome: Task.isCancelled ? .cancelled : .failed(.notSaved))
             }
             let (write, file) = written
             if write.songs.isEmpty { return Processed(outcome: .noSong, file: file) }
