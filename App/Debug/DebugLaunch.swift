@@ -114,6 +114,8 @@ import SwiftUI
 ///   2s in, holds it 2.5s, then drops it; `-StarhopNetworkSynthetic <count>` draws a made-up library of that
 ///   many songs instead of the real one, for timing, and `-StarhopNetworkSyntheticLinked <count>` links only
 ///   that many of them (the rest show in the Keys rim, the Links belt and the "No key yet" cluster).
+/// - `-StarhopSoak <step>`: one step of the two-device iCloud sync soak (docs/plans/sync.md, The soak),
+///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
@@ -182,6 +184,10 @@ enum DebugLaunch {
         for flag in windowFlags {
             guard let value = DebugFlags.string(flag) else { continue }
             await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
+        }
+        // Last: the sync soak's step, which quits the app when it's done (App/Debug/SoakDriver.swift).
+        if SoakDriver.isActive {
+            await SoakDriver.run(library: library)
         }
     }
 
