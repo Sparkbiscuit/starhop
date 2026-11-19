@@ -266,6 +266,9 @@ struct LibraryTable: View {
 
             TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key, order: .forward)) { song in
                 KeyBadge(song.effectiveKey, size: keySize, songID: song.id)
+                    // On the selected row's `surface3` the 16% fill left the A keys under 4.5:1 (8A 4.35,
+                    // 6A 4.43); at 10% every key is 4.85 or better (audit 2026-11-18 night).
+                    .environment(\.keyBadgeOnSelection, app.selection.contains(song.id))
                     .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
                     .ownCellColors()
                     .columnProbe(.key, report: reportEdges)

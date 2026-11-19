@@ -31,6 +31,7 @@ struct KeyBadge: View {
     @Environment(\.backgroundProminence) private var prominence
 
     private var onAccent: Bool { prominence == .increased }
+    @Environment(\.keyBadgeOnSelection) private var onSelection
 
     @ScaledMetric(relativeTo: .caption2) private var smallHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .caption2) private var smallWidth: CGFloat = 30
@@ -88,6 +89,8 @@ struct KeyBadge: View {
     private var fill: Color {
         guard let key else { return .clear }
         if onAccent { return .white.opacity(0.18) }
+        // A lighter wash on a selected dark row, so the key's text keeps 4.5:1 over the row's `surface3`.
+        if onSelection, colorScheme == .dark { return KeyPalette.base(key).opacity(0.10) }
         return KeyPalette.base(key).opacity(KeyPalette.fillOpacity(colorScheme))
     }
 
@@ -96,6 +99,11 @@ struct KeyBadge: View {
         guard let key else { return .ink3 }
         return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
     }
+}
+
+extension EnvironmentValues {
+    /// The badge sits on a selected table row (`surface3`), where its fill is lighter.
+    @Entry var keyBadgeOnSelection = false
 }
 
 #if DEBUG
