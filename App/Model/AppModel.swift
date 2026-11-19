@@ -140,10 +140,11 @@ final class AppModel {
         jotRequest = JotRequest(fromSongID: jotStartSongID)
     }
 
-    /// The song a jot starts from here, if any.
+    /// The song a jot starts from here, if any. A regular window shows no Map stack, so a page a compact
+    /// window left pushed there doesn't count.
     var jotStartSongID: String? {
         switch section {
-        case .map: !mapPath.isEmpty ? nil : (isSkyShowing ? skySelectionID : focusID)
+        case .map: isCompact && !mapPath.isEmpty ? nil : (isSkyShowing ? skySelectionID : focusID)
         case .library: selection.count == 1 ? selection.first : nil
         case .sets, .ideas, .importing: nil
         }
@@ -360,14 +361,16 @@ final class AppModel {
 
     /// Whether the ideas list is on screen: the Ideas section, or pushed on the iPhone's Library.
     var isIdeasShowing: Bool {
-        section == .ideas || (section == .library && libraryPath.last == .ideas)
+        section == .ideas || (isCompact && section == .library && libraryPath.last == .ideas)
     }
 
-    /// The navigation stack the section on screen pushes onto (the iPhone's; Sets' on iPad and the Mac).
+    /// The navigation stack the section on screen pushes onto (the iPhone's; Sets' on iPad and the Mac). A
+    /// regular window shows no Map or Library stack: what a compact window pushed there before it widened
+    /// isn't on screen. The stacks are kept, so going compact again brings it back.
     private var currentPath: [AppRoute] {
         switch section {
-        case .map: mapPath
-        case .library: libraryPath
+        case .map: isCompact ? mapPath : []
+        case .library: isCompact ? libraryPath : []
         case .sets: setsPath
         case .ideas, .importing: []
         }
