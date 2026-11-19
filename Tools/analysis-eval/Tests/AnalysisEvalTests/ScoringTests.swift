@@ -150,6 +150,47 @@ struct ScoringTests {
         #expect(labels.genres == ["dance", "pop", "hip-hop", "german-rap", "rock"])
     }
 
+    @Test("A train split gets its own column and record, and never counts in the pooled numbers or the genre table")
+    func trainIsKeptApart() throws {
+        let labels = LabelSet(set: "t", kind: .file, about: "", tracks: [
+            Self.label("a", bpm: nil, key: "C major", genre: "pop", split: "train"),
+            Self.label("b", bpm: nil, key: "C major", genre: "pop", split: "tuning"),
+            Self.label("c", bpm: nil, key: "A minor", genre: "pop", split: "heldout"),
+        ])
+        let lines = try [
+            Self.line("a", bpm: 120, key: Self.key(0, .major)), Self.line("b", bpm: 120, key: Self.key(0, .major)),
+            Self.line("c", bpm: 120, key: Self.key(0, .major)),
+        ]
+        let scoring = Scoring(labels: labels, lines: lines)
+        #expect(scoring.hasTrain)
+        #expect(scoring.metrics(split: Split.train).songs == 1 && scoring.metrics(split: Split.train).keyExact == 1)
+        #expect(scoring.all.songs == 2, "pooled leaves the training song out")
+        #expect(scoring.all.keyN == 2 && scoring.all.keyExact == 1)
+        #expect(scoring.metrics(genre: "pop").songs == 2)
+        #expect(Set(scoring.recordable.keys) == ["all", Split.train, Split.tuning, Split.heldout])
+        #expect(Report.render(scoring).contains("train"))
+
+        // A set without a train split records the three it always did.
+        let plain = Scoring(labels: LabelSet(set: "t", kind: .file, about: "", tracks: [Self.label("b", split: "tuning")]), lines: [try Self.line("b", bpm: 120, key: Self.key(0, .major))])
+        #expect(!plain.hasTrain && Set(plain.recordable.keys) == ["all", Split.tuning, Split.heldout])
+    }
+
+    @Test("features --merge: new lines replace old ones with the same id and the file keeps the labels' order")
+    func merging() throws {
+        let dir = EvalPaths.repo.appending(path: "build/analysis-eval-tests/merge-\(UUID().uuidString.prefix(8))", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "features.jsonl")
+        let order = ["c", "a", "b"]
+        let first = [try Self.line("a", bpm: 100, key: Self.key(0, .major))]
+        #expect(try FeatureFile.merge(first, into: url, order: order) == 1)
+        let second = [try Self.line("b", bpm: 110, key: Self.key(1, .minor)), try Self.line("a", bpm: 128, key: Self.key(2, .major))]
+        #expect(try FeatureFile.merge(second, into: url, order: order) == 2)
+        #expect(try FeatureFile.merge([try Self.line("c", bpm: 90, key: Self.key(3, .major))], into: url, order: order) == 3)
+        let lines = try FeatureFile.read(url)
+        #expect(lines.map(\.id) == ["c", "a", "b"])
+        #expect(lines.map(\.bpm) == [90, 128, 110], "a was replaced, not duplicated")
+    }
+
     @Test("A label with no features is reported, not scored; a stray line is ignored")
     func joining() throws {
         let labels = LabelSet(set: "t", kind: .preview, about: "", tracks: [Self.label("a"), Self.label("b")])
