@@ -65,6 +65,11 @@ final class AppleMusic {
     private static let searchCacheLimit = 200
     /// How long a MusicKit failure sends everything to iTunes.
     private static let musicKitBackoff: TimeInterval = 120
+    /// How long a MusicKit catalog search, or a lookup by ISRC, may take. MusicKit can hang without throwing
+    /// (docs/lessons.md), so a call that hasn't answered by then counts as a failure.
+    private static let musicKitSearchLimit: Duration = .seconds(15)
+    /// The same for a lookup by ID, per 100 IDs (one request each).
+    private static let musicKitLookUpLimit: Duration = .seconds(20)
 
     /// `country` is the storefront the iTunes API reads from before MusicKit says the user's: the device's
     /// region.
@@ -112,6 +117,29 @@ final class AppleMusic {
 
     private static func isCancellation(_ error: (any Error)?) -> Bool {
         error is CancellationError || (error as? URLError)?.code == .cancelled
+    }
+
+    /// A MusicKit catalog request raced against `limit`. A late answer is dropped and this throws
+    /// `URLError(.timedOut)`; a cancelled caller gets `CancellationError`.
+    private func racingMusicKit<T: Sendable>(
+        within limit: Duration, _ request: @escaping @MainActor @Sendable () async throws -> T
+    ) async throws -> T {
+        let outcome = await Deadline.value(within: limit) { () -> Result<T, any Error> in
+            do {
+                return .success(try await request())
+            } catch {
+                return .failure(error)
+            }
+        }
+        switch outcome {
+        case let .success(value)?:
+            return value
+        case let .failure(error)?:
+            throw error
+        case nil:
+            try Task.checkCancellation()
+            throw URLError(.timedOut)
+        }
     }
 
     static let log = Logger(subsystem: "com.christoforakis.starhop", category: "catalog")
@@ -191,7 +219,9 @@ final class AppleMusic {
                 return cached.results
             }
             do {
-                let results = try await MusicKitCatalog.search(trimmed, limit: limit)
+                let results = try await racingMusicKit(within: Self.musicKitSearchLimit) {
+                    try await MusicKitCatalog.search(trimmed, limit: limit)
+                }
                 if searchCache.count >= Self.searchCacheLimit { searchCache.removeAll() }
                 searchCache[key] = CachedSearch(results: results, date: Date())
                 return results
@@ -263,7 +293,9 @@ final class AppleMusic {
         guard !code.isEmpty else { return [] }
         if usesMusicKit {
             do {
-                return try await MusicKitCatalog.songs(isrc: code)
+                return try await racingMusicKit(within: Self.musicKitSearchLimit) {
+                    try await MusicKitCatalog.songs(isrc: code)
+                }
             } catch {
                 try musicKitFailed(error)
             }
@@ -317,7 +349,13 @@ final class AppleMusic {
         guard !asked.isEmpty else { return CatalogLookup() }
         var lookup = CatalogLookup()
         if usesMusicKit {
-            lookup = await MusicKitCatalog.lookUp(ids: asked)
+            do {
+                lookup = try await racingMusicKit(within: Self.musicKitLookUpLimit * ((asked.count + 99) / 100)) {
+                    await MusicKitCatalog.lookUp(ids: asked)
+                }
+            } catch {
+                lookup = CatalogLookup(failedIDs: asked, error: error)
+            }
             if Self.isCancellation(lookup.error) { return lookup }
             if !lookup.failedIDs.isEmpty {
                 let reason = lookup.error.map { String(describing: $0) } ?? "no answer"
