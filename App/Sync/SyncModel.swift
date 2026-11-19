@@ -9,9 +9,10 @@ import Security
 
 /// iCloud sync for the whole app (docs/plans/sync.md): one `CloudSyncEngine` over the library's database,
 /// for every window, started once the library opens, unless the launch says not to (`SyncLaunch`: a
-/// Release build before `SyncLaunch.isOnInRelease` flips, the `-StarhopSyncOff` kill switch, a simulator, a
-/// build signed without iCloud). When it doesn't start, nothing here touches CloudKit. Everything else is
-/// the engine's: local edits are marked by the database's triggers and go up on their own.
+/// Release build before `SyncLaunch.isOnInRelease` flips, a Debug build on the real library rather than a
+/// `-StarhopScratch` one, the `-StarhopSyncOff` kill switch, a simulator, a build signed without iCloud).
+/// When it doesn't start, nothing here touches CloudKit and the app doesn't register for pushes. Everything
+/// else is the engine's: local edits are marked by the database's triggers and go up on their own.
 ///
 /// This model only wires it to the app: pushes go to the engine, the app coming to the front retries
 /// (`SyncCoordinator.retry()`, so a full iCloud tries again once there's room), and the status row, the two
@@ -57,7 +58,7 @@ final class SyncModel {
         self.decision = decision
         self.display = SyncDisplay(decision: decision, status: nil)
         #if DEBUG
-        if case let .off(reason) = decision { rawStatus = "off: \(reason)" }
+        if case let .off(reason) = decision { rawStatus = "off: \(reason.why)" }
         #endif
     }
 
@@ -231,15 +232,20 @@ final class SyncModel {
         #endif
         #if DEBUG
         let isDebugBuild = true
+        // Debug builds sync only a scratch library: a launch with no arguments (a silent push waking the app
+        // in the background) opens the real one, and must not sync it (SyncLaunch.OffReason.realLibraryInDebug).
+        let isScratchLibrary = LibraryModel.opensScratchLibrary
         #else
         // Release: off until SyncLaunch.isOnInRelease flips, whatever the flags (the schema isn't in
         // CloudKit's Production environment yet). The entitlement isn't even read.
         let isDebugBuild = false
+        let isScratchLibrary = false
         guard SyncLaunch.isOnInRelease else { return .off(.notYetInRelease) }
         #endif
         return SyncLaunch.decide(
             arguments: ProcessInfo.processInfo.arguments, defaults: UserDefaults.standard,
-            isSimulator: isSimulator, isEntitled: hasICloudEntitlement(), isDebugBuild: isDebugBuild
+            isSimulator: isSimulator, isEntitled: hasICloudEntitlement(), isDebugBuild: isDebugBuild,
+            isScratchLibrary: isScratchLibrary
         )
     }
 

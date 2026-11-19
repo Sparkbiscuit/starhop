@@ -126,6 +126,14 @@ final class LibraryModel {
         return url
     }
 
+    /// Whether this launch opens a scratch library rather than `Library.sqlite`, judged by the file itself.
+    /// Debug builds sync only a scratch library (`SyncLaunch.OffReason.realLibraryInDebug`); when the paths
+    /// can't be worked out it answers no, so sync stays off.
+    nonisolated static var opensScratchLibrary: Bool {
+        guard let url = try? databaseURL(), let real = try? StarhopDatabase.defaultURL() else { return false }
+        return url.standardizedFileURL.path != real.standardizedFileURL.path
+    }
+
     /// Deletes the database files, for `-StarhopReset` (Debug builds) before anything opens them.
     nonisolated static func deleteDefaultDatabase() {
         guard let url = try? databaseURL() else { return }

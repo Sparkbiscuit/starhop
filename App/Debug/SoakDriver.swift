@@ -84,7 +84,7 @@ enum SoakDriver {
             await finish(database: nil, engine: nil, phase: "final")
             return
         }
-        say("step \(step) run \(runTag) on the \(device); sync \(SyncModel.shared.decision)")
+        say("step \(step) run \(runTag) on the \(device); sync \(describe(SyncModel.shared.decision))")
         let engine = await startSync()
         if let engine { await settle(engine, database) }
 
@@ -496,6 +496,14 @@ enum SoakDriver {
 
     // MARK: - The snapshot
 
+    /// The launch's decision in words: "start", or "off: " and why (`SyncLaunch.OffReason.why`).
+    static func describe(_ decision: SyncLaunch.Decision) -> String {
+        switch decision {
+        case .start: "start"
+        case let .off(reason): "off: \(reason.why)"
+        }
+    }
+
     private struct Snapshot: Encodable {
         struct SongRow: Encodable {
             var id: String
@@ -568,7 +576,7 @@ enum SoakDriver {
         }
         var snapshot = Snapshot(
             device: device, step: step ?? "", phase: phase, run: runTag, at: Date().formatted(.iso8601),
-            decision: String(describing: sync.decision), display: String(describing: sync.display), status: status,
+            decision: describe(sync.decision), display: String(describing: sync.display), status: status,
             pending: -1, lastError: lastError, log: log, journal: engine?.journal.suffix(80).map { $0 } ?? [],
             liveSongs: 0, liveTransitions: 0, liveSets: 0, liveIdeas: 0, soakSongsLive: 0, soakSongsDeleted: [],
             transitions: [], sets: [], ideas: [], keyNotation: "", duplicateTitles: [], catalogSong: nil
