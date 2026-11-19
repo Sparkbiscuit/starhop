@@ -44,6 +44,9 @@ struct SetCSVTests {
         #expect(SetCSV.quoted("two\nlines") == "\"two\nlines\"")
         #expect(SetCSV.quoted("two\rlines") == "\"two\rlines\"")
         #expect(SetCSV.quoted("a\r\nb") == "\"a\r\nb\"")
+        // A quote with a combining mark after it is still doubled.
+        #expect(SetCSV.quoted("a\"\u{0301}b") == "\"a\"\"\u{0301}b\"")
+        #expect(SetCSV.quoted("\"\u{0308}\"") == "\"\"\"\u{0308}\"\"\"")
         #expect(SetCSV.quoted("") == "")
         #expect(SetCSV.quoted(" padded ") == " padded ", "spaces are part of a field in RFC 4180, so they need no quotes")
     }

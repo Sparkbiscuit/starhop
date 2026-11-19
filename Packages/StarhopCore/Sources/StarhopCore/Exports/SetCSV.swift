@@ -47,10 +47,16 @@ public enum SetCSV {
         return records.map { $0.map(quoted).joined(separator: ",") + "\r\n" }.joined()
     }
 
-    /// One field, quoted when it has to be (RFC 4180, section 2). Checked by scalar: Swift reads CR LF as one
-    /// character that is neither "\r" nor "\n".
+    /// One field, quoted when it has to be (RFC 4180, section 2). Checked and doubled by scalar: Swift reads CR LF
+    /// as one character that is neither "\r" nor "\n", and a quote with a combining mark after it as one
+    /// character that isn't a quote, so a search by character would leave that quote single.
     static func quoted(_ field: String) -> String {
         guard field.unicodeScalars.contains(where: { $0 == "," || $0 == "\"" || $0 == "\n" || $0 == "\r" }) else { return field }
-        return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        var doubled = String.UnicodeScalarView()
+        for scalar in field.unicodeScalars {
+            if scalar == "\"" { doubled.append("\"") }
+            doubled.append(scalar)
+        }
+        return "\"" + String(doubled) + "\""
     }
 }
