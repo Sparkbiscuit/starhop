@@ -245,7 +245,7 @@ private struct LibrarySearch: ViewModifier {
     }
 }
 
-/// The iPhone Library: `LibraryList`'s plain list over the night, with the Ideas row as its first section
+/// The iPhone Library: a plain list over the night, with the Ideas row as its first section
 /// (docs/design/m1-screens.md, Song page and Library), the way Music puts Playlists at the top of its
 /// Library. The song rows are the same `SongRow`s, with the same insets and separators. `showsIdeas` is
 /// false while a search is on: the row isn't a search result.

@@ -215,25 +215,3 @@ extension Color {
     /// its white label reads (13:1) and it's never system blue or white on gold.
     static let swipeSlate = Color(.sRGB, red: 0x23 / 255, green: 0x2B / 255, blue: 0x3C / 255)
 }
-
-/// The iPhone Library: a plain list over the night, with a large title.
-struct LibraryList: View {
-    let songs: [Song]
-
-    var body: some View {
-        List(songs) { song in
-            SongRow(song: song)
-                // No line between the search field and the first song.
-                .listRowSeparator(song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                .listRowSeparatorTint(.hairline)
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(Color.nightNavy)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.large)
-        #endif
-    }
-}
