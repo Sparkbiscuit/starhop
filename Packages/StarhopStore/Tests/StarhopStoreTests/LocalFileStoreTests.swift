@@ -262,5 +262,11 @@ struct LocalFileStoreTests {
         #expect(bookmarks.resolve(newData) == .notFound)
         #expect(bookmarks.resolve(Data("not a bookmark".utf8)) == .notFound)
         #expect(bookmarks.make(moved) == nil, "no bookmark for a file that isn't there")
+        // Gone, the bookmark still says where it was: Locate File's picker opens there.
+        let stored = try #require(FileBookmarks.storedURL(newData))
+        // Compared by its folder, which is still there: a gone file's path keeps or loses /private by chance.
+        #expect(stored.lastPathComponent == "Renamed Track.m4a")
+        #expect(stored.deletingLastPathComponent().resolvingSymlinksInPath().path == folder.resolvingSymlinksInPath().path)
+        #expect(FileBookmarks.storedURL(Data("not a bookmark".utf8)) == nil)
     }
 }

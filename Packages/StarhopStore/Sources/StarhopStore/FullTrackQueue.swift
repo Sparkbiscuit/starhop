@@ -414,6 +414,13 @@ public final class FullTrackQueue {
         return fingerprints(of: song).contains { files[$0]?.isUnnoticedFailure == true }
     }
 
+    /// The folder the song's missing file was last in, for Locate File's picker; nil when no bookmark says.
+    public func lastFolder(of song: Song) -> URL? {
+        let rows = files(of: song)
+        let row = rows.first { $0.missing == .notFound && $0.bookmark != nil } ?? rows.first { $0.bookmark != nil }
+        return row?.bookmark.flatMap(FileBookmarks.storedURL)?.deletingLastPathComponent()
+    }
+
     /// Read Again can act: the song's file is damaged, and there's a bookmark to find it by.
     public func canReadAgain(_ song: Song) -> Bool {
         fileState(for: song) == .damaged && files(of: song).contains { $0.state == .damaged && $0.bookmark != nil }
