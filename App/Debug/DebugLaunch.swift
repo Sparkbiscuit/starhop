@@ -14,7 +14,8 @@ import SwiftUI
 ///   every Mac run that adds, resets or edits something passes this, and never touches the library Nick
 ///   tests with. `-StarhopReset` then clears only the scratch database.
 /// - `-StarhopReset YES`: start from an empty database, with the default Library sort and the iPad's
-///   sidebar as a first launch has it (showing). `-sidebarVisibility hidden` starts it hidden instead.
+///   sidebar as a first launch has it (showing). `-sidebarVisibility hidden` starts it hidden instead. On the
+///   Mac and on a device it acts only with `-StarhopScratch YES` (else it's ignored, with a line on stderr).
 /// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
 ///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
 ///   values from djay, tags or the user stay.
@@ -134,15 +135,32 @@ enum DebugLaunch {
     /// Before anything opens the database: `-StarhopReset`.
     static func prepare() {
         if DebugFlags.bool("StarhopReset") {
-            LibraryModel.deleteDefaultDatabase()
-            UserDefaults.standard.removeObject(forKey: AppModel.lastFocusKey)
-            UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
-            UserDefaults.standard.removeObject(forKey: BoothStore.openKey)
-            UserDefaults.standard.removeObject(forKey: BoothStore.historyKey)
-            UserDefaults.standard.removeObject(forKey: RegularRoot.sidebarKey)
+            // Fails closed (docs/lessons.md, 2026-11-16 and 2026-11-18): on the Mac and on a device the Debug
+            // build shares Library.sqlite and Booth's night with the TestFlight app, so only a scratch library
+            // is reset there.
+            if mayReset {
+                LibraryModel.deleteDefaultDatabase()
+                UserDefaults.standard.removeObject(forKey: AppModel.lastFocusKey)
+                UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
+                UserDefaults.standard.removeObject(forKey: BoothStore.openKey)
+                UserDefaults.standard.removeObject(forKey: BoothStore.historyKey)
+                UserDefaults.standard.removeObject(forKey: RegularRoot.sidebarKey)
+            } else {
+                FileHandle.standardError.write(Data("-StarhopReset ignored: not a scratch library (pass -StarhopScratch YES)\n".utf8))
+            }
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()
+        #endif
+    }
+
+    /// Whether `-StarhopReset` may delete what this launch opens: anything on a simulator, else only a
+    /// scratch library (`LibraryModel.opensScratchLibrary`, which answers no when it can't tell).
+    private static var mayReset: Bool {
+        #if targetEnvironment(simulator)
+        true
+        #else
+        LibraryModel.opensScratchLibrary
         #endif
     }
 
