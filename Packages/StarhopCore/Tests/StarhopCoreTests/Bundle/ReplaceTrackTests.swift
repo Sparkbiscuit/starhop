@@ -20,7 +20,7 @@ struct ReplaceTrackTests {
         let set = Setlist(id: "set:s", name: "S", items: [SetItem(itemID: "i1", songID: a.id), SetItem(itemID: "i2", songID: b.id)], createdAt: day)
         var library = LibrarySnapshot(songs: [a, b], transitions: [link], setlists: [set])
 
-        let match = Song(candidate: CatalogCandidate(appleMusicId: "1819048276", title: "3am", artist: "Łaszewo"), addedAt: later)
+        let match = Song(candidate: CatalogCandidate(appleMusicId: "1819048276", title: "3am", artist: "Łaszewo"), at: later)
         let result = library.replaceSong(a.id, with: match, at: later)
         let replacement = try #require(result)
         let n = replacement.song.id
@@ -53,7 +53,7 @@ struct ReplaceTrackTests {
         old.bpmOverride = 127
         var library = LibrarySnapshot(songs: [old])
         let match = Song(candidate: CatalogCandidate(appleMusicId: "55", title: "Warehouse Edit", artist: "Glass Harbor",
-                                                     previewURL: "https://example.com/55.m4a"), addedAt: later)
+                                                     previewURL: "https://example.com/55.m4a"), at: later)
         let result = library.replaceSong(old.id, with: match, at: later)
         let song = try #require(result).song
         #expect(song.title == "Warehouse Edit" && song.artist == "Glass Harbor")

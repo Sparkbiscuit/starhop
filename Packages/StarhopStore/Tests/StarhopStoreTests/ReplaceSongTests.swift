@@ -9,7 +9,7 @@ struct ReplaceSongTests {
     let changedAt = StoreFixture.date(100_000)
     let match = Song(candidate: CatalogCandidate(appleMusicId: "555", title: "Warehouse Edit", artist: "Glass Harbor",
                                                  previewURL: "https://example.com/555.m4a"),
-                     addedAt: StoreFixture.date(100_000))
+                     at: StoreFixture.date(100_000))
 
     func imported() throws -> StarhopDatabase {
         let database = try StarhopDatabase.inMemory()
@@ -30,7 +30,7 @@ struct ReplaceSongTests {
         try database.setlists.save(Setlist(id: "set:s", name: "S", items: [SetItem(itemID: "i1", songID: a.id), SetItem(itemID: "i2", songID: b.id)],
                                            createdAt: StoreFixture.date(3)))
 
-        let fresh = Song(candidate: CatalogCandidate(appleMusicId: "1819048276", title: "3am", artist: "Łaszewo"), addedAt: changedAt)
+        let fresh = Song(candidate: CatalogCandidate(appleMusicId: "1819048276", title: "3am", artist: "Łaszewo"), at: changedAt)
         let replacement = try #require(try database.songs.replace(a.id, with: fresh, at: changedAt))
         let n = replacement.song.id
         #expect(n == "am:1819048276")
@@ -93,7 +93,7 @@ struct ReplaceSongTests {
         let database = try imported()
         // am:101 was the wrong match; the right one comes with little catalog data of its own.
         let right = Song(candidate: CatalogCandidate(appleMusicId: "777", title: "Night Drive (Club Mix)", artist: "Glass Harbor"),
-                         addedAt: changedAt)
+                         at: changedAt)
         try database.songs.replace("am:101", with: right, at: changedAt)
         var song = try #require(try database.songs.song(id: "am:777"))
         song.notes = ""
