@@ -281,23 +281,11 @@ struct LibrarySongIndex {
         }
     }
 
-    /// A loose key for a title or an artist: `TextNormalizer.normalize` ("Tiësto" and "TIESTO" meet), unless
-    /// that would drop letters or digits it doesn't know (Japanese, Cyrillic, Greek…). Then it's the text
-    /// itself, folded for case, accents and width, so two names in another script never both become "" and
-    /// meet. An empty key means the text has no letters or digits at all.
+    /// A loose key for a title or an artist, the one the "In library" mark uses (`LibraryMembership.nameKey`),
+    /// so a song marked as in the library is one this import merges. An empty key means the text has no
+    /// letters or digits at all.
     static func nameKey(_ text: String) -> String {
-        let normalized = TextNormalizer.normalize(text)
-        let handled: Set<UInt32> = [0x00DF, 0x00D8, 0x00F8, 0x0141, 0x0142]
-        let dropsLetters = text.decomposedStringWithCompatibilityMapping.unicodeScalars.contains { scalar in
-            !scalar.isASCII
-                && (scalar.properties.isAlphabetic || scalar.properties.numericType != nil)
-                && !(0x0300...0x036F).contains(scalar.value)
-                && !handled.contains(scalar.value)
-        }
-        guard dropsLetters else { return normalized }
-        return text
-            .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        LibraryMembership.nameKey(text)
     }
 
     private let aliases: SongAliasMap
