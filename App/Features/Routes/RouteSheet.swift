@@ -120,7 +120,6 @@ struct RouteSheet: View {
                 betweenPicker
                 if let route {
                     path(route)
-                    actionsRow(route)
                 } else if fromID != nil, toID != nil {
                     Text(fromID == toID ? .routeSameSong : .routeNone)
                         .font(.subheadline)
@@ -132,6 +131,16 @@ struct RouteSheet: View {
             .padding(16)
         }
         .scrollContentBackground(.hidden)
+        // The actions stay in reach at the foot of the sheet, over the path as it scrolls: on iPad the form
+        // sheet put Save as Chain below the fold (audit 2026-11-18 night).
+        .safeAreaBar(edge: .bottom) {
+            if let route {
+                actionsRow(route)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
+            }
+        }
     }
 
     private func endButton(_ end: End) -> some View {
