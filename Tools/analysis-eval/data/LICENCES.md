@@ -1,13 +1,13 @@
 # Dataset licences
 
-Read on 2026-11-18, before anything was fetched (docs/plans/analyzer.md, step 4a). A licence is read from the dataset's own page, never from a mirror's summary of it; a mirror that agrees is noted as a cross-check. If a set's licence changes, this file is wrong: reread it.
+Read on 2026-11-18, before any audio was fetched (docs/plans/analyzer.md, step 4a). Only the small label files were fetched first, to check what they say. A licence is read from the dataset's own page (and Zenodo's API), never from a mirror's summary of it; a mirror that agrees is noted as a cross-check. If a set's licence changes, this file is wrong: reread it.
 
 Our uses:
 
 | Set | Use | Audio |
 |---|---|---|
 | giantsteps | Evaluation only. Never trained on (docs/spec/bpm-key.md) | Never redistributed. Lives in `build/datasets/`, deleted once its features are cached |
-| fma-keys | Training a small model whose weights ship in the app, and evaluation | Per-track Creative Commons licences. Only tracks whose licence allows commercial use are fetched (below) |
+| fma-keys | Training a small model whose weights ship in the app (CC BY, CC0 and public-domain tracks only), and evaluation (those plus CC BY-SA tracks) | Per-track Creative Commons licences. Only tracks whose licence allows commercial use are fetched (below) |
 
 ## GiantSteps
 
@@ -31,9 +31,9 @@ What CC BY-SA asks of us:
 | Label set | Where | Licence | Verdict |
 |---|---|---|---|
 | GiantSteps Tempo (Knees et al., ISMIR 2015, 664 clips) | https://github.com/GiantSteps/giantsteps-tempo-dataset (`annotations/`) | **None stated**, as above | **Not used** |
-| **New crowdsourced annotations for the GiantSteps Tempo dataset** (Schreiber and Müller, ISMIR 2018, the repo's `annotations_v2/`) | https://zenodo.org/records/3553625 (DOI 10.5281/zenodo.3553625, version 1.0.0, 8.2 MB) | **Creative Commons Attribution 4.0 International** (https://creativecommons.org/licenses/by/4.0/legalcode) | **Used for evaluation** |
+| **New crowdsourced annotations for the GiantSteps Tempo dataset** (Schreiber and Müller, ISMIR 2018, the repo's `annotations_v2/`) | https://zenodo.org/records/3553625 (DOI 10.5281/zenodo.3553625, version 1.0.0, 8.2 MB) | **Creative Commons Attribution 4.0 International** on the Zenodo record (https://creativecommons.org/licenses/by/4.0/legalcode), and by Zenodo's API (`cc-by-4.0`). But the archive's own `gs_new.json` says **"CC BY-SA 4.0"** in its `meta.license`. The two disagree | **Used for evaluation**, treated as the stricter CC BY-SA 4.0 |
 
-Credit: Hendrik Schreiber and Meinard Müller, "A Crowdsourced Experiment for Tempo Estimation of Electronic Dance Music", ISMIR 2018 (DOI 10.5281/zenodo.1492437). The tempo clips are the 664 in Knees et al.'s repo; the new annotations are for the same clips, so the audio ids match.
+Both readings allow commercial use with credit, and we never train on these labels, so the disagreement changes nothing we do, only what `data/giantsteps/labels.json` is labelled as (CC BY-SA 4.0, as for the key labels). The Zenodo record's `license` field is what Zenodo and the dataset's authors published; the archive's file is the authors' own statement inside the data. Credit: Hendrik Schreiber and Meinard Müller, "A Crowdsourced Experiment for Tempo Estimation of Electronic Dance Music", ISMIR 2018 (DOI 10.5281/zenodo.1492437). The tempo clips are the 664 in Knees et al.'s repo; the new annotations are for the same clips, so the audio ids match.
 
 ### The audio
 
@@ -70,17 +70,18 @@ The FMAKv2 record says about 200 of its annotations differ from v1 and that the 
 
 The labels' licence says nothing about the audio. The FMA dataset (Defferrard, Benzi, Vandergheynst and Bresson, ISMIR 2017, https://github.com/mdeff/fma) and FMAK both say: "We do not hold the copyright on the audio and distribute it under the license chosen by the artist." Both also say "The dataset is meant for research purposes." That is a statement of intent, not a licence term, and the licence that binds is each track's own Creative Commons licence (`track.license` in FMA's `tracks.csv`, metadata under CC BY 4.0).
 
-**The rule for what we fetch and train on:** a track is used only if its own licence allows commercial use and doesn't forbid derivative works:
+**The rule for what we fetch, train on and evaluate on** (fixed by the lead on 2026-11-18). A track is fetched only if its own licence allows commercial use and doesn't forbid derivative works, and what it may be used for depends on the licence:
 
-| Licence | Used? | Why |
-|---|---|---|
-| CC BY, CC BY-SA, CC0, Public Domain Mark | Yes | Commercial use allowed |
-| any NonCommercial (NC) | **No** | Weights that ship in a paid app are a commercial use of what they were trained on |
-| any NoDerivatives (ND) | **No** | Not clearly allowed; a conservative reading of "adaptation" |
-| other or unrecorded | **No** | |
+| Licence | Fetched? | Train the shipped model on it? | Evaluate on it? | Why |
+|---|---|---|---|---|
+| CC BY, CC0, Public Domain Mark | Yes | **Yes** | Yes | Commercial use allowed, credit is all CC BY asks |
+| CC BY-SA | Yes | **No** | Yes | ShareAlike could arguably reach weights shipped in a paid app, and the risk isn't worth a few hundred tracks |
+| any NonCommercial (NC) | **No** | No | No | Weights that ship in a paid app are a commercial use of what they were trained on |
+| any NoDerivatives (ND) | **No** | No | No | Not clearly allowed; a conservative reading of "adaptation" |
+| other or unrecorded ("Music Sharing", "Free Music Philosophy", "PennSound", the sound-recording common-law note, blank) | **No** | No | No | No Creative Commons grant to read |
 
-(The counts this leaves are in `data/fma-keys/labels.json`'s `about` and the README, once fetched.)
+How the split enforces it (`Tools/analysis-eval/fetch/datasets.py`, `labels fma-keys`): a CC BY-SA track is never in the `train` split, and any artist with a CC BY-SA track is kept out of `train` altogether, so evaluation tracks and training tracks never share an artist. Each label carries its `licence`, and a test checks that no `train` track is CC BY-SA, NC, ND or unknown.
+
+**Credit for the training tracks.** CC BY asks that a work's artist, title and licence be given. `data/fma-keys/attribution.json` lists every track in the `train` split: artist, title, licence, a link to the licence, and the track's FMA page. Step 6's model card and the app's acknowledgements read it. It is regenerated by the same script and checked against the labels by a test.
 
 The audio is fetched from FMAK's own Zenodo record (the full-length tracks, in 39.3 GB of zips; we read single files out of the zips over HTTP range requests, never the whole archive), into `build/datasets/`, and deleted once its features are cached. It is never committed. What is committed is the feature lines: 61 summary numbers per track, not audio.
-
-Open point for the lead: CC BY-SA's ShareAlike term on a trained model is untested. The reading used here is that chroma statistics pooled over a track, then learned as weights over thousands of tracks, are not an adaptation of any one recording. If that is thought too bold, drop the SA tracks from training (a one-line filter in `fetch-fma-keys.py`).
