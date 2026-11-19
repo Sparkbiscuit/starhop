@@ -37,7 +37,7 @@ Run `features` from a release build: the clip analyzer takes about 110 ms a clip
 
 | Command | What it does |
 |---|---|
-| `features <dir> [--pipeline clip\|file] [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. `--pipeline file` reads whole files (below). |
+| `features <dir> [--pipeline clip\|file] [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial] [--merge]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. `--pipeline file` reads whole files (below). `--merge` (with `--set`) reads only the labelled songs the folder has and adds their lines to the set's cache, replacing a line with the same id: for sets read in batches, because their audio can't be held at once (`fetch/datasets.py`). |
 | `score [<set>] [--songs] [--record] [--features FILE] [--labels FILE]` | The report. `--songs` adds every song with truth, answer and verdict. `--features` scores another file instead of the cache (for comparing decoders; it can't be recorded). `--labels` reads the truth from a file outside `data/` (below). `--record` writes the scores to `recorded.json`. |
 | `sets` | Lists the sets under `data/`. |
 
@@ -77,7 +77,7 @@ data/<set>/features.jsonl   one feature line per labelled song
 
 - `kind` is `preview` (30 second clips) or `file` (whole tracks). It picks the targets a report prints.
 - `id` is the audio file's name without its extension, and the feature line's `id`.
-- `split` is `tuning` or `heldout`, fixed before the first run and never moved. Run held-out rarely.
+- `split` is `tuning` or `heldout`, fixed before the first run and never moved. Run held-out rarely. A set that trains a model (fma-keys) also has `train`: those songs get a column of their own and are left out of the pooled column, the genre table and the targets, so a trained model never scores itself. Extra fields in a track (`licence`, `licenceCode`) are ignored by the harness.
 - `genre` is `dance`, `pop`, `hip-hop` or `german-rap` (German party rap), and a set may add others (previews-71 has `rock`). A report always lists the four.
 - `bpm` is the published tempo as published, not folded. `bpmDisputed: true` leaves the song out of the BPM metrics.
 - `key` is words ("Eb minor", "C# major"), read by `Camelot.parseKey`. `keyConfirmed: false` leaves the song out of the headline key metrics (docs/spec/bpm-key.md: two votes and twice the runner-up). Either of `bpm` and `key` may be absent, not both.
@@ -100,7 +100,7 @@ One compact JSON object per line, keys sorted, in the label order. Format 1. A r
 | `key`, `keyConfidence`, `keyCandidates` | `{tonic, mode}` with tonic 0 for C up to 11 and mode `major` or `minor`; a ranking signal; `[{key, score}]` best first (three from the clip pipeline) |
 | `tuningCents`, `energy`, `webEnergy`, `loudness` | As `AnalysisResult` |
 | `measures` | `AnalysisFeatures` by name (`lufs`, `peakLoudness`, `lowLevel`, `brightness`, `onsetRate`, `fluxMean`, `pulseClarity`, `doubleRatio`, `offbeatRatio`, `lowOffbeatRatio`, `kickConcentration`, `lowShare`, `midShare`, `highShare`, `crestDB`, `tuningStrength`, `bpm`) |
-| `keyFeatures` | Optional, for the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out; file lines do too until StarhopAnalysis exposes them (see "Whole-file features") |
+| `keyFeatures` | Optional, for the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out; file lines carry it |
 | `decodeMs`, `analysisMs` | Wall time, in milliseconds to a tenth. Machine-dependent: reported, never gated |
 
 `keyFeatures` is the plan's section 3.5 table, every array starting at C:
@@ -115,7 +115,7 @@ One compact JSON object per line, keys sorted, in the label order. Format 1. A r
 }
 ```
 
-The clip analyzer keeps its chroma internal, so clip lines don't carry `keyFeatures`; `Tools/analysis-train` (step 6) trains on lines that do.
+The clip analyzer keeps its chroma internal, so clip lines don't carry `keyFeatures`; `Tools/analysis-train` (step 6) trains on lines that do. The value is `StarhopAnalysis.KeyFeatures`, from `FullTrackAnalyzer.analyzeWithKeyFeatures`: its `chroma` and `templateScores` are the pooled chroma and the 24 profile scores that picked the line's key, from the same computation, so a model sees what the app will. The 61-input order the plan gives is `chroma`, `bassChroma`, `templateScores`, `chromaSpread`, `tuningStrength`. A change to how any of them is made is a DSP change: refresh the cache from audio.
 
 ### recorded.json
 
@@ -147,7 +147,36 @@ The whole-file analyzer is the second pipeline in `Sources/AnalysisEval/Extracti
 
 On a file line, `sampleRate` is 44100 (what the analyzer decodes at, before it decimates by four), `seconds` is the length it read, and `analysisMs` is the whole call, decoding included: the analyzer does both in one pass, so `decodeMs` is left out. The target of about 1 s a track is that number, on a device.
 
-**`keyFeatures` is not written yet.** `FullTrackAnalyzer.analyze` returns an `AnalysisResult`, which doesn't carry the reranker's inputs; the pooled chroma is internal to StarhopAnalysis, and the bass chroma, the spread and the 24 template scores aren't computed there at all. `Extraction.fileLine(id:url:tempoRange:keyFeatures:)` already takes a `KeyFeatures` and writes it, and a test holds that, so when the package exposes the value (plan 3.5, step 6's input) the call site is the one place to change. Until then file lines have no `keyFeatures`, and `Tools/analysis-train` has nothing to read.
+File lines carry `keyFeatures` (`Extraction.fileLine` calls `FullTrackAnalyzer.analyzeWithKeyFeatures`: the same result `analyze` gives, plus the reranker's inputs, at the cost of reading each window's bass chroma too).
+
+## Public datasets (step 4a)
+
+Two public sets, with their licences read and recorded in `data/LICENCES.md` before anything was fetched. Read that file first: it says what each set may be used for.
+
+| Set | Labels | Use | Splits |
+|---|---|---|---|
+| `giantsteps` | GiantSteps+ key labels (CC BY-SA 4.0) and the crowdsourced tempo labels, for Beatport two-minute clips | Evaluation only. Never trained on | `tuning` and `heldout`: held out when sha256 of `giantsteps-v1/<id>` mod 6 is 0 |
+| `fma-keys` | FMAKv2 key labels (CC BY 4.0), FMA tracks whose own licence allows commercial use | Training (CC BY, CC0 and public domain only), tuning and held-out evaluation (CC BY-SA tracks evaluate only) | `train`, `tuning`, `heldout`, by artist, so no artist spans splits; evaluation artists capped at 12 tracks |
+
+`fetch/datasets.py` (Python standard library only, run with `-I`) builds both sets and keeps the rules of the plan's section 2:
+
+```
+python3 -I Tools/analysis-eval/fetch/datasets.py labels giantsteps      # data/giantsteps/labels.json, audio-md5.json
+python3 -I Tools/analysis-eval/fetch/datasets.py labels fma-keys        # data/fma-keys/labels.json, attribution.json
+swift build -c release --package-path Tools/analysis-eval --scratch-path build/analysis-eval-release
+python3 -I Tools/analysis-eval/fetch/datasets.py fetch giantsteps --eval build/analysis-eval-release/release/analysis-eval
+python3 -I Tools/analysis-eval/fetch/datasets.py fetch fma-keys   --eval build/analysis-eval-release/release/analysis-eval
+python3 -I Tools/analysis-eval/fetch/datasets.py prune fma-keys         # drop labelled tracks that never got features
+python3 -I Tools/analysis-eval/fetch/datasets.py status
+```
+
+- **Audio is written only under `build/datasets/`**, and labels and feature lines only under `data/`; the script refuses any other path. Everything under `build/datasets/`, labels and archives included, counts toward a 6 GB cap, checked before each download. It records the most it ever held in `build/datasets/<set>/peak-bytes.txt`.
+- **Audio is deleted as soon as its features are cached.** `fetch` takes a batch, runs `analysis-eval features ... --pipeline file --merge` under `Tools/time-limit.sh`, checks the lines are in `data/<set>/features.jsonl`, and deletes the batch. It resumes: ids that already have lines aren't fetched again.
+- **giantsteps audio:** the key clips from Zenodo's `audio.zip` (856 MB, checksummed), the others from the datasets' authors' own server (`www.cp.jku.at`), each against the md5 their repo publishes, with Beatport as the fallback their own script uses. The zip is deleted when its clips are done.
+- **fma-keys audio:** single tracks out of FMAK's Zenodo zips (39 GB in all) by HTTP range requests: the zip's central directory, then the one member, never an archive whole. The member's CRC is checked as it is read.
+- **Nothing downloaded is executed or imported.** Archives are read with `zipfile` and `tarfile`, and a member's own name never becomes a path.
+- A track that can't be fetched or read is logged in `build/datasets/<set>/failed.txt`; `prune` then removes it from the labels before any score, and no other track's split moves.
+- `fma-keys` carries `data/fma-keys/attribution.json`: artist, title, licence and link for every `train` track, as CC BY asks, for step 6's model card and the app's acknowledgements.
 
 ## previews-71, the first record
 
