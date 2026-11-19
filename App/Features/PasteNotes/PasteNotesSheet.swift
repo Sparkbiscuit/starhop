@@ -34,6 +34,7 @@ struct PasteNotesSheet: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = PasteNotesModel()
     /// The pages pushed over the text, last on top.
     @State private var pages: [Page] = []
@@ -88,7 +89,11 @@ struct PasteNotesSheet: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     NotesBottomBar {
-                        HStack(spacing: 12) {
+                        // One under the other at accessibility sizes: side by side, Read Notes broke a few
+                        // letters to a line (audit 2026-11-18 night).
+                        (dynamicTypeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(spacing: 10))
+                            : AnyLayout(HStackLayout(spacing: 12))) {
                             pasteButton
                             readButton
                         }
@@ -254,6 +259,8 @@ struct PasteNotesSheet: View {
             .font(.footnote)
             .foregroundStyle(.ink2)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Whole, however large the text: the text box gives way, not the hints (they were cut with "…").
+            .fixedSize(horizontal: false, vertical: true)
             .animation(Motion.standard, value: model.foundNoSongs)
         }
         .padding(.horizontal, 16)
