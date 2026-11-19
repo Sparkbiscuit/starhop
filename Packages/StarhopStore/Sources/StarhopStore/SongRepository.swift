@@ -66,10 +66,6 @@ public struct SongRepository: Sendable {
         ValueObservation.tracking { db in try Self.songs(db, order: order) }
     }
 
-    public func observeSong(id: String) -> ValueObservation<ValueReducers.Fetch<Song?>> {
-        ValueObservation.tracking { db in try Self.song(db, id: id) }
-    }
-
     // MARK: Reads
 
     public func songs(order: SongOrder = .title) throws -> [Song] {
@@ -135,13 +131,6 @@ public struct SongRepository: Sendable {
         return live
             .filter(literal: "\"previewURL\" IS NOT NULL AND \"previewURL\" <> '' AND (\(bpm) OR \(key) OR \(energy))")
             .order(Column("addedAt"), StoreColumn.id)
-    }
-
-    /// The IDs of `wantingPreviewAnalysis`, again whenever the songs change: an import, an edit or sync.
-    public func observeWantingPreviewAnalysis(versions: AnalyzerVersions) -> ValueObservation<ValueReducers.Fetch<[String]>> {
-        ValueObservation.tracking { db in
-            try Self.wantingPreviewAnalysis(db, versions: versions).map(\.id)
-        }
     }
 
     /// Writes the analyzer's estimates over the live song `id`, keeping the source ladder

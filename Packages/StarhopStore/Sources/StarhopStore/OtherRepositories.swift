@@ -46,10 +46,6 @@ public struct SetlistRepository: Sendable {
         ValueObservation.tracking(Self.all)
     }
 
-    public func observeSetlist(id: String) -> ValueObservation<ValueReducers.Fetch<Setlist?>> {
-        ValueObservation.tracking { db in try Self.setlist(db, id: id) }
-    }
-
     public func all() throws -> [Setlist] {
         try writer.read(Self.all)
     }
@@ -142,10 +138,6 @@ public struct SettingsRepository: Sendable {
 
     public static func settings(_ db: Database) throws -> SyncedSettings {
         try SettingsRecord.fetchOne(db, key: SettingsRecord.rowID)?.settings ?? SyncedSettings()
-    }
-
-    public func observe() -> ValueObservation<ValueReducers.Fetch<SyncedSettings>> {
-        ValueObservation.tracking(Self.settings)
     }
 
     public func settings() throws -> SyncedSettings {
