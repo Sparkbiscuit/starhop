@@ -23,8 +23,12 @@ public struct SourceImportReport: Sendable, Hashable {
     public var songIDs: [String: String]
     /// How many incoming songs matched a library song, by how.
     public var matches: [SongMatchKind: Int]
-    /// Incoming songs that matched a song the user deleted. They stay deleted.
+    /// Incoming songs that matched only a song the user deleted, and stayed deleted: a bulk import never
+    /// brings back what the user deleted.
     public var keptDeleted: Int
+    /// The deleted library songs an interactive add brought back (`SourceImporter.merge`'s `reviving`), in
+    /// the order the incoming songs named them. Counted in `summary.songs.added` too.
+    public var revivedSongIDs: [String]
     /// How many of the library songs the import touched now have both a BPM and a key.
     public var songsWithBPMAndKey: Int
     /// Where the map starts after the import: the start of the longest chain in the whole library.
@@ -35,6 +39,7 @@ public struct SourceImportReport: Sendable, Hashable {
         songIDs: [String: String] = [:],
         matches: [SongMatchKind: Int] = [:],
         keptDeleted: Int = 0,
+        revivedSongIDs: [String] = [],
         songsWithBPMAndKey: Int = 0,
         chainStartID: String? = nil
     ) {
@@ -42,6 +47,7 @@ public struct SourceImportReport: Sendable, Hashable {
         self.songIDs = songIDs
         self.matches = matches
         self.keptDeleted = keptDeleted
+        self.revivedSongIDs = revivedSongIDs
         self.songsWithBPMAndKey = songsWithBPMAndKey
         self.chainStartID = chainStartID
     }
@@ -63,7 +69,10 @@ public struct SourceImportReport: Sendable, Hashable {
 ///    ISRC or djay title ID on either side says they're different recordings.
 ///
 /// A live song found by any step wins over a deleted one found by an earlier step. A song that matches only
-/// one the user deleted stays deleted. A song with no match is added under its own ID.
+/// one the user deleted stays deleted (`keptDeleted`): re-importing a djay library mustn't bring back what the
+/// user deleted since. A song the user picks on purpose (Jot, Add from Apple Music) is different: `merge`'s
+/// `reviving` brings the deleted song back instead (`LibraryEditor.addSongs(_:reviving:at:)`). A song with no
+/// match is added under its own ID.
 ///
 /// Then it merges as a backup does: a match keeps everything already set and only has its gaps filled
 /// (`Song.fillingGaps(from:)`), a BPM or key is replaced only from a better tier of the source ladder, and
@@ -98,7 +107,14 @@ public struct SourceImporter: Sendable {
         }
     }
 
-    static func merge(_ songs: [Song], transitions: [Transition], into db: Database, at date: Date) throws -> SourceImportReport {
+    /// The merge, inside the caller's write.
+    /// - Parameter reviving: when a song matches only one the user deleted, bring that one back rather than
+    ///   leave it deleted: its tombstone is cleared, its gaps are filled as a live match's are, and it's
+    ///   stamped as changed after its delete, so sync's later-wins rule (docs/plans/sync.md, "Merge rules" 3)
+    ///   carries the add to every device. Its transitions and set slots stay deleted. Off for bulk imports.
+    static func merge(
+        _ songs: [Song], transitions: [Transition], into db: Database, at date: Date, reviving: Bool = false
+    ) throws -> SourceImportReport {
         var report = SourceImportReport()
         let aliases = try SongAliasRepository.map(db)
         var index = LibrarySongIndex(try SongRecord.fetchAll(db).map(\.song), aliases: aliases)
@@ -115,7 +131,7 @@ public struct SourceImporter: Sendable {
                 continue
             }
             report.matches[match.kind, default: 0] += 1
-            guard let existing = index.song(id: match.id), !existing.isDeleted else {
+            guard let existing = index.song(id: match.id), reviving || !existing.isDeleted else {
                 report.keptDeleted += 1
                 continue
             }
@@ -134,6 +150,15 @@ public struct SourceImporter: Sendable {
                 if existing.isSameSourceRecord(as: anchored) {
                     merged = merged.refreshingValues(from: anchored)
                 }
+            }
+            if let deletedAt = existing.deletedAt {
+                merged.deletedAt = nil
+                merged.updatedAt = Self.revivalDate(date, after: deletedAt, updatedAt: existing.updatedAt)
+                try SongRecord(merged).save(db)
+                index.insert(merged)
+                report.summary.songs.added += 1
+                report.revivedSongIDs.append(merged.id)
+                continue
             }
             guard merged != existing else {
                 report.summary.songs.unchanged += 1
@@ -156,6 +181,14 @@ public struct SourceImporter: Sendable {
             try BackupImporter.mergeTransition(transition.moved(from: from, to: to), into: db, at: date, summary: &report.summary)
         }
         return report
+    }
+
+    /// When a revived song counts as changed: `date`, unless a clock behind the delete's would leave it no
+    /// later than the tombstone, which sync would then keep (a tie goes to the delete). Then a millisecond
+    /// after the delete, or after the row's own last change if that's later.
+    static func revivalDate(_ date: Date, after deletedAt: Date, updatedAt: Date) -> Date {
+        let floor = EpochMilliseconds.date(max(EpochMilliseconds.milliseconds(deletedAt), EpochMilliseconds.milliseconds(updatedAt)) + 1)
+        return max(EpochMilliseconds.normalized(date), floor)
     }
 }
 
