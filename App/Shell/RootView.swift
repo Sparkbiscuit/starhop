@@ -80,6 +80,8 @@ struct RootView: View {
         ) { result in
             importer.handlePicked(result)
         }
+        // Locate File… for a song whose music file moved: its own picker, on a view of its own.
+        .background { LocateFilePicker(app: app) }
         // A rekordbox collection, CSV playlist or music files, once read: their review.
         .fileImportSheet($importer.review, app: app, actions: actions)
         .sheet(isPresented: sheetBinding) {

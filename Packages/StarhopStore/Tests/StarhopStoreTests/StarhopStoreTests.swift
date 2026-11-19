@@ -18,10 +18,10 @@ struct SchemaTests {
                 try tables.filter { try db.tableExists($0) }
             )
         }
-        #expect(applied == ["v1", "v2", "v3", "v4", "v5"])
+        #expect(applied == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(completed)
         #expect(existing == tables)
-        #expect(StarhopSchema.migrationIDs == ["v1", "v2", "v3", "v4", "v5"])
+        #expect(StarhopSchema.migrationIDs == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
     @Test("Every table carries a tombstone and a record version")
@@ -73,7 +73,7 @@ struct SchemaTests {
         let queue = try DatabaseQueue()
         _ = try StarhopDatabase(queue)
         let database = try StarhopDatabase(queue)
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
     }
 
     @Test("The app's pool opens on disk in WAL mode, migrated")

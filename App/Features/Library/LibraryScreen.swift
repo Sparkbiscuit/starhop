@@ -24,6 +24,12 @@ import SwiftUI
 /// proven first, then Should work and Needs a trick within 6%, in `MixCheck.shippedRanking`'s order,
 /// whatever the sort. A token over the list names the song,
 /// and its button shows every song again. The search still narrows within it.
+///
+/// Files that couldn't be read (docs/design/analyzer-states.md, 16): when a run ends with failures new to
+/// him, one notice heads the Library (a row on iPhone, a bar over the table on iPad and the Mac). Opening it
+/// shows the Couldn't Read list (`AppModel.showsUnreadFiles`): the Library filtered to those songs in his
+/// sort, each with its reason after the artist, under a token that leaves it as Fits' does. Opening or
+/// dismissing the notice marks those failures seen, so it doesn't come back for them.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -43,15 +49,24 @@ struct LibraryScreen: View {
         let fitted = fits.map(fitting)
         let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
         let work = LibraryWork(backfill: backfill, analysis: analysis, files: fileReading)
-        let songs = query.filter(fitted?.map(\.song) ?? app.sort.order.sorted(library.songs) { id in
+        let unread = UnreadFiles(songs: library.songs, files: fileReading)
+        let showsUnread = app.showsUnreadFiles && fits == nil
+        let sorted = app.sort.order.sorted(library.songs) { id in
             let degree = graph.degree(of: id)
             return degree.incoming + degree.outgoing
-        })
+        }
+        let songs = query.filter(fitted?.map(\.song) ?? (showsUnread ? sorted.filter { unread.reasons[$0.id] != nil } : sorted))
+        let fileReasons = showsUnread ? unread.reasons : [:]
+        // Not over a search or a filter: it would read as one of their results.
+        let notice: Int? = query.isEmpty && fits == nil && !showsUnread && unread.showsNotice(files: fileReading)
+            ? unread.songs.count : nil
         Group {
             if app.isCompact {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
                 LibraryPhoneList(
-                    songs: songs, showsIdeas: query.isEmpty && fits == nil, fits: fits, fitResults: fitResults,
+                    songs: songs, showsIdeas: query.isEmpty && fits == nil && !showsUnread, fits: fits,
+                    fitResults: fitResults, unreadCount: showsUnread ? unread.songs.count : nil,
+                    fileReasons: fileReasons, notice: notice, onOpenNotice: { openUnread(unread) },
                     catalog: query.isEmpty ? nil : catalog, onAdd: add
                 )
             } else {
@@ -63,15 +78,26 @@ struct LibraryScreen: View {
                     }
                     .background(Color.nightNavy)
                 } else {
-                    LibraryTable(songs: songs, fitResults: fitResults)
+                    LibraryTable(songs: songs, fitResults: fitResults, fileReasons: fileReasons)
                         .safeAreaInset(edge: .top, spacing: 0) {
-                            if let fits {
-                                LibraryFitsToken(song: fits)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 20)
-                                    .padding(.vertical, 8)
-                                    .background(Color.nightNavy)
+                            // One bar at a time; with none, the Group holds no view and the inset is nothing.
+                            Group {
+                                if let fits {
+                                    LibraryFitsToken(song: fits)
+                                } else if showsUnread {
+                                    LibraryUnreadToken(count: unread.songs.count)
+                                } else if let notice {
+                                    LibraryFilesNoticeBar(count: notice) {
+                                        openUnread(unread)
+                                    } dismiss: {
+                                        markNoticed(unread)
+                                    }
+                                }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 8)
+                            .background(Color.nightNavy)
                         }
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             if !query.isEmpty {
@@ -111,7 +137,11 @@ struct LibraryScreen: View {
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil, work: work))
+        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil || showsUnread, work: work))
+        // The list leaves when its last song has been read or found: there's nothing left in it.
+        .onChange(of: unread.songs.isEmpty) { _, isEmpty in
+            if isEmpty { app.showsUnreadFiles = false }
+        }
         .modifier(LibrarySearch(text: $app.searchText, isCompact: app.isCompact))
         .searchFocused($isSearchFocused)
         .onChange(of: app.searchFocusRequest) {
@@ -166,6 +196,18 @@ struct LibraryScreen: View {
             .filter(\.result.isTightFit)
     }
 
+    /// The notice opened: those failures are seen, and the Library shows them.
+    private func openUnread(_ unread: UnreadFiles) {
+        markNoticed(unread)
+        app.showUnreadFiles()
+    }
+
+    /// The notice won't come back for these failures; a later run's new ones bring it back.
+    private func markNoticed(_ unread: UnreadFiles) {
+        guard let fileReading, let database = library.database else { return }
+        fileReading.markNoticed(unread.songs, in: database)
+    }
+
     /// "32 songs"; while a search is on, how many it shows of them: "2 of 32 songs".
     /// Add: the song goes in with its art, from Apple Music, as a search would have found it.
     private func add(_ candidate: CatalogCandidate) {
@@ -214,6 +256,12 @@ private struct LibraryPhoneList: View {
     let fits: Song?
     /// While it is, what the mix check says about each song after it, for the rows' bands.
     let fitResults: [String: MixCheckResult]
+    /// In the Couldn't Read list: how many, for its token, and each row's reason.
+    let unreadCount: Int?
+    let fileReasons: [String: LocalizedStringResource]
+    /// Files that couldn't be read, new since he last looked: the notice's count.
+    let notice: Int?
+    let onOpenNotice: () -> Void
     /// While a search is on: Apple Music's songs that aren't in the library, under the library's.
     let catalog: LibraryCatalogSearch?
     let onAdd: (CatalogCandidate) -> Void
@@ -231,8 +279,23 @@ private struct LibraryPhoneList: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
             }
+            if let unreadCount {
+                Section {
+                    LibraryUnreadToken(count: unreadCount)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                }
+            }
             if showsIdeas {
                 Section {
+                    if let notice {
+                        LibraryFilesNoticeRow(count: notice, open: onOpenNotice)
+                            .listRowSeparator(.hidden, edges: .top)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                            .listRowSeparatorTint(.hairline)
+                    }
                     // Every way songs come in, one tap from the Library (docs/design/usability-1.md, 5).
                     LibraryPlaceRow(section: .importing) { app.showAddSongs() }
                         .listRowSeparator(.hidden, edges: .top)
@@ -249,9 +312,12 @@ private struct LibraryPhoneList: View {
             }
             Section {
                 ForEach(songs) { song in
-                    SongRow(song: song, fit: fitResults[song.id])
+                    SongRow(song: song, fit: fitResults[song.id], fileReason: fileReasons[song.id])
                         // No line between the search field and the first song, when it is the first row.
-                        .listRowSeparator(!showsIdeas && fits == nil && song.id == songs.first?.id ? .hidden : .automatic, edges: .top)
+                        .listRowSeparator(
+                            !showsIdeas && fits == nil && unreadCount == nil && song.id == songs.first?.id ? .hidden : .automatic,
+                            edges: .top
+                        )
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowSeparatorTint(.hairline)

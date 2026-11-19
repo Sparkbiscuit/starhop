@@ -91,11 +91,11 @@ public struct SongRepository: Sendable {
         try writer.write { db in try SongRecord(song).save(db) }
     }
 
-    /// Tombstones the song for sync. Its transitions and set slots are left alone: the undoable delete
-    /// action that removes those too belongs to the app's actions (M1). Returns false when there was no
-    /// live song with `id`.
+    /// Tombstones the song alone, leaving its transitions and set slots live: for tests and the store's own
+    /// use. The app deletes songs with `LibraryEditor.deleteSongs(ids:at:)`, which takes those with it and
+    /// returns the undo. Returns false when there was no live song with `id`.
     @discardableResult
-    public func delete(id: String, at date: Date = Date()) throws -> Bool {
+    func delete(id: String, at date: Date = Date()) throws -> Bool {
         try writer.write { db in try Self.tombstone(db, ids: [id], at: date) > 0 }
     }
 
@@ -113,8 +113,28 @@ public struct SongRepository: Sendable {
     /// Live songs the preview analyzer has something to add to (`Song.wantsPreviewAnalysis`), oldest first,
     /// so a library fills in the order it came in.
     public static func wantingPreviewAnalysis(_ db: Database, versions: AnalyzerVersions) throws -> [Song] {
-        try live.filter(Column("previewURL") != nil).order(Column("addedAt"), StoreColumn.id).fetchAll(db)
+        try wantingPreviewAnalysisRequest(versions: versions).fetchAll(db)
             .map(\.song).filter { $0.wantsPreviewAnalysis(versions) }
+    }
+
+    /// `Song.wantsPreviewAnalysis` in SQL, so only the songs it picks are decoded: live, with a preview, and
+    /// a BPM, key or energy with no override that's missing or a preview estimate from before that measure's
+    /// floor (an estimate with no version counts as version 1). The Swift rule still runs over what this
+    /// returns; a test holds the two to the same answer.
+    static func wantingPreviewAnalysisRequest(versions: AnalyzerVersions) -> QueryInterfaceRequest<SongRecord> {
+        func wants(_ column: String, override: String, floor: Int) -> SQL {
+            """
+            ("\(sql: override)" IS NULL AND ("\(sql: column)" IS NULL OR (
+                json_extract("\(sql: column)", '$.source') = \(ValueSource.previewEstimate.rawValue)
+                AND COALESCE(json_extract("\(sql: column)", '$.analyzerVersion'), 1) < \(floor))))
+            """
+        }
+        let bpm = wants("bpm", override: "bpmOverride", floor: versions.bpm)
+        let key = wants("key", override: "keyOverride", floor: versions.key)
+        let energy = wants("energy", override: "energyOverride", floor: versions.energy)
+        return live
+            .filter(literal: "\"previewURL\" IS NOT NULL AND \"previewURL\" <> '' AND (\(bpm) OR \(key) OR \(energy))")
+            .order(Column("addedAt"), StoreColumn.id)
     }
 
     /// The IDs of `wantingPreviewAnalysis`, again whenever the songs change: an import, an edit or sync.

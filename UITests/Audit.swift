@@ -302,6 +302,11 @@ extension StarhopUITestCase {
         if type == .contrast, let frame, isUnderPanel(frame, on: screen) {
             return "map card text under the sidebar or the inspector, where the map fades out on purpose"
         }
+        // WCAG 1.4.3 leaves out a control that's off: Song's No Preview and Apple Music for a song with
+        // neither (the demo songs of `-StarhopDemoFiles`).
+        if type == .contrast, let element, let frame, isOff(frame, label: element.label, on: screen) {
+            return "the words of a control that's off"
+        }
         // Navigation bars cap their text's size and offer the Large Content Viewer instead: the Song
         // page's inline title, the iPad map's Show menu.
         if type == .dynamicType, let frame, screen.bars.contains(where: { $0.contains(CGPoint(x: frame.midX, y: frame.midY)) }) {
@@ -417,6 +422,14 @@ extension StarhopUITestCase {
 
 @MainActor
 extension StarhopUITestCase {
+    /// An element at `frame` labelled `label` is a control that's off, or sits in one.
+    private func isOff(_ frame: CGRect, label: String, on screen: Screen) -> Bool {
+        screen.elements.contains { element in
+            element.label == label && element.frame.isClose(to: frame)
+                && (!element.isEnabled || element.ancestors.contains { !screen.elements[$0].isEnabled })
+        }
+    }
+
     /// Every piece of the app's text on screen, measured from one screenshot, that doesn't reach 4.5:1:
     /// "'label' ratio:1". Text under or in the system's bars, or under the keyboard, is left out (they
     /// cover what's beneath on purpose). Nil when the screenshot doesn't line up with the window.
@@ -430,7 +443,11 @@ extension StarhopUITestCase {
         let scale = CGFloat(image.width) / screen.window.width
         guard abs(CGFloat(image.height) / screen.window.height - scale) < 0.05 else { return nil }
         var unreadable: [String] = []
-        for text in screen.elements where text.type == .staticText && !text.label.isEmpty && !text.isSystemChrome {
+        // Not a blank (an empty BPM column's space has nothing to read), and not the words of a control
+        // that's off, which WCAG 1.4.3 leaves out (Song's No Preview and Apple Music for a song with neither).
+        for text in screen.elements where text.type == .staticText && !text.isSystemChrome
+            && !text.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && text.isEnabled && !text.ancestors.contains(where: { !screen.elements[$0].isEnabled }) {
             let frame = text.frame
             guard screen.window.contains(frame), frame.width >= 4, frame.height >= 4,
                   !screen.bars.contains(where: { $0.intersects(frame) }), !(screen.keyboard?.intersects(frame) ?? false),

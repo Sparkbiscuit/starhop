@@ -519,8 +519,8 @@ struct Build65LibraryTests {
         let before = try Self.everything(DatabaseQueue(path: url.path))
 
         let database = try StarhopDatabase.open(at: url)
-        #expect(StarhopSchema.migrationIDs == ["v1", "v2", "v3", "v4", "v5"])
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5"])
+        #expect(StarhopSchema.migrationIDs == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(try Self.everything(database.reader) == before)
 
         let entry = try #require(try database.editor.deleteSongs(ids: ["am:202"], at: date(100_000)))

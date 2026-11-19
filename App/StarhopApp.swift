@@ -63,6 +63,18 @@ struct StarhopApp: App {
         _tryNext = State(initialValue: TryNextWriter(library: library))
     }
 
+    /// Whether the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and the Try Next
+    /// widget start. Not on a sync soak launch (`-StarhopSoak`, App/Debug/SoakDriver.swift): their automatic
+    /// edits would sync too and blur what each soak line checks, and Spotlight and the widget would show
+    /// the scratch library on Nick's devices.
+    private var runsBackgroundWork: Bool {
+        #if DEBUG
+        !SoakDriver.isActive
+        #else
+        true
+        #endif
+    }
+
     /// The main window's scene ID, for New Window (⌥⌘N) on the Mac.
     static let mainWindowID = "main"
 
@@ -78,12 +90,12 @@ struct StarhopApp: App {
                 .environment(booth)
                 .environment(sync)
                 // Waits for the library to open, then a few seconds more, so launch never waits on it.
-                .task { analysis.start() }
-                .task { backfill.start() }
-                .task { spotlight.start() }
-                .task { fileReadingConditions.start() }
+                .task { if runsBackgroundWork { analysis.start() } }
+                .task { if runsBackgroundWork { backfill.start() } }
+                .task { if runsBackgroundWork { spotlight.start() } }
+                .task { if runsBackgroundWork { fileReadingConditions.start() } }
                 // After the library opens, and a few seconds more: each file's state, then the look at them.
-                .task { await fileReadingLaunch.start(library: library) }
+                .task { if runsBackgroundWork { await fileReadingLaunch.start(library: library) } }
                 // After the library opens; nothing waits on it. Off on simulators and with -StarhopSyncOff.
                 .task { await sync.start(library: library) }
                 // Back in front: a full iCloud tries again, and the status is read afresh.
@@ -96,7 +108,7 @@ struct StarhopApp: App {
                     // iPhone and iPad: the whole-file reading stops in the background and goes on in front.
                     fileReadingConditions.scenePhaseChanged(phase)
                 }
-                .task { tryNext.start() }
+                .task { if runsBackgroundWork { tryNext.start() } }
                 #if os(macOS)
                 .frame(minWidth: 900, minHeight: 600)
                 #endif
@@ -107,7 +119,7 @@ struct StarhopApp: App {
         .windowResizability(.contentMinSize)
         #endif
         .commands {
-            StarhopCommands(library: library, player: player, booth: booth)
+            StarhopCommands(library: library, player: player, booth: booth, fileReading: fileReading)
             NetworkCommands()
         }
         #if os(macOS)

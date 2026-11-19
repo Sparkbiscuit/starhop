@@ -44,7 +44,7 @@ struct LocalFileStoreTests {
         #expect(before["syncPending"]?.isEmpty == false)
 
         let database = try StarhopDatabase(queue)
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(try rows() == before, "no row in any table changed, updatedAt included")
         #expect(try database.localFiles.all().isEmpty)
         let columns = try database.reader.read { db in try db.columns(in: "localFile").map(\.name) }
@@ -262,5 +262,11 @@ struct LocalFileStoreTests {
         #expect(bookmarks.resolve(newData) == .notFound)
         #expect(bookmarks.resolve(Data("not a bookmark".utf8)) == .notFound)
         #expect(bookmarks.make(moved) == nil, "no bookmark for a file that isn't there")
+        // Gone, the bookmark still says where it was: Locate File's picker opens there.
+        let stored = try #require(FileBookmarks.storedURL(newData))
+        // Compared by its folder, which is still there: a gone file's path keeps or loses /private by chance.
+        #expect(stored.lastPathComponent == "Renamed Track.m4a")
+        #expect(stored.deletingLastPathComponent().resolvingSymlinksInPath().path == folder.resolvingSymlinksInPath().path)
+        #expect(FileBookmarks.storedURL(Data("not a bookmark".utf8)) == nil)
     }
 }

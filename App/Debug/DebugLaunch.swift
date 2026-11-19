@@ -58,7 +58,8 @@ import SwiftUI
 ///   the titles). `states` has one song per state, two of them in the queue; `failed` leaves the queue out,
 ///   so the run is over and the Library's notice shows; `reading` reads twelve bare songs, three at once and
 ///   nine never, for "reading files, 3 of 12". `-StarhopFilesPaused lowPower|hot` holds the queue as Low
-///   Power Mode or heat would (read by `FullTrackConditions`).
+///   Power Mode or heat would (read by `FullTrackConditions`). `-StarhopUnreadFiles YES` opens the Couldn't
+///   Read list (with `failed` or `states`), as the notice does.
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
@@ -114,6 +115,8 @@ import SwiftUI
 ///   2s in, holds it 2.5s, then drops it; `-StarhopNetworkSynthetic <count>` draws a made-up library of that
 ///   many songs instead of the real one, for timing, and `-StarhopNetworkSyntheticLinked <count>` links only
 ///   that many of them (the rest show in the Keys rim, the Links belt and the "No key yet" cluster).
+/// - `-StarhopSoak <step>`: one step of the two-device iCloud sync soak (docs/plans/sync.md, The soak),
+///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
@@ -167,7 +170,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen",
     ]
 
@@ -182,6 +185,10 @@ enum DebugLaunch {
         for flag in windowFlags {
             guard let value = DebugFlags.string(flag) else { continue }
             await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
+        }
+        // Last: the sync soak's step, which quits the app when it's done (App/Debug/SoakDriver.swift).
+        if SoakDriver.isActive {
+            await SoakDriver.run(library: library)
         }
     }
 
@@ -325,6 +332,9 @@ enum DebugLaunch {
             // `-StarhopFits <title text>`: the Library's Fits filter on that song.
             await waitForLibrary(library, songs: 1)
             if let song = library.song(titleContaining: value) { app.showFits(song.id) }
+        case "StarhopUnreadFiles":
+            // `-StarhopUnreadFiles YES`: the Couldn't Read list, as opening the notice shows it.
+            if DebugFlags.bool(flag) { app.showUnreadFiles() }
         case "StarhopSpotlight":
             await waitForLibrary(library, songs: 1)
             let titles = value.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }

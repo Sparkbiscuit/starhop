@@ -26,6 +26,36 @@ final class DynamicTypeTests: StarhopUITestCase {
         try assertReadable(app, "Song at AX5", known: isPad ? [.sidebar] : [])
     }
 
+    /// A missing file's line under the numbers (docs/design/analyzer-states.md, 10): it wraps, and Locate
+    /// File… goes under the words rather than being cut.
+    @MainActor
+    func testFileLineAtLargestText() throws {
+        let app = try launch(.empty, "-StarhopDemoFiles", "states", "-StarhopFocus", "Lost Harbour", "-StarhopSong", "Lost Harbour", largestText: true)
+        waitForSong(app)
+        let line = byID(app, "stat.file")
+        waitFor(line, "the missing file's line")
+        let locate = byID(app, "stat.file.locate")
+        XCTAssertTrue(locate.exists, "Locate File…")
+        XCTAssertGreaterThanOrEqual(locate.frame.minY, line.frame.maxY - 1, "the link sits under the words at AX5")
+        try assertReadable(app, "a missing file's line at AX5", known: isPad ? [.sidebar, .inspectorTitle, .tryNextMixLine] : [])
+    }
+
+    /// The Couldn't Read list (16): each row's reason under its artist, and the token, nothing clipped.
+    @MainActor
+    func testCouldntReadAtLargestText() throws {
+        let app = try launch(.empty, "-StarhopDemoFiles", "failed", "-StarhopUnreadFiles", "YES", "-StarhopSection", "library", largestText: true)
+        waitFor(byID(app, "library.unread"), "the Couldn't Read token", settle: 1)
+        try assertReadable(app, "the Couldn't Read list at AX5", known: isPad ? [.libraryTable, .sidebar, .demoBPMCells] : [])
+    }
+
+    /// The notice row over the Library, whole.
+    @MainActor
+    func testFilesNoticeAtLargestText() throws {
+        let app = try launch(.empty, "-StarhopDemoFiles", "failed", "-StarhopSection", "library", largestText: true)
+        waitFor(byID(app, "library.filesNotice"), "the notice", settle: 1, timeout: 30)
+        try assertReadable(app, "the Library's notice at AX5", known: isPad ? [.libraryTable, .sidebar, .demoBPMCells] : [])
+    }
+
     /// Scrolled down to the transitions.
     @MainActor
     func testSongSectionsAtLargestText() throws {

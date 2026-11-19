@@ -229,6 +229,9 @@ targets:
         # than a copy in Documents/Inbox, so one import path serves both and nothing is left to clean up.
         # App Store validation asks for this key whenever CFBundleDocumentTypes is declared.
         LSSupportsOpeningDocumentsInPlace: true
+        # With the key above, Files shows the app's Documents folder (On My iPhone > Starhop), where the
+        # one-time cleanup after the sync soak writes its backup (App/Model/SoakCleanupLaunch.swift).
+        UIFileSharingEnabled: true
         # starhop://jot opens Jot a Transition (the Lock Screen and Home Screen widgets; with ?from=&into=,
         # Try Next's pair), starhop://booth Booth, starhop://listen Listen, starhop://map the Star Map and
         # starhop://import Add Songs (the widgets and controls); starhop://song?id= and

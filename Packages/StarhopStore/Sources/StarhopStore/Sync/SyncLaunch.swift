@@ -8,8 +8,9 @@ public enum SyncLaunch {
     /// TestFlight builds only ever talk to Production, where the record types don't exist yet. While it's
     /// false a Release build never makes a `CloudSyncEngine`, never touches CloudKit (so no account
     /// check), never registers for pushes, and the status line says sync is coming soon. Debug builds
-    /// sync either way, for the soak. To ship sync: set it to true, and change the pin in
-    /// SyncLaunchTests ("Release builds keep sync off") in the same commit.
+    /// sync either way, for the soak, but only a scratch library (`OffReason.realLibraryInDebug`). To ship
+    /// sync: set it to true, and change the pin in SyncLaunchTests ("Release builds keep sync off") in the
+    /// same commit.
     public static let isOnInRelease = false
 
     /// `-StarhopSyncOff YES`, or the same key in UserDefaults (`defaults write com.christoforakis.starhop
@@ -35,18 +36,39 @@ public enum SyncLaunch {
         case simulator
         /// Signed without the iCloud entitlement (an ad hoc Mac build): CloudKit would stop the app.
         case notEntitled
+        /// A Debug build on the real library (`Library.sqlite`, not a `-StarhopScratch` one), whatever the
+        /// flags say. The system launches the app with no arguments (a CloudKit silent push wakes it in the
+        /// background), and on a device that also holds Nick's library that opened his real library with
+        /// sync on: the soak's scratch data merged into it (docs/plans/sync.md, 2026-11-18). Debug builds
+        /// sync only a scratch library, so a launch without arguments fails closed.
+        case realLibraryInDebug
+
+        /// Why, for the debug row and the soak's log (never translated).
+        public var why: String {
+            switch self {
+            case .notYetInRelease: "a Release build, before sync ships (SyncLaunch.isOnInRelease)"
+            case .turnedOff: "-StarhopSyncOff"
+            case .simulator: "a simulator (-StarhopSyncOn YES turns it on)"
+            case .notEntitled: "signed without the iCloud entitlement"
+            case .realLibraryInDebug: "a Debug build on the real library; Debug builds sync only -StarhopScratch YES"
+            }
+        }
     }
 
-    /// The Release switch first (no flag turns a Release build on), then the kill switch, the simulator
-    /// and the entitlement.
+    /// The build first: the Release switch (no flag turns a Release build on), and a Debug build's library
+    /// (no flag lets a Debug build sync the real one). Then the kill switch, the simulator and the
+    /// entitlement.
     /// - Parameters:
     ///   - isDebugBuild: the app's `DEBUG` condition.
+    ///   - isScratchLibrary: the library this launch opens is a scratch one (`-StarhopScratch YES`), not
+    ///     `Library.sqlite`. Read only for a Debug build: a Release build has no scratch library.
     ///   - isOnInRelease: the Release switch, `SyncLaunch.isOnInRelease` unless a test says otherwise.
     public static func decide(
         arguments: [String], defaults: UserDefaults, isSimulator: Bool, isEntitled: Bool,
-        isDebugBuild: Bool, isOnInRelease: Bool = SyncLaunch.isOnInRelease
+        isDebugBuild: Bool, isScratchLibrary: Bool, isOnInRelease: Bool = SyncLaunch.isOnInRelease
     ) -> Decision {
         if !isDebugBuild, !isOnInRelease { return .off(.notYetInRelease) }
+        if isDebugBuild, !isScratchLibrary { return .off(.realLibraryInDebug) }
         if isOn(offFlag, arguments: arguments, defaults: defaults) { return .off(.turnedOff) }
         if isSimulator, !isOn(simulatorFlag, arguments: arguments, defaults: defaults) { return .off(.simulator) }
         if !isEntitled { return .off(.notEntitled) }
