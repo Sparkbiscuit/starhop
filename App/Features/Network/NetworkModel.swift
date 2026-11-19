@@ -385,8 +385,9 @@ final class NetworkModel {
         self.graph = graph
         labelSizes = [:]
         update()
-        // A new rating, status or key restyles the chart in place.
-        if let layout { restyle(layout) }
+        // A new rating, status or key restyles the chart in place. A sky that isn't showing is built afresh by
+        // `enter()`, so it isn't restyled meanwhile.
+        if isActive, let layout { restyle(layout) }
     }
 
     /// Show changed (More, the View menu, the empty state's button). The constellations stay where they are:
@@ -401,10 +402,15 @@ final class NetworkModel {
     /// placed opens in it.
     func setArrangement(_ newValue: NetworkArrangement, animated: Bool = true) {
         guard newValue != arrangement else { return }
-        arrangement = newValue
-        guard isPlaced, !looks.isEmpty else { return }
+        guard isPlaced, !looks.isEmpty else {
+            arrangement = newValue
+            return
+        }
+        // A drag is dropped, and the cooling forces settled and kept, in the arrangement they belong to:
+        // commitConstellation only keeps the chart while Constellations shows.
         endDrag()
         settleSimulationNow()
+        arrangement = newValue
         startMorph(to: newValue, animated: animated)
     }
 
@@ -714,6 +720,8 @@ final class NetworkModel {
             ? WheelLayout.readingOrder(wheelEntries())
             : NetworkOrder.reading(layout, graph: graph, titles: titles)
         readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
+        // So refreshAccessibility doesn't work it out again for these looks.
+        readingOrderFor = (looksVersion, arrangement)
         updateEmphasis(immediately: true)
     }
 
@@ -837,7 +845,10 @@ final class NetworkModel {
         kick()
         guard let recipe else { return }
         render(recipe) { [weak self] field in
-            guard let self, self.wantedLitRecipe == recipe, let field else { return }
+            // A render for this recipe may have landed already (A, then B, then A again before A's first came
+            // back): one overlay, never two drawn on top of each other.
+            guard let self, self.wantedLitRecipe == recipe, let field,
+                  !self.litFields.contains(where: { $0.recipe == recipe && $0.target > 0 }) else { return }
             self.litFields.append(LitField(field: field, recipe: recipe, alpha: self.reduceMotion ? 1 : 0, target: 1))
             self.kick()
         }
@@ -1088,9 +1099,10 @@ final class NetworkModel {
             placeWhenReady()
             return
         }
-        let oriented = orient(computed)
-        if let layout, oriented.isSwapped != layout.isSwapped {
+        if let layout, orient(computed).isSwapped != layout.isSwapped {
+            // The forces settle first: that keeps a drag's chart in `computed`, and that chart is what turns.
             settleSimulationNow()
+            let oriented = orient(self.computed ?? computed)
             self.layout = oriented
             constellation = oriented.stars.map(\.position)
         }
