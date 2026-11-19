@@ -151,10 +151,16 @@ public actor SyncCoordinator {
 
     /// The account the device is signed in to, as checked at launch (`CKContainer.userRecordID()`), for
     /// an engine that doesn't report a sign-in itself. A library that never synced is uploaded to it; a
-    /// library that last synced with another account pauses for the person's choice.
+    /// library that last synced with another account pauses for the person's choice; back on the library's
+    /// own account, a question about another one no longer applies.
     public func confirmAccount(_ user: String) throws {
         signedOut = false
-        guard try store.accountID() != user, try store.pause() == nil else { return }
+        let pause = try store.pause()
+        if try store.accountID() == user {
+            if case .accountChanged? = pause { try accountChanged(.signIn(currentUser: user)) }
+            return
+        }
+        guard pause == nil else { return }
         try accountChanged(.signIn(currentUser: user))
     }
 
@@ -282,6 +288,11 @@ public actor SyncCoordinator {
             signedOut = false
             let previous = try store.accountID()
             if previous == nil || previous == user {
+                // Back on the library's own account before the person answered: the question about another
+                // account no longer applies, and the merge bases are still this account's.
+                if previous == user, case .accountChanged? = try store.pause() {
+                    try store.setPause(nil)
+                }
                 try store.setAccountID(user)
                 try store.markEverythingPending()
                 engine?.addZoneSave()
@@ -296,7 +307,12 @@ public actor SyncCoordinator {
         case let .switchAccounts(_, user):
             signedOut = false
             try store.forgetServerState()
-            try store.setPause(.accountChanged(newAccountID: user))
+            if try store.accountID() == user {
+                // Switched back to the account this library last synced with: the same as signing in to it.
+                try accountChanged(.signIn(currentUser: user))
+            } else {
+                try store.setPause(.accountChanged(newAccountID: user))
+            }
         }
     }
 

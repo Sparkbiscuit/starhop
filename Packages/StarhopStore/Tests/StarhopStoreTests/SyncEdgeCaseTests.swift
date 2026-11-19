@@ -165,4 +165,63 @@ struct SyncEdgeCaseTests {
         try await ipad.coordinator.confirmAccount("user-2")
         #expect(try await ipad.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
     }
+
+    // MARK: - Back on the library's own account before the person answered
+
+    /// The phone switches to user-2 and pauses with the question unanswered; meanwhile the Mac edits on
+    /// user-1, and the phone edits too.
+    func pausedOnAnotherAccount() async throws -> (phone: Device, mac: Device, id: String) {
+        let (phone, mac) = try await devices()
+        let id = try await shared(phone, mac)
+        try phone.editor.updateTransition(id: id, at: clock.tick()) { $0.rating = 4; $0.notes = "A\nB"; $0.technique = .echo }
+        try await settle(phone, mac)
+        phone.engine.signIn(as: "user-2", cloud: FakeCloud())
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-1", currentUser: "user-2")))
+        #expect(try await phone.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
+        try mac.editor.updateTransition(id: id, at: clock.tick()) { $0.rating = 2; $0.notes = "A"; $0.technique = .cut }
+        try await mac.sync()
+        try phone.editor.updateTransition(id: id, at: clock.tick()) { $0.bars = 16 }
+        return (phone, mac, id)
+    }
+
+    /// Back on user-1 there's nothing to ask, the account stays user-1, and with the bases kept both
+    /// devices' edits stand.
+    func expectBackOnOwnAccount(_ phone: Device, _ mac: Device, _ id: String) async throws {
+        #expect(try await phone.coordinator.status == .on)
+        try await phone.sync()
+        try await settle(phone, mac)
+        #expect(try phone.database.sync.accountID() == "user-1")
+        for device in [phone, mac] {
+            let transition = try #require(try device.transition(id))
+            #expect(transition.rating == 2)
+            #expect(transition.notes == "A")
+            #expect(transition.technique == .cut)
+            #expect(transition.bars == 16)
+        }
+    }
+
+    @Test("Signed out of the other account and back into the library's own: the question goes, and the bases stay")
+    func backBySignIn() async throws {
+        let (phone, mac, id) = try await pausedOnAnotherAccount()
+        await phone.coordinator.handle(.accountChange(.signOut(previousUser: "user-2")))
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        await phone.coordinator.handle(.accountChange(.signIn(currentUser: "user-1")))
+        try await expectBackOnOwnAccount(phone, mac, id)
+    }
+
+    @Test("Switched straight back to the library's own account: no question about it")
+    func backBySwitch() async throws {
+        let (phone, mac, id) = try await pausedOnAnotherAccount()
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-2", currentUser: "user-1")))
+        try await expectBackOnOwnAccount(phone, mac, id)
+    }
+
+    @Test("Launched on the library's own account with the question still up: it goes")
+    func backAtLaunch() async throws {
+        let (phone, mac, id) = try await pausedOnAnotherAccount()
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        try await phone.coordinator.confirmAccount("user-1")
+        try await expectBackOnOwnAccount(phone, mac, id)
+    }
 }
