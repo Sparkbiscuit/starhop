@@ -162,7 +162,7 @@ private struct TransitionForm: View {
         Form {
             Section {
                 TransitionHeader(
-                    from: from, to: to, kind: transition.kind, artSize: layout == .inspector ? 64 : 88,
+                    from: from, to: to, kind: transition.kind, status: status, artSize: layout == .inspector ? 64 : 88,
                     isStarred: starred, onToggleStar: toggleStar, onOpenSong: open
                 )
                 .padding(.vertical, 4)

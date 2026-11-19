@@ -548,12 +548,13 @@ struct MapScreen: View {
                     .goldToolbarTint()
             }
             // Trailing: Go to Song, then More. The title, "Star Map", is the bar's own.
+            // Each item takes the tint itself: on the grouped capsule a tint on the group drew both glyphs
+            // white, unlike every other bar (audit 2026-11-18 night).
             ToolbarItemGroup(placement: .primaryAction) {
-                Group {
-                    goToSongButton
-                    moreMenu
-                }
-                .goldToolbarTint()
+                goToSongButton
+                    .goldToolbarTint()
+                moreMenu
+                    .goldToolbarTint()
             }
         } else {
             // Back and forward only in One Song, where there's song history, at the bar's leading edge.
