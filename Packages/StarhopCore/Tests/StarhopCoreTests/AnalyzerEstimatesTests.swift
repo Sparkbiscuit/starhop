@@ -169,6 +169,62 @@ struct AnalyzerEstimatesTests {
         #expect(!tagged.wantsPreviewAnalysis(raised))
     }
 
+    @Test("A file is read again only where a raised floor meets a measure the reading could replace")
+    func wantsWholeFileReading() {
+        func whole<V>(_ value: V, version: Int = 3) -> ResolvedValue<V> {
+            ResolvedValue(value: value, source: .fullTrackAnalysis, confidence: 0.8, date: now, analyzerVersion: version)
+        }
+        let files = AnalyzerVersions(current: 3, bpm: 3, key: 3, energy: 3)
+        let keyRaised = AnalyzerVersions(current: 4, bpm: 3, key: 4, energy: 3)
+        var read = song()
+        read.bpm = whole(124.0)
+        read.key = whole(aMinor)
+        read.energy = whole(7)
+
+        // Never tried: anything missing or weaker goes, whatever the floors.
+        #expect(song().wantsWholeFileReading(triedVersion: nil, versions: files))
+        #expect(read.wantsWholeFileReading(triedVersion: nil, versions: keyRaised), "the key is from before its floor")
+        #expect(!read.wantsWholeFileReading(triedVersion: nil, versions: files), "every value is current")
+        // Tried at this version: once per version, whatever the song lacks.
+        #expect(!song().wantsWholeFileReading(triedVersion: 3, versions: files))
+        // The key floor rose past the try: only the key counts.
+        #expect(read.wantsWholeFileReading(triedVersion: 3, versions: keyRaised))
+        #expect(!read.wantsWholeFileReading(triedVersion: 4, versions: keyRaised), "tried at 4 already")
+
+        // A newer reading synced from another device's copy: nothing to add.
+        var synced = read
+        synced.key = whole(aMinor, version: 4)
+        #expect(!synced.wantsWholeFileReading(triedVersion: 3, versions: keyRaised))
+
+        // An override, the user's DJ software or the community's value on the raised measure: left alone,
+        // even with the other measures missing (their floors didn't move, so their reading wouldn't).
+        var overridden = song()
+        overridden.keyOverride = cMajor
+        #expect(!overridden.wantsWholeFileReading(triedVersion: 3, versions: keyRaised))
+        var djay = song()
+        djay.key = ResolvedValue(value: cMajor, source: .djay, confidence: 0.95, date: then)
+        #expect(!djay.wantsWholeFileReading(triedVersion: 3, versions: keyRaised))
+        var community = song()
+        community.key = ResolvedValue(value: cMajor, source: .community, confidence: 0.7, date: then)
+        #expect(!community.wantsWholeFileReading(triedVersion: 3, versions: keyRaised))
+        #expect(djay.wantsWholeFileReading(triedVersion: nil, versions: keyRaised), "never tried: the BPM gap counts")
+
+        // Tags, a web backup's value and a preview estimate on the raised measure: all replaceable.
+        for source in [ValueSource.fileTags, .web, .previewEstimate] {
+            var weaker = read
+            weaker.key = ResolvedValue(value: cMajor, source: source, confidence: 0.5, date: then, analyzerVersion: source == .previewEstimate ? 3 : nil)
+            #expect(weaker.wantsWholeFileReading(triedVersion: 3, versions: keyRaised), "\(source)")
+        }
+        // A missing key under a raised floor: no tempo or key found before, worth another try.
+        var noKey = read
+        noKey.key = nil
+        #expect(noKey.wantsWholeFileReading(triedVersion: 3, versions: keyRaised))
+
+        var deleted = song()
+        deleted.deletedAt = now
+        #expect(!deleted.wantsWholeFileReading(triedVersion: nil, versions: files))
+    }
+
     @Test("The analyzer version round-trips, and a value without one encodes as before")
     func coding() throws {
         let encoder = JSONEncoder()

@@ -178,31 +178,42 @@ public struct SongRepository: Sendable {
     /// whole file replaces a preview estimate and a bare tag, never the user's DJ software, never an
     /// override), the songs are read inside the write so an edit made during the reading is kept, and
     /// `updatedAt` moves only on a song that changed. Not undoable: it's the analyzer's, not the user's.
+    /// `refresh` lets a reading the person asked for (Read Again, Locate File) replace a whole-file value of
+    /// the same version that reads differently: a located file may not be the one read before.
     @discardableResult
     public func applyEstimates(
         _ estimates: AnalyzerEstimates, toFile fingerprint: String, landedOn songID: String?, versions: AnalyzerVersions,
-        at date: Date = Date()
+        refresh: Bool = false, at date: Date = Date()
+    ) throws -> FileReadingWrite {
+        try writer.write { db in
+            try Self.applyEstimates(db, estimates, toFile: fingerprint, landedOn: songID, versions: versions, refresh: refresh, at: date)
+        }
+    }
+
+    /// `applyEstimates(_:toFile:landedOn:versions:refresh:at:)` inside a write the caller holds, so the
+    /// whole-file queue writes the values and the file's row in one transaction.
+    static func applyEstimates(
+        _ db: Database, _ estimates: AnalyzerEstimates, toFile fingerprint: String, landedOn songID: String?,
+        versions: AnalyzerVersions, refresh: Bool, at date: Date
     ) throws -> FileReadingWrite {
         let stamp = EpochMilliseconds.normalized(date)
-        return try writer.write { db in
-            let targets: [Song]
-            if let songID, let landed = try Self.song(db, id: songID) {
-                targets = [landed]
-            } else {
-                targets = try Self.songs(db, fileFingerprint: fingerprint)
-            }
-            var write = FileReadingWrite()
-            for current in targets {
-                var updated = current.applyingEstimates(estimates, versions: versions)
-                if updated != current {
-                    updated.updatedAt = max(current.updatedAt, stamp)
-                    try SongRecord(updated).save(db)
-                    write.changed.append(updated.id)
-                }
-                write.songs.append(updated)
-            }
-            return write
+        let targets: [Song]
+        if let songID, let landed = try song(db, id: songID) {
+            targets = [landed]
+        } else {
+            targets = try songs(db, fileFingerprint: fingerprint)
         }
+        var write = FileReadingWrite()
+        for current in targets {
+            var updated = current.applyingEstimates(estimates, versions: versions, refresh: refresh)
+            if updated != current {
+                updated.updatedAt = max(current.updatedAt, stamp)
+                try SongRecord(updated).save(db)
+                write.changed.append(updated.id)
+            }
+            write.songs.append(updated)
+        }
+        return write
     }
 
     // MARK: Catalog backfill

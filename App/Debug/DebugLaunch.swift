@@ -2,6 +2,7 @@
 import CoreSpotlight
 import Foundation
 import StarhopCore
+import StarhopStore
 import SwiftUI
 
 /// The debug harness's launch flags (Debug builds only), applied once to the first window after the
@@ -52,6 +53,12 @@ import SwiftUI
 ///   finds nothing, and the sky ends at "5 songs have no key".
 ///   `-StarhopDemoKeyArrives <seconds>` then gives the first of them a key that long after launch, once, for
 ///   recording its star's move. Once: songs already there are left as they are (the key too).
+/// - `-StarhopDemoFiles states|failed|reading`: songs whose music files are in each whole-file state
+///   (docs/design/analyzer-states.md), through the real `localFile` rows and queue (`DebugFileStates` lists
+///   the titles). `states` has one song per state, two of them in the queue; `failed` leaves the queue out,
+///   so the run is over and the Library's notice shows; `reading` reads twelve bare songs, three at once and
+///   nine never, for "reading files, 3 of 12". `-StarhopFilesPaused lowPower|hot` holds the queue as Low
+///   Power Mode or heat would (read by `FullTrackConditions`).
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
@@ -158,15 +165,19 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen",
     ]
 
-    static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer) async {
+    /// The whole-file queue, for `-StarhopDemoFiles`.
+    private static var fileReading: FullTrackQueue?
+
+    static func run(app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer, files: FullTrackQueue? = nil) async {
         guard !didRun else { return }
         didRun = true
+        fileReading = files
         if DebugFlags.bool("StarhopMute") { player.isMuted = true }
         for flag in windowFlags {
             guard let value = DebugFlags.string(flag) else { continue }
@@ -240,6 +251,10 @@ enum DebugLaunch {
             let pending = value.lowercased() == "pending"
             guard pending || DebugFlags.bool(flag) else { break }
             await addDemoKeyless(library: library, pending: pending)
+        case "StarhopDemoFiles":
+            if let mode = DebugFileStates.Mode(rawValue: value.lowercased()), let fileReading {
+                await DebugFileStates.add(mode, library: library, files: fileReading)
+            }
         case "StarhopSet":
             // The set list arrives from its own observation, a moment after the library is ready.
             for _ in 0..<50 where library.setlists.isEmpty {
