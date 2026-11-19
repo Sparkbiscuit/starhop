@@ -116,13 +116,16 @@ public enum Report {
         }
 
         // By split.
-        let columns: [(String, Metrics, Timing)] = [
-            ("pooled", scoring.all, Timing(scoring.tracks)),
+        var columns: [(String, Metrics, Timing)] = [
+            ("pooled", scoring.all, Timing(scoring.evaluated)),
             ("tuning", scoring.metrics(split: Split.tuning), Timing(scoring.tracks.filter { $0.label.split == Split.tuning })),
             ("held-out", scoring.metrics(split: Split.heldout), Timing(scoring.tracks.filter { $0.label.split == Split.heldout })),
         ]
+        if scoring.hasTrain {
+            columns.append(("train", scoring.metrics(split: Split.train), Timing(scoring.tracks.filter { $0.label.split == Split.train })))
+        }
         out.append("")
-        out.append("By split (target is judged on the pooled column; small groups swing by several points a song)")
+        out.append("By split (target is judged on the pooled column\(scoring.hasTrain ? ", which leaves out the training songs a model learns from" : ""); small groups swing by several points a song)")
         out.append(splitTable(kind: kind, columns: columns))
 
         // By genre.
@@ -171,7 +174,7 @@ public enum Report {
             let truth = truthKey + " " + (t.label.bpm.map { String(format: "%g", $0) } ?? "-")
             let found = (t.line.keyConfidence > 0 ? name(t.line.key) : "none") + " " + String(format: "%g", t.line.bpm)
             rows.append([
-                t.label.split == Split.heldout ? "held" : "tune", t.label.genre, t.label.display, truth, found,
+                t.label.split == Split.heldout ? "held" : t.label.split == Split.train ? "train" : "tune", t.label.genre, t.label.display, truth, found,
                 t.relation?.rawValue ?? "-", t.verdict?.rawValue ?? "-", t.keyRank.map(String.init) ?? "-",
                 t.line.analysisMs.map { String(format: "%.0f", $0) } ?? "-",
             ])

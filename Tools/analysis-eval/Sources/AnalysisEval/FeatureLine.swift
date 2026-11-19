@@ -2,28 +2,6 @@ import Foundation
 import StarhopAnalysis
 import StarhopCore
 
-/// What the whole-file analyzer (step 1) also exposes for the key reranker (docs/plans/analyzer.md, 3.5).
-/// The clip analyzer keeps its chroma to itself, so clip lines leave this out. All arrays start at C.
-public struct KeyFeatures: Codable, Sendable, Hashable {
-    /// Pooled chroma, tuning-corrected, scaled to sum 1 (12).
-    public var chroma: [Double]
-    /// Chroma of 50 to 250 Hz, scaled to sum 1 (12).
-    public var bassChroma: [Double]
-    /// How far the chroma moves across the kept windows (12).
-    public var chromaSpread: [Double]
-    /// The 24 template scores: the 12 major keys from C, then the 12 minor keys from C.
-    public var templateScores: [Double]
-    public var tuningStrength: Double
-
-    public init(chroma: [Double], bassChroma: [Double], chromaSpread: [Double], templateScores: [Double], tuningStrength: Double) {
-        self.chroma = chroma
-        self.bassChroma = bassChroma
-        self.chromaSpread = chromaSpread
-        self.templateScores = templateScores
-        self.tuningStrength = tuningStrength
-    }
-}
-
 /// One track's features: one line of a set's `features.jsonl`. The format is written out in the README.
 ///
 /// Decoders ignore fields they don't know, so a later pipeline can add measures without breaking the
@@ -65,7 +43,7 @@ public struct FeatureLine: Codable, Sendable, Hashable {
     public var loudness: Double
     /// `AnalysisFeatures`, by name: the raw measures behind the energy.
     public var measures: [String: Double]
-    /// The reranker's inputs, from the whole-file pipeline. Absent on clip lines.
+    /// The reranker's inputs (`StarhopAnalysis.KeyFeatures`), from the whole-file pipeline. Absent on clip lines.
     public var keyFeatures: KeyFeatures?
 
     /// Wall time to decode and to analyze, in milliseconds. Machine-dependent: never gated.
@@ -183,5 +161,24 @@ public enum FeatureFile {
     public static func write(_ lines: [FeatureLine], to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encode(lines).write(to: url, options: .atomic)
+    }
+
+    /// Adds `new` lines to the file at `url`, a new line replacing an old one with the same id, and writes it
+    /// back in `order` (the labels' order; an id not in it goes last, by id). A set too big to hold its audio
+    /// at once is read in batches, each merged in as its audio is deleted. Returns the lines now in the file.
+    @discardableResult
+    public static func merge(_ new: [FeatureLine], into url: URL, order: [String]) throws -> Int {
+        var byID: [String: FeatureLine] = [:]
+        if FileManager.default.fileExists(atPath: url.path) {
+            for line in try read(url) { byID[line.id] = line }
+        }
+        for line in new { byID[line.id] = line }
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let merged = byID.values.sorted { a, b in
+            let (ra, rb) = (rank[a.id] ?? Int.max, rank[b.id] ?? Int.max)
+            return ra != rb ? ra < rb : a.id < b.id
+        }
+        try write(merged, to: url)
+        return merged.count
     }
 }

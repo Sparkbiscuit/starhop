@@ -211,21 +211,35 @@ public struct Scoring: Sendable {
         return Scoring(labels: labels, lines: try FeatureFile.read(features ?? FeatureFile.url(set: set, data: data)))
     }
 
+    /// The tracks the pooled numbers count: every one that isn't in a `train` split. A model trained on those
+    /// would score itself.
+    public var evaluated: [ScoredTrack] {
+        tracks.filter { $0.label.split != Split.train }
+    }
+
+    /// Whether the set has songs a model trains on.
+    public var hasTrain: Bool {
+        tracks.contains { $0.label.split == Split.train }
+    }
+
     public var all: Metrics {
-        Metrics(tracks)
+        Metrics(evaluated)
     }
 
     public func metrics(split: String) -> Metrics {
         Metrics(tracks.filter { $0.label.split == split })
     }
 
+    /// By genre over the evaluated songs, never the training ones.
     public func metrics(genre: String) -> Metrics {
-        Metrics(tracks.filter { $0.label.genre == genre })
+        Metrics(evaluated.filter { $0.label.genre == genre })
     }
 
-    /// The three numbers sets recorded.json keeps: pooled and each split.
+    /// What recorded.json keeps: pooled (the evaluated songs) and each split, with `train` when the set has one.
     public var recordable: [String: Metrics] {
-        ["all": all, Split.tuning: metrics(split: Split.tuning), Split.heldout: metrics(split: Split.heldout)]
+        var scores = ["all": all, Split.tuning: metrics(split: Split.tuning), Split.heldout: metrics(split: Split.heldout)]
+        if hasTrain { scores[Split.train] = metrics(split: Split.train) }
+        return scores
     }
 
     /// What the cached lines were made with, when they all agree: "clip/audiotoolbox/v2".
