@@ -285,7 +285,7 @@ final class LibraryActions {
             var landed: [String: String] = [:]
             let newSongs = [from, to].compactMap(\.newSong)
             if !newSongs.isEmpty {
-                let added = try editor.addSongs(newSongs)
+                let added = try editor.addSongs(newSongs, reviving: true)
                 register(added.undo, named: .undoJot)
                 landed = added.songIDs
             }
@@ -307,7 +307,7 @@ final class LibraryActions {
     @discardableResult
     func addSongs(_ songs: [Song]) -> [String: String]? {
         attempt("add songs") { editor in
-            let added = try editor.addSongs(songs)
+            let added = try editor.addSongs(songs, reviving: true)
             register(added.undo, named: .undoAddSongs)
             return added.songIDs
         }
