@@ -152,7 +152,7 @@ final class BoothModel {
             BoothHaptics.success()
             showBackPill(previous)
         }
-        if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }
+        routeAgainIfNeeded()
     }
 
     /// Mixed In or Back pressed on the Live Activity (the expanded island), for the night `nightID`: the
@@ -174,6 +174,7 @@ final class BoothModel {
         guard night?.back() != nil else { return }
         cancelRoute()
         dismissBackPill()
+        routeAgainIfNeeded()
     }
 
     /// The night's list: back again and again until the song at `index` is Now.
@@ -182,6 +183,7 @@ final class BoothModel {
         guard night?.back(to: index) == true else { return }
         cancelRoute()
         dismissBackPill()
+        routeAgainIfNeeded()
     }
 
     // MARK: - Request
@@ -220,6 +222,12 @@ final class BoothModel {
         routeTask?.cancel()
         routeTask = nil
         isFindingRoute = false
+    }
+
+    /// A request with no route yet (Mixed In or Back landed before it was found) is routed from the Now it
+    /// has now. The song Back took back, or one picked meanwhile, stays Up Next.
+    private func routeAgainIfNeeded() {
+        if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }
     }
 
     /// RouteFinder over the whole library takes a moment in a debug build, so it runs off the main actor.
