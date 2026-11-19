@@ -127,8 +127,8 @@ private struct SetPageContent: View {
     #endif
     /// Slots the swipe has just removed, hidden at once in the swipe's own update. The library hears of the
     /// write a moment later, bundled with the chart and After changing, and that late update crashed the
-    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Cleared when the library
-    /// changes, by which time the slots are gone from it.
+    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Dropped once the set itself
+    /// no longer holds them (sets don't bump `library.revision`), so a slot that comes back, by undo, shows again.
     @State private var removing: Set<String> = []
 
     private var isChain: Bool { setlist.kind == .chain }
@@ -157,8 +157,8 @@ private struct SetPageContent: View {
         let entries = entries
         let songs = entries.map(\.song)
         list(entries: entries, songs: songs)
-            .onChange(of: library.revision) {
-                if !removing.isEmpty { removing = [] }
+            .onChange(of: setlist.items.map(\.itemID)) { _, itemIDs in
+                if !removing.isEmpty { removing.formIntersection(itemIDs) }
             }
             .overlay {
                 if entries.isEmpty {
