@@ -1,0 +1,83 @@
+{
+  "storage" : "model.espresso.weights",
+  "analyses" : {
+
+  },
+  "properties" : {
+
+  },
+  "format_version" : 200,
+  "metadata_in_weights" : [
+
+  ],
+  "layers" : [
+    {
+      "nB" : 61,
+      "top" : "relu0",
+      "has_biases" : 1,
+      "weights" : {
+
+      },
+      "nC" : 128,
+      "blob_weights" : 3,
+      "type" : "inner_product",
+      "has_relu" : 1,
+      "bottom" : "keyFeatures",
+      "blob_biases" : 1,
+      "has_tanh" : 0,
+      "debug_info" : "dense0",
+      "name" : "dense0",
+      "has_prelu" : 0
+    },
+    {
+      "nB" : 128,
+      "top" : "relu1",
+      "has_biases" : 1,
+      "weights" : {
+
+      },
+      "nC" : 64,
+      "blob_weights" : 7,
+      "type" : "inner_product",
+      "has_relu" : 1,
+      "bottom" : "relu0",
+      "blob_biases" : 5,
+      "has_tanh" : 0,
+      "debug_info" : "dense1",
+      "name" : "dense1",
+      "has_prelu" : 0
+    },
+    {
+      "nB" : 64,
+      "top" : "dense2",
+      "has_biases" : 1,
+      "weights" : {
+
+      },
+      "nC" : 24,
+      "blob_weights" : 11,
+      "type" : "inner_product",
+      "has_relu" : 0,
+      "bottom" : "relu1",
+      "blob_biases" : 9,
+      "has_tanh" : 0,
+      "debug_info" : "dense2",
+      "name" : "dense2",
+      "has_prelu" : 0
+    },
+    {
+      "bottom" : "dense2",
+      "weights" : {
+
+      },
+      "nd_axis" : -1,
+      "debug_info" : "softmax",
+      "top" : "keyProbabilities",
+      "type" : "softmax_nd",
+      "name" : "softmax",
+      "attributes" : {
+        "is_output" : 1
+      }
+    }
+  ]
+}

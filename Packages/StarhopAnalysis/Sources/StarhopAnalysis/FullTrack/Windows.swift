@@ -109,8 +109,11 @@ enum Windows {
     }
 
     /// BPM by vote, cluster and a second read of the longest agreeing run; key from the kept windows'
-    /// chroma, weighted by level.
-    static func pool(_ windows: [WindowReading], decimated x: [Float], fs: Double, tempoRange: Range<Double>) -> Pooled {
+    /// chroma, weighted by level: the template's top five, reordered by `reranker` when there is one
+    /// (`Key.wholeFile`).
+    static func pool(
+        _ windows: [WindowReading], decimated x: [Float], fs: Double, tempoRange: Range<Double>, reranker: KeyReranker?
+    ) -> Pooled {
         let kept = windows.indices.filter { windows[$0].kept }
         let topLevel = kept.map { windows[$0].level }.max() ?? 0
         func weight(_ i: Int) -> Double {
@@ -129,8 +132,8 @@ enum Windows {
         let peak = chroma.max() ?? 0
         if peak > 0 { chroma = chroma.map { $0 / peak } }
         let scores = Key.templateScores(chroma)
-        let key = Key.estimate(scores: scores)
         let features = keyFeatures(windows, kept: kept, weight: weight, pooled: chroma, scores: scores)
+        let key = Key.wholeFile(features, scores: scores, reranker: reranker)
 
         // BPM: votes folded into one octave from the range's floor, clustered within 1.5%.
         let floor = max(20, tempoRange.lowerBound)

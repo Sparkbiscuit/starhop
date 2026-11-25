@@ -2,15 +2,17 @@
 # Compiles the trained models and holds Core ML's outputs to the Python model's (docs/plans/analyzer.md, 3.5).
 #
 #   Tools/analysis-train/export.sh             compile and check, into build/analysis-train/compiled
-#   Tools/analysis-train/export.sh --install   the same, then copy the .mlmodelc folders into StarhopAnalysis
+#   Tools/analysis-train/export.sh --install   the same, then install the models that ship into StarhopAnalysis
 #
 # For each of KeyReranker and TempoOctave that train_key.py / train_octave.py wrote under build/analysis-train:
 #   1. xcrun coremlcompiler compile  ->  build/analysis-train/compiled/<Model>.mlmodelc
 #   2. run its 100 reference examples through Core ML on the CPU (check_model.swift, as the app loads it) and
 #      fail unless every output is within 1e-4 of the Python model's
 #   3. print the compiled size; both together must stay under 500 KB
-# --install copies the checked folders to Packages/StarhopAnalysis/Sources/StarhopAnalysis/Models/. That's step 7's
-# move, with its version bump and recorded scores: the models stay out of the app until then.
+# --install copies the checked folders of the models that ship (KeyReranker since analyzer version 5; the octave
+# model didn't beat the off-beat rule, MODEL.md) to Packages/StarhopAnalysis/Sources/StarhopAnalysis/Models/, and
+# each one's reference examples to the package's test fixtures, where `swift test` holds the installed model to
+# them. A new model goes in with a version bump and recorded scores (docs/plans/analyzer.md, step 7).
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,6 +21,7 @@ out="$root/build/analysis-train"
 compiled="$out/compiled"
 py="$root/build/analysis-train-venv/bin/python"
 install=0
+ships=(KeyReranker)
 case "${1:-}" in
   "") ;;
   --install) install=1 ;;
@@ -48,10 +51,13 @@ echo "together: $total KB (limit 500)"
 
 if (( install )); then
   dest="$root/Packages/StarhopAnalysis/Sources/StarhopAnalysis/Models"
+  fixtures="$root/Packages/StarhopAnalysis/Tests/StarhopAnalysisTests/Fixtures"
   mkdir -p "$dest"
-  for model in "${checked[@]}"; do
+  for model in "${ships[@]}"; do
+    [[ " ${checked[*]} " == *" $model "* ]] || { echo "export.sh: $model wasn't compiled and checked" >&2; exit 1; }
     rm -rf "$dest/$model.mlmodelc"
     cp -R "$compiled/$model.mlmodelc" "$dest/"
-    echo "installed $dest/$model.mlmodelc"
+    cp "$out/$model-reference.json" "$fixtures/$model-reference.json"
+    echo "installed $dest/$model.mlmodelc ($(du -sk "$dest/$model.mlmodelc" | cut -f1) KB) and its reference examples"
   done
 fi

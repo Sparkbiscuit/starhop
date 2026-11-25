@@ -4,7 +4,7 @@ import Testing
 @testable import StarhopAnalysis
 
 // The key reranker's inputs (docs/plans/analyzer.md, 3.5; plan step 4a). They must be the analyzer's own
-// numbers: asking for them changes nothing else, and the template scores are the ones the key was ranked by.
+// numbers: the template scores are the ones the key was ranked by, and the reranker moves nothing but the key.
 
 private func tone(_ hz: Double, seconds: Double, rate: Double, amplitude: Double = 0.3) -> [Float] {
     (0..<Int(seconds * rate)).map { Float(amplitude * sin(2 * Double.pi * hz * Double($0) / rate)) }
@@ -12,20 +12,24 @@ private func tone(_ hz: Double, seconds: Double, rate: Double, amplitude: Double
 
 @Suite("Key features")
 struct KeyFeaturesTests {
-    /// The six-minute track read twice: without features and with them.
+    /// The six-minute track read twice: in the template order (no reranker) and as the app reads it.
     static func both() async throws -> (plain: FullTrackAnalyzer.Reading, with: FullTrackAnalyzer.Reading) {
         let source = StubSource.samples(Synth.sixMinutes)
-        let plain = try await FullTrackAnalyzer.analyze(source: source, tempoRange: Analyzer.defaultTempoRange)
-        let with = try await FullTrackAnalyzer.analyze(source: source, tempoRange: Analyzer.defaultTempoRange, keyFeatures: true)
+        let plain = try await FullTrackAnalyzer.analyze(source: source, tempoRange: Analyzer.defaultTempoRange, reranker: nil)
+        let with = try await FullTrackAnalyzer.analyze(source: source, tempoRange: Analyzer.defaultTempoRange)
         return (plain, with)
     }
 
-    @Test("Asking for the features changes no other number, and a plain read has none")
+    @Test("Every reading carries its key's features, and the reranker changes no number but the key's")
     func additive() async throws {
         let (plain, with) = try await Self.both()
-        #expect(plain.keyFeatures == nil)
-        #expect(with.keyFeatures != nil)
-        #expect(with.result == plain.result)
+        #expect(plain.keyFeatures != nil)
+        #expect(with.keyFeatures == plain.keyFeatures)
+        var keyAside = with.result
+        keyAside.key = plain.result.key
+        keyAside.keyConfidence = plain.result.keyConfidence
+        keyAside.keyCandidates = plain.result.keyCandidates
+        #expect(keyAside == plain.result)
         #expect(with.tempoSpan == plain.tempoSpan)
         #expect(with.windows.map(\.chroma) == plain.windows.map(\.chroma))
         #expect(with.windows.map(\.kept) == plain.windows.map(\.kept))
@@ -46,7 +50,7 @@ struct KeyFeaturesTests {
 
     @Test("The template scores are the ones that ranked the key: the winner and the top three match the result")
     func scoresPickedTheKey() async throws {
-        let (_, with) = try await Self.both()
+        let (with, _) = try await Self.both()
         let f = try #require(with.keyFeatures)
         let ranked = f.templateScores.enumerated().sorted { $0.element > $1.element }.prefix(3).map { index in
             MusicalKey(tonic: index.offset % 12, mode: index.offset < 12 ? .major : .minor)
@@ -80,7 +84,7 @@ struct KeyFeaturesTests {
         let oneWindow = Array(steady.prefix(Int(20 * Synth.rate)))
 
         func features(_ x: [Float]) async throws -> KeyFeatures {
-            try #require(try await FullTrackAnalyzer.analyze(source: StubSource.samples(x), tempoRange: Analyzer.defaultTempoRange, keyFeatures: true).keyFeatures)
+            try #require(try await FullTrackAnalyzer.analyze(source: StubSource.samples(x), tempoRange: Analyzer.defaultTempoRange).keyFeatures)
         }
         let single = try await features(oneWindow)
         #expect(single.chromaSpread == [Double](repeating: 0, count: 12))
