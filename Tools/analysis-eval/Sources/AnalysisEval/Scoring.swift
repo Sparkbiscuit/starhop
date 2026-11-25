@@ -68,12 +68,61 @@ public enum BPMVerdict: String, Codable, Sendable {
     }
 }
 
+/// What a wrong tempo is: the detected tempo against the published one, by the ratio between them. `correct` is
+/// within 2% (the metric's own tolerance); each other class is a simple ratio within 4% of it (a mis-locked
+/// peak is rarely exact). `other` is everything else, and the songs table lists each one's ratio.
+public enum TempoError: String, Codable, Sendable, CaseIterable {
+    case correct
+    /// Double and half: an octave.
+    case double = "x2"
+    case half = "x1/2"
+    case threeHalves = "x3/2"
+    case twoThirds = "x2/3"
+    case fourThirds = "x4/3"
+    case threeQuarters = "x3/4"
+    case other
+
+    public static let correctTolerance = 0.02
+    public static let ratioTolerance = 0.04
+
+    /// The ratio each class stands for, `correct` excluded.
+    var ratio: Double? {
+        switch self {
+        case .correct, .other: nil
+        case .double: 2
+        case .half: 0.5
+        case .threeHalves: 1.5
+        case .twoThirds: 2.0 / 3
+        case .fourThirds: 4.0 / 3
+        case .threeQuarters: 0.75
+        }
+    }
+
+    /// `estimate / truth`. A detector that found no tempo (0) is `other`.
+    public init(estimate: Double, truth: Double) {
+        guard estimate > 0, truth > 0 else {
+            self = .other
+            return
+        }
+        let r = estimate / truth
+        if abs(r - 1) <= Self.correctTolerance {
+            self = .correct
+            return
+        }
+        self = Self.allCases.first { kind in
+            kind.ratio.map { abs(r / $0 - 1) <= Self.ratioTolerance } ?? false
+        } ?? .other
+    }
+}
+
 /// One labelled track joined with its features and judged.
 public struct ScoredTrack: Sendable {
     public var label: Label
     public var line: FeatureLine
     /// Nil when the label has no counted tempo.
     public var verdict: BPMVerdict?
+    /// What kind of error the tempo is, `correct` when it's within 2%. Nil when there's no counted tempo.
+    public var tempoError: TempoError?
     /// Against the labelled key, confirmed or not. Nil when the label has no key. No key found is `.wrong`.
     public var relation: MirexRelation?
     /// The labelled key's place in the answer, 1 for the winner. Nil when it isn't among the candidates.
@@ -83,6 +132,7 @@ public struct ScoredTrack: Sendable {
         self.label = label
         self.line = line
         verdict = label.countedBPM.map { BPMVerdict(estimate: line.bpm, truth: $0) }
+        tempoError = label.countedBPM.map { TempoError(estimate: line.bpm, truth: $0) }
         if let truth = label.labelledKey {
             let ranked = line.rankedKeys
             relation = ranked.first.map { MirexRelation(estimate: $0, truth: truth) } ?? .wrong
@@ -169,6 +219,24 @@ public struct Metrics: Codable, Sendable, Hashable {
     public var clashPercent: Double? { Self.percent(clash, of: keyN) }
 }
 
+/// How many of a group's counted tempos fall in each `TempoError` class.
+public struct TempoErrors: Sendable, Hashable {
+    public var counts: [TempoError: Int] = [:]
+    public var n = 0
+
+    public init(_ tracks: [ScoredTrack]) {
+        for t in tracks {
+            guard let kind = t.tempoError else { continue }
+            counts[kind, default: 0] += 1
+            n += 1
+        }
+    }
+
+    public subscript(kind: TempoError) -> Int {
+        counts[kind] ?? 0
+    }
+}
+
 /// Analysis time over a group. Machine-dependent, so it's reported and never recorded or gated.
 public struct Timing: Sendable, Hashable {
     public var n = 0
@@ -236,6 +304,11 @@ public struct Scoring: Sendable {
 
     public func metrics(split: String) -> Metrics {
         Metrics(tracks.filter { $0.label.split == split })
+    }
+
+    /// The tempo error classes over the evaluated songs, or one split's.
+    public func tempoErrors(split: String? = nil) -> TempoErrors {
+        TempoErrors(split.map { s in tracks.filter { $0.label.split == s } } ?? evaluated)
     }
 
     /// By genre over the evaluated songs, never the training ones.

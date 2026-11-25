@@ -52,6 +52,39 @@ struct ScoringTests {
         #expect(MirexRelation(estimate: Self.key(tonic, mode), truth: Self.key(9, .minor)) == expected)
     }
 
+    @Test("Tempo error classes: correct within 2%, a simple ratio within 4%, anything else other", arguments: [
+        (128.0, 128.0, TempoError.correct), (130.0, 128.0, .correct), (131.5, 128.0, .other),
+        (256.0, 128.0, .double), (64.0, 128.0, .half), (192.0, 128.0, .threeHalves), (85.3, 128.0, .twoThirds),
+        (170.7, 128.0, .fourThirds), (96.0, 128.0, .threeQuarters),
+        // The two the art director saw: 128 read as 176 is 11/8 (close to 4/3), 126 read as 89 is a 0.71 nobody names.
+        (176.0, 128.0, .fourThirds), (89.0, 126.0, .other), (0.0, 128.0, .other),
+    ])
+    func tempoErrorClasses(estimate: Double, truth: Double, expected: TempoError) {
+        #expect(TempoError(estimate: estimate, truth: truth) == expected, "\(estimate) against \(truth)")
+    }
+
+    @Test("The report counts each tempo error class, and the songs table names each song's")
+    func tempoErrorReport() throws {
+        let labels = LabelSet(set: "t", kind: .preview, about: "", tracks: [
+            Self.label("a", bpm: 128, key: nil), Self.label("b", bpm: 128, key: nil), Self.label("c", bpm: 128, key: nil),
+            Self.label("d", bpm: 126, key: nil, split: "heldout"), Self.label("e", bpm: nil, key: "C major"),
+        ])
+        let lines = try [
+            Self.line("a", bpm: 128, key: Self.key(0, .major)), Self.line("b", bpm: 256, key: Self.key(0, .major)),
+            Self.line("c", bpm: 176, key: Self.key(0, .major)), Self.line("d", bpm: 89, key: Self.key(0, .major)),
+            Self.line("e", bpm: 100, key: Self.key(0, .major)),
+        ]
+        let scoring = Scoring(labels: labels, lines: lines)
+        let all = scoring.tempoErrors()
+        #expect(all.n == 4, "a song with no published tempo isn't counted")
+        #expect(all[.correct] == 1 && all[.double] == 1 && all[.fourThirds] == 1 && all[.other] == 1)
+        #expect(scoring.tempoErrors(split: Split.heldout)[.other] == 1)
+        let report = Report.render(scoring)
+        #expect(report.contains("Tempo errors") && report.contains("x4/3") && report.contains("x1/2"))
+        let songs = Report.songs(scoring)
+        #expect(songs.contains("x2") && songs.contains("1.375") && songs.contains("0.706"), "the ratio is listed")
+    }
+
     @Test("MIREX weights are 1, 0.5, 0.3, 0.2 and 0; only parallel and wrong are clashes")
     func weights() {
         #expect(MirexRelation.allCases.map(\.weight) == [1, 0.5, 0.3, 0.2, 0])
