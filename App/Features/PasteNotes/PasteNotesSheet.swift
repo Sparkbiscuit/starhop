@@ -60,7 +60,13 @@ struct PasteNotesSheet: View {
         .background(Color.nightNavy)
         // Delete and the arrow keys are for the text while the sheet is up.
         .onAppear { app.isEditingText = true }
-        .onDisappear { app.isEditingText = false }
+        .onDisappear {
+            app.isEditingText = false
+            // The sheet closing, from any page (Cancel on the review, a swipe, Done): the matching goes with
+            // it. It had stopped only when the pages emptied, so a review closed mid-match went on asking
+            // Apple Music for lines nobody would see.
+            model.stop()
+        }
         .onChange(of: model.result) { _, result in
             guard result != nil else { return }
             #if os(iOS)

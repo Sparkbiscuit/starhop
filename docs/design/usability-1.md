@@ -112,7 +112,7 @@ Each change says which strings it rewords and which are new. Since c39cd49 (docs
 - **While keys are being found,** one line sits above the view control, in `ink2` caption, in the words the Library's subtitle already uses (c0f5e39): "Reading BPM and key, 37 of 240", or "Finding 240 in Apple Music" before that. Same model, same words. It goes when the count reaches zero. No spinner on every star.
 - **Some never get a key** (no preview, nothing to analyse). They stay in the cluster. Under the caption, when every remaining song is one that failed, the line becomes: "3 songs have no key. Set one on the song's page." The Song page's key tile then offers a key picker, if one exists; if not, that line is a follow-up.
 
-**Never "?".** A missing key is an empty key badge: the badge's shape with a 1pt solid `ink3` outline and nothing inside (not dashed: art bar rule 11 keeps dashes for buttons and drop targets). A missing BPM is blank, with its 44pt column kept so rows still line up.
+**Never "?".** A missing key is an empty key badge: the badge's shape filled in `surface2`, with nothing inside and no outline (a 1pt `ink3` one in Increase Contrast). Since 2026-11-24: hollow with an outline, it read as a checkbox. Never dashed: art bar rule 11 keeps dashes for buttons and drop targets. A missing BPM is blank, with its 44pt column kept so rows still line up.
 - While a song is waiting to be analysed, the badge holds a small `ProgressView` in `ink3`.
 - This applies everywhere `KeyBadge` and `BPMText` draw, including Booth (`BoothStyle.swift:106`).
 - `TransitionFacts`' "?" (a relation with an unknown end) shows "Unknown" in `ink2` (art bar rule 15). That's a new string for an existing case; the value was never a word.

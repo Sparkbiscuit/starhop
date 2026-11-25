@@ -87,8 +87,8 @@ private struct SetBoothButton: View {
 
     var body: some View {
         Button {
-            booth.start(set: setlist)
-            OpenBooth(app: app)()
+            // A question first when it would put away an open night (`BoothHost` asks).
+            if booth.begin(.set(setlist, slotID: nil), from: app) { OpenBooth(app: app)() }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "headphones")
@@ -127,8 +127,9 @@ private struct SetPageContent: View {
     #endif
     /// Slots the swipe has just removed, hidden at once in the swipe's own update. The library hears of the
     /// write a moment later, bundled with the chart and After changing, and that late update crashed the
-    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Cleared when the library
-    /// changes, by which time the slots are gone from it.
+    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Each slot is dropped from
+    /// here once the set's own slots no longer hold it (`pruneRemoving`). Not when the library's `revision`
+    /// moves: a set write never moves it, so an undo that put the slot back found it still hidden.
     @State private var removing: Set<String> = []
 
     private var isChain: Bool { setlist.kind == .chain }
@@ -157,8 +158,8 @@ private struct SetPageContent: View {
         let entries = entries
         let songs = entries.map(\.song)
         list(entries: entries, songs: songs)
-            .onChange(of: library.revision) {
-                if !removing.isEmpty { removing = [] }
+            .onChange(of: setlist.items.map(\.itemID)) { _, itemIDs in
+                pruneRemoving(keeping: itemIDs)
             }
             .overlay {
                 if entries.isEmpty {
@@ -198,19 +199,27 @@ private struct SetPageContent: View {
             // place keeps them. No Add Songs here: the gold "Add Songs…" row under the last song is the
             // page's one Add (usability-2, 6), and the Mac's Set menu still has it.
             .toolbar {
+                #if os(iOS)
+                // Not while editing on an iPhone: the bar has room for the back button, the title and one button
+                // with a word, and with Booth beside it Done went into the bar's "More" overflow, out of sight
+                // at the moment it's wanted (GateShotsFinal's testSetPageInEditMode, 2026-11-24). The iPad has
+                // room for both.
+                if !(isEditing && app.isCompact) {
+                    ToolbarItem(placement: .primaryAction) {
+                        SetBoothButton(setlist: setlist)
+                    }
+                }
+                #else
                 ToolbarItem(placement: .primaryAction) {
-                    #if os(iOS)
-                    SetBoothButton(setlist: setlist)
-                    #else
                     // Its word on the Mac too: the page's main action, and a help tag only comes on hover
                     // (usability-2 re-gate).
                     BoothToolbarButton(setlist: setlist)
                         .labelStyle(.titleAndIcon)
-                    #endif
                 }
+                #endif
                 #if os(iOS)
                 if !entries.isEmpty {
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                    if !(isEditing && app.isCompact) { ToolbarSpacer(.fixed, placement: .primaryAction) }
                     ToolbarItem(placement: .primaryAction) {
                         // Not `EditButton`: in iOS 26 its Done is a gold-filled checkmark with a pale glyph,
                         // about 1.6:1 (the M1 gate). Plain words in the bar's own glass, as the transition
@@ -338,13 +347,23 @@ private struct SetPageContent: View {
         .onDelete { offsets in
             let itemIDs = offsets.map { entries[$0].id }
             removing.formUnion(itemIDs)
-            for itemID in itemIDs { actions.removeSong(itemID: itemID, fromSet: setlist.id) }
+            for itemID in itemIDs where !actions.removeSong(itemID: itemID, fromSet: setlist.id) {
+                // The write failed, so the slot is still in the set: show it again.
+                removing.remove(itemID)
+            }
         }
         #endif
         if !entries.isEmpty {
             addSongsRow
             afterRows(entries: entries)
         }
+    }
+
+    /// Forgets the swiped slots the set no longer holds. The write that took one out has landed, so it isn't
+    /// shown anyway; if it comes back (undo), it must show.
+    private func pruneRemoving(keeping itemIDs: [String]) {
+        let live = removing.intersection(itemIDs)
+        if live != removing { removing = live }
     }
 
     /// Whether the list is in Edit mode (iPhone and iPad), where the lines between songs fold away.

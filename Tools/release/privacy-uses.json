@@ -22,5 +22,21 @@
     "count": 1,
     "reason": "CA92.1",
     "purpose": "Read the hidden switch that keeps iCloud sync off on this device (StarhopSyncOff), in this app only."
+  },
+  {
+    "file": "Packages/StarhopSources/Sources/StarhopSources/Djay/DjayLibrarySnapshot.swift",
+    "category": "FileTimestamp",
+    "symbol": "attributesOfItem (modificationDate)",
+    "count": 1,
+    "reason": "3B52.1",
+    "purpose": "Mac only (#if os(macOS)): compare djay's library files' sizes and modification dates before and after copying them, to see whether djay wrote during the copy. The files are in the Music folder the person gave the app access to."
+  },
+  {
+    "file": "App/Import/DjayImport.swift",
+    "category": "FileTimestamp",
+    "symbol": "contentModificationDateKey",
+    "count": 2,
+    "reason": "C617.1",
+    "purpose": "Mac only (#if os(macOS)): remove copies of djay's library that an import left in the app's own temporary folder when it quit part way, by their age."
   }
 ]

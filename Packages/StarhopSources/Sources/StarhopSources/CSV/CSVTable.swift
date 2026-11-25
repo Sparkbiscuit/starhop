@@ -10,13 +10,18 @@ public struct CSVTable: Sendable, Hashable {
         self.rows = rows
     }
 
-    /// Reads `data` as UTF-8, or as Windows Latin 1 when it isn't (an old spreadsheet's export).
+    /// Reads `data` in the encoding it holds (`CSVEncoding`): UTF-16 or UTF-8 by their byte order mark, else
+    /// UTF-8, else Windows Latin 1 or Mac Roman (an older spreadsheet's export).
     public init(data: Data) {
-        let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? ""
-        self.init(text: text)
+        self.init(text: CSVEncoding.decode(data))
     }
 
+    /// A text with a NUL in it isn't a CSV (UTF-16 read as bytes, a binary file): no rows.
     public init(text: String) {
+        if text.utf8.contains(0) {
+            rows = []
+            return
+        }
         var text = Substring(text)
         if text.first == "\u{FEFF}" { text = text.dropFirst() }
         // Excel's "sep=;" first line names the separator.

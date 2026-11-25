@@ -862,17 +862,7 @@ struct StarMapViewControl: View {
     @Binding var view: MapViewKind
 
     var body: some View {
-        Picker(selection: $view) {
-            ForEach(MapViewKind.allCases) { kind in
-                Text(kind.title)
-                    .tag(kind)
-            }
-        } label: {
-            Text(.starMapView)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
+        control
         // As the bar's own items do: the words stop growing at xxxLarge, so the three always fit across an
         // iPhone, and a long press shows them larger.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -885,7 +875,32 @@ struct StarMapViewControl: View {
         .popoverTip(StarMapTip(), arrowEdge: .top)
         #endif
     }
+
+    @ViewBuilder
+    private var control: some View {
+        #if os(macOS)
+        // The night's own segments, not the person's system accent (`NightSegmented`).
+        NightSegmented(
+            options: MapViewKind.allCases.map { (value: $0, title: Text($0.title)) },
+            selection: $view,
+            label: Text(.starMapView)
+        )
+        #else
+        Picker(selection: $view) {
+            ForEach(MapViewKind.allCases) { kind in
+                Text(kind.title)
+                    .tag(kind)
+            }
+        } label: {
+            Text(.starMapView)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        #endif
+    }
 }
+
 
 /// ⌘↓ and ⌘↑, the view control's extra shortcuts (docs/design/usability-1.md, 8): ⌘↓ is One Song on the
 /// selected star, ⌘↑ the sky view the window last used. A menu item holds one shortcut, and the View menu's

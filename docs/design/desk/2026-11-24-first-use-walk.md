@@ -53,16 +53,28 @@ The Mac's own items are at the end.
 
 ## Logged, not fixed yet
 
-- **The first jot is invisible in Keys.** Both songs wait under "No key yet" for about 20 seconds, with no line between them. Links shows it at once. (Medium. Could the map open on Links when nothing has a key yet?)
-- **The nameplate covers the wheel's top** while the "No key yet" cluster is tall: Opus's label was cut. It's brief, while keys are read. (Low.)
-- **The add-to-set picker is alphabetical.** It doesn't lift Losing It after Opus, though they're linked. The set page's "After Cola" already does this after the fact. (Low.)
+- **The first jot is invisible in Keys.** Both songs wait under "No key yet" for about 20 seconds, with no line between them. Links shows it at once. (Medium. Could the map open on Links when nothing has a key yet? It's the map fixer's files, so it's theirs.)
+- **The nameplate covers the wheel's top** while the "No key yet" cluster is tall: Opus's label was cut. It's brief, while keys are read. (Low. Also the map fixer's.)
+- **The add-to-set picker didn't lift Losing It after Opus.** That's by design: the list is ranked once, from the set's last song when the picker opens, so a row never moves under a finger. An empty set opens alphabetical. The set page's "After Cola" lifts it afterwards. (Low. Left as is.)
 - **iPad's sidebar puts a bare "2" beside Add Songs** while songs are read. It's designed (usability-1), but it reads like "2 added". (Low.)
-- **Booth's Request sheet opens empty** until he types. (Low.)
 
-## The Mac (carried)
+## The Mac and the Nick pass (batch 2)
 
-- System blue in three places: the table's selection, Status's segments and Find a Path's "Any".
-- The Paste Notes glyph at the caret.
-- The Star Map and Booth window shots.
+1. **System blue in Status and Find a Path's Songs Between.** macOS draws a system segmented control in the person's accent, so most Macs saw blue. Both, and the Star Map's view control, now use `NightSegmented`: a `surface2` track with the chosen segment in `surface3`, as the iPad draws it. The Library table's selected row keeps the system accent, by Nick's call.
+2. **Find a Path ran off a 1280×800 window.** The sheet is now 640pt tall, not 760.
+3. **A file review's empty key outline read as a checkbox.** A row with no key and no BPM yet, or one set to Skip, now shows no facts line at all.
+4. **The Song page said "From your DJ app" three times.** When the key, BPM and energy share one source, the strip now says it once, under the tiles.
+5. **A transition's tempo chip when either side is a preview estimate** reads "≈+2.7%". A far estimate goes quiet, and VoiceOver adds "estimate".
+6. **The sky's inspector with no star selected** now says what selecting one does, beside the unlit mark. It shows once the map fixes land.
+7. **The inspector's back button** only shows when the open link starts or ends at the song it goes back to.
 
-To do with the Mac shots next.
+Left as is:
+- **The glyph at Paste Notes' caret** is macOS's own input-source indicator. It fades by itself.
+- **The Camelot code over the key name**, per Nick.
+
+## Batch 3
+
+- **Booth's Request sheet opened on a bare field.** A quiet line under it now says what Request does, until he types: "Type the song you're asked for. Booth finds a way to it from what's playing."
+- **A song whose file is missing still said "From your DJ app" on every tile.** The file's line took the strip's one line, so the shared source never showed. Now the source is said once, above the file's line.
+- **Checked by eye:** the music file review row with nothing read yet (no outline), and the Mac Booth window (Now, Up Next, the options and Mixed In all read at a glance).
+- **The empty key badge read as a checkbox everywhere, not only in a file's review.** The Library's rows showed the same hollow outline for Cloudbank and Tidal Static. It's now a blank chip, filled in `surface2` with no outline (one in Increase Contrast), in the Library, the Song page and the map's cards. Booth's and the sky's own empty badges are unchanged.

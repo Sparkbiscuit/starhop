@@ -534,7 +534,9 @@ private struct TrackReviewRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             // The key and BPM the file brings, where every song row has them; the whole row is the match
             // menu's label, so it needs no chevrons (should-fix 3).
-            if choice != .skip {
+            // With neither (a music file before it's read), nothing: an empty key outline alone in the row
+            // read as a checkbox (Nick pass, 504 dry run). The key comes once Starhop reads the file.
+            if choice != .skip, track.key?.value != nil || track.bpm?.value != nil {
                 SongRowFacts(key: track.key?.value, bpm: track.bpm?.value)
             }
         }

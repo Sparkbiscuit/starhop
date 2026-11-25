@@ -39,6 +39,8 @@ struct StatStrip: View {
         case reading
         case wholeFile
         case estimates
+        /// Key, BPM and energy from one other source ("From your DJ app"): said once under the strip.
+        case shared(ValueSource)
     }
 
     private var line: Line? {
@@ -64,7 +66,19 @@ struct StatStrip: View {
         if missing, analysis.isPending(song.id) || backfill.isPending(song.id) { return .reading }
         if allWholeFile { return .wholeFile }
         if allEstimates { return .estimates }
+        if let shared = sharedSource { return .shared(shared) }
         return nil
+    }
+
+    /// The one source key, BPM and energy all came from, when they agree by the strip's words (djay and
+    /// rekordbox are both "From your DJ app"). Three tiles saying "From your DJ app" each was the same
+    /// news three times (Nick pass, 504 dry run).
+    private var sharedSource: ValueSource? {
+        guard song.keyOverride == nil, song.bpmOverride == nil, song.energyOverride == nil,
+              let key = song.key?.source, let bpm = song.bpm?.source, let energy = song.energy?.source
+        else { return nil }
+        let words = Set([key, bpm, energy].map { StatSource.resource($0).key })
+        return words.count == 1 ? key : nil
     }
 
     /// Key, BPM and energy all estimated from the preview: say so once under the strip instead of three
@@ -86,13 +100,23 @@ struct StatStrip: View {
     /// A tile's source line, or none when the line under the strip says it for all three.
     private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
         let line = line
-        return line == .estimates || line == .wholeFile ? nil : source
+        switch line {
+        case .estimates, .wholeFile, .shared: return nil
+        // A file's own line takes the strip's line; a shared source is still said once, above it.
+        default: return sharedSource == nil ? source : nil
+        }
     }
 
     var body: some View {
         let line = line
         VStack(alignment: .leading, spacing: 6) {
             strip
+            // A missing or unreadable file's line below doesn't hide where the values came from: Lost
+            // Harbour's said "From your DJ app" on each tile again.
+            if case .file = line, let shared = sharedSource {
+                caption(StatSource.resource(shared), id: "stat.shared")
+                    .padding(.leading, 4)
+            }
             // One line under the strip, its words swapping in place as the values arrive.
             Group {
                 switch line {
@@ -113,6 +137,8 @@ struct StatStrip: View {
                     caption(.songStatsAllEstimates, id: "stat.allEstimates")
                 case .wholeFile:
                     caption(.songStatsAllWholeFile, id: "stat.wholeFile")
+                case let .shared(source):
+                    caption(StatSource.resource(source), id: "stat.shared")
                 case nil:
                     EmptyView()
                 }
@@ -273,8 +299,9 @@ struct StatStrip: View {
     private var keyColumn: some View {
         let key = song.effectiveKey
         return StatColumn(
+            // The badge's code is the key; the name under it is the quiet other notation, as the tiles'
+            // other captions are ("8A" over "A minor"; Nick's call left to us, 2026-11-24).
             caption: key.map { Text(verbatim: KeyName.long($0)) } ?? Text(.statKey),
-            captionIsValue: key != nil,
             source: tileSource(StatSource.of(song.keyOverride != nil ? .user : song.key?.source)),
             spoken: KeyName.accessibilityLabel(key),
             valueHeight: valueHeight
@@ -391,8 +418,6 @@ private struct EnergyValue: View {
 /// One column: the value, what it is, and where it came from.
 private struct StatColumn<Value: View>: View {
     let caption: Text
-    /// True when the caption is itself a fact ("D major"), so it's primary, not secondary.
-    var captionIsValue = false
     let source: LocalizedStringResource?
     let spoken: String
     let valueHeight: CGFloat
@@ -404,7 +429,7 @@ private struct StatColumn<Value: View>: View {
                 .frame(height: valueHeight)
             caption
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(captionIsValue ? AnyShapeStyle(.primary) : AnyShapeStyle(.ink2))
+                .foregroundStyle(.ink2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if let source {

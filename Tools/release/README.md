@@ -88,7 +88,7 @@ It stops at the first failure and prints a one-screen summary. A pass of the def
 - `asc.py`: App Store Connect calls (standard library only)
 - `check-build.py`: reads an archive or export back (no key, no network)
 - `whats-to-test.txt`: the default What to Test text (a draft)
-- `privacy-uses.json`: required-reason API uses, matching `App/Resources/PrivacyInfo.xcprivacy` (UserDefaults only, reason CA92.1). Each use gets an entry with `file`, `category`, `symbol`, `count`, `reason` and `purpose`, the same shape as Lagoon Air's, so its privacy manifest test can be ported. Expect UserDefaults and file timestamps (folder scans), and no disk space (docs/spec/architecture.md). Nothing checks it until that test is ported.
+- `privacy-uses.json`: required-reason API uses, matching `App/Resources/PrivacyInfo.xcprivacy` (UserDefaults, reason CA92.1, and file timestamps, reasons 3B52.1 and C617.1, for the Mac-only djay import). Each use gets an entry with `file`, `category`, `symbol`, `count`, `reason` and `purpose`, the same shape as Lagoon Air's, so its privacy manifest test can be ported. Expect UserDefaults and file timestamps (folder scans), and no disk space (docs/spec/architecture.md). Nothing checks it until that test is ported.
 - `tests/`: the tests below
 
 ## Tests

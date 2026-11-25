@@ -80,6 +80,19 @@ struct AudioTagsTests {
         #expect(track.key?.source == .serato)
     }
 
+    @Test("A length no file has is no length, and never traps: infinity, nan, 1e300 seconds, a negative")
+    func hugeDurations() {
+        for seconds in [Double.infinity, -.infinity, .nan, 1e300, 1e16, 3_000_000, -4, 0] {
+            let track = AudioTags(title: "T", duration: seconds).track(id: "f0", fileName: "t.wav", fingerprint: "1-a", at: date)
+            #expect(track.durationMs == nil, "\(seconds)")
+        }
+        // Up to the cap (the 32-bit milliseconds djay's and rekordbox's lengths share) it's kept.
+        let longest = AudioTags(title: "T", duration: Double(Int32.max) / 1000).track(id: "f0", fileName: "t.wav", fingerprint: "1-a", at: date)
+        #expect(longest.durationMs == Int(Int32.max))
+        let ordinary = AudioTags(title: "T", duration: 201.4).track(id: "f0", fileName: "t.wav", fingerprint: "1-a", at: date)
+        #expect(ordinary.durationMs == 201_400)
+    }
+
     @Test("A file with no title takes its file name; its ID is its ISRC, else its fingerprint")
     func identity() {
         let untitled = AudioTags(isrc: "qz-abc-26-00001", duration: 201.4).track(id: "f0", fileName: "Lantern Road (Edit).mp3", fingerprint: "1234-abcd", at: date)

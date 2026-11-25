@@ -90,8 +90,13 @@ enum WindowSnapshot {
     }
 
     @MainActor
+    /// Booth's own window when it's open (`-StarhopBooth`), else the first: Booth's shots were the Star Map
+    /// behind it (2026-11-24).
     private static var mainWindow: NSWindow? {
-        NSApp.windows.first { $0.isVisible && $0.contentView != nil && $0.sheetParent == nil && $0.level == .normal }
+        let windows = NSApp.windows.filter {
+            $0.isVisible && $0.contentView != nil && $0.sheetParent == nil && $0.level == .normal
+        }
+        return windows.first { $0.identifier?.rawValue.hasPrefix(BoothWindow.id) == true } ?? windows.first
     }
 
     /// The window's frame view (title bar and toolbar included) as a bitmap.

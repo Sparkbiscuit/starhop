@@ -21,6 +21,10 @@ import SwiftUI
 /// - `-StarhopFakeBackfill <n>`: the Apple Music backfill pretends the first n songs came in bare and takes
 ///   two seconds over each, finding nothing and writing nothing, so the Library's "finding n in Apple Music"
 ///   line and ring can be seen and tested without Apple Music (read by `CatalogBackfillQueue`).
+/// - `-StarhopNoBackground YES`: the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and
+///   the Try Next widget don't start, so nothing writes to the library but the test (read by `StarhopApp`).
+/// - `-StarhopVanish <title text>`: that song is deleted `-StarhopVanishDelay <seconds>` (5) after launch, as
+///   if another device had deleted it, so a Song page, a set page or Booth showing it can be seen to cope.
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -72,7 +76,7 @@ import SwiftUI
 /// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
 ///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
 ///   reach the installed Starhop too.
-/// - Try Next (read by `TryNextWriter`, App/Model/TryNextWriter.swift): `-StarhopTryNext noLibrary|allTried`
+/// - Try Next (read by `TryNextWriter`, App/Model/TryNextWriter.swift): `-StarhopTryNext noLibrary|reading|allTried`
 ///   writes that empty state for the widget instead of the library's pairs, for shots. `-StarhopTryNextOpen
 ///   YES` waits for the pairs to be written (up to 20 seconds), then follows today's pair's link as a tap
 ///   on the widget does: Jot with both songs in.
@@ -171,7 +175,7 @@ enum DebugLaunch {
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
-        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen",
+        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish",
     ]
 
     /// The whole-file queue, for `-StarhopDemoFiles`.
@@ -236,6 +240,15 @@ enum DebugLaunch {
                 } else {
                     app.showSong(song.id)
                 }
+            }
+        case "StarhopVanish":
+            // Another device deleting the song while a page shows it: it's deleted through the editor after
+            // `-StarhopVanishDelay` seconds (5 by default), once whatever the other flags opened is up.
+            guard let song = library.song(titleContaining: value), let editor = library.database?.editor else { break }
+            let delay = DebugFlags.double("StarhopVanishDelay") ?? 5
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                _ = try? editor.deleteSongs(ids: [song.id])
             }
         case "StarhopPlay":
             if let song = library.song(titleContaining: value) { player.play(song, from: DebugFlags.double("StarhopPlayFrom")) }
