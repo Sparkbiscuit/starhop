@@ -3319,6 +3319,42 @@
         }
       }
     },
+    "inspector.sky.empty.click" : {
+      "comment" : "Mac: under the title, what selecting a star does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click a star to see its song, how it mixes in and out, and what to try next."
+          }
+        }
+      }
+    },
+    "inspector.sky.empty.title" : {
+      "comment" : "iPad and Mac: the inspector beside the Star Map with no star selected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No star selected"
+          }
+        }
+      }
+    },
+    "inspector.sky.empty.touch" : {
+      "comment" : "iPad: under the title, what selecting a star does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a star to see its song, how it mixes in and out, and what to try next."
+          }
+        }
+      }
+    },
     "jot.addTyped" : {
       "comment" : "Jot sheet: a row that adds the typed text as a new song. The argument is the title.",
       "extractionState" : "manual",

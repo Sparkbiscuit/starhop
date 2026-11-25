@@ -1,7 +1,10 @@
-Your own music files, read from start to finish.
-- New: Import a File… (in the Add menu, or drop files on the window) takes music files: MP3, M4A, WAV, AIFF and FLAC. Starhop reads each one's BPM, key and energy from the whole track, not a 30-second preview. The Library says "reading files, 3 of 12" while it works, and the song page says "Read from the whole file". djay's values and your own corrections still win.
-- Copy-protected files (old iTunes purchases, Apple Music downloads) can't be read by any app.
-- If you quit mid-read, the rest wait until you import them again. Remembering your files comes next.
-- Jot's song chips wrap at the largest text sizes instead of cutting off.
+Your music files are remembered, and a one-time cleanup.
+- One time, as the app opens: Starhop takes out exactly what last week's sync test added to your library (288 songs, 16 transitions, 3 sets and 6 ideas), matched by ID, never by title. Your own songs, and djay's details on them, stay. It saves a full backup first, in Files > On My iPhone > Starhop ("Starhop Library before cleanup").
+- Imported music files are remembered. Quit mid-read and the rest are read at the next launch. A moved or missing file waits quietly and is looked for again, and when the analyzer improves, your files are read again by themselves.
+- Each song shows its file's state: reading, read from the whole file, or couldn't be read and why (copy-protected, damaged, not found, still in iCloud).
+- Adding a song you'd deleted, from Jot, Add Songs or Paste Notes, brings it back.
+- Values from the old web version now show as estimates.
+- Polish all over, at every text size: Booth's Up Next keeps its key and BPM, the iPad inspector has a way back from a transition to its song, list headers stay clear, and Jot shows when it's searching Apple Music.
+- On the Mac, the transition page, Find a Path and the map's view control take the night colours instead of system blue, and Find a Path fits a small window. A tempo change worked out from a preview estimate shows as ≈.
 - iCloud sync stays off in TestFlight for now.
-Try: import the songs in your rips folder and compare their BPM and key with djay.
+Try: on the Mac, import a few songs from your rips folder, quit, and open Starhop again. They should still be read, with nothing to pick again.

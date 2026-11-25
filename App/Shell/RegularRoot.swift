@@ -499,10 +499,12 @@ private struct RegularInspector: View {
     @Environment(LibraryModel.self) private var library
 
     /// Over a transition opened from a song's links, the way back to that song: "‹ Language" in gold at the
-    /// top. Without it the song was gone until another row was picked (the 2026-11-24 walk).
+    /// top. Only when that song is one of the transition's ends; otherwise there's nothing to go back to. Without it the song was gone until another row was picked (the 2026-11-24 walk).
     @ViewBuilder
     private var backToSong: some View {
-        if let songID = app.inspectorSongID, let song = library.song(songID) {
+        if case let .transition(id)? = app.inspectorItem, let transition = library.transition(id),
+           let songID = app.inspectorSongID, transition.from == songID || transition.to == songID,
+           let song = library.song(songID) {
             Button {
                 withAnimation(Motion.standard.current) { app.inspectedTransitionID = nil }
             } label: {
@@ -536,7 +538,11 @@ private struct RegularInspector: View {
                     .id(id)
                     .safeAreaInset(edge: .top, spacing: 0) { backToSong }
             case nil:
-                Color.clear
+                if app.section == .map {
+                    SkyInspectorEmpty()
+                } else {
+                    Color.clear
+                }
             }
         }
         #if os(iOS)
@@ -564,5 +570,35 @@ extension AppModel {
             },
             set: { shown in if self.section.hasInspector { self.isInspectorPresented = shown } }
         )
+    }
+}
+
+/// The inspector beside the sky with no star selected: the hop, unlit, "No star selected", and what a
+/// selection shows. Quiet, centred a little above the middle; nothing to press, since the sky is the control.
+private struct SkyInspectorEmpty: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            StarhopMark(animated: false, size: 40, lit: false)
+                .accessibilityHidden(true)
+            Text(.inspectorSkyEmptyTitle)
+                .font(.headline)
+                .foregroundStyle(Color.ink2)
+            #if os(macOS)
+            Text(.inspectorSkyEmptyClick)
+            #else
+            Text(.inspectorSkyEmptyTouch)
+            #endif
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.ink2)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Optical centre: a touch above the middle, where the eye expects it in a tall column.
+        .padding(.bottom, 60)
+        .background(Color.nightNavy)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("inspector.sky.empty")
     }
 }

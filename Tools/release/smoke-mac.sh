@@ -27,6 +27,23 @@ if [[ ${1:-} != --no-build ]]; then
 fi
 [[ -x $app ]] || { echo "smoke-mac: no app at $app"; exit 1; }
 
+# One launch at a time across every worktree: two Debug apps share one sandbox container and its scratch
+# library, and on 2026-11-24 two smokes at once (the lead's gate and the art director's) failed one of them.
+# The lock is a directory in the main checkout, as run.sh's shots lock is; a dead holder's lock is taken over.
+lock=/Users/nichris/Desktop/Starhop/build/mac-launch.lock
+mkdir -p "${lock:h}"
+waited=0
+until mkdir "$lock" 2>/dev/null; do
+  holder_pid=$(cat "$lock/pid" 2>/dev/null)
+  if [[ -n $holder_pid ]] && ! kill -0 "$holder_pid" 2>/dev/null; then rm -rf "$lock"; continue; fi
+  (( waited == 0 )) && echo "smoke-mac: waiting for $lock (held by pid ${holder_pid:-?})"
+  sleep 2; waited=$((waited + 2))
+  (( waited >= 300 )) && { echo "smoke-mac: gave up after 5 minutes waiting for $lock"; exit 1; }
+done
+echo $$ > "$lock/pid"
+pid=""
+trap '[[ -n $pid ]] && kill $pid 2>/dev/null; rm -rf "$lock"' EXIT
+
 # The build is ad hoc (CODE_SIGN_IDENTITY=-), so project.yml leaves out the iCloud entitlements, which need
 # a provisioning profile, and the app can't start sync; -StarhopSyncOff says so anyway, so a smoke run
 # never reaches iCloud however it was signed (docs/plans/sync.md).
@@ -36,10 +53,12 @@ sleep 12
 if kill -0 $pid 2>/dev/null && ! grep -q "Fatal error" "$log"; then
   kill $pid 2>/dev/null
   wait $pid 2>/dev/null
+  pid=""
   echo "smoke-mac: the Mac app launched and stayed up for 12 seconds"
   exit 0
 fi
 kill $pid 2>/dev/null
+pid=""
 echo "smoke-mac: the Mac app didn't stay up. The log's last lines:"
 tail -5 "$log"
 exit 1
