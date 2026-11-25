@@ -3,11 +3,12 @@ import StarhopStore
 import SwiftUI
 
 /// Settings' tempo range (`SyncedSettings.tempoFoldRange`, `TempoFold.presets`): where the analyzer folds
-/// the tempos it reads. 78 to 156 is the default, best for house and techno; 100 to 200 reads drum and bass
-/// at 174 rather than 87. Picking one saves it and moves the analyzer's stored tempos into it in one
+/// the tempos it reads. 78 to 156 is the default, best for house and techno (the analyzer still reads drum
+/// and bass with a strong off-beat at 174, up to 190: `TempoFold`); 100 to 200 reads every drum and bass
+/// track at 174 rather than 87. Picking one saves it and moves the analyzer's stored tempos into it in one
 /// transaction (`SettingsRepository.setTempoFoldRange`), with no re-read; tempos from DJ software and tags,
-/// and the user's own, stay as they are. It syncs as a setting, and the analyzer's launch pass catches a
-/// range that arrives from another device (`PreviewAnalysisQueue`).
+/// and the user's own, stay as they are. Picks save in the order they're made. It syncs as a setting, and
+/// the analyzer's launch pass catches a range that arrives from another device (`PreviewAnalysisQueue`).
 ///
 /// The Mac shows it in Settings (⌘,) as a row of the grouped form under Library, with its line in the footer.
 /// iPhone and iPad have no Settings screen, so it's a submenu in the Library's More menu (…), beside Sort and
@@ -54,8 +55,17 @@ enum TempoRangeChoice {
     @MainActor
     static func choose(_ range: Range<Double>, in library: LibraryModel) {
         guard let database = library.database else { return }
-        Task { try? await save(range, to: database) }
+        // One after another, in the order picked: two quick picks each in a task of its own could commit out
+        // of order and leave the first.
+        let previous = saving
+        saving = Task {
+            await previous?.value
+            try? await save(range, to: database)
+        }
     }
+
+    /// The last pick's save, which the next waits for.
+    @MainActor private static var saving: Task<Void, Never>?
 
     @concurrent
     private static func save(_ range: Range<Double>, to database: StarhopDatabase) async throws {

@@ -156,21 +156,24 @@ public struct SettingsRepository: Sendable {
         try writer.write { db in try SettingsRecord(settings, updatedAt: date).save(db) }
     }
 
-    /// Settings' tempo range (`TempoFold.presets`): saves it and moves the analyzer's stored tempos into it
-    /// (`SongRepository.refoldAnalyzerTempos`) in one transaction, so a quit or a crash part way leaves the
-    /// old range with the old tempos, never the new range with half of them moved. The settings'
-    /// `updatedAt` moves only when the range does; the refold runs either way, and finds nothing the second
-    /// time. Not undoable: picking the old range again moves the tempos back.
+    /// Settings' tempo range (`TempoFold.presets`): saves it and moves the analyzer's stored tempos from the
+    /// range stored before to this one (`TempoFold.refold(_:from:to:)`), in one transaction, so a quit or a
+    /// crash part way leaves the old range with the old tempos, never the new range with half of them moved.
+    /// The old range is read inside the write, so two quick picks apply in the order they commit. A doubled
+    /// reading above the old range stays where the new one can read it too; everything else outside the new
+    /// range folds into it, so picking the old range again puts those back. The settings' `updatedAt` moves
+    /// only when the range does; picking the range in force moves nothing the analyzer could have read.
     /// - Returns: the IDs of the songs whose tempo moved.
     @discardableResult
     public func setTempoFoldRange(_ range: Range<Double>, at date: Date = Date()) throws -> [String] {
         try writer.write { db in
             var settings = try Self.settings(db)
-            if settings.tempoFoldRange != range {
+            let old = settings.tempoFoldRange
+            if old != range {
                 settings.tempoFoldRange = range
                 try SettingsRecord(settings, updatedAt: EpochMilliseconds.normalized(date)).save(db)
             }
-            return try SongRepository.refoldAnalyzerTempos(db, into: range, at: date)
+            return try SongRepository.refoldAnalyzerTempos(db, from: old, to: range, at: date)
         }
     }
 }

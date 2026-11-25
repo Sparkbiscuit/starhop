@@ -183,30 +183,36 @@ public struct SongRepository: Sendable {
         }
     }
 
-    /// Moves the analyzer's stored tempos into `range` (the tempo range just chosen, or one that arrived by
-    /// sync), in place and with no re-read: a preview's or a whole file's BPM outside it is doubled or halved
-    /// into it (`Song.refoldingAnalyzerTempo(into:)`). Never a tempo from the user's DJ software, tags or the
-    /// web, and never the user's override. `updatedAt` moves on each song moved, so sync carries it.
-    /// Idempotent: a tempo in range stays, so nothing matches twice, and it can run at every launch.
+    /// The launch pass: moves the analyzer's stored tempos into the tempo range stored now, read inside this
+    /// write (so two passes started for two quick changes can't land out of order), in place and with no
+    /// re-read. Only a tempo the analyzer couldn't have read under that range moves
+    /// (`TempoFold.refold(_:from:to:)` with no old range): a range that came by sync, or a launch after a quit.
+    /// A tempo it could have read stays, a doubled 156 to 190 in the default 78 to 156 included, so a library
+    /// on the default range sees no change. Never a tempo from the user's DJ software, tags or the web, and
+    /// never the user's override. `updatedAt` moves on each song moved, so sync carries it. Idempotent.
     /// - Returns: the IDs of the songs moved.
     @discardableResult
-    public func refoldAnalyzerTempos(into range: Range<Double>, at date: Date = Date()) throws -> [String] {
-        try writer.write { db in try Self.refoldAnalyzerTempos(db, into: range, at: date) }
+    public func refoldAnalyzerTempos(at date: Date = Date()) throws -> [String] {
+        try writer.write { db in
+            try Self.refoldAnalyzerTempos(db, from: nil, to: try SettingsRepository.settings(db).tempoFoldRange, at: date)
+        }
     }
 
-    /// `refoldAnalyzerTempos(into:at:)` inside a write the caller holds, so a new range and the tempos it
-    /// moves are one transaction (`SettingsRepository.setTempoFoldRange`).
-    static func refoldAnalyzerTempos(_ db: Database, into range: Range<Double>, at date: Date) throws -> [String] {
+    /// Moves the analyzer's stored tempos from `old` to `new` (`TempoFold.refold(_:from:to:)`) inside a write the
+    /// caller holds, so a new range and the tempos it moves are one transaction
+    /// (`SettingsRepository.setTempoFoldRange`). With no `old`, only what the analyzer couldn't read under `new`.
+    static func refoldAnalyzerTempos(_ db: Database, from old: Range<Double>?, to new: Range<Double>, at date: Date) throws -> [String] {
         let stamp = EpochMilliseconds.normalized(date)
+        // Every analyzer tempo outside the new range; `refold` decides which of them move.
         let analyzerTempos = try Self.live
             .filter(
                 literal: "json_extract(\"bpm\", '$.source') IN (\(ValueSource.previewEstimate.rawValue), \(ValueSource.fullTrackAnalysis.rawValue))"
             )
-            .filter(literal: "(json_extract(\"bpm\", '$.value') < \(range.lowerBound) OR json_extract(\"bpm\", '$.value') >= \(range.upperBound))")
+            .filter(literal: "(json_extract(\"bpm\", '$.value') < \(new.lowerBound) OR json_extract(\"bpm\", '$.value') >= \(new.upperBound))")
             .fetchAll(db)
         var moved: [String] = []
         for record in analyzerTempos {
-            guard var song = record.song.refoldingAnalyzerTempo(into: range) else { continue }
+            guard var song = record.song.refoldingAnalyzerTempo(from: old, to: new) else { continue }
             song.updatedAt = max(song.updatedAt, stamp)
             try SongRecord(song).save(db)
             moved.append(song.id)
@@ -229,8 +235,9 @@ public struct SongRepository: Sendable {
         let stamp = EpochMilliseconds.normalized(date)
         return try writer.write { db in
             guard let current = try Self.song(db, id: id) else { return nil }
-            // Read with the range as it was; written into the range as it is (`refoldAnalyzerTempos`).
-            let estimates = estimates.folded(into: try SettingsRepository.settings(db).tempoFoldRange)
+            // A tempo the analyzer couldn't have read under the range as it is now (it changed during the
+            // reading) folds into it; one it could have, a doubled 174 in 78 to 156 included, is written as read.
+            let estimates = estimates.refolded(to: try SettingsRepository.settings(db).tempoFoldRange)
             var updated = current.applyingEstimates(estimates, versions: versions, refresh: refresh)
             guard updated != current else { return current }
             updated.updatedAt = max(current.updatedAt, stamp)
@@ -289,8 +296,9 @@ public struct SongRepository: Sendable {
         versions: AnalyzerVersions, refresh: Bool, at date: Date
     ) throws -> FileReadingWrite {
         let stamp = EpochMilliseconds.normalized(date)
-        // Read with the range as it was; written into the range as it is (`refoldAnalyzerTempos`).
-        let estimates = estimates.folded(into: try SettingsRepository.settings(db).tempoFoldRange)
+        // A tempo the analyzer couldn't have read under the range as it is now (it changed during the reading)
+        // folds into it; one it could have, a doubled 174 in 78 to 156 included, is written as read.
+        let estimates = estimates.refolded(to: try SettingsRepository.settings(db).tempoFoldRange)
         let targets: [Song]
         if let songID, let landed = try song(db, id: songID) {
             targets = [landed]
