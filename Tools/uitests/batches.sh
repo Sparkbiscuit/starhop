@@ -28,6 +28,7 @@ BoothTests                 100   200
 DynamicTypeTests            60   120
 EditingTests               190   380
 EverySongTests              30    60
+FeatureAuditTests           300   400
 FileImportTests             20    40
 FileStatesTests             60   120
 GateShotVariants           155   200
@@ -39,8 +40,11 @@ JotAnywhereTests           105   200
 KeyboardTests               10   300
 LibraryProgressTests        30    60
 ListenTests                165   330
+MapFocusTests                60    60
+MapInspectorTests             5    60
 MixCheckUITests             30    60
 PlaybackTests              100   200
+SetEditRowTests              60    30
 ShowOnMapTests             345   300
 SidebarTests                60   200
 SmokeTests                  90   180
