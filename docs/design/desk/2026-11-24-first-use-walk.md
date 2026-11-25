@@ -121,7 +121,7 @@ Fourteen phone screens shot, and the new Booth pieces walked by hand. Most of it
 A walk on the phone before the second build: the first launch, Add Songs, an import review, a blank Song page, Booth's first screen and its first night, and the sky in Keys and Links.
 - **A song with nothing to read from sat blank.** A song from notes that Apple Music didn't have has no preview and no file, so its Key, BPM and Energy tiles were empty with no word why. The line under the strip now says "No preview or music file to read BPM and key from. Tap Key or BPM to set them."
 - **A preview with no steady beat left the BPM blank without a word.** The line now says "No steady beat in the preview, so there's no BPM." with Tap Tempo… (shipped earlier this morning, 3b0e3bc).
-- **Booth's first screen opened on a bare field**, as Request's once did. It now has Request's kind of quiet line: "Type the song that's playing. Booth shows what can follow it."
+- **Booth's first screen opened on a bare field**, as Request's once did. It now has Request's kind of quiet line: "Booth shows what can follow it." (The Nick pass trimmed "Type the song that's playing", which repeated the title.)
 - **The import review's "From Your History" header stood 16pt in** from Make Sets and Songs. It lines up now.
 
 Left as is:
@@ -132,6 +132,6 @@ Left as is:
 
 What a first-time DJ would feel most, from tonight's walks. None is a quick fix, so none went in the cut.
 
-1. **A night doesn't teach the map.** Opus → Losing It was mixed in at Booth, the night ended, and the link still said Idea on the set page and in the sky. Mixing a pair in at a real night is the strongest evidence the app ever gets. It should at least mark the link Heard (or Played, with the date), so the map grows from use and not only from typing. Needs a model call: what Mixed In means for a link's status, and how undo and Back unwind it.
+1. **Check what a night teaches the map.** On the walk, Opus → Losing It still read Idea on the set page after a night. The Nick pass then saw a Tested link read Played once its night ended: Booth marks a night's mixed-in links Played when the night ends (fix-features). So the gap may be only while a night is open, or only for a link Booth made new at the decks. Walk it again before deciding anything.
 2. **Booth's first screen asks before it offers.** "Pick what's playing" is a search field and, now, a hint. A DJ opening Booth at the decks usually knows: it's the set's first song, the song selected on the map, or the last thing Booth played. Up to three of those, as tappable rows under the field, would make the first tap the whole start. The empty field stays for anything else.
 3. **"Check this one" flags nearly everything.** Pasting a seven-song list flagged five, including FISHER's Losing It, so the flag stops meaning "look here". Flag only a real doubt (a cover or live version ranked over the original, a different artist, a far duration), and say which in a word ("Cover?", "Live?"), so the rows that need a look stand out. Matching is the lead's; the row's words are mine.

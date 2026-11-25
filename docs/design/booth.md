@@ -171,7 +171,7 @@ Picking a song runs RouteFinder from Now to it:
 
 ## The empty state
 
-When Booth opens with no song: the constellation strip is empty, and the centre reads "Pick what's playing" (the spec's draft) above a 28pt search field. It's the same search as Request; picking a song makes it Now. Under the empty field a quiet line says what to do, as Request's does: "Type the song that's playing. Booth shows what can follow it." (2026-11-25.)
+When Booth opens with no song: the constellation strip is empty, and the centre reads "Pick what's playing" (the spec's draft) above a 28pt search field. It's the same search as Request; picking a song makes it Now. Under the empty field a quiet line says what to do, as Request's does: "Booth shows what can follow it." (2026-11-25; the title already says to pick what's playing.)
 
 ## Screen and system
 

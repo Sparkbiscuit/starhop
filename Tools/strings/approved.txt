@@ -136,6 +136,7 @@ stat.key
 stat.length
 stat.noTempoPreview
 stat.nothingToRead
+stat.nothingToRead.click
 stat.source.appleMusic
 stat.source.backup
 stat.source.community

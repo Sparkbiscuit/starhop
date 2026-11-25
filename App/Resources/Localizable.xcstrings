@@ -1574,13 +1574,13 @@
       }
     },
     "booth.start.hint" : {
-      "comment" : "Under Booth's first search field (\"Pick what's playing\") while it's empty: what to type and what Booth does with it.",
+      "comment" : "Under Booth's first search field (\"Pick what's playing\") while it's empty: what Booth does with the song picked. The title above already says to pick what's playing.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Type the song that's playing. Booth shows what can follow it."
+            "value" : "Booth shows what can follow it."
           }
         }
       }
@@ -7782,13 +7782,25 @@
       }
     },
     "stat.nothingToRead" : {
-      "comment" : "Under the Song page's stats when the song has no BPM or key and nothing to read them from: no Apple Music preview and no music file (for example a song from notes that Apple Music didn't have). The Key and BPM tiles are menus that set them.",
+      "comment" : "Under the Song page's stats when the song has no BPM or key and nothing to read them from: no Apple Music preview and no music file (for example a song from notes that Apple Music didn't have). The Key and BPM tiles are menus that set them. iPhone and iPad; the Mac's says Click (stat.nothingToRead.click).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No preview or music file to read BPM and key from. Tap Key or BPM to set them."
+          }
+        }
+      }
+    },
+    "stat.nothingToRead.click" : {
+      "comment" : "The Mac's version of stat.nothingToRead: under the Song page's stats when the song has no BPM or key and nothing to read them from (no preview, no music file). The Key and BPM tiles are menus that set them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No preview or music file to read BPM and key from. Click Key or BPM to set them."
           }
         }
       }
