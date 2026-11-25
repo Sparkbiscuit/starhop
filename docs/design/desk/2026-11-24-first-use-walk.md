@@ -127,3 +127,11 @@ A walk on the phone before the second build: the first launch, Add Songs, an imp
 Left as is:
 - **The Search key on Booth's keyboard is the system's blue.** Booth's tint is white on purpose (gold is Mixed In's alone), and the key is the keyboard's own.
 - **Could Work's "works if you pitch it down…"** truncates: the first clause alone is longer than the line, and the card has room for one.
+
+## Next sprint: the top three
+
+What a first-time DJ would feel most, from tonight's walks. None is a quick fix, so none went in the cut.
+
+1. **A night doesn't teach the map.** Opus → Losing It was mixed in at Booth, the night ended, and the link still said Idea on the set page and in the sky. Mixing a pair in at a real night is the strongest evidence the app ever gets. It should at least mark the link Heard (or Played, with the date), so the map grows from use and not only from typing. Needs a model call: what Mixed In means for a link's status, and how undo and Back unwind it.
+2. **Booth's first screen asks before it offers.** "Pick what's playing" is a search field and, now, a hint. A DJ opening Booth at the decks usually knows: it's the set's first song, the song selected on the map, or the last thing Booth played. Up to three of those, as tappable rows under the field, would make the first tap the whole start. The empty field stays for anything else.
+3. **"Check this one" flags nearly everything.** Pasting a seven-song list flagged five, including FISHER's Losing It, so the flag stops meaning "look here". Flag only a real doubt (a cover or live version ranked over the original, a different artist, a far duration), and say which in a word ("Cover?", "Live?"), so the rows that need a look stand out. Matching is the lead's; the row's words are mine.
