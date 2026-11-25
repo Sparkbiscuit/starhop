@@ -37,7 +37,7 @@ Run `features` from a release build: the clip analyzer takes about 110 ms a clip
 
 | Command | What it does |
 |---|---|
-| `features <dir> [--pipeline clip\|file] [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. `--pipeline file` reads whole files (below). |
+| `features <dir> [--pipeline clip\|file] [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial] [--merge] [--clip-seconds N] [--cache FILE]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. `--pipeline file` reads whole files (below). `--merge` (with `--set`) reads only the labelled songs the folder has and adds their lines to the set's cache, replacing a line with the same id: for sets read in batches, because their audio can't be held at once (`fetch/datasets.py`). `--clip-seconds N` (clip pipeline) keeps only the first N seconds of each file, to read a longer clip at preview length (30 s is an Apple preview). `--cache FILE` (with `--set`) names the file in `data/NAME/` the lines go to, so a set can keep a second reading of the same audio beside `features.jsonl`; `score <set> --features data/<set>/<file>` scores it (it can't be recorded). |
 | `score [<set>] [--songs] [--record] [--features FILE] [--labels FILE]` | The report. `--songs` adds every song with truth, answer and verdict. `--features` scores another file instead of the cache (for comparing decoders; it can't be recorded). `--labels` reads the truth from a file outside `data/` (below). `--record` writes the scores to `recorded.json`. |
 | `sets` | Lists the sets under `data/`. |
 
@@ -77,7 +77,7 @@ data/<set>/features.jsonl   one feature line per labelled song
 
 - `kind` is `preview` (30 second clips) or `file` (whole tracks). It picks the targets a report prints.
 - `id` is the audio file's name without its extension, and the feature line's `id`.
-- `split` is `tuning` or `heldout`, fixed before the first run and never moved. Run held-out rarely.
+- `split` is `tuning` or `heldout`, fixed before the first run and never moved. Run held-out rarely. A set that trains a model (fma-keys) also has `train`: those songs get a column of their own and are left out of the pooled column, the genre table and the targets, so a trained model never scores itself. Extra fields in a track (`licence`, `licenceCode`) are ignored by the harness.
 - `genre` is `dance`, `pop`, `hip-hop` or `german-rap` (German party rap), and a set may add others (previews-71 has `rock`). A report always lists the four.
 - `bpm` is the published tempo as published, not folded. `bpmDisputed: true` leaves the song out of the BPM metrics.
 - `key` is words ("Eb minor", "C# major"), read by `Camelot.parseKey`. `keyConfirmed: false` leaves the song out of the headline key metrics (docs/spec/bpm-key.md: two votes and twice the runner-up). Either of `bpm` and `key` may be absent, not both.
@@ -100,7 +100,7 @@ One compact JSON object per line, keys sorted, in the label order. Format 1. A r
 | `key`, `keyConfidence`, `keyCandidates` | `{tonic, mode}` with tonic 0 for C up to 11 and mode `major` or `minor`; a ranking signal; `[{key, score}]` best first (three from the clip pipeline) |
 | `tuningCents`, `energy`, `webEnergy`, `loudness` | As `AnalysisResult` |
 | `measures` | `AnalysisFeatures` by name (`lufs`, `peakLoudness`, `lowLevel`, `brightness`, `onsetRate`, `fluxMean`, `pulseClarity`, `doubleRatio`, `offbeatRatio`, `lowOffbeatRatio`, `kickConcentration`, `lowShare`, `midShare`, `highShare`, `crestDB`, `tuningStrength`, `bpm`) |
-| `keyFeatures` | Optional, for the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out; file lines do too until StarhopAnalysis exposes them (see "Whole-file features") |
+| `keyFeatures` | Optional, for the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out; file lines carry it |
 | `decodeMs`, `analysisMs` | Wall time, in milliseconds to a tenth. Machine-dependent: reported, never gated |
 
 `keyFeatures` is the plan's section 3.5 table, every array starting at C:
@@ -115,7 +115,7 @@ One compact JSON object per line, keys sorted, in the label order. Format 1. A r
 }
 ```
 
-The clip analyzer keeps its chroma internal, so clip lines don't carry `keyFeatures`; `Tools/analysis-train` (step 6) trains on lines that do.
+The clip analyzer keeps its chroma internal, so clip lines don't carry `keyFeatures`; `Tools/analysis-train` (step 6) trains on lines that do. The value is `StarhopAnalysis.KeyFeatures`, from `FullTrackAnalyzer.analyzeWithKeyFeatures`: its `chroma` and `templateScores` are the pooled chroma and the 24 profile scores that picked the line's key, from the same computation, so a model sees what the app will. The 61-input order the plan gives is `chroma`, `bassChroma`, `templateScores`, `chromaSpread`, `tuningStrength`. A change to how any of them is made is a DSP change: refresh the cache from audio.
 
 ### recorded.json
 
@@ -128,6 +128,7 @@ Counts only, per set and split (`all`, `tuning`, `heldout`): songs, songs with a
 - **BPM within 2%, folded:** the detected tempo, or its double or half, within 2% of the published one.
 - **BPM within 2%, strict:** the detected tempo as detected.
 - **Key exact, MIREX, top two, top three, clash:** over songs with a confirmed key. MIREX weights 1 exact, 0.5 a fifth, 0.3 the relative, 0.2 the parallel. A clash is a key that isn't exact, relative or a fifth, so the parallel counts as one. The "top" ranks are the answer first, then the candidates in order. A clip with no key (confidence 0) is wrong, never exact.
+- **Tempo errors:** a table beside the metrics, by split. Each counted tempo is `correct` (within 2%, the metric's own tolerance), or the detected tempo is a simple multiple of the published one within 4% of that multiple: `x2` and `x1/2` (an octave), `x3/2` and `x2/3`, `x4/3` and `x3/4`; anything else is `other`. `score --songs` lists each song's class and the ratio detected over published, so an `other` can be read for the number it is near (176 against 128 is 1.375, which lands in `x4/3`).
 - **Time per track:** mean and max analysis time. The whole-file target (about 1 s on an iPhone) needs a device.
 - Below the metrics: the count of each relation, and RESULTS.md's "every key label" row (unconfirmed keys included).
 - **Stored tempos** (preview sets only): what a song would get. A preview keeps its tempo only at `Analyzer.minPreviewTempoConfidence` or more (analyzer version 4; docs/research/2026-11-24-preview-tempo.md), so the table counts, by split, the tempos stored and how many of those are wrong (strict, and not even folded), and the tempos withheld and how many of those were right. The BPM rows above still judge every tempo the analyzer read, so the gate never moves them.
@@ -148,7 +149,81 @@ The whole-file analyzer is the second pipeline in `Sources/AnalysisEval/Extracti
 
 On a file line, `sampleRate` is 44100 (what the analyzer decodes at, before it decimates by four), `seconds` is the length it read, and `analysisMs` is the whole call, decoding included: the analyzer does both in one pass, so `decodeMs` is left out. The target of about 1 s a track is that number, on a device.
 
-**`keyFeatures` is not written yet.** `FullTrackAnalyzer.analyze` returns an `AnalysisResult`, which doesn't carry the reranker's inputs; the pooled chroma is internal to StarhopAnalysis, and the bass chroma, the spread and the 24 template scores aren't computed there at all. `Extraction.fileLine(id:url:tempoRange:keyFeatures:)` already takes a `KeyFeatures` and writes it, and a test holds that, so when the package exposes the value (plan 3.5, step 6's input) the call site is the one place to change. Until then file lines have no `keyFeatures`, and `Tools/analysis-train` has nothing to read.
+File lines carry `keyFeatures` (`Extraction.fileLine` calls `FullTrackAnalyzer.analyzeWithKeyFeatures`: the same result `analyze` gives, plus the reranker's inputs, at the cost of reading each window's bass chroma too).
+
+## Public datasets (step 4a)
+
+Two public sets, with their licences read and recorded in `data/LICENCES.md` before anything was fetched. Read that file first: it says what each set may be used for.
+
+| Set | Labels | Use | Splits |
+|---|---|---|---|
+| `giantsteps` | GiantSteps+ key labels (CC BY-SA 4.0) and the crowdsourced tempo labels, for Beatport two-minute clips | Evaluation only. Never trained on | `tuning` and `heldout`: held out when sha256 of `giantsteps-v1/<id>` mod 6 is 0 |
+| `fma-keys` | FMAKv2 key labels (CC BY 4.0), FMA tracks whose own licence allows commercial use | Training (CC BY, CC0 and public domain only), tuning and held-out evaluation (CC BY-SA tracks evaluate only) | `train`, `tuning`, `heldout`, by artist, so no artist spans splits; evaluation artists capped at 12 tracks |
+
+`fetch/datasets.py` (Python standard library only, run with `-I`) builds both sets and keeps the rules of the plan's section 2:
+
+```
+python3 -I Tools/analysis-eval/fetch/datasets.py labels giantsteps      # data/giantsteps/labels.json, audio-md5.json
+python3 -I Tools/analysis-eval/fetch/datasets.py labels fma-keys        # data/fma-keys/labels.json, attribution.json
+swift build -c release --package-path Tools/analysis-eval --scratch-path build/analysis-eval-release
+python3 -I Tools/analysis-eval/fetch/datasets.py fetch giantsteps --eval build/analysis-eval-release/release/analysis-eval
+python3 -I Tools/analysis-eval/fetch/datasets.py fetch fma-keys   --eval build/analysis-eval-release/release/analysis-eval
+python3 -I Tools/analysis-eval/fetch/datasets.py prune fma-keys         # drop labelled tracks that never got features
+python3 -I Tools/analysis-eval/fetch/datasets.py status
+```
+
+- **Audio is written only under `build/datasets/`**, and labels and feature lines only under `data/`; the script refuses any other path. Everything under `build/datasets/`, labels and archives included, counts toward a 6 GB cap, checked before each download. It records the most it ever held in `build/datasets/<set>/peak-bytes.txt`.
+- **Audio is deleted as soon as its features are cached.** `fetch` takes a batch, runs `analysis-eval features ... --pipeline file --merge` under `Tools/time-limit.sh`, checks the lines are in `data/<set>/features.jsonl`, and deletes the batch. It resumes: ids that already have lines aren't fetched again.
+- **giantsteps audio:** the datasets' authors' own server (`www.cp.jku.at`), each clip against the md5 their repo publishes, with Beatport as the fallback their own script uses; the few GiantSteps+ clips neither repo lists come out of Zenodo's `audio.zip` by range request. Each batch is read twice while it is on disk: the whole-file pipeline into `features.jsonl`, and its first 30 seconds through the clip pipeline into `features-clip30.jsonl`, so tempo and key at preview length can be compared with the whole-file numbers on the same audio.
+- **fma-keys audio:** single tracks out of FMAK's Zenodo zips (39 GB in all) by HTTP range requests: the zip's central directory, then the one member, never an archive whole. The member's CRC is checked as it is read.
+- **Nothing downloaded is executed or imported.** Archives are read with `zipfile` and `tarfile`, and a member's own name never becomes a path.
+- A track that can't be fetched or read is logged in `build/datasets/<set>/failed.txt`; `prune` then removes it from the labels before any score, and no other track's split moves.
+- `fma-keys` carries `data/fma-keys/attribution.json`: artist, title, licence and link for every `train` track, as CC BY asks, for step 6's model card and the app's acknowledgements.
+
+## giantsteps and fma-keys, the first records (2026-11-24 and 25)
+
+Analyzer version 3, release build, run niced on a Mac whose load average was 30 to 120, so the timings are only for scale. Counts are over confirmed keys and counted tempos; the targets are the whole-file ones in the plan's section 2.
+
+**giantsteps** (1,186 two-minute clips; 661 with a tempo, 445 with a confirmed key). "Whole" is the whole-file pipeline over the 2-minute clip; "30 s" is the clip pipeline over its first 30 seconds (`features-clip30.jsonl`, scored with `score giantsteps --features data/giantsteps/features-clip30.jsonl`, not recorded):
+
+| | Target | Whole (recorded) | 30 s |
+|---|---|---|---|
+| BPM within 2%, folded | 98% | 640/661 96.8% | 618/661 93.5% |
+| BPM within 2%, strict | 93% | 503/661 76.1% | 483/661 73.1% |
+| Key exact | 70% | 244/445 54.8% | 211/445 47.4% |
+| Key MIREX | 0.77 | 0.636 | 0.584 |
+| Key in top two | 88% | 340/445 76.4% | 321/445 72.1% |
+| Key in top three | none | 373/445 83.8% | 365/445 82.0% |
+| Clash | 12% or less | 148/445 33.3% (81 are the parallel key) | 160/445 36.0% |
+
+Tuning and held-out agree to within noise (whole strict 408/539 and 95/122, key exact 207/377 and 37/68).
+
+Tempo errors, as `score` prints them (correct within 2%, a ratio within 4% of it):
+
+| | Correct | x2 | x1/2 | x3/2 | x2/3 | x4/3 | x3/4 | other |
+|---|---|---|---|---|---|---|---|---|
+| giantsteps, whole (661) | 503 | 12 | 125 | 0 | 10 | 4 | 0 | 7 |
+| giantsteps, 30 s (661) | 483 | 15 | 120 | 0 | 20 | 4 | 1 | 18 |
+| previews-71, real Apple previews (71) | 65 | 2 | 3 | 0 | 0 | 0 | 0 | 1 |
+
+What the errors are:
+
+- **x1/2 is the range ceiling, not a preview problem.** 123 of the 125 whole-file halvings (118 of 120 at 30 s) are clips published at 157 BPM or more (drum and bass, hardstyle): 169 clips, of which 45 read right. The analyzer folds into 78 to 156 unless its off-beat rule says otherwise. For clips published inside 78 to 156 (482 of them) strict is 458/482 = 95.0% whole and 437/482 = 90.7% at 30 s.
+- **At 30 s the in-range errors double** (45 against 24) and spread: x2/3 goes from 10 to 20 and `other` from 7 to 18. The x2/3 ones are a lock on two thirds of the tempo (127 read as 84, 125 as 82.7, 132 as 88).
+- **The right tempo is usually in the answer.** When strict is wrong, the published tempo is the second or third `bpmCandidates` entry within 2% in 141 of 158 whole-file cases (89%), 149 of 178 at 30 s (84%), and 5 of 6 on previews-71. Top-three tempo is 97.4% whole, 95.6% at 30 s, 70/71 on previews-71. A tempo reranker has room.
+- previews-71 holds neither of the art director's two songs (Strobe read 176 for about 128, 1.375, which lands in x4/3 here; Opus read 89 for about 126, 0.706, which is `other`), so they can't be reproduced from the cache.
+
+**fma-keys** (461 whole tracks, keys only; train 305, tuning 83, held out 73; pooled leaves out train):
+
+| | Target | Pooled (152) | Tuning (81) | Held-out (71) | Train (294) |
+|---|---|---|---|---|---|
+| Key exact | 70% | 82/152 53.9% | 44/81 54.3% | 38/71 53.5% | 177/294 60.2% |
+| Key MIREX | 0.77 | 0.646 | 0.659 | 0.631 | 0.700 |
+| Key in top two | 88% | 111/152 73.0% | 57/81 70.4% | 54/71 76.1% | 232/294 78.9% |
+| Key in top three | none | 129/152 84.9% | 70/81 86.4% | 59/71 83.1% | 255/294 86.7% |
+| Clash | 12% or less | 38/152 25.0% | 17/81 21.0% | 21/71 29.6% | 60/294 20.4% |
+
+The template order scores about 54% on the evaluation tracks and 60% on the training ones: the 6-point gap is the split's artists, not anything learned. A model has to beat 54.3% on tuning to count.
 
 ## previews-71, the first record
 

@@ -39,4 +39,14 @@ enum Params {
     static let keyHarmonicDecay = 0.6
     static let keyHiRolloffHz = 750.0
     static let keyMedianFrames = 2
+
+    // Bass chroma, for the key reranker's features (not for the key itself).
+    static let bassWin = 8192
+    static let bassHop = 4096
+    static let bassMinHz = 50.0
+    static let bassMaxHz = 250.0
+    /// A bass peak counts when it's at least this share of its frame's strongest.
+    static let bassPeakRel = 0.3
+    /// A frame is skipped when its low band is this share (40 dB) of its strongest bin or less.
+    static let bassFloor = 0.01
 }
