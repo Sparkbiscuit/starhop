@@ -212,22 +212,29 @@ extension LibraryEditor {
     ) throws -> (transition: Transition, existed: Bool, undo: EditStep?) {
         let date = EpochMilliseconds.normalized(at)
         return try writer.write { db in
-            guard from != to else { throw LibraryEditorError.sameSong }
-            let live = try Self.liveSongIDs(db, among: [from, to])
-            if let missing = [from, to].first(where: { !live.contains($0) }) {
-                throw LibraryEditorError.missingSong(missing)
-            }
-            let existing = try TransitionRepository.row(db, id: TransitionID.make(from: from, to: to, kind: kind))
-            let addition = Transition.adding(from: from, to: to, kind: kind, filling: filling, existing: existing, at: date)
-            guard addition.changed else { return (addition.transition, addition.existed, nil) }
-            try TransitionRecord(addition.transition).save(db)
-            let undo: EditStep = if addition.existed, let existing {
-                .transitionFields(id: addition.transition.id, from: addition.transition, to: existing)
-            } else {
-                .deleteTransition(id: addition.transition.id)
-            }
-            return (addition.transition, addition.existed, undo)
+            try Self.saveTransition(db, from: from, to: to, kind: kind, filling: filling, date: date)
         }
+    }
+
+    /// `saveTransition` inside a transaction that's already open (an import's).
+    static func saveTransition(
+        _ db: Database, from: String, to: String, kind: TransitionKind, filling: Transition?, date: Date
+    ) throws -> (transition: Transition, existed: Bool, undo: EditStep?) {
+        guard from != to else { throw LibraryEditorError.sameSong }
+        let live = try Self.liveSongIDs(db, among: [from, to])
+        if let missing = [from, to].first(where: { !live.contains($0) }) {
+            throw LibraryEditorError.missingSong(missing)
+        }
+        let existing = try TransitionRepository.row(db, id: TransitionID.make(from: from, to: to, kind: kind))
+        let addition = Transition.adding(from: from, to: to, kind: kind, filling: filling, existing: existing, at: date)
+        guard addition.changed else { return (addition.transition, addition.existed, nil) }
+        try TransitionRecord(addition.transition).save(db)
+        let undo: EditStep = if addition.existed, let existing {
+            .transitionFields(id: addition.transition.id, from: addition.transition, to: existing)
+        } else {
+            .deleteTransition(id: addition.transition.id)
+        }
+        return (addition.transition, addition.existed, undo)
     }
 
     /// Edits a live transition, as `updateTransition` does, and gives back the step that reverses it: the
@@ -330,17 +337,97 @@ extension LibraryEditor {
     public func addSongs(_ songs: [Song], reviving: Bool = false, at: Date = Date()) throws -> SongAddition {
         let date = EpochMilliseconds.normalized(at)
         return try writer.write { db in
-            let report = try SourceImporter.merge(songs, transitions: [], into: db, at: date, reviving: reviving)
-            let brought = Set(report.addedSongIDs + report.revivedSongIDs)
-            var seen: Set<String> = []
-            let added = songs.compactMap { report.songIDs[$0.id] }
-                .filter { brought.contains($0) && seen.insert($0).inserted }
-            return SongAddition(
-                songIDs: report.songIDs,
-                undo: added.isEmpty ? nil : .deleteSongs(ids: added),
-                revivedSongIDs: report.revivedSongIDs,
-                keptDeleted: report.keptDeleted
-            )
+            try Self.addSongs(db, songs, reviving: reviving, date: date)
+        }
+    }
+
+    /// `addSongs` inside a transaction that's already open (an import's).
+    static func addSongs(_ db: Database, _ songs: [Song], reviving: Bool, date: Date) throws -> SongAddition {
+        let report = try SourceImporter.merge(songs, transitions: [], into: db, at: date, reviving: reviving)
+        let brought = Set(report.addedSongIDs + report.revivedSongIDs)
+        var seen: Set<String> = []
+        let added = songs.compactMap { report.songIDs[$0.id] }
+            .filter { brought.contains($0) && seen.insert($0).inserted }
+        return SongAddition(
+            songIDs: report.songIDs,
+            undo: added.isEmpty ? nil : .deleteSongs(ids: added),
+            revivedSongIDs: report.revivedSongIDs,
+            keptDeleted: report.keptDeleted
+        )
+    }
+
+    // MARK: A file's import, in one transaction
+
+    /// A set to make from an imported playlist, its songs by the IDs they came in under.
+    public struct NewSet: Sendable, Hashable {
+        public var name: String
+        public var songIDs: [String]
+
+        public init(name: String, songIDs: [String]) {
+            self.name = name
+            self.songIDs = songIDs
+        }
+    }
+
+    /// What `importFile` wrote.
+    public struct FileImportWrite: Sendable, Hashable {
+        /// The songs: where each landed, and the step that takes back the ones it brought in.
+        public var songs: SongAddition
+        /// The transitions saved or filled in, each with its step. A transition whose ends turned out to be one
+        /// song, or isn't between live songs, is left out.
+        public var transitions: [SavedTransition]
+        /// The sets made, in order.
+        public var setlists: [Setlist]
+    }
+
+    /// A transition `importFile` saved, and the step that reverses it (nil when it was already saved with
+    /// nothing to fill in).
+    public struct SavedTransition: Sendable, Hashable {
+        public var transition: Transition
+        public var existed: Bool
+        public var undo: EditStep?
+    }
+
+    /// Writes a reviewed file's import, songs then transitions then sets, in ONE transaction: it all goes in
+    /// or none of it does. It was one transaction for each song batch, each transition and each set, so a
+    /// failure part way (a full disk, a crash, sync's writer in between) left a half import, and a library
+    /// of hundreds of transitions took hundreds of commits, each of which woke every observer.
+    ///
+    /// Songs merge with the library as `addSongs` does (never reviving what the user deleted); `transitions`
+    /// name songs by the IDs they came in under, which this maps to where they landed; a set takes the live
+    /// songs among its own, each once. The caller registers the undo steps it gets back, as for each single
+    /// call.
+    public func importFile(
+        songs: [Song], transitions: [Transition] = [], sets: [NewSet] = [], at: Date = Date()
+    ) throws -> FileImportWrite {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            var addition = SongAddition()
+            if !songs.isEmpty {
+                addition = try Self.addSongs(db, songs, reviving: false, date: date)
+            }
+            var saved: [SavedTransition] = []
+            for planned in transitions {
+                let from = addition.songIDs[planned.from] ?? planned.from
+                let to = addition.songIDs[planned.to] ?? planned.to
+                do {
+                    let step = try Self.saveTransition(db, from: from, to: to, kind: planned.kind, filling: planned, date: date)
+                    saved.append(SavedTransition(transition: step.transition, existed: step.existed, undo: step.undo))
+                } catch is LibraryEditorError {
+                    // Ends that are one song, or songs that aren't live: this pair is skipped, the import goes on.
+                    continue
+                }
+            }
+            var made: [Setlist] = []
+            for planned in sets {
+                var seen: Set<String> = []
+                let ids = planned.songIDs.map { addition.songIDs[$0] ?? $0 }.filter { seen.insert($0).inserted }
+                let live = try Self.liveSongIDs(db, among: ids)
+                let setlist = Setlist(kind: .set, name: planned.name, createdAt: date).inserting(songIDs: ids.filter(live.contains))
+                try SetlistRecord(setlist).insert(db)
+                made.append(setlist)
+            }
+            return FileImportWrite(songs: addition, transitions: saved, setlists: made)
         }
     }
 
