@@ -81,4 +81,4 @@ The kinds of things Nick has caught that the tests, the gates and the agents did
 
 Things a reviewer noticed that no rule of his covers yet. Ask him; each becomes a rule, or a line under "Kept", from his answer.
 
-- **The key code with its name under it.** The Song page's key tile shows the Camelot code with the key's name under it ("8A", then "A minor"), and so does the selected star's label on the Star Map. Is that fine, or redundant? (Was N3, 2026-11-24: written from a lead's brief that turned Nick's description of the screen into a complaint. He described it; he didn't flag it.)
+- **The key code with its name under it.** Resolved 2026-11-24: Nick said "Your call". Decision: the Song page keeps both, with the chosen notation large and the other quiet; the sky's star hub shows only the code. (Was N3, withdrawn: written from a lead's brief that turned Nick's description of the screen into a complaint. He described it; he didn't flag it.)
