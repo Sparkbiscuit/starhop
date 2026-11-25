@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import Network
 import Observation
 import os
 import StarhopCore
@@ -19,8 +20,11 @@ import StarhopStore
 /// - **What it writes.** `SongRepository.applyCatalogMatch`: gaps only, never what the user set. A
 ///   placeholder found in the catalog moves to its `am:` ID, its transitions and set slots with it.
 ///   Then `PreviewAnalysisQueue` sees the new preview by itself.
-/// - **Failures.** Each song is asked once per launch, found or not, so nothing loops. What's left is
-///   asked again next launch: the work is in the database, so it picks up where it stopped.
+/// - **Failures.** Each song is asked once per launch, found or not. A song whose ask *failed* (no
+///   connection, a busy service) is asked again when the app comes to the front, when the network path comes
+///   back, and a minute after the run, up to five times in a row, so a lookup that fails for good never loops
+///   (`BackfillAttempts`). What's left after that is asked again next launch: the work is in the database, so
+///   it picks up where it stopped.
 ///
 /// One per app, shared by every window, like the analysis queue. In Debug builds `-StarhopFakeBackfill <n>`
 /// pretends the first n songs need finding and answers each slowly with nothing, so the Library's progress
@@ -81,8 +85,20 @@ final class CatalogBackfillQueue {
     @ObservationIgnored private var watcher: Task<Void, Never>?
     @ObservationIgnored private var worker: Task<Void, Never>?
     @ObservationIgnored private var songsByID: [String: Song] = [:]
-    /// Every song asked this launch, so nothing is asked twice.
-    @ObservationIgnored private var tried: Set<String> = []
+    /// Every song asked this launch, so nothing is asked twice, and the ones whose ask failed, which are
+    /// asked again when the app comes to the front, the network path changes, or a minute passes
+    /// (`BackfillAttempts`).
+    @ObservationIgnored private var attempts = BackfillAttempts()
+    /// What the library last said needed finding, to ask again from when a retry frees songs.
+    @ObservationIgnored private var lastWanted: [Song] = []
+    @ObservationIgnored private var activeDatabase: StarhopDatabase?
+    @ObservationIgnored private var retryTimer: Task<Void, Never>?
+    @ObservationIgnored private var pathMonitor: NWPathMonitor?
+    @ObservationIgnored private var lastPathStatus: NWPath.Status?
+
+    /// How long after a run that couldn't ask about some songs the next try waits, as the analysis queue's
+    /// offline retry does.
+    static let retryDelay: Duration = .seconds(60)
 
     private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "backfill")
 
@@ -113,8 +129,72 @@ final class CatalogBackfillQueue {
         watcher = nil
         worker?.cancel()
         worker = nil
+        retryTimer?.cancel()
+        retryTimer = nil
+        stopWatchingNetwork()
         inFlight = []
         waiting = []
+    }
+
+    // MARK: - Trying again
+
+    /// The app came to the front: songs whose lookup failed (no connection, a busy service) get another go,
+    /// and the one-minute timer's rounds start over.
+    func appBecameActive() {
+        conditionsChanged()
+    }
+
+    private func conditionsChanged() {
+        guard attempts.conditionsChanged() else { return }
+        askAgain()
+    }
+
+    private func askAgain() {
+        guard let database = activeDatabase else { return }
+        update(lastWanted, database: database)
+    }
+
+    /// After a run that couldn't ask about some songs: a timer of a minute (a few rounds at most, so a lookup
+    /// that fails for good never loops), and, until they're answered, a look at the network path, since a
+    /// connection coming back is the likeliest reason a retry will work.
+    private func armRetries() {
+        guard watcher != nil, !attempts.unanswered.isEmpty else {
+            stopWatchingNetwork()
+            return
+        }
+        watchNetwork()
+        guard attempts.wantsTimer, retryTimer == nil else { return }
+        retryTimer = Task(priority: .utility) { [weak self] in
+            try? await Task.sleep(for: Self.retryDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.retryTimer = nil
+            if self.attempts.timerFired() { self.askAgain() }
+        }
+    }
+
+    private func watchNetwork() {
+        guard pathMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        lastPathStatus = nil
+        monitor.pathUpdateHandler = { [weak self] path in
+            let status = path.status
+            Task { @MainActor in self?.networkPathChanged(to: status) }
+        }
+        monitor.start(queue: DispatchQueue(label: "com.christoforakis.starhop.backfill.path", qos: .utility))
+        pathMonitor = monitor
+    }
+
+    private func stopWatchingNetwork() {
+        pathMonitor?.cancel()
+        pathMonitor = nil
+        lastPathStatus = nil
+    }
+
+    /// The monitor's first report is the state it found, not a change: a path coming back is what counts.
+    private func networkPathChanged(to status: NWPath.Status) {
+        defer { lastPathStatus = status }
+        guard pathMonitor != nil, let before = lastPathStatus, status == .satisfied, before != .satisfied else { return }
+        conditionsChanged()
     }
 
     // MARK: - Watching
@@ -144,8 +224,12 @@ final class CatalogBackfillQueue {
 
     private func update(_ songs: [Song], database: StarhopDatabase) {
         if !hasLooked { hasLooked = true }
+        lastWanted = songs
+        activeDatabase = database
         for song in songs { songsByID[song.id] = song }
-        let queue = songs.map(\.id).filter { !tried.contains($0) && !inFlight.contains($0) }
+        // A song that no longer wants anything (filled in, or deleted) isn't waited for.
+        attempts.keepUnanswered(among: Set(songs.map(\.id)))
+        let queue = songs.map(\.id).filter { !attempts.wasAsked($0) && !inFlight.contains($0) }
         // A new run counts from nothing.
         if !isBusy, !queue.isEmpty {
             runDone = 0
@@ -164,7 +248,7 @@ final class CatalogBackfillQueue {
         let chunk = Array(waiting.prefix(Self.chunkSize))
         waiting.removeFirst(chunk.count)
         inFlight.formUnion(chunk)
-        tried.formUnion(chunk)
+        attempts.asking(chunk)
         let songs = chunk.compactMap { songsByID[$0] }
         let source = source
         // The queue lives as long as the app, so the chunk holds it strongly until it's done.
@@ -190,11 +274,14 @@ final class CatalogBackfillQueue {
             }
         case .notFound:
             runAnswered += 1
+            attempts.answered(id)
             Self.log.debug("No sure match in Apple Music for \(id, privacy: .private)")
         case .failed:
             runFailed += 1
-            Self.log.notice("Apple Music couldn't be asked about \(id, privacy: .private); next launch tries again")
+            attempts.couldNotAsk(id)
+            Self.log.notice("Apple Music couldn't be asked about \(id, privacy: .private); it's tried again when the app is in front, the network changes, or in a minute")
         }
+        if case .found = result { attempts.answered(id) }
         if inFlight.remove(id) != nil { runDone += 1 }
     }
 
@@ -206,6 +293,8 @@ final class CatalogBackfillQueue {
             lastRunAllFailed = runFailed > 0 && runAnswered == 0
             let found = foundCount
             Self.log.info("Apple Music lookups done: \(found) found since launch")
+            attempts.runEnded()
+            armRetries()
         }
         pump(database)
     }

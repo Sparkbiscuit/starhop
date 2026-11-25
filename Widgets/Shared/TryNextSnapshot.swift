@@ -9,7 +9,11 @@ struct TryNextSnapshot: Codable, Hashable, Sendable {
         case pairs
         /// No library yet (fewer than two songs): the widget asks for songs and opens Add Songs.
         case noLibrary
-        /// Every pair that fits is already a transition: the widget opens Jot.
+        /// Songs, but fewer than two have a key and a BPM yet (the previews are still being read): the widget
+        /// says so and opens the Star Map, where the reading shows. Not "all tried", which would be false.
+        case reading
+        /// Two or more songs can be compared, and every pair that fits is already a transition: the widget
+        /// opens Jot.
         case allTried
     }
 

@@ -98,6 +98,8 @@ struct StarhopApp: App {
                 .task { if runsBackgroundWork { fileReadingConditions.start() } }
                 // After the library opens, and a few seconds more: each file's state, then the look at them.
                 .task { if runsBackgroundWork { await fileReadingLaunch.start(library: library) } }
+                // Share and export files older than a day, left in the temporary folder (a backup each).
+                .task { await ExportFileWriter.sweepOldFolders() }
                 // After the library opens; nothing waits on it. Off on simulators and with -StarhopSyncOff.
                 .task { await sync.start(library: library) }
                 // Back in front: a full iCloud tries again, and the status is read afresh.
@@ -106,6 +108,11 @@ struct StarhopApp: App {
                         sync.appBecameActive(library: library)
                         // A file that was missing or in iCloud may be back.
                         fileReadingLaunch.appBecameActive(library: library)
+                        // Apple Music allowed (or turned off) in Settings takes effect now, without a
+                        // relaunch; and the catalog lookups that couldn't ask while the app was away get
+                        // another go.
+                        appleMusic.refreshStatus()
+                        backfill.appBecameActive()
                     }
                     // iPhone and iPad: the whole-file reading stops in the background and goes on in front.
                     fileReadingConditions.scenePhaseChanged(phase)

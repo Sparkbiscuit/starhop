@@ -121,6 +121,25 @@ final class JotAnywhereTests: StarhopUITestCase {
         waitForTransitionEditor(app)
     }
 
+    /// A song link while the window is on Ideas, which has no inspector: on iPad and the Mac it set the
+    /// inspector and showed nothing (code audit, 2026-11-18). The page now opens in the Library. On iPhone,
+    /// where Ideas is pushed on the Library, it always opened.
+    @MainActor
+    func testSongLinkFromIdeasOpensSong() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "ideas", "-StarhopSpotlight", "Low Tide")
+        waitForSong(app)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Low Tide")).firstMatch.exists,
+                      "Low Tide's page, after its link from Ideas")
+    }
+
+    /// A transition link while the window is on Add Songs, the other section with no inspector: the editor
+    /// opens, on the Map beside it.
+    @MainActor
+    func testTransitionLinkFromAddSongsOpensEditor() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "import", "-StarhopSpotlight", "Night Drive|Low Tide")
+        waitForTransitionEditor(app)
+    }
+
     /// The real index: once the library is in, Core Spotlight holds its songs. `-StarhopSpotlightFind` asks
     /// Spotlight for the app's item titled Warehouse Edit, as Home Screen search does, and opens the link
     /// the item carries: the song's page.

@@ -76,7 +76,7 @@ import SwiftUI
 /// - `-StarhopLink <starhop:// URL>`: follows that link as a widget's tap does once its URL is in
 ///   (`AppModel.open`), a moment after launch. For the Mac, where handing the app a URL from outside would
 ///   reach the installed Starhop too.
-/// - Try Next (read by `TryNextWriter`, App/Model/TryNextWriter.swift): `-StarhopTryNext noLibrary|allTried`
+/// - Try Next (read by `TryNextWriter`, App/Model/TryNextWriter.swift): `-StarhopTryNext noLibrary|reading|allTried`
 ///   writes that empty state for the widget instead of the library's pairs, for shots. `-StarhopTryNextOpen
 ///   YES` waits for the pairs to be written (up to 20 seconds), then follows today's pair's link as a tap
 ///   on the widget does: Jot with both songs in.

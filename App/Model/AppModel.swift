@@ -400,11 +400,20 @@ final class AppModel {
 
     // MARK: - Intents
 
-    /// Opens Song: pushed on iPhone, in the inspector on iPad and Mac.
+    /// Where a song or transition opens when the window is on a section with no inspector (Ideas, Add
+    /// Songs): the song in the Library, which lists it, and a transition on the Map, which draws it. A section
+    /// that has an inspector stays where it is. A link from outside (a widget, Spotlight) opened nothing on
+    /// iPad and the Mac from those two sections, since the inspector was set but never shown.
+    private func leaveSectionWithoutInspector(for fallback: AppSection) {
+        if !section.hasInspector { section = fallback }
+    }
+
+    /// Opens Song: pushed on iPhone, in the inspector on iPad and Mac (from Ideas or Add Songs, in the Library).
     func showSong(_ id: String) {
         if isCompact {
             push(.song(id))
         } else {
+            leaveSectionWithoutInspector(for: .library)
             inspectedTransitionID = nil
             inspectedSongID = id
             if section == .library { selection = [id] }
@@ -413,11 +422,13 @@ final class AppModel {
     }
 
     /// Opens a transition's editor: a sheet on iPhone, from wherever it's opened, and the inspector on iPad
-    /// and Mac.
+    /// and Mac (from Ideas or Add Songs, on the Map). The section changes first: it clears the transition
+    /// the inspector shows.
     func editTransition(_ id: String) {
         if isCompact {
             presentedTransition = PresentedTransition(id: id)
         } else {
+            leaveSectionWithoutInspector(for: .map)
             inspectedTransitionID = id
             isInspectorPresented = true
         }

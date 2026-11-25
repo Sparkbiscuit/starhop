@@ -88,7 +88,7 @@ struct TryNextView: View {
         } else {
             TryNextEmpty(state: entry.state)
                 .accessibilityElement(children: .combine)
-                .widgetURL(entry.state == .allTried ? StarhopLink.jot.url : StarhopLink.addSongs.url)
+                .widgetURL(TryNextEmpty.link(for: entry.state).url)
         }
     }
 
@@ -209,12 +209,31 @@ private struct TryNextEmpty: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TryNextLabel()
-            Text(LocalizedStringResource(state == .allTried ? "widget.tryNext.allTried" : "widget.tryNext.empty"))
+            Text(LocalizedStringResource(Self.words(for: state)))
                 .font(TryNextType.title.weight(.regular))
                 .foregroundStyle(Color.ink2)
                 .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The words under the label, by state.
+    static func words(for state: TryNextSnapshot.State) -> String.LocalizationValue {
+        switch state {
+        case .allTried: "widget.tryNext.allTried"
+        case .reading: "widget.tryNext.reading"
+        case .noLibrary, .pairs: "widget.tryNext.empty"
+        }
+    }
+
+    /// Where a tap goes: Jot when every pair is tried, the Star Map (where the reading shows) while the songs
+    /// are read, Add Songs with no library.
+    static func link(for state: TryNextSnapshot.State) -> StarhopLink {
+        switch state {
+        case .allTried: .jot
+        case .reading: .map
+        case .noLibrary, .pairs: .addSongs
+        }
     }
 }
 

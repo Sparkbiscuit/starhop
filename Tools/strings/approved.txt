@@ -715,6 +715,8 @@ file.reason.protected
 file.reason.tooLong
 starMap.work.readingFiles
 
+# Added 2026-11-24, code audit: the Try Next widget while the songs are still being read.
+widget.tryNext.reading
 # 2026-11-24, the art director: the sky inspector's empty state.
 inspector.sky.empty.title
 inspector.sky.empty.touch

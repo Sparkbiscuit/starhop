@@ -116,10 +116,37 @@ public struct RekordboxPlaylist: Sendable, Hashable {
         self.trackIDs = trackIDs
     }
 
-    /// A history playlist: rekordbox's histories export as playlists named "HISTORY 2024-03-01" (or "History
-    /// 001"), or in a folder named HISTORY. Their running order is what was played, one into the next.
+    /// A history playlist: rekordbox's histories export as playlists named "HISTORY" and a date or number
+    /// ("HISTORY 2024-03-01", "History 001"), kept in a top-level folder named HISTORY, where a dated or
+    /// numbered name is enough ("2024-03-01"). Their running order is what was played, one into the next.
+    ///
+    /// A DJ's own playlist that only starts with the word ("History of House") or sits in a folder that does
+    /// is a set, not a history. Unverified against a real rekordbox 6 or 7 export, as the spec says: the
+    /// shape comes from rekordbox's own naming, and from the fixtures.
     public var isHistory: Bool {
-        ([name] + folders).contains { $0.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("history") }
+        if Self.isHistoryName(name) { return true }
+        guard let top = folders.first, Self.trimmed(top).lowercased() == "history" else { return false }
+        return Self.isSessionLabel(name)
+    }
+
+    private static func trimmed(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// "HISTORY 2024-03-01", "history 001": the word, a space, then a session label.
+    private static func isHistoryName(_ name: String) -> Bool {
+        let text = trimmed(name)
+        guard text.lowercased().hasPrefix("history") else { return false }
+        let rest = text.dropFirst("history".count)
+        guard rest.first?.isWhitespace == true else { return false }
+        return isSessionLabel(String(rest))
+    }
+
+    /// A date or a running number: digits, first, and only the separators dates and times use after.
+    private static func isSessionLabel(_ text: String) -> Bool {
+        let label = trimmed(text)
+        guard label.first?.isASCII == true, label.first?.isNumber == true else { return false }
+        return label.allSatisfy { ($0.isASCII && $0.isNumber) || "-/.: ".contains($0) }
     }
 }
 
@@ -197,8 +224,6 @@ extension RekordboxTrack {
     }
 
     static func milliseconds(_ seconds: TimeInterval) -> Int? {
-        let value = (seconds * 1000).rounded()
-        guard value.isFinite, value > 0, value <= Double(Int32.max) else { return nil }
-        return Int(value)
+        ImportedDuration.fromSeconds(seconds)
     }
 }
