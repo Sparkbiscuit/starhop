@@ -101,4 +101,4 @@ Strobe's kind is a confident pulse with no drums under it. Telling it apart need
 2. Read previews-300 (step 4b) and GiantSteps' 30 seconds again when their audio is next on this Mac.
 3. Ship a "no drums, no tempo" rule only if it withholds Strobe's kind without taking right tempos on tuning, and doesn't lose on held-out.
 
-Until then, a whole file or a DJ app's value is what puts Strobe right, and the octave model in step 6 targets the fold errors, which are most of the rest.
+Until then, a whole file or a DJ app's value is what puts Strobe right. The fold errors, which are most of the rest, are the octave model's; the one step 6 trained from synthetic loops doesn't beat the off-beat rule yet (`Tools/analysis-train/MODEL.md`).
