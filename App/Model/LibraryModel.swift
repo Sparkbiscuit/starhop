@@ -53,6 +53,53 @@ final class LibraryModel {
         return id
     }
 
+    /// What the screens work out from the songs and transitions, kept until they change (`revision`).
+    enum Derived: Hashable {
+        /// The Library's songs in this order (`LibraryOrder.sorted`, with each song's link count).
+        case order(LibraryOrder)
+        /// The newest songs first, as many as `count` (Jot's Recent).
+        case newest(count: Int)
+        /// The best songs to follow `song`, as many as `count` (Jot's Into before anything is typed).
+        case next(after: Song, count: Int)
+    }
+
+    @ObservationIgnored private var derived: (revision: Int, values: [Derived: [Song]]) = (-1, [:])
+
+    /// The songs `what` asks for, worked out once per library change rather than on every redraw: over 5,000
+    /// songs a sort takes up to 40 ms (it took 120), and the Library's search and Jot redraw on every
+    /// keystroke. Reading it observes `revision`, which changes whenever the songs or transitions do.
+    func songs(_ what: Derived) -> [Song] {
+        if derived.revision != revision { derived = (revision, [:]) }
+        if let known = derived.values[what] { return known }
+        let made: [Song]
+        switch what {
+        case let .order(order):
+            let graph = graph
+            made = order.sorted(songs) { id in
+                let degree = graph.degree(of: id)
+                return degree.incoming + degree.outgoing
+            }
+        case let .newest(count):
+            made = RecentSongs.newest(songs, count: count)
+        case let .next(song, count):
+            made = Array(NextSongRanking.ranked(songs, relativeTo: song, direction: .next).prefix(count))
+        }
+        derived.values[what] = made
+        return made
+    }
+
+    @ObservationIgnored private var notes: (revision: Int, matching: NoteMatching)?
+
+    /// The notes matcher over the live songs (Jot's title and artist typed in one line), built when first
+    /// asked after the songs change rather than on every change: over 5,000 songs it takes about 15 ms, and
+    /// the analyzer changes the library many times while nothing is being typed.
+    var noteMatching: NoteMatching {
+        if let notes, notes.revision == revision { return notes.matching }
+        let matching = NoteMatching(librarySongs: songs)
+        notes = (revision, matching)
+        return matching
+    }
+
     /// Where the song `id` lives now: `id` while it's in the library, the ID an alias moved it to, or nil once
     /// it's gone.
     func liveSongID(for id: String) -> String? {

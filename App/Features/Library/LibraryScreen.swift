@@ -44,17 +44,14 @@ struct LibraryScreen: View {
     var body: some View {
         @Bindable var app = app
         let query = LibraryQuery(app.searchText)
-        let graph = library.graph
         let fits = app.fitsSongID.flatMap { library.song($0) }
         let fitted = fits.map(fitting)
         let fitResults = Dictionary((fitted ?? []).map { ($0.song.id, $0.result) }, uniquingKeysWith: { first, _ in first })
         let work = LibraryWork(backfill: backfill, analysis: analysis, files: fileReading)
         let unread = UnreadFiles(songs: library.songs, files: fileReading)
         let showsUnread = app.showsUnreadFiles && fits == nil
-        let sorted = app.sort.order.sorted(library.songs) { id in
-            let degree = graph.degree(of: id)
-            return degree.incoming + degree.outgoing
-        }
+        // Sorted once per library change, not on every keystroke in the search field.
+        let sorted = library.songs(.order(app.sort.order))
         let songs = query.filter(fitted?.map(\.song) ?? (showsUnread ? sorted.filter { unread.reasons[$0.id] != nil } : sorted))
         let fileReasons = showsUnread ? unread.reasons : [:]
         // Not over a search or a filter: it would read as one of their results.

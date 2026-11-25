@@ -9,8 +9,13 @@ import Foundation
 /// kept (`TextNormalizer.normalizeKeepingLetters`); every text the web can read gives the web's answer.
 enum MatchText {
     /// `TextNormalizer.normalize`, or the same with every script's letters kept when the web's would drop
-    /// some.
+    /// some. Remembered by text (`NameMemo`): matching and adding songs normalize every library name, over
+    /// and over.
     static func normalize(_ text: String) -> String {
+        normalized(text)
+    }
+
+    private static let normalized = NameMemo<String, String> { text in
         guard TextNormalizer.dropsLetters(text) else { return TextNormalizer.normalize(text) }
         return TextNormalizer.normalizeKeepingLetters(text)
     }

@@ -36,10 +36,19 @@ public struct LibraryOrder: Sendable, Hashable {
 
     /// `songs` in this order. `links` gives a song's transition count, in and out.
     public func sorted(_ songs: [Song], links: (String) -> Int = { _ in 0 }) -> [Song] {
-        songs
-            .map { SortKey($0, links: links($0.id)) }
-            .sorted { compare($0, $1) == .orderedAscending }
-            .map(\.song)
+        let keys = songs.map { SortKey($0, links: links($0.id)) }
+        // The positions are sorted rather than the keys: each key holds its song, a big value, and moving
+        // 5,000 of them took longer than comparing them. Songs that compare the same keep the order they
+        // came in, as a stable sort of the keys kept them.
+        return keys.indices
+            .sorted { a, b in
+                switch compare(keys[a], keys[b]) {
+                case .orderedAscending: true
+                case .orderedDescending: false
+                case .orderedSame: a < b
+                }
+            }
+            .map { keys[$0].song }
     }
 
     /// Compares two songs as `sorted(_:links:)` would, with their link counts.
@@ -57,12 +66,18 @@ public struct LibraryOrder: Sendable, Hashable {
         let links: Int
 
         init(_ song: Song, links: Int) {
-            let display = DisplayTitle.split(song)
+            let names = Self.names(title: song.title, artist: song.artist)
             self.song = song
-            // Folded as search folds them, so "Łaszewo" sorts under L.
-            self.title = LibraryQuery.fold(display.title)
-            self.artists = LibraryQuery.fold(display.artists)
+            self.title = names.title
+            self.artists = names.artists
             self.links = links
+        }
+
+        /// The names as the rows show them (`DisplayTitle`), folded as search folds them, so "Łaszewo" sorts
+        /// under L. Remembered by title and artist (`NameMemo`).
+        static let names = NameMemo { title, artist in
+            let display = DisplayTitle.split(title: title, artist: artist)
+            return DisplayTitle.Parts(title: LibraryQuery.fold(display.title), artists: LibraryQuery.fold(display.artists))
         }
 
         /// 1A is 0, 1B is 1, 2A is 2, up to 12B at 23.
