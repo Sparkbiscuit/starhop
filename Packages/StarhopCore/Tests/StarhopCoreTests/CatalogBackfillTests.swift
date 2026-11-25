@@ -316,7 +316,7 @@ private final class FakeCatalog: CatalogBackfillSource, @unchecked Sendable {
         return lookUpAnswer(ids)
     }
 
-    func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution {
+    func resolve(_ reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool) async -> CatalogResolution {
         resolved.mutate { $0.append(reference.titleHint ?? "") }
         return resolveAnswer(reference)
     }

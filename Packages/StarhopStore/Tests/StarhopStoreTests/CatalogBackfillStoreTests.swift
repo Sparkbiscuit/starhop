@@ -118,4 +118,46 @@ struct CatalogBackfillStoreTests {
         #expect(kept.tags == ["house"])
         #expect(try database.setlists.setlist(id: "set:house")?.items.map(\.songID) == ["am:1440818797"])
     }
+
+    @Test("A file or CSV song the catalog has no match for is marked asked, so the next launch asks nothing")
+    func notFoundIsRemembered() throws {
+        let database = try StarhopDatabase.inMemory()
+        let crate = bare("file:a", title: "Crate Track", origin: .file)
+        try database.songs.save(crate)
+        try database.songs.save(bare("csv:b", title: "Other Track", origin: .csv))
+        #expect(try database.reader.read { try SongRepository.wantingCatalogDetails($0) }.count == 2)
+
+        #expect(try database.songs.markCatalogNotFound("file:a", at: foundAt))
+        #expect(try database.songs.markCatalogNotFound("csv:b", at: foundAt))
+        let stored = try #require(try database.songs.song(id: "file:a"))
+        #expect(stored.origin?.confidence == .check)
+        #expect(stored.origin?.kind == .file)
+        #expect(stored.updatedAt == foundAt)
+        #expect(stored.title == "Crate Track")
+        // What the next launch would ask about: nothing.
+        #expect(try database.reader.read { try SongRepository.wantingCatalogDetails($0) }.isEmpty)
+        // And marking again changes nothing.
+        #expect(try database.songs.markCatalogNotFound("file:a", at: foundAt.addingTimeInterval(60)) == false)
+        #expect(try database.songs.song(id: "file:a")?.updatedAt == foundAt)
+    }
+
+    @Test("Marking leaves alone a song matched or chosen meanwhile, an Apple Music one, and one that isn't there")
+    func markingKeepsWhatWasChosen() throws {
+        let database = try StarhopDatabase.inMemory()
+        var chosen = bare("file:chosen", origin: .file)
+        chosen.origin?.confidence = .exact
+        try database.songs.save(chosen)
+        try database.songs.save(bare("am:playlist", origin: .applePlaylist))
+        var deleted = bare("file:gone", origin: .file)
+        deleted.deletedAt = foundAt
+        try database.songs.save(deleted)
+
+        #expect(try database.songs.markCatalogNotFound("file:chosen", at: foundAt) == false)
+        #expect(try database.songs.markCatalogNotFound("am:playlist", at: foundAt) == false)
+        #expect(try database.songs.markCatalogNotFound("file:gone", at: foundAt) == false)
+        #expect(try database.songs.markCatalogNotFound("file:nobody", at: foundAt) == false)
+        #expect(try database.songs.song(id: "file:chosen")?.origin?.confidence == .exact)
+        #expect(try database.songs.song(id: "file:chosen")?.updatedAt == addedAt)
+        #expect(try database.songs.song(id: "am:playlist")?.origin?.confidence == nil)
+    }
 }

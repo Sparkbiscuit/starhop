@@ -5,7 +5,8 @@ public protocol CatalogBackfillSource: Sendable {
     /// Catalog songs by ID, keeping what answered (`CatalogLookup`). Never throws.
     func lookUp(ids: [String]) async -> CatalogLookup
     /// A song looked up by its title and artist (and ISRC first, when it has one), as an import's notes are.
-    func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution
+    /// `artistFallback` false makes it one request: no second look through the artist's own songs.
+    func resolve(_ reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool) async -> CatalogResolution
 }
 
 /// Repairs songs that came into the library without what Apple Music knows about them: no preview (so no
@@ -22,6 +23,10 @@ public protocol CatalogBackfillSource: Sendable {
 ///     import didn't wait for matching, as a big folder's can't) is looked up the same way. One the review
 ///     did ask the catalog about, found or not, or the person chose for by hand, has a confidence and is
 ///     left as it is: a late match never replaces a choice.
+///     Such a song is looked up with one request, never the look through the artist's own songs, and one the
+///     catalog has no sure match for is marked asked (`Song.markedCatalogNotFound()`: a `.check`
+///     confidence and a new `updatedAt`, as an import's own unmatched rows are), so the next launch leaves it
+///     alone.
 ///   - Songs from other places (djay, rekordbox, notes) are never matched by name here: their imports had
 ///     their own say.
 /// - **What counts** (`acceptedMatch(for:in:)`): an `.exact` match whose length, when both sides know it,
@@ -55,14 +60,17 @@ public enum CatalogBackfill {
     /// confidence yet): a CSV playlist's and music files'.
     public static let unmatchedImportOrigins: Set<SongOrigin.Kind> = [.csv, .file]
 
+    /// True when `song` came from a CSV or music files and the catalog was never asked about it.
+    public static func isUnmatchedImport(_ song: Song) -> Bool {
+        guard let origin = song.origin else { return false }
+        return unmatchedImportOrigins.contains(origin.kind) && origin.confidence == nil
+    }
+
     /// How to look `song` up, or nil when there's nothing to add or nothing to go on.
     public static func plan(for song: Song) -> Plan? {
         guard !song.isDeleted, song.wantsCatalogDetails else { return nil }
         if let id = song.appleMusicId, SongID.isCatalogID(id) { return .byID(id) }
-        guard let origin = song.origin,
-              appleMusicOrigins.contains(origin.kind)
-              || (unmatchedImportOrigins.contains(origin.kind) && origin.confidence == nil)
-        else { return nil }
+        guard let origin = song.origin, appleMusicOrigins.contains(origin.kind) || isUnmatchedImport(song) else { return nil }
         let title = song.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let artist = song.artist.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !artist.isEmpty else { return nil }
@@ -112,11 +120,13 @@ public enum CatalogBackfill {
         onResult: @escaping @Sendable (String, Result) async -> Void
     ) async {
         var byID: [(song: String, catalogID: String)] = []
-        var byName: [(song: Song, reference: ParsedNotes.Reference, isrc: String?)] = []
+        var byName: [(song: Song, reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool)] = []
         for song in songs {
             switch plan(for: song) {
             case let .byID(id): byID.append((song.id, id))
-            case let .byName(reference, isrc): byName.append((song, reference, isrc))
+            case let .byName(reference, isrc):
+                // A song the import never asked about is asked once, plainly: most of a big folder isn't in the catalog.
+                byName.append((song, reference, isrc, !isUnmatchedImport(song)))
             case nil: continue
             }
         }
@@ -145,7 +155,9 @@ public enum CatalogBackfill {
                 next += 1
                 group.addTask {
                     // One that never answers is given up on at the limit and the next goes on, as a failed one.
-                    let answered = await TimeLimit.run(timeLimit) { await source.resolve(entry.reference, isrc: entry.isrc) }
+                    let answered = await TimeLimit.run(timeLimit) {
+                        await source.resolve(entry.reference, isrc: entry.isrc, artistFallback: entry.artistFallback)
+                    }
                     let resolution = answered ?? CatalogResolution(reference: entry.reference, didFail: true)
                     let result: Result = resolution.didFail
                         ? .failed
@@ -199,6 +211,16 @@ extension Song {
         if song.genres.isEmpty { song.genres = candidate.genres }
         song.releaseDate = song.releaseDate ?? candidate.releaseDate
         if candidate.explicit { song.explicit = true }
+        return song
+    }
+
+    /// This song marked as asked of the catalog and not found, as an import marks its unmatched rows
+    /// (`origin.confidence` `.check`), or nil when it isn't an unmatched import (`CatalogBackfill.isUnmatchedImport`):
+    /// a song the review or the person has chosen for keeps its choice. The caller stamps `updatedAt`.
+    public func markedCatalogNotFound() -> Song? {
+        guard !isDeleted, CatalogBackfill.isUnmatchedImport(self) else { return nil }
+        var song = self
+        song.origin?.confidence = .check
         return song
     }
 
