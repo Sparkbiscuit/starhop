@@ -82,7 +82,9 @@ struct RouteSheet: View {
                 .buttonStyle(.glass)
                 .padding(12)
             }
-            .frame(width: 540, height: 760)
+            // 640 tall, as the Mac's other sheets: 760 ran past the foot of a 1280×800 window, cutting Close
+            // (Nick pass, 504 dry run). The path scrolls above the actions, which stay at the foot.
+            .frame(width: 540, height: 640)
             #endif
         }
         .background(Color.nightNavy)
@@ -220,6 +222,31 @@ struct RouteSheet: View {
             .foregroundStyle(.ink3)
     }
 
+    /// Any, 1, 2, 3 or 4 songs between. On the Mac in the night's own segments, not the person's system
+    /// accent (`NightSegmented`).
+    @ViewBuilder
+    private var betweenControl: some View {
+        #if os(macOS)
+        NightSegmented(
+            options: [(value: 0, title: Text(.routeBetweenAny))]
+                + (1...4).map { (value: $0, title: Text(verbatim: String($0))) },
+            selection: $between,
+            label: Text(.routeBetween)
+        )
+        #else
+        Picker(selection: $between) {
+            Text(.routeBetweenAny).tag(0)
+            ForEach(1...4, id: \.self) { count in
+                Text(verbatim: String(count)).tag(count)
+            }
+        } label: {
+            Text(.routeBetween)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        #endif
+    }
+
     private var betweenPicker: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(.routeBetween)
@@ -228,16 +255,7 @@ struct RouteSheet: View {
             // At accessibility sizes Another Path goes under the picker: side by side they ran past the
             // sheet's edges (audit 2026-11-18 night).
             (wraps ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))) {
-            Picker(selection: $between) {
-                Text(.routeBetweenAny).tag(0)
-                ForEach(1...4, id: \.self) { count in
-                    Text(verbatim: String(count)).tag(count)
-                }
-            } label: {
-                Text(.routeBetween)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+            betweenControl
             .onChange(of: between) {
                 seed = 1
                 seen = []

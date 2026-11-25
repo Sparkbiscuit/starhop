@@ -31,6 +31,15 @@ struct StatusPicker: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        #if os(macOS)
+        // The night's own segments, not the person's system accent (`NightSegmented`).
+        NightSegmented(
+            options: TransitionStatus.allCases.map { (value: $0, title: Text($0.title)) },
+            selection: Binding(get: { status }, set: onChange),
+            label: Text(.commandStatus)
+        )
+        .accessibilityIdentifier("transition.status")
+        #else
         Picker(selection: Binding(get: { status }, set: onChange)) {
             ForEach(TransitionStatus.allCases, id: \.self) { option in
                 Text(option.title).tag(option)
@@ -40,6 +49,7 @@ struct StatusPicker: View {
         }
         .modifier(StatusPickerStyle(isLarge: dynamicTypeSize.isAccessibilitySize))
         .accessibilityIdentifier("transition.status")
+        #endif
     }
 }
 
