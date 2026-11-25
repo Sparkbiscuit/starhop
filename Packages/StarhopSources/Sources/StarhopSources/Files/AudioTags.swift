@@ -70,6 +70,34 @@ public struct AudioTags: Sendable, Hashable {
         }
     }
 
+    // MARK: - Filling the fields
+
+    /// Takes `value` for `field`: the first value a field gets is kept, and every distinct comment is.
+    mutating func fill(_ field: Field, with value: String) {
+        switch field {
+        case .title: title = title ?? value
+        case .artist: artist = artist ?? value
+        case .album: album = album ?? value
+        case .genre: genre = genre ?? value
+        case .isrc: isrc = isrc ?? value
+        case .bpm: bpm = bpm ?? value
+        case .key: key = key ?? value
+        case .comment: if !comments.contains(value) { comments.append(value) }
+        case .serato: break
+        }
+    }
+
+    /// A FLAC's Vorbis comments, for the fields nothing has filled yet, and its length when the file's own
+    /// reading gave none. A name is read as AVFoundation's identifier for it would be ("vorb/BPM").
+    mutating func fill(from flac: FLACMetadata) {
+        for comment in flac.comments {
+            guard let field = Self.field(forIdentifier: "vorb/" + comment.name),
+                  let value = comment.value.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else { continue }
+            fill(field, with: value)
+        }
+        if duration == nil { duration = flac.duration }
+    }
+
     // MARK: - Reading the tags
 
     /// The file as a track: its title (the file's own name when it has none), artist, album and ISRC, its
