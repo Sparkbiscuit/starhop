@@ -155,6 +155,24 @@ public struct SettingsRepository: Sendable {
     public func save(_ settings: SyncedSettings, at date: Date = Date()) throws {
         try writer.write { db in try SettingsRecord(settings, updatedAt: date).save(db) }
     }
+
+    /// Settings' tempo range (`TempoFold.presets`): saves it and moves the analyzer's stored tempos into it
+    /// (`SongRepository.refoldAnalyzerTempos`) in one transaction, so a quit or a crash part way leaves the
+    /// old range with the old tempos, never the new range with half of them moved. The settings'
+    /// `updatedAt` moves only when the range does; the refold runs either way, and finds nothing the second
+    /// time. Not undoable: picking the old range again moves the tempos back.
+    /// - Returns: the IDs of the songs whose tempo moved.
+    @discardableResult
+    public func setTempoFoldRange(_ range: Range<Double>, at date: Date = Date()) throws -> [String] {
+        try writer.write { db in
+            var settings = try Self.settings(db)
+            if settings.tempoFoldRange != range {
+                settings.tempoFoldRange = range
+                try SettingsRecord(settings, updatedAt: EpochMilliseconds.normalized(date)).save(db)
+            }
+            return try SongRepository.refoldAnalyzerTempos(db, into: range, at: date)
+        }
+    }
 }
 
 // MARK: - Aliases

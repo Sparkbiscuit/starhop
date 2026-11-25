@@ -740,3 +740,12 @@ booth.replace.open
 # Recent Nights say when each night started; the end sheet is "Your Night", so its title and a card's "Tonight" differ (2026-11-25).
 booth.recent.tonight
 booth.recent.when
+
+# Added 2026-11-25 (into-tempo): the tempo range setting.
+settings.tempoRange
+settings.tempoRange.footer
+settings.tempoRange.70
+settings.tempoRange.78
+settings.tempoRange.85
+settings.tempoRange.100
+settings.tempoRange.other

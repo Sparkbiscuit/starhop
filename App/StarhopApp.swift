@@ -147,10 +147,11 @@ struct StarhopApp: App {
         // window: the night is kept, so asking again picks it up where it was.
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
-        // Starhop > Settings… (⌘,): iCloud sync's status.
+        // Starhop > Settings… (⌘,): iCloud sync's status, and the tempo range.
         Settings {
             SyncSettingsView()
                 .environment(sync)
+                .environment(library)
                 .preferredColorScheme(.dark)
         }
         #endif

@@ -77,9 +77,15 @@ struct SongComparator: SortComparator, Hashable, Sendable {
 /// The Sort menu: the keys, then which way they run, worded for the key ("Newest First", "A to Z").
 /// Picking a new key starts it the way it reads best: newest, most links and highest energy first,
 /// everything else up. Back Up Library follows in a section of its own: the only way to keep a copy of
-/// the library until iCloud sync arrives.
+/// the library until iCloud sync arrives. On iPhone and iPad, which have no Settings screen, Tempo Range
+/// joins it there (`TempoRangeMenu`); the Mac's is in Settings.
 struct LibrarySortMenu: View {
     @Environment(AppModel.self) private var app
+    #if os(iOS)
+    @Environment(LibraryModel.self) private var library
+    /// Settings' tempo range, for the submenu at the foot (iPhone and iPad have no Settings screen).
+    @State private var tempoRange = SyncedSettings.defaultTempoFoldRange
+    #endif
 
     private var keys: [SongSort.Key] {
         SongSort.Key.menuKeys.contains(app.sort.key) ? SongSort.Key.menuKeys : SongSort.Key.menuKeys + [app.sort.key]
@@ -110,6 +116,9 @@ struct LibrarySortMenu: View {
             // `ShareLink` there never acted as a button), so Back Up Library didn't back up.
             Section {
                 BackupShareLink()
+                #if os(iOS)
+                TempoRangeMenu(range: $tempoRange)
+                #endif
             }
         } label: {
             Label {
@@ -124,6 +133,9 @@ struct LibrarySortMenu: View {
         .menuIndicator(.hidden)
         #endif
         .help(Text(.librarySort))
+        #if os(iOS)
+        .modifier(StoredTempoRange(range: $tempoRange, library: library))
+        #endif
     }
 
     private var keyBinding: Binding<SongSort.Key> {

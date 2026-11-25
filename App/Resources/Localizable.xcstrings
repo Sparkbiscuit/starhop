@@ -6941,6 +6941,90 @@
         }
       }
     },
+    "settings.tempoRange" : {
+      "comment" : "The tempo range setting's name: the Mac's Settings row, and the submenu in the Library's Sort menu on iPhone and iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo Range"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.100" : {
+      "comment" : "A tempo range preset, and what it suits.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 to 200 BPM, drum and bass"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.70" : {
+      "comment" : "A tempo range preset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "70 to 140 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.78" : {
+      "comment" : "The default tempo range preset, and what it suits.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "78 to 156 BPM, house and techno"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.85" : {
+      "comment" : "A tempo range preset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "85 to 170 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.footer" : {
+      "comment" : "What the tempo range does: the Mac's Settings footer under Tempo Range, and the header of the Tempo Range submenu on iPhone and iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempos Starhop reads are doubled or halved to land in this range. BPM from your DJ software and your own edits stay as they are."
+          }
+        }
+      }
+    },
+    "settings.tempoRange.other" : {
+      "comment" : "A tempo range that isn't a preset (from an older build or another device), with its low and high ends.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to %lld BPM"
+          }
+        }
+      }
+    },
     "share.appleMusic" : {
       "comment" : "Share a set: saves it as a playlist in the person's Apple Music library (iPhone and iPad).",
       "extractionState" : "manual",
