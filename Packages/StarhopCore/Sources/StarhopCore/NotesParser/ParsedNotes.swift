@@ -18,8 +18,16 @@ public struct ParsedNotes: Sendable, Hashable {
         public let note: Int
         /// Which line of that note, counting from 0.
         public let line: Int
+        /// True when the two hints are the sides of a typed "A - B" line, which a DJ writes either way round
+        /// ("FISHER - Losing It" as often as "Losing It - FISHER"), so matching may read them reversed. False
+        /// for a reference made from known fields (a file's tags, a CSV row, a library song, a heard song):
+        /// its title and artist are what they say.
+        public let hintsMayBeReversed: Bool
 
-        public init(id: String, raw: String, query: String, titleHint: String?, artistHint: String?, note: Int, line: Int) {
+        public init(
+            id: String, raw: String, query: String, titleHint: String?, artistHint: String?, note: Int, line: Int,
+            hintsMayBeReversed: Bool = false
+        ) {
             self.id = id
             self.raw = raw
             self.query = query
@@ -27,6 +35,7 @@ public struct ParsedNotes: Sendable, Hashable {
             self.artistHint = artistHint
             self.note = note
             self.line = line
+            self.hintsMayBeReversed = hintsMayBeReversed
         }
     }
 

@@ -54,7 +54,8 @@ public enum NotesParser {
                 titleHint: hints.map { JSText.trim($0.title).string },
                 artistHint: hints.map { JSText.trim($0.artist).string },
                 note: note,
-                line: line
+                line: line,
+                hintsMayBeReversed: hints != nil
             )
             refCount += 1
             refs.append(ref)
