@@ -2,6 +2,27 @@
 
 Newest at the top.
 
+## 2026-11-24, evening: the feature-screen audit fixes, on branch fix-features
+
+- **Only a person can check:**
+  - Tap Tempo's Return (uses the tempo) and Escape (closes) on an iPad or Mac keyboard. XCUITest's Return and Escape never reached the app on the iPad, even on Booth's end sheet where Escape worked before, so only the other keys are tested.
+  - Booth's question before a new night replaces an open one, in a Mac window (the host answers in the window that asked; untested there).
+  - Back Up Library's share sheet on the Mac (the Sort menu and the File menu), and on a device.
+  - Recent Nights and the backup's place, by eye (art director).
+- **What the audit found, each real:**
+  1. A swiped set row stayed hidden after undo: the page forgot a slot only when `library.revision` moved, which set writes never do. It now forgets it once the set's slots no longer hold it (f74216e). `-StarhopNoBackground` stops the analyzer and the rest, so `testUndoPutsARemovedSongBackInTheSet` sees no other write; it passes on the iPad.
+  2. Booth's ended nights are now read (196cf87): Recent Nights in the empty state (Save as a Set, Resume) and in the end sheet (Save as a Set). A set page's Booth or Start Booth Here with another night open asks first (Start New Night, Go to Open Night, Cancel). docs/design/booth.md says only that ending keeps a night seven days; the question is new.
+  3. Booth's search sets `isEditingText`, and the menu's song, set, transition, section and map commands, and Delete, stand aside while Booth's cover is up (19d3fe5).
+  4. Jot and Listen come up inside Booth (iPhone and iPad), not after End Night (f5e6645). The picker and Find a Path had the same collision, reachable only from the keyboard: they ignore a request under the cover.
+  5. A drag in a set is one write for each dragged song (714ab11): `Setlist.slotMoves`, and 30 writes became 1 for slot 0 to 30.
+  6. Back Up Library is a section of its own in the Sort menu and shares (9ade2e7).
+  7. Paste Notes stops matching when its sheet closes (1ef0f6a).
+  8. Tap Tempo lets Escape and Return through (d7e417e, 1dca5bb).
+  9. A deleted song: the Song page closes (iPhone page, iPad and Mac inspector), the set page already hid the slot, and Booth takes the song out of the night (ee25ca4). `-StarhopVanish` deletes a song after a delay for the tests.
+- **Also:** ending a night (End Night, a new night replacing it, or another resuming) marks every saved transition it went through Played, never lowering one (bcca3fd). The set page on iPhone keeps Done in the bar in Edit mode by letting Booth step out: with Booth beside it Done fell into More (4cecdbb; GateShotsFinal's testSetPageInEditMode was right).
+- **New strings:** Recent Nights, Resume, "A night is open", "A new night puts it in Recent Nights.", Start New Night, Go to Open Night (all in approved.txt).
+- **Tests:** StarhopCore 797, StarhopStore 296, StarhopAnalysis 45, StarhopSources 118; the strings check; the iOS build; `smoke-mac.sh` twice (it launched and stayed up). UI, starhop-ipad: FeatureAuditTests 10 of 10 and the set-undo test pass, BoothTests 2 (1 skipped), JotAnywhereTests 9 (1 skipped), KeyboardTests 12 (the ⌘O-from-search test failed once and passed alone), EditingTests 8 (1 skipped). Not mine: `testRateInTheInspectorWhileAPreviewPlays` failed on the iPad because Wasted's preview never played (it needs the network). Starhop-phone: FeatureAuditTests 7 of 7 that run, BoothTests 3, JotAnywhereTests 10, EditingTests 7 (3 skipped), SidebarTests' set bar, GateShotsFinal's set page in Edit mode (it failed before the Edit-mode fix) and ShowOnMapTests' row menu from a scrolled Library (passes alone: it was load).
+
 ## 2026-11-18, 5pm: on main for tomorrow's build
 
 - **Analyzer step 3:** after Import, each music file is read from start to end while its scope is held, and BPM, key and energy go to the song it landed on (`FullTrackQueue`, `SongRepository.applyEstimates(_:toFile:...)`).
