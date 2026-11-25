@@ -7,14 +7,34 @@ import Foundation
 ///
 /// A file found again from its bookmark on a later launch (StarhopStore's `FileBookmarks`) is held the same
 /// way, only while it's read.
+///
+/// A file inside a folder the user picked or dropped has no scope of its own: the folder's covers it. It
+/// holds the folder's `ScopedFile`, so the folder's scope lasts as long as any file from it is held, and is
+/// let go with the last.
 public final class ScopedFile: Sendable {
     public let url: URL
-    /// False for a URL that needed no scope (a file inside the app's own container, a test's file).
+    /// False for a URL that needed no scope (a file inside the app's own container, a test's file), and for
+    /// a file held through its folder's.
     public let isScoped: Bool
+    /// The folder this file is inside, whose scope covers it.
+    private let folder: ScopedFile?
 
     public init(_ url: URL) {
         self.url = url
         isScoped = url.startAccessingSecurityScopedResource()
+        folder = nil
+    }
+
+    /// A file inside `folder`, readable for as long as the folder's scope is held, which this holds on to.
+    public init(_ url: URL, inside folder: ScopedFile) {
+        self.url = url
+        isScoped = false
+        self.folder = folder
+    }
+
+    /// Whether this file's folder's scope is held through it.
+    public var holdsFolder: Bool {
+        folder != nil
     }
 
     deinit {

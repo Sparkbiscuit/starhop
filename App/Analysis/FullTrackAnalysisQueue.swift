@@ -94,14 +94,17 @@ final class FullTrackLaunch {
 
 /// What the device is doing, for the whole-file queue: Low Power Mode, heat (`thermalState` serious or
 /// worse), and on iPhone and iPad whether the app is in the background (the Mac reads on behind other apps).
+/// The preview queue hears Low Power Mode and heat too, as nothing new starts for it either.
 @MainActor
 final class FullTrackConditions {
     private let queue: FullTrackQueue
+    private let previews: PreviewAnalysisQueue?
     private var isInBackground = false
     private var observers: [any NSObjectProtocol] = []
 
-    init(queue: FullTrackQueue) {
+    init(queue: FullTrackQueue, previews: PreviewAnalysisQueue? = nil) {
         self.queue = queue
+        self.previews = previews
     }
 
     /// Starts listening. Later calls do nothing.
@@ -136,6 +139,8 @@ final class FullTrackConditions {
             isHot: info.thermalState == .serious || info.thermalState == .critical,
             isInBackground: isInBackground
         )
+        // The device's own state, before the debug harness stands in for it on the files.
+        previews?.setConditions(isLowPower: conditions.isLowPower, isHot: conditions.isHot)
         #if DEBUG
         DebugFileStates.pause(&conditions)
         #endif
