@@ -358,8 +358,15 @@ final class NetworkModel {
 
     // MARK: - The library
 
+    /// Where re-keyed songs moved, from the library: the selection and a star waiting to be shown follow them.
+    @ObservationIgnored private var aliases = SongAliasMap([])
+
     /// The library's songs, transitions and titles, on every change to it.
-    func setLibrary(songs: [Song], transitions: [StarhopCore.Transition], titles: [String: String], graph: TransitionGraph) {
+    func setLibrary(
+        songs: [Song], transitions: [StarhopCore.Transition], titles: [String: String], graph: TransitionGraph,
+        aliases: SongAliasMap = SongAliasMap([])
+    ) {
+        self.aliases = aliases
         var songs = songs
         var transitions = transitions
         var titles = titles
@@ -701,7 +708,9 @@ final class NetworkModel {
         labelSpots = [:]
         labelAlpha = [:]
         labelTarget = [:]
-        if let selection, indexByID[selection] == nil { self.selection = nil }
+        // A re-keyed song keeps its selection under its new ID (the Apple Music backfill); a gone one loses it.
+        if let selection, indexByID[selection] == nil { self.selection = charted(selection) }
+        if let pendingStar, indexByID[pendingStar] == nil { self.pendingStar = charted(pendingStar) }
         if let hovered, indexByID[hovered] == nil { self.hovered = nil }
         pressed = nil
         dragged = nil
@@ -715,6 +724,13 @@ final class NetworkModel {
             : NetworkOrder.reading(layout, graph: graph, titles: titles)
         readingRank = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
         updateEmphasis(immediately: true)
+    }
+
+    /// The star `id` is charted as now: itself, or the ID an alias moved it to; nil if neither is charted.
+    private func charted(_ id: String) -> String? {
+        if indexByID[id] != nil { return id }
+        let moved = aliases.resolve(id)
+        return indexByID[moved] != nil ? moved : nil
     }
 
     private func rebuildLooks(_ layout: NetworkLayout) {

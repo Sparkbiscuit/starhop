@@ -327,13 +327,44 @@ final class AppModel {
         setFocus(next)
     }
 
-    /// Picks the first focus once the library is there: the last one used, else the start of the longest
-    /// chain. Also moves off a focus whose song has gone.
+    /// On every library change: songs the window keeps follow a re-key to their new ID and let go of a song
+    /// that's gone (`followSongs`); then, with no focus to keep, the first focus: the last one used, else the
+    /// start of the longest chain.
     func ensureFocus(in library: LibraryModel) {
+        followSongs(library.liveSongID(for:))
         if let focusID, library.song(focusID) != nil { return }
-        let last = UserDefaults.standard.string(forKey: Self.lastFocusKey)
-        let start = last.flatMap { library.song($0) != nil ? $0 : nil } ?? library.chainStartID
-        resetFocus(to: start)
+        let last = UserDefaults.standard.string(forKey: Self.lastFocusKey).flatMap(library.liveSongID(for:))
+        resetFocus(to: last ?? library.chainStartID)
+    }
+
+    /// Brings the window's songs up to date with the library: the focus, Back and Forward, the inspected
+    /// song, the Library's selection and filter and the path in the sky each follow a re-keyed song (the Apple
+    /// Music backfill moves songs to `am:` IDs) to where it lives now, and a song that's gone drops out (a
+    /// path through one goes). A gone focus is left for `ensureFocus` to replace. `live` answers where a song
+    /// lives now, or nil.
+    func followSongs(_ live: (String) -> String?) {
+        let focus = focusID.flatMap(live)
+        let inspected = inspectedSongID.flatMap(live)
+        if let focus, focus != focusID {
+            // The same song under its new ID: no hop in the history.
+            focusID = focus
+            UserDefaults.standard.set(focus, forKey: Self.lastFocusKey)
+        }
+        if inspectedSongID != inspected { inspectedSongID = inspected }
+        // Back and Forward never land on the song already shown.
+        var back = SongTrail.following(backHistory, live: live)
+        while let last = back.last, last == focusID { back.removeLast() }
+        var forward = SongTrail.following(forwardHistory, live: live)
+        while let next = forward.last, next == focusID { forward.removeLast() }
+        if back != backHistory { backHistory = back }
+        if forward != forwardHistory { forwardHistory = forward }
+        let selected = Set(selection.compactMap(live))
+        if selected != selection { selection = selected }
+        if let fitsSongID, live(fitsSongID) != fitsSongID { self.fitsSongID = live(fitsSongID) }
+        if let skyRoute {
+            let route = SongTrail.followingPath(skyRoute, live: live)
+            if route != skyRoute { self.skyRoute = route }
+        }
     }
 
     private func setFocus(_ id: String?) {

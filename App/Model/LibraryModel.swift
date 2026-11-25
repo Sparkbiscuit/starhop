@@ -31,10 +31,32 @@ final class LibraryModel {
     /// Live ideas, oldest first.
     private(set) var ideas: [Idea] = []
     private(set) var graph = TransitionGraph([])
-    /// Where the map starts with no last focus: the start of the longest chain.
-    private(set) var chainStartID: String?
     /// Bumped on every change to the songs or transitions. Sets and ideas don't bump it.
     private(set) var revision = 0
+    /// Where re-keyed songs moved (`SongAlias`), read with the songs: the Apple Music backfill re-keys songs
+    /// to `am:` IDs, and a window's focus, history, path and pins follow them (`liveSongID(for:)`).
+    @ObservationIgnored private(set) var aliases = SongAliasMap([])
+    @ObservationIgnored private var chainStart: (revision: Int, id: String?)?
+
+    /// Where the map starts with no last focus: the start of the longest chain. Worked out when asked, once
+    /// per library change, rather than on every change: only a window with no focus to keep asks.
+    var chainStartID: String? {
+        if let chainStart, chainStart.revision == revision { return chainStart.id }
+        // Oldest first, as the songs came in, so the chain start keeps the web's tie order (and matches
+        // `BackupOpeningReport.chainStartID`).
+        let inOrder = songs.sorted { ($0.addedAt, $0.id) < ($1.addedAt, $1.id) }.map(\.id)
+        let id = graph.chainStart(among: inOrder)
+        chainStart = (revision, id)
+        return id
+    }
+
+    /// Where the song `id` lives now: `id` while it's in the library, the ID an alias moved it to, or nil once
+    /// it's gone.
+    func liveSongID(for id: String) -> String? {
+        if songsByID[id] != nil { return id }
+        let moved = aliases.resolve(id)
+        return moved != id && songsByID[moved] != nil ? moved : nil
+    }
 
     @ObservationIgnored private(set) var database: StarhopDatabase?
     @ObservationIgnored private var songsByID: [String: Song] = [:]
@@ -153,7 +175,7 @@ final class LibraryModel {
         var songs: [Song]
         var transitions: [Transition]
         var graph: TransitionGraph
-        var chainStartID: String?
+        var aliases: SongAliasMap
         var songsByID: [String: Song]
         var transitionsByID: [String: Transition]
     }
@@ -169,19 +191,17 @@ final class LibraryModel {
             .tracking { db in
                 (
                     songs: try SongRepository.songs(db, order: .title),
-                    transitions: try TransitionRepository.all(db)
+                    transitions: try TransitionRepository.all(db),
+                    aliases: try SongAliasRepository.map(db)
                 )
             }
             .map { fetched in
                 let graph = TransitionGraph(fetched.transitions)
-                // Oldest first, as the songs came in, so the chain start keeps the web's tie order (and
-                // matches `BackupOpeningReport.chainStartID`).
-                let inOrder = fetched.songs.sorted { ($0.addedAt, $0.id) < ($1.addedAt, $1.id) }.map(\.id)
                 return Contents(
                     songs: fetched.songs,
                     transitions: fetched.transitions,
                     graph: graph,
-                    chainStartID: graph.chainStart(among: inOrder),
+                    aliases: fetched.aliases,
                     songsByID: Dictionary(fetched.songs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
                     transitionsByID: Dictionary(fetched.transitions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 )
@@ -230,7 +250,7 @@ final class LibraryModel {
         songs = contents.songs
         transitions = contents.transitions
         graph = contents.graph
-        chainStartID = contents.chainStartID
+        aliases = contents.aliases
         songsByID = contents.songsByID
         transitionsByID = contents.transitionsByID
         revision += 1
