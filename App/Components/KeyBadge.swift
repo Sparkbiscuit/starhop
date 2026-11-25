@@ -4,8 +4,8 @@ import SwiftUI
 /// A key as a badge in its own colour (docs/design/m0-screens.md, Components): the Camelot code in
 /// monospaced semibold, key-colour text on a fill of the key colour, with a stroke. Heights and minimum
 /// widths are fixed per size (and scale with Dynamic Type), so a column of badges lines up. No key is never
-/// a "?" (docs/design/usability-1.md, 2): the badge's shape with a solid 1pt `ink3` outline and nothing
-/// inside, or a small `ink3` spinner while `songID` waits to be analysed; spoken "Key unknown".
+/// a "?" (docs/design/usability-1.md, 2): the badge's shape filled in `surface2`, with no outline (an
+/// `ink3` one in Increase Contrast) and nothing inside, or a small `ink3` spinner while `songID` waits to be analysed; spoken "Key unknown".
 struct KeyBadge: View {
     enum Size: Sendable {
         case small
@@ -68,7 +68,8 @@ struct KeyBadge: View {
                     .background(fill, in: shape)
                     .overlay(shape.strokeBorder(stroke, lineWidth: 1))
             } else {
-                Color.clear
+                fill
+                    .clipShape(shape)
                     .frame(width: metrics.width, height: metrics.height)
                     .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
                     .overlay {
@@ -87,7 +88,7 @@ struct KeyBadge: View {
     }
 
     private var fill: Color {
-        guard let key else { return .clear }
+        guard let key else { return onAccent ? .white.opacity(0.08) : EmptyKeyBadge.fill }
         if onAccent { return .white.opacity(0.18) }
         // A lighter wash on a selected dark row, so the key's text keeps 4.5:1 over the row's `surface3`.
         if onSelection, colorScheme == .dark { return KeyPalette.base(key).opacity(0.10) }
@@ -96,9 +97,16 @@ struct KeyBadge: View {
 
     private var stroke: Color {
         if onAccent { return .white.opacity(contrast == .increased ? 0.8 : 0.5) }
-        guard let key else { return .ink3 }
+        // No outline on an empty badge: outlined, it read as a checkbox, or an empty field at the Song page's size.
+        guard let key else { return contrast == .increased ? .ink3 : .clear }
         return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
     }
+}
+
+extension EmptyKeyBadge {
+    /// The empty badge is a blank chip among the coloured ones, filled and not outlined: hollow, it read
+    /// as a checkbox in a row (Nick pass, 504 dry run).
+    static let fill = Color.surface2
 }
 
 extension EnvironmentValues {

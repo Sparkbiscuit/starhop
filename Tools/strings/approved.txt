@@ -431,6 +431,7 @@ booth.mixedIn
 booth.pickNext
 booth.back
 booth.request
+booth.request.hint
 booth.backTo
 booth.route
 booth.route.hops

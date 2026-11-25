@@ -102,7 +102,8 @@ struct StatStrip: View {
         let line = line
         switch line {
         case .estimates, .wholeFile, .shared: return nil
-        default: return source
+        // A file's own line takes the strip's line; a shared source is still said once, above it.
+        default: return sharedSource == nil ? source : nil
         }
     }
 
@@ -110,6 +111,12 @@ struct StatStrip: View {
         let line = line
         VStack(alignment: .leading, spacing: 6) {
             strip
+            // A missing or unreadable file's line below doesn't hide where the values came from: Lost
+            // Harbour's said "From your DJ app" on each tile again.
+            if case .file = line, let shared = sharedSource {
+                caption(StatSource.resource(shared), id: "stat.shared")
+                    .padding(.leading, 4)
+            }
             // One line under the strip, its words swapping in place as the values arrive.
             Group {
                 switch line {
