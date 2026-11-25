@@ -635,7 +635,11 @@ private struct InspectorEmpty: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // No minimum of its own: the wrapped text's height depends on the column's width, and a minimum that
+        // moved with it set the Mac's split view resizing the column in a loop until AppKit stopped the app
+        // ("more Update Constraints in Window passes than there are views"), the moment the Library's
+        // inspector went from a deleted song to this.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         // Optical centre: a touch above the middle, where the eye expects it in a tall column.
         .padding(.bottom, 60)
         .background(Color.nightNavy)
