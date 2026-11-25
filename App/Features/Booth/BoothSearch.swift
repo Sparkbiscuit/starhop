@@ -151,6 +151,15 @@ struct BoothSearch: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // One stop that says the key and tempo in words: it read the code and a bare number.
+        .accessibilityLabel(Text(verbatim: spokenRow(title: title, artists: artists, key: key, bpm: bpm)))
+    }
+
+    private func spokenRow(title: String, artists: String, key: MusicalKey?, bpm: Double?) -> String {
+        var parts = [title, artists]
+        if let key { parts.append(KeyName.accessibilityLabel(key)) }
+        if bpm != nil { parts.append(BPMText.accessibilityLabel(bpm)) }
+        return parts.joined(separator: ", ")
     }
 
     private func searchCatalog(_ query: String, libraryHasResults: Bool) async {

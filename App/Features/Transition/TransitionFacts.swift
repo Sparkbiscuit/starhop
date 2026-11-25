@@ -100,7 +100,8 @@ struct TransitionFacts: View {
             tone: known && !isProven ? RelationChips.band(relation.score) : nil,
             change: Self.change((fromKey ?? from.effectiveKey).map(KeyName.code), (toKey ?? to.effectiveKey).map(KeyName.code)),
             spoken: known
-                ? Self.spoken(.key, RelationChips.accessibilityLabel(key: relation, tempo: nil), from: (fromKey ?? from.effectiveKey).map(KeyName.code), to: (toKey ?? to.effectiveKey).map(KeyName.code))
+                // Keys in words ("8A, A minor"), not bare codes, for VoiceOver.
+                ? Self.spoken(.key, RelationChips.accessibilityLabel(key: relation, tempo: nil), from: (fromKey ?? from.effectiveKey).map { KeyName.accessibilityLabel($0) }, to: (toKey ?? to.effectiveKey).map { KeyName.accessibilityLabel($0) })
                 : String(localized: .keyUnknown)
         )
     }

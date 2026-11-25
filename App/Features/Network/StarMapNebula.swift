@@ -1,5 +1,8 @@
 import CoreGraphics
 import Foundation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// A pre-rendered nebula field (docs/design/desk/2026-11-17-nebula.md): soft, structured, static clouds in
 /// the keys' colours, drawn once off the main actor and then shown through the camera as one image, never
@@ -40,6 +43,80 @@ struct NebulaField: @unchecked Sendable {
     let minY: Double
     let width: Double
     let height: Double
+
+    /// The bitmap's size in memory.
+    var byteCount: Int { image.bytesPerRow * image.height }
+}
+
+/// Fields rendered this run, by recipe, for every window, so switching back and forth costs nothing: kept to
+/// `byteLimit` (a field is up to 2048 pixels a side at 8 bytes a pixel, 32 MB, and ten of them had held over
+/// 100 MB), the least recently used going first. It empties when a sky leaves or memory runs short. The
+/// fields stay 16 bits a channel: 8 bands into hard-edged islands at the clouds' faint peaks.
+@MainActor
+enum NebulaCache {
+    static let byteLimit = 48 << 20
+
+    private static var fields: [NebulaRecipe: NebulaField] = [:]
+    /// Least recently used first.
+    private static var order: [NebulaRecipe] = []
+    private(set) static var bytes = 0
+
+    static func field(for recipe: NebulaRecipe) -> NebulaField? {
+        guard let field = fields[recipe] else { return nil }
+        if let i = order.firstIndex(of: recipe) { order.append(order.remove(at: i)) }
+        return field
+    }
+
+    static func store(_ field: NebulaField, for recipe: NebulaRecipe) {
+        if let old = fields[recipe] {
+            bytes -= old.byteCount
+            order.removeAll { $0 == recipe }
+        }
+        fields[recipe] = field
+        order.append(recipe)
+        bytes += field.byteCount
+        // The newest stays even alone over the limit: it's the one on screen.
+        while bytes > byteLimit, order.count > 1 {
+            let oldest = order.removeFirst()
+            bytes -= fields.removeValue(forKey: oldest)?.byteCount ?? 0
+        }
+    }
+
+    static func purge() {
+        fields.removeAll()
+        order.removeAll()
+        bytes = 0
+    }
+
+    /// Posted on the main queue when memory runs short, after the cache has emptied.
+    static let memoryWarning = Notification.Name("StarMapNebulaMemoryWarning")
+
+    /// Watches for memory running short, once per run: iOS's memory warning, the Mac's memory pressure.
+    static func watchMemory() {
+        _ = watcher
+    }
+
+    private static let watcher: AnyObject? = {
+        #if canImport(UIKit)
+        return NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { memoryRanShort() }
+        } as AnyObject
+        #else
+        let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+        source.setEventHandler {
+            MainActor.assumeIsolated { memoryRanShort() }
+        }
+        source.resume()
+        return source
+        #endif
+    }()
+
+    private static func memoryRanShort() {
+        purge()
+        NotificationCenter.default.post(name: memoryWarning, object: nil)
+    }
 }
 
 enum NebulaRenderer {

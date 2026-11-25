@@ -103,6 +103,8 @@ struct SetAfterRow: View {
                 .padding(.top, 2)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // One stop for the song and how it mixes, not one for each line and chip; Add stays its own.
+            .accessibilityElement(children: .combine)
             Button {
                 Haptics.lightImpact()
                 actions.addSongs([song.id], toSet: setlist.id)

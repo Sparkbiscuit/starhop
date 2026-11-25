@@ -263,6 +263,11 @@ final class NetworkModel {
     // MARK: Motion
 
     @ObservationIgnored let clock = StarMapClock()
+    @ObservationIgnored private var memoryObserver: (any NSObjectProtocol)?
+
+    isolated deinit {
+        if let memoryObserver { NotificationCenter.default.removeObserver(memoryObserver) }
+    }
     @ObservationIgnored private var lastStep: CFTimeInterval = 0
     @ObservationIgnored private var cameraMove: CameraMove?
     @ObservationIgnored private var momentum: CGVector?
@@ -304,6 +309,12 @@ final class NetworkModel {
     init(device: MapDevice) {
         self.device = device
         clock.onTick = { [weak self] now in self?.step(now) }
+        NebulaCache.watchMemory()
+        memoryObserver = NotificationCenter.default.addObserver(
+            forName: NebulaCache.memoryWarning, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.memoryWarned() }
+        }
         pins = Self.loadPins()
         hasPins = !pins.isEmpty
     }
@@ -358,8 +369,15 @@ final class NetworkModel {
 
     // MARK: - The library
 
+    /// Where re-keyed songs moved, from the library: the selection and a star waiting to be shown follow them.
+    @ObservationIgnored private var aliases = SongAliasMap([])
+
     /// The library's songs, transitions and titles, on every change to it.
-    func setLibrary(songs: [Song], transitions: [StarhopCore.Transition], titles: [String: String], graph: TransitionGraph) {
+    func setLibrary(
+        songs: [Song], transitions: [StarhopCore.Transition], titles: [String: String], graph: TransitionGraph,
+        aliases: SongAliasMap = SongAliasMap([])
+    ) {
+        self.aliases = aliases
         var songs = songs
         var transitions = transitions
         var titles = titles
@@ -381,13 +399,32 @@ final class NetworkModel {
             songs.map { ($0.id, StarSong(title: $0.display.title, artists: $0.display.artists, key: $0.effectiveKey, bpm: $0.effectiveBPM)) },
             uniquingKeysWith: { first, _ in first }
         )
+        // When each key arrived, which orders its key's group in the belt: a key found takes its group's next
+        // spare slot. A key set by hand on a song with none found counts from when the song came in, so an
+        // edit to the song never moves its star.
+        var keyDates: [String: Double] = [:]
+        for song in songs where song.effectiveKey != nil {
+            keyDates[song.id] = (song.key?.date ?? song.addedAt).timeIntervalSinceReferenceDate
+        }
+        self.keyDates = keyDates
         self.titles = titles
         self.graph = graph
         labelSizes = [:]
+        // A re-keyed song keeps its place (the Apple Music backfill). Other windows' new pins wait until this
+        // sky shows again, so a library change never rearranges the sky on its own.
+        refreshPins(takingOthers: false)
         update()
-        // A new rating, status or key restyles the chart in place.
-        if let layout { restyle(layout) }
+        // A new rating, status or key restyles the chart in place. With the sky away (One Song, or the Map
+        // before it first shows) it waits: entering lays the looks out afresh (`rebuild`).
+        if let layout {
+            if isActive { restyle(layout) } else { needsRestyle = true }
+        }
     }
+
+    /// The library changed while the sky was away: its looks are redone as it enters.
+    @ObservationIgnored private var needsRestyle = false
+    /// When each song's key arrived, in seconds (`setLibrary`).
+    @ObservationIgnored private var keyDates: [String: Double] = [:]
 
     /// Show changed (More, the View menu, the empty state's button). The constellations stay where they are:
     /// both Shows lay them out alike, with the same pins.
@@ -403,6 +440,8 @@ final class NetworkModel {
         guard newValue != arrangement else { return }
         arrangement = newValue
         guard isPlaced, !looks.isEmpty else { return }
+        // A waiting belt takes its places first, so the morph lands on them.
+        if beltRelease != nil { releaseBelt() }
         endDrag()
         settleSimulationNow()
         startMorph(to: newValue, animated: animated)
@@ -423,6 +462,8 @@ final class NetworkModel {
         let visitors: [String]
         /// All Songs: the belt's songs (the unlinked ones) and their keys, which order the belt.
         let belt: [String: CamelotKey?]
+        /// When those keys arrived, which orders each key's songs (`NetworkLayout.addingBelt`).
+        let beltKeyDates: [String: Double]
     }
 
     /// Constellations computed this run, for every window.
@@ -441,6 +482,7 @@ final class NetworkModel {
         let linked = Set(kept.flatMap { [$0.from, $0.to] })
         var visitors: [String] = []
         var belt: [String: CamelotKey?] = [:]
+        var beltKeyDates: [String: Double] = [:]
         if show == .linked, route.count > 1 {
             visitors = Array(Set(route.filter { known.contains($0) && !linked.contains($0) })).sorted()
         }
@@ -449,10 +491,12 @@ final class NetworkModel {
                 // `.some` even with no key: assigning the optional chain itself left the song out altogether.
                 let key: CamelotKey? = songs[id]?.key.map(Camelot.toCamelot)
                 belt[id] = .some(key)
+                if key != nil { beltKeyDates[id] = keyDates[id] }
             }
         }
         return LayoutKey(
-            core: CoreKey(songs: songIDs, transitions: linking, pins: pins), show: show, visitors: visitors, belt: belt
+            core: CoreKey(songs: songIDs, transitions: linking, pins: pins), show: show, visitors: visitors, belt: belt,
+            beltKeyDates: beltKeyDates
         )
     }
 
@@ -491,7 +535,9 @@ final class NetworkModel {
     /// The constellations with All Songs' belt round them, or a route's visitors beside the stops they join.
     private func finishing(_ core: NetworkLayout, _ key: LayoutKey) -> NetworkLayout {
         if key.show == .all {
-            return core.addingBelt(key.belt.keys, keys: key.belt.compactMapValues { $0 }, pins: key.core.pins)
+            return core.addingBelt(
+                key.belt.keys, keys: key.belt.compactMapValues { $0 }, pins: key.core.pins, keyedAt: key.beltKeyDates
+            )
         }
         guard !key.visitors.isEmpty else { return core }
         return core.addingVisitors(core.visitorPlaces(route: route, visitors: Set(key.visitors)))
@@ -511,6 +557,15 @@ final class NetworkModel {
     private func take(_ new: NetworkLayout, key: LayoutKey) {
         if isPlaced, isActive, let current = computed, dragged == nil, sim == nil, morph == nil,
            Self.beltOnlyMoved(from: current, to: new) {
+            // A key found moves its own star. One that lays the whole belt out anew waits while the library
+            // is still finding keys (`holdBelt`).
+            if arrangement == .constellations, isLibraryWorking, !beltDue,
+               Self.beltLaidOut(from: current, shownKey: computedKey, to: new, key: key) {
+                holdBelt(for: Self.beltLongestHold)
+                return
+            }
+            beltDue = false
+            cancelBeltHold()
             computed = new
             computedKey = key
             let oriented = orient(new)
@@ -520,6 +575,9 @@ final class NetworkModel {
             if arrangement == .constellations { startArrival(to: constellation) }
             return
         }
+        // A new chart takes in every key: nothing is left waiting.
+        beltDue = false
+        cancelBeltHold()
         endDrag()
         sim = nil
         computed = new
@@ -556,6 +614,68 @@ final class NetworkModel {
             frameRoute()
         }
         showPendingStar()
+    }
+
+    // MARK: - The belt waits while keys are found, when it must
+
+    /// The library is finding keys (in Apple Music, in previews, in music files), from the Map
+    /// (`LibraryWork`). When it stops, a belt that was waiting takes its places.
+    @ObservationIgnored var isLibraryWorking = false {
+        didSet { if oldValue, !isLibraryWorking, beltRelease != nil { releaseBelt() } }
+    }
+    @ObservationIgnored private var beltRelease: Task<Void, Never>?
+    /// The next belt-only chart is taken, not held (`releaseBelt`).
+    @ObservationIgnored private var beltDue = false
+    /// The longest the belt waits while keys keep coming.
+    static let beltLongestHold = Duration.seconds(30)
+
+    /// All Songs' belt keeps spare slots (docs/plans/belt-stable-slots.md), so a key found moves only its own
+    /// star. When a key's group outgrows its slots, or the no-key songs' slots step down, the whole belt is laid
+    /// out anew; while the library finds keys that waits, and the belt rearranges once when the work stops or
+    /// every 30 seconds, whichever comes first. The found star takes its key's colour at once.
+    private func holdBelt(for wait: Duration) {
+        guard beltRelease == nil else { return }
+        beltRelease = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: wait)
+            guard let self, !Task.isCancelled else { return }
+            self.beltRelease = nil
+            self.releaseBelt()
+        }
+    }
+
+    private func cancelBeltHold() {
+        beltRelease?.cancel()
+        beltRelease = nil
+    }
+
+    /// The belt takes the places it waited for: the latest chart, taken now (or when its layout lands).
+    private func releaseBelt() {
+        cancelBeltHold()
+        guard isActive else { return }
+        // Never under a finger: a drag, the forces round it or a morph finish first.
+        if dragged != nil || sim != nil || morph != nil {
+            holdBelt(for: .seconds(2))
+            return
+        }
+        beltDue = true
+        wantedKey = nil
+        update()
+    }
+
+    /// How many belt stars a key found may move before the belt counts as laid out anew: the odd song with no
+    /// key steps into the slot the found one left.
+    private static let beltStrays = 6
+
+    /// Whether `new` moves belt stars other than the ones whose keys changed, beyond a few strays: a key's
+    /// group outgrew its slots, or the no-key slots stepped down, and the whole belt took new places.
+    private static func beltLaidOut(from old: NetworkLayout, shownKey: LayoutKey?, to new: NetworkLayout, key: LayoutKey) -> Bool {
+        var moved = 0
+        for (a, b) in zip(old.stars, new.stars) where a.position != b.position && new.belt.contains(a.id) {
+            if shownKey?.belt[a.id] != key.belt[a.id] { continue }
+            moved += 1
+            if moved > beltStrays { return true }
+        }
+        return false
     }
 
     /// Whether `new` is `old` with only its belt rearranged: the same stars and lines, every constellation
@@ -701,7 +821,9 @@ final class NetworkModel {
         labelSpots = [:]
         labelAlpha = [:]
         labelTarget = [:]
-        if let selection, indexByID[selection] == nil { self.selection = nil }
+        // A re-keyed song keeps its selection under its new ID (the Apple Music backfill); a gone one loses it.
+        if let selection, indexByID[selection] == nil { self.selection = charted(selection) }
+        if let pendingStar, indexByID[pendingStar] == nil { self.pendingStar = charted(pendingStar) }
         if let hovered, indexByID[hovered] == nil { self.hovered = nil }
         pressed = nil
         dragged = nil
@@ -717,7 +839,15 @@ final class NetworkModel {
         updateEmphasis(immediately: true)
     }
 
+    /// The star `id` is charted as now: itself, or the ID an alias moved it to; nil if neither is charted.
+    private func charted(_ id: String) -> String? {
+        if indexByID[id] != nil { return id }
+        let moved = aliases.resolve(id)
+        return indexByID[moved] != nil ? moved : nil
+    }
+
     private func rebuildLooks(_ layout: NetworkLayout) {
+        needsRestyle = false
         indexByID = [:]
         looks = layout.stars.enumerated().map { i, star in
             indexByID[star.id] = i
@@ -753,6 +883,7 @@ final class NetworkModel {
         }
         sortByTitle()
         looksVersion &+= 1
+        looksRevision &+= 1
     }
 
     private func wheelEntries() -> [WheelLayout.Entry] {
@@ -769,10 +900,20 @@ final class NetworkModel {
     @ObservationIgnored private var titleRank: [Int] = []
     /// Bumped each time the looks are made again (a new chart, a new key or title, a belt rearranged).
     @ObservationIgnored private var looksVersion = 0
+    /// The same count, observed: VoiceOver's stars read it, so their words follow a new key or title.
+    private(set) var looksRevision = 0
     /// The looks and arrangement VoiceOver's reading order was last worked out for.
     @ObservationIgnored private var readingOrderFor: (Int, NetworkArrangement)?
 
+    /// The IDs and titles `byTitle` was last sorted for, in the looks' order.
+    @ObservationIgnored private var sortedTitles: [String] = []
+
     private func sortByTitle() {
+        // A rating, a key or a note leaves every title where it was: no new sort (2,000 titles compared on
+        // every library change).
+        let current = looks.map { $0.id + "\u{1F}" + (titles[$0.id] ?? "") }
+        guard current != sortedTitles || byTitle.count != looks.count else { return }
+        sortedTitles = current
         byTitle = looks.indices.sorted { a, b in
             let ta = titles[looks[a].id] ?? looks[a].id, tb = titles[looks[b].id] ?? looks[b].id
             let c = ta.localizedStandardCompare(tb)
@@ -790,19 +931,17 @@ final class NetworkModel {
         return max(60, (half - WheelLayout.outerCodeOffset - 10) / WheelLayout.rimRadius)
     }
 
+    /// The Wheel, laid out again only when a song's key, tempo or links (or the screen) changed.
+    @ObservationIgnored private var wheelMemo = WheelLayout.Memo()
+
     private func computeWheel() {
-        let wheel = WheelLayout.compute(wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all)
+        let wheel = wheelMemo.layout(wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all)
         self.wheel = wheel
         wheelTargets = looks.map { wheel.positions[$0.id] ?? MapPoint(x: 0, y: 0) }
         requestNebulae()
     }
 
     // MARK: - Nebulae
-
-    /// Fields rendered this run, by recipe, for every window: switching back and forth costs nothing.
-    private static var nebulaCache: [NebulaRecipe: NebulaField] = [:]
-    private static var nebulaCacheOrder: [NebulaRecipe] = []
-    private static let nebulaCacheSize = 10
 
     /// Renders the Wheel's and the Constellations' fields for the chart as it stands (from where the stars
     /// rest, not where a drag has them), off the main actor, from the cache when it has them.
@@ -849,22 +988,14 @@ final class NetworkModel {
             bump()
             return
         }
-        if let cached = Self.nebulaCache[recipe] {
+        if let cached = NebulaCache.field(for: recipe) {
             assign(cached)
             bump()
             return
         }
         Task { @MainActor [weak self] in
             let field = await Task.detached(priority: .userInitiated) { NebulaRenderer.render(recipe) }.value
-            if let field {
-                if Self.nebulaCache[recipe] == nil {
-                    Self.nebulaCacheOrder.append(recipe)
-                    if Self.nebulaCacheOrder.count > Self.nebulaCacheSize {
-                        Self.nebulaCache[Self.nebulaCacheOrder.removeFirst()] = nil
-                    }
-                }
-                Self.nebulaCache[recipe] = field
-            }
+            if let field { NebulaCache.store(field, for: recipe) }
             assign(field)
             self?.bump()
         }
@@ -1002,6 +1133,8 @@ final class NetworkModel {
     /// The Star Map is about to show: it opens on the whole sky.
     func enter() {
         isActive = true
+        // Stars placed in another window since this sky last showed.
+        refreshPins(takingOthers: true)
         if firstEntered == nil { firstEntered = CACurrentMediaTime() }
         isPlaced = false
         cameraMove = nil
@@ -1020,6 +1153,8 @@ final class NetworkModel {
             wantedKey = nil
             update()
         }
+        // Either way the looks were laid out afresh; this only catches a chart that kept its looks.
+        if needsRestyle, let layout { restyle(layout) }
     }
 
     /// The Star Map has gone: motion stops, a drag is dropped where it is.
@@ -1035,12 +1170,32 @@ final class NetworkModel {
         momentum = nil
         isPlaced = false
         hovered = nil
+        pointer = nil
         isBusy = false
-        clock.stop()
+        // Let the display link go; the sky makes a new one when it moves again.
+        clock.invalidate()
+        // The fields this sky shows stay with it; the ones kept for switching back go.
+        NebulaCache.purge()
+        // Entering lays the latest chart out, belt and all.
+        cancelBeltHold()
+        beltDue = false
     }
 
     func disappeared() {
         clock.stop()
+        NebulaCache.purge()
+    }
+
+    /// Memory is short: the shared fields go (`NebulaCache`), and a sky that isn't showing lets its own go
+    /// too, to render again when it next shows.
+    private func memoryWarned() {
+        guard !isActive else { return }
+        wheelField = nil
+        constellationField = nil
+        litFields = []
+        wantedWheelRecipe = nil
+        wantedConstellationRecipe = nil
+        wantedLitRecipe = nil
     }
 
     func appeared() {
@@ -1130,13 +1285,42 @@ final class NetworkModel {
             // with the cluster, in the part clear of the view control and the line over it, which it would
             // otherwise run under.
             let bounds = wheel?.bounds ?? MapRect(x: -200, y: -200, width: 400, height: 400)
-            let area = wheel?.cluster != nil ? clearRect : visibleRect
-            let halfWidth = Double(area.width) / 2 - device.margin
-            let halfHeight = Double(area.height) / 2 - device.margin
-            let zoom = min(1, max(0.2, min(halfWidth / (bounds.width / 2), halfHeight / (bounds.height / 2))))
-            let offset = Double(area.midY - viewport.safeCenter.y) / zoom
-            return StarMapCamera(zoom: zoom, center: MapPoint(x: 0, y: bounds.midY - offset))
+            guard let wheel, wheel.cluster != nil else { return wheelFit(bounds, in: visibleRect) }
+            let area = clearRect
+            let fitted = wheelFit(bounds, in: area)
+            // A tall cluster can stretch the dial to the full height, and a selected star's nameplate then had
+            // nowhere to go but over the top codes and their labels (first-use walk, 2026-11-24). Unless a side
+            // has room for it (`StarMapCanvas.dock`), the dial leaves a nameplate's room above its codes.
+            let extent = wheel.extent * fitted.zoom
+            let clearance = max(wheel.radius * WheelLayout.rimRadius * fitted.zoom + 24, extent + 6)
+            let middle = Double(viewport.safeCenter.x)
+            let sideRoom = max(middle - clearance - Double(area.minX) - 12, Double(area.maxX) - 12 - middle - clearance)
+            let top = Double(viewport.safeCenter.y) - fitted.center.y * fitted.zoom - extent
+            // The dock's need: the nameplate, its 10pt gap and the 8pt inset of the visible area.
+            let need = Double(nameplateHeight) + 18
+            guard sideRoom < 200, top - Double(area.minY) < need else { return fitted }
+            var room = area
+            room.origin.y += need
+            room.size.height = max(1, room.size.height - need)
+            return wheelFit(bounds, in: room)
         }
+    }
+
+    /// The room a nameplate takes with its gap beside a framed route.
+    static let nameplateRoom: CGFloat = 96
+
+    /// The tallest nameplate this sky has shown (`StarMapCanvas` measures it); before the first, about one
+    /// with a two-line artist and Path From Here at the default text size. The Wheel's Fit keeps room for it
+    /// above a tall "No key yet" cluster; it only grows, so a selection never moves the camera.
+    @ObservationIgnored var nameplateHeight: CGFloat = 130
+
+    /// The Wheel's `bounds` as large as fits `area` (at most life size), centred in it.
+    private func wheelFit(_ bounds: MapRect, in area: CGRect) -> StarMapCamera {
+        let halfWidth = Double(area.width) / 2 - device.margin
+        let halfHeight = Double(area.height) / 2 - device.margin
+        let zoom = min(1, max(0.2, min(halfWidth / (bounds.width / 2), halfHeight / (bounds.height / 2))))
+        let offset = Double(area.midY - viewport.safeCenter.y) / zoom
+        return StarMapCamera(zoom: zoom, center: MapPoint(x: 0, y: bounds.midY - offset))
     }
 
     /// Pinch, ⌘+ and ⌘−.
@@ -1227,6 +1411,7 @@ final class NetworkModel {
 
     /// The camera came to rest: labels are placed for it and VoiceOver's stars move to it.
     private func settleCamera() {
+        rehover()
         relabel()
         refreshAccessibility()
         refreshNebulaScale()
@@ -1391,6 +1576,8 @@ final class NetworkModel {
     func setRoute(_ ids: [String]?) {
         let ids = ids ?? []
         guard ids != route else { return }
+        // A path frames its stars where they'll stay.
+        if ids.count > 1, beltRelease != nil { releaseBelt() }
         route = ids
         if ids.count > 1 { select(nil) }
         routeNeedsFraming = ids.count > 1
@@ -1423,7 +1610,7 @@ final class NetworkModel {
         let bounds = Self.bounds(of: points)
         var area = clearRect
         area.size.height -= 16
-        if selection != nil { area.size.height -= 96 }
+        if selection != nil { area.size.height -= Self.nameplateRoom }
         area.size.height = max(120, area.size.height)
         let placement = NetworkCamera.fit(
             bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24
@@ -1481,7 +1668,7 @@ final class NetworkModel {
         guard !pins.isEmpty else { return }
         pins = [:]
         hasPins = false
-        Self.savePins(pins)
+        Self.clearPins()
         wantedKey = nil
         update()
     }
@@ -1497,8 +1684,37 @@ final class NetworkModel {
         return raw.compactMapValues { $0.count == 2 ? MapPoint(x: $0[0], y: $0[1]) : nil }
     }
 
-    private static func savePins(_ pins: [String: MapPoint]) {
-        UserDefaults.standard.set(pins.mapValues { [$0.x, $0.y] }, forKey: pinsKey)
+    /// Saves one song's pin (nil lets it go) into what's stored, leaving every other song's as it is: each
+    /// window has its own model, and saving a window's whole set had erased the stars another Mac window had
+    /// placed since.
+    private static func savePin(_ id: String, _ point: MapPoint?) {
+        var raw = UserDefaults.standard.dictionary(forKey: pinsKey) as? [String: [Double]] ?? [:]
+        raw[id] = point.map { [$0.x, $0.y] }
+        UserDefaults.standard.set(raw, forKey: pinsKey)
+    }
+
+    /// Tidy Up: every pin goes, in every window.
+    private static func clearPins() {
+        UserDefaults.standard.removeObject(forKey: pinsKey)
+    }
+
+    /// Moves a pin with its song when the song is re-keyed, and with `takingOthers`, first takes in the pins
+    /// other windows saved since (a window's own are saved as it drops them). True if the pins changed.
+    @discardableResult
+    private func refreshPins(takingOthers: Bool) -> Bool {
+        var latest = takingOthers ? Self.loadPins() : pins
+        for (id, point) in latest where songs[id] == nil {
+            let moved = aliases.resolve(id)
+            guard moved != id, songs[moved] != nil, latest[moved] == nil else { continue }
+            latest[moved] = point
+            latest[id] = nil
+            Self.savePin(moved, point)
+            Self.savePin(id, nil)
+        }
+        guard latest != pins else { return false }
+        pins = latest
+        hasPins = !pins.isEmpty
+        return true
     }
 
     // MARK: - Emphasis
@@ -1652,9 +1868,14 @@ final class NetworkModel {
             // Unlinked stars are named once zoomed in past Fit, or selected, hovered or playing
             // (docs/design/usability-1.md, 2).
             let namesUnlinked = zoom >= fitCamera(for: .wheel).zoom * 1.25
+            // Near 12 and 6 o'clock names stay inside the rim, out of the codes' row.
+            let rim = wheel.radius * WheelLayout.rimRadius * zoom
             spots = (0..<n).map { i in
                 if looks[i].links == 0, !namesUnlinked, !forced.contains(i) { return [] }
-                return NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: size(i))
+                return NetworkLabels.wheelSpots(
+                    center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: size(i), rim: rim,
+                    mayCross: forced.contains(i)
+                )
             }
             // The "No key yet" caption, while it shows.
             if let c = captionOnScreen {
@@ -1792,6 +2013,24 @@ final class NetworkModel {
     var captionFontSize: CGFloat { labelFontSize + 1 }
 
     // MARK: - VoiceOver
+
+    /// Each star's words for VoiceOver, made once per looks (`looksVersion`): a new key, title or link count
+    /// makes the looks again.
+    @ObservationIgnored private var accessibilityLabels: (version: Int, labels: [String: String]) = (-1, [:])
+
+    /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. 2 transitions." for the star `id`.
+    func accessibilityLabel(of id: String) -> String {
+        if accessibilityLabels.version != looksVersion {
+            var labels: [String: String] = [:]
+            labels.reserveCapacity(looks.count)
+            for look in looks {
+                guard let song = songs[look.id] else { continue }
+                labels[look.id] = NetworkText.starLabel(song, links: look.links)
+            }
+            accessibilityLabels = (looksVersion, labels)
+        }
+        return accessibilityLabels.labels[id] ?? ""
+    }
 
     /// The stars for VoiceOver, where they sit on screen now, in reading order.
     private func refreshAccessibility() {
@@ -2079,7 +2318,16 @@ final class NetworkModel {
         } else {
             pan(by: delta)
         }
+        // The stars moved under a pointer that stayed put: what it's over now is what a right click opens.
+        rehover()
         scheduleRest()
+    }
+
+    /// The camera moved under the pointer (a trackpad pan, the scroll wheel, a spring that settled): the star
+    /// under it is worked out again from where it is.
+    private func rehover() {
+        guard let pointer else { return }
+        hover(at: pointer)
     }
 
     /// Settles the labels once the wheel has been still a moment.
@@ -2097,8 +2345,12 @@ final class NetworkModel {
 
     // MARK: - Hover
 
+    /// Where the pointer last was over the chart, while it's there.
+    @ObservationIgnored private var pointer: CGPoint?
+
     /// The pointer moved over the chart, or left it.
     func hover(at point: CGPoint?) {
+        pointer = point
         guard isPlaced else { return }
         if case .star = touch { return }
         let hit = point.flatMap { hitStar(at: $0, radius: tapRadius) }
@@ -2174,9 +2426,10 @@ final class NetworkModel {
             sim?.alphaTarget = 0
             sim?.alphaDecay = NetworkSimulation.dropAlphaDecay
             let p = positions[i]
-            pins[looks[i].id] = layout.isSwapped ? MapPoint(x: p.y, y: p.x) : p
+            let pin = layout.isSwapped ? MapPoint(x: p.y, y: p.x) : p
+            pins[looks[i].id] = pin
             hasPins = true
-            Self.savePins(pins)
+            Self.savePin(looks[i].id, pin)
             if reduceMotion { settleSimulationNow() }
         } else if i < wheelTargets.count {
             if reduceMotion {
@@ -2344,6 +2597,8 @@ final class NetworkModel {
         showPendingStar()
         guard needsRest else { return }
         needsRest = false
+        // The camera or the stars came to rest under a pointer that may not have moved.
+        if !busy { rehover() }
         // A key that arrived while the stars were busy (a morph, a drag) moves its star now.
         let targets = targets(for: arrangement)
         if isPlaced, !busy, targets.count == positions.count, positions != targets {
