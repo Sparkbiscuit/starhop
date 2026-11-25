@@ -134,6 +134,13 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
         played.last?.songID
     }
 
+    /// Something was mixed in after the night's first song, so the night has a transition in it. A night that
+    /// was only opened (one song picked, nothing after it) isn't one worth keeping: it doesn't go to Recent
+    /// Nights, and a new night replaces it without asking.
+    public var hasMixedIn: Bool {
+        played.count > 1
+    }
+
     /// Back has a Mixed In to take back. The first song stays: once something's on, something's on.
     public var canGoBack: Bool {
         played.count > 1

@@ -219,22 +219,54 @@ final class FeatureAuditTests: StarhopUITestCase {
         endNight.tap()
         XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
 
-        // Booth's empty state: both nights, newest first.
+        // Booth's empty state: the replaced night only. The new night, one song and nothing after it, isn't kept.
         app.open(try XCTUnwrap(URL(string: "starhop://booth")))
         waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
         rows = elements(app, withIDPrefix: "booth.recent.row.")
         waitFor(rows.firstMatch, "Recent Nights under the search", settle: 0.5)
-        XCTAssertEqual(rows.count, 2, "the replaced night and the one just ended")
+        XCTAssertEqual(rows.count, 1, "the replaced night; the one just ended had nothing mixed in")
 
-        // Save the older one as a set, then resume it.
+        // Save it as a set, then resume it.
         let saves = elements(app, withIDPrefix: "booth.recent.saveSet.")
-        saves.element(boundBy: 1).tap()
+        saves.element(boundBy: 0).tap()
         pause(1)
-        XCTAssertFalse(saves.element(boundBy: 1).isEnabled, "Save as a Set is done for that night")
+        XCTAssertFalse(saves.element(boundBy: 0).isEnabled, "Save as a Set is done for that night")
         let resumes = elements(app, withIDPrefix: "booth.recent.resume.")
-        resumes.element(boundBy: 1).tap()
+        resumes.element(boundBy: 0).tap()
         waitFor(now, "Booth's Now, on the resumed night", settle: 1)
         XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the resumed night has its three songs")
+    }
+
+    /// A night with one song and nothing mixed in after it, open when the app was left, is replaced by a new
+    /// night without the question (nothing worth keeping is lost), and ending a night like that keeps nothing
+    /// in Recent Nights either.
+    @MainActor
+    func testANightWithNothingMixedInIsReplacedQuietlyAndNotKept() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopDemoChain", "YES", "-StarhopBooth", "Longest chain"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("1 song"), "the night has one song and nothing after it")
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
+
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+                               "-StarhopSection", "sets", "-StarhopSet", "Into Ritual"]
+        app.launch()
+        let booth = byID(app, "set.booth")
+        waitFor(booth, "the chain's Booth button", settle: 1)
+        booth.tap()
+        waitFor(now, "Booth's Now, on the new night, with no question first", settle: 1)
+        XCTAssertFalse(app.buttons["Start New Night"].exists, "a night with nothing mixed in is replaced without asking")
+
+        // Ending it keeps nothing: the empty state lists no Recent Nights.
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        app.open(try XCTUnwrap(URL(string: "starhop://booth")))
+        waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
+        pause(1)
+        XCTAssertEqual(elements(app, withIDPrefix: "booth.recent.row.").count, 0, "neither one-song night was kept")
     }
 
     // MARK: - A song that vanishes (another device deleted it)
