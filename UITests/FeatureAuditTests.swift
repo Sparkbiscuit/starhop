@@ -200,4 +200,48 @@ final class FeatureAuditTests: StarhopUITestCase {
         waitFor(now, "Booth's Now, on the resumed night", settle: 1)
         XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the resumed night has its three songs")
     }
+
+    // MARK: - A song that vanishes (another device deleted it)
+
+    /// A Song page whose song is deleted while it's open goes (the pushed page on iPhone, the inspector on
+    /// iPad), and the Library behind it keeps answering. It used to stay up, blank.
+    @MainActor
+    func testSongPageClosesWhenItsSongVanishes() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted", "-StarhopVanish", "Wasted", "-StarhopVanishDelay", "6"
+        )
+        waitForSong(app)
+        let next = byID(app, "song.add.next")
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "Wasted's page is up")
+        XCTAssertTrue(next.waitForNonExistence(timeout: 40), "Wasted's page stayed up after its song was deleted")
+        waitForLibrary(app)
+        XCTAssertTrue(app.searchFields["Title, artist, key or BPM"].firstMatch.isHittable, "the Library still answers")
+    }
+
+    /// A set page whose song is deleted keeps its page and loses that song's row, and nothing crashes.
+    @MainActor
+    func testSetPageDropsASongThatVanishes() throws {
+        let app = try launch(
+            .nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest chain", "-StarhopVanish", "Ritual", "-StarhopVanishDelay", "8"
+        )
+        waitFor(setRows(app).firstMatch, "the set page", settle: 2)
+        let before = setRows(app).count
+        XCTAssertGreaterThanOrEqual(before, 4, "the longest chain's songs")
+        let end = Date().addingTimeInterval(45)
+        while setRows(app).count == before, Date() < end { pause(1) }
+        XCTAssertEqual(setRows(app).count, before - 1, "the deleted song's row should go and no other")
+        XCTAssertTrue(byID(app, "set.add.row").exists, "the page is still the set's")
+    }
+
+    /// Booth's Now is deleted mid-night: with nothing else played, the night is empty again and Booth asks
+    /// what's playing, rather than showing a Now with no song.
+    @MainActor
+    func testBoothDropsANowThatVanishes() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopBooth", "Ritual", "-StarhopVanish", "Ritual", "-StarhopVanishDelay", "7")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Ritual", settle: 0.5)
+        waitFor(byID(app, "booth.empty"), "Booth's empty state, once Ritual is deleted", settle: 0.5, timeout: 40)
+        XCTAssertFalse(now.exists, "Now went with its song")
+        XCTAssertTrue(byID(app, "booth.search").exists, "the search for what's playing is up")
+    }
 }

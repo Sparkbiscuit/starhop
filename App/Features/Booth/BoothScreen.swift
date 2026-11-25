@@ -138,6 +138,8 @@ struct BoothScreen: View {
         }
         .onDisappear { booth.isShowing = false }
         .onChange(of: booth.night?.upNext) { isNoteExpanded = false }
+        // A song deleted on another device leaves the night; the songs showing are always ones the library has.
+        .onChange(of: library.revision, initial: true) { booth.reconcile() }
         .onChange(of: booth.night?.played.count ?? 0) { old, new in
             guard new > old, !reduceMotion else { return }
             reveal = 0

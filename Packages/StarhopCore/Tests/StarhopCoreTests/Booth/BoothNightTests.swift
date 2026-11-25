@@ -418,6 +418,39 @@ struct BoothNightTests {
         #expect(empty.resumed(at: later) == empty, "an empty night has nothing to shift")
     }
 
+    @Test("Songs deleted elsewhere leave the night: Now is the last one still there, and Up Next and the request go with theirs")
+    func removingGoneSongs() {
+        var night = BoothNight.song("a", at: Self.t0)
+        night.choose("b", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(300), in: nil)
+        night.choose("c", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(600), in: nil)
+        night.choose("d", source: .proven)
+        night.requestSong("z")
+        night.setRoute(["c", "m", "z"], to: "z")
+
+        var untouched = night
+        #expect(!untouched.removeSongs { _ in false })
+        #expect(untouched == night)
+
+        var gone = night
+        #expect(gone.removeSongs { $0 == "c" })
+        #expect(gone.nowID == "b", "Now was c, which is gone")
+        #expect(gone.played.map(\.songID) == ["a", "b"])
+        #expect(gone.upNext?.songID == "m", "the route's next song is still Up Next")
+
+        var upNextGone = night
+        #expect(upNextGone.removeSongs { $0 == "m" })
+        #expect(upNextGone.request == nil, "a route through a deleted song is dropped")
+        #expect(upNextGone.nowID == "c")
+
+        var everything = night
+        #expect(everything.removeSongs { _ in true })
+        #expect(everything.played.isEmpty, "the night's empty again; Booth asks what's playing")
+        #expect(everything.upNext == nil)
+        #expect(everything.request == nil)
+    }
+
     @Test("The transitions a night went through are the saved ones between songs played one after another, each once, and not a Mixed In taken back")
     func transitionsGoneThrough() {
         let ab = Self.link("a", "b"), bc = Self.link("b", "c"), cd = Self.link("c", "d"), ca = Self.link("c", "a")

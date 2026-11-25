@@ -272,6 +272,27 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
         return night
     }
 
+    /// Takes out the songs `isGone` says are no longer in the library (another device deleted them): they
+    /// leave the night's list, so Now is the last song still there; Up Next and the request go if their song
+    /// did, and so does a request whose route runs through one. Returns whether anything changed.
+    @discardableResult
+    public mutating func removeSongs(where isGone: (String) -> Bool) -> Bool {
+        var changed = false
+        if played.contains(where: { isGone($0.songID) }) {
+            played.removeAll { isGone($0.songID) }
+            changed = true
+        }
+        if let next = upNext, isGone(next.songID) {
+            upNext = nil
+            changed = true
+        }
+        if let open = request, isGone(open.songID) || (open.path ?? []).contains(where: isGone) {
+            request = nil
+            changed = true
+        }
+        return changed
+    }
+
     // MARK: - Request
 
     /// Asks for a route to `songID`. The route comes in with `setRoute`; until then Up Next stays as it

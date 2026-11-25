@@ -510,6 +510,16 @@ final class AppModel {
         if inspectedTransitionID == id { inspectedTransitionID = nil }
     }
 
+    /// A song the library no longer has while its page is open (another device deleted it): the page goes,
+    /// from whichever stack holds it, and the inspector and the Library's selection let go of it.
+    func closeSong(_ id: String) {
+        mapPath.removeAll { $0 == .song(id) }
+        libraryPath.removeAll { $0 == .song(id) }
+        setsPath.removeAll { $0 == .song(id) }
+        if inspectedSongID == id { inspectedSongID = nil }
+        if selection.contains(id) { selection.remove(id) }
+    }
+
     /// Show in Star Map (⌘L; docs/design/usability-1.md, 3): the Star Map comes forward (its tab or sidebar
     /// row) in Keys or Links, whichever the window was in (Links from One Song), with the song's star selected,
     /// its nameplate up and the camera on it; unlinked songs show if they were hidden and this is one. The

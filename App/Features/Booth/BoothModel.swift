@@ -220,6 +220,17 @@ final class BoothModel {
         }
     }
 
+    /// Takes the night's songs that the library no longer has out of it (another device deleted them while
+    /// Booth was open), so Now, Up Next and the request are always songs that can be shown. Not before the
+    /// library has opened, or when it's empty: a night mustn't empty itself while the songs are still loading.
+    func reconcile() {
+        guard library.phase == .ready, !library.isEmpty, var current = night else { return }
+        guard current.removeSongs(where: { library.song($0) == nil }) else { return }
+        cancelRoute()
+        dismissBackPill()
+        night = current
+    }
+
     // MARK: - The night
 
     /// The first song, from the empty state's search.
@@ -386,6 +397,7 @@ final class BoothModel {
         backPill = nil
         lastMove = .forward
         night = ended.night.resumed(at: now)
+        reconcile()
         // A request that was still being routed when the night ended is routed again from Now.
         if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }
     }
