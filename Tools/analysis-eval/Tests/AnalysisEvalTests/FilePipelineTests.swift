@@ -186,19 +186,24 @@ struct FilePipelineTests {
         #expect(report.contains("whole tracks") && report.contains("0.77"), "the whole-file targets are the ones printed")
     }
 
-    @Test("A key-features value handed to a file line is written with it; with none, the line leaves it out")
-    func keyFeaturesPassThrough() async throws {
+    @Test("A file line carries the key features behind its key; a line without them leaves the field out")
+    func keyFeaturesOnFileLines() async throws {
         let scratch = Scratch()
         defer { scratch.remove() }
         try Self.write([Self.loop(seconds: Self.short)], rate: Self.rate, format: .aac, to: scratch.file("a.m4a"))
-        let chroma = (0..<12).map { Double($0 + 1) / 78 }
-        let features = KeyFeatures(
-            chroma: chroma, bassChroma: chroma, chromaSpread: chroma, templateScores: (0..<24).map { Double($0) / 24 }, tuningStrength: 0.5
-        )
-        let with = try await Extraction.fileLine(id: "a", url: scratch.file("a.m4a"), keyFeatures: features)
+        let with = try await Extraction.fileLine(id: "a", url: scratch.file("a.m4a"))
+        let features = try #require(with.keyFeatures)
+        #expect(features.chroma.count == 12 && features.bassChroma.count == 12 && features.chromaSpread.count == 12)
+        #expect(features.templateScores.count == 24)
+        // The template scores are the ones that ranked the key.
+        let best = try #require(features.templateScores.enumerated().max { $0.element < $1.element })
+        #expect(MusicalKey(tonic: best.offset % 12, mode: best.offset < 12 ? .major : .minor) == with.key)
+        // The plain analyzer says the same thing about the same file.
+        let plain = try await FullTrackAnalyzer.analyze(scratch.file("a.m4a"))
+        #expect(plain.key == with.key && plain.bpm == with.bpm && plain.keyCandidates == with.keyCandidates)
+
         var without = with
         without.keyFeatures = nil
-        #expect(with.keyFeatures == features && with.pipeline == "file")
         let decoded = try FeatureFile.decode(try FeatureFile.encode([with, without]))
         #expect(decoded.map(\.keyFeatures) == [features, nil])
         let text = try #require(String(data: try FeatureFile.encode([without]), encoding: .utf8))

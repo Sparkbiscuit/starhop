@@ -18,6 +18,9 @@ struct WindowReading: Sendable {
     var onsetRate: Double
     var chroma: [Double]
     var tuningCents: Double
+    var tuningStrength = 0.0
+    /// The window's bass chroma (50 to 250 Hz), only when `Windows.read` was asked for it.
+    var bassChroma: [Double]?
     /// Whether it counted: loud enough, with a pulse like the body's.
     var kept = false
     fileprivate var tempo = TempoResult()
@@ -25,9 +28,11 @@ struct WindowReading: Sendable {
 
 /// The windowed reading of a whole file's decimated signal (FullTrackAnalyzer).
 enum Windows {
-    /// Reads each window. Checks for cancelling between windows.
+    /// Reads each window. Checks for cancelling between windows. `bass` also reads each window's bass chroma,
+    /// for `KeyFeatures`; nothing else about a window changes.
     static func read(
-        _ x: [Float], fs: Double, tempoRange: Range<Double>, isCancelled: () -> Bool = { false }, progress: (Double) -> Void
+        _ x: [Float], fs: Double, tempoRange: Range<Double>, bass: Bool = false, isCancelled: () -> Bool = { false },
+        progress: (Double) -> Void
     ) throws(FullTrackError) -> [WindowReading] {
         let ranges = ranges(count: x.count, fs: fs)
         var windows: [WindowReading] = []
@@ -43,7 +48,9 @@ enum Windows {
             windows.append(WindowReading(
                 range: range, start: Double(range.lowerBound) / fs, end: Double(range.upperBound) / fs,
                 level: 10 * log10(max(Double(ms), 1e-12)), bpm: tempo.bpm, bpmConfidence: tempo.confidence,
-                pulse: tempo.pulseClarity, onsetRate: onset.onsetRate, chroma: chroma.chroma, tuningCents: chroma.tuningCents, tempo: tempo
+                pulse: tempo.pulseClarity, onsetRate: onset.onsetRate, chroma: chroma.chroma, tuningCents: chroma.tuningCents,
+                tuningStrength: chroma.tuningStrength,
+                bassChroma: bass ? Key.bassChroma(slice, fs: fs, tuningCents: chroma.tuningCents) : nil, tempo: tempo
             ))
             progress(Double(i + 1) / Double(ranges.count))
         }
@@ -97,6 +104,8 @@ enum Windows {
         var tempoSpan: Range<Double>
         var key: Key.Estimate
         var tuningCents: Double
+        /// The reranker's inputs, when the windows carry bass chroma.
+        var features: KeyFeatures?
     }
 
     /// BPM by vote, cluster and a second read of the longest agreeing run; key from the kept windows'
@@ -119,7 +128,9 @@ enum Windows {
         }
         let peak = chroma.max() ?? 0
         if peak > 0 { chroma = chroma.map { $0 / peak } }
-        let key = Key.estimate(chroma)
+        let scores = Key.templateScores(chroma)
+        let key = Key.estimate(scores: scores)
+        let features = keyFeatures(windows, kept: kept, weight: weight, pooled: chroma, scores: scores)
 
         // BPM: votes folded into one octave from the range's floor, clustered within 1.5%.
         let floor = max(20, tempoRange.lowerBound)
@@ -137,7 +148,7 @@ enum Windows {
             let span = windows.first.map { $0.start..<$0.end } ?? 0..<0
             return Pooled(
                 tempo: TempoResult(), beatOffset: 0, agreement: 0, tempoSpan: span, key: key,
-                tuningCents: tuningWeight > 0 ? tuning / tuningWeight : 0
+                tuningCents: tuningWeight > 0 ? tuning / tuningWeight : 0, features: features
             )
         }
         let votes = voters.map { (index: $0, at: folded(windows[$0].bpm), weight: max(1e-6, windows[$0].bpmConfidence) * weight($0)) }
@@ -188,7 +199,46 @@ enum Windows {
         }
         return Pooled(
             tempo: tempo, beatOffset: beatOffset, agreement: agreement, tempoSpan: first.start..<last.end, key: key,
-            tuningCents: tuningWeight > 0 ? tuning / tuningWeight : 0
+            tuningCents: tuningWeight > 0 ? tuning / tuningWeight : 0, features: features
+        )
+    }
+
+    /// `KeyFeatures` from the windows `pool` just read the key from: `pooled` and `scores` are its own
+    /// (the peak-scaled chroma the key was picked from and that chroma's 24 template scores); the bass
+    /// chroma, spread and tuning strength are pooled over the same kept windows with the same weights.
+    /// Nil unless the windows carry bass chroma.
+    private static func keyFeatures(
+        _ windows: [WindowReading], kept: [Int], weight: (Int) -> Double, pooled: [Double], scores: [Double]
+    ) -> KeyFeatures? {
+        guard windows.allSatisfy({ $0.bassChroma != nil }) else { return nil }
+        func unit(_ a: [Double]) -> [Double] {
+            let sum = a.reduce(0, +)
+            return sum > 0 ? a.map { $0 / sum } : a
+        }
+        var bass = [Double](repeating: 0, count: 12)
+        var mean = [Double](repeating: 0, count: 12), meanSquare = [Double](repeating: 0, count: 12)
+        var strength = 0.0, total = 0.0
+        for i in kept {
+            let w = weight(i)
+            let own = unit(windows[i].chroma)
+            for c in 0..<12 {
+                bass[c] += w * (windows[i].bassChroma?[c] ?? 0)
+                mean[c] += w * own[c]
+                meanSquare[c] += w * own[c] * own[c]
+            }
+            strength += w * windows[i].tuningStrength
+            total += w
+        }
+        var spread = [Double](repeating: 0, count: 12)
+        if total > 0 {
+            for c in 0..<12 {
+                let m = mean[c] / total
+                spread[c] = max(0, meanSquare[c] / total - m * m).squareRoot()
+            }
+        }
+        return KeyFeatures(
+            chroma: unit(pooled), bassChroma: unit(bass), chromaSpread: spread, templateScores: scores,
+            tuningStrength: total > 0 ? strength / total : 0
         )
     }
 }

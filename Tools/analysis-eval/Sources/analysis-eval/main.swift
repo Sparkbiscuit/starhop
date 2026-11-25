@@ -2,13 +2,18 @@ import AnalysisEval
 import Foundation
 
 let usage = """
-    analysis-eval features <audio dir> [--pipeline clip|file] [--set NAME] [--decoder auto|audiotoolbox|f32] [--out FILE] [--partial] [--data DIR]
+    analysis-eval features <audio dir> [--pipeline clip|file] [--set NAME] [--decoder auto|audiotoolbox|f32] [--out FILE] [--partial] [--merge] [--clip-seconds N] [--cache FILE] [--data DIR]
         Reads every audio file in the folder through the Swift analyzer and writes one JSON line per track
         (the format is in the README). --pipeline clip (the default) reads the first 45 seconds as the app
         reads a preview; --pipeline file reads each whole file with FullTrackAnalyzer, as the app reads an
         import (--decoder doesn't apply). With --set the lines go to data/NAME/features.jsonl, for the
         labelled songs only, and a set with songs the folder lacks is not written unless --partial. Without
-        --set they go to --out, or stdout. The file's name without its extension is the track id.
+        --set they go to --out, or stdout. The file's name without its extension is the track id. --merge (with
+        --set) reads only the labelled songs the folder has and adds their lines to the set's cache, replacing
+        a line with the same id: for a set read in batches because its audio can't be held at once (the fetch
+        script). --clip-seconds N (clip pipeline) keeps only the first N seconds of each file, to read a longer
+        clip at preview length. --cache FILE (with --set) names the file in data/NAME/ the lines go to, instead of
+        features.jsonl: a set may keep a second reading of the same audio (data/giantsteps/features-clip30.jsonl).
     analysis-eval score <set> [--songs] [--record] [--features FILE] [--labels FILE] [--data DIR]
         Joins data/<set>/labels.json with its cached features and prints every metric with its count, by split
         and by genre. --songs lists each song. --record writes the scores to recorded.json, the floor
@@ -67,7 +72,11 @@ case "features":
     let decoderFlag = take("--decoder", from: &arguments)
     let pipelineName = take("--pipeline", from: &arguments) ?? Extraction.Pipeline.clip.rawValue
     let partial = takeSwitch("--partial", from: &arguments)
+    let merge = takeSwitch("--merge", from: &arguments)
+    let clipSeconds = take("--clip-seconds", from: &arguments).flatMap { Double($0) }
+    let cacheName = take("--cache", from: &arguments) ?? "features.jsonl"
     finish(arguments, expecting: 1)
+    if merge && (set == nil || outPath != nil) { fail("--merge adds to a set's cache: it needs --set and no --out") }
     guard let pipeline = Extraction.Pipeline(rawValue: pipelineName) else { fail("--pipeline is clip or file") }
     if pipeline == .file, decoderFlag != nil { fail("--decoder is for the clip pipeline; the whole-file analyzer has its own reader") }
     let decoderName = decoderFlag ?? "auto"
@@ -90,7 +99,7 @@ case "features":
         }
         switch pipeline {
         case .clip:
-            run = try Extraction.run(directory: directory, only: labels?.tracks.map(\.id), choice: choice, progress: progress)
+            run = try Extraction.run(directory: directory, only: labels?.tracks.map(\.id), choice: choice, seconds: clipSeconds, progress: progress)
         case .file:
             run = try await Extraction.runFiles(directory: directory, only: labels?.tracks.map(\.id), progress: progress)
         }
@@ -98,20 +107,25 @@ case "features":
         fail("can't read \(directory.path): \(error)")
     }
     for failure in run.failures { FileHandle.standardError.write(Data("failed: \(failure.id): \(failure.reason)\n".utf8)) }
-    if !run.noAudio.isEmpty {
+    if !run.noAudio.isEmpty && !merge {
         let shown = run.noAudio.prefix(5).joined(separator: ", ")
         let more = run.noAudio.count > 5 ? " and \(run.noAudio.count - 5) more" : ""
         FileHandle.standardError.write(Data("no audio in the folder for \(run.noAudio.count) labelled songs: \(shown)\(more)\n".utf8))
     }
-    let incomplete = !run.failures.isEmpty || !run.noAudio.isEmpty
-    if let set, incomplete, !partial {
+    let incomplete = !run.failures.isEmpty || (!merge && !run.noAudio.isEmpty)
+    if let set, incomplete, !partial, !merge {
         fail("\(run.lines.count) of \(labels?.tracks.count ?? 0) songs read; not writing a partial cache for \(set) (--partial writes it anyway)")
     }
     do {
         let encoded = try FeatureFile.encode(run.lines)
-        if let set, outPath == nil {
-            try FeatureFile.write(run.lines, to: FeatureFile.url(set: set, data: data))
-            print("wrote \(run.lines.count) lines to \(FeatureFile.url(set: set, data: data).path)")
+        if let set, merge {
+            let target = LabelSet.directory(set, data: data).appending(path: cacheName)
+            let total = try FeatureFile.merge(run.lines, into: target, order: labels?.tracks.map(\.id) ?? [])
+            print("merged \(run.lines.count) lines into \(target.path): \(total) in all")
+        } else if let set, outPath == nil {
+            let target = LabelSet.directory(set, data: data).appending(path: cacheName)
+            try FeatureFile.write(run.lines, to: target)
+            print("wrote \(run.lines.count) lines to \(target.path)")
         } else if let outPath {
             try FeatureFile.write(run.lines, to: URL(fileURLWithPath: outPath))
             print("wrote \(run.lines.count) lines to \(outPath)")

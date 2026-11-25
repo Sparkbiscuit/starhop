@@ -52,6 +52,39 @@ struct ScoringTests {
         #expect(MirexRelation(estimate: Self.key(tonic, mode), truth: Self.key(9, .minor)) == expected)
     }
 
+    @Test("Tempo error classes: correct within 2%, a simple ratio within 4%, anything else other", arguments: [
+        (128.0, 128.0, TempoError.correct), (130.0, 128.0, .correct), (131.5, 128.0, .other),
+        (256.0, 128.0, .double), (64.0, 128.0, .half), (192.0, 128.0, .threeHalves), (85.3, 128.0, .twoThirds),
+        (170.7, 128.0, .fourThirds), (96.0, 128.0, .threeQuarters),
+        // The two the art director saw: 128 read as 176 is 11/8 (close to 4/3), 126 read as 89 is a 0.71 nobody names.
+        (176.0, 128.0, .fourThirds), (89.0, 126.0, .other), (0.0, 128.0, .other),
+    ])
+    func tempoErrorClasses(estimate: Double, truth: Double, expected: TempoError) {
+        #expect(TempoError(estimate: estimate, truth: truth) == expected, "\(estimate) against \(truth)")
+    }
+
+    @Test("The report counts each tempo error class, and the songs table names each song's")
+    func tempoErrorReport() throws {
+        let labels = LabelSet(set: "t", kind: .preview, about: "", tracks: [
+            Self.label("a", bpm: 128, key: nil), Self.label("b", bpm: 128, key: nil), Self.label("c", bpm: 128, key: nil),
+            Self.label("d", bpm: 126, key: nil, split: "heldout"), Self.label("e", bpm: nil, key: "C major"),
+        ])
+        let lines = try [
+            Self.line("a", bpm: 128, key: Self.key(0, .major)), Self.line("b", bpm: 256, key: Self.key(0, .major)),
+            Self.line("c", bpm: 176, key: Self.key(0, .major)), Self.line("d", bpm: 89, key: Self.key(0, .major)),
+            Self.line("e", bpm: 100, key: Self.key(0, .major)),
+        ]
+        let scoring = Scoring(labels: labels, lines: lines)
+        let all = scoring.tempoErrors()
+        #expect(all.n == 4, "a song with no published tempo isn't counted")
+        #expect(all[.correct] == 1 && all[.double] == 1 && all[.fourThirds] == 1 && all[.other] == 1)
+        #expect(scoring.tempoErrors(split: Split.heldout)[.other] == 1)
+        let report = Report.render(scoring)
+        #expect(report.contains("Tempo errors") && report.contains("x4/3") && report.contains("x1/2"))
+        let songs = Report.songs(scoring)
+        #expect(songs.contains("x2") && songs.contains("1.375") && songs.contains("0.706"), "the ratio is listed")
+    }
+
     @Test("MIREX weights are 1, 0.5, 0.3, 0.2 and 0; only parallel and wrong are clashes")
     func weights() {
         #expect(MirexRelation.allCases.map(\.weight) == [1, 0.5, 0.3, 0.2, 0])
@@ -148,6 +181,47 @@ struct ScoringTests {
         #expect(scoring.metrics(genre: "rock").songs == 1)
         #expect(scoring.metrics(genre: "german-rap").songs == 0)
         #expect(labels.genres == ["dance", "pop", "hip-hop", "german-rap", "rock"])
+    }
+
+    @Test("A train split gets its own column and record, and never counts in the pooled numbers or the genre table")
+    func trainIsKeptApart() throws {
+        let labels = LabelSet(set: "t", kind: .file, about: "", tracks: [
+            Self.label("a", bpm: nil, key: "C major", genre: "pop", split: "train"),
+            Self.label("b", bpm: nil, key: "C major", genre: "pop", split: "tuning"),
+            Self.label("c", bpm: nil, key: "A minor", genre: "pop", split: "heldout"),
+        ])
+        let lines = try [
+            Self.line("a", bpm: 120, key: Self.key(0, .major)), Self.line("b", bpm: 120, key: Self.key(0, .major)),
+            Self.line("c", bpm: 120, key: Self.key(0, .major)),
+        ]
+        let scoring = Scoring(labels: labels, lines: lines)
+        #expect(scoring.hasTrain)
+        #expect(scoring.metrics(split: Split.train).songs == 1 && scoring.metrics(split: Split.train).keyExact == 1)
+        #expect(scoring.all.songs == 2, "pooled leaves the training song out")
+        #expect(scoring.all.keyN == 2 && scoring.all.keyExact == 1)
+        #expect(scoring.metrics(genre: "pop").songs == 2)
+        #expect(Set(scoring.recordable.keys) == ["all", Split.train, Split.tuning, Split.heldout])
+        #expect(Report.render(scoring).contains("train"))
+
+        // A set without a train split records the three it always did.
+        let plain = Scoring(labels: LabelSet(set: "t", kind: .file, about: "", tracks: [Self.label("b", split: "tuning")]), lines: [try Self.line("b", bpm: 120, key: Self.key(0, .major))])
+        #expect(!plain.hasTrain && Set(plain.recordable.keys) == ["all", Split.tuning, Split.heldout])
+    }
+
+    @Test("features --merge: new lines replace old ones with the same id and the file keeps the labels' order")
+    func merging() throws {
+        let dir = EvalPaths.repo.appending(path: "build/analysis-eval-tests/merge-\(UUID().uuidString.prefix(8))", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "features.jsonl")
+        let order = ["c", "a", "b"]
+        let first = [try Self.line("a", bpm: 100, key: Self.key(0, .major))]
+        #expect(try FeatureFile.merge(first, into: url, order: order) == 1)
+        let second = [try Self.line("b", bpm: 110, key: Self.key(1, .minor)), try Self.line("a", bpm: 128, key: Self.key(2, .major))]
+        #expect(try FeatureFile.merge(second, into: url, order: order) == 2)
+        #expect(try FeatureFile.merge([try Self.line("c", bpm: 90, key: Self.key(3, .major))], into: url, order: order) == 3)
+        let lines = try FeatureFile.read(url)
+        #expect(lines.map(\.id) == ["c", "a", "b"])
+        #expect(lines.map(\.bpm) == [90, 128, 110], "a was replaced, not duplicated")
     }
 
     @Test("A label with no features is reported, not scored; a stray line is ignored")
