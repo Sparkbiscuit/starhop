@@ -1074,6 +1074,7 @@ final class NetworkModel {
         momentum = nil
         isPlaced = false
         hovered = nil
+        pointer = nil
         isBusy = false
         // Let the display link go; the sky makes a new one when it moves again.
         clock.invalidate()
@@ -1267,6 +1268,7 @@ final class NetworkModel {
 
     /// The camera came to rest: labels are placed for it and VoiceOver's stars move to it.
     private func settleCamera() {
+        rehover()
         relabel()
         refreshAccessibility()
         refreshNebulaScale()
@@ -2137,7 +2139,16 @@ final class NetworkModel {
         } else {
             pan(by: delta)
         }
+        // The stars moved under a pointer that stayed put: what it's over now is what a right click opens.
+        rehover()
         scheduleRest()
+    }
+
+    /// The camera moved under the pointer (a trackpad pan, the scroll wheel, a spring that settled): the star
+    /// under it is worked out again from where it is.
+    private func rehover() {
+        guard let pointer else { return }
+        hover(at: pointer)
     }
 
     /// Settles the labels once the wheel has been still a moment.
@@ -2155,8 +2166,12 @@ final class NetworkModel {
 
     // MARK: - Hover
 
+    /// Where the pointer last was over the chart, while it's there.
+    @ObservationIgnored private var pointer: CGPoint?
+
     /// The pointer moved over the chart, or left it.
     func hover(at point: CGPoint?) {
+        pointer = point
         guard isPlaced else { return }
         if case .star = touch { return }
         let hit = point.flatMap { hitStar(at: $0, radius: tapRadius) }
@@ -2402,6 +2417,8 @@ final class NetworkModel {
         showPendingStar()
         guard needsRest else { return }
         needsRest = false
+        // The camera or the stars came to rest under a pointer that may not have moved.
+        if !busy { rehover() }
         // A key that arrived while the stars were busy (a morph, a drag) moves its star now.
         let targets = targets(for: arrangement)
         if isPlaced, !busy, targets.count == positions.count, positions != targets {
