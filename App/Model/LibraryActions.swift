@@ -353,9 +353,10 @@ final class LibraryActions {
     // MARK: - Selection
 
     /// What Delete (⌫, and Edit > Delete) acts on in `app`: the selected song on the set page on screen, or
-    /// the selected idea while Ideas shows. Nil while a text field has focus, so ⌫ deletes text.
+    /// the selected idea while Ideas shows. Nil while a text field has focus, so ⌫ deletes text, and while
+    /// Booth's cover is up, so a key pressed in the night doesn't take a song out of the set behind it.
     func deletableSelection(in app: AppModel) -> AppModel.DeletableSelection? {
-        guard !app.isEditingText else { return nil }
+        guard !app.isEditingText, !app.isBoothPresented else { return nil }
         if let setID = app.currentSetID, let itemID = app.selectedSetItemID,
            library.setlist(setID)?.items.contains(where: { $0.itemID == itemID }) == true {
             return .setItem(setID: setID, itemID: itemID)

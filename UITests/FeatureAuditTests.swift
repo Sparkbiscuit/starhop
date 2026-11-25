@@ -23,6 +23,7 @@ final class FeatureAuditTests: StarhopUITestCase {
     }
 
     /// Whether the system's share sheet is up: its activity list, its title bar, or its Copy action.
+    @MainActor
     func waitForShareSheet(_ app: XCUIApplication, timeout: TimeInterval = 20) -> Bool {
         let end = Date().addingTimeInterval(timeout)
         while Date() < end {
@@ -59,6 +60,7 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertTrue(byID(app, "tapTempo.pad").waitForNonExistence(timeout: 5), "Return didn't use the tempo and close Tap Tempo")
     }
 
+    @MainActor
     private func openTapTempo(_ app: XCUIApplication) {
         let bpm = byID(app, "stat.bpm")
         waitFor(bpm, "the BPM column on Song", settle: 0.5)
@@ -67,5 +69,52 @@ final class FeatureAuditTests: StarhopUITestCase {
         waitFor(item, "Tap Tempo in the BPM menu", settle: 0.5)
         item.tap()
         waitFor(byID(app, "tapTempo.pad"), "Tap Tempo's pad", settle: 0.8)
+    }
+
+    // MARK: - Booth
+
+    /// iPad with a keyboard: Booth's search takes N and a digit as typing. Add Next (N) and the ratings (0 to
+    /// 5) are plain-key menu shortcuts, off while a field has focus (`AppModel.isEditingText`); Booth's
+    /// search never set it, so the keys went to the page behind the night and the field stayed empty.
+    @MainActor
+    func testBoothSearchTakesPlainKeysAsTyping() throws {
+        try XCTSkipUnless(isPad, "plain-key shortcuts are a hardware keyboard's")
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopSong", "Low Tide", "-StarhopBooth", "Low Tide")
+        waitFor(byID(app, "booth.now"), "Booth's Now, on Low Tide", settle: 1)
+        connectHardwareKeyboard(app)
+        byID(app, "booth.request").tap()
+        let field = byID(app, "booth.search")
+        waitFor(field, "Request's search", settle: 1)
+        field.tap()
+        app.typeKey("n", modifierFlags: [])
+        app.typeKey("5", modifierFlags: [])
+        pause(0.6)
+        XCTAssertEqual(field.value as? String, "n5", "N and 5 should be typed into Booth's search, not taken by the menu")
+    }
+
+    /// iPad with a keyboard: with Booth up and no field focused, N does nothing at all. It used to ask the
+    /// page behind the cover for the Song Picker, which came up when End Night closed Booth.
+    @MainActor
+    func testPlainKeysDoNothingBehindBooth() throws {
+        try XCTSkipUnless(isPad, "plain-key shortcuts are a hardware keyboard's")
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopSong", "Low Tide", "-StarhopBooth", "Low Tide")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Low Tide", settle: 1)
+        connectHardwareKeyboard(app)
+        app.typeKey("n", modifierFlags: [])
+        pause(1)
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        pause(2)
+        XCTAssertFalse(isPickerUp(app), "N pressed in Booth opened the Song Picker behind it")
+    }
+
+    /// End, then End Night, from Booth's own buttons.
+    @MainActor
+    private func endTheNight(_ app: XCUIApplication) {
+        byID(app, "booth.end").tap()
+        let endNight = byID(app, "booth.end.endNight")
+        waitFor(endNight, "the end sheet", settle: 0.5)
+        endNight.tap()
     }
 }
