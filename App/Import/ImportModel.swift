@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StarhopCore
+import StarhopSources
 import StarhopStore
 
 /// One import at a time, from any of the three ways in (docs/design/m0-screens.md, Import): Open Backup…
@@ -11,9 +12,13 @@ import StarhopStore
 /// On the Mac it also runs Import from djay (`importFromDjay`, `DjayImport`), whose result shows in the same
 /// sheet; `origin` tells the sheet which words to use.
 ///
-/// The same three ways in take a rekordbox collection (.xml), a CSV playlist (.csv) and music files
-/// (`ImportFileKind`). Those are read off the main actor (`FileImportReader`) and open their review
-/// (`review`, `FileImportSheet`); a file that doesn't read says why in the import sheet.
+/// The same three ways in take a rekordbox collection (.xml), a CSV playlist (.csv) and music files and
+/// folders of them (`ImportFileKind`). Those are read off the main actor (`FileImportReader`) and open their
+/// review (`review`, `FileImportSheet`); a file that doesn't read says why in the import sheet.
+///
+/// Several files at once are several jobs (`ImportJobs`): every music file and folder is one review, and each
+/// other file has its own, one after another as each is finished with. Reading a file for its review can be
+/// cancelled, and a file that takes too long is given up on (`FileImportReader.readTimeLimit`).
 @Observable @MainActor
 final class ImportModel {
     enum State: Equatable, Sendable {
@@ -43,13 +48,22 @@ final class ImportModel {
     private(set) var isReadingVisible = false
     /// The file picker.
     var isImporterPresented = false
-    /// The review of a rekordbox collection, CSV playlist or music files that has read.
-    var review: FileImportModel?
+    /// The review of a rekordbox collection, CSV playlist or music files that has read. When it closes, the
+    /// next job waits no longer.
+    var review: FileImportModel? {
+        didSet {
+            if review == nil { startNextJob() }
+        }
+    }
     /// Bumped when an import ends, for the success or error haptic.
     private(set) var finishedCount = 0
     private(set) var lastSucceeded = false
 
     @ObservationIgnored private let library: LibraryModel
+    /// The reading of a collection, playlist or music files for its review, so it can be cancelled.
+    @ObservationIgnored private var readTask: Task<Void, Never>?
+    /// What else was picked, dropped or opened with it: started as each job before it is finished with.
+    @ObservationIgnored private var queued: [ImportJobs.Job] = []
 
     init(library: LibraryModel) {
         self.library = library
@@ -75,8 +89,25 @@ final class ImportModel {
         isImporterPresented = true
     }
 
+    /// Closes the sheet. A collection, playlist or music files being read stop being read (that's what Cancel
+    /// does); a backup or djay's library being imported is let finish.
     func dismiss() {
+        if case .reading = state, origin == .file {
+            cancelReading()
+            return
+        }
         guard !isBusy else { return }
+        state = nil
+        isReadingVisible = false
+        startNextJob()
+    }
+
+    /// Stops reading a collection, playlist or music files, and drops whatever was waiting behind it: the
+    /// reading ends at the next file, and its results are thrown away.
+    func cancelReading() {
+        readTask?.cancel()
+        readTask = nil
+        queued = []
         state = nil
         isReadingVisible = false
     }
@@ -89,30 +120,54 @@ final class ImportModel {
         }
     }
 
-    /// Dropped items: their file URLs import. Returns false when there's nothing to take.
+    /// Dropped items: their file URLs import (files and folders). Returns false when there's nothing to take.
     @discardableResult
     func importDropped(_ urls: [URL]) -> Bool {
         let files = urls.filter(\.isFileURL)
-        guard !files.isEmpty, !isBusy else { return false }
+        guard !files.isEmpty else { return false }
         importFiles(files)
         return true
     }
 
-    /// Imports what was picked, dropped or opened: when the first is a music file, every music file among
-    /// them, in one review; otherwise the first file, whatever it is.
+    /// Imports what was picked, dropped or opened, all of it: every music file and folder in one review, each
+    /// other file in a review or sheet of its own, one after another. What's given while an import is on
+    /// screen waits for it.
     func importFiles(_ urls: [URL]) {
-        guard !isBusy, let first = urls.first else { return }
-        if ImportFileKind(first) == .audio {
-            readForReview(urls.filter { ImportFileKind($0) == .audio }, kind: .audio)
-        } else {
-            importFile(at: first)
+        queued += ImportJobs.plan(urls)
+        startNextJob()
+    }
+
+    /// Nothing is on screen or being read: the sheet, a review, a read.
+    private var isOccupied: Bool {
+        state != nil || review != nil
+    }
+
+    private func startNextJob() {
+        guard !isOccupied, !queued.isEmpty else { return }
+        switch queued.removeFirst() {
+        case let .music(files, folders):
+            readForReview(files, kind: .audio, folders: folders)
+        case let .file(url, kind):
+            if kind == .backup {
+                importFile(at: url)
+            } else {
+                readForReview([url], kind: kind)
+            }
+        case .unsupported:
+            origin = .file
+            finish(.fileFailed(.unsupported), showSheet: true)
         }
     }
 
     /// Imports the file and shows the sheet. With `showSheet` false (the debug harness), the result is kept
     /// but no sheet comes up. A rekordbox collection, CSV playlist or music file opens its review instead.
     func importFile(at url: URL, showSheet: Bool = true) {
-        guard !isBusy else { return }
+        guard !isOccupied else {
+            // Something is being read, or is on screen: this one waits its turn (a few files opened from
+            // elsewhere arrive one URL at a time).
+            queued += ImportJobs.plan([url])
+            return
+        }
         let kind = ImportFileKind(url)
         guard kind == .backup else {
             readForReview([url], kind: kind)
@@ -150,22 +205,27 @@ final class ImportModel {
 
     // MARK: - rekordbox, CSV and music files
 
-    /// Reads a rekordbox collection, CSV playlist or music files off the main actor, then opens the review.
-    /// A file that doesn't read shows why in the import sheet.
-    func readForReview(_ urls: [URL], kind: ImportFileKind) {
-        guard !isBusy, let first = urls.first else { return }
+    /// Reads a rekordbox collection, CSV playlist or music files (and the music in `folders`) off the main
+    /// actor, then opens the review. A file that doesn't read shows why in the import sheet. The reading can
+    /// be cancelled (`cancelReading`).
+    func readForReview(_ urls: [URL], kind: ImportFileKind, folders: [URL] = []) {
+        guard !isBusy, let first = urls.first ?? folders.first else { return }
         origin = .file
-        let name = urls.count == 1 ? first.lastPathComponent : String(localized: .fileImportFileCount(urls.count))
+        let name = urls.count == 1 && folders.isEmpty ? first.lastPathComponent : String(localized: .fileImportFileCount(urls.count))
         state = .reading(fileName: name)
         isReadingVisible = false
-        Task {
+        readTask = Task {
             guard kind != .unsupported else {
                 finish(.fileFailed(.unsupported), showSheet: true)
                 return
             }
             let reveal = revealReadingAfterDelay(showSheet: true)
-            let outcome = await FileImportReader.read(urls, kind: kind)
+            let outcome = await FileImportReader.read(urls, folders: folders, kind: kind)
             reveal.cancel()
+            // Cancelled while it read: the sheet is gone already, and the results (and the scopes they hold)
+            // go with them.
+            guard !Task.isCancelled else { return }
+            readTask = nil
             switch outcome {
             case let .success(read):
                 await library.open()
@@ -179,7 +239,12 @@ final class ImportModel {
                 // The whole-file UI test: the file comes in as its tags have it, with no Apple Music lookup.
                 if DebugFlags.bool("StarhopNoCatalog") { matchesCatalog = false }
                 #endif
-                review = FileImportModel(batch: read.batch, fileName: name, files: read.files, matchesCatalog: matchesCatalog)
+                // A folder's files aren't counted until they're read: name the review for the folder, or by how
+                // many files came out of it.
+                let reviewName = folders.isEmpty ? name
+                    : urls.isEmpty && folders.count == 1 ? folders[0].lastPathComponent
+                    : String(localized: .fileImportFileCount(read.batch.tracks.count))
+                review = FileImportModel(batch: read.batch, fileName: reviewName, files: read.files, matchesCatalog: matchesCatalog)
             case let .failure(failure):
                 finish(.fileFailed(failure), showSheet: true)
             }

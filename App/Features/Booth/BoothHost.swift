@@ -9,6 +9,7 @@ struct BoothHost: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(BoothModel.self) private var booth
     @Environment(LibraryModel.self) private var library
+    @Environment(\.scenePhase) private var scenePhase
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
@@ -37,12 +38,10 @@ struct BoothHost: ViewModifier {
             .onAppear { BoothDebugLaunch.start(app: app, booth: booth, library: library) }
             #endif
             // The Home Screen quick action and starhop://booth (the Home Screen widget, Booth's Live
-            // Activity): the first window to look opens Booth, on the open night or the empty state.
-            .onChange(of: BoothRequests.shared.pending, initial: true) {
-                guard BoothRequests.shared.take() else { return }
-                booth.resumeOrEmpty()
-                app.isBoothPresented = true
-            }
+            // Activity): the window in front opens Booth, on the open night or the empty state. A window
+            // behind (iPad's, the Mac's) leaves it be, and with none in front it waits for one.
+            .onChange(of: BoothRequests.shared.pending, initial: true) { takeBoothRequest() }
+            .onChange(of: scenePhase) { takeBoothRequest() }
             // A night is open and another was asked for (a set page's Booth, Start Booth Here): the open one
             // goes to Recent Nights, and Booth says so before it happens.
             .confirmationDialog(Text(.boothReplaceTitle), isPresented: replaceQuestion, titleVisibility: .visible) {
@@ -65,6 +64,12 @@ struct BoothHost: ViewModifier {
             }
     }
 
+    private func takeBoothRequest() {
+        guard scenePhase == .active, BoothRequests.shared.take() else { return }
+        booth.resumeOrEmpty()
+        app.isBoothPresented = true
+    }
+
     /// The question is up in the window that asked, and only there.
     private var replaceQuestion: Binding<Bool> {
         let app = app, booth = booth
@@ -84,8 +89,8 @@ struct BoothHost: ViewModifier {
     }
 }
 
-/// Booth asked for from outside a window (the Home Screen's quick action, starhop://booth): the first
-/// window to look takes each one, as Jot's requests are taken.
+/// Booth asked for from outside a window (the Home Screen's quick action, starhop://booth): the window in
+/// front takes each one, as Jot's requests are taken.
 @MainActor @Observable
 final class BoothRequests {
     static let shared = BoothRequests()

@@ -76,6 +76,16 @@ struct ImportSheet: View {
             Text(readingTitle)
                 .font(.headline)
                 .foregroundStyle(.ink2)
+            // A collection, playlist or music files can be stopped; a backup or djay's library is let finish.
+            if origin == .file {
+                Button(role: .cancel, action: onDone)
+                    .buttonStyle(.bordered)
+                    .tint(.primary)
+                    .controlSize(.large)
+                    .keyboardShortcut(.cancelAction)
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("import.cancelReading")
+            }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, minHeight: 200)
