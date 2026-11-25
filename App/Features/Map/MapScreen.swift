@@ -37,6 +37,9 @@ struct MapScreen: View {
     /// The sky's arrangement, per window: the Wheel (Keys) the first time, and the last sky view while One
     /// Song shows (⌘↑ goes back to it).
     @SceneStorage("starMapArrangement") private var arrangement: NetworkArrangement = .wheel
+    /// The window's own pick of Keys or Links (the control, the View menu): until it makes one, the sky opens
+    /// on Links while no song has a key (`openOnLinksWhileNoKeys`).
+    @SceneStorage("starMapArrangementPicked") private var arrangementPicked = false
     /// The Network's Show, per window: every song by default (docs/design/usability-1.md, 2). A new key, so
     /// windows that remembered Linked Songs show every song once after the update; Show Unlinked Songs in
     /// More still turns them off.
@@ -212,6 +215,8 @@ struct MapScreen: View {
         #endif
         .onChange(of: library.revision, initial: true) {
             let titles = titles
+            // A first song in an empty sky: it opens on Links if none has a key yet.
+            if mode == .network, network.layout?.stars.isEmpty ?? true { openOnLinksWhileNoKeys() }
             model.setLibrary(graph: library.graph, titles: titles, songs: library.songs, mixContext: library.mixContext)
             network.setLibrary(
                 songs: library.songs, transitions: networkTransitions, titles: titles, graph: library.graph,
@@ -281,7 +286,10 @@ struct MapScreen: View {
         guard !Self.didApplyDebugMode else { return }
         Self.didApplyDebugMode = true
         if let value = DebugFlags.string("StarhopMapMode"), let debug = MapViewKind.debugValue(value) {
-            if let debugArrangement = debug.arrangement { arrangement = debugArrangement }
+            if let debugArrangement = debug.arrangement {
+                arrangement = debugArrangement
+                arrangementPicked = true
+            }
             mode = debug.mode
         }
         if let value = DebugFlags.string("StarhopNetworkShow"), let show = NetworkShow(rawValue: value.lowercased()) {
@@ -308,6 +316,7 @@ struct MapScreen: View {
         switch new {
         case .network:
             guard !isNetworkPresent else { return }
+            if old == new { openOnLinksWhileNoKeys() }
             // The arrangement the window chose while the sky was away (Keys or Links, Show in Star Map):
             // the sky opens in it rather than morphing there.
             network.setArrangement(arrangement, animated: false)
@@ -365,6 +374,18 @@ struct MapScreen: View {
         mode = .tree
     }
 
+    /// Keys is the sky's first view, but a window that hasn't picked one opens the sky on Links while no song
+    /// has a key yet: in Keys a first jot's two songs waited in the "No key yet" cluster, too close together for
+    /// the line between them, until their keys came (first-use walk, 2026-11-24). Only as the window opens on
+    /// the sky or while the sky has no stars up, so the view never changes under you, and never back to Keys on
+    /// its own.
+    private func openOnLinksWhileNoKeys() {
+        guard !arrangementPicked, arrangement == .wheel, !library.songs.isEmpty,
+              !library.songs.contains(where: { $0.effectiveKey != nil }) else { return }
+        arrangement = .constellations
+        network.setArrangement(.constellations, animated: false)
+    }
+
     /// The view the control shows: Keys, Links or One Song.
     private var view: MapViewKind {
         MapViewKind(mode: mode, arrangement: arrangement)
@@ -385,6 +406,7 @@ struct MapScreen: View {
     private func switchView(to kind: MapViewKind) {
         guard kind != view else { return }
         if let target = kind.arrangement {
+            arrangementPicked = true
             arrangement = target
             mode = .network
             return
