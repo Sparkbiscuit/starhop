@@ -430,6 +430,8 @@ final class NetworkModel {
         guard newValue != arrangement else { return }
         arrangement = newValue
         guard isPlaced, !looks.isEmpty else { return }
+        // A waiting belt takes its places first, so the morph lands on them.
+        if beltRelease != nil { releaseBelt() }
         endDrag()
         settleSimulationNow()
         startMorph(to: newValue, animated: animated)
@@ -538,6 +540,14 @@ final class NetworkModel {
     private func take(_ new: NetworkLayout, key: LayoutKey) {
         if isPlaced, isActive, let current = computed, dragged == nil, sim == nil, morph == nil,
            Self.beltOnlyMoved(from: current, to: new) {
+            // While the library finds keys, the belt on screen waits (`holdBelt`): each key found would
+            // shift half its stars a place.
+            if arrangement == .constellations, isLibraryWorking, !beltDue {
+                holdBelt(for: Self.beltLongestHold)
+                return
+            }
+            beltDue = false
+            cancelBeltHold()
             computed = new
             computedKey = key
             let oriented = orient(new)
@@ -547,6 +557,9 @@ final class NetworkModel {
             if arrangement == .constellations { startArrival(to: constellation) }
             return
         }
+        // A new chart takes in every key: nothing is left waiting.
+        beltDue = false
+        cancelBeltHold()
         endDrag()
         sim = nil
         computed = new
@@ -583,6 +596,53 @@ final class NetworkModel {
             frameRoute()
         }
         showPendingStar()
+    }
+
+    // MARK: - The belt waits while keys are found
+
+    /// The library is finding keys (in Apple Music, in previews, in music files), from the Map
+    /// (`LibraryWork`). When it stops, a belt that was waiting takes its places.
+    @ObservationIgnored var isLibraryWorking = false {
+        didSet { if oldValue, !isLibraryWorking, beltRelease != nil { releaseBelt() } }
+    }
+    @ObservationIgnored private var beltRelease: Task<Void, Never>?
+    /// The next belt-only chart is taken, not held (`releaseBelt`).
+    @ObservationIgnored private var beltDue = false
+    /// The longest the belt waits while keys keep coming.
+    static let beltLongestHold = Duration.seconds(30)
+
+    /// All Songs' belt is packed in key order with no gaps (docs/design/usability-1.md, 2), so each key found
+    /// moves about half its stars one place. While the library finds keys, a belt-only change waits, and the
+    /// belt rearranges once when the work stops or every 30 seconds, whichever comes first; the found star
+    /// takes its key's colour at once. (docs/plans/belt-stable-slots.md has the gapped
+    /// alternative, for the art director.)
+    private func holdBelt(for wait: Duration) {
+        guard beltRelease == nil else { return }
+        beltRelease = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: wait)
+            guard let self, !Task.isCancelled else { return }
+            self.beltRelease = nil
+            self.releaseBelt()
+        }
+    }
+
+    private func cancelBeltHold() {
+        beltRelease?.cancel()
+        beltRelease = nil
+    }
+
+    /// The belt takes the places it waited for: the latest chart, taken now (or when its layout lands).
+    private func releaseBelt() {
+        cancelBeltHold()
+        guard isActive else { return }
+        // Never under a finger: a drag, the forces round it or a morph finish first.
+        if dragged != nil || sim != nil || morph != nil {
+            holdBelt(for: .seconds(2))
+            return
+        }
+        beltDue = true
+        wantedKey = nil
+        update()
     }
 
     /// Whether `new` is `old` with only its belt rearranged: the same stars and lines, every constellation
@@ -1084,6 +1144,9 @@ final class NetworkModel {
         clock.invalidate()
         // The fields this sky shows stay with it; the ones kept for switching back go.
         NebulaCache.purge()
+        // Entering lays the latest chart out, belt and all.
+        cancelBeltHold()
+        beltDue = false
     }
 
     func disappeared() {
@@ -1452,6 +1515,8 @@ final class NetworkModel {
     func setRoute(_ ids: [String]?) {
         let ids = ids ?? []
         guard ids != route else { return }
+        // A path frames its stars where they'll stay.
+        if ids.count > 1, beltRelease != nil { releaseBelt() }
         route = ids
         if ids.count > 1 { select(nil) }
         routeNeedsFraming = ids.count > 1

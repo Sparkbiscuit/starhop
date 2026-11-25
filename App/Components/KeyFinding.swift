@@ -156,3 +156,26 @@ struct SkyKeyFindingLine: View {
             .onDisappear { network.statusLineHeight = 0 }
     }
 }
+
+/// Tells the sky whether the library is finding keys (`LibraryWork`), so All Songs' belt rearranges once
+/// when the work stops rather than on every key found (`NetworkModel.isLibraryWorking`). Its own modifier, so
+/// the queues' progress redraws only it.
+struct SkyLibraryWork: ViewModifier {
+    let network: NetworkModel
+
+    @Environment(PreviewAnalysisQueue.self) private var analysis: PreviewAnalysisQueue?
+    @Environment(CatalogBackfillQueue.self) private var backfill: CatalogBackfillQueue?
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
+
+    private var isWorking: Bool {
+        guard let analysis, let backfill else { return false }
+        return LibraryWork(backfill: backfill, analysis: analysis, files: fileReading) != nil
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isWorking, initial: true) { _, working in
+                network.isLibraryWorking = working
+            }
+    }
+}

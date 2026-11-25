@@ -226,6 +226,7 @@ struct MapScreen: View {
             modeChanged(from: old, to: new)
         }
         .modifier(SkyState(mode: $mode, selection: network.selection))
+        .modifier(SkyLibraryWork(network: network))
         .onChange(of: networkShow, initial: true) { _, show in
             network.setShow(show)
         }
