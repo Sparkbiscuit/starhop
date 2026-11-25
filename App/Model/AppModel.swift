@@ -339,18 +339,18 @@ final class AppModel {
 
     /// Brings the window's songs up to date with the library: the focus, Back and Forward, the inspected
     /// song, the Library's selection and filter and the path in the sky each follow a re-keyed song (the Apple
-    /// Music backfill moves songs to `am:` IDs) to where it lives now, and a song that's gone drops out (a
-    /// path through one goes). A gone focus is left for `ensureFocus` to replace. `live` answers where a song
-    /// lives now, or nil.
+    /// Music backfill moves songs to `am:` IDs) to where it lives now. Back and Forward let a gone song go, and
+    /// a path through one goes. A gone focus is left for `ensureFocus` to replace. The inspected song and the
+    /// selection keep an ID the library doesn't hold: it may be a song just written, ahead of the observation
+    /// that brings it. `live` answers where a song lives now, or nil.
     func followSongs(_ live: (String) -> String?) {
-        let focus = focusID.flatMap(live)
-        let inspected = inspectedSongID.flatMap(live)
-        if let focus, focus != focusID {
+        func moved(_ id: String) -> String { live(id) ?? id }
+        if let focusID, let focus = live(focusID), focus != focusID {
             // The same song under its new ID: no hop in the history.
-            focusID = focus
+            self.focusID = focus
             UserDefaults.standard.set(focus, forKey: Self.lastFocusKey)
         }
-        if inspectedSongID != inspected { inspectedSongID = inspected }
+        if let inspectedSongID, moved(inspectedSongID) != inspectedSongID { self.inspectedSongID = moved(inspectedSongID) }
         // Back and Forward never land on the song already shown.
         var back = SongTrail.following(backHistory, live: live)
         while let last = back.last, last == focusID { back.removeLast() }
@@ -358,9 +358,9 @@ final class AppModel {
         while let next = forward.last, next == focusID { forward.removeLast() }
         if back != backHistory { backHistory = back }
         if forward != forwardHistory { forwardHistory = forward }
-        let selected = Set(selection.compactMap(live))
+        let selected = Set(selection.map(moved))
         if selected != selection { selection = selected }
-        if let fitsSongID, live(fitsSongID) != fitsSongID { self.fitsSongID = live(fitsSongID) }
+        if let fitsSongID, moved(fitsSongID) != fitsSongID { self.fitsSongID = moved(fitsSongID) }
         if let skyRoute {
             let route = SongTrail.followingPath(skyRoute, live: live)
             if route != skyRoute { self.skyRoute = route }
