@@ -351,6 +351,80 @@ struct EditStepSlotTests {
     }
 }
 
+@Suite("Ending a night marks its transitions Played")
+struct NightEndTests {
+    @Test("Each saved transition the night went through becomes Played, none moves back, and the rest are left alone")
+    func markPlayed() throws {
+        let database = try EditorFixture.library("A", "B", "C", "D")
+        let editor = database.editor
+        let ab = try editor.addTransition(from: a, to: b, at: date(1)).transition
+        let bc = try editor.addTransition(from: b, to: c, at: date(1)).transition
+        let cd = try editor.addTransition(from: c, to: d, at: date(1)).transition
+        try editor.editTransition(id: bc.id, at: date(2)) { $0.status = .played }
+        try editor.editTransition(id: cd.id, at: date(2)) { $0.status = .tested }
+        func status(_ id: String) throws -> TransitionStatus? { try database.transitions.transition(id: id)?.status }
+        #expect(try status(ab.id) == .idea)
+
+        // The night: A into B into C, then C into a song with no saved link. A to B and B to C were saved.
+        var night = BoothNight.song(a, at: date(10))
+        night.choose(b, source: .proven)
+        night.mixIn(at: date(20), in: nil)
+        night.choose(c, source: .proven)
+        night.mixIn(at: date(30), in: nil)
+        let went = night.transitionIDsGoneThrough(in: TransitionGraph(try database.transitions.all()))
+        #expect(Set(went) == [ab.id, bc.id])
+
+        #expect(try editor.markPlayed(transitionIDs: went, at: date(40)) == 1, "only A to B moved: B to C was Played already")
+        #expect(try status(ab.id) == .played)
+        #expect(try status(bc.id) == .played)
+        #expect(try status(cd.id) == .tested, "a transition the night didn't go through keeps its status")
+        #expect(try editor.markPlayed(transitionIDs: went + ["transition:none"], at: date(41)) == 0, "again changes nothing; a missing one is skipped")
+    }
+}
+
+@Suite("Dragging songs in a set")
+struct DragMoveTests {
+    @Test("A drag the whole length of a set is one write, and its undo puts the order back; several dragged are one write each, undone in reverse")
+    func dragIsOneWritePerDraggedSong() throws {
+        let titles = (0..<31).map { "T\($0)" }
+        let database = try StarhopDatabase.inMemory()
+        let songIDs = try EditorFixture.add(titles, to: database)
+        let editor = database.editor
+        let set = try editor.createSetlist(name: "S", kind: .set, songIDs: songIDs, at: date(1))
+        let original = set.items.map(\.itemID)
+
+        // The first song to the end, as a List's onMove reports it: offset 31.
+        let moves = Setlist.slotMoves(inOrder: original, fromOffsets: [0], toOffset: 31)
+        #expect(moves.count == 1)
+        var undos: [EditStep] = []
+        var writes = 0
+        for (offset, move) in moves.enumerated() {
+            if let undo = try editor.perform(.moveSlot(setlistID: set.id, itemID: move.itemID, index: move.index), at: date(Double(2 + offset))) {
+                undos.append(undo)
+                writes += 1
+            }
+        }
+        #expect(writes == 1, "one write, not thirty")
+        #expect(try database.setlists.setlist(id: set.id)?.items.map(\.itemID) == Array(original.dropFirst()) + [original[0]])
+        for undo in undos.reversed() { try editor.perform(undo, at: date(40)) }
+        #expect(try database.setlists.setlist(id: set.id)?.items.map(\.itemID) == original, "undo restores the order")
+
+        // Three at once, to the middle: three writes, undone last first.
+        let several = Setlist.slotMoves(inOrder: original, fromOffsets: [0, 1, 2], toOffset: 20)
+        undos = []
+        for (offset, move) in several.enumerated() {
+            if let undo = try editor.perform(.moveSlot(setlistID: set.id, itemID: move.itemID, index: move.index), at: date(Double(50 + offset))) {
+                undos.append(undo)
+            }
+        }
+        #expect(undos.count == 3)
+        let moved = try #require(try database.setlists.setlist(id: set.id)).items.map(\.itemID)
+        #expect(Array(moved[17...19]) == Array(original[0...2]), "the three land together in front of slot 20, in order")
+        for undo in undos.reversed() { try editor.perform(undo, at: date(60)) }
+        #expect(try database.setlists.setlist(id: set.id)?.items.map(\.itemID) == original)
+    }
+}
+
 private extension EditStep {
     /// This field step with `other`'s values' dates, so two steps compare by their fields alone.
     func withDates(of other: EditStep) -> EditStep {

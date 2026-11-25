@@ -76,7 +76,8 @@ struct SongComparator: SortComparator, Hashable, Sendable {
 
 /// The Sort menu: the keys, then which way they run, worded for the key ("Newest First", "A to Z").
 /// Picking a new key starts it the way it reads best: newest, most links and highest energy first,
-/// everything else up.
+/// everything else up. Back Up Library follows in a section of its own: the only way to keep a copy of
+/// the library until iCloud sync arrives.
 struct LibrarySortMenu: View {
     @Environment(AppModel.self) private var app
 
@@ -90,9 +91,7 @@ struct LibrarySortMenu: View {
                 ForEach(keys, id: \.self) { key in
                     Text(key.title).tag(key)
                 }
-                Divider()
-            BackupShareLink()
-        } label: {
+            } label: {
                 Text(.librarySort)
             }
             .pickerStyle(.inline)
@@ -106,6 +105,12 @@ struct LibrarySortMenu: View {
                 Text(.librarySortOrder)
             }
             .pickerStyle(.inline)
+
+            // Its own section, outside the pickers: inside a Picker's content it was one more choice (a
+            // `ShareLink` there never acted as a button), so Back Up Library didn't back up.
+            Section {
+                BackupShareLink()
+            }
         } label: {
             Label {
                 Text(.librarySort)

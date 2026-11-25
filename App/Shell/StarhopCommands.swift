@@ -46,7 +46,15 @@ struct StarhopCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     #endif
 
-    private var hasLibrary: Bool { !library.isEmpty }
+    /// The key window's Booth cover is up (iPhone and iPad): the page under it isn't there to act on, so the
+    /// commands for songs, sets, transitions, places and the map wait until Booth closes. A hardware keyboard's
+    /// N, a digit or Delete would otherwise reach the page behind the night. Jot stays on (`canJot`), since
+    /// jotting mid-night is a real use, and it comes up inside Booth. The Mac's Booth is a window of its own
+    /// with no `AppModel`, where these are off already.
+    private var isCovered: Bool { app?.isBoothPresented == true }
+
+    /// A library to act on: it has songs, and its screen isn't under Booth.
+    private var hasLibrary: Bool { !library.isEmpty && !isCovered }
 
     /// The map's zoom and Fit work while the map is on screen with a library.
     private var isMapShowing: Bool { app?.section == .map && hasLibrary }
@@ -54,29 +62,35 @@ struct StarhopCommands: Commands {
     /// The key window's Star Map is in One Song, where Back and Forward walk its songs (iPad and the Mac: the
     /// iPhone has no focus-history Back).
     private var isOneSongShowing: Bool {
-        app?.section == .map && app?.isCompact == false && mapView?.wrappedValue == .oneSong
+        app?.section == .map && app?.isCompact == false && mapView?.wrappedValue == .oneSong && !isCovered
     }
 
     private var commandSong: Song? {
-        app?.commandSongID.flatMap { library.song($0) }
+        isCovered ? nil : app?.commandSongID.flatMap { library.song($0) }
     }
 
-    /// Edits need a window and an open library.
+    /// Edits need a window and an open library, with its page showing.
     private var canEdit: Bool {
+        app != nil && actions != nil && library.phase == .ready && !isCovered
+    }
+
+    /// Jot a Transition needs a window and an open library, and works under Booth's cover too.
+    private var canJot: Bool {
         app != nil && actions != nil && library.phase == .ready
     }
 
-    /// Whether a plain-key shortcut may fire: not while a text field has focus or the import sheet is up.
+    /// Whether a plain-key shortcut may fire: not while a text field has focus (Booth's search sets it too) or
+    /// the import sheet is up, and not under Booth's cover.
     private var plainKeysAllowed: Bool {
-        app?.isEditingText != true && importer?.isSheetPresented != true
+        app?.isEditingText != true && importer?.isSheetPresented != true && !isCovered
     }
 
     private var currentTransition: StarhopCore.Transition? {
-        app?.currentTransitionID.flatMap { library.transition($0) }
+        isCovered ? nil : app?.currentTransitionID.flatMap { library.transition($0) }
     }
 
     private var currentSet: Setlist? {
-        app?.currentSetID.flatMap { library.setlist($0) }
+        isCovered ? nil : app?.currentSetID.flatMap { library.setlist($0) }
     }
 
     /// The selected song on the set page, by slot, and where it sits.
@@ -111,12 +125,14 @@ struct StarhopCommands: Commands {
         // a file and djay. New Window moves to ⌥⌘N on the Mac, after them with New Set and New Chain.
         CommandGroup(replacing: .newItem) {
             Button {
-                app?.jot()
+                // Under Booth's cover the page beneath isn't what was heard: it starts empty, as the Action
+                // button's does, and presents inside Booth.
+                if isCovered { app?.jotFromOutside() } else { app?.jot() }
             } label: {
                 Text(.commandJot)
             }
             .keyboardShortcut("n")
-            .disabled(!canEdit)
+            .disabled(!canJot)
             Button {
                 app?.isPlaylistImportPresented = true
             } label: {
@@ -236,7 +252,7 @@ struct StarhopCommands: Commands {
                     Text(section.title)
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
-                .disabled(app == nil || (app?.isCompact == true && !section.isCompactTab))
+                .disabled(app == nil || isCovered || (app?.isCompact == true && !section.isCompactTab))
             }
             Divider()
             Button {

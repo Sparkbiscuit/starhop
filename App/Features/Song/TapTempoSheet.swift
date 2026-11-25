@@ -59,12 +59,8 @@ struct TapTempoSheet: View {
             HStack(spacing: 10) {
                 Button(role: .cancel) { dismiss() }
                     .buttonStyle(.glass)
-                Button {
-                    if let bpm {
-                        actions.correctSong(song.id) { $0.bpmOverride = bpm.rounded() }
-                        dismiss()
-                    }
-                } label: {
+                    .keyboardShortcut(.cancelAction)
+                Button(action: use) {
                     Text(.tapTempoUse(bpm.map { BPMText.format($0.rounded()) } ?? ""))
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.goldInk)
@@ -73,6 +69,7 @@ struct TapTempoSheet: View {
                         .background(Color.starGold, in: Capsule())
                 }
                 .buttonStyle(PressableButtonStyle())
+                .keyboardShortcut(.defaultAction)
                 .disabled(bpm == nil)
                 .opacity(bpm == nil ? 0.4 : 1)
             }
@@ -83,14 +80,32 @@ struct TapTempoSheet: View {
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
-        .onKeyPress { _ in
-            tap()
+        .onKeyPress { press in
+            // Escape and Return are Cancel and Use, not taps; every other key taps. They're answered here as
+            // well as by the buttons' shortcuts above: on the iPad's keyboard the shortcuts alone left Escape
+            // doing nothing (FeatureAuditTests).
+            switch press.key {
+            case .escape:
+                dismiss()
+            case .return:
+                guard bpm != nil else { return .ignored }
+                use()
+            default:
+                tap()
+            }
             return .handled
         }
         .onAppear { isFocused = true }
         #if os(iOS)
         .presentationDetents([.medium])
         #endif
+    }
+
+    /// Use: the tempo tapped becomes the song's BPM, and the sheet closes. Nothing yet, without four taps.
+    private func use() {
+        guard let bpm else { return }
+        actions.correctSong(song.id) { $0.bpmOverride = bpm.rounded() }
+        dismiss()
     }
 
     private func tap() {

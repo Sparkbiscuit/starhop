@@ -102,6 +102,8 @@ final class AppModel {
 
     /// Find a Path, from the song you're on (or the one song selected), to one you'll pick.
     func findPath(from fromID: String? = nil, to toID: String? = nil) {
+        // Booth's cover is up: a sheet on the window under it would wait there until End Night.
+        guard !isBoothPresented else { return }
         routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
     }
 
@@ -486,6 +488,8 @@ final class AppModel {
 
     /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows).
     func requestPicker(_ intent: PickerIntent) {
+        // As `findPath`: nothing opens under Booth's cover.
+        guard !isBoothPresented else { return }
         pickerIntent = intent
     }
 
@@ -515,6 +519,16 @@ final class AppModel {
     func closeTransition(_ id: String) {
         if presentedTransition?.id == id { presentedTransition = nil }
         if inspectedTransitionID == id { inspectedTransitionID = nil }
+    }
+
+    /// A song the library no longer has while its page is open (another device deleted it): the page goes,
+    /// from whichever stack holds it, and the inspector and the Library's selection let go of it.
+    func closeSong(_ id: String) {
+        mapPath.removeAll { $0 == .song(id) }
+        libraryPath.removeAll { $0 == .song(id) }
+        setsPath.removeAll { $0 == .song(id) }
+        if inspectedSongID == id { inspectedSongID = nil }
+        if selection.contains(id) { selection.remove(id) }
     }
 
     /// Show in Star Map (⌘L; docs/design/usability-1.md, 3): the Star Map comes forward (its tab or sidebar

@@ -431,6 +431,7 @@ booth.mixedIn
 booth.pickNext
 booth.back
 booth.request
+booth.request.hint
 booth.backTo
 booth.route
 booth.route.hops
@@ -726,3 +727,10 @@ library.work.readingPausedLowPower
 library.work.readingPausedHot
 starMap.work.readingPausedLowPower
 starMap.work.readingPausedHot
+# Booth, Recent Nights and the question before a new night replaces an open one (2026-11-24).
+booth.recentNights
+booth.recentResume
+booth.replace.title
+booth.replace.message
+booth.replace.start
+booth.replace.open

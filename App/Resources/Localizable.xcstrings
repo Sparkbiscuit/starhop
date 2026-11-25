@@ -1189,6 +1189,78 @@
         }
       }
     },
+    "booth.recentNights" : {
+      "comment" : "Booth: the label over the nights ended in the last seven days, in the empty state and the end sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Nights"
+          }
+        }
+      }
+    },
+    "booth.recentResume" : {
+      "comment" : "Booth's Recent Nights: puts that night back as the open one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        }
+      }
+    },
+    "booth.replace.message" : {
+      "comment" : "The question when a night is open and another is asked for (a set page's Booth, Start Booth Here): the open one is kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new night puts it in Recent Nights."
+          }
+        }
+      }
+    },
+    "booth.replace.open" : {
+      "comment" : "The question's other answer: go to the night that's open and start nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Open Night"
+          }
+        }
+      }
+    },
+    "booth.replace.start" : {
+      "comment" : "The question's answer that starts the new night.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start New Night"
+          }
+        }
+      }
+    },
+    "booth.replace.title" : {
+      "comment" : "The question when a night is open and another is asked for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A night is open"
+          }
+        }
+      }
+    },
     "booth.request" : {
       "comment" : "Booth's bottom bar: find a song and route to it from Now.",
       "extractionState" : "manual",
@@ -1197,6 +1269,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Request"
+          }
+        }
+      }
+    },
+    "booth.request.hint" : {
+      "comment" : "Under Booth's empty Request field: what picking a song does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the song you're asked for. Booth finds a way to it from what's playing."
           }
         }
       }
@@ -4217,30 +4301,6 @@
         }
       }
     },
-    "library.work.readingPausedHot" : {
-      "comment" : "Library subtitle, after the song count, while BPM and key are not being read from previews because the device is running hot (\"271 songs · reading paused while the device cools\"). Lowercase: it follows the count.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reading paused while the device cools"
-          }
-        }
-      }
-    },
-    "library.work.readingPausedLowPower" : {
-      "comment" : "Library subtitle, after the song count, while BPM and key are not being read from previews because Low Power Mode is on (\"271 songs · reading paused in Low Power Mode\"). Lowercase: it follows the count.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "reading paused in Low Power Mode"
-          }
-        }
-      }
-    },
     "library.work.finding" : {
       "comment" : "Library subtitle, after the song count, while songs that came in without a preview or artwork are looked up in Apple Music in the background (\"271 songs · finding 240 in Apple Music\"). Lowercase: it follows the count.",
       "extractionState" : "manual",
@@ -4285,6 +4345,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "reading files, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "library.work.readingPausedHot" : {
+      "comment" : "Library subtitle, after the song count, while BPM and key are not being read from previews because the device is running hot (\"271 songs · reading paused while the device cools\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading paused while the device cools"
+          }
+        }
+      }
+    },
+    "library.work.readingPausedLowPower" : {
+      "comment" : "Library subtitle, after the song count, while BPM and key are not being read from previews because Low Power Mode is on (\"271 songs · reading paused in Low Power Mode\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading paused in Low Power Mode"
           }
         }
       }
@@ -7217,30 +7301,6 @@
         }
       }
     },
-    "starMap.work.readingPausedHot" : {
-      "comment" : "Star Map: the one line over the view control while previews wait for the device to cool before BPM and key are read. The Library subtitle's words (library.work.readingPausedHot), as a sentence of its own.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading paused while the device cools"
-          }
-        }
-      }
-    },
-    "starMap.work.readingPausedLowPower" : {
-      "comment" : "Star Map: the one line over the view control while previews wait for Low Power Mode to end before BPM and key are read. The Library subtitle's words (library.work.readingPausedLowPower), as a sentence of its own.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading paused in Low Power Mode"
-          }
-        }
-      }
-    },
     "starMap.work.finding" : {
       "comment" : "Star Map: the one line over the view control while songs that came in without a preview are looked up in Apple Music (\"Finding 240 in Apple Music\"). The Library subtitle's words (library.work.finding), as a sentence of its own.",
       "extractionState" : "manual",
@@ -7285,6 +7345,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading files, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "starMap.work.readingPausedHot" : {
+      "comment" : "Star Map: the one line over the view control while previews wait for the device to cool before BPM and key are read. The Library subtitle's words (library.work.readingPausedHot), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading paused while the device cools"
+          }
+        }
+      }
+    },
+    "starMap.work.readingPausedLowPower" : {
+      "comment" : "Star Map: the one line over the view control while previews wait for Low Power Mode to end before BPM and key are read. The Library subtitle's words (library.work.readingPausedLowPower), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading paused in Low Power Mode"
           }
         }
       }

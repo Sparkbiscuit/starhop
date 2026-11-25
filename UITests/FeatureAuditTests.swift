@@ -1,0 +1,283 @@
+import XCTest
+
+/// The defects the 2026-11-18 code audit found in the feature screens (each a flow that went wrong, so each is
+/// tested through the screens a person uses). Library: Back Up Library in the Sort menu. Song: Tap Tempo's
+/// keys. The Booth, Jot and vanished-song cases are further down.
+final class FeatureAuditTests: StarhopUITestCase {
+    // MARK: - Library
+
+    /// Back Up Library is in the Sort menu, outside its pickers, and a tap shares the backup: the system's
+    /// share sheet comes up. It used to sit inside the sort Picker's content, one more choice that did nothing.
+    @MainActor
+    func testBackUpLibraryFromTheSortMenuShares() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "library")
+        waitForLibrary(app)
+        let sort = app.buttons["Sort"].firstMatch
+        waitFor(sort, "the Library's Sort menu", settle: 0.5)
+        sort.tap()
+        let backup = byID(app, "library.backup")
+        waitFor(backup, "Back Up Library in the Sort menu", settle: 0.5)
+        XCTAssertTrue(backup.isHittable, "Back Up Library is on screen in the menu")
+        backup.tap()
+        XCTAssertTrue(waitForShareSheet(app), "a tap on Back Up Library brought up no share sheet")
+    }
+
+    /// Whether the system's share sheet is up: its activity list, its title bar, or its Copy action.
+    @MainActor
+    func waitForShareSheet(_ app: XCUIApplication, timeout: TimeInterval = 20) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if app.otherElements["ActivityListView"].exists || app.collectionViews["ActivityListView"].exists
+                || app.navigationBars["UIActivityContentView"].exists || app.buttons["Copy"].exists {
+                return true
+            }
+            pause(0.5)
+        }
+        return false
+    }
+
+    /// The set page's Edit button keeps its identifier and reads Done once it's tapped (GateShotsFinal's
+    /// testSetPageInEditMode lost it after the tap on iPhone). The message lists the bar's buttons.
+    @MainActor
+    func testSetPageEditButtonSurvivesEditMode() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
+        waitFor(setRows(app).firstMatch, "the set page", settle: 2)
+        let edit = byID(app, "set.edit")
+        waitFor(edit, "Edit on the set page", settle: 0.4)
+        edit.tap()
+        pause(1)
+        let bar = app.navigationBars.allElementsBoundByIndex.flatMap { $0.buttons.allElementsBoundByIndex }
+            .map { "\($0.identifier)|\($0.label)" }
+        let after = byID(app, "set.edit")
+        XCTAssertTrue(after.exists, "Edit's button is gone after the tap; the bar has \(bar)")
+        XCTAssertEqual(after.label, "Done", "the button should read Done in Edit mode; the bar has \(bar)")
+    }
+
+    // MARK: - Song
+
+    /// Tap Tempo on a hardware keyboard: any key taps, four of them make a tempo (the handler that Escape and
+    /// Return are now let through). Return and Escape themselves aren't tested here: XCUITest's Return and
+    /// Escape never reached the app on the iPad, even to close Booth's end sheet, whose Escape worked before
+    /// (a probe, 2026-11-24), so they need a hand check on an iPad or Mac keyboard.
+    @MainActor
+    func testTapTempoKeysTap() throws {
+        try XCTSkipUnless(isPad, "a hardware keyboard's keys")
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted")
+        waitForSong(app)
+        connectHardwareKeyboard(app)
+        openTapTempo(app)
+        let pad = byID(app, "tapTempo.pad")
+        for _ in 0..<4 {
+            app.typeKey("x", modifierFlags: [])
+            pause(0.4)
+        }
+        XCTAssertFalse((pad.value as? String ?? "").isEmpty, "four keys should have made a tempo")
+    }
+
+    @MainActor
+    private func openTapTempo(_ app: XCUIApplication) {
+        let bpm = byID(app, "stat.bpm")
+        waitFor(bpm, "the BPM column on Song", settle: 0.5)
+        bpm.tap()
+        let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Tap Tempo")).firstMatch
+        waitFor(item, "Tap Tempo in the BPM menu", settle: 0.5)
+        item.tap()
+        waitFor(byID(app, "tapTempo.pad"), "Tap Tempo's pad", settle: 0.8)
+    }
+
+    // MARK: - Booth
+
+    /// iPad with a keyboard: Booth's search takes N and a digit as typing. Add Next (N) and the ratings (0 to
+    /// 5) are plain-key menu shortcuts, off while a field has focus (`AppModel.isEditingText`); Booth's
+    /// search never set it, so the keys went to the page behind the night and the field stayed empty.
+    @MainActor
+    func testBoothSearchTakesPlainKeysAsTyping() throws {
+        try XCTSkipUnless(isPad, "plain-key shortcuts are a hardware keyboard's")
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopSong", "Low Tide", "-StarhopBooth", "Low Tide")
+        waitFor(byID(app, "booth.now"), "Booth's Now, on Low Tide", settle: 1)
+        connectHardwareKeyboard(app)
+        byID(app, "booth.request").tap()
+        let field = byID(app, "booth.search")
+        waitFor(field, "Request's search", settle: 1)
+        field.tap()
+        app.typeKey("n", modifierFlags: [])
+        app.typeKey("5", modifierFlags: [])
+        pause(0.6)
+        XCTAssertEqual(field.value as? String, "n5", "N and 5 should be typed into Booth's search, not taken by the menu")
+    }
+
+    /// iPad with a keyboard: with Booth up and no field focused, N does nothing at all. It used to ask the
+    /// page behind the cover for the Song Picker, which came up when End Night closed Booth.
+    @MainActor
+    func testPlainKeysDoNothingBehindBooth() throws {
+        try XCTSkipUnless(isPad, "plain-key shortcuts are a hardware keyboard's")
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopSong", "Low Tide", "-StarhopBooth", "Low Tide")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Low Tide", settle: 1)
+        connectHardwareKeyboard(app)
+        app.typeKey("n", modifierFlags: [])
+        pause(1)
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        pause(2)
+        XCTAssertFalse(isPickerUp(app), "N pressed in Booth opened the Song Picker behind it")
+    }
+
+    /// Jot asked for during a night (⌘N on iPad, `starhop://jot` as the Action button and Control Center send
+    /// it on iPhone) comes up inside Booth. A sheet from the window under the cover never presented, and came
+    /// up after End Night. Closing it leaves the night where it was, and End Night leaves no Jot behind.
+    @MainActor
+    func testJotComesUpInsideBooth() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopBooth", "Low Tide")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Low Tide", settle: 1)
+        if isPad {
+            connectHardwareKeyboard(app)
+            app.typeKey("n", modifierFlags: .command)
+        } else {
+            app.open(try XCTUnwrap(URL(string: "starhop://jot")))
+        }
+        waitFor(byID(app, "jot.from"), "Jot's From field, over Booth", settle: 1, timeout: 20)
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(byID(app, "jot.from").waitForNonExistence(timeout: 8), "Cancel closes Jot")
+        waitFor(now, "Booth's Now, still the night's", settle: 0.5)
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        pause(2)
+        XCTAssertFalse(byID(app, "jot.from").exists, "Jot came up again after End Night")
+    }
+
+    /// Jot asked for while one of Booth's own sheets is up (Request here) closes it and comes up in its place.
+    /// A second sheet can't open over the first, so the request used to wait.
+    @MainActor
+    func testJotComesUpOverBoothsOwnSheet() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopBooth", "Low Tide")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Low Tide", settle: 1)
+        byID(app, "booth.request").tap()
+        waitFor(byID(app, "booth.search"), "Request's search", settle: 1)
+        if isPad {
+            connectHardwareKeyboard(app)
+            app.typeKey("n", modifierFlags: .command)
+        } else {
+            app.open(try XCTUnwrap(URL(string: "starhop://jot")))
+        }
+        waitFor(byID(app, "jot.from"), "Jot's From field, in place of Request", settle: 1, timeout: 20)
+        XCTAssertFalse(byID(app, "booth.search").exists, "Request closed to make room")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(byID(app, "jot.from").waitForNonExistence(timeout: 8), "Cancel closes Jot")
+        waitFor(now, "Booth's Now, still the night's", settle: 0.5)
+    }
+
+    /// End, then End Night, from Booth's own buttons.
+    @MainActor
+    private func endTheNight(_ app: XCUIApplication) {
+        byID(app, "booth.end").tap()
+        let endNight = byID(app, "booth.end.endNight")
+        waitFor(endNight, "the end sheet", settle: 0.5)
+        endNight.tap()
+    }
+
+    /// A night is open (the app was quit with it on) and a different set's Booth button is pressed: Booth asks
+    /// before it starts a new night, and says the open one goes to Recent Nights. Start New Night does it. The
+    /// ended nights come back from Booth's empty state under Recent Nights: Save as a Set, and Resume, which
+    /// makes that night the open one again with all its songs.
+    @MainActor
+    func testReplacingANightAsksAndRecentNightsBringsItBack() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopDemoChain", "YES",
+            "-StarhopBooth", "Longest chain", "-StarhopBoothMixed", "2"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the night has three songs played")
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
+
+        // The library and the night stay (no -StarhopReset); the window opens on the chain "Into Ritual".
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+                               "-StarhopSection", "sets", "-StarhopSet", "Into Ritual"]
+        app.launch()
+        let booth = byID(app, "set.booth")
+        waitFor(booth, "the chain's Booth button", settle: 1)
+        booth.tap()
+        let start = app.buttons["Start New Night"].firstMatch
+        waitFor(start, "the question before a new night replaces the open one", settle: 0.5)
+        XCTAssertTrue(app.buttons["Go to Open Night"].firstMatch.exists, "the question offers the open night too")
+        XCTAssertFalse(now.exists, "Booth waits for the answer")
+        start.tap()
+        waitFor(now, "Booth's Now, on the new night", settle: 1)
+        XCTAssertTrue(now.label.contains("brand new chanel$"), "the new night starts on the chain's first song: \(now.label)")
+
+        // End it: the replaced night is in Recent Nights in the end sheet, with Save as a Set and no Resume.
+        byID(app, "booth.end").tap()
+        let endNight = byID(app, "booth.end.endNight")
+        waitFor(endNight, "the end sheet", settle: 0.8)
+        var rows = elements(app, withIDPrefix: "booth.recent.row.")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "the end sheet lists the night that was replaced")
+        XCTAssertEqual(elements(app, withIDPrefix: "booth.recent.resume.").count, 0, "no Resume in the end sheet")
+        endNight.tap()
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+
+        // Booth's empty state: both nights, newest first.
+        app.open(try XCTUnwrap(URL(string: "starhop://booth")))
+        waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
+        rows = elements(app, withIDPrefix: "booth.recent.row.")
+        waitFor(rows.firstMatch, "Recent Nights under the search", settle: 0.5)
+        XCTAssertEqual(rows.count, 2, "the replaced night and the one just ended")
+
+        // Save the older one as a set, then resume it.
+        let saves = elements(app, withIDPrefix: "booth.recent.saveSet.")
+        saves.element(boundBy: 1).tap()
+        pause(1)
+        XCTAssertFalse(saves.element(boundBy: 1).isEnabled, "Save as a Set is done for that night")
+        let resumes = elements(app, withIDPrefix: "booth.recent.resume.")
+        resumes.element(boundBy: 1).tap()
+        waitFor(now, "Booth's Now, on the resumed night", settle: 1)
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the resumed night has its three songs")
+    }
+
+    // MARK: - A song that vanishes (another device deleted it)
+
+    /// A Song page whose song is deleted while it's open goes (the pushed page on iPhone, the inspector on
+    /// iPad), and the Library behind it keeps answering. It used to stay up, blank.
+    @MainActor
+    func testSongPageClosesWhenItsSongVanishes() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted", "-StarhopVanish", "Wasted", "-StarhopVanishDelay", "6"
+        )
+        waitForSong(app)
+        let next = byID(app, "song.add.next")
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "Wasted's page is up")
+        XCTAssertTrue(next.waitForNonExistence(timeout: 40), "Wasted's page stayed up after its song was deleted")
+        waitForLibrary(app)
+        XCTAssertTrue(app.searchFields["Title, artist, key or BPM"].firstMatch.isHittable, "the Library still answers")
+    }
+
+    /// A set page whose song is deleted keeps its page and loses that song's row, and nothing crashes.
+    @MainActor
+    func testSetPageDropsASongThatVanishes() throws {
+        let app = try launch(
+            .nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest chain", "-StarhopVanish", "Ritual", "-StarhopVanishDelay", "8"
+        )
+        waitFor(setRows(app).firstMatch, "the set page", settle: 2)
+        let before = setRows(app).count
+        XCTAssertGreaterThanOrEqual(before, 4, "the longest chain's songs")
+        let end = Date().addingTimeInterval(45)
+        while setRows(app).count == before, Date() < end { pause(1) }
+        XCTAssertEqual(setRows(app).count, before - 1, "the deleted song's row should go and no other")
+        XCTAssertTrue(byID(app, "set.add.row").exists, "the page is still the set's")
+    }
+
+    /// Booth's Now is deleted mid-night: with nothing else played, the night is empty again and Booth asks
+    /// what's playing, rather than showing a Now with no song.
+    @MainActor
+    func testBoothDropsANowThatVanishes() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopBooth", "Ritual", "-StarhopVanish", "Ritual", "-StarhopVanishDelay", "7")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Ritual", settle: 0.5)
+        waitFor(byID(app, "booth.empty"), "Booth's empty state, once Ritual is deleted", settle: 0.5, timeout: 40)
+        XCTAssertFalse(now.exists, "Now went with its song")
+        XCTAssertTrue(byID(app, "booth.search").exists, "the search for what's playing is up")
+    }
+}

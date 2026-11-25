@@ -53,11 +53,10 @@ The Mac's own items are at the end.
 
 ## Logged, not fixed yet
 
-- **The first jot is invisible in Keys.** Both songs wait under "No key yet" for about 20 seconds, with no line between them. Links shows it at once. (Medium. Could the map open on Links when nothing has a key yet?)
-- **The nameplate covers the wheel's top** while the "No key yet" cluster is tall: Opus's label was cut. It's brief, while keys are read. (Low.)
-- **The add-to-set picker is alphabetical.** It doesn't lift Losing It after Opus, though they're linked. The set page's "After Cola" already does this after the fact. (Low.)
+- **The first jot is invisible in Keys.** Both songs wait under "No key yet" for about 20 seconds, with no line between them. Links shows it at once. (Medium. Could the map open on Links when nothing has a key yet? It's the map fixer's files, so it's theirs.)
+- **The nameplate covers the wheel's top** while the "No key yet" cluster is tall: Opus's label was cut. It's brief, while keys are read. (Low. Also the map fixer's.)
+- **The add-to-set picker didn't lift Losing It after Opus.** That's by design: the list is ranked once, from the set's last song when the picker opens, so a row never moves under a finger. An empty set opens alphabetical. The set page's "After Cola" lifts it afterwards. (Low. Left as is.)
 - **iPad's sidebar puts a bare "2" beside Add Songs** while songs are read. It's designed (usability-1), but it reads like "2 added". (Low.)
-- **Booth's Request sheet opens empty** until he types. (Low.)
 
 ## The Mac and the Nick pass (batch 2)
 
@@ -72,3 +71,10 @@ The Mac's own items are at the end.
 Left as is:
 - **The glyph at Paste Notes' caret** is macOS's own input-source indicator. It fades by itself.
 - **The Camelot code over the key name**, per Nick.
+
+## Batch 3
+
+- **Booth's Request sheet opened on a bare field.** A quiet line under it now says what Request does, until he types: "Type the song you're asked for. Booth finds a way to it from what's playing."
+- **A song whose file is missing still said "From your DJ app" on every tile.** The file's line took the strip's one line, so the shared source never showed. Now the source is said once, above the file's line.
+- **Checked by eye:** the music file review row with nothing read yet (no outline), and the Mac Booth window (Now, Up Next, the options and Mixed In all read at a glance).
+- **The empty key badge read as a checkbox everywhere, not only in a file's review.** The Library's rows showed the same hollow outline for Cloudbank and Tidal Static. It's now a blank chip, filled in `surface2` with no outline (one in Increase Contrast), in the Library, the Song page and the map's cards. Booth's and the sky's own empty badges are unchanged.

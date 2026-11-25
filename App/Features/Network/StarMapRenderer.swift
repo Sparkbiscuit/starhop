@@ -141,7 +141,6 @@ enum StarMapSymbol: Hashable {
     /// A Camelot code, by its index in `CamelotKey.all`.
     case code(Int)
     case hubCode
-    case hubName
     case hubTempo
     case badge
     case noKeyCaption
@@ -283,11 +282,9 @@ enum StarMapRenderer {
             if let code = ctx.resolveSymbol(id: StarMapSymbol.hubCode) {
                 ctx.draw(code, at: CGPoint(x: c.x, y: c.y - 8), anchor: .center)
             }
-            if let name = ctx.resolveSymbol(id: StarMapSymbol.hubName) {
-                ctx.draw(name, at: CGPoint(x: c.x, y: c.y + 14), anchor: .center)
-            }
+            // The code alone: the key's name is the Song page's detail, and the sky stays calm.
             if let tempo = ctx.resolveSymbol(id: StarMapSymbol.hubTempo) {
-                ctx.draw(tempo, at: CGPoint(x: c.x, y: c.y + 30), anchor: .center)
+                ctx.draw(tempo, at: CGPoint(x: c.x, y: c.y + 16), anchor: .center)
             }
         }
         return rects
