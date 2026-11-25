@@ -59,10 +59,16 @@ The Mac's own items are at the end.
 - **iPad's sidebar puts a bare "2" beside Add Songs** while songs are read. It's designed (usability-1), but it reads like "2 added". (Low.)
 - **Booth's Request sheet opens empty** until he types. (Low.)
 
-## The Mac (carried)
+## The Mac and the Nick pass (batch 2)
 
-- System blue in three places: the table's selection, Status's segments and Find a Path's "Any".
-- The Paste Notes glyph at the caret.
-- The Star Map and Booth window shots.
+1. **System blue in Status and Find a Path's Songs Between.** macOS draws a system segmented control in the person's accent, so most Macs saw blue. Both, and the Star Map's view control, now use `NightSegmented`: a `surface2` track with the chosen segment in `surface3`, as the iPad draws it. The Library table's selected row keeps the system accent, by Nick's call.
+2. **Find a Path ran off a 1280×800 window.** The sheet is now 640pt tall, not 760.
+3. **A file review's empty key outline read as a checkbox.** A row with no key and no BPM yet, or one set to Skip, now shows no facts line at all.
+4. **The Song page said "From your DJ app" three times.** When the key, BPM and energy share one source, the strip now says it once, under the tiles.
+5. **A transition's tempo chip when either side is a preview estimate** reads "≈+2.7%". A far estimate goes quiet, and VoiceOver adds "estimate".
+6. **The sky's inspector with no star selected** now says what selecting one does, beside the unlit mark. It shows once the map fixes land.
+7. **The inspector's back button** only shows when the open link starts or ends at the song it goes back to.
 
-To do with the Mac shots next.
+Left as is:
+- **The glyph at Paste Notes' caret** is macOS's own input-source indicator. It fades by itself.
+- **The Camelot code over the key name**, per Nick.
