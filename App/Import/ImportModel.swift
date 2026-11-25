@@ -76,6 +76,12 @@ final class ImportModel {
         self.library = library
     }
 
+    /// An iPad scene that closes with its review up lets this go; `review`'s `didSet` doesn't run then, so
+    /// the matching it started would run on, with no one to see it, until it had asked about every file.
+    isolated deinit {
+        review?.stop()
+    }
+
     /// The sheet is up for a result, or for a read that's taking a while.
     var isSheetPresented: Bool {
         switch state {
