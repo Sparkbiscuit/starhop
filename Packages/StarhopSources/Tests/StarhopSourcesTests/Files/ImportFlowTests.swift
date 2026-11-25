@@ -197,6 +197,27 @@ struct ImportFlowTests {
         #expect(counter.value < 50, "read \(counter.value) files after the cancel")
     }
 
+    @Test("Reading says how many files are done, of how many, after each one, the skipped included")
+    func readingProgress() async throws {
+        let reader = AudioFileReader(readFile: { url, id, _ in
+            // The third never reads, as a file that won't open.
+            if url.lastPathComponent == "song 3.mp3" { return nil }
+            return ImportedTrack(id: id, title: url.lastPathComponent, artist: "A", album: "", durationSource: .file, fallbackSongID: "file:" + id)
+        })
+        let heard = Counter()
+        let totals = Counter()
+        let urls = (1...5).map { url("song \($0).mp3") }
+        let batch = try await reader.read(urls, progress: { done, total in
+            heard.add()
+            if done == heard.value { totals.add(total) }
+        })
+        #expect(batch.tracks.count == 4)
+        #expect(batch.skipped == 1)
+        #expect(heard.value == 5)
+        // Each report named the files done so far, in order, and all of five.
+        #expect(totals.value == 5 * 5)
+    }
+
     private final class Counter: @unchecked Sendable {
         private let lock = NSLock()
         private var count = 0
@@ -207,9 +228,9 @@ struct ImportFlowTests {
             return count
         }
 
-        func add() {
+        func add(_ amount: Int = 1) {
             lock.lock()
-            count += 1
+            count += amount
             lock.unlock()
         }
     }
