@@ -201,10 +201,11 @@ struct StarMapCanvas: View {
             model.select(nil)
             return .handled
         }
+        // The inspector and the Song menu follow the selection through `AppModel.mapSongID`. Selecting a star
+        // leaves One Song's focus and its history alone: arrowing across the sky had filled Back and Recent
+        // and laid out the hidden tree on every press. One Song takes the star as it opens (`showInTree`).
         .onChange(of: model.selection, initial: true) { _, id in
             app.mapRingSongID = id
-            // iPad and the Mac: the inspector follows the selection, as a click did in the Network.
-            if let id, !app.isCompact, library.song(id) != nil { app.focus(on: id) }
         }
         .onChange(of: playingID, initial: true) { _, id in
             model.setPlaying(id)

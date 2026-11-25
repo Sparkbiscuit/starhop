@@ -516,12 +516,16 @@ struct MapScreen: View {
     }
 
     /// A song picked in Go to Song, once the sheet or popover has gone, so the move is seen. It lands as Show
-    /// in Star Map does: in the sky its star is selected and centred; in One Song it takes the focus.
+    /// in Star Map does: in the sky its star is selected and centred; in One Song it takes the focus. In the sky
+    /// One Song's focus and history stay as they were: One Song takes the star when it opens on it.
     private func goTo(_ id: String) {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(app.isCompact ? 320 : 120))
-            app.focus(on: id)
-            if mode == .network { showStar(id) }
+            if mode == .network {
+                showStar(id)
+            } else {
+                app.focus(on: id)
+            }
         }
     }
 

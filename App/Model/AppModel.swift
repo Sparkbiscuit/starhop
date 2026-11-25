@@ -10,8 +10,10 @@ final class AppModel {
     var section: AppSection = .map {
         didSet {
             guard section != oldValue else { return }
-            // A transition open in the inspector belongs to the section it was opened in.
+            // A song or transition open in the inspector belongs to the section it was opened in: on Sets,
+            // Ideas or Import an old map song would otherwise take Space, N and the inspector.
             inspectedTransitionID = nil
+            inspectedSongID = nil
         }
     }
 
@@ -24,7 +26,12 @@ final class AppModel {
     /// also closes a transition the inspector was showing.
     var selection: Set<String> = [] {
         didSet {
-            if selection != oldValue { inspectedTransitionID = nil }
+            guard selection != oldValue else { return }
+            inspectedTransitionID = nil
+            // A song opened in the inspector lasts while its row is selected.
+            if section == .library, let inspectedSongID, !selection.contains(inspectedSongID) {
+                self.inspectedSongID = nil
+            }
         }
     }
     var sort: SongSort {
@@ -67,8 +74,10 @@ final class AppModel {
 
     /// The inspector on iPad and Mac: a song or a transition. Never open at launch.
     var isInspectorPresented = false
-    /// The song the inspector shows when nothing in the Library is selected, such as the focus card tapped.
-    var inspectedSongID: String?
+    /// A song opened in the inspector (`showSong`): the focus card's ›, a neighbour's Show Song, the player
+    /// bar. It lasts until what's on screen changes: the section, the map's song (the focus in One Song, the
+    /// selected star in the sky), the Library's selection, or the set page's.
+    private(set) var inspectedSongID: String?
     /// The transition the inspector shows instead of a song, set by `editTransition`. It lasts until
     /// another section or Library row is chosen, or something sets it back to nil (the editor's way back
     /// to the song).
@@ -88,8 +97,18 @@ final class AppModel {
     var skyRoute: [String]?
     /// The Star Map is showing the sky (not a song's tree), and the star selected there, if any. MapScreen
     /// keeps these, so Jot and Find a Path start from the selected star.
-    var isSkyShowing = false
-    var skySelectionID: String?
+    var isSkyShowing = false {
+        didSet { if isSkyShowing != oldValue { inspectedSongID = nil } }
+    }
+    var skySelectionID: String? {
+        didSet { if skySelectionID != oldValue { inspectedSongID = nil } }
+    }
+
+    /// The song the Star Map is on (docs/design/usability-1.md, 1): the selected star in the sky, the focus in
+    /// One Song. The inspector, the Song menu and Jot follow it.
+    var mapSongID: String? {
+        isSkyShowing ? skySelectionID : focusID
+    }
 
     /// Find a Path (`RouteSheet`), up while this is set: from a song, or between two.
     var routeRequest: RouteRequest?
@@ -143,7 +162,7 @@ final class AppModel {
     /// The song a jot starts from here, if any.
     var jotStartSongID: String? {
         switch section {
-        case .map: !mapPath.isEmpty ? nil : (isSkyShowing ? skySelectionID : focusID)
+        case .map: !mapPath.isEmpty ? nil : mapSongID
         case .library: selection.count == 1 ? selection.first : nil
         case .sets, .ideas, .importing: nil
         }
@@ -156,14 +175,21 @@ final class AppModel {
     var setsPath: [AppRoute] = [] {
         didSet {
             // A selected song belongs to the set page it was selected on.
-            if setsPath.last != oldValue.last { selectedSetItemID = nil }
+            if setsPath.last != oldValue.last {
+                selectedSetItemID = nil
+                inspectedSongID = nil
+            }
         }
     }
 
     /// The song selected on the set page on screen, by slot ID (`SetItem.itemID`), so the Set menu's Move
     /// Up, Move Down and Remove from Set and the Edit menu's Delete (⌫) act on it. The set page (packet E1)
     /// sets it from its List's selection; leaving the page clears it.
-    var selectedSetItemID: String?
+    var selectedSetItemID: String? {
+        // Choosing a slot shows its song (`showSong`, after this); clearing it leaves the page with nothing
+        // selected, which collapses the inspector (`inspectorShown`).
+        didSet { if selectedSetItemID != oldValue { inspectedSongID = nil } }
+    }
 
     /// The idea selected in Ideas, so Delete (⌫) deletes it. The Ideas screen (packet H) sets it from its
     /// List's selection.
@@ -311,14 +337,15 @@ final class AppModel {
     }
 
     private func setFocus(_ id: String?) {
+        // A hop in One Song takes the inspector and the Song menu with it.
+        if id != focusID { inspectedSongID = nil }
         focusID = id
         if let id { UserDefaults.standard.set(id, forKey: Self.lastFocusKey) }
     }
 
     // MARK: - Songs
 
-    /// The song the Song menu acts on: the Library's selection, or the song the inspector or the focus
-    /// shows.
+    /// The song the Song menu acts on: the Library's selection, or the song the inspector or the map shows.
     var commandSongID: String? {
         if section == .library, selection.count == 1, let selected = selection.first { return selected }
         if let top = currentPath.last {
@@ -328,13 +355,13 @@ final class AppModel {
             if isCompact { return nil }
         }
         if section == .map, let ring = mapRingSongID { return ring }
-        return section == .map ? (inspectedSongID ?? focusID) : inspectedSongID
+        return section == .map ? (inspectedSongID ?? mapSongID) : inspectedSongID
     }
 
     /// The song the inspector shows.
     var inspectorSongID: String? {
         if section == .library, selection.count == 1, let selected = selection.first { return selected }
-        return inspectedSongID ?? (section == .map ? focusID : nil)
+        return inspectedSongID ?? (section == .map ? mapSongID : nil)
     }
 
     /// What the inspector shows: the transition `editTransition` opened, else the song.
