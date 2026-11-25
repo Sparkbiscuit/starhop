@@ -85,7 +85,7 @@ Gone in usability pass 1: the star button (sky ⇄ tree), the floating two-glyph
 - **[‹ ›]** only in One Song. Elsewhere the title starts right after the sidebar toggle.
 - **Title** with a subtitle under it: in Keys and Links, "Star Map" and "23 songs, 14 transitions"; in One Song, the song's title and artists. Shown only where they fit whole (`MapToolbarRoom`).
 - **The view control** in the principal place.
-- **[⋯] More**, the place's own button, as Sets has New Set and the Library its sort and filter.
+- **[⋯] More**, the place's own button, as Sets has New Set and the Library its sort and filter. On iPhone and iPad the Library's More holds Sort (a submenu showing the key it sorts by), then Back Up Library and Tempo Range, which have no Settings screen there. The Mac's is Sort, with Back Up Library in File and Tempo Range in Settings.
 - **[✎] [⌕] [Inspector]**, the same glass group in every place.
 
 ### The sidebar

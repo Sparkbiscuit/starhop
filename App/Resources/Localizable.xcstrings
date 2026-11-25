@@ -3463,6 +3463,66 @@
         }
       }
     },
+    "inspector.library.empty.click" : {
+      "comment" : "Mac: under the Library inspector's title, what selecting a song does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click a song to see it here, how it mixes in and out, and what to try next."
+          }
+        }
+      }
+    },
+    "inspector.library.empty.several" : {
+      "comment" : "iPad and Mac: the inspector beside the Library with several songs selected, and how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inspector.library.empty.title" : {
+      "comment" : "iPad and Mac: the inspector beside the Library with no song selected (after its song was deleted, say).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No song selected"
+          }
+        }
+      }
+    },
+    "inspector.library.empty.touch" : {
+      "comment" : "iPad: under the Library inspector's title, what selecting a song does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a song to see it here, how it mixes in and out, and what to try next."
+          }
+        }
+      }
+    },
     "inspector.sky.empty.click" : {
       "comment" : "Mac: under the title, what selecting a star does.",
       "extractionState" : "manual",
@@ -6949,6 +7009,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chains"
+          }
+        }
+      }
+    },
+    "settings.tempoRange" : {
+      "comment" : "The tempo range setting's name: the Mac's Settings row, and the submenu in the Library's Sort menu on iPhone and iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo Range"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.100" : {
+      "comment" : "A tempo range preset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "100 to 200 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.100.suits" : {
+      "comment" : "What the 100 to 200 BPM tempo range suits: under it in the iPhone and iPad menu, after it on the Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drum and bass"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.70" : {
+      "comment" : "A tempo range preset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "70 to 140 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.78" : {
+      "comment" : "The default tempo range preset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "78 to 156 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.78.suits" : {
+      "comment" : "What the default tempo range, 78 to 156 BPM, suits: under it in the iPhone and iPad menu, after it on the Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House and techno"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.85" : {
+      "comment" : "A tempo range preset.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "85 to 170 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.footer" : {
+      "comment" : "What the tempo range does: the Mac's Settings footer under Tempo Range, and the header of the Tempo Range submenu on iPhone and iPad.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempos Starhop reads are doubled or halved to land in this range. BPM from your DJ software and your own edits stay as they are."
+          }
+        }
+      }
+    },
+    "settings.tempoRange.other" : {
+      "comment" : "A tempo range that isn't a preset (from an older build or another device), with its low and high ends.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld to %lld BPM"
           }
         }
       }

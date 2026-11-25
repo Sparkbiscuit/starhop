@@ -105,6 +105,8 @@ final class PreviewAnalysisQueue {
     @ObservationIgnored private var forced: [String] = []
     @ObservationIgnored private var allowed = true
     @ObservationIgnored private var tempoRange = SyncedSettings.defaultTempoFoldRange
+    /// The tempo range the stored analyzer tempos were last moved into: nil until the first look.
+    @ObservationIgnored private var refoldedRange: Range<Double>?
     @ObservationIgnored private var songsByID: [String: Song] = [:]
     @ObservationIgnored private var lastWanted: Wanted?
     @ObservationIgnored private var retry: Task<Void, Never>?
@@ -219,6 +221,19 @@ final class PreviewAnalysisQueue {
         if !hasLooked { hasLooked = true }
         allowed = wanted.allowed
         tempoRange = wanted.tempoRange
+        // At the first look, and whenever the range changes: the analyzer's stored tempos, a preview's or a
+        // whole file's, move into it. Settings' own change already did that in its transaction, so this
+        // finds nothing then; it's for a range that came by sync, and a launch after a quit. Even with
+        // previews off, since whole-file tempos move too.
+        if wanted.tempoRange != refoldedRange {
+            refoldedRange = wanted.tempoRange
+            let range = wanted.tempoRange
+            Task(priority: .utility) {
+                if let moved = try? await Self.refoldAnalyzerTempos(database, into: range), !moved.isEmpty {
+                    Self.log.info("Moved \(moved.count) analyzer tempos into \(range.lowerBound, privacy: .public) to \(range.upperBound, privacy: .public) BPM")
+                }
+            }
+        }
         guard allowed else {
             for worker in workers.values { worker.cancel() }
             workers = [:]
@@ -295,6 +310,11 @@ final class PreviewAnalysisQueue {
     @concurrent
     private nonisolated static func clearWeakPreviewTempos(_ database: StarhopDatabase) async throws -> [String] {
         try database.songs.clearWeakPreviewTempos(below: Analyzer.minPreviewTempoConfidence)
+    }
+
+    @concurrent
+    private nonisolated static func refoldAnalyzerTempos(_ database: StarhopDatabase, into range: Range<Double>) async throws -> [String] {
+        try database.songs.refoldAnalyzerTempos(into: range)
     }
 
     @concurrent

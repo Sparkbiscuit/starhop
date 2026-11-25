@@ -1,25 +1,49 @@
 import XCTest
 
 /// The defects the 2026-11-18 code audit found in the feature screens (each a flow that went wrong, so each is
-/// tested through the screens a person uses). Library: Back Up Library in the Sort menu. Song: Tap Tempo's
-/// keys. The Booth, Jot and vanished-song cases are further down.
+/// tested through the screens a person uses). Library: Back Up Library and Tempo Range in the Library's More menu. Song:
+/// Tap Tempo's keys. The Booth, Jot and vanished-song cases are further down.
 final class FeatureAuditTests: StarhopUITestCase {
     // MARK: - Library
 
-    /// Back Up Library is in the Sort menu, outside its pickers, and a tap shares the backup: the system's
+    /// Back Up Library is in the Library's More menu (…), outside the sort pickers, and a tap shares the backup: the system's
     /// share sheet comes up. It used to sit inside the sort Picker's content, one more choice that did nothing.
     @MainActor
-    func testBackUpLibraryFromTheSortMenuShares() throws {
+    func testBackUpLibraryFromTheMoreMenuShares() throws {
         let app = try launch(.madeUp, "-StarhopSection", "library")
         waitForLibrary(app)
-        let sort = app.buttons["Sort"].firstMatch
-        waitFor(sort, "the Library's Sort menu", settle: 0.5)
-        sort.tap()
+        let more = byID(app, "library.more")
+        waitFor(more, "the Library's More menu", settle: 0.5)
+        more.tap()
         let backup = byID(app, "library.backup")
-        waitFor(backup, "Back Up Library in the Sort menu", settle: 0.5)
+        waitFor(backup, "Back Up Library in the More menu", settle: 0.5)
         XCTAssertTrue(backup.isHittable, "Back Up Library is on screen in the menu")
         backup.tap()
         XCTAssertTrue(waitForShareSheet(app), "a tap on Back Up Library brought up no share sheet")
+    }
+
+    /// Tempo Range, in the Library's More menu (iPhone and iPad have no Settings screen): picking 100 to 200
+    /// moves an analyzer tempo under 100 up an octave in place, with no re-read. Dummo Loop's preview read
+    /// 98.7 in the default 78 to 156; drum and bass's range makes it 197.4. The analyzer is off, so only the
+    /// setting moves it.
+    @MainActor
+    func testTempoRangeFromTheMoreMenuMovesAnalyzerTempos() throws {
+        let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "Dummo", "-StarhopNoBackground", "YES")
+        waitForLibrary(app)
+        func showing(_ text: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        waitFor(showing("98.7"), "Dummo Loop at 98.7 BPM", settle: 0.5)
+        byID(app, "library.more").tap()
+        let tempoRange = byID(app, "library.tempoRange")
+        waitFor(tempoRange, "Tempo Range in the More menu", settle: 0.5)
+        tempoRange.tap()
+        let drumAndBass = byID(app, "library.tempoRange.100")
+        waitFor(drumAndBass, "the drum and bass range in Tempo Range", settle: 0.8)
+        attachShot("tempo-range-menu")
+        drumAndBass.tap()
+        XCTAssertTrue(showing("197.4").waitForExistence(timeout: 15), "Dummo Loop's tempo should move up an octave")
+        XCTAssertFalse(showing("98.7").exists, "and not still read 98.7")
     }
 
     /// Whether the system's share sheet is up: its activity list, its title bar, or its Copy action.
@@ -325,6 +349,13 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertTrue(next.waitForNonExistence(timeout: 40), "Wasted's page stayed up after its song was deleted")
         waitForLibrary(app)
         XCTAssertTrue(app.searchFields["Title, artist, key or BPM"].firstMatch.isHittable, "the Library still answers")
+        if isPad {
+            // The inspector beside the Library says nothing is selected, as the sky's does, rather than
+            // standing open as an empty column.
+            let empty = byID(app, "inspector.library.empty")
+            XCTAssertTrue(empty.waitForExistence(timeout: 10), "the inspector should show No song selected")
+            attachShot("library-inspector-empty-after-delete")
+        }
     }
 
     /// A set page whose song is deleted keeps its page and loses that song's row, and nothing crashes.

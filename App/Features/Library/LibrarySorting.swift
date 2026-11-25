@@ -77,35 +77,55 @@ struct SongComparator: SortComparator, Hashable, Sendable {
 /// The Sort menu: the keys, then which way they run, worded for the key ("Newest First", "A to Z").
 /// Picking a new key starts it the way it reads best: newest, most links and highest energy first,
 /// everything else up. Back Up Library follows in a section of its own: the only way to keep a copy of
-/// the library until iCloud sync arrives.
+/// the library until iCloud sync arrives. On iPhone and iPad it's the Library's More menu (…), with Sort a
+/// submenu beside Back Up Library and Tempo Range (`TempoRangeMenu`), since they have no Settings screen;
+/// the Mac's is Sort, with Tempo Range in Settings.
 struct LibrarySortMenu: View {
     @Environment(AppModel.self) private var app
+    #if os(iOS)
+    @Environment(LibraryModel.self) private var library
+    /// Settings' tempo range, for the submenu at the foot (iPhone and iPad have no Settings screen).
+    @State private var tempoRange = SyncedSettings.defaultTempoFoldRange
+    #endif
 
     private var keys: [SongSort.Key] {
         SongSort.Key.menuKeys.contains(app.sort.key) ? SongSort.Key.menuKeys : SongSort.Key.menuKeys + [app.sort.key]
     }
 
     var body: some View {
+        #if os(iOS)
+        // iPhone and iPad: the place's More menu, as the Star Map's (…): Sort as a submenu showing the key it
+        // sorts by, then Back Up Library and Tempo Range, which aren't sorting. They have no Settings screen
+        // to go to; the Mac's Tempo Range is in Settings and its menu stays Sort.
         Menu {
-            Picker(selection: keyBinding) {
-                ForEach(keys, id: \.self) { key in
-                    Text(key.title).tag(key)
-                }
+            Menu {
+                sortPickers
             } label: {
-                Text(.librarySort)
-            }
-            .pickerStyle(.inline)
-
-            Picker(selection: ascendingBinding) {
-                let first = app.sort.key.field.ascendsByDefault
-                ForEach([first, !first], id: \.self) { ascending in
-                    Text(app.sort.key.orderTitle(ascending: ascending)).tag(ascending)
+                Label {
+                    Text(.librarySort)
+                    Text(app.sort.key.title)
+                } icon: {
+                    Image(systemName: "arrow.up.arrow.down")
                 }
-            } label: {
-                Text(.librarySortOrder)
             }
-            .pickerStyle(.inline)
-
+            .accessibilityIdentifier("library.sort")
+            Section {
+                BackupShareLink()
+                TempoRangeMenu(range: $tempoRange)
+            }
+        } label: {
+            Label {
+                Text(.mapMenuMore)
+            } icon: {
+                Image(systemName: "ellipsis")
+            }
+        }
+        .accessibilityIdentifier("library.more")
+        .help(Text(.mapMenuMore))
+        .modifier(StoredTempoRange(range: $tempoRange, library: library))
+        #else
+        Menu {
+            sortPickers
             // Its own section, outside the pickers: inside a Picker's content it was one more choice (a
             // `ShareLink` there never acted as a button), so Back Up Library didn't back up.
             Section {
@@ -118,12 +138,33 @@ struct LibrarySortMenu: View {
                 Image(systemName: "arrow.up.arrow.down")
             }
         }
-        #if os(macOS)
         // With its chevron the Mac draws a menu in a capsule of its own, which split Open Backup…, Sort
         // and the inspector toggle into three circles; without it the three share one, as on the Map.
         .menuIndicator(.hidden)
-        #endif
         .help(Text(.librarySort))
+        #endif
+    }
+
+    @ViewBuilder
+    private var sortPickers: some View {
+        Picker(selection: keyBinding) {
+            ForEach(keys, id: \.self) { key in
+                Text(key.title).tag(key)
+            }
+        } label: {
+            Text(.librarySort)
+        }
+        .pickerStyle(.inline)
+
+        Picker(selection: ascendingBinding) {
+            let first = app.sort.key.field.ascendsByDefault
+            ForEach([first, !first], id: \.self) { ascending in
+                Text(app.sort.key.orderTitle(ascending: ascending)).tag(ascending)
+            }
+        } label: {
+            Text(.librarySortOrder)
+        }
+        .pickerStyle(.inline)
     }
 
     private var keyBinding: Binding<SongSort.Key> {

@@ -183,6 +183,37 @@ public struct SongRepository: Sendable {
         }
     }
 
+    /// Moves the analyzer's stored tempos into `range` (the tempo range just chosen, or one that arrived by
+    /// sync), in place and with no re-read: a preview's or a whole file's BPM outside it is doubled or halved
+    /// into it (`Song.refoldingAnalyzerTempo(into:)`). Never a tempo from the user's DJ software, tags or the
+    /// web, and never the user's override. `updatedAt` moves on each song moved, so sync carries it.
+    /// Idempotent: a tempo in range stays, so nothing matches twice, and it can run at every launch.
+    /// - Returns: the IDs of the songs moved.
+    @discardableResult
+    public func refoldAnalyzerTempos(into range: Range<Double>, at date: Date = Date()) throws -> [String] {
+        try writer.write { db in try Self.refoldAnalyzerTempos(db, into: range, at: date) }
+    }
+
+    /// `refoldAnalyzerTempos(into:at:)` inside a write the caller holds, so a new range and the tempos it
+    /// moves are one transaction (`SettingsRepository.setTempoFoldRange`).
+    static func refoldAnalyzerTempos(_ db: Database, into range: Range<Double>, at date: Date) throws -> [String] {
+        let stamp = EpochMilliseconds.normalized(date)
+        let analyzerTempos = try Self.live
+            .filter(
+                literal: "json_extract(\"bpm\", '$.source') IN (\(ValueSource.previewEstimate.rawValue), \(ValueSource.fullTrackAnalysis.rawValue))"
+            )
+            .filter(literal: "(json_extract(\"bpm\", '$.value') < \(range.lowerBound) OR json_extract(\"bpm\", '$.value') >= \(range.upperBound))")
+            .fetchAll(db)
+        var moved: [String] = []
+        for record in analyzerTempos {
+            guard var song = record.song.refoldingAnalyzerTempo(into: range) else { continue }
+            song.updatedAt = max(song.updatedAt, stamp)
+            try SongRecord(song).save(db)
+            moved.append(song.id)
+        }
+        return moved
+    }
+
     /// Writes the analyzer's estimates over the live song `id`, keeping the source ladder
     /// (`Song.applyingEstimates`): a value from a better source stays, the user's overrides are never
     /// touched, and an estimate from before its measure's current version gives way to the new one. It
@@ -198,6 +229,8 @@ public struct SongRepository: Sendable {
         let stamp = EpochMilliseconds.normalized(date)
         return try writer.write { db in
             guard let current = try Self.song(db, id: id) else { return nil }
+            // Read with the range as it was; written into the range as it is (`refoldAnalyzerTempos`).
+            let estimates = estimates.folded(into: try SettingsRepository.settings(db).tempoFoldRange)
             var updated = current.applyingEstimates(estimates, versions: versions, refresh: refresh)
             guard updated != current else { return current }
             updated.updatedAt = max(current.updatedAt, stamp)
@@ -256,6 +289,8 @@ public struct SongRepository: Sendable {
         versions: AnalyzerVersions, refresh: Bool, at date: Date
     ) throws -> FileReadingWrite {
         let stamp = EpochMilliseconds.normalized(date)
+        // Read with the range as it was; written into the range as it is (`refoldAnalyzerTempos`).
+        let estimates = estimates.folded(into: try SettingsRepository.settings(db).tempoFoldRange)
         let targets: [Song]
         if let songID, let landed = try song(db, id: songID) {
             targets = [landed]

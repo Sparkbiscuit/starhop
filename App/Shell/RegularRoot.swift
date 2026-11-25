@@ -574,9 +574,16 @@ private struct RegularInspector: View {
                     .id(id)
                     .safeAreaInset(edge: .top, spacing: 0) { backToSong }
             case nil:
-                if app.section == .map {
+                switch app.section {
+                case .map:
                     SkyInspectorEmpty()
-                } else {
+                case .library:
+                    // Nothing selected, several, or the selected song just went (an undo took it, another
+                    // device deleted it): the same quiet state as the sky's, never an empty grey column.
+                    LibraryInspectorEmpty(selected: app.selection.count)
+                case .sets, .ideas, .importing:
+                    // A set page with nothing selected collapses the inspector (`inspectorShown`); Ideas and
+                    // Import have none.
                     Color.clear
                 }
             }
@@ -613,28 +620,59 @@ extension AppModel {
 /// selection shows. Quiet, centred a little above the middle; nothing to press, since the sky is the control.
 private struct SkyInspectorEmpty: View {
     var body: some View {
+        #if os(macOS)
+        InspectorEmpty(title: .inspectorSkyEmptyTitle, detail: .inspectorSkyEmptyClick, identifier: "inspector.sky.empty")
+        #else
+        InspectorEmpty(title: .inspectorSkyEmptyTitle, detail: .inspectorSkyEmptyTouch, identifier: "inspector.sky.empty")
+        #endif
+    }
+}
+
+/// The inspector beside the Library with no one song selected, the sky's state in the Library's words: "No
+/// song selected" (or "3 songs selected"), and what selecting one shows.
+private struct LibraryInspectorEmpty: View {
+    let selected: Int
+
+    var body: some View {
+        let title: LocalizedStringResource = selected > 1 ? .inspectorLibraryEmptySeveral(selected) : .inspectorLibraryEmptyTitle
+        #if os(macOS)
+        InspectorEmpty(title: title, detail: .inspectorLibraryEmptyClick, identifier: "inspector.library.empty")
+        #else
+        InspectorEmpty(title: title, detail: .inspectorLibraryEmptyTouch, identifier: "inspector.library.empty")
+        #endif
+    }
+}
+
+/// The inspector with nothing to show: the hop, unlit, a title in ink2 and a line under it. Quiet, centred a
+/// little above the middle, on the night.
+private struct InspectorEmpty: View {
+    let title: LocalizedStringResource
+    let detail: LocalizedStringResource
+    let identifier: String
+
+    var body: some View {
         VStack(spacing: 10) {
             StarhopMark(animated: false, size: 40, lit: false)
                 .accessibilityHidden(true)
-            Text(.inspectorSkyEmptyTitle)
+            Text(title)
                 .font(.headline)
                 .foregroundStyle(Color.ink2)
-            #if os(macOS)
-            Text(.inspectorSkyEmptyClick)
-            #else
-            Text(.inspectorSkyEmptyTouch)
-            #endif
+            Text(detail)
         }
         .font(.subheadline)
         .foregroundStyle(Color.ink2)
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // No minimum of its own: the wrapped text's height depends on the column's width, and a minimum that
+        // moved with it set the Mac's split view resizing the column in a loop until AppKit stopped the app
+        // ("more Update Constraints in Window passes than there are views"), the moment the Library's
+        // inspector went from a deleted song to this.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
         // Optical centre: a touch above the middle, where the eye expects it in a tall column.
         .padding(.bottom, 60)
         .background(Color.nightNavy)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("inspector.sky.empty")
+        .accessibilityIdentifier(identifier)
     }
 }

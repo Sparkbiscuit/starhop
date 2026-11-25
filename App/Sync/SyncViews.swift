@@ -93,7 +93,8 @@ struct SyncStatusFooter: View {
 }
 
 #if os(macOS)
-/// Starhop > Settings… (⌘,): iCloud sync's status, in the system's grouped rows.
+/// Starhop > Settings… (⌘,): iCloud sync's status, and the tempo range (`TempoRangeSettingsSection`), in the
+/// system's grouped rows.
 struct SyncSettingsView: View {
     @Environment(SyncModel.self) private var sync
 
@@ -104,6 +105,7 @@ struct SyncSettingsView: View {
             } header: {
                 Text(.syncTitle)
             }
+            TempoRangeSettingsSection()
             #if DEBUG
             Section {
                 SyncDebugLines()
