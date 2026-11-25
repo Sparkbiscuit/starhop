@@ -217,6 +217,61 @@ struct WheelLayoutTests {
         #expect(elapsed < budget, "2,000 songs took \(elapsed)")
     }
 
+    /// What the Star Map redoes for a library change that moves no star (a rating, a note, a title), at 2,000
+    /// songs: every song's display parts (`DisplayTitle.cached`), the Wheel's entries, and the Wheel, which
+    /// `WheelLayout.Memo` keeps. It laid all 2,000 out again and split every title with the pattern on each
+    /// change, on the main actor. A key found lays the Wheel out once more. A Debug build is held only to a
+    /// blow-up.
+    @Test("A library change at 2,000 songs that moves no star inside the time budget")
+    func twoThousandRevision() {
+        #if DEBUG
+        let budget = Duration.seconds(3)
+        #else
+        let budget = Duration.milliseconds(15)
+        #endif
+        struct Song {
+            let id: String
+            let title: String
+            let artist: String
+            let code: String?
+            let bpm: Double
+            let links: Int
+        }
+        var songs: [Song] = []
+        for i in 0..<2000 {
+            let title = i % 5 == 0 ? "Song \(i) (feat. Guest \(i % 7))" : "Song \(i)"
+            let letter = i % 3 == 0 ? "A" : "B"
+            let code: String? = i < 1850 ? "\(i % 12 + 1)" + letter : nil
+            songs.append(Song(
+                id: String(format: "s%04d", i), title: title, artist: "Artist \(i % 300)", code: code,
+                bpm: 100 + Double(i % 40), links: i < 300 ? 1 + i % 4 : 0
+            ))
+        }
+        func revision(_ memo: inout WheelLayout.Memo, keyFor: (Int) -> String?) -> WheelLayout {
+            var titles: [String: String] = [:]
+            titles.reserveCapacity(songs.count)
+            for song in songs { titles[song.id] = DisplayTitle.cached(title: song.title, artist: song.artist).title }
+            let entries = songs.indices.map { i in entry(songs[i].id, keyFor(i), bpm: songs[i].bpm, links: songs[i].links) }
+            return memo.layout(entries, radius: 180, unlinkedOutside: true)
+        }
+        var memo = WheelLayout.Memo()
+        let first = revision(&memo) { songs[$0].code }
+        #expect(memo.computeCount == 1)
+        #expect(DisplayTitle.cached(title: "Song 5 (feat. Guest 5)", artist: "Artist 5").title == "Song 5")
+
+        let clock = ContinuousClock()
+        var again: WheelLayout?
+        let elapsed = clock.measure { again = revision(&memo) { songs[$0].code } }
+        #expect(again == first)
+        #expect(memo.computeCount == 1, "a change that moves no star laid the Wheel out again")
+        #expect(elapsed < budget, "a library change at 2,000 songs took \(elapsed)")
+
+        // A key found moves a star: the Wheel is laid out again.
+        let found = revision(&memo) { $0 == 1900 ? "4B" : songs[$0].code }
+        #expect(memo.computeCount == 2)
+        #expect(found.positions["s1900"] != first.positions["s1900"])
+    }
+
     @Test("The same songs give the same wheel, in any order")
     func deterministic() {
         let entries = (0..<40).map { i in

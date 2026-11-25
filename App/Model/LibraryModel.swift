@@ -197,6 +197,8 @@ final class LibraryModel {
             }
             .map { fetched in
                 let graph = TransitionGraph(fetched.transitions)
+                // Every song's display parts, here off the main actor, so the screens only look them up.
+                for song in fetched.songs { _ = DisplayTitle.cached(song) }
                 return Contents(
                     songs: fetched.songs,
                     transitions: fetched.transitions,

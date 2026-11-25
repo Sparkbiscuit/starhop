@@ -392,9 +392,15 @@ final class NetworkModel {
         self.graph = graph
         labelSizes = [:]
         update()
-        // A new rating, status or key restyles the chart in place.
-        if let layout { restyle(layout) }
+        // A new rating, status or key restyles the chart in place. With the sky away (One Song, or the Map
+        // before it first shows) it waits: entering lays the looks out afresh (`rebuild`).
+        if let layout {
+            if isActive { restyle(layout) } else { needsRestyle = true }
+        }
     }
+
+    /// The library changed while the sky was away: its looks are redone as it enters.
+    @ObservationIgnored private var needsRestyle = false
 
     /// Show changed (More, the View menu, the empty state's button). The constellations stay where they are:
     /// both Shows lay them out alike, with the same pins.
@@ -734,6 +740,7 @@ final class NetworkModel {
     }
 
     private func rebuildLooks(_ layout: NetworkLayout) {
+        needsRestyle = false
         indexByID = [:]
         looks = layout.stars.enumerated().map { i, star in
             indexByID[star.id] = i
@@ -788,7 +795,15 @@ final class NetworkModel {
     /// The looks and arrangement VoiceOver's reading order was last worked out for.
     @ObservationIgnored private var readingOrderFor: (Int, NetworkArrangement)?
 
+    /// The IDs and titles `byTitle` was last sorted for, in the looks' order.
+    @ObservationIgnored private var sortedTitles: [String] = []
+
     private func sortByTitle() {
+        // A rating, a key or a note leaves every title where it was: no new sort (2,000 titles compared on
+        // every library change).
+        let current = looks.map { $0.id + "\u{1F}" + (titles[$0.id] ?? "") }
+        guard current != sortedTitles || byTitle.count != looks.count else { return }
+        sortedTitles = current
         byTitle = looks.indices.sorted { a, b in
             let ta = titles[looks[a].id] ?? looks[a].id, tb = titles[looks[b].id] ?? looks[b].id
             let c = ta.localizedStandardCompare(tb)
@@ -806,8 +821,11 @@ final class NetworkModel {
         return max(60, (half - WheelLayout.outerCodeOffset - 10) / WheelLayout.rimRadius)
     }
 
+    /// The Wheel, laid out again only when a song's key, tempo or links (or the screen) changed.
+    @ObservationIgnored private var wheelMemo = WheelLayout.Memo()
+
     private func computeWheel() {
-        let wheel = WheelLayout.compute(wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all)
+        let wheel = wheelMemo.layout(wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all)
         self.wheel = wheel
         wheelTargets = looks.map { wheel.positions[$0.id] ?? MapPoint(x: 0, y: 0) }
         requestNebulae()
@@ -1036,6 +1054,8 @@ final class NetworkModel {
             wantedKey = nil
             update()
         }
+        // Either way the looks were laid out afresh; this only catches a chart that kept its looks.
+        if needsRestyle, let layout { restyle(layout) }
     }
 
     /// The Star Map has gone: motion stops, a drag is dropped where it is.
