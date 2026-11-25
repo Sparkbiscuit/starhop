@@ -1201,6 +1201,18 @@
         }
       }
     },
+    "booth.recent.fromTo" : {
+      "comment" : "Booth's Recent Nights: the first and the last song a night played (\"Wasted → Ritual\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ → %2$@"
+          }
+        }
+      }
+    },
     "booth.recent.lastNight" : {
       "comment" : "Booth's Recent Nights: the day of a night that started yesterday.",
       "extractionState" : "manual",
@@ -1209,6 +1221,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last night"
+          }
+        }
+      }
+    },
+    "booth.recent.today" : {
+      "comment" : "Booth's Recent Nights: the day of a night that started today, in the daytime.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
           }
         }
       }
@@ -1233,6 +1257,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "booth.recent.yesterday" : {
+      "comment" : "Booth's Recent Nights: the day of a night that started yesterday, in the daytime.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yesterday"
           }
         }
       }

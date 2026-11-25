@@ -760,3 +760,7 @@ inspector.library.empty.title
 inspector.library.empty.several
 inspector.library.empty.click
 inspector.library.empty.touch
+# Recent Nights: Today and Yesterday for a night that started by day, and the first and last song on each card (2026-11-25).
+booth.recent.today
+booth.recent.yesterday
+booth.recent.fromTo
