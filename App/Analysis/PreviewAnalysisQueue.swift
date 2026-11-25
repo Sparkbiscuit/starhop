@@ -221,16 +221,17 @@ final class PreviewAnalysisQueue {
         if !hasLooked { hasLooked = true }
         allowed = wanted.allowed
         tempoRange = wanted.tempoRange
-        // At the first look, and whenever the range changes: the analyzer's stored tempos, a preview's or a
-        // whole file's, move into it. Settings' own change already did that in its transaction, so this
-        // finds nothing then; it's for a range that came by sync, and a launch after a quit. Even with
+        // At the first look, and whenever the range changes: the analyzer's stored tempos that it couldn't have
+        // read under the range move into it (a range that came by sync, a launch after a quit). Settings' own
+        // change already did that in its transaction, and on a range that hasn't changed (the default, at
+        // launch) nothing the analyzer reads moves, its doubled 156 to 190 included. The pass reads the range
+        // inside its own write, so passes started for two quick changes can't land out of order. Even with
         // previews off, since whole-file tempos move too.
         if wanted.tempoRange != refoldedRange {
             refoldedRange = wanted.tempoRange
-            let range = wanted.tempoRange
             Task(priority: .utility) {
-                if let moved = try? await Self.refoldAnalyzerTempos(database, into: range), !moved.isEmpty {
-                    Self.log.info("Moved \(moved.count) analyzer tempos into \(range.lowerBound, privacy: .public) to \(range.upperBound, privacy: .public) BPM")
+                if let moved = try? await Self.refoldAnalyzerTempos(database), !moved.isEmpty {
+                    Self.log.info("Moved \(moved.count) analyzer tempos into the tempo range")
                 }
             }
         }
@@ -313,8 +314,8 @@ final class PreviewAnalysisQueue {
     }
 
     @concurrent
-    private nonisolated static func refoldAnalyzerTempos(_ database: StarhopDatabase, into range: Range<Double>) async throws -> [String] {
-        try database.songs.refoldAnalyzerTempos(into: range)
+    private nonisolated static func refoldAnalyzerTempos(_ database: StarhopDatabase) async throws -> [String] {
+        try database.songs.refoldAnalyzerTempos()
     }
 
     @concurrent

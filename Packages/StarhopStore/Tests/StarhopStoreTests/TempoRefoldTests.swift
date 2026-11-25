@@ -72,7 +72,7 @@ struct TempoRefoldTests {
         let before = try database.songs.songs()
         let settingsBefore = try database.reader.read { db in try SettingsRecord.fetchOne(db, key: SettingsRecord.rowID)?.updatedAt }
         #expect(try database.settings.setTempoFoldRange(dnb, at: later).isEmpty)
-        #expect(try database.songs.refoldAnalyzerTempos(into: dnb, at: later).isEmpty)
+        #expect(try database.songs.refoldAnalyzerTempos(at: later).isEmpty, "the launch pass, on the range now stored")
         #expect(try database.songs.songs() == before)
         let settingsAfter = try database.reader.read { db in try SettingsRecord.fetchOne(db, key: SettingsRecord.rowID)?.updatedAt }
         #expect(settingsAfter == settingsBefore, "an unchanged range doesn't move the settings' updatedAt")
@@ -89,16 +89,49 @@ struct TempoRefoldTests {
         #expect(back.map(\.1) == original.map(\.1))
     }
 
-    @Test("Halving works too, and the edge of a half-open range folds down")
+    @Test("Halving works too, the edge of a half-open range folds down, and a doubled reading the new range reads stays")
     func halves() throws {
         let database = try StarhopDatabase.inMemory()
-        try database.songs.save(song("am:174", bpm: 174, source: .fullTrackAnalysis))
+        try database.songs.save(song("am:150", bpm: 150, source: .fullTrackAnalysis))
         try database.songs.save(song("am:140", bpm: 140, source: .previewEstimate))
         try database.songs.save(song("am:139", bpm: 139.5, source: .previewEstimate))
+        // Read at 174 under 78 to 156 by the off-beat rule; 70 to 140 reads it the same way.
+        try database.songs.save(song("am:174", bpm: 174, source: .fullTrackAnalysis))
         try database.settings.setTempoFoldRange(70..<140, at: changed)
-        #expect(try database.songs.song(id: "am:174")?.bpm?.value == 87)
+        #expect(try database.songs.song(id: "am:150")?.bpm?.value == 75)
         #expect(try database.songs.song(id: "am:140")?.bpm?.value == 70)
         #expect(try database.songs.song(id: "am:139")?.bpm?.value == 139.5)
+        #expect(try database.songs.song(id: "am:174")?.bpm?.value == 174)
+    }
+
+    /// The review's case (2026-11-25): the analyzer reads a doubled tempo up to 190 when the off-beat is
+    /// strong, so drum and bass reads 174 in the default 78 to 156. Halving everything from 156 up at launch
+    /// changed every such song on first launch and synced it (Nick's own library has WANDERHURE at 160), and
+    /// halved each new one as it was written.
+    @Test("On the default range nothing the analyzer reads moves: not at launch, not when it's written")
+    func defaultRangeMovesNothing() throws {
+        let database = try StarhopDatabase.inMemory()
+        let tempos: [Double] = [78, 98.7, 124, 155.9, 156, 160, 174, 186.5, 190]
+        for (index, bpm) in tempos.enumerated() {
+            try database.songs.save(song("am:\(index)", bpm: bpm, source: index.isMultiple(of: 2) ? .previewEstimate : .fullTrackAnalysis))
+        }
+        let before = try database.songs.songs()
+        #expect(try database.songs.refoldAnalyzerTempos(at: later).isEmpty, "the launch pass")
+        #expect(try database.settings.setTempoFoldRange(standard, at: later).isEmpty, "picking the default again")
+        #expect(try database.songs.songs() == before, "no value and no updatedAt moved")
+
+        // New readings at 174 and 186.5, written by the preview path and the whole-file path.
+        let versions = AnalyzerVersions(current: 5, bpm: 5, key: 1, energy: 2)
+        func reading(_ bpm: Double, _ source: ValueSource) -> AnalyzerEstimates {
+            AnalyzerEstimates(bpm: ResolvedValue(value: bpm, source: source, confidence: 0.8, date: later, analyzerVersion: 5))
+        }
+        try database.songs.save(Song(id: "am:new", title: "new", artist: "X", previewURL: "https://example.com/new.m4a", addedAt: added))
+        let preview = try #require(try database.songs.applyEstimates(reading(174, .previewEstimate), toSong: "am:new", versions: versions, at: later))
+        #expect(preview.bpm?.value == 174)
+        let fileID = SongID.file(fingerprint: "fp-dnb")
+        try database.songs.save(Song(id: fileID, title: "dnb", artist: "X", addedAt: added))
+        let file = try database.songs.applyEstimates(reading(186.5, .fullTrackAnalysis), toFile: "fp-dnb", landedOn: fileID, versions: versions, at: later)
+        #expect(file.songs.first?.bpm?.value == 186.5)
     }
 
     @Test("A quit part way leaves the old range with the old tempos, and the next try finishes the job")
@@ -112,7 +145,7 @@ struct TempoRefoldTests {
                 var settings = try SettingsRepository.settings(db)
                 settings.tempoFoldRange = dnb
                 try SettingsRecord(settings, updatedAt: changed).save(db)
-                _ = try SongRepository.refoldAnalyzerTempos(db, into: dnb, at: changed)
+                _ = try SongRepository.refoldAnalyzerTempos(db, from: standard, to: dnb, at: changed)
                 throw Interrupted()
             }
         }
@@ -129,7 +162,7 @@ struct TempoRefoldTests {
         // Sync wrote the other device's range alone.
         try database.settings.save(SyncedSettings(tempoFoldRange: dnb), at: changed)
         #expect(try database.songs.song(id: "am:preview-half")?.bpm?.value == 87)
-        let moved = try database.songs.refoldAnalyzerTempos(into: try database.settings.settings().tempoFoldRange, at: later)
+        let moved = try database.songs.refoldAnalyzerTempos(at: later)
         #expect(moved.contains("am:preview-half"))
         #expect(try database.songs.song(id: "am:preview-half")?.bpm?.value == 174)
     }
