@@ -328,13 +328,29 @@ final class AppModel {
     }
 
     /// On every library change: songs the window keeps follow a re-key to their new ID and let go of a song
-    /// that's gone (`followSongs`); then, with no focus to keep, the first focus: the last one used, else the
-    /// start of the longest chain.
+    /// that's gone (`followSongs`). A focus song that's gone (deleted) gives way to the song before it in
+    /// Back, else to a song it led to or came from, with the rest of the history kept. With no focus at all,
+    /// the first focus: the last one used, else the start of the longest chain.
     func ensureFocus(in library: LibraryModel) {
+        let gone = focusID.flatMap { library.liveSongID(for: $0) == nil ? $0 : nil }
         followSongs(library.liveSongID(for:))
         if let focusID, library.song(focusID) != nil { return }
+        if let gone, let next = stepAway(from: gone, in: library) {
+            setFocus(next)
+            return
+        }
         let last = UserDefaults.standard.string(forKey: Self.lastFocusKey).flatMap(library.liveSongID(for:))
         resetFocus(to: last ?? library.chainStartID)
+    }
+
+    /// Where the map goes when its focus song is deleted: back to the song before it (Back's last, gone songs
+    /// already dropped), else to a song it led to, else one that led into it. Nil with neither.
+    private func stepAway(from gone: String, in library: LibraryModel) -> String? {
+        if let previous = backHistory.popLast() { return previous }
+        // Its transitions went with it: the graph from before the change still knows them.
+        let graph = library.previousGraph
+        let neighbours = graph.outEdges(gone).map(\.to) + graph.inEdges(gone).map(\.from)
+        return neighbours.lazy.compactMap(library.liveSongID(for:)).first { $0 != gone }
     }
 
     /// Brings the window's songs up to date with the library: the focus, Back and Forward, the inspected

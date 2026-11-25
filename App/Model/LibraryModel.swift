@@ -31,6 +31,9 @@ final class LibraryModel {
     /// Live ideas, oldest first.
     private(set) var ideas: [Idea] = []
     private(set) var graph = TransitionGraph([])
+    /// The graph before the latest change: where a song just deleted led, for the map to step to
+    /// (`AppModel.ensureFocus`).
+    @ObservationIgnored private(set) var previousGraph = TransitionGraph([])
     /// Bumped on every change to the songs or transitions. Sets and ideas don't bump it.
     private(set) var revision = 0
     /// Where re-keyed songs moved (`SongAlias`), read with the songs: the Apple Music backfill re-keys songs
@@ -251,6 +254,7 @@ final class LibraryModel {
     private func apply(_ contents: Contents) {
         songs = contents.songs
         transitions = contents.transitions
+        previousGraph = graph
         graph = contents.graph
         aliases = contents.aliases
         songsByID = contents.songsByID
