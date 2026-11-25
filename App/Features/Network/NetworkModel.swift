@@ -1285,13 +1285,36 @@ final class NetworkModel {
             // with the cluster, in the part clear of the view control and the line over it, which it would
             // otherwise run under.
             let bounds = wheel?.bounds ?? MapRect(x: -200, y: -200, width: 400, height: 400)
-            let area = wheel?.cluster != nil ? clearRect : visibleRect
-            let halfWidth = Double(area.width) / 2 - device.margin
-            let halfHeight = Double(area.height) / 2 - device.margin
-            let zoom = min(1, max(0.2, min(halfWidth / (bounds.width / 2), halfHeight / (bounds.height / 2))))
-            let offset = Double(area.midY - viewport.safeCenter.y) / zoom
-            return StarMapCamera(zoom: zoom, center: MapPoint(x: 0, y: bounds.midY - offset))
+            guard let wheel, wheel.cluster != nil else { return wheelFit(bounds, in: visibleRect) }
+            let area = clearRect
+            let fitted = wheelFit(bounds, in: area)
+            // A tall cluster can stretch the dial to the full height, and a selected star's nameplate then had
+            // nowhere to go but over the top codes and their labels (first-use walk, 2026-11-24). Unless a side
+            // has room for it (`StarMapCanvas.dock`), the dial leaves a nameplate's room above its codes.
+            let extent = wheel.extent * fitted.zoom
+            let clearance = max(wheel.radius * WheelLayout.rimRadius * fitted.zoom + 24, extent + 6)
+            let middle = Double(viewport.safeCenter.x)
+            let sideRoom = max(middle - clearance - Double(area.minX) - 12, Double(area.maxX) - 12 - middle - clearance)
+            let top = Double(viewport.safeCenter.y) - fitted.center.y * fitted.zoom - extent
+            guard sideRoom < 200, top - Double(area.minY) - 8 < Double(Self.nameplateRoom) else { return fitted }
+            var room = area
+            room.origin.y += Self.nameplateRoom
+            room.size.height = max(1, room.size.height - Self.nameplateRoom)
+            return wheelFit(bounds, in: room)
         }
+    }
+
+    /// The room a nameplate takes with its gap, kept clear above a Wheel with a tall cluster and beside a
+    /// framed route.
+    static let nameplateRoom: CGFloat = 96
+
+    /// The Wheel's `bounds` as large as fits `area` (at most life size), centred in it.
+    private func wheelFit(_ bounds: MapRect, in area: CGRect) -> StarMapCamera {
+        let halfWidth = Double(area.width) / 2 - device.margin
+        let halfHeight = Double(area.height) / 2 - device.margin
+        let zoom = min(1, max(0.2, min(halfWidth / (bounds.width / 2), halfHeight / (bounds.height / 2))))
+        let offset = Double(area.midY - viewport.safeCenter.y) / zoom
+        return StarMapCamera(zoom: zoom, center: MapPoint(x: 0, y: bounds.midY - offset))
     }
 
     /// Pinch, ⌘+ and ⌘−.
@@ -1581,7 +1604,7 @@ final class NetworkModel {
         let bounds = Self.bounds(of: points)
         var area = clearRect
         area.size.height -= 16
-        if selection != nil { area.size.height -= 96 }
+        if selection != nil { area.size.height -= Self.nameplateRoom }
         area.size.height = max(120, area.size.height)
         let placement = NetworkCamera.fit(
             bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24
