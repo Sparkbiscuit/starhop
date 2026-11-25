@@ -179,6 +179,51 @@ python3 -I Tools/analysis-eval/fetch/datasets.py status
 - A track that can't be fetched or read is logged in `build/datasets/<set>/failed.txt`; `prune` then removes it from the labels before any score, and no other track's split moves.
 - `fma-keys` carries `data/fma-keys/attribution.json`: artist, title, licence and link for every `train` track, as CC BY asks, for step 6's model card and the app's acknowledgements.
 
+## giantsteps and fma-keys, the first records (2026-11-24 and 25)
+
+Analyzer version 3, release build, run niced on a Mac whose load average was 30 to 120, so the timings are only for scale. Counts are over confirmed keys and counted tempos; the targets are the whole-file ones in the plan's section 2.
+
+**giantsteps** (1,186 two-minute clips; 661 with a tempo, 445 with a confirmed key). "Whole" is the whole-file pipeline over the 2-minute clip; "30 s" is the clip pipeline over its first 30 seconds (`features-clip30.jsonl`, scored with `score giantsteps --features data/giantsteps/features-clip30.jsonl`, not recorded):
+
+| | Target | Whole (recorded) | 30 s |
+|---|---|---|---|
+| BPM within 2%, folded | 98% | 640/661 96.8% | 618/661 93.5% |
+| BPM within 2%, strict | 93% | 503/661 76.1% | 483/661 73.1% |
+| Key exact | 70% | 244/445 54.8% | 211/445 47.4% |
+| Key MIREX | 0.77 | 0.636 | 0.584 |
+| Key in top two | 88% | 340/445 76.4% | 321/445 72.1% |
+| Key in top three | none | 373/445 83.8% | 365/445 82.0% |
+| Clash | 12% or less | 148/445 33.3% (81 are the parallel key) | 160/445 36.0% |
+
+Tuning and held-out agree to within noise (whole strict 408/539 and 95/122, key exact 207/377 and 37/68).
+
+Tempo errors, as `score` prints them (correct within 2%, a ratio within 4% of it):
+
+| | Correct | x2 | x1/2 | x3/2 | x2/3 | x4/3 | x3/4 | other |
+|---|---|---|---|---|---|---|---|---|
+| giantsteps, whole (661) | 503 | 12 | 125 | 0 | 10 | 4 | 0 | 7 |
+| giantsteps, 30 s (661) | 483 | 15 | 120 | 0 | 20 | 4 | 1 | 18 |
+| previews-71, real Apple previews (71) | 65 | 2 | 3 | 0 | 0 | 0 | 0 | 1 |
+
+What the errors are:
+
+- **x1/2 is the range ceiling, not a preview problem.** 123 of the 125 whole-file halvings (118 of 120 at 30 s) are clips published at 157 BPM or more (drum and bass, hardstyle): 169 clips, of which 45 read right. The analyzer folds into 78 to 156 unless its off-beat rule says otherwise. For clips published inside 78 to 156 (482 of them) strict is 458/482 = 95.0% whole and 437/482 = 90.7% at 30 s.
+- **At 30 s the in-range errors double** (45 against 24) and spread: x2/3 goes from 10 to 20 and `other` from 7 to 18. The x2/3 ones are a lock on two thirds of the tempo (127 read as 84, 125 as 82.7, 132 as 88).
+- **The right tempo is usually in the answer.** When strict is wrong, the published tempo is the second or third `bpmCandidates` entry within 2% in 141 of 158 whole-file cases (89%), 149 of 178 at 30 s (84%), and 5 of 6 on previews-71. Top-three tempo is 97.4% whole, 95.6% at 30 s, 70/71 on previews-71. A tempo reranker has room.
+- previews-71 holds neither of the art director's two songs (Strobe read 176 for about 128, 1.375, which lands in x4/3 here; Opus read 89 for about 126, 0.706, which is `other`), so they can't be reproduced from the cache.
+
+**fma-keys** (461 whole tracks, keys only; train 305, tuning 83, held out 73; pooled leaves out train):
+
+| | Target | Pooled (152) | Tuning (81) | Held-out (71) | Train (294) |
+|---|---|---|---|---|---|
+| Key exact | 70% | 82/152 53.9% | 44/81 54.3% | 38/71 53.5% | 177/294 60.2% |
+| Key MIREX | 0.77 | 0.646 | 0.659 | 0.631 | 0.700 |
+| Key in top two | 88% | 111/152 73.0% | 57/81 70.4% | 54/71 76.1% | 232/294 78.9% |
+| Key in top three | none | 129/152 84.9% | 70/81 86.4% | 59/71 83.1% | 255/294 86.7% |
+| Clash | 12% or less | 38/152 25.0% | 17/81 21.0% | 21/71 29.6% | 60/294 20.4% |
+
+The template order scores about 54% on the evaluation tracks and 60% on the training ones: the 6-point gap is the split's artists, not anything learned. A model has to beat 54.3% on tuning to count.
+
 ## previews-71, the first record
 
 - **Labels:** converted on 2026-11-18 from `web/tools/analyzer-eval/ground-truth.json` (a test checks they still agree: tempo, key, confirmed, split). Genres were assigned by artist by hand: 42 dance, 17 pop, 6 hip-hop, 6 rock, none German party rap.
