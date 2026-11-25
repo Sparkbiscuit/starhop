@@ -19,6 +19,12 @@
 #   --allow-branch     allow a commit that isn't on origin/main, and HEAD moving during the run (a warning)
 #   --allow-dirty      allow uncommitted changes, also ones made during the run (a warning). The build
 #                      number is still the commit count
+#   --skip-verify "why"  go on without a passing Tools/verify.sh record for this commit: warns, and appends
+#                      the reason, commit and date to <git common dir>/starhop-verify/skips.log
+#
+# Nothing is archived unless HEAD has a record from a default or --full Tools/verify.sh run on a clean tree
+# (the record is in the git common dir, so any worktree's pass counts). --dry-run says what the check would
+# say, and goes on.
 #
 # Uncommitted changes are edits to tracked files, and untracked files under App/, Widgets/ or Packages/
 # that git doesn't ignore: the build compiles those too. Untracked files anywhere else don't count.
@@ -40,6 +46,7 @@
 # The upload uses the App Store Connect API key in ~/.appstoreconnect/ (never printed).
 
 source "$(dirname "$0")/common.sh"
+source "$RELEASE_TOOLS/verify-gate.sh"
 
 validate_only=0
 dry=0
@@ -50,6 +57,8 @@ group=Internal
 all_users=0
 allow_branch=0
 allow_dirty=0
+skip_verify=0
+skip_reason=""
 names=()
 options=()   # the options that change an upload, as given, for the command that finishes a stopped run
 while [[ $# -gt 0 ]]; do
@@ -63,6 +72,7 @@ while [[ $# -gt 0 ]]; do
     --no-wait) wait=0; options+=("$1"); shift ;;
     --allow-branch) allow_branch=1; options+=("$1"); shift ;;
     --allow-dirty) allow_dirty=1; options+=("$1"); shift ;;
+    --skip-verify) skip_reason="${2:-}"; [[ -n "$skip_reason" ]] || die '--skip-verify needs the reason, in quotes'; skip_verify=1; options+=("$1" "$2"); shift 2 ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) names+=("$1"); shift ;;
@@ -92,6 +102,27 @@ if [[ $validate_only -eq 0 && $dry -eq 0 ]]; then
       || die "could not fetch origin/main to check this commit is on it (or pass --allow-branch)"
     git -C "$ROOT" merge-base --is-ancestor "$STARHOP_RUN_COMMIT" origin/main \
       || die "HEAD $commit is not on origin/main; land it first (or pass --allow-branch)"
+  fi
+fi
+
+# The verification gate: Tools/verify.sh must have passed on this exact commit (clean tree, default or --full).
+if gate_check "$STARHOP_RUN_COMMIT" "$STARHOP_RUN_CLEAN"; then
+  note "verify gate: $GATE_MESSAGE"
+  [[ $skip_verify -eq 0 ]] || note "verify gate: --skip-verify isn't needed here, so nothing is logged"
+else
+  refusal="$GATE_MESSAGE. Run Tools/verify.sh on this commit (or pass --skip-verify \"reason\", which is logged)"
+  if [[ $skip_verify -eq 1 ]]; then
+    if [[ $dry -eq 1 ]]; then
+      note "verify gate: WOULD GO ON with --skip-verify: $GATE_MESSAGE; it would log \"$skip_reason\""
+    else
+      printf 'WARNING: skipping the verification gate (%s). Reason: %s\n' "$GATE_MESSAGE" "$skip_reason" >&2
+      gate_log_skip "$STARHOP_RUN_COMMIT" "$skip_reason" || die "couldn't write the skip log"
+      note "verify gate: skipped, logged in $(gate_dir)/skips.log"
+    fi
+  elif [[ $dry -eq 1 ]]; then
+    note "verify gate: WOULD REFUSE: $refusal"
+  else
+    die "$refusal"
   fi
 fi
 
