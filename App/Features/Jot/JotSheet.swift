@@ -10,7 +10,8 @@ import UIKit
 /// and saves the pair, the way he'd have typed it into Notes.
 ///
 /// Two fields, From and Into. Each searches the library as you type; a song that isn't there yet can go in
-/// as typed ("Add “Ritual - Tiësto”"), and Apple Music's results join when the catalog search is wired.
+/// as typed ("Add “Ritual - Tiësto”"), and Apple Music's results join below the library's (in Into, the From
+/// song's kind of music first: `IntoContext`).
 /// Typing the way his notes are written fills both: "Ritual > Saving Up" moves "Saving Up" to Into the
 /// moment the `>` is followed by anything (the web's notes grammar, `NotesParser`, so `→`, `->` and `x`
 /// for a mashup work too). With From picked and Into empty, Into opens on the library's best matches for
@@ -867,8 +868,18 @@ struct JotSheet: View {
         return (slot == .from ? fromQuery : intoQuery).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// What the catalog search is for: the field, the text and, in Into, the From song it's ranked by.
     private var catalogKey: String {
-        "\(activeSlot == .into ? "into" : "from")|\(activeQuery)"
+        activeSlot == .into ? "into|\(from?.song.id ?? "")|\(activeQuery)" : "from|\(activeQuery)"
+    }
+
+    /// In Into, what the From song says about the results: its genre families (`IntoContext`). Empty in From,
+    /// or with nothing in From.
+    private var intoContext: IntoContext {
+        guard activeSlot == .into, let base = from?.song else { return IntoContext(families: []) }
+        let linked = (library.graph.outEdges(base.id).map(\.to) + library.graph.inEdges(base.id).map(\.from))
+            .compactMap { library.song($0) }
+        return IntoContext(from: base, linked: linked)
     }
 
     private func searchCatalog() async {
@@ -879,10 +890,14 @@ struct JotSheet: View {
         }
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
-        let results = (try? await appleMusic.search(query, limit: 12)) ?? []
+        // In Into, the From song's genre puts its kind of music first: typing "Opus" out of a progressive
+        // house track lists Eric Prydz's before the classical Opuses. A fuller page (the service's limit, still
+        // one request) gives the family more to choose from.
+        let context = intoContext
+        let results = (try? await appleMusic.search(query, limit: context.isEmpty ? 12 : 25)) ?? []
         guard !Task.isCancelled else { return }
         // The web's matcher orders them, so "peggy gou nanana" puts Nanana first, not the search's top hit.
-        catalog = (query, CatalogMatcher.rank(query, results).map(\.candidate))
+        catalog = (query, CatalogMatcher.rank(query, results, context: context).map(\.candidate))
     }
 
     // MARK: - Picking
