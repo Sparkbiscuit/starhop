@@ -64,7 +64,7 @@ struct FullTrackFormatTests {
         #expect(a.key == aMinor, "read \(a.key)")
     }
 
-    @Test("A 30-second file reads exactly as Analyzer.analyze reads its samples")
+    @Test("A 30-second file reads exactly as Analyzer.analyze reads its samples, before the key reranker")
     func agreesWithClipAnalyzer() async throws {
         let folder = ScratchFolder()
         defer { folder.remove() }
@@ -76,7 +76,9 @@ struct FullTrackFormatTests {
         #expect(samples.rate == 44100)
 
         let clip = Analyzer.analyze(channels: samples.channels, sampleRate: samples.rate)
-        let file = try await FullTrackAnalyzer.analyze(url)
+        let file = try await FullTrackAnalyzer.analyze(
+            source: FileSource(url: url), tempoRange: Analyzer.defaultTempoRange, reranker: nil
+        ).result
         #expect(file.bpm == clip.bpm)
         #expect(file.bpmCandidates == clip.bpmCandidates)
         #expect(file.bpmConfidence == clip.bpmConfidence)

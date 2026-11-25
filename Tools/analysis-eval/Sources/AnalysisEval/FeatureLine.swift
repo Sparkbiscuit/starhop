@@ -89,6 +89,20 @@ public struct FeatureLine: Codable, Sendable, Hashable {
         ]
     }
 
+    /// This line with its key as this build ranks it (`FullTrackAnalyzer.rankKey` over `keyFeatures`): what the
+    /// whole-file pipeline would answer for the same audio now, because the features are the very numbers it
+    /// ranks. So a change to the ranking, such as the key reranker (analyzer version 5), is scored on the cached
+    /// lines with no audio (README, The limit). A line without features, every clip line among them, is as made.
+    public func rankedByThisBuild(reranker: KeyReranker? = KeyReranker.bundled) -> FeatureLine {
+        guard let keyFeatures else { return self }
+        let ranked = FullTrackAnalyzer.rankKey(keyFeatures, reranker: reranker)
+        var line = self
+        line.key = ranked.key
+        line.keyConfidence = ranked.confidence
+        line.keyCandidates = ranked.candidates
+        return line
+    }
+
     /// The labelled key's rank in this line's answer: the key first, then the candidates in order, each key
     /// once. Nil when the analyzer found no key (confidence 0: a silent clip's C major isn't an answer).
     public var rankedKeys: [MusicalKey] {

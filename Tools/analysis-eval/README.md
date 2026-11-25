@@ -8,7 +8,9 @@ The analyzer's measuring tool and its gate (docs/plans/analyzer.md, step 2; targ
 
 ## The limit
 
-**Cached features gate only what runs after them.** `swift test` never touches audio: it re-scores the feature lines in `data/` against the labels. That catches a change to pooling, ranking, a reranker or the scoring itself. It cannot catch a change to the DSP (decoding, tempo, chroma, templates), because the cached lines don't change when the code does.
+**Cached features gate only what runs after them.** `swift test` never touches audio: it re-scores the feature lines in `data/` against the labels. That catches a change to ranking, a reranker or the scoring itself. It cannot catch a change to the DSP (decoding, tempo, chroma, templates), because the cached lines don't change when the code does.
+
+**Whole-file keys are ranked by the build, not read from the line.** A file line carries `keyFeatures`, the very numbers the pipeline ranks its key from, so scoring answers each file line's key with `FullTrackAnalyzer.rankKey` over them (`FeatureLine.rankedByThisBuild`): the template order with its top five reordered by the key reranker (analyzer version 5). That is what the pipeline would answer for the same audio today, so a ranking change is measured on the cache and a line's own `key` fields only say what the build that made it answered. Clip lines have no features and are scored as made. The report says which it did, or a NOTE when the reranker didn't load.
 
 **A DSP change needs the audio on this Mac to refresh the cache:**
 
@@ -224,6 +226,18 @@ What the errors are:
 | Clash | 12% or less | 38/152 25.0% | 17/81 21.0% | 21/71 29.6% | 60/294 20.4% |
 
 The template order scores about 54% on the evaluation tracks and 60% on the training ones: the 6-point gap is the split's artists, not anything learned. A model has to beat 54.3% on tuning to count.
+
+## Version 5: the key reranker (2026-11-25)
+
+The whole-file keys of both sets re-recorded with the key reranker (`Tools/analysis-train/MODEL.md`), ranked from the cached `keyFeatures` (The limit, above). Nothing else in the record moved. Template order, then reranked:
+
+| | giantsteps tuning | giantsteps held-out | fma-keys tuning | fma-keys held-out | fma-keys train |
+|---|---|---|---|---|---|
+| Key exact | 207 to 265 of 377 | 37 to 47 of 68 | 44 to 51 of 81 | 38 to 44 of 71 | 177 to 206 of 294 |
+| Key MIREX | 0.634 to 0.767 | 0.647 to 0.729 | 0.659 to 0.747 | 0.631 to 0.707 | 0.700 to 0.771 |
+| Key in top three | 319 to 341 | 54 to 55 | 70 to 74 | 59 to 63 | 255 to 265 |
+
+Pooled, giantsteps' key exact is 312/445 (70.1%), meeting the whole-file target, and fma-keys' 95/152 (62.5%). The train column is the model scoring songs it learned from, so it isn't evidence.
 
 ## previews-71, the first record
 

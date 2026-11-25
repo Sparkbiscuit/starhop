@@ -151,8 +151,9 @@ public enum Analyzer {
     /// Bumped whenever the results change, and stamped on every value, preview or whole file. 1 is the web's
     /// analyzer (every value from before versions were recorded); 2 is this port with energy v2; 3 is the
     /// first whole-file pipeline (`FullTrackAnalyzer`), which left previews as they were; 4 stores no preview
-    /// tempo when the beat is weak (`keepsPreviewTempo`), which left whole files as they were.
-    public static let version = 4
+    /// tempo when the beat is weak (`keepsPreviewTempo`), which left whole files as they were; 5 reorders a
+    /// whole file's top five keys with the key reranker (`KeyReranker`), which left previews as they were.
+    public static let version = 5
 
     /// Previews: the version stamped on estimates, and per measure the oldest one still current. When a
     /// change moves one measure of previews, bump `version` and set that measure's floor to it, so only that
@@ -160,13 +161,16 @@ public enum Analyzer {
     /// values stay. Version 3 changed only whole files, so no floor here moved. Version 4 changed which
     /// preview tempos are kept, not how any is read, and a stored preview tempo carries its reading's
     /// confidence, so the store clears the weak ones in place (`SongRepository.clearWeakPreviewTempos`)
-    /// and no floor moved: no preview is fetched again for it.
+    /// and no floor moved: no preview is fetched again for it. Version 5 changed only whole files.
     public static let versions = AnalyzerVersions(current: version, bpm: 1, key: 1, energy: 2)
 
     /// Whole files: the same counter, with floors of their own (docs/plans/analyzer.md, 3.3). A change to the
     /// whole-file windows or the model raises these and never re-reads a preview; a change to previews
-    /// raises `versions` and never re-reads a file. Version 3 is the first whole-file pipeline.
-    public static let fullTrackVersions = AnalyzerVersions(current: version, bpm: 3, key: 3, energy: 3)
+    /// raises `versions` and never re-reads a file. Version 3 is the first whole-file pipeline. Version 5's key
+    /// reranker raises only the key floor: each imported file is read once more, quietly, at the queue's own
+    /// pace (one at a time on iPhone, at utility priority, paused in Low Power Mode, when hot and in the
+    /// background), and its BPM and energy come back the same.
+    public static let fullTrackVersions = AnalyzerVersions(current: version, bpm: 3, key: 5, energy: 3)
 
     /// The least `bpmConfidence` a preview's tempo is stored at. Below it the clip's beat is too weak to
     /// trust: on the tuning splits (previews-71 and GiantSteps' first 30 seconds), readings under 0.40 were 7

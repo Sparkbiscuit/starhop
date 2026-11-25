@@ -104,6 +104,11 @@ public enum Report {
         let confirmed = labels.tracks.filter(\.hasConfirmedKey).count
         out.append("\(labels.set): \(kind == .file ? "whole tracks" : "30 second previews"), \(labels.tracks.count) labelled songs, \(confirmed) with a confirmed key")
         out.append("features: \(scoring.provenance.isEmpty ? "none" : scoring.provenance); \(scoring.tracks.count) of \(labels.tracks.count) songs scored")
+        if scoring.lines.contains(where: { $0.keyFeatures != nil }) {
+            out.append(KeyReranker.bundled == nil
+                ? "NOTE: the key reranker didn't load, so whole-file keys are in the template order (Packages/StarhopAnalysis/Sources/StarhopAnalysis/Models)."
+                : "keys: whole-file lines ranked by this build's key reranker (version \(Analyzer.version)) from their keyFeatures")
+        }
         let versions = Set(scoring.lines.map(\.analyzerVersion))
         if versions != [Analyzer.version], !versions.isEmpty {
             out.append("NOTE: the cache was made by analyzer version \(versions.sorted().map(String.init).joined(separator: ", ")); this build is version \(Analyzer.version). If the DSP changed, refresh the cache from audio (README, The limit).")

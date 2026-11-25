@@ -323,6 +323,7 @@ About 41 agent-hours. That's close to the research plan's 12 agent-days for the 
 - Done when a key model beats the template order on the fma tuning split and on giantsteps tuning, with the numbers in MODEL.md. If it doesn't beat it, the step reports that and nothing ships.
 
 **7. Core ML in the package**
+- Done 2026-11-25 on analyzer-step6: analyzer version 5. Held-out, run once: fma-keys 38 to 44 of 71 exact, GiantSteps 37 to 47 of 68; the numbers are in `Tools/analysis-train/MODEL.md`. Every imported file is read once more for its key, quietly, at the whole-file queue's pace.
 - `swift test` in StarhopAnalysis loads the committed models and matches the 100 reference outputs.
 - Version bump to 5 (4 went to the preview tempo floor on 2026-11-24, docs/research/2026-11-24-preview-tempo.md), with only the whole-file key floor raised. The metadata test passes (step 6 stamps the model's `analyzerVersion` as the current version plus one). The size test passes.
 - The load-failure path is tested with a missing resource.

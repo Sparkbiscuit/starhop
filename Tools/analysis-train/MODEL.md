@@ -1,12 +1,12 @@
 # Model card: the key reranker and the octave model
 
-Trained by `Tools/analysis-train` (docs/plans/analyzer.md, 3.5 and step 6). The weights are ours. Neither model is in the app yet: step 7 puts the key reranker in StarhopAnalysis with its version bump and recorded scores, and step 8 decides the octave model on held-out.
+Trained by `Tools/analysis-train` (docs/plans/analyzer.md, 3.5 and steps 6 and 7). The weights are ours. The key reranker ships in analyzer version 5; the octave model doesn't ship (step 8 decides it on held-out).
 
-How to run it is in `setup.sh`'s header. Everything it writes goes to `build/analysis-train/` (ignored). The models are rebuilt from the committed feature lines with a fixed seed, so they aren't committed until step 7 copies the compiled ones into the package.
+How to run it is in `setup.sh`'s header. Everything it writes goes to `build/analysis-train/` (ignored). The models are rebuilt from the committed feature lines with a fixed seed; `export.sh --install` copies the compiled key reranker into `Packages/StarhopAnalysis/Sources/StarhopAnalysis/Models/` and its 100 reference examples into the package's test fixtures, and only those are committed.
 
 ## The key reranker
 
-**Status: beats the template order on both tuning splits. Ready for step 7.**
+**Status: ships in analyzer version 5 (2026-11-25). Beats the template order on both tuning splits, and on both held-out splits in the one check.**
 
 | | |
 |---|---|
@@ -20,7 +20,7 @@ How to run it is in `setup.sh`'s header. Everything it writes goes to `build/ana
 | Size | 104 KB compiled |
 | Export check | Core ML (CPU only, as the app loads it) within 1.8e-7 of Python on 100 examples |
 
-**How the app uses it (step 7):** the model's order within the template's top five, then the rest of the template order. The scores below are that.
+**How the app uses it.** `KeyReranker` (StarhopAnalysis) loads the compiled model once, on the CPU. `Windows.pool` hands it each whole file's `KeyFeatures` and takes its order within the template's top five (`Key.wholeFile`); the top three are the stored candidates, and the winner's share of those five keys' probability maps onto the template's confidence band, 0.45 to 0.75 (still a ranking signal, not a probability; the UI shows none). A model that won't load, or a prediction that fails, leaves the template order, never a blank key. Previews aren't reranked: their clip has no windows to pool. On the tuning splits the reranked confidence has a median of 0.58 (the template's was 0.63), and 96% of keys stay at 0.5 or more, where the mix check counts a key in full (`MixCheck.fullKeyConfidence`). The few below it are the shakier ones: right 33 to 42% of the time, against 64 to 66% above. The scores below are that order; Swift's matches Python's exactly on both tuning splits.
 
 On the tuning splits (fma-keys' and GiantSteps' whole-file lines; GiantSteps is scored here, never trained on):
 
@@ -31,6 +31,15 @@ On the tuning splits (fma-keys' and GiantSteps' whole-file lines; GiantSteps is 
 | fma-keys train (fit) | 294 | 177 | 206 | 0.700 to 0.771 | 232 to 248 | 255 to 265 | 275 |
 
 It gets 70% of its own training songs, so it isn't memorising them (at L2 0.001 it got all of them). The last column is the ceiling for reranking within five.
+
+**Held-out, the one check (2026-11-25, Swift, through the harness).** Run once, after the tuning numbers above were reproduced in Swift and before anything was recorded:
+
+| Held-out split | Songs | Template exact | Reranked exact | MIREX | Top two | Top three | Clash |
+|---|---|---|---|---|---|---|---|
+| fma-keys held-out | 71 | 38 (53.5%) | **44 (62.0%)** | 0.631 to **0.707** | 54 to 56 | 59 to 63 | 21 to 13 |
+| GiantSteps held-out | 68 | 37 (54.4%) | **47 (69.1%)** | 0.647 to **0.729** | 49 to 53 | 54 to 55 | 23 to 17 |
+
+Every headline number goes up on both held-out splits. One count goes the other way: GiantSteps held-out has 12 keys unrelated to the truth against 8 before (fma-keys held-out goes 11 to 8, GiantSteps tuning 59 to 42); its parallel-key answers fall from 15 to 5, which is most of the gain. Pooled over tuning and held-out, GiantSteps' whole-file key is 312 of 445 exact (70.1%), the plan's 70% target, and fma-keys' is 95 of 152 (62.5%).
 
 **Choosing L2 and epochs.** The plan's network has about 18,000 weights and fma-keys gives about 300 training songs, so it overfits without a strong penalty: at L2 0.001 and 200 epochs it fit the training songs perfectly and gained 1 key on fma-keys tuning and 34 on giantsteps tuning. A small grid on tuning (L2 0.001 to 10, 30 to 200 epochs, two seeds) found a flat region at L2 1 to 3 and 30 to 100 epochs; 1.0 and 50 sits in its middle. At L2 10 it underfits badly. Across the flat region (L2 0.3 to 3, 30 to 100 epochs) fma-keys tuning ranges 45 to 52 of 81 and GiantSteps 252 to 274 of 377, every setting above the template, so the win isn't one lucky setting. Tuning was looked at to choose these, so the held-out splits are the honest check, run once at step 7.
 

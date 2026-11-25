@@ -1,0 +1,68 @@
+[
+  {
+    "metadataOutputVersion" : "3.0",
+    "shortDescription" : "Starhop key reranker: the 24 keys' probabilities from the whole-file KeyFeatures.",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Double",
+        "formattedType" : "MultiArray (Double 24)",
+        "shortDescription" : "",
+        "shape" : "[24]",
+        "name" : "keyProbabilities",
+        "type" : "MultiArray"
+      }
+    ],
+    "storagePrecision" : "Float32",
+    "modelParameters" : [
+
+    ],
+    "author" : "Starhop (Tools\/analysis-train)",
+    "specificationVersion" : 4,
+    "computePrecision" : "Float16",
+    "isUpdatable" : "0",
+    "stateSchema" : [
+
+    ],
+    "availability" : {
+      "macOS" : "10.15",
+      "tvOS" : "13.0",
+      "visionOS" : "1.0",
+      "watchOS" : "6.0",
+      "iOS" : "13.0",
+      "macCatalyst" : "13.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_neuralNetwork"
+    },
+    "inputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Double",
+        "formattedType" : "MultiArray (Double 61)",
+        "shortDescription" : "",
+        "shape" : "[61]",
+        "name" : "keyFeatures",
+        "type" : "MultiArray"
+      }
+    ],
+    "userDefinedMetadata" : {
+      "alpha" : "1.0",
+      "inputs" : "chroma,bassChroma,templateScores,chromaSpread,tuningStrength",
+      "epochs" : "50",
+      "outputs" : "C..B major, then C..B minor",
+      "analyzerVersion" : "5",
+      "seed" : "2026",
+      "trainingSongs" : "294"
+    },
+    "generatedClassName" : "KeyReranker",
+    "neuralNetworkLayerTypeHistogram" : {
+      "SoftmaxND" : 1,
+      "InnerProduct" : 3,
+      "ActivationReLU" : 2
+    },
+    "method" : "predict"
+  }
+]

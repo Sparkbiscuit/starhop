@@ -40,8 +40,9 @@ public enum FullTrackError: Error, Sendable, Hashable {
 /// breakdowns. Each kept window votes a tempo: the votes are folded into one octave and clustered within
 /// 1.5%, and the longest run of neighbouring windows in the heaviest cluster is read again as one stretch,
 /// which sets the BPM, its octave (the off-beat rule, as on previews) and the beat offset. The key pools
-/// the kept windows' chroma, louder windows counting more, against the same 24 profiles. A file under 45
-/// seconds is one window, so a 30-second file reads exactly as `Analyzer.analyze` reads its samples.
+/// the kept windows' chroma, louder windows counting more, against the same 24 profiles, and since version 5
+/// the key reranker (`KeyReranker`) reorders the profiles' top five. A file under 45 seconds is one window,
+/// so a 30-second file reads exactly as `Analyzer.analyze` reads its samples, but for that reordering.
 ///
 /// Safe to call from any task. Opening is async; decoding and reading run on a GCD thread at utility
 /// priority (user-initiated if the task is), never on the main thread or Swift's cooperative pool, and
@@ -63,16 +64,14 @@ public enum FullTrackAnalyzer {
         try await analyze(source: FileSource(url: url), tempoRange: tempoRange, progress: progress).result
     }
 
-    /// `analyze`, and the numbers behind its key for the reranker (`KeyFeatures`). The result is exactly
-    /// what `analyze` returns for the same file: the features come from the pooled chroma and template scores
-    /// that pick the key, plus a bass chroma read per window, which is extra work (a few tenths of a second
-    /// for a six-minute file). Use it where the features are wanted (the evaluation harness, and the app once
-    /// the reranker ships); `analyze` stays as it was.
+    /// `analyze`, and the numbers behind its key (`KeyFeatures`): the pooled chroma and template scores that
+    /// pick the key, and the bass chroma, spread and tuning strength the reranker reads with them. The result
+    /// is exactly what `analyze` returns for the same file. For the evaluation harness.
     @concurrent
     public static func analyzeWithKeyFeatures(
         _ url: URL, tempoRange: Range<Double> = Analyzer.defaultTempoRange, progress: (@Sendable (Double) -> Void)? = nil
     ) async throws(FullTrackError) -> (result: AnalysisResult, keyFeatures: KeyFeatures) {
-        let reading = try await analyze(source: FileSource(url: url), tempoRange: tempoRange, progress: progress, keyFeatures: true)
+        let reading = try await analyze(source: FileSource(url: url), tempoRange: tempoRange, progress: progress)
         guard let features = reading.keyFeatures else { throw .damaged }
         return (reading.result, features)
     }
@@ -104,14 +103,14 @@ public enum FullTrackAnalyzer {
         var windows: [WindowReading]
         /// Seconds of the stretch the BPM was read on.
         var tempoSpan: Range<Double>
-        /// Only when asked for (`analyzeWithKeyFeatures`).
+        /// The numbers behind the key (`analyzeWithKeyFeatures`).
         var keyFeatures: KeyFeatures?
     }
 
     @concurrent
     static func analyze<Source: AudioSource>(
         source: Source, tempoRange: Range<Double>, progress: (@Sendable (Double) -> Void)? = nil,
-        probe: Probe? = nil, openLimit: Duration = openTimeLimit, keyFeatures: Bool = false
+        probe: Probe? = nil, openLimit: Duration = openTimeLimit, reranker: KeyReranker? = KeyReranker.bundled
     ) async throws(FullTrackError) -> Reading {
         // 1. Open, raced against a deadline.
         let audio: Source.Opened
@@ -140,7 +139,7 @@ public enum FullTrackAnalyzer {
             await withCheckedContinuation { continuation in
                 DispatchQueue.global(qos: qos).async {
                     continuation.resume(returning: Result { () throws(FullTrackError) -> Reading in
-                        try read(audio, tempoRange: tempoRange, progress: progress, probe: probe, cancel: cancel, keyFeatures: keyFeatures)
+                        try read(audio, tempoRange: tempoRange, progress: progress, probe: probe, cancel: cancel, reranker: reranker)
                     })
                 }
             }
@@ -153,7 +152,7 @@ public enum FullTrackAnalyzer {
     /// Decodes, then reads the windows, on the calling thread. Checks `cancel` between buffers and windows.
     private static func read(
         _ audio: some OpenedAudio, tempoRange: Range<Double>, progress: (@Sendable (Double) -> Void)?, probe: Probe?,
-        cancel: CancelFlag, keyFeatures: Bool
+        cancel: CancelFlag, reranker: KeyReranker?
     ) throws(FullTrackError) -> Reading {
         let info = audio.info
         var stream = FullTrackStream(channels: info.channels, expectedSeconds: info.duration, probe: probe)
@@ -189,13 +188,13 @@ public enum FullTrackAnalyzer {
         if block.isSilent { throw .silent }
         if cancel.isSet { throw .cancelled }
 
-        // 4. BPM and key from the windows.
+        // 4. BPM and key from the windows, each window's bass chroma read too for the key reranker.
         let windows = try Windows.read(
-            decoded.decimated, fs: analysisRate, tempoRange: tempoRange, bass: keyFeatures, isCancelled: { cancel.isSet }
+            decoded.decimated, fs: analysisRate, tempoRange: tempoRange, bass: true, isCancelled: { cancel.isSet }
         ) { done in
             progress?(0.7 + 0.29 * done)
         }
-        let pooled = Windows.pool(windows, decimated: decoded.decimated, fs: analysisRate, tempoRange: tempoRange)
+        let pooled = Windows.pool(windows, decimated: decoded.decimated, fs: analysisRate, tempoRange: tempoRange, reranker: reranker)
 
         var result = block
         result.analyzerVersion = Analyzer.version

@@ -13,7 +13,11 @@ let package = Package(
         .package(path: "../StarhopCore"),
     ],
     targets: [
-        .target(name: "StarhopAnalysis", dependencies: ["StarhopCore"]),
+        .target(
+            name: "StarhopAnalysis", dependencies: ["StarhopCore"],
+            // The key reranker, compiled (Tools/analysis-train/export.sh --install; KeyReranker.swift).
+            resources: [.copy("Models/KeyReranker.mlmodelc")]
+        ),
         .testTarget(
             name: "StarhopAnalysisTests", dependencies: ["StarhopAnalysis", "StarhopCore"],
             // Two synthetic fixtures AVFoundation can't write (an MP3 and a FLAC); Tests/make-fixtures.py.

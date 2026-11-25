@@ -264,8 +264,10 @@ public struct Scoring: Sendable {
     public var unlabelled: [String]
     public var lines: [FeatureLine]
 
+    /// `lines` are scored with their keys as this build ranks them (`FeatureLine.rankedByThisBuild`).
     public init(labels: LabelSet, lines: [FeatureLine]) {
         self.labels = labels
+        let lines = lines.map { $0.rankedByThisBuild() }
         self.lines = lines
         let byID = Dictionary(lines.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
         tracks = labels.tracks.compactMap { label in byID[label.id].map { ScoredTrack(label: label, line: $0) } }
