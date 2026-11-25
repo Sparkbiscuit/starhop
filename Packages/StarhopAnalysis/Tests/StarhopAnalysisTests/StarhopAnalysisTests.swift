@@ -187,11 +187,11 @@ struct RobustnessTests {
         #expect(a.estimates(at: Date(timeIntervalSince1970: 1_795_000_000)).bpm == nil)
     }
 
-    @Test("Whole files have floors of their own, at version 3; version 4 raised only the preview BPM floor")
+    @Test("Whole files have floors of their own, at version 3; version 4 moved no floor (weak preview tempos are cleared in place)")
     func versionsPerPipeline() {
         #expect(Analyzer.version == 4)
         #expect(Analyzer.fullTrackVersions == AnalyzerVersions(current: 4, bpm: 3, key: 3, energy: 3))
-        #expect(Analyzer.versions == AnalyzerVersions(current: 4, bpm: 4, key: 1, energy: 2))
+        #expect(Analyzer.versions == AnalyzerVersions(current: 4, bpm: 1, key: 1, energy: 2))
         // Every floor is a version that has been stamped, so a floor can't ask for a reading nobody can make.
         for versions in [Analyzer.versions, Analyzer.fullTrackVersions] {
             #expect(versions.current == Analyzer.version)

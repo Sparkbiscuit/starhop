@@ -170,6 +170,11 @@ final class PreviewAnalysisQueue {
         try? await Task.sleep(for: Self.launchDelay)
         guard !Task.isCancelled else { return }
 
+        // Version 4 stores no preview tempo under the confidence floor. Older weak ones go in place, from the
+        // confidence each kept, rather than by fetching every preview again.
+        if let cleared = try? await Self.clearWeakPreviewTempos(database), !cleared.isEmpty {
+            Self.log.info("Cleared \(cleared.count) preview tempos under the confidence floor")
+        }
         if reanalyzesAll {
             let everything = (try? await Self.songsWithPreviews(database)) ?? []
             forced = everything
@@ -275,6 +280,11 @@ final class PreviewAnalysisQueue {
 
     private static func attemptKey(_ song: Song) -> String {
         "\(song.id)|\(song.previewURL ?? "")"
+    }
+
+    @concurrent
+    private nonisolated static func clearWeakPreviewTempos(_ database: StarhopDatabase) async throws -> [String] {
+        try database.songs.clearWeakPreviewTempos(below: Analyzer.minPreviewTempoConfidence)
     }
 
     @concurrent

@@ -153,6 +153,36 @@ public struct SongRepository: Sendable {
         }
     }
 
+    /// Clears the preview tempos the analyzer no longer stores (analyzer version 4: under `minConfidence`,
+    /// `Analyzer.minPreviewTempoConfidence`), in place and with no re-read: a preview BPM keeps the confidence
+    /// its own reading gave it. Only a live song's BPM that's a preview estimate with a confidence above 0 and
+    /// under the floor; a confidence of 0 is unknown (a web backup that carried none) and stays, and no other
+    /// source's tempo or the user's override is touched. The cleared song's key or energy from the same
+    /// preview tells `wantsPreviewAnalysis` the tempo was looked for, so it isn't fetched again. `updatedAt`
+    /// moves on each song cleared, so sync carries it. Nothing else matches afterwards, so it can run at every
+    /// launch.
+    /// - Returns: the IDs of the songs cleared.
+    @discardableResult
+    public func clearWeakPreviewTempos(below minConfidence: Double, at date: Date = Date()) throws -> [String] {
+        let stamp = EpochMilliseconds.normalized(date)
+        return try writer.write { db in
+            let previewTempos = try Self.live
+                .filter(literal: "json_extract(\"bpm\", '$.source') = \(ValueSource.previewEstimate.rawValue)")
+                .fetchAll(db)
+            var cleared: [String] = []
+            for record in previewTempos {
+                var song = record.song
+                guard let bpm = song.bpm, bpm.source == .previewEstimate, bpm.confidence > 0, bpm.confidence < minConfidence
+                else { continue }
+                song.bpm = nil
+                song.updatedAt = max(song.updatedAt, stamp)
+                try SongRecord(song).save(db)
+                cleared.append(song.id)
+            }
+            return cleared
+        }
+    }
+
     /// Writes the analyzer's estimates over the live song `id`, keeping the source ladder
     /// (`Song.applyingEstimates`): a value from a better source stays, the user's overrides are never
     /// touched, and an estimate from before its measure's current version gives way to the new one. It

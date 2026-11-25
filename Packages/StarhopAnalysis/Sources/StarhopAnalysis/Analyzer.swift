@@ -158,8 +158,10 @@ public enum Analyzer {
     /// change moves one measure of previews, bump `version` and set that measure's floor to it, so only that
     /// measure is estimated again. Version 2 changed energy; BPM and key are the web's code, so the web's
     /// values stay. Version 3 changed only whole files, so no floor here moved. Version 4 changed which
-    /// preview tempos are kept, so every preview BPM is read again once, and a weak one goes.
-    public static let versions = AnalyzerVersions(current: version, bpm: 4, key: 1, energy: 2)
+    /// preview tempos are kept, not how any is read, and a stored preview tempo carries its reading's
+    /// confidence, so the store clears the weak ones in place (`SongRepository.clearWeakPreviewTempos`)
+    /// and no floor moved: no preview is fetched again for it.
+    public static let versions = AnalyzerVersions(current: version, bpm: 1, key: 1, energy: 2)
 
     /// Whole files: the same counter, with floors of their own (docs/plans/analyzer.md, 3.3). A change to the
     /// whole-file windows or the model raises these and never re-reads a preview; a change to previews
