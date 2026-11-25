@@ -89,7 +89,7 @@ struct RootView: View {
         .sheet(isPresented: sheetBinding) {
             if let state = importer.state {
                 ImportSheet(
-                    state: state, origin: importer.origin, isCompact: isCompact,
+                    state: state, origin: importer.origin, isCompact: isCompact, readProgress: importer.readProgress,
                     onShowMap: showMap, onDone: importer.dismiss, onChooseAnother: chooseAnother
                 )
                 .environment(app)

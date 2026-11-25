@@ -46,12 +46,20 @@ final class ImportModel {
     private(set) var origin: Origin = .backup
     /// The reading state shows only after 300ms, so a quick import goes straight to its result.
     private(set) var isReadingVisible = false
+    /// How many music files are read, of how many, while a folder or several files are: "Reading 37 of 150".
+    private(set) var readProgress: ReadProgress?
+
+    struct ReadProgress: Equatable, Sendable {
+        var done: Int
+        var total: Int
+    }
     /// The file picker.
     var isImporterPresented = false
-    /// The review of a rekordbox collection, CSV playlist or music files that has read. When it closes, the
-    /// next job waits no longer.
+    /// The review of a rekordbox collection, CSV playlist or music files that has read. Its matching stops
+    /// when it's let go, and then the next job waits no longer.
     var review: FileImportModel? {
         didSet {
+            if review?.id != oldValue?.id { oldValue?.stop() }
             if review == nil { startNextJob() }
         }
     }
@@ -108,8 +116,16 @@ final class ImportModel {
         readTask?.cancel()
         readTask = nil
         queued = []
+        readProgress = nil
         state = nil
         isReadingVisible = false
+    }
+
+    /// A count from the reading, which arrives from off the main actor and may arrive out of order: the
+    /// furthest one is kept, and none after the reading is over.
+    private func noteReadProgress(done: Int, total: Int) {
+        guard case .reading = state, origin == .file, total > 1, done >= (readProgress?.done ?? 0) else { return }
+        readProgress = ReadProgress(done: done, total: total)
     }
 
     /// The file picker's answer: one file, or several music files.
@@ -214,14 +230,18 @@ final class ImportModel {
         let name = urls.count == 1 && folders.isEmpty ? first.lastPathComponent : String(localized: .fileImportFileCount(urls.count))
         state = .reading(fileName: name)
         isReadingVisible = false
+        readProgress = nil
         readTask = Task {
             guard kind != .unsupported else {
                 finish(.fileFailed(.unsupported), showSheet: true)
                 return
             }
             let reveal = revealReadingAfterDelay(showSheet: true)
-            let outcome = await FileImportReader.read(urls, folders: folders, kind: kind)
+            let outcome = await FileImportReader.read(urls, folders: folders, kind: kind) { [weak self] done, total in
+                Task { @MainActor in self?.noteReadProgress(done: done, total: total) }
+            }
             reveal.cancel()
+            readProgress = nil
             // Cancelled while it read: the sheet is gone already, and the results (and the scopes they hold)
             // go with them.
             guard !Task.isCancelled else { return }

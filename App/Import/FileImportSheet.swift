@@ -47,8 +47,12 @@ struct FileImportSheet: View {
             #endif
         }
         .background(Color.nightNavy)
+        // Matching starts when the review is up and stops when the review is let go (`ImportModel.review`), not
+        // when this view disappears: on iPhone the sheet's root appears, disappears and appears again within
+        // twenty milliseconds as it's presented, and that disappearance cancelled the matching a moment after
+        // it began. A restarted `.task` then found it "already started", and a big folder sat at "Matching 0
+        // of 150" for good (Nick pass, 2026-11-25).
         .task { model.start(music: music, library: library) }
-        .onDisappear { model.stop() }
         .onChange(of: model.result) { _, result in
             guard result != nil else { return }
             #if os(iOS)

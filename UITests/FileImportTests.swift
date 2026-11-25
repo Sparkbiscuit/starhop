@@ -22,4 +22,98 @@ final class FileImportTests: StarhopUITestCase {
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "the sheet leaves after Done")
     }
+
+    // MARK: - A big folder, a slow catalog
+
+    /// Nick pass, 2026-11-25: a folder of 150 music files sat at "Matching 0 of 150" with Import greyed, and
+    /// matching held Import. The catalog here is a stand-in (`-StarhopSlowCatalog`) that takes two seconds
+    /// over each request, allows a few at once and then one every two seconds, and has none of the songs.
+    /// Import is gold the moment the review opens, the count moves while matching goes on, and pressing
+    /// Import before it's done brings every song in.
+    @MainActor
+    func testBigFolderImportsWhileMatching() throws {
+        let folder = try makeCrate(count: 150)
+        let app = try launch(
+            .empty, "-StarhopSection", "library", "-StarhopSlowCatalog", "2000", "-StarhopImportMusic", folder.path
+        )
+        let importButton = byID(app, "fileImport.import")
+        waitFor(importButton, "the review's Import", timeout: 120)
+        XCTAssertTrue(importButton.isEnabled, "Import, though matching has only begun")
+        let matching = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Matching")).firstMatch
+        XCTAssertTrue(matching.waitForExistence(timeout: 10), "the review's title counts the matching")
+        XCTAssertTrue(matching.label.hasSuffix("of 150"), "the count is of 150: \(matching.label)")
+
+        // The count moves as answers come in.
+        let deadline = Date().addingTimeInterval(60)
+        var counted = 0
+        while Date() < deadline {
+            counted = Int(matching.label.split(separator: " ").dropFirst().first ?? "") ?? 0
+            if counted >= 3 { break }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertGreaterThanOrEqual(counted, 3, "the count moved off 0 within a minute: \(matching.label)")
+        XCTAssertLessThan(counted, 150, "matching is still going when Import is pressed")
+
+        importButton.tap()
+        let done = byID(app, "fileImport.done")
+        waitFor(done, "the summary's Done", timeout: 30)
+        // Every song came in, the ones with no answer yet as their tags have them.
+        let headline = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "150")).firstMatch
+        XCTAssertTrue(headline.waitForExistence(timeout: 5), "the summary says 150 songs came in")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), "the sheet leaves after Done")
+    }
+
+    /// A folder says how many of how many files it has read, as the Library's line does, and Cancel stops the
+    /// reading.
+    @MainActor
+    func testFolderReadingSaysHowManyOfHowMany() throws {
+        let folder = try makeCrate(count: 400)
+        let app = try launch(.empty, "-StarhopSection", "library", "-StarhopNoCatalog", "YES", "-StarhopImportMusic", folder.path)
+        let reading = byID(app, "import.readingTitle")
+        XCTAssertTrue(reading.waitForExistence(timeout: 30), "the reading sheet")
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !reading.label.contains("of 400") { Thread.sleep(forTimeInterval: 0.25) }
+        XCTAssertTrue(reading.label.contains("of 400"), "the reading says how many of how many: \(reading.label)")
+        let cancel = byID(app, "import.cancelReading")
+        XCTAssertTrue(cancel.exists, "Cancel is on the reading sheet")
+        cancel.tap()
+        XCTAssertTrue(reading.waitForNonExistence(timeout: 10), "the reading stops and the sheet leaves")
+        XCTAssertFalse(byID(app, "fileImport.import").exists, "no review opens after Cancel")
+    }
+
+    /// A folder of `count` copies of analyzer step 1's MP3 fixture, each with its own title and artist tag in
+    /// front (the Nick pass's crate), written under this checkout's `build/` and removed after the test.
+    private func makeCrate(count: Int) throws -> URL {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let fixture = root.appending(path: "Packages/StarhopAnalysis/Tests/StarhopAnalysisTests/Fixtures/loop-124-a-minor.mp3")
+        guard FileManager.default.fileExists(atPath: fixture.path) else { throw XCTSkip("no fixture at \(fixture.path)") }
+        let audio = try Data(contentsOf: fixture)
+        let folder = root.appending(path: "build/uitest-crates/crate-\(UUID().uuidString)", directoryHint: .isDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            throw XCTSkip("can't write \(folder.path): \(error)")
+        }
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        for n in 1...count {
+            let name = String(format: "Crate Track %03d", n)
+            let tag = Self.id3(title: name, artist: "Crate Artist \(n)")
+            try (tag + audio).write(to: folder.appending(path: name + ".mp3"))
+        }
+        return folder
+    }
+
+    /// An ID3v2.3 tag with a title and an artist.
+    private static func id3(title: String, artist: String) -> Data {
+        func frame(_ id: String, _ text: String) -> [UInt8] {
+            let body: [UInt8] = [0] + Array(text.utf8)
+            let size = UInt32(body.count)
+            return Array(id.utf8) + [UInt8(size >> 24), UInt8(size >> 16 & 0xFF), UInt8(size >> 8 & 0xFF), UInt8(size & 0xFF), 0, 0] + body
+        }
+        let frames = frame("TIT2", title) + frame("TPE1", artist)
+        let size = frames.count
+        let syncsafe = [UInt8(size >> 21 & 0x7F), UInt8(size >> 14 & 0x7F), UInt8(size >> 7 & 0x7F), UInt8(size & 0x7F)]
+        return Data(Array("ID3".utf8) + [3, 0, 0] + syncsafe + frames)
+    }
 }

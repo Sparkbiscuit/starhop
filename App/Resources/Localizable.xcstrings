@@ -3169,6 +3169,18 @@
         }
       }
     },
+    "import.readingProgress" : {
+      "comment" : "Import sheet while several music files, or a folder of them, are read before their review: how many are done of how many (\"Reading 37 of 150\"). The count the Library's line gives, on the reading sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "import.readingFile" : {
       "comment" : "Import sheet: a rekordbox collection, CSV playlist or music files being read before their review.",
       "extractionState" : "manual",

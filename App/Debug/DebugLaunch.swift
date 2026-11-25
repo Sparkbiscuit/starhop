@@ -34,6 +34,8 @@ import SwiftUI
 /// - `-StarhopImportMusic <path>[|<path>...]`: import music files as a drop or the file picker would, through
 ///   their review, so Import hands them to the whole-file reading (`FullTrackQueue`). With
 ///   `-StarhopNoCatalog YES` the review doesn't look them up in Apple Music: each comes in as its tags have it.
+/// - `-StarhopSlowCatalog <ms>`: imports and the backfill ask a stand-in catalog (`SlowCatalog`) that takes that
+///   long over each request, is rate-limited, and never has the song, so a big import is tried with no network.
 /// - `-StarhopFileReview rekordbox|csv|files`: open a file's review on a small made-up rekordbox collection,
 ///   Exportify CSV or three music files (`ImportReviewFixtures`). The CSV and files are matched to Apple
 ///   Music as a real import's are, so their rows fill in as the answers arrive.

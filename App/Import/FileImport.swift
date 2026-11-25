@@ -37,9 +37,11 @@ enum FileImportReader {
     static let readTimeLimit: Duration = .seconds(60)
 
     /// `folders` are looked through for music (`ImportFolder`) and add to a music import's files.
+    /// `progress` hears how many music files are read, of how many, as each is.
     @concurrent
     static func read(
-        _ urls: [URL], folders: [URL] = [], kind: ImportFileKind, at date: Date = Date()
+        _ urls: [URL], folders: [URL] = [], kind: ImportFileKind, at date: Date = Date(),
+        progress: (@Sendable (_ done: Int, _ total: Int) -> Void)? = nil
     ) async -> Result<FileImportRead, FileImportFailure> {
         switch kind {
         case .rekordbox:
@@ -71,7 +73,7 @@ enum FileImportReader {
                 scoped += found.files.map { ScopedFile($0, inside: folder) }
             }
             do {
-                var batch = try await AudioFileReader().read(scoped.map(\.url), at: date)
+                var batch = try await AudioFileReader().read(scoped.map(\.url), at: date, progress: progress)
                 // Music past the folders' limit isn't read, and the review says so as skipped.
                 batch.skipped += leftOut
                 // `AudioFileReader` names each track "f<index>" by its place in `scoped`.
