@@ -37,6 +37,8 @@ import SwiftUI
 /// - `-StarhopFileReview rekordbox|csv|files`: open a file's review on a small made-up rekordbox collection,
 ///   Exportify CSV or three music files (`ImportReviewFixtures`). The CSV and files are matched to Apple
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
+/// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
+///   (`-StarhopSnapshotRectFile`) is of its window.
 /// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
 ///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.

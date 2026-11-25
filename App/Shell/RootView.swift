@@ -27,6 +27,10 @@ struct RootView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    #if DEBUG && os(macOS)
+    /// For `-StarhopOpenSettings` (App/Debug/DebugLaunch.swift).
+    @Environment(\.openSettings) private var openSettings
+    #endif
 
     init(library: LibraryModel) {
         _actions = State(initialValue: LibraryActions(library: library))
@@ -170,6 +174,9 @@ struct RootView: View {
             app.ensureFocus(in: library)
             #if DEBUG
             await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
+            #if os(macOS)
+            if DebugFlags.bool("StarhopOpenSettings") { openSettings() }
+            #endif
             #endif
         }
     }
