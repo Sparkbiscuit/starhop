@@ -45,7 +45,7 @@ Note the time you start. Keep a running log of each step's start time in `build/
 
 ### 1. Read (10 minutes at most)
 
-1. `docs/design/nick-ledger.md`, all of it: the rules (N1, N2, ...), "Kept: don't undo these" and "What gets past us".
+1. `docs/design/nick-ledger.md`, all of it: the rules (N1, N2, ...), "Kept: don't undo these", "What gets past us" and "Open questions for Nick". A rule counts only if it traces to Nick's own words (a message he typed, his TestFlight feedback, or a doc quoting him), never to a lead's or agent's paraphrase. A rule whose only source is a brief is unconfirmed: report what breaks it as "new", not as his.
 2. The headers of `Tools/shots/shoot.sh` and `Tools/uitests/run.sh`, and the flag list at the top of `App/Debug/DebugLaunch.swift`. That list is how you reach any screen and state.
 3. `UITests/README.md`'s table of suites, only if you'll run a UI test (step 4b).
 4. `Tools/release/whats-to-test.txt`: what Nick will be told to try. He reads it first and tries what it says, so those flows rank first.
@@ -133,10 +133,10 @@ Tools/uitests/extract-shots.sh build/uitests/phone-<stamp>.xcresult build/nick-p
 - When a finding is plainly one line of code (a caption, a colour), name the file and line in the fix. Don't go hunting for it.
 - For each flow, check:
   - **the ledger lines** that apply to its area (the table's Area column), and "Kept: don't undo these";
-  - **"What gets past us"**, every point: what Nick does before the tap, a tap that seems to do nothing, fresh data, a newcomer's understanding, a thing said twice, builders' words, the Mac, what a DJ hears;
+  - **"What gets past us"**, every point: what Nick does before the tap, a tap that seems to do nothing, fresh data, a newcomer's understanding, builders' words, the Mac, what a DJ hears;
   - **one question: would a DJ using this mid-set be surprised, slowed or confused?** Mid-set means one hand, a glance, low light, no time to read a sentence.
 - Read the whole screen, not only the part that changed: Nick does.
-- Check the new words against N1 to N4 and against each other: the same thing named two ways, a sentence where a word would do, a word Nick wouldn't use.
+- Check the new words against N1, N2 and N4 and against each other: the same thing named two ways, a sentence where a word would do, a word Nick wouldn't use.
 
 ### 6. Write the report
 

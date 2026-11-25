@@ -2,6 +2,8 @@
 
 Every piece of app feedback Nick has given, as rules a reviewer can check on screen. The Nick pass (`.claude/agents/nick-pass.md`) checks each TestFlight candidate against this page before Nick sees it.
 
+**Every rule traces to Nick's own words:** a message he typed, his TestFlight feedback, or a doc quoting him. A lead's or agent's paraphrase isn't a source; until he confirms it, it goes under "Open questions for Nick".
+
 **Add a line the same day Nick catches something,** whether he says it in chat, in TestFlight feedback or on a call: the rule as something you can see on screen, the area, the date and build, and what enforces it. If a test or script could enforce it, write it and name it here. A rule Nick reverses gets struck through with the date, not deleted.
 
 Sources: his own messages in the session transcripts (2026-11-15 to 2026-11-24), his two TestFlight feedback submissions (build 40), docs/decisions.md, docs/status.md, and the usability passes and art bar where they act on his notes. Dates are Eastern time. "Words" means a rule written down with nothing that fails when it's broken.
@@ -14,7 +16,6 @@ The overall question, in his words: the app should work "just exactly the way th
 |---|---|---|---|---|
 | N1 | No em or en dashes in any word a user sees. Copy is short, uses contractions, and puts the point first. | wording | 2026-11-16 | script: `Tools/strings/check.py` (dashes, every key approved) |
 | N2 | The plain register: names and facts. No line explains what the screen already shows, and nothing sounds like marketing. | wording | 2026-11-17 | words (HANDOFF.md, Words) |
-| N3 | A fact is said once per place. A value isn't restated beside or under itself: the Song page's key tile showed "8A" with "A minor" right under it. | wording, Song | 2026-11-24 (503) | none |
 | N4 | The app's own names, the same everywhere: Star Map (never "Network", "map" alone or "sky"), Keys, Links, One Song, Add Songs, Jot a Transition, Show in Star Map. A builder's name on screen is a finding. | wording | 2026-11-17 (143), 2026-11-18 | words (decisions.md, 2026-11-18) |
 | N5 | Nothing says "Segue", and a Release build offers no Segue backup import. | wording, import | 2026-11-17 (143) | code (`ImportModel` refuses Segue files in Release); no test |
 | N6 | Length credits Apple Music when that's provable, and only then. | Song | 2026-11-16 | test (VoiceOverTests, Song's length credit) |
@@ -53,7 +54,7 @@ The overall question, in his words: the app should work "just exactly the way th
 | N39 | Starhop plans; it never mixes. No decks, beatmatching, crossfades or audio export anywhere. | look | 2026-11-15 | words |
 | N40 | The Mac is a Mac app, not a phone app in a window: every feature reachable from the sidebar, the toolbar and the menus, in the app's night and gold. | Mac | 2026-11-17 (143) | words (art-bar.md rule 12) |
 
-**40 rules. By area** (a rule with two areas counts in each): map 8, import 7, wording 5, navigation 5, look 4, Mac 4, interaction 3, Song 3, Library 3, layout 2, icon 2, iPad 2, data 2, Jot 2, iPhone 1, onboarding 1, Find a Path 1.
+**39 rules** (N3 was withdrawn: see "Open questions for Nick"). **By area** (a rule with two areas counts in each): map 8, import 7, navigation 5, wording 4, look 4, Mac 4, interaction 3, Library 3, layout 2, icon 2, iPad 2, data 2, Jot 2, Song 2, iPhone 1, onboarding 1, Find a Path 1.
 
 ## Kept: don't undo these
 
@@ -72,7 +73,12 @@ The kinds of things Nick has caught that the tests, the gates and the agents did
 2. **A tap that seems to do nothing.** Show on Map "did nothing" on an unlinked song, and a fresh import "had no idea" about 240 songs: the code worked, but nothing on screen said so. Ask what a person sees in the second after each tap.
 3. **Real size and fresh data.** The 32-song seed has every value filled in. Nick's 240-song playlist came in bare on the Mac. Look at songs with nothing yet: no key, no art, no preview, still reading.
 4. **Understanding, not looks.** Three map views behind two toggles and two kinds of Back each passed the visual gate. The builders knew the model; a newcomer doesn't. Read every screen as someone who has never seen Starhop.
-5. **Saying a thing twice.** "8A" over "A minor": each piece passes on its own; together they say one fact twice. Read a screen as a whole, not tile by tile.
-6. **Builders' words.** "Network", "Map", "Constellations", "Segue" all made it to the screen because they were the code's names. Check every word against N4.
-7. **The Mac.** It's shot least (its screen was locked for whole nights), it shares a sandbox with the TestFlight app, and it shipped a launch crash in build 245 that no simulator could show. Nick found adding songs hidden behind a chevron there. He uses it; give it real attention whenever a change can reach it.
-8. **What a DJ hears.** Energy came out a few points off on songs he knows: the analyzer agreed with its own tests, but a DJ knows the songs. Ask whether a value or a suggestion is plausible, not only whether it's drawn right.
+5. **Builders' words.** "Network", "Map", "Constellations", "Segue" all made it to the screen because they were the code's names. Check every word against N4.
+6. **The Mac.** It's shot least (its screen was locked for whole nights), it shares a sandbox with the TestFlight app, and it shipped a launch crash in build 245 that no simulator could show. Nick found adding songs hidden behind a chevron there. He uses it; give it real attention whenever a change can reach it.
+7. **What a DJ hears.** Energy came out a few points off on songs he knows: the analyzer agreed with its own tests, but a DJ knows the songs. Ask whether a value or a suggestion is plausible, not only whether it's drawn right.
+
+## Open questions for Nick
+
+Things a reviewer noticed that no rule of his covers yet. Ask him; each becomes a rule, or a line under "Kept", from his answer.
+
+- **The key code with its name under it.** The Song page's key tile shows the Camelot code with the key's name under it ("8A", then "A minor"), and so does the selected star's label on the Star Map. Is that fine, or redundant? (Was N3, 2026-11-24: written from a lead's brief that turned Nick's description of the screen into a complaint. He described it; he didn't flag it.)
