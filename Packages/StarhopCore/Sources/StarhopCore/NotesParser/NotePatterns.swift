@@ -85,6 +85,19 @@ enum NotePatterns {
         return nil
     }
 
+    /// `text` up to the first mashup separator ("x", "vs", "+", " / "): what comes after one is another song's.
+    /// A slash inside a word ("AC/DC") isn't one.
+    static func stoppingAtMashupSeparator(_ text: Scalars) -> Scalars {
+        for i in text.indices {
+            guard let end = mashupSeparatorEnd(text, at: i) else { continue }
+            let r = JSText.skipWhitespace(text, from: i)
+            let bareSlash = r < text.count && text[r] == "/" && r == i && i > 0 && !JSText.isWhitespace(text[i - 1]) && end == i + 1
+            if bareSlash { continue }
+            return Array(text[..<i])
+        }
+        return text
+    }
+
     /// `MASHUP.test(text)`.
     static func containsMashup(_ text: Scalars) -> Bool {
         JSText.test(text) { mashupSeparatorEnd(text, at: $0) }
@@ -262,6 +275,9 @@ enum NotePatterns {
     /// alone or after those words ("Radio Edit feat. Mira Vale"). Anything else is a note. The web has no
     /// such distinction: every parenthetical is a note there.
     static func isVersionParenthetical(_ inner: Scalars) -> Bool {
+        // A release credit is written in Title Case; a lowercase parenthetical is a DJ's note ("smooth mix",
+        // "long mix", "live", "cover"). The check is on the words as typed, before they're lowercased below.
+        guard readsLikeCredit(inner) else { return false }
         // Each word without the punctuation around it ("feat." and "Mira," are words); a "?" stays, so a
         // question isn't a version.
         let edge: Set<Character> = [".", ",", ";", ":", "!", "&", "+", "/"]
@@ -284,6 +300,41 @@ enum NotePatterns {
         return isVersionPhrase(words)
     }
 
+    /// The words that may stay lowercase in a credit: "feat." and its forms, and "and".
+    private static let lowercaseCreditWords: Set<String> = ["feat", "ft", "featuring", "and"]
+
+    /// Whether every word starts with a capital or a digit (a year, "VIP"), apart from "feat." and "and".
+    private static func readsLikeCredit(_ inner: Scalars) -> Bool {
+        let edge: Set<Character> = [".", ",", ";", ":", "!", "&", "+", "/", "-"]
+        for word in inner.string.split(whereSeparator: { $0.isWhitespace }) {
+            let trimmed = word.drop(while: { edge.contains($0) })
+            guard let first = trimmed.first else { continue }
+            var bare = Substring(trimmed.lowercased())
+            while let last = bare.last, edge.contains(last) { bare = bare.dropLast() }
+            if lowercaseCreditWords.contains(String(bare)) { continue }
+            if first.isLowercase { return false }
+        }
+        return true
+    }
+
+    /// The small words a Title Case title keeps lowercase.
+    private static let titleConnectors: Set<String> = [
+        "x", "vs", "vs.", "and", "of", "the", "a", "an", "in", "on", "to", "for", "with", "at", "or", "feat", "feat.", "ft", "ft.",
+    ]
+
+    /// Whether the text inside a parenthetical reads like a song's own name: it starts with a capital or a
+    /// digit and every other word is capitalised or a small connector ("Hear Me Tonight", "Night Bus x
+    /// Odd Harbour / Edit"). "so good" and "long blend" don't; they're notes.
+    static func readsLikeTitle(_ inner: Scalars) -> Bool {
+        let words = inner.string.split(whereSeparator: { $0.isWhitespace })
+        guard let first = words.first?.first, !first.isLowercase else { return false }
+        for word in words.dropFirst() {
+            guard let c = word.first, c.isLowercase else { continue }
+            if !titleConnectors.contains(word.lowercased()) { return false }
+        }
+        return true
+    }
+
     private static func isVersionPhrase(_ words: [String]) -> Bool {
         func isYear(_ word: String) -> Bool {
             word.count == 4 && word.allSatisfy(\.isASCII) && word.allSatisfy(\.isNumber)
@@ -300,9 +351,10 @@ enum NotePatterns {
 
     // MARK: - The mashup marker
 
-    /// Where a trailing "mashup" (or "mash-up", any case) starts in `text`, when it's the last word and another
-    /// word comes before it: "Lantern Road mashup" is the song "Lantern Road", played as a mashup. Nil
-    /// otherwise, so a song called just "Mashup", or "Lantern Roadmashup", is a name. The web has no marker.
+    /// Where a trailing "mashup" (or "mash-up") starts in `text`, when it's the last word, it's all lowercase and
+    /// another word comes before it: "Lantern Road mashup" is the song "Lantern Road", played as a mashup. Nil
+    /// otherwise, so a song called just "Mashup", "Lantern Roadmashup" or "The Mashup" (a capital means the
+    /// word is part of a title) is a name. The web has no marker.
     static func trailingMashupMarker(_ text: Scalars) -> Int? {
         var end = text.count
         while end > 0, JSText.isWhitespace(text[end - 1]) {
@@ -310,11 +362,17 @@ enum NotePatterns {
         }
         for word in ["mashup", "mash-up"] {
             let start = end - word.unicodeScalars.count
-            guard start > 0, JSText.hasToken(word, in: text, at: start), JSText.isWhitespace(text[start - 1]),
+            guard start > 0, JSText.hasToken(word, in: text, at: start, ignoringCase: false), JSText.isWhitespace(text[start - 1]),
                   !JSText.trim(Array(text[..<start])).isEmpty else { continue }
             return start
         }
         return nil
+    }
+
+    /// Whether `text` is just the lowercase marker word, with nothing else.
+    static func isBareMashupMarker(_ text: Scalars) -> Bool {
+        let s = JSText.trim(text).string
+        return s == "mashup" || s == "mash-up"
     }
 
     /// `KEY_HINT = /\bin\s+([a-g](?:\s?(?:flat|sharp|b|#|♭|♯))?(?:\s?(?:m|min|minor|maj|major))?)\s*$/i`:
@@ -400,6 +458,27 @@ enum NotePatterns {
     /// so the earliest such dash wins, and the first alternative (space before the dash) is tried in full
     /// before the second. `.` refuses line terminators, as JavaScript's does.
     static func dashHints(_ raw: Scalars) -> (title: Scalars, artist: Scalars)? {
+        // Trailing version parentheses ("Title - Artist (Extended Mix)") belong to neither side: they're set
+        // aside before the split so the artist hint is just the artist.
+        let base = settingAsideTrailingVersions(raw)
+        return base.count == raw.count ? splitAtDash(raw) : splitAtDash(base)
+    }
+
+    /// `raw` without the run of version parentheticals at its end, when something else is left.
+    private static func settingAsideTrailingVersions(_ raw: Scalars) -> Scalars {
+        var end = JSText.trim(raw).count
+        var trimmed = JSText.trim(raw)
+        while end > 0, trimmed[end - 1] == ")" {
+            guard let open = trimmed[..<(end - 1)].lastIndex(of: "("),
+                  !trimmed[open..<(end - 1)].contains(")"),
+                  isVersionParenthetical(JSText.trim(Array(trimmed[(open + 1)..<(end - 1)]))) else { break }
+            trimmed = JSText.trim(Array(trimmed[..<open]))
+            end = trimmed.count
+        }
+        return end > 0 && trimmed.count < JSText.trim(raw).count ? trimmed : raw
+    }
+
+    private static func splitAtDash(_ raw: Scalars) -> (title: Scalars, artist: Scalars)? {
         let n = raw.count
         guard n >= 3 else { return nil }
         /// `(.+)$` from `x`.
