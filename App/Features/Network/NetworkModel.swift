@@ -1075,7 +1075,8 @@ final class NetworkModel {
         isPlaced = false
         hovered = nil
         isBusy = false
-        clock.stop()
+        // Let the display link go; the sky makes a new one when it moves again.
+        clock.invalidate()
     }
 
     func disappeared() {
