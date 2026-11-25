@@ -4,7 +4,7 @@ import Foundation
 /// `web/src/lib/state.ts` writes it.
 ///
 /// The types mirror `web/src/lib/model.ts` field for field, with the web's names and its epoch-millisecond
-/// numbers, so a bundle decodes and encodes without loss. `WebBundle.snapshot(analysisSource:)` converts it
+/// numbers, so a bundle decodes and encodes without loss. `WebBundle.snapshot()` converts it
 /// to native values (docs/spec/data-model.md, Backups and imports).
 ///
 /// Decoding is forgiving below the top level: a missing list is empty, and a field with an unexpected value

@@ -60,7 +60,7 @@ struct SyncSchemaTests {
         #expect(before["song"]?.count == 3)
 
         let database = try StarhopDatabase(queue)
-        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4"])
+        #expect(try database.reader.read { db in try StarhopSchema.migrator.appliedIdentifiers(db) } == ["v1", "v2", "v3", "v4", "v5", "v6", "v7"])
         #expect(try rows() == before)
         #expect(try pending(database).isEmpty, "a library isn't uploaded until sync starts for an account")
     }

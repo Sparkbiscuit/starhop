@@ -13,6 +13,8 @@ enum KeyFinding {
         case finding(Int)
         /// Previews being read: how many are done, of how many.
         case reading(done: Int, total: Int)
+        /// Music files being read: how many are done, of how many.
+        case readingFiles(done: Int, total: Int)
         /// Nothing more to try, and this many songs have no key.
         case noKey(Int)
         /// Previews can't load for lack of a connection.
@@ -24,6 +26,7 @@ enum KeyFinding {
             switch self {
             case let .finding(remaining): .starMapWorkFinding(remaining)
             case let .reading(done, total): .starMapWorkReading(done, total)
+            case let .readingFiles(done, total): .starMapWorkReadingFiles(done, total)
             case let .noKey(count): .starMapNoKeyCount(count)
             case .offline: .starMapWorkOffline
             case .filesPaused(lowPower: true): .starMapWorkFilesPausedLowPower
@@ -42,8 +45,9 @@ enum KeyFinding {
         if let work = LibraryWork(backfill: backfill, analysis: analysis, files: files) {
             switch work.stage {
             case let .finding(remaining): return .finding(remaining)
-            // The sky says what the files are read for: BPM and key.
-            case let .readingFiles(done, total), let .reading(done, total): return .reading(done: done, total: total)
+            // The Library's stage, in the sky's words (docs/design/analyzer-states.md, the Star Map's key line).
+            case let .readingFiles(done, total): return .readingFiles(done: done, total: total)
+            case let .reading(done, total): return .reading(done: done, total: total)
             case let .filesPaused(lowPower): return .filesPaused(lowPower: lowPower)
             case .waitingForConnection: return .offline
             }

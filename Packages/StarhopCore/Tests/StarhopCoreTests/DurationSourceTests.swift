@@ -97,9 +97,9 @@ struct DurationSourceTests {
 
     @Test("A catalog match's length is Apple's")
     func catalogCandidate() {
-        let song = Song(candidate: CatalogCandidate(appleMusicId: "9", title: "A", artist: "B", durationMs: 180_000), addedAt: day)
+        let song = Song(candidate: CatalogCandidate(appleMusicId: "9", title: "A", artist: "B", durationMs: 180_000), at: day)
         #expect(song.durationSource == .appleMusic)
-        let bare = Song(candidate: CatalogCandidate(appleMusicId: "9", title: "A", artist: "B"), addedAt: day)
+        let bare = Song(candidate: CatalogCandidate(appleMusicId: "9", title: "A", artist: "B"), at: day)
         #expect(bare.durationSource == nil)
     }
 

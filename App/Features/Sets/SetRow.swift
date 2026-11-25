@@ -25,7 +25,8 @@ struct SetRow: View {
                 Text(verbatim: SetSummary.text(songs: songs))
                     .font(.subheadline)
                     .setSecondaryText()
-                    .lineLimit(1)
+                    // Whole at accessibility sizes, as the name is: "4 songs, 18…" cut the length.
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 if !songs.isEmpty {
                     SetKeyStrip(keys: songs.map(\.effectiveKey))
                         .padding(.top, 4)

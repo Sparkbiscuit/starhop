@@ -2,15 +2,19 @@ import AnalysisEval
 import Foundation
 
 let usage = """
-    analysis-eval features <audio dir> [--set NAME] [--decoder auto|audiotoolbox|f32] [--out FILE] [--partial] [--data DIR]
+    analysis-eval features <audio dir> [--pipeline clip|file] [--set NAME] [--decoder auto|audiotoolbox|f32] [--out FILE] [--partial] [--data DIR]
         Reads every audio file in the folder through the Swift analyzer and writes one JSON line per track
-        (the format is in the README). With --set the lines go to data/NAME/features.jsonl, for the labelled
-        songs only, and a set with songs the folder lacks is not written unless --partial. Without --set they
-        go to --out, or stdout. The file's name without its extension is the track id.
-    analysis-eval score <set> [--songs] [--record] [--features FILE] [--data DIR]
+        (the format is in the README). --pipeline clip (the default) reads the first 45 seconds as the app
+        reads a preview; --pipeline file reads each whole file with FullTrackAnalyzer, as the app reads an
+        import (--decoder doesn't apply). With --set the lines go to data/NAME/features.jsonl, for the
+        labelled songs only, and a set with songs the folder lacks is not written unless --partial. Without
+        --set they go to --out, or stdout. The file's name without its extension is the track id.
+    analysis-eval score <set> [--songs] [--record] [--features FILE] [--labels FILE] [--data DIR]
         Joins data/<set>/labels.json with its cached features and prints every metric with its count, by split
         and by genre. --songs lists each song. --record writes the scores to recorded.json, the floor
-        RecordedTests holds the cache to.
+        RecordedTests holds the cache to. --labels FILE reads the truth from a file outside data/ (a set whose
+        labels must stay out of the repo); <set> may then be left out, and the features default to
+        features.jsonl beside the labels. Such a set can't be recorded.
     analysis-eval sets
         Lists the sets under data/.
     """
@@ -36,8 +40,15 @@ func takeSwitch(_ flag: String, from arguments: inout [String]) -> Bool {
 }
 
 func finish(_ arguments: [String], expecting count: Int) {
+    finish(arguments, expecting: count...count)
+}
+
+func finish(_ arguments: [String], expecting counts: ClosedRange<Int>) {
     if let stray = arguments.first(where: { $0.hasPrefix("--") }) { fail("unknown option \(stray)\n\n\(usage)") }
-    guard arguments.count == count else { fail("expected \(count) argument\(count == 1 ? "" : "s"), got \(arguments.count)\n\n\(usage)") }
+    guard counts.contains(arguments.count) else {
+        let wanted = counts.lowerBound == counts.upperBound ? "\(counts.lowerBound)" : "\(counts.lowerBound) or \(counts.upperBound)"
+        fail("expected \(wanted) argument\(counts.upperBound == 1 ? "" : "s"), got \(arguments.count)\n\n\(usage)")
+    }
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -53,9 +64,13 @@ switch command {
 case "features":
     let set = take("--set", from: &arguments)
     let outPath = take("--out", from: &arguments)
-    let decoderName = take("--decoder", from: &arguments) ?? "auto"
+    let decoderFlag = take("--decoder", from: &arguments)
+    let pipelineName = take("--pipeline", from: &arguments) ?? Extraction.Pipeline.clip.rawValue
     let partial = takeSwitch("--partial", from: &arguments)
     finish(arguments, expecting: 1)
+    guard let pipeline = Extraction.Pipeline(rawValue: pipelineName) else { fail("--pipeline is clip or file") }
+    if pipeline == .file, decoderFlag != nil { fail("--decoder is for the clip pipeline; the whole-file analyzer has its own reader") }
+    let decoderName = decoderFlag ?? "auto"
     let choice: Extraction.Choice
     switch decoderName {
     case "auto": choice = .auto
@@ -70,8 +85,14 @@ case "features":
     }
     let run: Extraction.Run
     do {
-        run = try Extraction.run(directory: directory, only: labels?.tracks.map(\.id), choice: choice) { id in
+        let progress: @Sendable (String) -> Void = { id in
             FileHandle.standardError.write(Data("  \(id)\n".utf8))
+        }
+        switch pipeline {
+        case .clip:
+            run = try Extraction.run(directory: directory, only: labels?.tracks.map(\.id), choice: choice, progress: progress)
+        case .file:
+            run = try await Extraction.runFiles(directory: directory, only: labels?.tracks.map(\.id), progress: progress)
         }
     } catch {
         fail("can't read \(directory.path): \(error)")
@@ -106,11 +127,21 @@ case "score":
     let showSongs = takeSwitch("--songs", from: &arguments)
     let record = takeSwitch("--record", from: &arguments)
     let featuresPath = take("--features", from: &arguments)
-    finish(arguments, expecting: 1)
-    let set = arguments[0]
+    let labelsPath = take("--labels", from: &arguments)
+    finish(arguments, expecting: labelsPath == nil ? 1...1 : 0...1)
+    let set = arguments.first
     if record && featuresPath != nil { fail("--record scores the set's own cache; drop --features") }
+    if record && labelsPath != nil { fail("--record is for the sets under data/; labels from --labels stay out of the repo and can't be recorded") }
     do {
-        let scoring = try Scoring.load(set, data: data, features: featuresPath.map { URL(fileURLWithPath: $0) })
+        let features = featuresPath.map { URL(fileURLWithPath: $0) }
+        let scoring: Scoring
+        if let labelsPath {
+            scoring = try Scoring.load(labelsFile: URL(fileURLWithPath: labelsPath), set: set, features: features)
+        } else if let set {
+            scoring = try Scoring.load(set, data: data, features: features)
+        } else {
+            fail("score needs a set")
+        }
         print(Report.render(scoring))
         if showSongs {
             print("")
@@ -120,10 +151,10 @@ case "score":
             guard scoring.missing.isEmpty else { fail("not recording: \(scoring.missing.count) labelled songs have no features") }
             var file = (try? RecordedFile.read()) ?? RecordedFile()
             let entry = RecordedFile.entry(for: scoring, on: RecordedFile.today())
-            file.sets[set] = entry
+            file.sets[scoring.labels.set] = entry
             try file.write()
             print("")
-            print("Recorded \(set) to \(EvalPaths.recorded.path)")
+            print("Recorded \(scoring.labels.set) to \(EvalPaths.recorded.path)")
             print(Report.recordedSummary(entry))
         }
     } catch {

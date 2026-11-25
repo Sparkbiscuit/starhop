@@ -37,11 +37,20 @@ Run `features` from a release build: the clip analyzer takes about 110 ms a clip
 
 | Command | What it does |
 |---|---|
-| `features <dir> [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. |
-| `score <set> [--songs] [--record] [--features FILE]` | The report. `--songs` adds every song with truth, answer and verdict. `--features` scores another file instead of the cache (for comparing decoders; it can't be recorded). `--record` writes the scores to `recorded.json`. |
+| `features <dir> [--pipeline clip\|file] [--set NAME] [--decoder auto\|audiotoolbox\|f32] [--out FILE] [--partial]` | One line per audio file; the file's name without its extension is the track id. With `--set`, only the set's labelled songs, written to `data/NAME/features.jsonl`; a folder that lacks some of them writes nothing unless `--partial`. Without `--set`, lines go to `--out` or stdout. Exit 2 when any file failed or was missing. `--pipeline file` reads whole files (below). |
+| `score [<set>] [--songs] [--record] [--features FILE] [--labels FILE]` | The report. `--songs` adds every song with truth, answer and verdict. `--features` scores another file instead of the cache (for comparing decoders; it can't be recorded). `--labels` reads the truth from a file outside `data/` (below). `--record` writes the scores to `recorded.json`. |
 | `sets` | Lists the sets under `data/`. |
 
 `--decoder auto` reads a file with `PreviewDecoder` (AudioToolbox, the app's own, in memory) when it can, and the `.f32` otherwise. The clip pipeline reads the first 45 seconds, as the app reads a preview.
+
+`--pipeline file` hands each file's URL to `FullTrackAnalyzer.analyze`, which decodes it from start to end with AVFoundation, as the app reads an import (so `--decoder` doesn't apply). It reads `m4a`, `mp3`, `wav`, `aif`, `aiff`, `caf`, `aac`, `flac` and `mp4`, and runs the files one at a time. A file that won't read is named with its typed reason (`protected`, `damaged`, `tooLong`, `silent`, `timedOut`, ...) on stderr, and the rest still run. Run it from a release build: the debug build is many times slower.
+
+**Labels outside the repo.** `score --labels FILE` takes a `labels.json` from anywhere (put it under `build/`, which is ignored) and scores it against `--features FILE`, or against the `features.jsonl` beside it. `<set>` may be left out; if it's given it must match the file's `set`. It writes nothing under `data/`, `--record` refuses it, and nothing in `RecordedTests` sees it, so labels that must stay private (a person's own files) never reach the gate or the repo. Files with no label are listed as `ignored, no label` in the report and never scored:
+
+```
+analysis-eval features <audio dir> --pipeline file --out build/datasets/<set>/features.jsonl
+analysis-eval score --labels build/datasets/<set>/labels.json
+```
 
 ## What's in `data/`
 
@@ -82,8 +91,8 @@ One compact JSON object per line, keys sorted, in the label order. Format 1. A r
 |---|---|
 | `format` | 1 |
 | `id` | The label's id |
-| `pipeline` | `clip`: `Analyzer.analyze` over the first 45 seconds. `file`: the whole-file analyzer (step 1), when it's wired in |
-| `decoder` | `audiotoolbox` (`PreviewDecoder`, the app's own) or `f32` (the web harness's ffmpeg decode: raw interleaved stereo float, 44.1 kHz) |
+| `pipeline` | `clip`: `Analyzer.analyze` over the first 45 seconds. `file`: `FullTrackAnalyzer.analyze` over the whole file |
+| `decoder` | `audiotoolbox` (`PreviewDecoder`, the app's own), `f32` (the web harness's ffmpeg decode: raw interleaved stereo float, 44.1 kHz) or `avfoundation` (the whole-file analyzer's own reader) |
 | `analyzerVersion` | `Analyzer.version` when the line was made |
 | `seconds`, `sampleRate`, `tempoRange` | Audio analyzed, its rate, the tempo fold `[lower, upper)` |
 | `bpm`, `bpmConfidence`, `bpmCandidates` | The tempo, a ranking signal (not a probability), and `[{bpm, score}]`: the best first, then the double or half and the strongest rival |
@@ -91,7 +100,7 @@ One compact JSON object per line, keys sorted, in the label order. Format 1. A r
 | `key`, `keyConfidence`, `keyCandidates` | `{tonic, mode}` with tonic 0 for C up to 11 and mode `major` or `minor`; a ranking signal; `[{key, score}]` best first (three from the clip pipeline) |
 | `tuningCents`, `energy`, `webEnergy`, `loudness` | As `AnalysisResult` |
 | `measures` | `AnalysisFeatures` by name (`lufs`, `peakLoudness`, `lowLevel`, `brightness`, `onsetRate`, `fluxMean`, `pulseClarity`, `doubleRatio`, `offbeatRatio`, `lowOffbeatRatio`, `kickConcentration`, `lowShare`, `midShare`, `highShare`, `crestDB`, `tuningStrength`, `bpm`) |
-| `keyFeatures` | Optional, from the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out |
+| `keyFeatures` | Optional, for the whole-file pipeline: the reranker's inputs (below). Clip lines leave it out; file lines do too until StarhopAnalysis exposes them (see "Whole-file features") |
 | `decodeMs`, `analysisMs` | Wall time, in milliseconds to a tenth. Machine-dependent: reported, never gated |
 
 `keyFeatures` is the plan's section 3.5 table, every array starting at C:
@@ -134,7 +143,11 @@ A set with cached features and no record fails a test, so none can slip past the
 
 ## Whole-file features (step 1)
 
-The whole-file analyzer lands as a second pipeline in `Sources/AnalysisEval/Extraction.swift`: decode with its own reader, call `FullTrackAnalyzer.analyze`, build a `FeatureLine` with `pipeline: "file"` and `keyFeatures`. `FeatureLine(id:pipeline:decoder:sampleRate:tempoRange:result:keyFeatures:...)` takes an `AnalysisResult`, which is what the whole-file call returns. Scoring, the gate and the format don't change. A set of whole tracks has `"kind": "file"` in its labels.
+The whole-file analyzer is the second pipeline in `Sources/AnalysisEval/Extraction.swift` (`Extraction.fileLine`, `Extraction.runFiles`): call `FullTrackAnalyzer.analyze` on the file, build a `FeatureLine` with `pipeline: "file"` and `decoder: "avfoundation"`. Scoring, the gate and the format don't change. A set of whole tracks has `"kind": "file"` in its labels.
+
+On a file line, `sampleRate` is 44100 (what the analyzer decodes at, before it decimates by four), `seconds` is the length it read, and `analysisMs` is the whole call, decoding included: the analyzer does both in one pass, so `decodeMs` is left out. The target of about 1 s a track is that number, on a device.
+
+**`keyFeatures` is not written yet.** `FullTrackAnalyzer.analyze` returns an `AnalysisResult`, which doesn't carry the reranker's inputs; the pooled chroma is internal to StarhopAnalysis, and the bass chroma, the spread and the 24 template scores aren't computed there at all. `Extraction.fileLine(id:url:tempoRange:keyFeatures:)` already takes a `KeyFeatures` and writes it, and a test holds that, so when the package exposes the value (plan 3.5, step 6's input) the call site is the one place to change. Until then file lines have no `keyFeatures`, and `Tools/analysis-train` has nothing to read.
 
 ## previews-71, the first record
 

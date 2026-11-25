@@ -565,6 +565,18 @@
         }
       }
     },
+    "backup.beforeCleanupStem" : {
+      "comment" : "The start of the backup file's name written once, on its own, before the 2026-11-19 cleanup took the iCloud test's songs, sets and ideas out of the library; the date follows (\"Starhop Library before cleanup 2026-11-19.starhop.json\"). It's in the app's Documents folder.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Library before cleanup"
+          }
+        }
+      }
+    },
     "backup.nameStem" : {
       "comment" : "The start of a backup file's name, before its date (\"Starhop Library 2026-11-17.starhop.json\").",
       "extractionState" : "manual",
@@ -2229,6 +2241,246 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Energy unknown"
+          }
+        }
+      }
+    },
+    "file.damaged" : {
+      "comment" : "Song page, the line under the numbers: the song's music file couldn't be read (state 7). Read Again follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop couldn't read this file. It may be damaged."
+          }
+        }
+      }
+    },
+    "file.dismiss" : {
+      "comment" : "Library: VoiceOver label of the notice's close button (the ✕).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "file.failedCount" : {
+      "comment" : "Library: the notice at the top after a run left music files unread (\"3 files couldn't be read\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file couldn't be read"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files couldn't be read"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "file.filterToken" : {
+      "comment" : "Library: the filter on screen, over the songs whose music files couldn't be read (\"Couldn't Read · 3\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Read · %lld"
+          }
+        }
+      }
+    },
+    "file.inCloud" : {
+      "comment" : "Song page, the line under the numbers: the song's music file is in iCloud and not downloaded yet (state 11).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for this file to download from iCloud."
+          }
+        }
+      }
+    },
+    "file.locate" : {
+      "comment" : "Song page link, a song's context menu and the Mac's Song menu: opens the file picker to find the song's music file again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locate File…"
+          }
+        }
+      }
+    },
+    "file.noTempo" : {
+      "comment" : "Song page, the line under the numbers: the song's music file was read but has no steady beat, so no BPM (state 9).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No steady beat in this file, so there's no BPM. Tap BPM to set one."
+          }
+        }
+      }
+    },
+    "file.notFound" : {
+      "comment" : "Song page, the line under the numbers: the song's music file isn't where it was (state 10). Locate File… follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop can't find this song's file. It may have moved, or its drive isn't connected."
+          }
+        }
+      }
+    },
+    "file.pausedHot" : {
+      "comment" : "Song page, the line under the numbers: the song's music file waits to be read until the device cools.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused while the device cools"
+          }
+        }
+      }
+    },
+    "file.pausedLowPower" : {
+      "comment" : "Song page, the line under the numbers: the song's music file waits to be read until Low Power Mode is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused in Low Power Mode"
+          }
+        }
+      }
+    },
+    "file.protected" : {
+      "comment" : "Song page, the line under the numbers: the song's music file is copy-protected (state 6).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is copy-protected, so Starhop can't read it. Nothing is wrong with the file."
+          }
+        }
+      }
+    },
+    "file.readAgain" : {
+      "comment" : "Song page: the link after \"Starhop couldn't read this file\": reads the song's music file again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Again"
+          }
+        }
+      }
+    },
+    "file.readFileAgain" : {
+      "comment" : "A song's context menu and the Mac's Song menu: reads the song's music file again (its file couldn't be read).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read File Again"
+          }
+        }
+      }
+    },
+    "file.reason.damaged" : {
+      "comment" : "Library, Couldn't Read list: the short reason after the artist, the file couldn't be read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damaged"
+          }
+        }
+      }
+    },
+    "file.reason.notFound" : {
+      "comment" : "Library, Couldn't Read list: the short reason after the artist (\"Dom Dolla · File not found\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File not found"
+          }
+        }
+      }
+    },
+    "file.reason.protected" : {
+      "comment" : "Library, Couldn't Read list: the short reason after the artist, the file is copy-protected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy-protected"
+          }
+        }
+      }
+    },
+    "file.reason.tooLong" : {
+      "comment" : "Library, Couldn't Read list: the short reason after the artist, the file is over 15 minutes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over 15 minutes"
+          }
+        }
+      }
+    },
+    "file.show" : {
+      "comment" : "Library: the notice's button on iPad and the Mac: shows the songs whose files couldn't be read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "file.tooLong" : {
+      "comment" : "Song page, the line under the numbers: the song's music file is over 15 minutes, so it isn't read (state 8).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file is over 15 minutes. Starhop reads songs, not mixes."
           }
         }
       }
@@ -6937,6 +7189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading BPM and key, %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "starMap.work.readingFiles" : {
+      "comment" : "Star Map: the one line over the view control while music files are read: how many are done of how many (\"Reading files, 3 of 12\"). The Library subtitle's words (library.work.readingFiles), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading files, %1$lld of %2$lld"
           }
         }
       }

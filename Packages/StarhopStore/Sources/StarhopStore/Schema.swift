@@ -17,12 +17,14 @@ import StarhopCore
 /// - From v4, triggers mark every insert, update and delete on those six tables as a pending sync change
 ///   (`syncPending`). A later migration that rewrites rows is marked too, so the rewrite syncs; one that
 ///   shouldn't sync must set `syncState.applyingRemote` around its writes, as applying iCloud's changes does.
+/// - Tables that are this device's alone (the sync bookkeeping from v4, `localFile` from v5, `oneTimeJob`
+///   from v7) have no triggers and belong to no `SyncRecordType`, so nothing in them ever leaves the device.
 public enum StarhopSchema {
     /// The record format version written into every row's `v`.
     public static let recordVersion = 1
 
     /// The registered migrations, oldest first.
-    public static let migrationIDs = ["v1", "v2", "v3", "v4"]
+    public static let migrationIDs = ["v1", "v2", "v3", "v4", "v5", "v6", "v7"]
 
     public static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -31,6 +33,12 @@ public enum StarhopSchema {
         migrator.registerMigration("v3", migrate: addTransitionKeys)
         // v4: iCloud sync's local bookkeeping and change tracking (Sync/SyncSchema.swift).
         migrator.registerMigration("v4", migrate: addSyncTracking)
+        // v5: this device's music files, their bookmarks and what reading them gave (LocalFiles.swift).
+        migrator.registerMigration("v5", migrate: addLocalFiles)
+        // v6: a web bundle's analysis values become the preview estimates they are.
+        migrator.registerMigration("v6", migrate: retierWebAnalysis)
+        // v7: the one-time jobs that have run on this library (SoakCleanup.swift).
+        migrator.registerMigration("v7", migrate: addOneTimeJobs)
         return migrator
     }
 
@@ -167,6 +175,50 @@ public enum StarhopSchema {
     /// The key in a web note's "In G♭" part, if it has one (`Transition.playedKey(inNotes:)`).
     static func playedKey(inNotes notes: String) -> MusicalKey? {
         Transition.playedKey(inNotes: notes)
+    }
+
+    /// v6 (2026-11-18): every song's BPM, key and energy stored with the source `web` becomes a preview
+    /// estimate of analyzer version 1, its value, confidence, candidates and date kept.
+    ///
+    /// Builds before this one imported a web bundle's `analysis` values as `web`, tier 3, which no analyzer
+    /// replaces, so the web's energy (7 or 8 for nearly every club track) stuck. They're the web analyzer's
+    /// preview estimates, version 1, and are imported as such now (`WebTrack.webAnalyzerVersion`).
+    ///
+    /// Every stored `web` value is one of those: the bundle conversion is the only code that ever wrote `web`,
+    /// and the other way to get it, reading a source this build doesn't know (`ValueSource.reading`), arrived
+    /// on 2026-11-17 after the last source was added (`playlistExport`), so it has had nothing to read. Only
+    /// the exact text `web` is matched, so a source from a newer build kept as written stays as it is. The
+    /// user's overrides are separate columns and aren't read. Tombstoned songs are re-tiered too, so one that
+    /// comes back doesn't bring the stuck value with it. `updatedAt` stays, as v3 left it; the change syncs
+    /// like any other (the v4 triggers mark it).
+    private static func retierWebAnalysis(_ db: Database) throws {
+        func retiered<V>(_ value: ResolvedValue<V>) -> ResolvedValue<V> {
+            ResolvedValue(
+                value: value.value, source: .previewEstimate, confidence: value.confidence, candidates: value.candidates,
+                date: value.date, analyzerVersion: WebTrack.webAnalyzerVersion
+            )
+        }
+        let web = ValueSource.web.rawValue
+        let rows = try Row.fetchAll(db, sql: """
+            SELECT id, bpm, "key", energy,
+                json_extract(bpm, '$.source') = ? AS bpmIsWeb,
+                json_extract("key", '$.source') = ? AS keyIsWeb,
+                json_extract(energy, '$.source') = ? AS energyIsWeb
+            FROM song
+            WHERE json_extract(bpm, '$.source') = ? OR json_extract("key", '$.source') = ? OR json_extract(energy, '$.source') = ?
+            """, arguments: [web, web, web, web, web, web])
+        for row in rows {
+            let id: String = row["id"]
+            if (row["bpmIsWeb"] as Bool?) == true, let bpm = try row.jsonIfPresent(ResolvedValue<Double>.self, "bpm") {
+                try db.execute(sql: "UPDATE song SET bpm = ? WHERE id = ?", arguments: [try ColumnJSON.text(retiered(bpm)), id])
+            }
+            if (row["keyIsWeb"] as Bool?) == true, let key = try row.jsonIfPresent(ResolvedValue<MusicalKey>.self, "key") {
+                try db.execute(sql: #"UPDATE song SET "key" = ? WHERE id = ?"#, arguments: [try ColumnJSON.text(retiered(key)), id])
+            }
+            if (row["energyIsWeb"] as Bool?) == true, let energy = try row.jsonIfPresent(ResolvedValue<Int>.self, "energy") {
+                try db.execute(sql: "UPDATE song SET energy = ? WHERE id = ?", arguments: [try ColumnJSON.text(retiered(energy)), id])
+            }
+        }
     }
 
     private static func addDurationSource(_ db: Database) throws {

@@ -71,7 +71,7 @@ struct BackupOpeningTests {
 
         let songs = try database.songs.songs()
         let estimated = songs.filter { $0.bpm?.source == .previewEstimate && $0.key?.source == .previewEstimate }
-        #expect(estimated.count == report.songsWithBPMAndKey, "the real file name keeps the preview-estimate source")
+        #expect(estimated.count == report.songsWithBPMAndKey, "every analysis value is a preview estimate")
         let webValues = songs.filter { $0.bpm?.source == .web }
         #expect(webValues.isEmpty)
 
@@ -79,13 +79,16 @@ struct BackupOpeningTests {
         #expect(again.isNothingNew)
     }
 
-    @Test("The same bytes under another name read their values as web values", .enabled(if: hasEnriched))
+    @Test("The same bytes under another name read the same preview estimates", .enabled(if: hasEnriched))
     func renamed() throws {
-        let database = try StarhopDatabase.inMemory()
         let data = try Data(contentsOf: StoreFixture.enrichedLibrary)
-        _ = try database.importer.open(data, fileName: "Library.segue.json")
-        let songs = try database.songs.songs()
-        let estimated = songs.filter { $0.bpm?.source == .previewEstimate }
-        #expect(estimated.isEmpty)
+        func estimated(openedAs name: String) throws -> Int {
+            let database = try StarhopDatabase.inMemory()
+            _ = try database.importer.open(data, fileName: name)
+            return try database.songs.songs().filter { $0.bpm?.source == .previewEstimate }.count
+        }
+        let real = try estimated(openedAs: StoreFixture.enrichedLibrary.lastPathComponent)
+        #expect(real > 0)
+        #expect(try estimated(openedAs: "Library.segue.json") == real)
     }
 }

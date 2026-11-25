@@ -2,8 +2,8 @@ import Foundation
 
 /// Where a BPM, key or energy value came from.
 ///
-/// The ladder in docs/spec/bpm-key.md ("Sources, best first"), plus `web` for values from a version 1 web
-/// bundle. Raw values are stored and synced: add cases, never rename one.
+/// The ladder in docs/spec/bpm-key.md ("Sources, best first"), plus `web` for a value whose origin this build
+/// doesn't know. Raw values are stored and synced: add cases, never rename one.
 public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
     // Tier 0: the user.
 
@@ -40,7 +40,9 @@ public enum ValueSource: String, Codable, Sendable, Hashable, CaseIterable {
     /// A playlist exported from Spotify (Exportify's Tempo, Key and Mode columns): "Spotify (exported)" in
     /// docs/spec/sources.md, CSV.
     case playlistExport
-    /// A value from a version 1 web bundle, which doesn't record where its values came from.
+    /// A value whose origin this build doesn't know: a source a newer build added (`reading(_:)`). Builds
+    /// before 2026-11-18 also stored a web bundle's `analysis` values as `web`; those are the web analyzer's
+    /// preview estimates, now imported as such, and the store's v6 migration re-tiers the stored ones.
     case web
 
     // Tier 4: weak votes.

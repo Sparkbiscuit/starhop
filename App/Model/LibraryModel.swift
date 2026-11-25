@@ -105,9 +105,13 @@ final class LibraryModel {
         }
     }
 
+    /// Opens and migrates the library, then runs the one-time cleanup after the sync soak
+    /// (`SoakCleanupLaunch`) before anything else can read it: everything waits on `open()`.
     @concurrent
     private nonisolated static func openDefault() async throws -> StarhopDatabase {
-        try StarhopDatabase.open(at: try databaseURL())
+        let database = try StarhopDatabase.open(at: try databaseURL())
+        SoakCleanupLaunch.run(on: database)
+        return database
     }
 
     /// The database file: `Library.sqlite`. In Debug builds `-StarhopScratch YES` opens `Scratch.sqlite`
@@ -117,10 +121,21 @@ final class LibraryModel {
         let url = try StarhopDatabase.defaultURL()
         #if DEBUG
         if DebugFlags.bool("StarhopScratch") {
-            return url.deletingLastPathComponent().appending(path: "Scratch.sqlite", directoryHint: .notDirectory)
+            // `-StarhopScratchName Soak`: Soak.sqlite, a scratch library no other Debug run on this Mac opens
+            // (the sync soak's, App/Debug/SoakDriver.swift).
+            let name = DebugFlags.string("StarhopScratchName").map { $0 + ".sqlite" } ?? "Scratch.sqlite"
+            return url.deletingLastPathComponent().appending(path: name, directoryHint: .notDirectory)
         }
         #endif
         return url
+    }
+
+    /// Whether this launch opens a scratch library rather than `Library.sqlite`, judged by the file itself.
+    /// Debug builds sync only a scratch library (`SyncLaunch.OffReason.realLibraryInDebug`); when the paths
+    /// can't be worked out it answers no, so sync stays off.
+    nonisolated static var opensScratchLibrary: Bool {
+        guard let url = try? databaseURL(), let real = try? StarhopDatabase.defaultURL() else { return false }
+        return url.standardizedFileURL.path != real.standardizedFileURL.path
     }
 
     /// Deletes the database files, for `-StarhopReset` (Debug builds) before anything opens them.

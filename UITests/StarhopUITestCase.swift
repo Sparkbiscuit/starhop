@@ -34,6 +34,8 @@ struct ScreenElement {
     /// The indices of the elements it sits in, outermost first.
     let ancestors: [Int]
     let ancestorTypes: [XCUIElement.ElementType]
+    /// False for a control that's off (Song's No Preview without a preview, say), and its words.
+    var isEnabled = true
 
     func isInside(_ container: ScreenElement) -> Bool {
         ancestors.contains(container.index)
@@ -276,7 +278,7 @@ extension StarhopUITestCase {
             let index = result.count
             result.append(ScreenElement(
                 index: index, type: node.elementType, label: node.label, identifier: node.identifier,
-                frame: node.frame, ancestors: ancestors, ancestorTypes: types
+                frame: node.frame, ancestors: ancestors, ancestorTypes: types, isEnabled: node.isEnabled
             ))
             for child in node.children {
                 visit(child, ancestors: ancestors + [index], types: types + [node.elementType])

@@ -689,3 +689,27 @@ library.work.filesPausedLowPower
 library.work.filesPausedHot
 starMap.work.filesPausedLowPower
 starMap.work.filesPausedHot
+
+# Added 2026-11-19, the one-time cleanup after the sync soak: the name of the backup it writes first.
+backup.beforeCleanupStem
+# Added 2026-11-19, analyzer step 9 (docs/design/analyzer-states.md): the Song page's file lines and actions, the Library's notice and Couldn't Read filter, the Star Map's files line.
+file.notFound
+file.damaged
+file.protected
+file.tooLong
+file.noTempo
+file.inCloud
+file.pausedLowPower
+file.pausedHot
+file.readAgain
+file.readFileAgain
+file.locate
+file.failedCount
+file.show
+file.dismiss
+file.filterToken
+file.reason.notFound
+file.reason.damaged
+file.reason.protected
+file.reason.tooLong
+starMap.work.readingFiles

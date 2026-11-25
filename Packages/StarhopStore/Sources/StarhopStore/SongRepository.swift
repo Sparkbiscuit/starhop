@@ -91,11 +91,11 @@ public struct SongRepository: Sendable {
         try writer.write { db in try SongRecord(song).save(db) }
     }
 
-    /// Tombstones the song for sync. Its transitions and set slots are left alone: the undoable delete
-    /// action that removes those too belongs to the app's actions (M1). Returns false when there was no
-    /// live song with `id`.
+    /// Tombstones the song alone, leaving its transitions and set slots live: for tests and the store's own
+    /// use. The app deletes songs with `LibraryEditor.deleteSongs(ids:at:)`, which takes those with it and
+    /// returns the undo. Returns false when there was no live song with `id`.
     @discardableResult
-    public func delete(id: String, at date: Date = Date()) throws -> Bool {
+    func delete(id: String, at date: Date = Date()) throws -> Bool {
         try writer.write { db in try Self.tombstone(db, ids: [id], at: date) > 0 }
     }
 
@@ -113,8 +113,28 @@ public struct SongRepository: Sendable {
     /// Live songs the preview analyzer has something to add to (`Song.wantsPreviewAnalysis`), oldest first,
     /// so a library fills in the order it came in.
     public static func wantingPreviewAnalysis(_ db: Database, versions: AnalyzerVersions) throws -> [Song] {
-        try live.filter(Column("previewURL") != nil).order(Column("addedAt"), StoreColumn.id).fetchAll(db)
+        try wantingPreviewAnalysisRequest(versions: versions).fetchAll(db)
             .map(\.song).filter { $0.wantsPreviewAnalysis(versions) }
+    }
+
+    /// `Song.wantsPreviewAnalysis` in SQL, so only the songs it picks are decoded: live, with a preview, and
+    /// a BPM, key or energy with no override that's missing or a preview estimate from before that measure's
+    /// floor (an estimate with no version counts as version 1). The Swift rule still runs over what this
+    /// returns; a test holds the two to the same answer.
+    static func wantingPreviewAnalysisRequest(versions: AnalyzerVersions) -> QueryInterfaceRequest<SongRecord> {
+        func wants(_ column: String, override: String, floor: Int) -> SQL {
+            """
+            ("\(sql: override)" IS NULL AND ("\(sql: column)" IS NULL OR (
+                json_extract("\(sql: column)", '$.source') = \(ValueSource.previewEstimate.rawValue)
+                AND COALESCE(json_extract("\(sql: column)", '$.analyzerVersion'), 1) < \(floor))))
+            """
+        }
+        let bpm = wants("bpm", override: "bpmOverride", floor: versions.bpm)
+        let key = wants("key", override: "keyOverride", floor: versions.key)
+        let energy = wants("energy", override: "energyOverride", floor: versions.energy)
+        return live
+            .filter(literal: "\"previewURL\" IS NOT NULL AND \"previewURL\" <> '' AND (\(bpm) OR \(key) OR \(energy))")
+            .order(Column("addedAt"), StoreColumn.id)
     }
 
     /// The IDs of `wantingPreviewAnalysis`, again whenever the songs change: an import, an edit or sync.
@@ -178,31 +198,42 @@ public struct SongRepository: Sendable {
     /// whole file replaces a preview estimate and a bare tag, never the user's DJ software, never an
     /// override), the songs are read inside the write so an edit made during the reading is kept, and
     /// `updatedAt` moves only on a song that changed. Not undoable: it's the analyzer's, not the user's.
+    /// `refresh` lets a reading the person asked for (Read Again, Locate File) replace a whole-file value of
+    /// the same version that reads differently: a located file may not be the one read before.
     @discardableResult
     public func applyEstimates(
         _ estimates: AnalyzerEstimates, toFile fingerprint: String, landedOn songID: String?, versions: AnalyzerVersions,
-        at date: Date = Date()
+        refresh: Bool = false, at date: Date = Date()
+    ) throws -> FileReadingWrite {
+        try writer.write { db in
+            try Self.applyEstimates(db, estimates, toFile: fingerprint, landedOn: songID, versions: versions, refresh: refresh, at: date)
+        }
+    }
+
+    /// `applyEstimates(_:toFile:landedOn:versions:refresh:at:)` inside a write the caller holds, so the
+    /// whole-file queue writes the values and the file's row in one transaction.
+    static func applyEstimates(
+        _ db: Database, _ estimates: AnalyzerEstimates, toFile fingerprint: String, landedOn songID: String?,
+        versions: AnalyzerVersions, refresh: Bool, at date: Date
     ) throws -> FileReadingWrite {
         let stamp = EpochMilliseconds.normalized(date)
-        return try writer.write { db in
-            let targets: [Song]
-            if let songID, let landed = try Self.song(db, id: songID) {
-                targets = [landed]
-            } else {
-                targets = try Self.songs(db, fileFingerprint: fingerprint)
-            }
-            var write = FileReadingWrite()
-            for current in targets {
-                var updated = current.applyingEstimates(estimates, versions: versions)
-                if updated != current {
-                    updated.updatedAt = max(current.updatedAt, stamp)
-                    try SongRecord(updated).save(db)
-                    write.changed.append(updated.id)
-                }
-                write.songs.append(updated)
-            }
-            return write
+        let targets: [Song]
+        if let songID, let landed = try song(db, id: songID) {
+            targets = [landed]
+        } else {
+            targets = try songs(db, fileFingerprint: fingerprint)
         }
+        var write = FileReadingWrite()
+        for current in targets {
+            var updated = current.applyingEstimates(estimates, versions: versions, refresh: refresh)
+            if updated != current {
+                updated.updatedAt = max(current.updatedAt, stamp)
+                try SongRecord(updated).save(db)
+                write.changed.append(updated.id)
+            }
+            write.songs.append(updated)
+        }
+        return write
     }
 
     // MARK: Catalog backfill

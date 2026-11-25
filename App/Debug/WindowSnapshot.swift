@@ -42,6 +42,12 @@ enum WindowSnapshot {
     /// window's rect on screen ("x,y,w,h" in points, origin top left, as `screencapture -R` takes it), so
     /// the shoot script captures what the window server draws, Liquid Glass and sheets included, which
     /// `cacheDisplay` can't. The script stops the app; it quits by itself after 30 seconds.
+    ///
+    /// `screencapture -R` takes whatever is on screen in that rect. On 2026-11-18 the app didn't come to
+    /// the front (macOS activation is cooperative, and Nick was using another app), and 16 shots caught his
+    /// own windows instead. So the rect is written only while our window is the frontmost one at its
+    /// centre and corners, "obscured" otherwise, and `<path>.front` says "1" or "0" every 0.2 seconds after,
+    /// so the script can check again after it captures and throw the shot away if anything covered it.
     @MainActor
     private static func scheduleRect(at path: String, delay: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -53,10 +59,34 @@ enum WindowSnapshot {
                 let frame = window.frame
                 let rect = [frame.minX, primary.maxY - frame.maxY, frame.width, frame.height]
                     .map { String(Int($0.rounded())) }.joined(separator: ",")
-                try? Data(rect.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+                let text = isFrontmost(window) ? rect : "obscured"
+                try? Data(text.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+                reportFront(of: window, to: path + ".front")
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 30) { exit(0) }
         }
+    }
+
+    /// Whether this app is active and its own windows are the ones hit at the window's centre and near its
+    /// corners (a sheet over it counts as ours; another app's window, or the Dock, doesn't).
+    @MainActor
+    private static func isFrontmost(_ window: NSWindow) -> Bool {
+        guard NSApp.isActive else { return false }
+        let ours = Set(NSApp.windows.map(\.windowNumber))
+        let f = window.frame
+        let inset: CGFloat = 24
+        let points = [
+            CGPoint(x: f.midX, y: f.midY),
+            CGPoint(x: f.minX + inset, y: f.maxY - inset), CGPoint(x: f.maxX - inset, y: f.maxY - inset),
+            CGPoint(x: f.minX + inset, y: f.minY + inset), CGPoint(x: f.maxX - inset, y: f.minY + inset),
+        ]
+        return points.allSatisfy { ours.contains(NSWindow.windowNumber(at: $0, belowWindowWithWindowNumber: 0)) }
+    }
+
+    @MainActor
+    private static func reportFront(of window: NSWindow, to path: String) {
+        try? Data((isFrontmost(window) ? "1" : "0").utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { reportFront(of: window, to: path) }
     }
 
     @MainActor

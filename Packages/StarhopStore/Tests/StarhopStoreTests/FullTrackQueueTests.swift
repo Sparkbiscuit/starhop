@@ -443,7 +443,11 @@ struct FullTrackQueueTests {
         // A stub that answers at once, so the time is the queue's: its bookkeeping, the hops to and from the
         // main actor, finding each song by fingerprint and writing it.
         let stub = Stub(estimates: whole(), pause: .zero)
-        let queue = FullTrackQueue(versions: versions, maxConcurrent: FullTrackQueue.concurrency(onMac: false), read: stub.read)
+        // Bookmarks that cost nothing too: making 2,000 real ones is the file system's time, off the main actor.
+        let bookmarks = FileBookmarks(make: { url in Data(url.path.utf8) }, resolve: { _ in .notFound })
+        let queue = FullTrackQueue(
+            versions: versions, maxConcurrent: FullTrackQueue.concurrency(onMac: false), bookmarks: bookmarks, read: stub.read
+        )
         let clock = ContinuousClock()
         let start = clock.now
         queue.enqueue((0..<count).map { job($0) }, into: database)

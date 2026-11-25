@@ -139,6 +139,12 @@ targets:
         # Both files also carry the App Group group.com.christoforakis.starhop, where the app writes the
         # Try Next widget's pairs (App/Model/TryNextWriter.swift); an ad hoc Mac build has no group, and
         # the widget then shows its "Add songs" state.
+        # Analyzer step 5 (docs/plans/analyzer.md): the Mac's file also carries
+        # com.apple.security.files.bookmarks.app-scope, so a music file the user imported can be opened
+        # again on a later launch from its security-scoped bookmark (StarhopStore/FileBookmarks.swift). It's
+        # a plain sandbox key with no portal step and no build setting of its own, so it lives only in the
+        # file: Apple Development and Distribution builds get it. An ad hoc build has none; there a bookmark
+        # that can't be made is left out, quietly, and its files are read only while their import holds them.
         "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": App/Supporting/Starhop-iOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": App/Supporting/Starhop-iOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(STARHOP_MAC_ENTITLEMENTS_$(CODE_SIGN_IDENTITY:c99extidentifier))
@@ -223,6 +229,9 @@ targets:
         # than a copy in Documents/Inbox, so one import path serves both and nothing is left to clean up.
         # App Store validation asks for this key whenever CFBundleDocumentTypes is declared.
         LSSupportsOpeningDocumentsInPlace: true
+        # With the key above, Files shows the app's Documents folder (On My iPhone > Starhop), where the
+        # one-time cleanup after the sync soak writes its backup (App/Model/SoakCleanupLaunch.swift).
+        UIFileSharingEnabled: true
         # starhop://jot opens Jot a Transition (the Lock Screen and Home Screen widgets; with ?from=&into=,
         # Try Next's pair), starhop://booth Booth, starhop://listen Listen, starhop://map the Star Map and
         # starhop://import Add Songs (the widgets and controls); starhop://song?id= and
