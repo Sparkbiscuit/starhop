@@ -1,6 +1,61 @@
 {
   "format" : 1,
   "sets" : {
+    "giantsteps" : {
+      "kind" : "file",
+      "provenance" : "file/avfoundation/v3",
+      "recorded" : "2026-11-24",
+      "scores" : {
+        "all" : {
+          "bpmFolded" : 640,
+          "bpmN" : 661,
+          "bpmStrict" : 503,
+          "fifth" : 34,
+          "keyAllExact" : 298,
+          "keyAllN" : 567,
+          "keyExact" : 244,
+          "keyN" : 445,
+          "keyTop2" : 340,
+          "keyTop3" : 373,
+          "parallel" : 81,
+          "relative" : 19,
+          "songs" : 1186,
+          "wrong" : 67
+        },
+        "heldout" : {
+          "bpmFolded" : 118,
+          "bpmN" : 122,
+          "bpmStrict" : 95,
+          "fifth" : 8,
+          "keyAllExact" : 46,
+          "keyAllN" : 84,
+          "keyExact" : 37,
+          "keyN" : 68,
+          "keyTop2" : 49,
+          "keyTop3" : 54,
+          "parallel" : 15,
+          "relative" : 0,
+          "songs" : 197,
+          "wrong" : 8
+        },
+        "tuning" : {
+          "bpmFolded" : 522,
+          "bpmN" : 539,
+          "bpmStrict" : 408,
+          "fifth" : 26,
+          "keyAllExact" : 252,
+          "keyAllN" : 483,
+          "keyExact" : 207,
+          "keyN" : 377,
+          "keyTop2" : 291,
+          "keyTop3" : 319,
+          "parallel" : 66,
+          "relative" : 19,
+          "songs" : 989,
+          "wrong" : 59
+        }
+      }
+    },
     "previews-71" : {
       "kind" : "preview",
       "provenance" : "clip/audiotoolbox/v2",
