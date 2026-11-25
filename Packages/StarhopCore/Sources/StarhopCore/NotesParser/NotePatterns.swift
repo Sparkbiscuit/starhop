@@ -185,10 +185,10 @@ enum NotePatterns {
     }
 
     /// `seg.replace(/⟦(\d+)⟧/g, ...)`: calls `body` with each placeholder's number (nil if it doesn't fit an
-    /// Int) and the text after it, in order, and puts a space in its place, unless `body` answers true: the
-    /// placeholder then stays, for `restorePlaceholders` to write back once the segment is split. (The web
-    /// has no such answer: every parenthetical is a note there.)
-    static func replacePlaceholders(_ text: Scalars, _ body: (Int?, Scalars) -> Bool) -> Scalars {
+    /// Int), the text before it and the text after it, in order, and puts a space in its place, unless `body`
+    /// answers true: the placeholder then stays, for `restorePlaceholders` to write back once the segment is
+    /// split. (The web has no such answer: every parenthetical is a note there.)
+    static func replacePlaceholders(_ text: Scalars, _ body: (Int?, Scalars, Scalars) -> Bool) -> Scalars {
         var out: Scalars = []
         var q = 0
         while q < text.count {
@@ -198,7 +198,7 @@ enum NotePatterns {
                     j += 1
                 }
                 if j > q + 1, j < text.count, text[j] == placeholderClose {
-                    if body(Int(Array(text[(q + 1)..<j]).string), Array(text[(j + 1)...])) {
+                    if body(Int(Array(text[(q + 1)..<j]).string), Array(text[..<q]), Array(text[(j + 1)...])) {
                         out.append(contentsOf: text[q...j])
                     } else {
                         out.append(" ")
@@ -237,6 +237,65 @@ enum NotePatterns {
             q += 1
         }
         return out
+    }
+
+    // MARK: - Version parentheticals
+
+    /// The words of a song's version: "Remix", "Extended Mix", "Radio Edit", "Dub", "VIP", "Live", and the like.
+    private static let versionWords: Set<String> = [
+        "remix", "mix", "extended", "edit", "radio", "club", "dub", "vip", "rework", "re-work", "bootleg", "original",
+        "instrumental", "acapella", "version", "live", "remaster", "remastered", "reprise", "megamix", "mashup", "mash-up",
+        "flip", "refix", "re-edit", "reedit", "cover",
+    ]
+    /// The version words that credit someone's work, so a name may come before them: "Mira Vale Remix".
+    private static let creditWords: Set<String> = [
+        "remix", "edit", "mix", "rework", "re-work", "bootleg", "dub", "flip", "refix", "vip", "re-edit", "reedit",
+    ]
+    private static let featuringWords: Set<String> = ["feat", "ft", "featuring"]
+    /// The most words of a remixer's name taken before "Remix".
+    private static let longestCreditedName = 5
+
+    /// Whether the text inside a parenthetical names the song's version rather than noting how it was mixed:
+    /// only version words ("Remix", "Extended Mix", "Radio Edit", "Dub", "VIP", "Original Mix", "Instrumental",
+    /// "A Cappella", "Version", "Live", "2011 Remaster"), any case; with a remixer's name before the words
+    /// that credit a remix ("Mira Vale Remix", "Odd Harbour Edit"); and "feat." or "ft." with names after it,
+    /// alone or after those words ("Radio Edit feat. Mira Vale"). Anything else is a note. The web has no
+    /// such distinction: every parenthetical is a note there.
+    static func isVersionParenthetical(_ inner: Scalars) -> Bool {
+        // Each word without the punctuation around it ("feat." and "Mira," are words); a "?" stays, so a
+        // question isn't a version.
+        let edge: Set<Character> = [".", ",", ";", ":", "!", "&", "+", "/"]
+        var words = inner.string.lowercased().split(whereSeparator: { $0.isWhitespace }).map { word -> String in
+            var characters = Substring(word)
+            while let first = characters.first, edge.contains(first) { characters = characters.dropFirst() }
+            while let last = characters.last, edge.contains(last) { characters = characters.dropLast() }
+            return String(characters)
+        }.filter { !$0.isEmpty }
+        // "a cappella" is one word.
+        if let a = words.firstIndex(of: "a"), a + 1 < words.count, words[a + 1] == "cappella" {
+            words.replaceSubrange(a...(a + 1), with: ["acappella"])
+        }
+        words = words.map { $0 == "cappella" ? "acappella" : $0 }
+        // feat. and the names after it.
+        if let feat = words.firstIndex(where: featuringWords.contains) {
+            guard feat + 1 < words.count else { return false }
+            return feat == 0 || isVersionPhrase(Array(words[..<feat]))
+        }
+        return isVersionPhrase(words)
+    }
+
+    private static func isVersionPhrase(_ words: [String]) -> Bool {
+        func isYear(_ word: String) -> Bool {
+            word.count == 4 && word.allSatisfy(\.isASCII) && word.allSatisfy(\.isNumber)
+        }
+        let isVersion: (String) -> Bool = { versionWords.contains($0) || $0 == "acappella" }
+        guard let first = words.firstIndex(where: isVersion) else { return false }
+        let run = words[first...]
+        guard run.allSatisfy({ isVersion($0) || isYear($0) }) else { return false }
+        let before = words[..<first]
+        // Nothing before the words, or a year ("2011 Remaster"), or a name before a credit.
+        if before.allSatisfy(isYear) { return true }
+        return before.count <= longestCreditedName && run.contains(where: creditWords.contains)
     }
 
     // MARK: - The mashup marker
