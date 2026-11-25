@@ -56,9 +56,9 @@ Run it in a checkout of the commit to ship. It stops at the first failure.
 
 | Mode | Runs | Takes |
 |---|---|---|
-| `--quick` | xcodegen; package tests (Core, Store, Sources, Analysis); the iOS build; `smoke-mac.sh`; `Tools/strings/check.py` | TIMES_QUICK |
-| default | quick, then the UI smoke on starhop-phone and starhop-ipad | TIMES_DEFAULT |
-| `--full` | quick, then every UI class on both simulators, in batches under run.sh's 14 minutes | TIMES_FULL |
+| `--quick` | xcodegen; package tests (Core, Store, Sources, Analysis); the iOS build; `smoke-mac.sh`; `Tools/strings/check.py` | about 8 minutes (measured: 456 s) |
+| default | quick, then the UI smoke on starhop-phone and starhop-ipad | about 19 minutes plus any wait for the simulator lock (measured: 1132 s; the UI smoke took 361 s on the phone, including the UI build, and 315 s on the iPad) |
+| `--full` | quick, then every UI class on both simulators, in batches under run.sh's 14 minutes | not yet measured; estimated 1.5 to 2 hours plus lock waits (5 batches on the phone, 9 on the iPad) |
 
 - The UI smoke is `Tools/uitests/smoke.txt`: SmokeTests (launch, import, a Song, a set, Ideas, the Network), two EditingTests (adding songs to a set; a transition added, rated, starred, deleted), AuditTests/testFirstLaunch, SprintTests/testStarMapSky and three ShowOnMapTests. Edit that file to change it.
 - The UI stages wait for the simulator lock (`build/shots.lock` in the main checkout, shared by every worktree), so a wait while another agent holds a simulator is normal.
