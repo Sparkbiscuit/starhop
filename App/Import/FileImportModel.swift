@@ -23,10 +23,12 @@ final class FileImportModel: Identifiable {
     let fileName: String
 
     /// How each track matched, by track ID. A track with no row yet is still being matched (or, in a
-    /// collection matched to the library only, isn't in the library).
+    /// collection matched to the library only, isn't in the library, or matching ended without an answer for
+    /// it: it comes in as the file has it).
     private(set) var rows: [String: NoteRow] = [:]
-    /// Tracks whose matching has finished, row or not.
-    private(set) var matched: Set<String> = []
+    /// Where matching is, and whether Import may run: the tracks with an answer, the ones chosen by hand,
+    /// and whether matching has ended (`ImportMatchProgress`).
+    private var progress: ImportMatchProgress
     /// The playlists to make sets from, by ID.
     var pickedPlaylists: Set<String>
     /// The suggested transitions the user kept, by ID.
@@ -47,6 +49,7 @@ final class FileImportModel: Identifiable {
         self.fileName = fileName
         self.files = files
         catalogMatching = matchesCatalog
+        progress = ImportMatchProgress(total: batch.tracks.count)
         tracksByID = Dictionary(batch.tracks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // A CSV is a playlist: a set from it, as Add from Apple Music does. A rekordbox collection's
         // playlists are mostly crates, so none until picked.
@@ -63,8 +66,12 @@ final class FileImportModel: Identifiable {
     }
 
     var total: Int { batch.tracks.count }
-    var matchedCount: Int { matched.count }
-    var isMatching: Bool { matched.count < batch.tracks.count }
+    var matchedCount: Int { progress.matchedCount }
+    /// Matching hasn't ended: Import waits. Not a count of tracks with answers: a choice made by hand on a
+    /// track still being matched counted, and a track the resolver never reported kept this true for good.
+    var isMatching: Bool { progress.isMatching }
+    /// Whether `trackID` has its answer.
+    func isMatched(_ trackID: String) -> Bool { progress.matched.contains(trackID) }
 
     // MARK: - Matching
 
@@ -81,42 +88,59 @@ final class FileImportModel: Identifiable {
     }
 
     private func match(_ tracks: [ImportedTrack], with matching: NoteMatching, music: AppleMusic?) async {
-        let libraryMatches = await Self.matchLibrary(tracks, with: matching)
-        guard !Task.isCancelled else { return }
+        guard let libraryMatches = await Self.matchLibrary(tracks, with: matching), !Task.isCancelled else { return }
         var pending: [Int] = []
         // Built aside and set once: a collection can hold tens of thousands of tracks.
         var found = rows
-        var done = matched
+        var done: [String] = []
         for (index, track) in tracks.enumerated() {
             if libraryMatches[index].song != nil || music == nil {
-                if libraryMatches[index].song != nil {
+                // A track the person already chose for keeps their choice.
+                if libraryMatches[index].song != nil, progress.accepts(track.id) {
                     found[track.id] = matching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
                 }
-                done.insert(track.id)
+                done.append(track.id)
             } else {
                 pending.append(index)
             }
         }
         rows = found
-        matched = done
-        guard let music, !pending.isEmpty else { return }
+        progress.match(done)
+        guard let music, !pending.isEmpty else {
+            // Nothing for Apple Music to do: matching has ended, and what has no row comes in as the file has it.
+            progress.finish()
+            return
+        }
         let references = pending.map { tracks[$0].reference }
         let isrcs = pending.map { tracks[$0].isrc }
         await music.resolve(references, isrcs: isrcs) { [weak self] position, resolution in
             guard let self else { return }
             let index = pending[position]
             let track = tracks[index]
+            // A late answer doesn't replace a choice made by hand.
+            guard progress.accepts(track.id) else { return }
             var row = matching.row(for: track.reference, library: libraryMatches[index], catalog: resolution, isLinked: true)
             // A file's track is a song whatever the catalog says: never an idea.
             if row.choice == .idea { row = row.choosing(.typed) }
             rows[track.id] = row
-            matched.insert(track.id)
+            progress.match(track.id)
         }
+        // Cancelled (the review closed): Import never opens on half the matching.
+        guard !Task.isCancelled else { return }
+        progress.finish()
     }
 
+    /// The library match of each track, in order; nil when cancelled part way (a collection holds tens of
+    /// thousands, and the review may close before this is done).
     @concurrent
-    private nonisolated static func matchLibrary(_ tracks: [ImportedTrack], with matching: NoteMatching) async -> [NoteMatching.LibraryMatch] {
-        tracks.map { matching.libraryMatch(for: $0.reference) }
+    private nonisolated static func matchLibrary(_ tracks: [ImportedTrack], with matching: NoteMatching) async -> [NoteMatching.LibraryMatch]? {
+        var matches: [NoteMatching.LibraryMatch] = []
+        matches.reserveCapacity(tracks.count)
+        for track in tracks {
+            if matches.count.isMultiple(of: 128), Task.isCancelled { return nil }
+            matches.append(matching.libraryMatch(for: track.reference))
+        }
+        return matches
     }
 
     // MARK: - Changing the review
@@ -128,9 +152,10 @@ final class FileImportModel: Identifiable {
     func choose(_ choice: NoteChoice, for trackID: String) {
         if let row = rows[trackID] {
             rows[trackID] = row.choosing(choice)
+            progress.choose(trackID)
         } else if let track = tracksByID[trackID] {
             rows[trackID] = NoteRow(reference: track.reference, choice: .typed).choosing(choice)
-            matched.insert(trackID)
+            progress.choose(trackID)
         }
     }
 
