@@ -61,7 +61,7 @@ struct BoothScreen: View {
                 }
             }
             .sheet(isPresented: $isRequesting) {
-                BoothRequestSheet(metrics: metrics) { booth.request($0) }
+                BoothRequestSheet(metrics: metrics, context: nowContext(plan)) { booth.request($0) }
                     #if os(iOS)
                     .presentationDetents([.large])
                     #endif
@@ -677,6 +677,15 @@ struct BoothScreen: View {
     }
 
     // MARK: - End, and the Mac's keys
+
+    /// What Now says about Request's results, as From does in Into: its genre families, or its links' when it
+    /// has none (`IntoContext`). Empty with nothing on.
+    private func nowContext(_ plan: BoothPlan) -> IntoContext {
+        guard let nowID = plan.nowID, let now = library.song(nowID) else { return IntoContext(families: []) }
+        let linked = (library.graph.outEdges(nowID).map(\.to) + library.graph.inEdges(nowID).map(\.from))
+            .compactMap { library.song($0) }
+        return IntoContext(from: now, linked: linked)
+    }
 
     /// End Night: Booth closes with the night still drawn, and the night ends once it's gone, so the
     /// closing cover never flashes the empty state. Closing the cover takes the end sheet with it.
