@@ -179,7 +179,7 @@ struct BoothSearch: View {
         // With a song on Now, a fuller page gives its kind of music more to choose from (as in Into).
         let found = (try? await appleMusic.search(query, limit: context.isEmpty ? 12 : 25)) ?? []
         guard !Task.isCancelled else { return }
-        catalog = (query, CatalogMatcher.rank(query, found, context: context).map(\.candidate))
+        catalog = (query, BoothRequestRank.rerank(CatalogMatcher.rank(query, found), context: context).map(\.candidate))
     }
 
     /// An Apple Music song: into the library, then picked as the song it landed on.
