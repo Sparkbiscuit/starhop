@@ -87,8 +87,8 @@ private struct SetBoothButton: View {
 
     var body: some View {
         Button {
-            booth.start(set: setlist)
-            OpenBooth(app: app)()
+            // A question first when it would put away an open night (`BoothHost` asks).
+            if booth.begin(.set(setlist, slotID: nil), from: app) { OpenBooth(app: app)() }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "headphones")

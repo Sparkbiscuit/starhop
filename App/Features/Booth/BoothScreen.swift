@@ -649,7 +649,7 @@ struct BoothScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)
                     .padding(.top, 24)
-                BoothSearch(metrics: metrics) { booth.begin(with: $0) }
+                BoothSearch(metrics: metrics, onPick: { booth.begin(with: $0) }, showsRecentNights: true)
             }
             .frame(maxWidth: 640)
             .padding(.horizontal, metrics.margin)

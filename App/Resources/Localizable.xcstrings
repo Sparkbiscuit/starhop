@@ -1189,6 +1189,78 @@
         }
       }
     },
+    "booth.recentNights" : {
+      "comment" : "Booth: the label over the nights ended in the last seven days, in the empty state and the end sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Nights"
+          }
+        }
+      }
+    },
+    "booth.recentResume" : {
+      "comment" : "Booth's Recent Nights: puts that night back as the open one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        }
+      }
+    },
+    "booth.replace.message" : {
+      "comment" : "The question when a night is open and another is asked for (a set page's Booth, Start Booth Here): the open one is kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new night puts it in Recent Nights."
+          }
+        }
+      }
+    },
+    "booth.replace.open" : {
+      "comment" : "The question's other answer: go to the night that's open and start nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Open Night"
+          }
+        }
+      }
+    },
+    "booth.replace.start" : {
+      "comment" : "The question's answer that starts the new night.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start New Night"
+          }
+        }
+      }
+    },
+    "booth.replace.title" : {
+      "comment" : "The question when a night is open and another is asked for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A night is open"
+          }
+        }
+      }
+    },
     "booth.request" : {
       "comment" : "Booth's bottom bar: find a song and route to it from Now.",
       "extractionState" : "manual",

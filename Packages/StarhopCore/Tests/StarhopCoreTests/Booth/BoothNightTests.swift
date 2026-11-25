@@ -396,4 +396,25 @@ struct BoothNightTests {
         let back = try JSONDecoder().decode(BoothNight.self, from: data)
         #expect(back == night)
     }
+
+    @Test("A night picked up again after it ended keeps its length and its songs, with Now mixed in at the moment it resumes")
+    func resumed() {
+        var night = BoothNight.song("a", at: Self.t0)
+        night.choose("b", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(600), in: nil)
+        night.choose("c", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(1500), in: nil)
+        night.choose("d", source: .proven)
+
+        let later = Self.t0.addingTimeInterval(3 * 86_400)
+        let back = night.resumed(at: later)
+        #expect(back.id == night.id)
+        #expect(back.played.map(\.songID) == ["a", "b", "c"])
+        #expect(back.upNext == night.upNext, "Up Next comes back with it")
+        #expect(back.now?.mixedInAt == later)
+        #expect(back.duration(at: later) == 1500, "the night's length stays what it was")
+        #expect(back.played[1].mixedInAt == later.addingTimeInterval(-900))
+        let empty = BoothNight()
+        #expect(empty.resumed(at: later) == empty, "an empty night has nothing to shift")
+    }
 }

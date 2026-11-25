@@ -1,6 +1,8 @@
 import Foundation
 import Observation
+import OSLog
 import StarhopCore
+import StarhopStore
 
 /// Booth's night, for the whole app (docs/design/booth.md): one night at a time, shared by every window and
 /// by the Mac's Booth window, and written down on every change so a crash or a swipe away resumes it
@@ -38,14 +40,41 @@ final class BoothModel {
     /// Booth is on screen somewhere: the screen stays awake and nothing plays (`BoothScreen`).
     var isShowing = false
 
+    /// The nights ended in the last seven days, newest first (Recent Nights). The open night isn't one of
+    /// them: Resume takes a night out of the history as it opens it.
+    private(set) var recentNights: [BoothStore.Ended] = []
+
+    /// A start waiting for the DJ's answer, because it would put away a night that's open (`begin`).
+    /// `BoothHost` asks.
+    private(set) var pendingStart: PendingStart?
+
+    /// A way to start a night: on a song, or on a set (at a slot of it, if one was asked for).
+    enum Start {
+        case song(String)
+        case set(Setlist, slotID: String?)
+    }
+
+    struct PendingStart {
+        let start: Start
+        /// The window that asked (`AppModel`'s identity), so only its host shows the question.
+        let window: ObjectIdentifier
+    }
+
+    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "booth")
+
     @ObservationIgnored let library: LibraryModel
     @ObservationIgnored private var routeTask: Task<Void, Never>?
     @ObservationIgnored private var pillTask: Task<Void, Never>?
 
     init(library: LibraryModel) {
         self.library = library
+        #if DEBUG
+        // A reset launch starts with no night open and none ended, as it does with no library.
+        if DebugFlags.bool("StarhopReset") { BoothStore.clear() }
+        #endif
         night = BoothStore.loadOpen()
         BoothStore.pruneHistory(now: Date())
+        recentNights = BoothStore.recent()
     }
 
     // MARK: - Reading
@@ -119,13 +148,67 @@ final class BoothModel {
         if night == nil { night = BoothNight() }
     }
 
-    /// A new night replaces an open one; the open one goes to Booth's history (seven days), as End Night
-    /// without saving does.
+    /// A new night replaces an open one; the open one goes to Booth's history (seven days, Recent Nights), as
+    /// End Night without saving does. The entry points ask first (`begin`).
     private func replaceNight(with new: BoothNight) {
-        if let night, !night.played.isEmpty { BoothStore.archive(night, endedAt: Date()) }
+        if let night, !night.played.isEmpty { archive(night, at: Date()) }
         cancelRoute()
         backPill = nil
         night = new
+    }
+
+    /// A night ending, by End Night, a new night replacing it or another one resuming: it goes to Recent
+    /// Nights.
+    private func archive(_ night: BoothNight, at date: Date) {
+        BoothStore.archive(night, endedAt: date)
+        recentNights = BoothStore.recent()
+    }
+
+    /// Whether `start` is the night that's open: that song already Now, or that set with that slot (or any
+    /// slot, when none was asked for) already Now.
+    private func isOpen(_ start: Start) -> Bool {
+        switch start {
+        case let .song(songID):
+            night?.nowID == songID
+        case let .set(setlist, slotID):
+            night?.setID == setlist.id && (slotID == nil || night?.now?.slotID == slotID)
+        }
+    }
+
+    /// Starts a night from an entry point (a set page's Booth, Start Booth Here). When that would put away an
+    /// open night with songs in it, nothing changes yet: the start waits for the DJ's answer (`pendingStart`,
+    /// asked by `BoothHost`) rather than archiving the night without saying so.
+    /// - Returns: true when Booth is ready to open, false while it waits for the answer.
+    @discardableResult
+    func begin(_ start: Start, from window: AnyObject) -> Bool {
+        if let night, !night.played.isEmpty, !isOpen(start) {
+            pendingStart = PendingStart(start: start, window: ObjectIdentifier(window))
+            return false
+        }
+        run(start)
+        return true
+    }
+
+    /// "Start New Night": the open night goes to Recent Nights and the start goes ahead.
+    /// - Returns: false when nothing was waiting.
+    @discardableResult
+    func confirmPendingStart() -> Bool {
+        guard let pending = pendingStart else { return false }
+        pendingStart = nil
+        run(pending.start)
+        return true
+    }
+
+    /// The question answered with no new night: the open night stays as it is.
+    func cancelPendingStart() {
+        pendingStart = nil
+    }
+
+    private func run(_ start: Start) {
+        switch start {
+        case let .song(songID): self.start(song: songID)
+        case let .set(setlist, slotID): self.start(set: setlist, at: slotID)
+        }
     }
 
     // MARK: - The night
@@ -264,12 +347,38 @@ final class BoothModel {
     /// set's ID.
     @discardableResult
     func saveAsSet(using actions: LibraryActions, at date: Date = Date()) -> String? {
-        guard let night, !night.played.isEmpty,
-              let setlist = actions.newSet(kind: .set, songIDs: night.played.map(\.songID))
-        else { return nil }
+        guard let night else { return nil }
+        return saveAsSet(night, using: actions, at: date)
+    }
+
+    /// Save as a Set for a night in Recent Nights, named for the day it ended. A song that has gone from the
+    /// library since is left out.
+    @discardableResult
+    func saveAsSet(_ ended: BoothStore.Ended, using actions: LibraryActions) -> String? {
+        saveAsSet(ended.night, using: actions, at: ended.endedAt)
+    }
+
+    private func saveAsSet(_ night: BoothNight, using actions: LibraryActions, at date: Date) -> String? {
+        guard !night.played.isEmpty, let setlist = actions.newSet(kind: .set, songIDs: night.played.map(\.songID)) else { return nil }
         let day = date.formatted(.dateTime.month(.abbreviated).day())
         actions.renameSet(setlist.id, to: String(localized: .boothSetName(day)))
         return setlist.id
+    }
+
+    /// Resume, from Recent Nights: that night is the open one again, as it stood when it ended (Up Next and
+    /// the request too), with its times moved so Now was mixed in just now. A night open with songs in it
+    /// goes to Recent Nights first, so nothing is lost.
+    func resume(_ ended: BoothStore.Ended) {
+        let now = Date()
+        if let night, !night.played.isEmpty { archive(night, at: now) }
+        BoothStore.remove(nightID: ended.id)
+        recentNights = BoothStore.recent()
+        cancelRoute()
+        backPill = nil
+        lastMove = .forward
+        night = ended.night.resumed(at: now)
+        // A request that was still being routed when the night ended is routed again from Now.
+        if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }
     }
 
     /// Save New Transitions: each pair picked goes in as a transition, played, in one undo step.
@@ -287,7 +396,7 @@ final class BoothModel {
     /// End Night: the night goes to Booth's history for seven days (so nothing is lost when it wasn't
     /// saved), and Booth closes.
     func endNight() {
-        if let night, !night.played.isEmpty { BoothStore.archive(night, endedAt: Date()) }
+        if let night, !night.played.isEmpty { archive(night, at: Date()) }
         cancelRoute()
         dismissBackPill()
         night = nil
@@ -339,9 +448,11 @@ enum BoothStore {
     }
     static let keepDays = 7.0
 
-    struct Ended: Codable {
+    struct Ended: Codable, Identifiable, Hashable {
         let night: BoothNight
         let endedAt: Date
+
+        var id: String { night.id }
     }
 
     static func loadOpen(_ defaults: UserDefaults = .standard) -> BoothNight? {
@@ -358,6 +469,29 @@ enum BoothStore {
 
     static func history(_ defaults: UserDefaults = .standard) -> [Ended] {
         defaults.data(forKey: historyKey).flatMap { try? JSONDecoder().decode([Ended].self, from: $0) } ?? []
+    }
+
+    #if DEBUG
+    /// Forgets the open night and every ended one (`-StarhopReset`, so a test starts from none).
+    static func clear(_ defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: openKey)
+        defaults.removeObject(forKey: historyKey)
+    }
+    #endif
+
+    /// The ended nights still kept, newest first: what Booth's Recent Nights lists.
+    static func recent(_ defaults: UserDefaults = .standard) -> [Ended] {
+        history(defaults).sorted { $0.endedAt > $1.endedAt }
+    }
+
+    /// Takes a night out of the history (Resume opens it again).
+    static func remove(nightID: String, _ defaults: UserDefaults = .standard) {
+        let kept = history(defaults).filter { $0.night.id != nightID }
+        if kept.isEmpty {
+            defaults.removeObject(forKey: historyKey)
+        } else if let data = try? JSONEncoder().encode(kept) {
+            defaults.set(data, forKey: historyKey)
+        }
     }
 
     static func archive(_ night: BoothNight, endedAt: Date, _ defaults: UserDefaults = .standard) {

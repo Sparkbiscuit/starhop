@@ -9,6 +9,8 @@ struct BoothSearch: View {
     let metrics: BoothMetrics
     /// The library song picked.
     let onPick: (String) -> Void
+    /// Recent Nights under the field while nothing is typed: the empty state's, not Request's.
+    var showsRecentNights = false
 
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
@@ -35,6 +37,9 @@ struct BoothSearch: View {
             field
             ScrollView {
                 LazyVStack(spacing: 8) {
+                    if showsRecentNights, trimmed.isEmpty {
+                        BoothRecentNights(metrics: metrics)
+                    }
                     ForEach(results) { song in
                         row(title: song.display.title, artists: song.display.artists, key: song.effectiveKey,
                             bpm: song.effectiveBPM, art: song.artworkURL) { onPick(song.id) }

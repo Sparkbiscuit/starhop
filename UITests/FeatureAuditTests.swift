@@ -141,4 +141,63 @@ final class FeatureAuditTests: StarhopUITestCase {
         waitFor(endNight, "the end sheet", settle: 0.5)
         endNight.tap()
     }
+
+    /// A night is open (the app was quit with it on) and a different set's Booth button is pressed: Booth asks
+    /// before it starts a new night, and says the open one goes to Recent Nights. Start New Night does it. The
+    /// ended nights come back from Booth's empty state under Recent Nights: Save as a Set, and Resume, which
+    /// makes that night the open one again with all its songs.
+    @MainActor
+    func testReplacingANightAsksAndRecentNightsBringsItBack() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopDemoChain", "YES",
+            "-StarhopBooth", "Longest chain", "-StarhopBoothMixed", "2"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the night has three songs played")
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
+
+        // The library and the night stay (no -StarhopReset); the window opens on the chain "Into Ritual".
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+                               "-StarhopSection", "sets", "-StarhopSet", "Into Ritual"]
+        app.launch()
+        let booth = byID(app, "set.booth")
+        waitFor(booth, "the chain's Booth button", settle: 1)
+        booth.tap()
+        let start = app.buttons["Start New Night"].firstMatch
+        waitFor(start, "the question before a new night replaces the open one", settle: 0.5)
+        XCTAssertTrue(app.buttons["Go to Open Night"].firstMatch.exists, "the question offers the open night too")
+        XCTAssertFalse(now.exists, "Booth waits for the answer")
+        start.tap()
+        waitFor(now, "Booth's Now, on the new night", settle: 1)
+        XCTAssertTrue(now.label.contains("brand new chanel$"), "the new night starts on the chain's first song: \(now.label)")
+
+        // End it: the replaced night is in Recent Nights in the end sheet, with Save as a Set and no Resume.
+        byID(app, "booth.end").tap()
+        let endNight = byID(app, "booth.end.endNight")
+        waitFor(endNight, "the end sheet", settle: 0.8)
+        var rows = elements(app, withIDPrefix: "booth.recent.row.")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "the end sheet lists the night that was replaced")
+        XCTAssertEqual(elements(app, withIDPrefix: "booth.recent.resume.").count, 0, "no Resume in the end sheet")
+        endNight.tap()
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+
+        // Booth's empty state: both nights, newest first.
+        app.open(try XCTUnwrap(URL(string: "starhop://booth")))
+        waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
+        rows = elements(app, withIDPrefix: "booth.recent.row.")
+        waitFor(rows.firstMatch, "Recent Nights under the search", settle: 0.5)
+        XCTAssertEqual(rows.count, 2, "the replaced night and the one just ended")
+
+        // Save the older one as a set, then resume it.
+        let saves = elements(app, withIDPrefix: "booth.recent.saveSet.")
+        saves.element(boundBy: 1).tap()
+        pause(1)
+        XCTAssertFalse(saves.element(boundBy: 1).isEnabled, "Save as a Set is done for that night")
+        let resumes = elements(app, withIDPrefix: "booth.recent.resume.")
+        resumes.element(boundBy: 1).tap()
+        waitFor(now, "Booth's Now, on the resumed night", settle: 1)
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the resumed night has its three songs")
+    }
 }

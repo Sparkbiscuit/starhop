@@ -254,6 +254,24 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
         return true
     }
 
+    // MARK: - Coming back
+
+    /// This night picked up again after it ended (Recent Nights' Resume): every time shifts so Now was mixed
+    /// in at `date`, which keeps the night's length and each song's place in it, and Now's position estimate
+    /// starts from its in cue again instead of counting the days since.
+    public func resumed(at date: Date) -> BoothNight {
+        guard let now else { return self }
+        let shift = date.timeIntervalSince(now.mixedInAt)
+        var night = self
+        night.played = played.map { step in
+            Played(
+                songID: step.songID, slotID: step.slotID, mixedInAt: step.mixedInAt.addingTimeInterval(shift),
+                source: step.source, requestBefore: step.requestBefore, wasRequest: step.wasRequest
+            )
+        }
+        return night
+    }
+
     // MARK: - Request
 
     /// Asks for a route to `songID`. The route comes in with `setRoute`; until then Up Next stays as it
