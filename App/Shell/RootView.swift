@@ -1,5 +1,6 @@
 import CoreSpotlight
 import StarhopCore
+import StarhopSources
 import StarhopStore
 import SwiftUI
 #if os(iOS)

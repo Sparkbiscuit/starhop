@@ -1,37 +1,6 @@
 import Foundation
 import StarhopCore
 import StarhopSources
-import UniformTypeIdentifiers
-
-/// What a file is, to the import: a Starhop backup, a rekordbox collection, a CSV playlist, a music file, or
-/// something it doesn't open (docs/spec/sources.md). Decided by the file's name and type, before reading it.
-enum ImportFileKind: Equatable, Sendable {
-    case backup
-    case rekordbox
-    case csv
-    case audio
-    case unsupported
-
-    init(_ url: URL) {
-        let ext = url.pathExtension.lowercased()
-        let type = UTType(filenameExtension: ext)
-        if ext == "json" || type?.conforms(to: .json) == true {
-            self = .backup
-        } else if ext == "xml" || type?.conforms(to: .xml) == true {
-            self = .rekordbox
-        } else if ["csv", "tsv"].contains(ext) || type?.conforms(to: .commaSeparatedText) == true
-            || type?.conforms(to: .tabSeparatedText) == true {
-            self = .csv
-        } else if AudioFileReader.isAudio(url) {
-            self = .audio
-        } else {
-            self = .unsupported
-        }
-    }
-
-    /// What the file picker, a drop and Open In accept.
-    static let contentTypes: [UTType] = [.json, .xml, .commaSeparatedText, .tabSeparatedText, .audio]
-}
 
 /// Why a rekordbox collection, CSV playlist or music files didn't open, as the import sheet words it.
 enum FileImportFailure: Error, Equatable, Sendable {
@@ -63,11 +32,18 @@ struct FileImportRead: Sendable {
 /// audio is never copied or kept: only their tags, length and a fingerprint are read here (docs/spec/legal.md),
 /// and their scopes stay held for the whole-file reading after Import.
 enum FileImportReader {
+    /// The longest a collection or playlist file may take to read. A file in iCloud Drive that won't download,
+    /// or a drive that stopped answering, held the import in "Reading the file…" for good.
+    static let readTimeLimit: Duration = .seconds(60)
+
+    /// `folders` are looked through for music (`ImportFolder`) and add to a music import's files.
     @concurrent
-    static func read(_ urls: [URL], kind: ImportFileKind, at date: Date = Date()) async -> Result<FileImportRead, FileImportFailure> {
+    static func read(
+        _ urls: [URL], folders: [URL] = [], kind: ImportFileKind, at date: Date = Date()
+    ) async -> Result<FileImportRead, FileImportFailure> {
         switch kind {
         case .rekordbox:
-            guard let url = urls.first, let data = readData(url) else { return .failure(.unreadable) }
+            guard let url = urls.first, let data = await readData(url) else { return .failure(.unreadable) }
             do {
                 let batch = try RekordboxXMLReader().read(data).batch(at: date)
                 return batch.tracks.isEmpty ? .failure(.noSongs) : .success(FileImportRead(batch: batch))
@@ -75,7 +51,7 @@ enum FileImportReader {
                 return .failure(.notRekordbox)
             }
         case .csv:
-            guard let url = urls.first, let data = readData(url) else { return .failure(.unreadable) }
+            guard let url = urls.first, let data = await readData(url) else { return .failure(.unreadable) }
             do {
                 let batch = try PlaylistCSV.read(data, name: url.deletingPathExtension().lastPathComponent, at: date)
                 return .success(FileImportRead(batch: batch))
@@ -85,11 +61,20 @@ enum FileImportReader {
                 return .failure(.noSongs)
             }
         case .audio:
-            // Held from here: the ones whose tracks come in go on to the review, the rest are let go below.
-            let scoped = urls.map(ScopedFile.init)
+            // Held from here: the ones whose tracks come in go on to the review, the rest are let go below. A
+            // folder's scope is held first, since it covers the files inside, and each of them holds it.
+            var scoped = urls.map(ScopedFile.init)
+            var leftOut = 0
+            for folder in folders.map(ScopedFile.init) {
+                let found = ImportFolder.musicFiles(in: folder.url)
+                leftOut += found.leftOut
+                scoped += found.files.map { ScopedFile($0, inside: folder) }
+            }
             do {
-                let batch = try await AudioFileReader().read(urls, at: date)
-                // `AudioFileReader` names each track "f<index>" by its place in `urls`.
+                var batch = try await AudioFileReader().read(scoped.map(\.url), at: date)
+                // Music past the folders' limit isn't read, and the review says so as skipped.
+                batch.skipped += leftOut
+                // `AudioFileReader` names each track "f<index>" by its place in `scoped`.
                 let ids = Set(batch.tracks.map(\.id))
                 var files: [String: ScopedFile] = [:]
                 for (index, file) in scoped.enumerated() where ids.contains("f\(index)") {
@@ -104,8 +89,21 @@ enum FileImportReader {
         }
     }
 
+    /// The file's bytes, or nil when it can't be read or takes more than `readTimeLimit`. The coordinated read
+    /// blocks, so it runs on a thread of its own, not one of the cooperative pool's.
+    private static func readData(_ url: URL) async -> Data? {
+        let read = await TimeLimit.run(readTimeLimit) {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    continuation.resume(returning: readDataBlocking(url))
+                }
+            }
+        }
+        return read ?? nil
+    }
+
     /// The file's bytes, read in its security scope.
-    private static func readData(_ url: URL) -> Data? {
+    private static func readDataBlocking(_ url: URL) -> Data? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         var data: Data?
