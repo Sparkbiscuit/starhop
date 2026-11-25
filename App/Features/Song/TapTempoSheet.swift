@@ -59,6 +59,7 @@ struct TapTempoSheet: View {
             HStack(spacing: 10) {
                 Button(role: .cancel) { dismiss() }
                     .buttonStyle(.glass)
+                    .keyboardShortcut(.cancelAction)
                 Button {
                     if let bpm {
                         actions.correctSong(song.id) { $0.bpmOverride = bpm.rounded() }
@@ -73,6 +74,7 @@ struct TapTempoSheet: View {
                         .background(Color.starGold, in: Capsule())
                 }
                 .buttonStyle(PressableButtonStyle())
+                .keyboardShortcut(.defaultAction)
                 .disabled(bpm == nil)
                 .opacity(bpm == nil ? 0.4 : 1)
             }
@@ -83,7 +85,9 @@ struct TapTempoSheet: View {
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
-        .onKeyPress { _ in
+        .onKeyPress { press in
+            // Escape and Return are Cancel and Use (their keyboard shortcuts above), not taps; the rest tap.
+            guard press.key != .escape, press.key != .return else { return .ignored }
             tap()
             return .handled
         }
