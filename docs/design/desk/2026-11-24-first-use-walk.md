@@ -75,3 +75,6 @@ Left as is:
 ## Batch 3
 
 - **Booth's Request sheet opened on a bare field.** A quiet line under it now says what Request does, until he types: "Type the song you're asked for. Booth finds a way to it from what's playing."
+- **A song whose file is missing still said "From your DJ app" on every tile.** The file's line took the strip's one line, so the shared source never showed. Now the source is said once, above the file's line.
+- **Checked by eye:** the music file review row with nothing read yet (no outline), and the Mac Booth window (Now, Up Next, the options and Mixed In all read at a glance).
+- **The empty key badge read as a checkbox everywhere, not only in a file's review.** The Library's rows showed the same hollow outline for Cloudbank and Tidal Static. It's now a blank chip, filled in `surface2` with no outline (one in Increase Contrast), in the Library, the Song page and the map's cards. Booth's and the sky's own empty badges are unchanged.

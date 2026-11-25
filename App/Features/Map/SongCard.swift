@@ -609,7 +609,7 @@ struct MapKeyBadge: View {
     }
 
     private var stroke: Color {
-        guard let key else { return .ink3 }
+        guard let key else { return contrast == .increased ? .ink3 : .clear }
         return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
     }
 
@@ -629,8 +629,9 @@ struct MapKeyBadge: View {
                 .overlay(shape.strokeBorder(stroke, lineWidth: 1))
                 .accessibilityHidden(true)
         } else {
-            // No key yet: the badge's shape, outlined, empty, never a "?" (docs/design/usability-1.md, 2).
-            Color.clear
+            // No key yet: the badge's shape, a blank chip, never a "?" (docs/design/usability-1.md, 2).
+            EmptyKeyBadge.fill
+                .clipShape(shape)
                 .frame(width: m.minWidth * scale, height: m.height * scale)
                 .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
                 .accessibilityHidden(true)
