@@ -31,6 +31,47 @@ public enum BoothRequestRank {
         .map(\.song)
     }
 
+    /// Scores this close are about as good as each other: Now's genre may reorder them.
+    public static let scoreBand = 0.02
+
+    /// Apple Music's results for Request (`CatalogMatcher.rank(_:_:hints:)`, best first), with Now's genre
+    /// as a tiebreaker. Unlike Into's `rank(_:_:hints:context:)`, the text leads: a band starts at a result
+    /// and holds the matches scoring within `scoreBand` of it, and only inside a band do Now's family, then
+    /// unknown genres, then other families reorder. A sound-alike (tribute, karaoke) never rises above a
+    /// result that isn't one, and a non-match is never lifted. With no context it's `ranked` as it is.
+    public static func rerank(_ ranked: [CatalogMatcher.Scored], context: IntoContext) -> [CatalogMatcher.Scored] {
+        guard !context.isEmpty, ranked.count > 1 else { return ranked }
+        var result: [CatalogMatcher.Scored] = []
+        var index = 0
+        while index < ranked.count {
+            let top = ranked[index]
+            var end = index + 1
+            if top.score >= CatalogMatcher.noMatchBelow {
+                while end < ranked.count, ranked[end].score >= CatalogMatcher.noMatchBelow,
+                      top.score - ranked[end].score <= scoreBand { end += 1 }
+            }
+            let band = ranked[index..<end].enumerated().map { offset, scored in
+                (offset: offset, scored: scored, soundAlike: isSoundAlike(scored.candidate),
+                 fit: CatalogMatcher.fit(scored.candidate, context))
+            }
+            result += band.sorted { a, b in
+                if a.soundAlike != b.soundAlike { return !a.soundAlike }
+                if a.fit != b.fit { return a.fit < b.fit }
+                return a.offset < b.offset
+            }
+            .map(\.scored)
+            index = end
+        }
+        return result
+    }
+
+    /// A tribute, karaoke or lullaby recording: the matcher's hard-penalty words in the title or the artist.
+    static func isSoundAlike(_ candidate: CatalogCandidate) -> Bool {
+        let title = Set(MatchText.normalize(candidate.title).split(separator: " ").map(String.init))
+        let artist = Set(MatchText.normalize(candidate.artist).split(separator: " ").map(String.init))
+        return !title.isDisjoint(with: CatalogMatcher.hardPenalty) || !artist.isDisjoint(with: CatalogMatcher.soundAlikeArtistWords)
+    }
+
     /// Where a song stands against Now's families: the same three groups as Into's results.
     static func fit(_ song: Song, _ context: IntoContext) -> CatalogMatcher.Fit {
         let families = GenreFamily.families(of: song.genres + song.tags)
