@@ -353,4 +353,23 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertFalse(now.exists, "Now went with its song")
         XCTAssertTrue(byID(app, "booth.search").exists, "the search for what's playing is up")
     }
+
+    // MARK: - A song that moves to a new ID (the Apple Music backfill, or a sync from another device)
+
+    /// Songs re-keyed mid-night are the same songs: Now stays Now and the night keeps its three songs. They
+    /// used to read as deleted (the old ID is gone), so the night lost them and Now jumped back.
+    @MainActor
+    func testSongsReKeyedMidNightStayInTheNight() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopBooth", "Longest chain", "-StarhopBoothMixed", "2",
+            "-StarhopRekey", "brand new|Ritual", "-StarhopRekeyDelay", "7"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        XCTAssertTrue(now.label.contains("Ritual"), "two mixes in: Now is Ritual: \(now.label)")
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "three songs so far")
+        pause(16)
+        XCTAssertTrue(now.exists && now.label.contains("Ritual"), "Now is still Ritual after the re-key: \(now.label)")
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the night still has its three songs")
+    }
 }

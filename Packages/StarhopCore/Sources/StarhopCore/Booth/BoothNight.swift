@@ -84,6 +84,15 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
             self.path = path
         }
 
+        /// This request with its song and route followed by `live` (`followSongs`); nil when the song, or a
+        /// song on the route, is gone.
+        func following(_ live: (String) -> String?) -> Request? {
+            guard let songID = live(songID) else { return nil }
+            guard let path else { return Request(songID: songID) }
+            let followed = path.compactMap(live)
+            return followed.count == path.count ? Request(songID: songID, path: followed) : nil
+        }
+
         /// Hops left to the request.
         public var hops: Int? {
             path.map { $0.count - 1 }
@@ -279,23 +288,45 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
         return night
     }
 
-    /// Takes out the songs `isGone` says are no longer in the library (another device deleted them): they
-    /// leave the night's list, so Now is the last song still there; Up Next and the request go if their song
-    /// did, and so does a request whose route runs through one. Returns whether anything changed.
+    /// Follows every song the night holds to where the library has it now, and drops the ones it no longer
+    /// has. `live` gives a song's current ID: the same one while the song is there, the ID a re-key moved it
+    /// to (the Apple Music backfill re-keys a song to its `am:` ID, here or on another device, and the old ID
+    /// goes), or nil once it's deleted. It maps the songs played, Up Next, and the request and its route
+    /// (and the request each played song remembers for Back). A song that comes back nil leaves the night's
+    /// list, so Now is the last song still there; Up Next goes with its song, and so does a request whose
+    /// song or route runs through one. The order, the times and Now stay as they were. Returns whether
+    /// anything changed.
     @discardableResult
-    public mutating func removeSongs(where isGone: (String) -> Bool) -> Bool {
+    public mutating func followSongs(_ live: (String) -> String?) -> Bool {
         var changed = false
-        if played.contains(where: { isGone($0.songID) }) {
-            played.removeAll { isGone($0.songID) }
-            changed = true
+        var followed: [Played] = []
+        for step in played {
+            guard let songID = live(step.songID) else {
+                changed = true
+                continue
+            }
+            let remembered = step.requestBefore.flatMap { $0.following(live) }
+            let next = Played(
+                songID: songID, slotID: step.slotID, mixedInAt: step.mixedInAt, source: step.source,
+                requestBefore: remembered, wasRequest: step.wasRequest
+            )
+            if next != step { changed = true }
+            followed.append(next)
         }
-        if let next = upNext, isGone(next.songID) {
-            upNext = nil
-            changed = true
+        if changed { played = followed }
+        if let next = upNext {
+            let songID = live(next.songID)
+            if songID != next.songID {
+                upNext = songID.map { UpNext(songID: $0, slotID: next.slotID, source: next.source) }
+                changed = true
+            }
         }
-        if let open = request, isGone(open.songID) || (open.path ?? []).contains(where: isGone) {
-            request = nil
-            changed = true
+        if let open = request {
+            let followedRequest = open.following(live)
+            if followedRequest != open {
+                request = followedRequest
+                changed = true
+            }
         }
         return changed
     }
@@ -378,9 +409,14 @@ extension BoothNight {
     /// The saved transitions the night actually went through, each once, in the order played: every hop from
     /// one played song into the next that is a saved transition (a mashup counts either way). What End Night
     /// marks Played. It reads the night as it ended, so a Mixed In taken back by Back isn't in it.
-    public func transitionIDsGoneThrough(in graph: TransitionGraph) -> [String] {
+    ///
+    /// With `live` (`followSongs`) the songs are read where the library has them now: a night kept by IDs that
+    /// were re-keyed since still finds its transitions, which moved to the new IDs with the songs.
+    public func transitionIDsGoneThrough(in graph: TransitionGraph, following live: (String) -> String? = { $0 }) -> [String] {
+        var night = self
+        night.followSongs(live)
         var seen: Set<String> = []
-        return hops(in: graph).compactMap { $0.edge?.transition.id }.filter { seen.insert($0).inserted }
+        return night.hops(in: graph).compactMap { $0.edge?.transition.id }.filter { seen.insert($0).inserted }
     }
 
     /// The pairs played tonight that aren't saved transitions, each once, in the order played: what End

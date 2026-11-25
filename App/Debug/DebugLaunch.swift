@@ -23,6 +23,9 @@ import SwiftUI
 ///   line and ring can be seen and tested without Apple Music (read by `CatalogBackfillQueue`).
 /// - `-StarhopNoBackground YES`: the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and
 ///   the Try Next widget don't start, so nothing writes to the library but the test (read by `StarhopApp`).
+/// - `-StarhopRekey <title text>[|<title text>...]`: those songs move to `am:` IDs `-StarhopRekeyDelay <seconds>` (5)
+///   after launch, as the Apple Music backfill moves them (or a sync from another device), so a night or a page
+///   showing them can be seen to follow.
 /// - `-StarhopVanish <title text>`: that song is deleted `-StarhopVanishDelay <seconds>` (5) after launch, as
 ///   if another device had deleted it, so a Song page, a set page or Booth showing it can be seen to cope.
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
@@ -176,7 +179,7 @@ enum DebugLaunch {
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
-        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish",
+        "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
     ]
 
     /// The whole-file queue, for `-StarhopDemoFiles`.
@@ -250,6 +253,21 @@ enum DebugLaunch {
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(delay))
                 _ = try? editor.deleteSongs(ids: [song.id])
+            }
+        case "StarhopRekey":
+            // The Apple Music backfill (or a sync from another device) re-keying songs while a page shows them:
+            // after `-StarhopRekeyDelay` seconds (5), each song, by title, moves to an `am:` ID in the store,
+            // as the backfill does: its transitions and set slots move, the old song is tombstoned and an
+            // alias is left. Titles are separated by `|`. Nothing tells the app's own backfill queue.
+            guard let database = library.database else { break }
+            let songs = value.split(separator: "|").compactMap { library.song(titleContaining: String($0)) }
+            let delay = DebugFlags.double("StarhopRekeyDelay") ?? 5
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                for (index, song) in songs.enumerated() {
+                    let candidate = CatalogCandidate(appleMusicId: "99000\(index)", title: song.title, artist: song.artist)
+                    _ = try? database.songs.replace(song.id, with: Song(candidate: candidate, at: Date()), at: Date())
+                }
             }
         case "StarhopPlay":
             if let song = library.song(titleContaining: value) { player.play(song, from: DebugFlags.double("StarhopPlayFrom")) }
