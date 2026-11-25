@@ -1089,6 +1089,8 @@ struct JotSheet: View {
     private func confirmAndLeave() {
         hintRetired = true
         withAnimation(reduceMotion ? nil : Motion.standard.current) { isSaved = true }
+        // The checkmark is seen, not heard: VoiceOver says so before the sheet goes.
+        AccessibilityNotification.Announcement(String(localized: .jotSaved)).post()
         #if os(iOS)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         #endif
@@ -1260,7 +1262,9 @@ private struct JotChip: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(label))
-        .accessibilityValue(Text(verbatim: pick.song.display.title + ", " + pick.song.display.artists))
+        // A library song's key too, as the badge beside it shows (the badge itself is hidden).
+        .accessibilityValue(Text(verbatim: ([pick.song.display.title, pick.song.display.artists]
+            + (pick.isNew ? [] : [KeyName.accessibilityLabel(pick.song.effectiveKey)])).joined(separator: ", ")))
     }
 
     @ViewBuilder

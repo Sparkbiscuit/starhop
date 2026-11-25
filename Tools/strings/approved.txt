@@ -227,6 +227,7 @@ picker.title.after
 picker.title.before
 section.ideas
 section.import
+sidebar.importing.left
 section.sets
 set.after.add
 set.after.title

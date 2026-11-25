@@ -152,6 +152,7 @@ struct SetSongRow: View {
                 .foregroundStyle(Color.primary)
         }
         .modifier(SetSongAccessibility(entry: entry, label: spokenLabel, isFirst: isFirst, isLast: isLast, setlist: setlist))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("set.row.\(entry.id)")
         #else
         // On the Mac the list's own selection does the selecting (a click, the arrows); the tap also opens
@@ -161,6 +162,7 @@ struct SetSongRow: View {
             .simultaneousGesture(TapGesture().onEnded(open))
             .accessibilityAddTraits(.isButton)
             .modifier(SetSongAccessibility(entry: entry, label: spokenLabel, isFirst: isFirst, isLast: isLast, setlist: setlist))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityIdentifier("set.row.\(entry.id)")
         #endif
     }

@@ -136,6 +136,9 @@ struct RouteSheet: View {
             .padding(16)
         }
         .scrollContentBackground(.hidden)
+        // A hard edge under the actions: the soft one dimmed the last song's artists as they passed beneath,
+        // and the iPad's audit failed on their contrast (SprintTests.testFindAPath, 2026-11-25).
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         // The actions stay in reach at the foot of the sheet, over the path as it scrolls: on iPad the form
         // sheet put Save as Chain below the fold (audit 2026-11-18 night).
         // Not at accessibility sizes: there three buttons would take half the screen, so they scroll with the
