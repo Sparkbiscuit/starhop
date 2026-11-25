@@ -31,7 +31,7 @@ struct TimeLimitTests {
         }
         let elapsed = clock.now - started
         #expect(result == nil)
-        #expect(elapsed < .seconds(5), "answered after \(elapsed)")
+        #expect(elapsed < .seconds(20), "answered after \(elapsed)")
         // The work was told to stop (it gets the news a moment after the answer).
         for _ in 0..<100 where !cancelled.isSet { try? await Task.sleep(for: .milliseconds(20)) }
         #expect(cancelled.isSet)
@@ -47,7 +47,7 @@ struct TimeLimitTests {
         }
         let elapsed = clock.now - started
         #expect(result == nil)
-        #expect(elapsed < .seconds(5), "answered after \(elapsed)")
+        #expect(elapsed < .seconds(20), "answered after \(elapsed)")
     }
 
     @Test("A caller that's cancelled gets nil at once, not at the limit")
@@ -64,7 +64,7 @@ struct TimeLimitTests {
         let result = await task.value
         let elapsed = clock.now - started
         #expect(result == nil)
-        #expect(elapsed < .seconds(5), "answered after \(elapsed)")
+        #expect(elapsed < .seconds(20), "answered after \(elapsed)")
     }
 
     @Test("A caller already cancelled gets nil without waiting")

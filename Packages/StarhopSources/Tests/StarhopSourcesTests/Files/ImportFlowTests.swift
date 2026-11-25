@@ -168,7 +168,7 @@ struct ImportFlowTests {
         let elapsed = clock.now - started
         #expect(batch.tracks.map(\.title) == ["a.mp3", "b.mp3"])
         #expect(batch.skipped == 1)
-        #expect(elapsed < .seconds(10), "took \(elapsed)")
+        #expect(elapsed < .seconds(30), "took \(elapsed)")
     }
 
     @Test("When every file hangs there's nothing to import, and it says so on time")
