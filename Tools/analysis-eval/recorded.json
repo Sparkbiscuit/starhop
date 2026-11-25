@@ -58,8 +58,8 @@
     },
     "previews-71" : {
       "kind" : "preview",
-      "provenance" : "clip/audiotoolbox/v2",
-      "recorded" : "2026-11-18",
+      "provenance" : "clip/audiotoolbox/v3",
+      "recorded" : "2026-11-24",
       "scores" : {
         "all" : {
           "bpmFolded" : 70,
