@@ -263,6 +263,11 @@ final class NetworkModel {
     // MARK: Motion
 
     @ObservationIgnored let clock = StarMapClock()
+    @ObservationIgnored private var memoryObserver: (any NSObjectProtocol)?
+
+    isolated deinit {
+        if let memoryObserver { NotificationCenter.default.removeObserver(memoryObserver) }
+    }
     @ObservationIgnored private var lastStep: CFTimeInterval = 0
     @ObservationIgnored private var cameraMove: CameraMove?
     @ObservationIgnored private var momentum: CGVector?
@@ -304,6 +309,12 @@ final class NetworkModel {
     init(device: MapDevice) {
         self.device = device
         clock.onTick = { [weak self] now in self?.step(now) }
+        NebulaCache.watchMemory()
+        memoryObserver = NotificationCenter.default.addObserver(
+            forName: NebulaCache.memoryWarning, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.memoryWarned() }
+        }
         pins = Self.loadPins()
         hasPins = !pins.isEmpty
     }
@@ -839,10 +850,6 @@ final class NetworkModel {
 
     // MARK: - Nebulae
 
-    /// Fields rendered this run, by recipe, for every window: switching back and forth costs nothing.
-    private static var nebulaCache: [NebulaRecipe: NebulaField] = [:]
-    private static var nebulaCacheOrder: [NebulaRecipe] = []
-    private static let nebulaCacheSize = 10
 
     /// Renders the Wheel's and the Constellations' fields for the chart as it stands (from where the stars
     /// rest, not where a drag has them), off the main actor, from the cache when it has them.
@@ -889,22 +896,14 @@ final class NetworkModel {
             bump()
             return
         }
-        if let cached = Self.nebulaCache[recipe] {
+        if let cached = NebulaCache.field(for: recipe) {
             assign(cached)
             bump()
             return
         }
         Task { @MainActor [weak self] in
             let field = await Task.detached(priority: .userInitiated) { NebulaRenderer.render(recipe) }.value
-            if let field {
-                if Self.nebulaCache[recipe] == nil {
-                    Self.nebulaCacheOrder.append(recipe)
-                    if Self.nebulaCacheOrder.count > Self.nebulaCacheSize {
-                        Self.nebulaCache[Self.nebulaCacheOrder.removeFirst()] = nil
-                    }
-                }
-                Self.nebulaCache[recipe] = field
-            }
+            if let field { NebulaCache.store(field, for: recipe) }
             assign(field)
             self?.bump()
         }
@@ -1083,10 +1082,25 @@ final class NetworkModel {
         isBusy = false
         // Let the display link go; the sky makes a new one when it moves again.
         clock.invalidate()
+        // The fields this sky shows stay with it; the ones kept for switching back go.
+        NebulaCache.purge()
     }
 
     func disappeared() {
         clock.stop()
+        NebulaCache.purge()
+    }
+
+    /// Memory is short: the shared fields go (`NebulaCache`), and a sky that isn't showing lets its own go
+    /// too, to render again when it next shows.
+    private func memoryWarned() {
+        guard !isActive else { return }
+        wheelField = nil
+        constellationField = nil
+        litFields = []
+        wantedWheelRecipe = nil
+        wantedConstellationRecipe = nil
+        wantedLitRecipe = nil
     }
 
     func appeared() {
