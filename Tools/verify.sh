@@ -12,8 +12,8 @@
 #   smoke-mac           Tools/release/smoke-mac.sh: build the Mac app, launch it, check it stays up
 #   strings             Tools/strings/check.py: the copy rules
 #   ui-phone, ui-ipad   the UI smoke (Tools/uitests/smoke.txt) through Tools/uitests/run.sh; --full: batches.sh
-# Each runs under Tools/time-limit.sh. A package test that fails is run once more, and says so (the map's
-# 25 ms budget test misses on a loaded Mac); every other stage runs once.
+# Each runs under Tools/time-limit.sh. A package test that fails is run once more, one test at a time, and says so
+# (the timing tests miss when the Mac is loaded); every other stage runs once.
 #
 # On a pass of the default or --full mode, it writes a record for the commit, only if the tree was clean
 # at the start and at the end and HEAD never moved: <git common dir>/starhop-verify/<full sha>.ok, which
@@ -72,12 +72,16 @@ stage() {
   t0=$SECONDS
   for try in $(seq 1 $attempts); do
     { printf '### %s (try %d, limit %ss): %s\n' "$name" "$try" "$secs" "$*"; } >> "$out"
-    "$tl" "$secs" "$@" >> "$out" 2>&1
+    if (( try > 1 )); then   # the second try runs the tests one at a time: the timing tests miss when 792 tests share a loaded Mac
+      "$tl" "$secs" "$@" --no-parallel >> "$out" 2>&1
+    else
+      "$tl" "$secs" "$@" >> "$out" 2>&1
+    fi
     rc=$?
     (( rc == 0 )) && break
     if (( try < attempts )); then
-      note="passed on a second try"
-      printf '### %s failed (exit %d); running it once more\n' "$name" "$rc" >> "$out"
+      note="passed on a second, serial try"
+      printf '### %s failed (exit %d); running it once more, serially\n' "$name" "$rc" >> "$out"
       say_both "         $name failed (exit $rc); running it once more"
     fi
   done
@@ -154,7 +158,7 @@ fi
   if [[ -n "$failed_stage" ]]; then
     echo
     echo "first errors in $failed_stage (exit $failed_rc; full output: $failed_out):"
-    errs="$(grep -aE 'error:|✘|Fatal error|FAILED|failed|Expectation failed|could not|No such' "$failed_out" | grep -av '^###' | head -12 | cut -c1-220)"
+    errs="$(grep -aE 'error:|✘|Fatal error|FAILED|failed|Expectation failed|could not|No such' "$failed_out" | grep -av '^###' | grep -avE 'started\.$|passed after' | head -12 | cut -c1-220)"
     [[ -n "$errs" ]] || errs="$(tail -12 "$failed_out" | cut -c1-220)"
     printf '%s\n' "$errs" | sed 's/^/  /'
   fi
