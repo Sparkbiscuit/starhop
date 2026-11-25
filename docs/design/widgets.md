@@ -149,6 +149,7 @@ With each pair it writes both songs' title, artist, key, whole BPM, the band, Mi
 **States:**
 - **No library yet:** "TRY NEXT" then "Add songs, and the pairs worth trying show up here." 15pt `ink2`. A tap opens Add Songs (`starhop://import`).
 - **Nothing left to try** (every fit pair is already a transition): "Every pair that fits is already a transition. Jot a new one." A tap opens Jot.
+- **Still reading** (songs are in, but fewer than two have both a key and a BPM yet): "Still reading your songs. Pairs to try show up here soon." 15pt `ink2`, as the empty state. A tap opens the Star Map, where the reading shows. Added 2026-11-24 (fix-plumbing), so a library that is still being read never says "Add songs".
 - **Art missing:** the key-colour tile with `music.note`, as the map draws a song with no art.
 - **Placeholder** (the gallery): Ritual into Saving Up from the demo library, never the person's own songs.
 
@@ -159,9 +160,10 @@ With each pair it writes both songs' title, artist, key, whole BPM, the band, Mi
 - `widget.tryNext.label`: "TRY NEXT" (drawn in capitals by the style; the string is "Try Next").
 - `widget.tryNext.empty`: "Add songs, and the pairs worth trying show up here."
 - `widget.tryNext.allTried`: "Every pair that fits is already a transition. Jot a new one."
+- `widget.tryNext.reading`: "Still reading your songs. Pairs to try show up here soon."
 - `widget.tryNext.spoken`: "Try next, %1$@ into %2$@, %3$@"
 
-**The gate:** small and medium, full colour and tinted, for three states: a pair, no library, all tried. Plus one tap that opens Jot filled.
+**The gate:** small and medium, full colour and tinted, for four states: a pair, no library, still reading, all tried. Plus one tap that opens Jot filled.
 
 ## The gate, 2026-11-18 13:00
 

@@ -1189,6 +1189,18 @@
         }
       }
     },
+    "booth.recent.lastNight" : {
+      "comment" : "Booth's Recent Nights: the day of a night that started yesterday.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last night"
+          }
+        }
+      }
+    },
     "booth.recentNights" : {
       "comment" : "Booth: the label over the nights ended in the last seven days, in the empty state and the end sheet.",
       "extractionState" : "manual",
