@@ -10,8 +10,8 @@ Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop an
 
 ## Status on 2026-11-25, morning
 
-- **Build 0.1.0 (735)** is on internal TestFlight (iPhone, iPad, Mac), from 2c5aa7e, after the overnight sprint. docs/status.md has what's in it, what each check caught, the device-only checks and the leftovers.
-- **Next:** Nick's device checks of 735; merge the HitTarget test fix (0005ab0); previews-300 and the key model's next step; Booth Request search by genre. Every cut now goes through verify.sh, a Nick pass and a fresh-context code review (docs/release.md).
+- **Build 0.1.0 (758)** is on internal TestFlight (iPhone, iPad, Mac), from cb9e732: build 735 (the overnight sprint) plus a morning pass (speed over big libraries, Paste Notes' Check this one, Booth Request's genre tiebreak, art director batch 9). docs/status.md has both entries: what's in them, what each check caught, the device-only checks and the leftovers.
+- **Next:** Nick's device checks of 758; the art director's top three (docs/design/desk/2026-11-24-first-use-walk.md); the leftovers in docs/status.md (the swapped-halves limit, a pasted list's first line, the name cache past 8,000 songs, the Star Map's first draw at 2,000 songs); previews-300 and the key model's next step. Every cut goes through verify.sh, a Nick pass and a fresh-context code review (docs/release.md).
 
 ## Status on 2026-11-17, evening
 

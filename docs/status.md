@@ -2,6 +2,27 @@
 
 Newest at the top.
 
+## 2026-11-25, late morning: build 758 on TestFlight, a morning pass on top of 735
+
+- **Build 0.1.0 (758)** is on internal TestFlight for iPhone, iPad and Mac, from cb9e732 (default gate passed in 1,907 s, record written). It replaces 735.
+- **New since 735:**
+  - **Speed over a big library** (measured at 5,000 songs): Library search per keystroke from 100 to 150 ms down to about 1 ms (the order is worked out once per library change and names are folded once); typing in Jot from 135 to 200 ms down to 30 to 45 ms; adding a song from 35 to 12 ms. Results are identical; tests compare the new code with the old.
+  - **Paste Notes, Check this one:** a line written "Artist - Title" now matches as surely as "Title - Artist" (the cause of 5 of 7 rows flagged in the art director's walk), and "feat." or a leading "The" no longer counts against an artist. A line is read the other way round only when both halves fit, and only a typed line, never file tags, CSV rows, the backfill or Listen. Live, cover, karaoke and tribute matches always flag. Core carries the reason for a doubt, for the art director's words next sprint.
+  - **Booth Request:** the kind of music on Now breaks ties between near-equal matches (within 0.02); the text match still comes first, and a tribute or karaoke never rises above the original.
+  - **Art director batch 9:** the Song page says when a song has nothing to read BPM and key from ("Click" on the Mac); Booth's first screen says what it does with the song picked; the Import review's history header lines up.
+- **What the loop caught this round:**
+  - **Code review:** HIGH, Booth's Apple Music fallback ranked genre over the text, so a tribute in Now's genre outranked the original. MED, the first Check this one fix let a band's self-titled song pass as a confident match, and file import could have attached a file to it and written its BPM and key there. Both were fixed and tested before the gate.
+  - **Nick pass:** nothing blocking; two wording items (Booth's hint repeated its title, and the Mac said Tap).
+- **Only a device or Nick can check:** typing speed on a phone with a big library; Paste Notes with artist-first lines against the real catalog; typing in Booth Request; the Mac's new lines (no Mac shots this round).
+- **Known leftovers, for the next sprint:**
+  - A typed line whose two halves swap into another real song comes out confident when Apple Music lists only that song: from the text alone it has the same shape as an artist-first line.
+  - A pasted list's first line with no link mark is read as the list's title and skipped.
+  - The "no preview or music file" line would be wrong for a synced song whose file is on another device (sync is off in builds).
+  - file.noTempo still says Tap on the Mac.
+  - MatchText's name cache clears at 20,000 entries, so the speed-up fades past about 8,000 songs. A big import still freezes the screen once (202 ms at 5,000 songs). The Star Map took 10 to 25 s to draw with 2,032 songs.
+  - The art director's top three, in docs/design/desk/2026-11-24-first-use-walk.md: a night teaching the map (walk it again first), Booth's first screen offering songs before asking, and words for Check this one.
+  - Still open from 735: the drumless arpeggio tempo, the octave model, previews-300. Request's genre ranking and the HitTarget test fix are done.
+
 ## 2026-11-25, morning: build 735 on TestFlight, after the overnight sprint
 
 - **Build 0.1.0 (735)** is on internal TestFlight for iPhone, iPad and Mac, from 2c5aa7e (default gate passed in 971 s, record written). Build 556 (35ddb81) went up first, at about 22:26 on 11-24, and 735 replaces it.
