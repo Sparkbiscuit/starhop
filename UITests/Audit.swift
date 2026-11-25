@@ -72,10 +72,10 @@ struct KnownIssue {
     /// `@ScaledMetric` (KeyBadge), or are `.caption2`, which keeps 11pt from the smallest size to the default
     /// (RelationChips); both grow at every larger size, and the audit reads either as partial Dynamic Type,
     /// as it reads Booth's (BoothTests). VoiceOver reads each as words ("2B, F sharp major", "down 1 on the
-    /// wheel, up 15 percent"). A key step's chip says "Key +1" (usability-2, 7).
+    /// wheel, up 15 percent"). A key step's chip says "Key +1" (usability-2, 7), and a tempo from a preview estimate starts "≈" ("≈+15%").
     static var chips: KnownIssue {
         KnownIssue(name: "key badges and relation chips, scaled by @ScaledMetric or .caption2", types: .dynamicType,
-                   place: .labels(#"^([0-9]{1,2}[AB]|(Key )?[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
+                   place: .labels(#"^([0-9]{1,2}[AB]|≈?(Key )?[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
     }
 
     /// The Ideas list's closing line, "Lines from your notes that aren't songs yet. Tap one to look for it."

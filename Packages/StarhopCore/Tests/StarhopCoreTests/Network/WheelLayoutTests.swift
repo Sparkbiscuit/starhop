@@ -217,6 +217,61 @@ struct WheelLayoutTests {
         #expect(elapsed < budget, "2,000 songs took \(elapsed)")
     }
 
+    /// What the Star Map redoes for a library change that moves no star (a rating, a note, a title), at 2,000
+    /// songs: every song's display parts (`DisplayTitle.cached`), the Wheel's entries, and the Wheel, which
+    /// `WheelLayout.Memo` keeps. It laid all 2,000 out again and split every title with the pattern on each
+    /// change, on the main actor. A key found lays the Wheel out once more. A Debug build is held only to a
+    /// blow-up.
+    @Test("A library change at 2,000 songs that moves no star inside the time budget")
+    func twoThousandRevision() {
+        #if DEBUG
+        let budget = Duration.seconds(3)
+        #else
+        let budget = Duration.milliseconds(15)
+        #endif
+        struct Song {
+            let id: String
+            let title: String
+            let artist: String
+            let code: String?
+            let bpm: Double
+            let links: Int
+        }
+        var songs: [Song] = []
+        for i in 0..<2000 {
+            let title = i % 5 == 0 ? "Song \(i) (feat. Guest \(i % 7))" : "Song \(i)"
+            let letter = i % 3 == 0 ? "A" : "B"
+            let code: String? = i < 1850 ? "\(i % 12 + 1)" + letter : nil
+            songs.append(Song(
+                id: String(format: "s%04d", i), title: title, artist: "Artist \(i % 300)", code: code,
+                bpm: 100 + Double(i % 40), links: i < 300 ? 1 + i % 4 : 0
+            ))
+        }
+        func revision(_ memo: inout WheelLayout.Memo, keyFor: (Int) -> String?) -> WheelLayout {
+            var titles: [String: String] = [:]
+            titles.reserveCapacity(songs.count)
+            for song in songs { titles[song.id] = DisplayTitle.cached(title: song.title, artist: song.artist).title }
+            let entries = songs.indices.map { i in entry(songs[i].id, keyFor(i), bpm: songs[i].bpm, links: songs[i].links) }
+            return memo.layout(entries, radius: 180, unlinkedOutside: true)
+        }
+        var memo = WheelLayout.Memo()
+        let first = revision(&memo) { songs[$0].code }
+        #expect(memo.computeCount == 1)
+        #expect(DisplayTitle.cached(title: "Song 5 (feat. Guest 5)", artist: "Artist 5").title == "Song 5")
+
+        let clock = ContinuousClock()
+        var again: WheelLayout?
+        let elapsed = clock.measure { again = revision(&memo) { songs[$0].code } }
+        #expect(again == first)
+        #expect(memo.computeCount == 1, "a change that moves no star laid the Wheel out again")
+        #expect(elapsed < budget, "a library change at 2,000 songs took \(elapsed)")
+
+        // A key found moves a star: the Wheel is laid out again.
+        let found = revision(&memo) { $0 == 1900 ? "4B" : songs[$0].code }
+        #expect(memo.computeCount == 2)
+        #expect(found.positions["s1900"] != first.positions["s1900"])
+    }
+
     @Test("The same songs give the same wheel, in any order")
     func deterministic() {
         let entries = (0..<40).map { i in
@@ -422,6 +477,64 @@ struct StarMapLabelTests {
         // At most 96pt wide.
         let long = NetworkLabels.wheelSpots(center: MapPoint(x: 100, y: 0), dialCenter: c, coreRadius: 5, size: MapSize(width: 300, height: 14))
         #expect(long.allSatisfy { $0.rect.width == NetworkLabels.wheelMaximumWidth })
+    }
+
+    /// A busy Wheel's top: names past the rim sat in the codes' row (first-use walk, 2026-11-24).
+    @Test("Near 12 and 6 o'clock a Wheel label stays inside the rim; on the sides it may run past it")
+    func wheelSpotsInsideTheRim() {
+        let c = MapPoint(x: 0, y: 0)
+        let rim = 100.0
+        func inside(_ spot: NetworkLabels.Spot) -> Bool {
+            let r = spot.rect
+            return [(r.minX, r.minY), (r.maxX, r.minY), (r.minX, r.maxY), (r.maxX, r.maxY)]
+                .allSatisfy { ($0.0 * $0.0 + $0.1 * $0.1).squareRoot() <= rim - NetworkLabels.wheelRimMargin + 1e-9 }
+        }
+        // A star just inside the rim at the top: its outward name would cross the rim, so it goes under.
+        let top = MapPoint(x: -20, y: -88)
+        let all = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size)
+        #expect(!inside(all[0]), "the outward spot crosses the rim")
+        let kept = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size, rim: rim)
+        #expect(!kept.isEmpty && kept.allSatisfy(inside))
+        #expect(kept.first?.rect == all[1].rect, "under the star")
+        // A star always named may still cross, after the spots inside.
+        let forced = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size, rim: rim, mayCross: true)
+        #expect(forced.count > kept.count && forced.prefix(kept.count).allSatisfy(inside) && !inside(forced[forced.count - 1]))
+        // Hard against the rim at the bottom, nothing fits inside: unnamed.
+        let wide = MapSize(width: 90, height: 14)
+        #expect(NetworkLabels.wheelSpots(center: MapPoint(x: 0, y: 97), dialCenter: c, coreRadius: 4, size: wide, rim: rim).isEmpty)
+        // A star in the "No key yet" cluster, under the rim, is named as before.
+        let cluster = MapPoint(x: 5, y: 130)
+        #expect(
+            NetworkLabels.wheelSpots(center: cluster, dialCenter: c, coreRadius: 4, size: size, rim: rim)
+                == NetworkLabels.wheelSpots(center: cluster, dialCenter: c, coreRadius: 4, size: size)
+        )
+        // On the side, the outward name runs past the rim as before.
+        let side = NetworkLabels.wheelSpots(center: MapPoint(x: 90, y: -10), dialCenter: c, coreRadius: 4, size: size, rim: rim)
+        #expect(side.first?.alignment == .leading && side.first.map(inside) == false)
+    }
+
+    /// "11B Spring": a name level with a dial code and 12pt from it read as one phrase (2026-11-25).
+    @Test("A name beside a dial code keeps clear of it: slid sideways, or unnamed")
+    func codeClearance() {
+        let c = MapPoint(x: 0, y: 0)
+        let codeRight = -40.0
+        let code = NetworkLabels.codeObstacle(center: MapPoint(x: -50, y: -112), size: MapSize(width: 20, height: 12))
+        // A star under the code's row, whose name centred over it would sit about 11pt beside the code, and a
+        // star under it that leaves no room below.
+        let star = MapPoint(x: -10, y: -97), below = MapPoint(x: -10, y: -84)
+        let spots = NetworkLabels.wheelSpots(center: star, dialCenter: c, coreRadius: 2, size: MapSize(width: 36, height: 12))
+        let clear = NetworkLabels.padding + NetworkLabels.codeClearance
+        #expect(spots[0].rect.minX - codeRight < clear)
+        let placed = NetworkLabels.place(spots: [spots, []], cores: [star, below], coreRadii: [2, 3], order: [0], obstacles: [code])
+        let spot = placed[0]
+        #expect(spot != nil)
+        if let spot {
+            #expect(spot.rect.minX - codeRight >= clear, "clear of 11B")
+            #expect(abs(spot.rect.midX - star.x) <= NetworkLabels.wheelNudge + 1, "slid at most about 10pt")
+        }
+        // Hemmed in by a code on each side, it goes unnamed.
+        let other = NetworkLabels.codeObstacle(center: MapPoint(x: 30, y: -112), size: MapSize(width: 20, height: 12))
+        #expect(NetworkLabels.place(spots: [spots, []], cores: [star, below], coreRadii: [2, 3], order: [0], obstacles: [code, other]).isEmpty)
     }
 
     @Test("Placing: forced labels always show, others only where they fit, never over an obstacle or out of bounds")

@@ -860,7 +860,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tonight"
+            "value" : "Your Night"
           }
         }
       }
@@ -1209,6 +1209,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last night"
+          }
+        }
+      }
+    },
+    "booth.recent.tonight" : {
+      "comment" : "Booth's Recent Nights: the day of a night that started today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonight"
+          }
+        }
+      }
+    },
+    "booth.recent.when" : {
+      "comment" : "Booth's Recent Nights: when a night started, its day then its time (\"Tonight, 9:40 PM\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
           }
         }
       }
@@ -3169,18 +3193,6 @@
         }
       }
     },
-    "import.readingProgress" : {
-      "comment" : "Import sheet while several music files, or a folder of them, are read before their review: how many are done of how many (\"Reading 37 of 150\"). The count the Library's line gives, on the reading sheet.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reading %1$lld of %2$lld"
-          }
-        }
-      }
-    },
     "import.readingFile" : {
       "comment" : "Import sheet: a rekordbox collection, CSV playlist or music files being read before their review.",
       "extractionState" : "manual",
@@ -3189,6 +3201,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reading the file…"
+          }
+        }
+      }
+    },
+    "import.readingProgress" : {
+      "comment" : "Import sheet while several music files, or a folder of them, are read before their review: how many are done of how many (\"Reading 37 of 150\"). The count the Library's line gives, on the reading sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading %1$lld of %2$lld"
           }
         }
       }
@@ -7009,6 +7033,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set Sheet (Text)"
+          }
+        }
+      }
+    },
+    "sidebar.importing.left" : {
+      "comment" : "iPad and Mac sidebar, beside Add Songs while songs are found or read: how many are left. %lld is a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld left"
+                }
+              }
+            }
           }
         }
       }

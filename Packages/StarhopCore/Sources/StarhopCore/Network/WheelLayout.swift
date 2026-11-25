@@ -543,3 +543,34 @@ public struct WheelLayout: Sendable, Equatable {
         return MapPoint(x: m.x + (center.x - m.x) * k, y: m.y + (center.y - m.y) * k)
     }
 }
+
+extension WheelLayout {
+    /// The Wheel for a chart, laid out again only when what places its stars changed: a song's key, tempo or
+    /// links, which songs are in it, the dial's radius or where the unlinked go. A rating, a title, a note or
+    /// a status leaves the entries as they were, so a library change like that costs a comparison, not a
+    /// layout (the Star Map laid 2,000 songs out again on every change).
+    public struct Memo: Sendable {
+        public private(set) var layout: WheelLayout?
+        /// How many times it has laid the Wheel out, for the tests.
+        public private(set) var computeCount = 0
+        private var entries: [Entry] = []
+        private var radius = 0.0
+        private var unlinkedOutside = false
+
+        public init() {}
+
+        /// The Wheel for these entries: the last one when nothing that places a star changed.
+        public mutating func layout(_ entries: [Entry], radius: Double, unlinkedOutside: Bool = false) -> WheelLayout {
+            if let layout, radius == self.radius, unlinkedOutside == self.unlinkedOutside, entries == self.entries {
+                return layout
+            }
+            let new = WheelLayout.compute(entries, radius: radius, unlinkedOutside: unlinkedOutside)
+            layout = new
+            self.entries = entries
+            self.radius = radius
+            self.unlinkedOutside = unlinkedOutside
+            computeCount += 1
+            return new
+        }
+    }
+}

@@ -100,10 +100,13 @@ public struct NetworkLayout: Sendable, Equatable {
     /// `including` are songs charted whatever Show says: a route's unlinked stops join Linked Songs as
     /// visitors while the route shows. One that isn't in `songIDs` is ignored.
     ///
+    /// `keyedAt` orders a key's songs in the belt: when each song's key arrived (`addingBelt`).
+    ///
     /// Pure and deterministic. A few milliseconds for Nick's library; meant to run off the main actor.
     public static func compute(
         songIDs: some Sequence<String>, transitions: some Sequence<Transition>, show: NetworkShow,
-        pins: [String: MapPoint] = [:], including: Set<String> = [], keys: [String: CamelotKey] = [:]
+        pins: [String: MapPoint] = [:], including: Set<String> = [], keys: [String: CamelotKey] = [:],
+        keyedAt: [String: Double] = [:]
     ) -> NetworkLayout {
         let known = Set(songIDs)
         let kept = transitions
@@ -116,7 +119,7 @@ public struct NetworkLayout: Sendable, Equatable {
         }
         let core = constellations(known: known, kept: kept, links: links, pins: pins, including: show == .linked ? including : [])
         guard show == .all else { return core }
-        return core.addingBelt(known.subtracting(core.stars.map(\.id)), keys: keys, pins: pins)
+        return core.addingBelt(known.subtracting(core.stars.map(\.id)), keys: keys, pins: pins, keyedAt: keyedAt)
     }
 
     /// The forces' part: the linked songs (and `including`), from d3's start.
@@ -242,9 +245,21 @@ public struct NetworkLayout: Sendable, Equatable {
     /// the wheel's order, clockwise from just past 6 o'clock (7A, 7B, 8A ... 6B), and those with no key
     /// (missing from `keys`) sit together at 6 o'clock. A song with a pin stays at its pin. Nothing already
     /// charted moves; deterministic, and linear in the songs.
-    public func addingBelt(_ ids: some Sequence<String>, keys: [String: CamelotKey], pins: [String: MapPoint] = [:]) -> NetworkLayout {
+    ///
+    /// Its places are stable (docs/plans/belt-stable-slots.md): a key found moves that one star.
+    /// - Each key's group takes its songs' count rounded up to a whole `beltGroupStep` of slots, its songs
+    ///   from its leading end in the order their keys arrived (`keyedAt`, then ID), so the spare slots sit
+    ///   at its trailing (clockwise) end and a key that arrives takes the next one.
+    /// - The songs with no key take slots their IDs hash to, about `beltNoKeyLoad` full, so one leaving
+    ///   takes nothing with it.
+    /// The belt is laid out anew, every star in a new place, only when a group outgrows its slots or the
+    /// no-key group steps down a size (`beltNoKeySlots`).
+    public func addingBelt(
+        _ ids: some Sequence<String>, keys: [String: CamelotKey], pins: [String: MapPoint] = [:],
+        keyedAt: [String: Double] = [:]
+    ) -> NetworkLayout {
         let fresh = Set(ids).filter { indexByID[$0] == nil }
-        var copy = addingVisitors(Self.beltPlaces(fresh, keys: keys, around: stars.map(\.position), pins: pins))
+        var copy = addingVisitors(Self.beltPlaces(fresh, keys: keys, around: stars.map(\.position), pins: pins, keyedAt: keyedAt))
         copy.show = .all
         copy.belt = belt.union(fresh)
         return copy
@@ -265,9 +280,27 @@ public struct NetworkLayout: Sendable, Equatable {
         return copy
     }
 
+    /// A key's group in the belt takes its songs' count rounded up to a whole number of these slots.
+    public static let beltGroupStep = 4
+    /// The songs with no key fill their slots to about this share, as the Wheel's cluster does, so each takes
+    /// the slot its ID hashes to.
+    public static let beltNoKeyLoad = 0.75
+
+    /// How many slots the belt gives `count` songs with no key: a size from a ladder about a quarter apart,
+    /// the smallest that keeps them at most `beltNoKeyLoad` full. It steps down only every so many keys found.
+    public static func beltNoKeySlots(for count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        var slots = 4
+        while Double(count) > (Double(slots) * beltNoKeyLoad).rounded(.down) {
+            slots = Int((Double(slots) * 1.25).rounded(.up))
+        }
+        return slots
+    }
+
     /// Where the belt puts each song (`addingBelt`).
     static func beltPlaces(
-        _ ids: Set<String>, keys: [String: CamelotKey], around core: [MapPoint], pins: [String: MapPoint]
+        _ ids: Set<String>, keys: [String: CamelotKey], around core: [MapPoint], pins: [String: MapPoint],
+        keyedAt: [String: Double] = [:]
     ) -> [String: MapPoint] {
         var places: [String: MapPoint] = [:]
         var free: [String] = []
@@ -279,17 +312,27 @@ public struct NetworkLayout: Sendable, Equatable {
             }
         }
         guard !free.isEmpty else { return places }
-        // The wheel's order from just past 6 o'clock, A before B; no key last.
-        func rank(_ id: String) -> Int {
-            guard let key = keys[id] else { return 24 }
-            return ((key.number - 7 + 12) % 12) * 2 + (key.letter == .a ? 0 : 1)
+        // The wheel's order from just past 6 o'clock, A before B; each key's songs in the order their keys
+        // arrived, then by ID.
+        var groups = Array(repeating: [String](), count: 24)
+        var unkeyed: [String] = []
+        for id in free {
+            if let key = keys[id] {
+                groups[((key.number - 7 + 12) % 12) * 2 + (key.letter == .a ? 0 : 1)].append(id)
+            } else {
+                unkeyed.append(id)
+            }
         }
-        let ranked: [(id: String, rank: Int)] = free.map { ($0, rank($0)) }
-        let order: [String] = ranked.sorted { (a: (id: String, rank: Int), b: (id: String, rank: Int)) -> Bool in
-            a.rank == b.rank ? a.id < b.id : a.rank < b.rank
-        }.map(\.id)
-        let unkeyed = order.count { keys[$0] == nil }
-        let n = order.count
+        for g in groups.indices {
+            groups[g].sort { a, b in
+                let ta = keyedAt[a] ?? 0, tb = keyedAt[b] ?? 0
+                return ta == tb ? a < b : ta < tb
+            }
+        }
+        let step = beltGroupStep
+        let groupSlots = groups.map { ($0.count + step - 1) / step * step }
+        let noKeySlots = beltNoKeySlots(for: unkeyed.count)
+        let total = groupSlots.reduce(0, +) + noKeySlots
 
         // The base ellipse: round the constellations' bounds, scaled until it holds every star, then out by
         // the gap. Round the middle of an empty sky.
@@ -350,14 +393,14 @@ public struct NetworkLayout: Sendable, Equatable {
         // As many rows as hold every song `beltSpacing` apart; each row's share by its length.
         var rows: [(points: [MapPoint], cumulative: [Double])] = []
         var capacity = 0.0
-        while capacity < Double(n) || rows.isEmpty {
+        while capacity < Double(total) || rows.isEmpty {
             let next = row(rows.count)
             capacity += next.cumulative[samples] / beltSpacing
             rows.append(next)
         }
-        let total = rows.reduce(0.0) { $0 + $1.cumulative[samples] }
-        var counts = rows.map { Int((Double(n) * $0.cumulative[samples] / total).rounded(.down)) }
-        var short = n - counts.reduce(0, +)
+        let length = rows.reduce(0.0) { $0 + $1.cumulative[samples] }
+        var counts = rows.map { Int((Double(total) * $0.cumulative[samples] / length).rounded(.down)) }
+        var short = total - counts.reduce(0, +)
         var r = rows.count - 1
         while short > 0 {
             counts[r] += 1
@@ -365,28 +408,65 @@ public struct NetworkLayout: Sendable, Equatable {
             r = r == 0 ? rows.count - 1 : r - 1
         }
 
-        // Every slot's place along the belt (0 to 1, from 12 o'clock), staggered row to row, in order; the
-        // songs then take them in their order, turned so the ones with no key straddle 6 o'clock.
+        // Every slot's place along the belt (0 to 1, from 12 o'clock), staggered row to row, in order.
         var slots: [(fraction: Double, point: MapPoint)] = []
-        slots.reserveCapacity(n)
+        slots.reserveCapacity(total)
         for (r, count) in counts.enumerated() where count > 0 {
             let row = rows[r]
-            let length = row.cumulative[samples]
+            let rowLength = row.cumulative[samples]
             let stagger = (Double(r) * 0.618_033_988_749_895).truncatingRemainder(dividingBy: 1)
             for j in 0..<count {
                 let fraction = (Double(j) + stagger) / Double(count)
-                slots.append((fraction, Self.point(at: fraction * length, on: row.points, cumulative: row.cumulative)))
+                slots.append((fraction, Self.point(at: fraction * rowLength, on: row.points, cumulative: row.cumulative)))
             }
         }
         slots.sort { $0.fraction < $1.fraction }
-        // Song k takes slot (k + shift) mod n, so the songs with no key (the last `unkeyed`) centre on the
-        // slot nearest 6 o'clock.
+        // The no-key slots centre on the slot nearest 6 o'clock; the keys' groups follow clockwise.
         let bottom = slots.indices.min { abs(slots[$0].fraction - 0.5) < abs(slots[$1].fraction - 0.5) } ?? 0
-        let shift = ((bottom - (n - unkeyed) - unkeyed / 2) % n + n) % n
-        for (k, id) in order.enumerated() {
-            places[id] = slots[(k + shift) % n].point
+        let first = ((bottom - noKeySlots / 2) % total + total) % total
+        func slot(_ k: Int) -> MapPoint { slots[(first + k) % total].point }
+        // The songs with no key: each the slot its ID hashes to, else the next its ID hashes to that's free,
+        // in the order of their hashes. A song leaving frees one slot, and only a song that had wanted that
+        // slot moves into it.
+        if noKeySlots > 0 {
+            var taken = Array(repeating: false, count: noKeySlots)
+            struct Hashed { let id: String; let hash: UInt64 }
+            var hashed: [Hashed] = []
+            hashed.reserveCapacity(unkeyed.count)
+            for id in unkeyed { hashed.append(Hashed(id: id, hash: WheelLayout.stableHash(id))) }
+            hashed.sort { a, b in a.hash == b.hash ? a.id < b.id : a.hash < b.hash }
+            let size = UInt64(noKeySlots)
+            for song in hashed {
+                var probe = song.hash, tries = 0
+                var k = Int(probe % size)
+                while taken[k] {
+                    tries += 1
+                    if tries < 64 {
+                        probe = Self.mix(probe)
+                        k = Int(probe % size)
+                    } else {
+                        k = (k + 1) % noKeySlots
+                    }
+                }
+                taken[k] = true
+                places[song.id] = slot(k)
+            }
+        }
+        // Each key's group from its leading end, its spare slots at its trailing end.
+        var k = noKeySlots
+        for (g, songs) in groups.enumerated() {
+            for (j, id) in songs.enumerated() { places[id] = slot(k + j) }
+            k += groupSlots[g]
         }
         return places
+    }
+
+    /// SplitMix64's finalizer: the next of a song's slots to try, from the last.
+    private static func mix(_ value: UInt64) -> UInt64 {
+        var z = value &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
     }
 
     /// The point `distance` along a closed polyline, from its first point.

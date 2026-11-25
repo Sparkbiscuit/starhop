@@ -227,6 +227,7 @@ picker.title.after
 picker.title.before
 section.ideas
 section.import
+sidebar.importing.left
 section.sets
 set.after.add
 set.after.title
@@ -739,3 +740,6 @@ booth.replace.open
 
 # Added 2026-11-25, Nick pass: a folder import says how many files are read.
 import.readingProgress
+# Recent Nights say when each night started; the end sheet is "Your Night", so its title and a card's "Tonight" differ (2026-11-25).
+booth.recent.tonight
+booth.recent.when

@@ -144,11 +144,43 @@ public enum NetworkLabels {
     public static let wheelMaximumWidth = 96.0
     /// Within this many degrees of 12 or 6 o'clock a Wheel label is centred over or under its star.
     public static let wheelCentredDegrees = 20.0
+    /// Within this many degrees of 12 or 6 o'clock a Wheel label stays inside the rim (`wheelSpots`).
+    public static let wheelRimDegrees = 60.0
+    /// How far inside the rim such a label keeps.
+    public static let wheelRimMargin = 4.0
+    /// How far a centred Wheel label may slide sideways off its star to clear a dial code.
+    public static let wheelNudge = 10.0
+    /// Kept clear beside a dial code, past the labels' own padding: a name level with "11B" and nearer than
+    /// this read with it as one phrase ("11B Spring"; art director, 2026-11-25). Above and below it the
+    /// padding alone keeps them apart.
+    public static let codeClearance = 12.0
+
+    /// A dial code centred at `center`, as an obstacle for the labels (`place`): wider by `codeClearance` on
+    /// each side.
+    public static func codeObstacle(center: MapPoint, size: MapSize) -> MapRect {
+        MapRect(
+            x: center.x - size.width / 2 - codeClearance, y: center.y - size.height / 2,
+            width: size.width + 2 * codeClearance, height: size.height
+        )
+    }
 
     /// Where a Wheel label tries to go, best first: outward along the radius from the dial's centre
     /// (`dialCenter`), 6pt past the core, leading on the right half, trailing on the left, centred within
     /// 20° of the top and bottom, the text upright; then under the star, then over it.
-    public static func wheelSpots(center: MapPoint, dialCenter: MapPoint, coreRadius: Double, size: MapSize) -> [Spot] {
+    ///
+    /// With `rim` (the rim's radius on screen), a star within `wheelRimDegrees` of 12 or 6 o'clock keeps its
+    /// label inside the rim, `wheelRimMargin` clear of it. There a name runs along the ring of codes, and past
+    /// the rim it sat in their row ("11B Spring Outside" across the top of a busy Wheel; first-use walk,
+    /// 2026-11-24); on the sides a name runs out between the codes, clear of them. A star that is always named
+    /// (`mayCross`: selected, playing, hovered) still tries the spots past the rim, after the ones inside. A star
+    /// past the rim itself (in the "No key yet" cluster) is named as before.
+    ///
+    /// After those, each centred spot slid `wheelNudge` to either side, for a name that would sit too near a
+    /// dial code (`codeClearance`).
+    public static func wheelSpots(
+        center: MapPoint, dialCenter: MapPoint, coreRadius: Double, size: MapSize, rim: Double? = nil,
+        mayCross: Bool = false
+    ) -> [Spot] {
         let width = min(size.width, wheelMaximumWidth)
         let dx = center.x - dialCenter.x, dy = center.y - dialCenter.y
         let d = max((dx * dx + dy * dy).squareRoot(), 1e-9)
@@ -167,11 +199,31 @@ public enum NetworkLabels {
             outward = Spot(rect: MapRect(x: anchor.x - width, y: anchor.y - size.height / 2, width: width, height: size.height), alignment: .trailing)
         }
         let narrow = MapSize(width: width, height: size.height)
-        return [
+        var spots = [
             outward,
             Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: .below), alignment: .center),
             Spot(rect: rect(center: center, coreRadius: coreRadius, size: narrow, side: .above), alignment: .center),
         ]
+        spots += spots.filter { $0.alignment == .center }.flatMap { spot in
+            [-wheelNudge, wheelNudge].map { dx in
+                let r = spot.rect
+                return Spot(rect: MapRect(x: r.minX + dx, y: r.minY, width: r.width, height: r.height), alignment: .center)
+            }
+        }
+        // Stars past the rim (the "No key yet" cluster under 6 o'clock) are named as before.
+        guard let rim, d < rim, min(angle, 360 - angle) <= wheelRimDegrees || abs(angle - 180) <= wheelRimDegrees else {
+            return spots
+        }
+        let limit = rim - wheelRimMargin
+        func inside(_ spot: Spot) -> Bool {
+            let r = spot.rect
+            return [(r.minX, r.minY), (r.maxX, r.minY), (r.minX, r.maxY), (r.maxX, r.maxY)].allSatisfy { x, y in
+                let cx = x - dialCenter.x, cy = y - dialCenter.y
+                return cx * cx + cy * cy <= limit * limit
+            }
+        }
+        let within = spots.filter(inside)
+        return mayCross ? within + spots.filter { !inside($0) } : within
     }
 
     /// Where a Constellations label tries to go: 5pt under the core, then over it; over first when one of

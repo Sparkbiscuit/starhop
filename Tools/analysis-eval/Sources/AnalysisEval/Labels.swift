@@ -1,11 +1,14 @@
 import Foundation
 import StarhopCore
 
-/// The two splits. Which songs are held out is fixed in a set's labels before the first run and never moved.
+/// The splits. Which songs are held out is fixed in a set's labels before the first run and never moved.
+/// `train` is only for a set that trains a model (fma-keys): those songs are the model's, so no report or
+/// record counts them in its pooled numbers (they get a column of their own).
 public enum Split {
+    public static let train = "train"
     public static let tuning = "tuning"
     public static let heldout = "heldout"
-    public static let all = [tuning, heldout]
+    public static let all = [train, tuning, heldout]
 }
 
 /// The genres the plan reports by, in its order. A set may add others (previews-71 has rock); they follow.
@@ -25,7 +28,7 @@ public struct Label: Codable, Sendable, Hashable {
     public var artist: String
     public var title: String
     public var genre: String
-    /// "tuning" or "heldout".
+    /// "tuning" or "heldout", or "train" in a set that trains a model.
     public var split: String
     /// The published tempo, as published (171 for Blinding Lights, not folded). Nil when the set has none.
     public var bpm: Double?
@@ -137,7 +140,7 @@ public struct LabelSet: Codable, Sendable {
         for track in tracks {
             guard seen.insert(track.id).inserted else { throw LabelError.invalid("id \(track.id) appears twice") }
             guard Split.all.contains(track.split) else {
-                throw LabelError.invalid("\(track.display): split \"\(track.split)\" is not tuning or heldout")
+                throw LabelError.invalid("\(track.display): split \"\(track.split)\" is not train, tuning or heldout")
             }
             if let key = track.key, track.labelledKey == nil {
                 throw LabelError.invalid("\(track.display): can't read the key \"\(key)\"")

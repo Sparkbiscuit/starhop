@@ -154,11 +154,44 @@ struct RobustnessTests {
         #expect(fullTrack.tier > ValueSource.djay.tier)
     }
 
-    @Test("Whole files have floors of their own, at version 3, and previews' floors didn't move")
+    @Test("A preview keeps its tempo only when the beat is sure; a whole file keeps what it read")
+    func weakPreviewTempo() {
+        let date = Date(timeIntervalSince1970: 1_795_000_000)
+        var a = Analyzer.analyze(channels: stereo(Synth.kicks(bpm: 128, offset: 0.1, seconds: 12)), sampleRate: Synth.rate)
+        #expect(a.hasPreviewTempo)
+        #expect(a.estimates(at: date).noTempo == nil)
+        a.bpmConfidence = Analyzer.minPreviewTempoConfidence - 0.01
+        #expect(a.hasTempo && !a.hasPreviewTempo)
+        let preview = a.estimates(at: date)
+        #expect(preview.bpm == nil)
+        #expect(preview.noTempo == .previewEstimate)
+        #expect(preview.key != nil && preview.energy != nil, "the key and energy still count")
+        let whole = a.estimates(source: .fullTrackAnalysis, at: date)
+        #expect(whole.bpm?.value == a.bpm)
+        #expect(whole.noTempo == nil)
+        a.bpmConfidence = Analyzer.minPreviewTempoConfidence
+        #expect(a.estimates(at: date).bpm?.value == a.bpm)
+        // No tempo at all from a clip that isn't silent says so too.
+        a.bpm = 0
+        #expect(a.estimates(at: date).noTempo == .previewEstimate)
+        #expect(!Analyzer.keepsPreviewTempo(bpm: 0, confidence: 0.9))
+    }
+
+    @Test("Noise has no beat: a preview of it stores no tempo")
+    func noisePreview() {
+        var rnd = Synth.LCG(11)
+        let noise = (0..<(Int(Synth.rate) * 20)).map { _ in Float(rnd.next() * 0.4) }
+        let a = Analyzer.analyze(channels: [noise, noise], sampleRate: Synth.rate)
+        #expect(!a.isSilent)
+        #expect(a.bpmConfidence < Analyzer.minPreviewTempoConfidence, "confidence \(a.bpmConfidence)")
+        #expect(a.estimates(at: Date(timeIntervalSince1970: 1_795_000_000)).bpm == nil)
+    }
+
+    @Test("Whole files have floors of their own, at version 3; version 4 moved no floor (weak preview tempos are cleared in place)")
     func versionsPerPipeline() {
-        #expect(Analyzer.version == 3)
-        #expect(Analyzer.fullTrackVersions == AnalyzerVersions(current: 3, bpm: 3, key: 3, energy: 3))
-        #expect(Analyzer.versions == AnalyzerVersions(current: 3, bpm: 1, key: 1, energy: 2))
+        #expect(Analyzer.version == 4)
+        #expect(Analyzer.fullTrackVersions == AnalyzerVersions(current: 4, bpm: 3, key: 3, energy: 3))
+        #expect(Analyzer.versions == AnalyzerVersions(current: 4, bpm: 1, key: 1, energy: 2))
         // Every floor is a version that has been stamped, so a floor can't ask for a reading nobody can make.
         for versions in [Analyzer.versions, Analyzer.fullTrackVersions] {
             #expect(versions.current == Analyzer.version)

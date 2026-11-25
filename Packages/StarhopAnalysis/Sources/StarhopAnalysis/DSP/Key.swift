@@ -167,6 +167,69 @@ enum Key {
         return result
     }
 
+    /// The pitch classes of the strongest low peaks (50 to 250 Hz), for the key reranker: the bass line's
+    /// notes, which a pad-heavy chroma blurs. `x` is mono at `fs` (about 11 kHz) and `tuningCents` the
+    /// window's tuning from `chroma`, so the two agree on where the semitones are. Longer frames than
+    /// `chroma`'s (a semitone at 55 Hz is three hertz), each peak voting for its own pitch class only (a
+    /// bass note is a fundamental, not a partial), weighted by its strength. 12 bins from C, the largest
+    /// 1; all zero when there's nothing to hear. A kick drum's fundamental sits in this band and counts
+    /// like a note: the reranker decides how much to trust the result.
+    static func bassChroma(_ x: [Float], fs: Double, tuningCents: Double) -> [Double] {
+        var out = [Double](repeating: 0, count: 12)
+        let win = Params.bassWin, hop = Params.bassHop
+        guard x.count >= win else { return out }
+        let nF = (x.count - win) / hop + 1
+        let fft = FFT(size: win)
+        let w = FFT.hann(win)
+        let half = win >> 1
+        let kLo = max(2, Int((Params.bassMinHz * Double(win) / fs).rounded(.up)))
+        let kHi = min(half - 2, Int((Params.bassMaxHz * Double(win) / fs).rounded(.down)))
+        guard kHi > kLo else { return out }
+        let nB = kHi - kLo + 3
+        let tuning = tuningCents / 100
+        var re = [Double](repeating: 0, count: win), im = [Double](repeating: 0, count: win)
+        var mag = [Double](repeating: 0, count: nB)
+        x.withUnsafeBufferPointer { x in
+            for i in 0..<nF {
+                let off = i * hop
+                for j in 0..<win {
+                    re[j] = Double(x[off + j]) * w[j]
+                    im[j] = 0
+                }
+                fft.transform(&re, &im)
+                var mx = 0.0
+                for c in 0..<nB {
+                    let k = kLo - 1 + c
+                    let m = (re[k] * re[k] + im[k] * im[k]).squareRoot()
+                    mag[c] = m
+                    if m > mx { mx = m }
+                }
+                if mx <= 1e-7 { continue }
+                // A frame whose low band is 40 dB under its strongest bin has no bass to read (a band of
+                // leakage would otherwise count as notes).
+                var loudest = 0.0
+                for k in 1..<half { loudest = max(loudest, re[k] * re[k] + im[k] * im[k]) }
+                if mx < Params.bassFloor * loudest.squareRoot() { continue }
+                let thr = mx * Params.bassPeakRel
+                for c in 1..<(nB - 1) {
+                    let m = mag[c]
+                    if m < thr || m <= mag[c - 1] || m < mag[c + 1] { continue }
+                    let a = mag[c - 1], cc = mag[c + 1]
+                    let den = a - 2 * m + cc
+                    let d = den < 0 ? 0.5 * (a - cc) / den : 0
+                    let weight = m - 0.25 * (a - cc) * d
+                    let k = Double(kLo - 1 + c) + d
+                    let p = 69 + 12 * log2(k * fs / Double(win) / 440) - tuning
+                    let r = jsRound(p)
+                    let cw = cos(Double.pi * (p - r))
+                    out[((Int(r) % 12) + 12) % 12] += weight * cw * cw
+                }
+            }
+        }
+        let mx = out.max() ?? 0
+        return mx > 0 ? out.map { $0 / mx } : out
+    }
+
     struct Estimate {
         var key: MusicalKey
         var confidence: Double
@@ -192,13 +255,24 @@ enum Key {
         return da > 0 && db > 0 ? num / (da * db).squareRoot() : 0
     }
 
+    /// The 24 template scores of a chroma: the 12 major keys from C, then the 12 minor keys from C. What
+    /// `estimate` ranks, and what `KeyFeatures` hands the reranker: one computation, so the model sees the
+    /// numbers that picked the key.
+    static func templateScores(_ chroma: [Double]) -> [Double] {
+        (0..<12).map { pearson(chroma, krumhanslMajor, rotation: $0) }
+            + (0..<12).map { pearson(chroma, krumhanslMinor, rotation: $0) }
+    }
+
     static func estimate(_ chroma: [Double]) -> Estimate {
+        estimate(scores: templateScores(chroma))
+    }
+
+    /// The key from `templateScores`: the best, a confidence, and the top three.
+    static func estimate(scores: [Double]) -> Estimate {
         var all: [(key: MusicalKey, score: Double)] = []
         for t in 0..<12 {
-            for mode in [MusicalKey.Mode.major, .minor] {
-                let profile = mode == .major ? krumhanslMajor : krumhanslMinor
-                all.append((MusicalKey(tonic: t, mode: mode), pearson(chroma, profile, rotation: t)))
-            }
+            all.append((MusicalKey(tonic: t, mode: .major), scores[t]))
+            all.append((MusicalKey(tonic: t, mode: .minor), scores[12 + t]))
         }
         all = stableSorted(all) { $0.score > $1.score }
         let top = all.prefix(3).map { KeyCandidate(key: $0.key, score: round3($0.score)) }

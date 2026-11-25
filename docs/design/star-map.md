@@ -48,6 +48,7 @@ All sizes are screen points at zoom 1. A star scales with zoom between 0.85 and 
 
 - Keep today's type and placement (m1-network.md, Labels): DisplayTitle in `.caption2.weight(.medium)`, a fixed 11pt growing with Dynamic Type to 15, `ink2`, one line, 120pt at most, the 2pt `nightNavy` shadow drawn twice, placed by room in priority order.
 - **In the Wheel** a label goes outward along its star's radius, 6pt past the core: leading-aligned on the right half of the dial, trailing on the left, centred within 20° of the top and bottom. Text stays upright, never rotated. Width 96pt at most.
+  - Within 60° of 12 and 6 o'clock, where a name runs along the ring of codes, it stays 4pt inside the rim: under or over its star if outward won't fit, else unnamed. A selected, playing or hovered star may still cross. Stars in the "No key yet" cluster are named as before (first-use walk, 2026-11-24).
 - **The fix for iPhone at Fit** (art-gaps 10): Fit's bounds include placed labels.
 
 ### The nameplate (selection)

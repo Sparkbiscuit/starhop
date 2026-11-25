@@ -373,12 +373,13 @@ struct PlayedKeyRow: View {
                     Text(verbatim: KeyName.code(own) + " " + shift)
                         .font(.footnote.monospacedDigit())
                         .foregroundStyle(.ink2)
-                        .accessibilityLabel(Text(.transitionKeyShiftSpoken(shift, KeyName.code(own))))
+                        .accessibilityLabel(Text(.transitionKeyShiftSpoken(shift, KeyName.accessibilityLabel(own))))
                 }
                 KeyBadge(played, songID: song.id)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.ink3)
+                    .accessibilityHidden(true)
             }
             .contentShape(Rectangle())
         }

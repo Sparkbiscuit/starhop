@@ -116,14 +116,31 @@ public enum Report {
         }
 
         // By split.
-        let columns: [(String, Metrics, Timing)] = [
-            ("pooled", scoring.all, Timing(scoring.tracks)),
+        var columns: [(String, Metrics, Timing)] = [
+            ("pooled", scoring.all, Timing(scoring.evaluated)),
             ("tuning", scoring.metrics(split: Split.tuning), Timing(scoring.tracks.filter { $0.label.split == Split.tuning })),
             ("held-out", scoring.metrics(split: Split.heldout), Timing(scoring.tracks.filter { $0.label.split == Split.heldout })),
         ]
+        if scoring.hasTrain {
+            columns.append(("train", scoring.metrics(split: Split.train), Timing(scoring.tracks.filter { $0.label.split == Split.train })))
+        }
         out.append("")
-        out.append("By split (target is judged on the pooled column; small groups swing by several points a song)")
+        out.append("By split (target is judged on the pooled column\(scoring.hasTrain ? ", which leaves out the training songs a model learns from" : ""); small groups swing by several points a song)")
         out.append(splitTable(kind: kind, columns: columns))
+
+        // Tempo error types: what the wrong tempos are, which is what a fix has to know.
+        if columns[0].1.bpmN > 0 {
+            out.append("")
+            out.append("Tempo errors: the detected tempo against the published one (correct is within 2%; a ratio is within 4% of it)")
+            let errorColumns: [(String, TempoErrors)] = [("pooled", scoring.tempoErrors())]
+                + [(Split.tuning, "tuning"), (Split.heldout, "held-out")].map { ($0.1, scoring.tempoErrors(split: $0.0)) }
+                + (scoring.hasTrain ? [("train", scoring.tempoErrors(split: Split.train))] : [])
+            var errorRows: [[String]] = []
+            for kind in TempoError.allCases {
+                errorRows.append([kind.rawValue] + errorColumns.map { fraction($0.1[kind], $0.1.n) })
+            }
+            out.append(table(["error"] + errorColumns.map(\.0), errorRows))
+        }
 
         // By genre.
         let genreColumns = labels.genres.map { genre in (genre, scoring.metrics(genre: genre)) }
@@ -134,6 +151,16 @@ public enum Report {
             genreRows.append([row.name] + genreColumns.map { $0.1.songs == 0 ? "-" : row.cell($0.1) })
         }
         out.append(table(["metric"] + genreColumns.map(\.0), genreRows))
+
+        // What a song would get: a preview keeps its tempo only when the beat is sure.
+        if kind == .preview, scoring.storedTempos().n > 0 {
+            out.append("")
+            out.append(String(
+                format: "Stored tempos (a preview keeps its tempo at confidence %.2f or more; the BPM rows above judge every tempo read)",
+                Analyzer.minPreviewTempoConfidence
+            ))
+            out.append(storedTable(scoring))
+        }
         return out.joined(separator: "\n")
     }
 
@@ -171,13 +198,14 @@ public enum Report {
             let truth = truthKey + " " + (t.label.bpm.map { String(format: "%g", $0) } ?? "-")
             let found = (t.line.keyConfidence > 0 ? name(t.line.key) : "none") + " " + String(format: "%g", t.line.bpm)
             rows.append([
-                t.label.split == Split.heldout ? "held" : "tune", t.label.genre, t.label.display, truth, found,
-                t.relation?.rawValue ?? "-", t.verdict?.rawValue ?? "-", t.keyRank.map(String.init) ?? "-",
+                t.label.split == Split.heldout ? "held" : t.label.split == Split.train ? "train" : "tune", t.label.genre, t.label.display, truth, found,
+                t.relation?.rawValue ?? "-", t.verdict?.rawValue ?? "-", t.tempoError?.rawValue ?? "-",
+                t.label.countedBPM.map { String(format: "%.3f", t.line.bpm / $0) } ?? "-", t.keyRank.map(String.init) ?? "-",
                 t.line.analysisMs.map { String(format: "%.0f", $0) } ?? "-",
             ])
         }
-        return table(["split", "genre", "song", "truth", "detected", "key", "bpm", "rank", "ms"], rows)
-            + "\n* key not confirmed (left out of the key metrics). bpm: strict within 2%, folded only at double or half, wrong. rank: the truth's place in the key answer."
+        return table(["split", "genre", "song", "truth", "detected", "key", "bpm", "tempo", "x", "rank", "ms"], rows)
+            + "\n* key not confirmed (left out of the key metrics). bpm: strict within 2%, folded only at double or half, wrong. tempo: what kind of error (x2, x1/2, x3/2, x2/3, x4/3, x3/4, other; correct within 2%). x: detected over published. rank: the truth's place in the key answer."
     }
 
     /// What `--record` printed beside the report: the recorded entry as one line per split.

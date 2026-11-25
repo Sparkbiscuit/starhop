@@ -62,6 +62,14 @@ public struct AnalysisResult: Sendable, Hashable {
     public var hasTempo: Bool {
         bpm > 0 && !isSilent
     }
+
+    /// True when a preview's tempo is sure enough to store (`Analyzer.keepsPreviewTempo`). A 30-second clip
+    /// from a drumless build or breakdown has no beat to find, and its "tempo" is the strongest of many weak
+    /// periodicities: Opus's preview read 89 against about 126, at confidence 0.24
+    /// (docs/research/2026-11-24-preview-tempo.md).
+    public var hasPreviewTempo: Bool {
+        hasTempo && Analyzer.keepsPreviewTempo(bpm: bpm, confidence: bpmConfidence)
+    }
 }
 
 extension AnalysisResult {
@@ -69,14 +77,22 @@ extension AnalysisResult {
     /// candidates, the key with its top three, and the energy, each stamped with `source` (a preview's by
     /// default), `date` and this analyzer's version. Nothing from a silent clip, no BPM when no tempo was
     /// found, and no key without a confidence. Energy carries no confidence, as the web's didn't.
+    ///
+    /// A preview keeps its BPM only when the beat is sure (`hasPreviewTempo`); otherwise the estimates say a
+    /// preview was read and heard no tempo (`AnalyzerEstimates.noTempo`), so an older preview tempo gives way
+    /// and the preview isn't fetched again for it. A whole file's tempo is kept as read: its windows already
+    /// drop the beatless stretches, and the file's own table records a file with no tempo.
     public func estimates(source: ValueSource = .previewEstimate, at date: Date) -> AnalyzerEstimates {
         guard !isSilent else { return AnalyzerEstimates() }
         var estimates = AnalyzerEstimates()
-        if hasTempo {
+        let keepsTempo = source == .previewEstimate ? hasPreviewTempo : hasTempo
+        if keepsTempo {
             estimates.bpm = ResolvedValue(
                 value: bpm, source: source, confidence: bpmConfidence, candidates: bpmCandidates.map(\.bpm),
                 date: date, analyzerVersion: analyzerVersion
             )
+        } else if source == .previewEstimate {
+            estimates.noTempo = source
         }
         if keyConfidence > 0 {
             estimates.key = ResolvedValue(
@@ -134,19 +150,35 @@ public struct AnalysisFeatures: Sendable, Hashable {
 public enum Analyzer {
     /// Bumped whenever the results change, and stamped on every value, preview or whole file. 1 is the web's
     /// analyzer (every value from before versions were recorded); 2 is this port with energy v2; 3 is the
-    /// first whole-file pipeline (`FullTrackAnalyzer`), which left previews as they were.
-    public static let version = 3
+    /// first whole-file pipeline (`FullTrackAnalyzer`), which left previews as they were; 4 stores no preview
+    /// tempo when the beat is weak (`keepsPreviewTempo`), which left whole files as they were.
+    public static let version = 4
 
     /// Previews: the version stamped on estimates, and per measure the oldest one still current. When a
     /// change moves one measure of previews, bump `version` and set that measure's floor to it, so only that
     /// measure is estimated again. Version 2 changed energy; BPM and key are the web's code, so the web's
-    /// values stay. Version 3 changed only whole files, so no floor here moved.
+    /// values stay. Version 3 changed only whole files, so no floor here moved. Version 4 changed which
+    /// preview tempos are kept, not how any is read, and a stored preview tempo carries its reading's
+    /// confidence, so the store clears the weak ones in place (`SongRepository.clearWeakPreviewTempos`)
+    /// and no floor moved: no preview is fetched again for it.
     public static let versions = AnalyzerVersions(current: version, bpm: 1, key: 1, energy: 2)
 
     /// Whole files: the same counter, with floors of their own (docs/plans/analyzer.md, 3.3). A change to the
     /// whole-file windows or the model raises these and never re-reads a preview; a change to previews
     /// raises `versions` and never re-reads a file. Version 3 is the first whole-file pipeline.
     public static let fullTrackVersions = AnalyzerVersions(current: version, bpm: 3, key: 3, energy: 3)
+
+    /// The least `bpmConfidence` a preview's tempo is stored at. Below it the clip's beat is too weak to
+    /// trust: on the tuning splits (previews-71 and GiantSteps' first 30 seconds), readings under 0.40 were 7
+    /// wrong to 3 right, every wrong one a clip with almost no pulse (0.14 or less) read as a tempo no octave explains;
+    /// from 0.40 up, right outnumbers wrong (docs/research/2026-11-24-preview-tempo.md). Whole files don't use it.
+    public static let minPreviewTempoConfidence = 0.40
+
+    /// Whether a preview's tempo is sure enough to store: a tempo, at `minPreviewTempoConfidence` or more.
+    /// The one rule the app and the harness both use.
+    public static func keepsPreviewTempo(bpm: Double, confidence: Double) -> Bool {
+        bpm > 0 && confidence >= minPreviewTempoConfidence
+    }
 
     /// The web's tempo fold, the house and pop convention: 160 and up only when it's clearly fast.
     public static let defaultTempoRange: Range<Double> = 78..<156

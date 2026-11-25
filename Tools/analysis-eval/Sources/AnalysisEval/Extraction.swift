@@ -94,14 +94,21 @@ public enum Extraction {
         return found
     }
 
-    /// One track through the clip pipeline.
-    public static func clipLine(id: String, url: URL, decoder: Decoder, tempoRange: Range<Double> = Analyzer.defaultTempoRange) throws -> FeatureLine {
+    /// One track through the clip pipeline. `seconds` keeps only the start of what the decoder read, so a
+    /// longer file can be read as a preview-length clip (30 s is an Apple preview); nil keeps all of it (the
+    /// decoder reads at most 45 s).
+    public static func clipLine(
+        id: String, url: URL, decoder: Decoder, tempoRange: Range<Double> = Analyzer.defaultTempoRange, seconds: Double? = nil
+    ) throws -> FeatureLine {
         let clock = ContinuousClock()
-        var audio: DecodedAudio?
+        var decoded: DecodedAudio?
         let decodeTime = try clock.measure {
-            audio = try decode(url, decoder)
+            decoded = try decode(url, decoder)
         }
-        guard let audio else { throw ExtractionError.unreadable("\(url.lastPathComponent): nothing decoded") }
+        guard let decoded else { throw ExtractionError.unreadable("\(url.lastPathComponent): nothing decoded") }
+        let audio = seconds.map { limit in
+            DecodedAudio(channels: decoded.channels.map { Array($0.prefix(Int(limit * decoded.sampleRate))) }, sampleRate: decoded.sampleRate)
+        } ?? decoded
         var result: AnalysisResult?
         let analysisTime = clock.measure {
             result = Analyzer.analyze(channels: audio.channels, sampleRate: audio.sampleRate, tempoRange: tempoRange)
@@ -113,27 +120,25 @@ public enum Extraction {
         )
     }
 
-    /// One whole file through `FullTrackAnalyzer.analyze`. Decoding and analysis are one call there, so the
-    /// whole wall time is `analysisMs` and `decodeMs` is left out. A failure keeps its typed reason
-    /// ("protected", "damaged", "tooLong", ...) in the error's text.
-    ///
-    /// `keyFeatures` is the reranker's inputs (plan 3.5). `AnalysisResult`, all `FullTrackAnalyzer.analyze`
-    /// returns today, doesn't carry them, so callers have none to pass yet and the line leaves them out.
+    /// One whole file through `FullTrackAnalyzer.analyzeWithKeyFeatures`: the same result `analyze` gives, and
+    /// the numbers behind its key (`KeyFeatures`, plan 3.5), which the line carries as `keyFeatures`. Decoding
+    /// and analysis are one call there, so the whole wall time is `analysisMs` and `decodeMs` is left out. A
+    /// failure keeps its typed reason ("protected", "damaged", "tooLong", ...) in the error's text.
     public static func fileLine(
-        id: String, url: URL, tempoRange: Range<Double> = Analyzer.defaultTempoRange, keyFeatures: KeyFeatures? = nil
+        id: String, url: URL, tempoRange: Range<Double> = Analyzer.defaultTempoRange
     ) async throws -> FeatureLine {
         let clock = ContinuousClock()
         let start = clock.now
-        let result: AnalysisResult
+        let reading: (result: AnalysisResult, keyFeatures: KeyFeatures)
         do {
-            result = try await FullTrackAnalyzer.analyze(url, tempoRange: tempoRange)
+            reading = try await FullTrackAnalyzer.analyzeWithKeyFeatures(url, tempoRange: tempoRange)
         } catch {
             throw ExtractionError.unreadable("\(url.lastPathComponent): \(error)")
         }
         let elapsed = start.duration(to: clock.now)
         return FeatureLine(
             id: id, pipeline: Pipeline.file.rawValue, decoder: fileDecoder, sampleRate: fileSampleRate, tempoRange: tempoRange,
-            result: result, keyFeatures: keyFeatures, analysisMs: milliseconds(elapsed)
+            result: reading.result, keyFeatures: reading.keyFeatures, analysisMs: milliseconds(elapsed)
         )
     }
 
@@ -190,7 +195,8 @@ public enum Extraction {
     /// Every file in `directory` (or just `only`'s ids), one at a time so the timings are clean, in id order
     /// (or `only`'s order).
     public static func run(
-        directory: URL, only: [String]? = nil, choice: Choice = .auto, progress: (@Sendable (String) -> Void)? = nil
+        directory: URL, only: [String]? = nil, choice: Choice = .auto, seconds: Double? = nil,
+        progress: (@Sendable (String) -> Void)? = nil
     ) throws -> Run {
         let files = try audioFiles(in: directory, choice: choice)
         let ids = only ?? files.keys.sorted()
@@ -202,7 +208,7 @@ public enum Extraction {
             }
             progress?(id)
             do {
-                run.lines.append(try clipLine(id: id, url: file.url, decoder: file.decoder))
+                run.lines.append(try clipLine(id: id, url: file.url, decoder: file.decoder, seconds: seconds))
             } catch {
                 run.failures.append((id, String(describing: error)))
             }

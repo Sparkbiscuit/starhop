@@ -181,8 +181,10 @@ final class MapModel {
     /// lonely focus shows (`suggestions(for:)`).
     @ObservationIgnored private var songs: [Song] = []
     @ObservationIgnored private var mixContext = MixCheck.Context.standalone
-    /// The ghost cards worked out for each focus since the library last changed.
+    /// The ghost cards worked out for each focus since the songs or the shape of the graph last changed.
     @ObservationIgnored private var suggestionCache: [String: MapTree.Suggestions] = [:]
+    /// Which songs lead to which (`topology(of:)`), for the ghost cards' cache.
+    @ObservationIgnored private var suggestionTopology = 0
 
     init(device: MapDevice) {
         self.device = device
@@ -456,10 +458,15 @@ final class MapModel {
         let oldSuggestions = focusID.map { suggestions(for: $0) }
         // Stored either way, so a layout's transitions are never older than the library's (their notes and
         // cues); the same shape lays out the same map, so the canvas draws what it did.
+        // The ghost cards rank every song against a lonely focus (two mix check rankings): they stay while
+        // the songs and which songs lead to which stay. A rating, a note or a cue changes neither, and the
+        // focus has no transitions of its own to order. The context is the library's own, made from the graph.
+        let topology = Self.topology(of: graph)
+        if songs != self.songs || topology != suggestionTopology { suggestionCache.removeAll() }
+        suggestionTopology = topology
         self.graph = graph
         self.songs = songs
         self.mixContext = mixContext
-        suggestionCache.removeAll()
         let reshaped = shape != libraryShape || focusID.map { suggestions(for: $0) } != oldSuggestions
         let oldOrigin = reshaped ? oldLayout.map { content(for: $0).origin } : nil
         libraryShape = shape
@@ -476,6 +483,19 @@ final class MapModel {
             CGPoint(x: liveOffset.x + newOrigin.x - oldOrigin.x, y: liveOffset.y + newOrigin.y - oldOrigin.y), in: new
         )
         settle(at: offset)
+    }
+
+    /// Which songs lead to which, as a hash: what the mix check's graph factor reads (shared neighbours, a
+    /// bridge, a saved reverse).
+    private static func topology(of graph: TransitionGraph) -> Int {
+        var hasher = Hasher()
+        for id in graph.nodes {
+            for edge in graph.outEdges(id) {
+                hasher.combine(edge.from)
+                hasher.combine(edge.to)
+            }
+        }
+        return hasher.finalize()
     }
 
     /// The camera for the current framing in the current viewport, without animation. A fitted map fits again

@@ -1,10 +1,136 @@
 {
   "format" : 1,
   "sets" : {
+    "fma-keys" : {
+      "kind" : "file",
+      "provenance" : "file/avfoundation/v3",
+      "recorded" : "2026-11-25",
+      "scores" : {
+        "all" : {
+          "bpmFolded" : 0,
+          "bpmN" : 0,
+          "bpmStrict" : 0,
+          "fifth" : 15,
+          "keyAllExact" : 84,
+          "keyAllN" : 156,
+          "keyExact" : 82,
+          "keyN" : 152,
+          "keyTop2" : 111,
+          "keyTop3" : 129,
+          "parallel" : 18,
+          "relative" : 17,
+          "songs" : 156,
+          "wrong" : 20
+        },
+        "heldout" : {
+          "bpmFolded" : 0,
+          "bpmN" : 0,
+          "bpmStrict" : 0,
+          "fifth" : 6,
+          "keyAllExact" : 38,
+          "keyAllN" : 73,
+          "keyExact" : 38,
+          "keyN" : 71,
+          "keyTop2" : 54,
+          "keyTop3" : 59,
+          "parallel" : 10,
+          "relative" : 6,
+          "songs" : 73,
+          "wrong" : 11
+        },
+        "train" : {
+          "bpmFolded" : 0,
+          "bpmN" : 0,
+          "bpmStrict" : 0,
+          "fifth" : 37,
+          "keyAllExact" : 186,
+          "keyAllN" : 305,
+          "keyExact" : 177,
+          "keyN" : 294,
+          "keyTop2" : 232,
+          "keyTop3" : 255,
+          "parallel" : 21,
+          "relative" : 20,
+          "songs" : 305,
+          "wrong" : 39
+        },
+        "tuning" : {
+          "bpmFolded" : 0,
+          "bpmN" : 0,
+          "bpmStrict" : 0,
+          "fifth" : 9,
+          "keyAllExact" : 46,
+          "keyAllN" : 83,
+          "keyExact" : 44,
+          "keyN" : 81,
+          "keyTop2" : 57,
+          "keyTop3" : 70,
+          "parallel" : 8,
+          "relative" : 11,
+          "songs" : 83,
+          "wrong" : 9
+        }
+      }
+    },
+    "giantsteps" : {
+      "kind" : "file",
+      "provenance" : "file/avfoundation/v3",
+      "recorded" : "2026-11-24",
+      "scores" : {
+        "all" : {
+          "bpmFolded" : 640,
+          "bpmN" : 661,
+          "bpmStrict" : 503,
+          "fifth" : 34,
+          "keyAllExact" : 298,
+          "keyAllN" : 567,
+          "keyExact" : 244,
+          "keyN" : 445,
+          "keyTop2" : 340,
+          "keyTop3" : 373,
+          "parallel" : 81,
+          "relative" : 19,
+          "songs" : 1186,
+          "wrong" : 67
+        },
+        "heldout" : {
+          "bpmFolded" : 118,
+          "bpmN" : 122,
+          "bpmStrict" : 95,
+          "fifth" : 8,
+          "keyAllExact" : 46,
+          "keyAllN" : 84,
+          "keyExact" : 37,
+          "keyN" : 68,
+          "keyTop2" : 49,
+          "keyTop3" : 54,
+          "parallel" : 15,
+          "relative" : 0,
+          "songs" : 197,
+          "wrong" : 8
+        },
+        "tuning" : {
+          "bpmFolded" : 522,
+          "bpmN" : 539,
+          "bpmStrict" : 408,
+          "fifth" : 26,
+          "keyAllExact" : 252,
+          "keyAllN" : 483,
+          "keyExact" : 207,
+          "keyN" : 377,
+          "keyTop2" : 291,
+          "keyTop3" : 319,
+          "parallel" : 66,
+          "relative" : 19,
+          "songs" : 989,
+          "wrong" : 59
+        }
+      }
+    },
     "previews-71" : {
       "kind" : "preview",
-      "provenance" : "clip/audiotoolbox/v2",
-      "recorded" : "2026-11-18",
+      "provenance" : "clip/audiotoolbox/v3",
+      "recorded" : "2026-11-24",
       "scores" : {
         "all" : {
           "bpmFolded" : 70,

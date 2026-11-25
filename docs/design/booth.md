@@ -166,6 +166,7 @@ Picking a song runs RouteFinder from Now to it:
   - "Save New Transitions" when untried pairs were played (pick from a list; each saved with status Played).
   - "End Night" ends it; "Keep Going" returns.
   - Ending without saving keeps the night in Booth's history for 7 days, so nothing is lost.
+  - **Recent Nights** (2026-11-24) lists those nights under Booth's search while nothing is typed, and under the End sheet's buttons. Each card reads "Tonight, 9:40 PM" for a night that started today, "Last night, 11:05 PM" for yesterday, else "Sat, Nov 22, 9:40 PM", over "14 songs, 2h 10m", with Save as a Set and Resume (the End sheet offers Save as a Set only). A night where nothing was mixed in isn't kept, and doesn't ask before a new night replaces it.
 
 ## The empty state
 
@@ -216,7 +217,7 @@ Nothing else animates. No pulsing on Mixed In, no shimmer, no twinkle.
 | Route strip | Route to %@ · %d hops · %d untried |
 | Position (VoiceOver) | About %@ of %@ |
 | Top leading | End |
-| End sheet title | Tonight |
+| End sheet title | Your Night (was Tonight, which Recent Nights now uses for a night that started today) |
 | End sheet count | %d songs, %@ |
 | End sheet buttons | Save as a Set · Save New Transitions · End Night · Keep Going |
 | Default set name | %@ night (the short date) |

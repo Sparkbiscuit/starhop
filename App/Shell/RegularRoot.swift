@@ -395,7 +395,7 @@ private struct SidebarRow: View {
     var body: some View {
         #if os(macOS)
         label
-            .badge(count ?? 0)
+            .badge(countText)
             // Sidebar glyphs in the app's accent, gold, as the macOS HIG has them; the selection stays the
             // system's (docs/design/usability-1.md, 5, revising whole-app ruling c).
             .listItemTint(.fixed(Color.goldText))
@@ -403,13 +403,20 @@ private struct SidebarRow: View {
         HStack(spacing: 8) {
             label
             Spacer(minLength: 0)
-            if let count, !dynamicTypeSize.isAccessibilitySize {
-                Text(count, format: .number)
+            if let countText, !dynamicTypeSize.isAccessibilitySize {
+                countText
                     .monospacedDigit()
                     .foregroundStyle(Color.ink2)
             }
         }
         #endif
+    }
+
+    /// Add Songs' count is what's left to find or read, so it says "2 left": bare, it read as "2 added"
+    /// (first-use walk 2026-11-24). The others are totals, bare as the system's.
+    private var countText: Text? {
+        guard let count else { return nil }
+        return section == .importing ? Text(.sidebarImportingLeft(count)) : Text(count, format: .number)
     }
 
     private var label: some View {

@@ -92,3 +92,26 @@ Fourteen phone screens shot, and the new Booth pieces walked by hand. Most of it
 
 - **The reading sheet's Cancel** matches the sheet's own Done on iPhone and iPad. On the Mac a bordered button all but vanished on this sheet before (Mac gate), so Cancel now takes Done's filled look there. It has its own string, `action.cancel`, so the Mac can colour its label. (Fixed.)
 - **"Reading paused in Low Power Mode" and "while the device cools"** follow the files' paused lines word for word, in the same slots: the Library's subtitle and the sky's status line. Left as is. Not shot, since no launch flag pauses the preview queue.
+
+## Batch 7: the first minute, response, VoiceOver (2026-11-25)
+
+**The first minute, on a fresh install with tips on.** Walked from the empty sky to a first transition: Jot a Transition, "Strobe > Opus", pick each, Save. It takes about 30 seconds and feels guided: one gold action, Jot opens focused with the "A > B" hint, both fields fill from one line, and Save turns gold once both ends are picked.
+- **The first transition is invisible for about 20 seconds.** After Save the sky is an empty wheel, with two grey dots under "No key yet", one unlabelled, and no line. The map fixer's fix-map already opens the sky on Links while no song has a key, so this goes when fix-map lands.
+- **Into's Apple Music results ignore the From song.** "Opus" lists Ryuichi Sakamoto and three other classical Opuses before Eric Prydz; the DJ has to add "Prydz". Ranking could lean on From's artist or genre. (For the lead: matching.)
+- **Once keys come, the wheel fills about half the phone's width,** with the rest empty. Fine, but a first sky could sit larger. (The map fixer's.)
+- **The map's tip waits for three stars,** by design, so the first minute has none.
+
+**Response.** A star answers a tap at once: the selection ring, the hub's code and BPM, and the song card. Haptics cover the moments that earn one: Jot's save (success plus a checkmark), picks, flames, status, set edits, Tap Tempo, Booth's Mixed In and end, and the sky's selection. The sky's pan and zoom can't be judged in the simulator; that needs a device.
+
+**VoiceOver (read from the code by an audit, then fixed):**
+- Mixed In changed Now and Up Next without a word. It now says "Now, Opus by Eric Prydz".
+- Jot's Save was a silent checkmark. It now says "Saved" before the sheet goes.
+- Booth's key badges said "8A"; they now say "8A, A minor", as every other badge does. Booth's search rows say the key and "126 BPM", not a bare number.
+- The transition page's key line and its "10B +4" shift said bare codes; they now say keys in words.
+- The set page's After rows were a stop per line and chip. Each is now one stop, with Add its own.
+- Jot's picked library song now says its key, as its badge shows.
+- The iPad's selected song or line on a set page now carries the selected trait.
+- Decorative glyphs that were read by name are hidden: the End sheet's check circles, the key menu's chevrons, Booth's tuning fork.
+- Left: Booth's Up Next note toggle has no action, since VoiceOver already reads the whole note.
+
+**The iPad and Mac sidebar** said a bare "2" beside Add Songs while songs were found or read. It now says "2 left". Not shot: the seed has nothing left to find.
