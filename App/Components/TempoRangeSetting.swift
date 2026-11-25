@@ -18,7 +18,7 @@ enum TempoRangeChoice {
         TempoFold.presets.contains(current) ? TempoFold.presets : TempoFold.presets + [current]
     }
 
-    /// "78 to 156 BPM, house and techno".
+    /// "78 to 156 BPM".
     static func title(_ range: Range<Double>) -> LocalizedStringResource {
         switch (range.lowerBound, range.upperBound) {
         case (70, 140): .settingsTempoRange70
@@ -27,6 +27,26 @@ enum TempoRangeChoice {
         case (100, 200): .settingsTempoRange100
         default: .settingsTempoRangeOther(Int(range.lowerBound.rounded()), Int(range.upperBound.rounded()))
         }
+    }
+
+    /// What a preset suits, for the two that have a clear answer: "House and techno", "Drum and bass".
+    static func suits(_ range: Range<Double>) -> LocalizedStringResource? {
+        switch (range.lowerBound, range.upperBound) {
+        case (78, 156): .settingsTempoRange78Suits
+        case (100, 200): .settingsTempoRange100Suits
+        default: nil
+        }
+    }
+
+    /// One line for a pop-up: "78 to 156 BPM · House and techno".
+    static func line(_ range: Range<Double>) -> Text {
+        guard let suits = suits(range) else { return Text(title(range)) }
+        return Text(verbatim: String(localized: title(range)) + " · " + String(localized: suits))
+    }
+
+    /// The identifier of a preset's row: "100" for 100 to 200.
+    static func identifier(_ range: Range<Double>) -> String {
+        String(Int(range.lowerBound.rounded()))
     }
 
     /// Saves `range` and moves the analyzer's tempos into it, off the main actor. The stored range comes
@@ -75,7 +95,7 @@ struct TempoRangeSettingsSection: View {
         Section {
             Picker(selection: Binding(get: { range }, set: { range = $0; TempoRangeChoice.choose($0, in: library) })) {
                 ForEach(TempoRangeChoice.choices(including: range), id: \.self) { choice in
-                    Text(TempoRangeChoice.title(choice)).tag(choice)
+                    TempoRangeChoice.line(choice).tag(choice)
                 }
             } label: {
                 Text(.settingsTempoRange)
@@ -91,9 +111,10 @@ struct TempoRangeSettingsSection: View {
     }
 }
 #else
-/// iPhone and iPad: the Sort menu's Tempo Range submenu, its subtitle the range in force, its header what it
-/// does, and the presets with a check on the one chosen. The Sort menu keeps `range` current
-/// (`StoredTempoRange`), since a menu's content isn't in the hierarchy to watch it.
+/// iPhone and iPad: the Sort menu's Tempo Range submenu, its subtitle the range in force. Inside, what it does
+/// as the section's header, then the presets, each a checkmark row with what it suits under it ("House and
+/// techno"), so no row wraps. The Sort menu keeps `range` current (`StoredTempoRange`), since a menu's content
+/// isn't in the hierarchy to watch it.
 struct TempoRangeMenu: View {
     @Binding var range: Range<Double>
 
@@ -101,14 +122,21 @@ struct TempoRangeMenu: View {
 
     var body: some View {
         Menu {
-            Picker(selection: Binding(get: { range }, set: { range = $0; TempoRangeChoice.choose($0, in: library) })) {
+            Section {
                 ForEach(TempoRangeChoice.choices(including: range), id: \.self) { choice in
-                    Text(TempoRangeChoice.title(choice)).tag(choice)
+                    Toggle(isOn: Binding(get: { range == choice }, set: { isOn in
+                        guard isOn, choice != range else { return }
+                        range = choice
+                        TempoRangeChoice.choose(choice, in: library)
+                    })) {
+                        Text(TempoRangeChoice.title(choice))
+                        if let suits = TempoRangeChoice.suits(choice) { Text(suits) }
+                    }
+                    .accessibilityIdentifier("library.tempoRange." + TempoRangeChoice.identifier(choice))
                 }
-            } label: {
+            } header: {
                 Text(.settingsTempoRangeFooter)
             }
-            .pickerStyle(.inline)
         } label: {
             Label {
                 Text(.settingsTempoRange)

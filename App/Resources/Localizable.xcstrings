@@ -7014,13 +7014,25 @@
       }
     },
     "settings.tempoRange.100" : {
-      "comment" : "A tempo range preset, and what it suits.",
+      "comment" : "A tempo range preset.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "100 to 200 BPM, drum and bass"
+            "value" : "100 to 200 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.100.suits" : {
+      "comment" : "What the 100 to 200 BPM tempo range suits: under it in the iPhone and iPad menu, after it on the Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drum and bass"
           }
         }
       }
@@ -7038,13 +7050,25 @@
       }
     },
     "settings.tempoRange.78" : {
-      "comment" : "The default tempo range preset, and what it suits.",
+      "comment" : "The default tempo range preset.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "78 to 156 BPM, house and techno"
+            "value" : "78 to 156 BPM"
+          }
+        }
+      }
+    },
+    "settings.tempoRange.78.suits" : {
+      "comment" : "What the default tempo range, 78 to 156 BPM, suits: under it in the iPhone and iPad menu, after it on the Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House and techno"
           }
         }
       }

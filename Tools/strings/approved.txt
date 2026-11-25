@@ -749,6 +749,8 @@ settings.tempoRange.78
 settings.tempoRange.85
 settings.tempoRange.100
 settings.tempoRange.other
+settings.tempoRange.78.suits
+settings.tempoRange.100.suits
 
 # Added 2026-11-25 (into-tempo): the Library inspector's empty state, the sky's in the Library's words.
 inspector.library.empty.title
