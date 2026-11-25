@@ -147,6 +147,28 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "jot.from").exists, "Jot came up again after End Night")
     }
 
+    /// Jot asked for while one of Booth's own sheets is up (Request here) closes it and comes up in its place.
+    /// A second sheet can't open over the first, so the request used to wait.
+    @MainActor
+    func testJotComesUpOverBoothsOwnSheet() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopBooth", "Low Tide")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Low Tide", settle: 1)
+        byID(app, "booth.request").tap()
+        waitFor(byID(app, "booth.search"), "Request's search", settle: 1)
+        if isPad {
+            connectHardwareKeyboard(app)
+            app.typeKey("n", modifierFlags: .command)
+        } else {
+            app.open(try XCTUnwrap(URL(string: "starhop://jot")))
+        }
+        waitFor(byID(app, "jot.from"), "Jot's From field, in place of Request", settle: 1, timeout: 20)
+        XCTAssertFalse(byID(app, "booth.search").exists, "Request closed to make room")
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(byID(app, "jot.from").waitForNonExistence(timeout: 8), "Cancel closes Jot")
+        waitFor(now, "Booth's Now, still the night's", settle: 0.5)
+    }
+
     /// End, then End Night, from Booth's own buttons.
     @MainActor
     private func endTheNight(_ app: XCUIApplication) {
