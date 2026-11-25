@@ -36,28 +36,42 @@ final class FeatureAuditTests: StarhopUITestCase {
         return false
     }
 
+    /// The set page's Edit button keeps its identifier and reads Done once it's tapped (GateShotsFinal's
+    /// testSetPageInEditMode lost it after the tap on iPhone). The message lists the bar's buttons.
+    @MainActor
+    func testSetPageEditButtonSurvivesEditMode() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest")
+        waitFor(setRows(app).firstMatch, "the set page", settle: 2)
+        let edit = byID(app, "set.edit")
+        waitFor(edit, "Edit on the set page", settle: 0.4)
+        edit.tap()
+        pause(1)
+        let bar = app.navigationBars.allElementsBoundByIndex.flatMap { $0.buttons.allElementsBoundByIndex }
+            .map { "\($0.identifier)|\($0.label)" }
+        let after = byID(app, "set.edit")
+        XCTAssertTrue(after.exists, "Edit's button is gone after the tap; the bar has \(bar)")
+        XCTAssertEqual(after.label, "Done", "the button should read Done in Edit mode; the bar has \(bar)")
+    }
+
     // MARK: - Song
 
-    /// Tap Tempo on a hardware keyboard: Escape closes the sheet (it was counted as a tap, like every key),
-    /// and Return, once there's a tempo from four taps, uses it and closes. Any other key still taps.
+    /// Tap Tempo on a hardware keyboard: any key taps, four of them make a tempo (the handler that Escape and
+    /// Return are now let through). Return and Escape themselves aren't tested here: XCUITest's Return and
+    /// Escape never reached the app on the iPad, even to close Booth's end sheet, whose Escape worked before
+    /// (a probe, 2026-11-24), so they need a hand check on an iPad or Mac keyboard.
     @MainActor
-    func testTapTempoKeepsEscapeAndReturn() throws {
-        try XCTSkipUnless(isPad, "Escape and Return are hardware keyboard keys")
+    func testTapTempoKeysTap() throws {
+        try XCTSkipUnless(isPad, "a hardware keyboard's keys")
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted")
         waitForSong(app)
         connectHardwareKeyboard(app)
-
         openTapTempo(app)
-        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
-        XCTAssertTrue(byID(app, "tapTempo.pad").waitForNonExistence(timeout: 5), "Escape didn't close Tap Tempo")
-
-        openTapTempo(app)
+        let pad = byID(app, "tapTempo.pad")
         for _ in 0..<4 {
             app.typeKey("x", modifierFlags: [])
             pause(0.4)
         }
-        app.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
-        XCTAssertTrue(byID(app, "tapTempo.pad").waitForNonExistence(timeout: 5), "Return didn't use the tempo and close Tap Tempo")
+        XCTAssertFalse((pad.value as? String ?? "").isEmpty, "four keys should have made a tempo")
     }
 
     @MainActor

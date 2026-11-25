@@ -199,19 +199,27 @@ private struct SetPageContent: View {
             // place keeps them. No Add Songs here: the gold "Add Songs…" row under the last song is the
             // page's one Add (usability-2, 6), and the Mac's Set menu still has it.
             .toolbar {
+                #if os(iOS)
+                // Not while editing on an iPhone: the bar has room for the back button, the title and one button
+                // with a word, and with Booth beside it Done went into the bar's "More" overflow, out of sight
+                // at the moment it's wanted (GateShotsFinal's testSetPageInEditMode, 2026-11-24). The iPad has
+                // room for both.
+                if !(isEditing && app.isCompact) {
+                    ToolbarItem(placement: .primaryAction) {
+                        SetBoothButton(setlist: setlist)
+                    }
+                }
+                #else
                 ToolbarItem(placement: .primaryAction) {
-                    #if os(iOS)
-                    SetBoothButton(setlist: setlist)
-                    #else
                     // Its word on the Mac too: the page's main action, and a help tag only comes on hover
                     // (usability-2 re-gate).
                     BoothToolbarButton(setlist: setlist)
                         .labelStyle(.titleAndIcon)
-                    #endif
                 }
+                #endif
                 #if os(iOS)
                 if !entries.isEmpty {
-                    ToolbarSpacer(.fixed, placement: .primaryAction)
+                    if !(isEditing && app.isCompact) { ToolbarSpacer(.fixed, placement: .primaryAction) }
                     ToolbarItem(placement: .primaryAction) {
                         // Not `EditButton`: in iOS 26 its Done is a gold-filled checkmark with a pale glyph,
                         // about 1.6:1 (the M1 gate). Plain words in the bar's own glass, as the transition
