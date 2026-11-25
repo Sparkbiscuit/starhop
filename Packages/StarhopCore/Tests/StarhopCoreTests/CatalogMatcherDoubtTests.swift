@@ -189,9 +189,12 @@ struct CatalogMatcherDoubtTests {
     @Test("A cover the note didn't ask for is still checked: cover")
     func cover() async {
         let catalog = ["music": [Self.song("Music Sounds Better With You (Acoustic Cover)", "Juno Park", "cover")]]
-        let resolution = await resolve(line: "Stardust - Music Sounds Better With You", catalog: catalog)
+        let resolution = await resolve(line: "Music Sounds Better With You", catalog: catalog)
         #expect(resolution.confidence == .check)
         #expect(resolution.doubt == .cover)
+        // Named with another act, it isn't the song at all.
+        let named = await resolve(line: "Stardust - Music Sounds Better With You", catalog: catalog)
+        #expect(named.choice == nil)
     }
 
     @Test("A live recording, when the catalog has no studio one, is still checked: live; with the studio one, it's sure")
@@ -247,5 +250,104 @@ struct CatalogMatcherDoubtTests {
             let doubt = CatalogMatcher.doubt(of: ranked, query: query)
             #expect((confidence == .check) == (doubt != nil), "\(query)")
         }
+    }
+}
+
+/// Reading a typed line reversed made sure matches of wrong songs: a band's self-titled song for a line that
+/// names the band and another act, and a pure swap from a file's tags; and it lifted lines that matched
+/// nothing to a wrong song (code review of a0d69a9). The reversed reading now counts only when both halves
+/// fit, and only for a typed line.
+@Suite("Catalog matching: a line is read reversed only when it's typed and both halves fit")
+struct CatalogMatcherReversedTests {
+    private func song(_ title: String, _ artist: String, _ id: String) -> CatalogCandidate {
+        CatalogCandidate(appleMusicId: id, title: title, artist: artist)
+    }
+
+    /// A line typed or pasted as notes.
+    private func typed(_ line: String) -> ParsedNotes.Reference {
+        NotesParser.parse(line).refs[0]
+    }
+
+    /// A reference made from known fields, as files, CSV rows, the backfill and Listen make them.
+    private func fields(title: String, artist: String) -> ParsedNotes.Reference {
+        ParsedNotes.Reference(
+            id: "f0", raw: "\(title) - \(artist)", query: "\(title) \(artist)", titleHint: title, artistHint: artist, note: 0, line: 0
+        )
+    }
+
+    private func outcome(
+        _ reference: ParsedNotes.Reference, _ candidates: [CatalogCandidate]
+    ) -> (top: String?, score: Double?, confidence: SongOrigin.MatchConfidence?) {
+        let ranked = CatalogMatcher.rank(reference.query, candidates, hints: .init(reference))
+        return (ranked.first?.candidate.appleMusicId, ranked.first?.score, CatalogMatcher.confidence(of: ranked, query: reference.query))
+    }
+
+    @Test("Only a typed dash line may be read reversed")
+    func whoMayBeReversed() {
+        #expect(typed("FISHER - Losing It").hintsMayBeReversed)
+        #expect(CatalogMatcher.Hints(typed("FISHER - Losing It")).mayBeReversed)
+        #expect(!typed("Losing It FISHER").hintsMayBeReversed)
+        #expect(!fields(title: "Losing It", artist: "FISHER").hintsMayBeReversed)
+        #expect(!CatalogMatcher.Hints(title: "FISHER", artist: "Losing It").mayBeReversed)
+    }
+
+    @Test("A band's self-titled song isn't a sure match for a line naming the band and another act")
+    func selfTitledSongs() {
+        for (line, band) in [("Iron Maiden - Metallica", "Iron Maiden"), ("Bad Company - FFDP", "Bad Company")] {
+            let result = outcome(typed(line), [song(band, band, "self-titled")])
+            #expect(result.confidence != .exact, "\(line): \(result.score ?? 0)")
+        }
+    }
+
+    @Test("A pure swap from known fields isn't sure; typed, it leads with the order written and neither is sure")
+    func pureSwap() {
+        let swapped = song("Tiesto", "Wasted Penguinz", "swapped")
+        let wasted = song("Wasted (feat. Matthew Koma)", "Tiësto", "wasted")
+        // A file tagged "Wasted" by "Tiesto", when the catalog lists only the swap.
+        let swapOnly = outcome(fields(title: "Wasted", artist: "Tiesto"), [swapped])
+        #expect(swapOnly.confidence != .exact, "\(swapOnly.score ?? 0)")
+        // With the right song there too, it's the right song, and sure.
+        let fromFields = outcome(fields(title: "Wasted", artist: "Tiesto"), [swapped, wasted])
+        #expect(fromFields.top == "wasted")
+        #expect(fromFields.confidence == .exact)
+        // Typed, the line fits both: the order it was written in leads, and it's one to check.
+        let typedLine = outcome(typed("Wasted - Tiesto"), [swapped, wasted])
+        #expect(typedLine.top == "wasted")
+        #expect(typedLine.confidence == .check)
+    }
+
+    @Test("A line that matched nothing still matches nothing when only its title side fits reversed")
+    func noMatchStaysNoMatch() {
+        let cases: [(String, CatalogCandidate)] = [
+            ("Disclosure - Latch", song("Latch", "Sam Smith", "latch")),
+            ("Calvin Harris & Dua Lipa - One Kiss", song("One Kiss", "Calvin", "one-kiss")),
+            ("Swedish House Mafia - Greyhound", song("Greyhound", "Swedish", "greyhound")),
+        ]
+        for (line, candidate) in cases {
+            let result = outcome(typed(line), [candidate])
+            #expect(result.confidence == nil, "\(line): \(result.score ?? 0)")
+        }
+        // The real credit, read reversed, is the song.
+        let real = outcome(typed("Calvin Harris & Dua Lipa - One Kiss"), [song("One Kiss", "Calvin Harris & Dua Lipa", "real")])
+        #expect(real.top == "real")
+        #expect(real.confidence == .exact)
+    }
+
+    @Test("An act named after the title gains nothing from the reversed reading unless the other side is its title")
+    func halfFitLiftsNothing() {
+        let reference = typed("Strobe - deadmau5")
+        let act = song("Strobe", "Strobe Lights", "act")
+        let hints = CatalogMatcher.Hints(reference)
+        #expect(hints.mayBeReversed)
+        let reversedAllowed = CatalogMatcher.score(reference.query, act, hints: hints)
+        let asWrittenOnly = CatalogMatcher.score(reference.query, act, hints: .init(title: hints.title, artist: hints.artist))
+        #expect(reversedAllowed == asWrittenOnly)
+    }
+
+    @Test("A credit bracket is names, not a version: (feat. Live) isn't live")
+    func creditBrackets() {
+        #expect(CatalogMatcher.unaskedVersion(song("Opus (feat. Live)", "Eric Prydz", "a"), query: "opus eric prydz") == nil)
+        #expect(CatalogMatcher.unaskedVersion(song("Opus [with Live]", "Eric Prydz", "b"), query: "opus eric prydz") == nil)
+        #expect(CatalogMatcher.unaskedVersion(song("Opus (feat. Live) [Live]", "Eric Prydz", "c"), query: "opus eric prydz") == .live)
     }
 }

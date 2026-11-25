@@ -15,14 +15,18 @@ public enum CatalogMatcher {
     public struct Hints: Sendable, Hashable {
         public var title: String?
         public var artist: String?
+        /// True when the two are the sides of a typed "A - B" line, which may be artist first
+        /// (`ParsedNotes.Reference.hintsMayBeReversed`). Known fields (tags, a CSV row) are never read reversed.
+        public var mayBeReversed: Bool
 
-        public init(title: String? = nil, artist: String? = nil) {
+        public init(title: String? = nil, artist: String? = nil, mayBeReversed: Bool = false) {
             self.title = title
             self.artist = artist
+            self.mayBeReversed = mayBeReversed
         }
 
         public init(_ reference: ParsedNotes.Reference) {
-            self.init(title: reference.titleHint, artist: reference.artistHint)
+            self.init(title: reference.titleHint, artist: reference.artistHint, mayBeReversed: reference.hintsMayBeReversed)
         }
     }
 
@@ -107,23 +111,25 @@ public enum CatalogMatcher {
     /// What a note's "Title - Artist" says about `candidate`: +0.1 when the artist side names its artist and
     /// -0.25 when it doesn't, and +0.08 when the title side is its title (brackets aside).
     ///
-    /// A dash doesn't say which side is which, and a tracklist puts the artist first ("FISHER - Losing It"),
-    /// so with both sides given the better of the two readings counts. Read only as written, every
-    /// artist-first line charged the right song for a wrong artist and came up "Check this one" (the art
-    /// director's paste, 2026-11-24). A line written title first gives its own song the score it had. The
-    /// reversed reading can lift an act named after the title ("Strobe Lights" for "Strobe - deadmau5"), but
-    /// only to where the right song, named both ways, is still far ahead.
+    /// A typed line's dash doesn't say which side is which, and a tracklist puts the artist first ("FISHER -
+    /// Losing It"). Read only as written, every artist-first line charged the right song for a wrong artist
+    /// and came up "Check this one" (the art director's paste, 2026-11-24). So a line that may be reversed
+    /// (`Hints.mayBeReversed`) is also read the other way, and that reading counts only when both halves
+    /// fit: the first side names the candidate's artist and the second is its title. Half a fit lifts
+    /// nothing: "Iron Maiden - Metallica" isn't Iron Maiden's "Iron Maiden". The reversed fit is worth
+    /// 0.15, a little under the 0.18 of a fit as written, so a line that fits two songs, one each way round
+    /// ("Wasted - Tiesto": Tiësto's "Wasted", or a song called "Tiesto" by an act called Wasted), leads with
+    /// the order it was written in, and neither is sure. Known fields are only read as written.
     static func hintScore(_ hints: Hints, candidate: CatalogCandidate, artistWords: [String]) -> Double {
         let coreTitle = MatchText.normalize(MatchText.removingBrackets(candidate.title))
-        func reading(title: String?, artist: String?) -> Double {
-            var value = 0.0
-            if let artist, !artist.isEmpty { value += namesArtist(artist, artistWords: artistWords) ? 0.1 : -0.25 }
-            if let title, !title.isEmpty, MatchText.normalize(title) == coreTitle { value += 0.08 }
-            return value
-        }
-        let asWritten = reading(title: hints.title, artist: hints.artist)
-        guard let title = hints.title, !title.isEmpty, let artist = hints.artist, !artist.isEmpty else { return asWritten }
-        return max(asWritten, reading(title: artist, artist: title))
+        var asWritten = 0.0
+        if let artist = hints.artist, !artist.isEmpty { asWritten += namesArtist(artist, artistWords: artistWords) ? 0.1 : -0.25 }
+        if let title = hints.title, !title.isEmpty, MatchText.normalize(title) == coreTitle { asWritten += 0.08 }
+        guard hints.mayBeReversed,
+              let first = hints.title, !first.isEmpty, let second = hints.artist, !second.isEmpty,
+              namesArtist(first, artistWords: artistWords), MatchText.normalize(second) == coreTitle
+        else { return asWritten }
+        return max(asWritten, 0.15)
     }
 
     /// Words that join the acts of a credit ("A feat. B", "A & B", "A x B", "A vs B"): not names.
@@ -225,10 +231,12 @@ public enum CatalogMatcher {
 
     /// What kind of other version `candidate` is that the note `query` didn't ask for, if it is one: by the
     /// version words in its brackets or after its dash ("Opus (Live)", not "Live Your Life"), or a
-    /// sound-alike act's name. "Original Mix" and "Original Version" aren't another version.
+    /// sound-alike act's name. "Original Mix" and "Original Version" aren't another version, and a credit
+    /// bracket is names, not a version: "(feat. Live)" isn't live.
     static func unaskedVersion(_ candidate: CatalogCandidate, query: String) -> Doubt? {
         let queryTokens = Set(MatchText.tokens(query))
-        let titleTokens = Set(MatchText.tokens(candidate.title))
+        let credits = #/[(\[]\s*(?:feat\.?|ft\.?|featuring|with)\s[^)\]]*[)\]]/#.ignoresCase()
+        let titleTokens = Set(MatchText.tokens(candidate.title.replacing(credits, with: " ")))
         let versionPart = titleTokens.subtracting(MatchText.tokens(coreTitle(candidate))).subtracting(queryTokens)
         let artist = Set(MatchText.tokens(candidate.artist)).subtracting(queryTokens)
         if !versionPart.isDisjoint(with: hardPenalty) || !artist.isDisjoint(with: soundAlikeArtistWords) { return .soundAlike }
