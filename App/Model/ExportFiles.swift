@@ -16,14 +16,27 @@ import UniformTypeIdentifiers
 
 /// Writes an export to a file of its own, named as it should be shown and saved.
 enum ExportFileWriter {
-    /// `data` in a new folder of the temporary directory, under `fileName`. The system copies the file out
-    /// from there; each export gets its own folder, so two with the same name never collide.
+    /// Where the exports' folders go: one folder in the temporary directory, so the sweep touches nothing else.
+    static var parent: URL {
+        FileManager.default.temporaryDirectory.appending(path: ExportScratch.parentName, directoryHint: .isDirectory)
+    }
+
+    /// `data` in a new folder of `parent`, under `fileName`. The system copies the file out from there; each
+    /// export gets its own folder, so two with the same name never collide, and `sweepOldFolders` clears it
+    /// later (nothing says when the system is done with the copy).
     static func write(_ data: Data, named fileName: String) throws -> SentTransferredFile {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let folder = parent.appending(path: ExportScratch.folderName(at: Date()), directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: fileName, directoryHint: .notDirectory)
         try data.write(to: file, options: .atomic)
         return SentTransferredFile(file, allowAccessingOriginalFile: false)
+    }
+
+    /// At launch: removes the export folders more than a day old, which held a full backup for every share
+    /// until the system cleared the temporary directory. Off the main actor; a failure is skipped.
+    @concurrent
+    static func sweepOldFolders() async {
+        ExportScratch.sweep(in: parent)
     }
 }
 

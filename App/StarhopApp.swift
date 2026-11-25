@@ -96,6 +96,8 @@ struct StarhopApp: App {
                 .task { if runsBackgroundWork { fileReadingConditions.start() } }
                 // After the library opens, and a few seconds more: each file's state, then the look at them.
                 .task { if runsBackgroundWork { await fileReadingLaunch.start(library: library) } }
+                // Share and export files older than a day, left in the temporary folder (a backup each).
+                .task { await ExportFileWriter.sweepOldFolders() }
                 // After the library opens; nothing waits on it. Off on simulators and with -StarhopSyncOff.
                 .task { await sync.start(library: library) }
                 // Back in front: a full iCloud tries again, and the status is read afresh.
