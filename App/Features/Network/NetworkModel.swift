@@ -399,12 +399,12 @@ final class NetworkModel {
             songs.map { ($0.id, StarSong(title: $0.display.title, artists: $0.display.artists, key: $0.effectiveKey, bpm: $0.effectiveBPM)) },
             uniquingKeysWith: { first, _ in first }
         )
-        // When each key arrived (an override when the song last changed), which orders its key's group in the
-        // belt: a key found takes its group's next spare slot.
+        // When each key arrived, which orders its key's group in the belt: a key found takes its group's next
+        // spare slot. A key set by hand on a song with none found counts from when the song came in, so an
+        // edit to the song never moves its star.
         var keyDates: [String: Double] = [:]
         for song in songs where song.effectiveKey != nil {
-            let date = song.keyOverride == nil ? (song.key?.date ?? song.updatedAt) : song.updatedAt
-            keyDates[song.id] = date.timeIntervalSinceReferenceDate
+            keyDates[song.id] = (song.key?.date ?? song.addedAt).timeIntervalSinceReferenceDate
         }
         self.keyDates = keyDates
         self.titles = titles
@@ -942,7 +942,6 @@ final class NetworkModel {
     }
 
     // MARK: - Nebulae
-
 
     /// Renders the Wheel's and the Constellations' fields for the chart as it stands (from where the stars
     /// rest, not where a drag has them), off the main actor, from the cache when it has them.

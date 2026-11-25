@@ -157,9 +157,9 @@ struct SkyKeyFindingLine: View {
     }
 }
 
-/// Tells the sky whether the library is finding keys (`LibraryWork`), so All Songs' belt rearranges once
-/// when the work stops rather than on every key found (`NetworkModel.isLibraryWorking`). Its own modifier, so
-/// the queues' progress redraws only it.
+/// Tells the sky whether the library is finding keys (`LibraryWork`), so a belt that has to be laid out anew
+/// waits until the work stops rather than going on every key found (`NetworkModel.isLibraryWorking`). Its own
+/// modifier, so the queues' progress redraws only it.
 struct SkyLibraryWork: ViewModifier {
     let network: NetworkModel
 

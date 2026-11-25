@@ -19,9 +19,11 @@ found keys and rearranged the belt once every 30 seconds.
 The belt keeps slack, as the Wheel's no-key cluster does. The order round the belt is unchanged.
 
 1. **Slack in each key group.** Each key's group takes its count rounded up to a whole four slots
-   (`NetworkLayout.beltGroupStep`). Its songs fill it from its leading end in the order their keys arrived (a
-   key set by hand counts from when the song last changed), so the spare slots sit at its trailing, clockwise
-   end. A key found takes its group's next spare slot, and no other keyed star moves.
+   (`NetworkLayout.beltGroupStep`). Its songs fill it from its leading end in the order their keys were found
+   (a key set by hand on a song with none found counts from when the song came in), so the spare slots sit at
+   its trailing, clockwise end. A key found takes its group's next spare slot, and no other keyed star moves.
+   A key set by hand lands among its group's songs by that date, so the few after it in that group step along
+   one slot.
 2. **A looser no-key group.** The songs with no key take slots at most 75% full (`beltNoKeyLoad`), sized from a
    ladder about a quarter apart (`beltNoKeySlots`). Each takes the slot its ID hashes to, else the next its ID
    hashes to that's free. A song leaving frees one slot; at most a few songs that had wanted it step in, and
