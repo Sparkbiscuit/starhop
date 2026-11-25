@@ -33,6 +33,8 @@ public enum EditStep: Sendable, Hashable {
     case deleteTransition(id: String)
     case deleteSetlist(id: String)
     case deleteIdea(id: String)
+    /// Deletes live songs; a song the catalog backfill re-keyed since (it moved to an `am:` ID, it didn't merge
+    /// into one the library had) goes under its new ID (`LibraryEditor.deleteSongs(ids:followingMoves:at:)`).
     case deleteSongs(ids: [String])
     /// Puts back what a delete removed (`LibraryEditor.undo(_:at:)`).
     case restore(UndoEntry)
@@ -191,7 +193,8 @@ extension LibraryEditor {
         case let .deleteIdea(id):
             return try deleteIdea(id: id, at: at).map(EditStep.restore)
         case let .deleteSongs(ids):
-            return try deleteSongs(ids: ids, at: at).map(EditStep.restore)
+            // An add's undo: a song the catalog backfill re-keyed since is followed to where it lives now.
+            return try deleteSongs(ids: ids, followingMoves: true, at: at).map(EditStep.restore)
         case let .restore(entry):
             guard try undo(entry, at: at) else { return nil }
             return Self.deleting(whatRestores: entry)
