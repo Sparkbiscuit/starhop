@@ -133,18 +133,30 @@ struct StatFileLine: View {
     let words: LocalizedStringResource
     var action: LocalFileState.Action?
     var id: String
+    /// A link of the line's own instead of a file action's: "Tap Tempo…" after "No steady beat in the
+    /// preview".
+    var linkWords: LocalizedStringResource? = nil
+    var linkID: String? = nil
     var perform: () -> Void = {}
 
-    var body: some View {
+    private var link: (words: LocalizedStringResource, id: String)? {
         if let action {
+            return (FileStateWords.link(action), action == .readAgain ? "stat.file.readAgain" : "stat.file.locate")
+        }
+        if let linkWords { return (linkWords, linkID ?? id + ".link") }
+        return nil
+    }
+
+    var body: some View {
+        if let link {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     text.fixedSize()
-                    link(action)
+                    button(link)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     text.fixedSize(horizontal: false, vertical: true)
-                    link(action)
+                    button(link)
                 }
             }
         } else {
@@ -159,10 +171,10 @@ struct StatFileLine: View {
             .accessibilityIdentifier(id)
     }
 
-    private func link(_ action: LocalFileState.Action) -> some View {
+    private func button(_ link: (words: LocalizedStringResource, id: String)) -> some View {
         Button(action: perform) {
             // Hugging its words across, 44pt tall for the finger (a caption's line is about 16).
-            Text(FileStateWords.link(action))
+            Text(link.words)
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 44)
@@ -170,6 +182,6 @@ struct StatFileLine: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.goldText)
-        .accessibilityIdentifier(action == .readAgain ? "stat.file.readAgain" : "stat.file.locate")
+        .accessibilityIdentifier(link.id)
     }
 }

@@ -134,6 +134,7 @@ song.section.notes
 stat.energy
 stat.key
 stat.length
+stat.noTempoPreview
 stat.source.appleMusic
 stat.source.backup
 stat.source.community
