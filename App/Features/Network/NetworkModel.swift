@@ -391,6 +391,9 @@ final class NetworkModel {
         self.titles = titles
         self.graph = graph
         labelSizes = [:]
+        // A re-keyed song keeps its place (the Apple Music backfill). Other windows' new pins wait until this
+        // sky shows again, so a library change never rearranges the sky on its own.
+        refreshPins(takingOthers: false)
         update()
         // A new rating, status or key restyles the chart in place. With the sky away (One Song, or the Map
         // before it first shows) it waits: entering lays the looks out afresh (`rebuild`).
@@ -1039,6 +1042,8 @@ final class NetworkModel {
     /// The Star Map is about to show: it opens on the whole sky.
     func enter() {
         isActive = true
+        // Stars placed in another window since this sky last showed.
+        refreshPins(takingOthers: true)
         if firstEntered == nil { firstEntered = CACurrentMediaTime() }
         isPlaced = false
         cameraMove = nil
@@ -1523,7 +1528,7 @@ final class NetworkModel {
         guard !pins.isEmpty else { return }
         pins = [:]
         hasPins = false
-        Self.savePins(pins)
+        Self.clearPins()
         wantedKey = nil
         update()
     }
@@ -1539,8 +1544,37 @@ final class NetworkModel {
         return raw.compactMapValues { $0.count == 2 ? MapPoint(x: $0[0], y: $0[1]) : nil }
     }
 
-    private static func savePins(_ pins: [String: MapPoint]) {
-        UserDefaults.standard.set(pins.mapValues { [$0.x, $0.y] }, forKey: pinsKey)
+    /// Saves one song's pin (nil lets it go) into what's stored, leaving every other song's as it is: each
+    /// window has its own model, and saving a window's whole set had erased the stars another Mac window had
+    /// placed since.
+    private static func savePin(_ id: String, _ point: MapPoint?) {
+        var raw = UserDefaults.standard.dictionary(forKey: pinsKey) as? [String: [Double]] ?? [:]
+        raw[id] = point.map { [$0.x, $0.y] }
+        UserDefaults.standard.set(raw, forKey: pinsKey)
+    }
+
+    /// Tidy Up: every pin goes, in every window.
+    private static func clearPins() {
+        UserDefaults.standard.removeObject(forKey: pinsKey)
+    }
+
+    /// Moves a pin with its song when the song is re-keyed, and with `takingOthers`, first takes in the pins
+    /// other windows saved since (a window's own are saved as it drops them). True if the pins changed.
+    @discardableResult
+    private func refreshPins(takingOthers: Bool) -> Bool {
+        var latest = takingOthers ? Self.loadPins() : pins
+        for (id, point) in latest where songs[id] == nil {
+            let moved = aliases.resolve(id)
+            guard moved != id, songs[moved] != nil, latest[moved] == nil else { continue }
+            latest[moved] = point
+            latest[id] = nil
+            Self.savePin(moved, point)
+            Self.savePin(id, nil)
+        }
+        guard latest != pins else { return false }
+        pins = latest
+        hasPins = !pins.isEmpty
+        return true
     }
 
     // MARK: - Emphasis
@@ -2247,9 +2281,10 @@ final class NetworkModel {
             sim?.alphaTarget = 0
             sim?.alphaDecay = NetworkSimulation.dropAlphaDecay
             let p = positions[i]
-            pins[looks[i].id] = layout.isSwapped ? MapPoint(x: p.y, y: p.x) : p
+            let pin = layout.isSwapped ? MapPoint(x: p.y, y: p.x) : p
+            pins[looks[i].id] = pin
             hasPins = true
-            Self.savePins(pins)
+            Self.savePin(looks[i].id, pin)
             if reduceMotion { settleSimulationNow() }
         } else if i < wheelTargets.count {
             if reduceMotion {
