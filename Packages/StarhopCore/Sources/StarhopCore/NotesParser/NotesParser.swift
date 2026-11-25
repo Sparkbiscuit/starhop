@@ -126,7 +126,7 @@ public enum NotesParser {
                             tentativeTargets.append(JSText.trim(target))
                         } else if !t.isEmpty {
                             if t.first != "?", !inner.contains("("),
-                               hasTitleWords(after: tail) || (NotePatterns.isVersionParenthetical(t) && hasTitleWords(before: head)) {
+                               hasTitleWords(after: tail, parenthetical: inner) || (NotePatterns.isVersionParenthetical(t) && hasTitleWords(before: head)) {
                                 return true
                             }
                             notesHere.append(.text(stripLeadingQuestionMarks(t).string))
@@ -292,12 +292,18 @@ public enum NotesParser {
     /// Whether a title's words come after a parenthetical, given the text after it in its segment. Other
     /// parentheticals, 🔥, emoji, question marks and a key at the end ("in Gflat") aren't words: they go after
     /// a note too ("Lantern Road (long blend) in Gflat 🔥"). "mashup" is.
-    private static func hasTitleWords(after tail: Scalars) -> Bool {
-        var rest = NotePatterns.replacePlaceholders(tail) { _, _, _ in false }
+    private static func hasTitleWords(after tail: Scalars, parenthetical inner: Scalars) -> Bool {
+        var rest = NotePatterns.stoppingAtMashupSeparator(tail)
+        rest = NotePatterns.replacePlaceholders(rest) { _, _, _ in false }
         rest = rest.map { $0 == NotePatterns.fire || $0 == "?" || isEmojiPart($0) ? " " : $0 }
         rest = JSText.trim(JSText.collapseWhitespace(rest))
         if let hint = NotePatterns.keyHint(rest) {
             rest = JSText.trim(Array(rest[..<hint.start]))
+        }
+        // Only the marker word after it: the parenthetical is the song's own when it reads like a name
+        // ("Lady (Hear Me Tonight) mashup"), a note when it doesn't ("Lady (so good) mashup").
+        if NotePatterns.isBareMashupMarker(rest) {
+            return NotePatterns.readsLikeTitle(inner)
         }
         return !rest.isEmpty
     }

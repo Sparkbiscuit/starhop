@@ -322,9 +322,9 @@ struct NotesParserTitleTests {
 
     // MARK: - A trailing mashup
 
-    @Test("A last word mashup, in any case or as mash-up, isn't part of the name and makes the link a mashup")
+    @Test("A last word mashup, lowercase or as mash-up, isn't part of the name and makes the link a mashup")
     func trailingMashup() throws {
-        for word in ["mashup", "Mashup", "MASHUP", "mash-up", "Mash-Up"] {
+        for word in ["mashup", "mash-up"] {
             let parsed = parse("Paper Comets > Lantern Road \(word)")
             #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"], "\(word)")
             #expect(pairs(parsed) == ["Paper Comets x Lantern Road"], "\(word)")
@@ -387,12 +387,12 @@ struct NotesParserTitleTests {
 
     /// A trailing "(...)" made only of version words names the version of the song and helps matching it, so
     /// it stays in the title; any other parenthetical stays a note.
-    @Test("A trailing parenthetical of version words belongs to the song, whatever its case")
+    @Test("A trailing parenthetical of version words in Title Case belongs to the song")
     func versionParentheses() {
         for version in [
             "Remix", "Extended Mix", "Radio Edit", "Club Mix", "Dub", "Dub Mix", "VIP", "VIP Mix", "Rework", "Bootleg", "Original Mix",
-            "Original", "Instrumental", "Acapella", "A Cappella", "a cappella", "Version", "Live", "Extended", "Radio", "Edit",
-            "2011 Remaster", "Remastered 2024", "EXTENDED MIX", "extended mix", "rEmIx", "Radio Edit, Club Mix", "Reprise",
+            "Original", "Instrumental", "Acapella", "A Cappella", "Version", "Live", "Extended", "Radio", "Edit",
+            "2011 Remaster", "Remastered 2024", "EXTENDED MIX", "Radio Edit, Club Mix", "Reprise",
         ] {
             let parsed = parse("Paper Comets > Lantern Road (\(version))")
             #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road (\(version))"], "\(version)")
@@ -404,7 +404,7 @@ struct NotesParserTitleTests {
     @Test("A remixer's name before Remix, Edit and the other credits is part of the version; so is feat. with names")
     func creditedVersions() {
         for version in [
-            "Mira Vale Remix", "Odd Harbour Edit", "Juno Park Extended Mix", "Mira Vale & Odd Harbour Remix", "mira vale remix",
+            "Mira Vale Remix", "Odd Harbour Edit", "Juno Park Extended Mix", "Mira Vale & Odd Harbour Remix",
             "Juno Park Rework", "Odd Harbour VIP Mix", "Tiësto Dub Mix", "feat. Mira Vale", "ft. Odd Harbour", "ft Juno Park & Mira Vale",
             "featuring Mira Vale", "Feat. Mira Vale", "Radio Edit feat. Mira Vale", "Mira Vale Remix ft. Odd Harbour",
         ] {
@@ -418,7 +418,8 @@ struct NotesParserTitleTests {
     func otherParenthesesStayNotes() {
         for note in [
             "chill", "long blend", "cold start", "too long", "Remix it later", "play after the drop", "Remix?", "maybe feat", "feat.",
-            "feat", "2011", "Mira Vale", "One Two Three Four Five Six Remix", "Live at the roof", "Mashup of the two", "slow",
+            "feat", "2011", "Mira Vale", "smooth mix", "long mix", "quick edit", "2 min mix", "the mix", "live", "cover", "dub",
+            "extended mix", "mira vale remix", "a cappella", "rEmIx", "One Two Three Four Five Six Remix", "Live at the roof", "Mashup of the two", "slow",
         ] {
             let parsed = parse("Paper Comets > Lantern Road (\(note))")
             #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"], "\(note)")
@@ -483,5 +484,118 @@ struct NotesParserTitleTests {
         #expect(parse("Paper Comets > Lantern Road (   ) mashup").refs.map(\.query) == ["Paper Comets", "Lantern Road"])
         #expect(parse("Paper Comets > Lantern Road (?? maybe) mashup").refs.map(\.query) == ["Paper Comets", "Lantern Road"])
         #expect(parse("Paper Comets > Lantern Road (> Odd Harbour?) mashup").refs.map(\.query) == ["Paper Comets", "Lantern Road", "Odd Harbour"])
+    }
+}
+
+
+/// The review's probe of the version-parenthetical and mashup-marker change (2026-11-25): cases that parsed
+/// well before it and broke, each checked here against the parser and, where a library song is in play, the
+/// matcher. The titles are invented. The rules: only a parenthetical written like a release credit stays in
+/// the title; a note before a mashup separator is still a note; the dash split ignores trailing versions; and
+/// only a lowercase "mashup" or "mash-up" is the marker.
+@Suite("Notes parser: lowercase notes, mashup separators, dashes and capitalised Mashup")
+struct NotesParserRegressionTests {
+    private func parse(_ note: String) -> ParsedNotes {
+        NotesParser.parse(notes: [note])
+    }
+
+    private static let library = [
+        song("Saving Up", "Dom Dolla", apple: "1"),
+        song("Ritual", "Tiësto, Jonita Gandhi", apple: "2"),
+        song("Lantern Road", "Mira Vale", apple: "3"),
+        song("Paper Comets", "Odd Harbour", apple: "5"),
+    ]
+
+    private static func song(_ title: String, _ artist: String, apple: String) -> Song {
+        Song(id: SongID.preferred(appleMusicId: apple, isrc: nil, fileFingerprint: nil), title: title, artist: artist, appleMusicId: apple)
+    }
+
+    /// The library title a note's reference resolves to.
+    private func matched(_ raw: String, in note: String) -> String? {
+        let matching = NoteMatching(librarySongs: Self.library)
+        guard let ref = parse(note).refs.first(where: { $0.raw == raw }) else { return nil }
+        return matching.libraryMatch(for: ref).song?.title
+    }
+
+    @Test("A lowercase descriptive parenthetical is a note, not a version")
+    func lowercaseNotes() throws {
+        for note in ["smooth mix", "long mix", "quick edit", "2 min mix", "the mix", "live", "cover", "dub", "vip", "extended mix"] {
+            let parsed = parse("Paper Comets > Lantern Road (\(note))")
+            #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"], "\(note)")
+            #expect(parsed.links.first?.notes == [.text(note)], "\(note)")
+        }
+        #expect(matched("Saving Up", in: "Ritual > Saving Up (smooth mix)") == "Saving Up")
+        #expect(matched("Saving Up", in: "Saving Up (long mix) > Ritual") == "Saving Up")
+        #expect(matched("Saving Up", in: "Ritual > Saving Up (quick edit)") == "Saving Up")
+    }
+
+    @Test("Tonight's versions still stay in the title")
+    func versionsHold() {
+        for version in ["Extended Mix", "Mira Vale Remix", "Odd Harbour Edit", "Live", "VIP", "feat. Mira Vale"] {
+            let parsed = parse("Paper Comets > Lantern Road (\(version))")
+            #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road (\(version))"], "\(version)")
+        }
+    }
+
+    @Test("A note before a mashup separator is the link's note, not the title's")
+    func noteBeforeSeparator() throws {
+        for separator in ["x", "vs", "+", "/", "×"] {
+            let parsed = parse("Ritual (long blend) \(separator) Saving Up")
+            #expect(parsed.refs.map(\.query) == ["Ritual", "Saving Up"], "\(separator)")
+            #expect(parsed.links.first?.kind == .mashup, "\(separator)")
+            #expect(parsed.links.first?.notes == [.text("long blend")], "\(separator)")
+        }
+        #expect(matched("Ritual", in: "Ritual (long blend) x Saving Up") == "Ritual")
+        // A version before the separator is still the title's.
+        let version = parse("Ritual (Extended Mix) x Saving Up")
+        #expect(version.refs.map(\.query) == ["Ritual (Extended Mix)", "Saving Up"])
+        // And words after a note with no separator in between still make it the title's.
+        #expect(parse("Lantern Road (Night Bus Edit) Odd Harbour > Paper Comets").refs.first?.query == "Lantern Road (Night Bus Edit) Odd Harbour")
+    }
+
+    @Test("A note before a trailing lowercase mashup is a note; a title's own parenthetical stays")
+    func noteBeforeMashupMarker() throws {
+        let parsed = parse("Paper Comets (so good) mashup > Lantern Road")
+        #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        let atEnd = parse("Paper Comets > Lantern Road (so good) mashup")
+        #expect(atEnd.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(atEnd.links.first?.kind == .mashup)
+        #expect(atEnd.links.first?.notes == [.text("so good")])
+        let keyed = parse("Paper Comets > Lantern Road (so good) mashup in Gflat")
+        #expect(keyed.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        let own = parse("Paper Comets > Lantern Road (Hear Me Tonight) mashup")
+        #expect(own.refs.map(\.query) == ["Paper Comets", "Lantern Road (Hear Me Tonight)"])
+        #expect(own.links.first?.kind == .mashup)
+    }
+
+    @Test("A version after Title - Artist leaves the artist hint clean, and the song still matches")
+    func dashWithVersion() {
+        for version in ["Extended Mix", "Radio Edit", "Mira Vale Remix"] {
+            let parsed = parse("Ritual > Lantern Road - Mira Vale (\(version))")
+            let ref = parsed.refs[1]
+            #expect(ref.titleHint == "Lantern Road", "\(version)")
+            #expect(ref.artistHint == "Mira Vale", "\(version)")
+            #expect(ref.query == "Lantern Road Mira Vale (\(version))", "\(version)")
+            #expect(matched(ref.raw, in: "Ritual > Lantern Road - Mira Vale (\(version))") == "Lantern Road", "\(version)")
+        }
+        let stacked = parse("Lantern Road - Mira Vale (Radio Edit) (Dub) > Ritual").refs[0]
+        #expect(stacked.artistHint == "Mira Vale")
+        // A note in parentheses isn't a version: it was never in the reference.
+        let plain = parse("Lantern Road - Mira Vale > Ritual").refs[0]
+        #expect(plain.titleHint == "Lantern Road" && plain.artistHint == "Mira Vale")
+        // Nothing but a version: no dash, no hints.
+        #expect(parse("Lantern Road (Extended Mix) > Ritual").refs[0].titleHint == nil)
+    }
+
+    @Test("A capitalised Mashup at the end of a title is part of the title")
+    func capitalisedMashup() {
+        for title in ["The Mashup", "Bootie Mashup", "Lantern Road Mashup", "Lantern Road MASHUP", "Lantern Road Mash-Up"] {
+            let parsed = parse("Paper Comets > \(title)")
+            #expect(parsed.refs.map(\.raw) == ["Paper Comets", title], "\(title)")
+            #expect(parsed.links.first?.kind == .transition, "\(title)")
+        }
+        let lower = parse("Paper Comets > Bootie mashup")
+        #expect(lower.refs.map(\.query) == ["Paper Comets", "Bootie"])
+        #expect(lower.links.first?.kind == .mashup)
     }
 }
