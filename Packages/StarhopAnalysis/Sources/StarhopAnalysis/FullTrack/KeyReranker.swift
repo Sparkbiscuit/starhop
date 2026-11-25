@@ -13,8 +13,8 @@ import StarhopCore
 /// missing, won't load or isn't the shape this code expects gives nil, and the whole-file key is then the
 /// template order, as before version 5: never a crash, never a blank key.
 ///
-/// Safe to share: predictions take a lock (Core ML doesn't promise more), and one is about a tenth of a
-/// millisecond.
+/// Safe to share: predictions take a lock (Core ML doesn't promise more), and one takes well under a
+/// millisecond (the test's 100 take 25 ms with the reading of their file).
 public final class KeyReranker: @unchecked Sendable {
     /// The resource's name in this package (`<name>.mlmodelc`).
     public static let resourceName = "KeyReranker"
