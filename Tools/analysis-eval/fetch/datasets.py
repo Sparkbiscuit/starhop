@@ -574,7 +574,8 @@ class GiantStepsSource:
             path = download(ZENODO.format(**GS_PLUS_AUDIO), BUILD / "giantsteps" / "audio.zip", "md5", GS_PLUS_AUDIO["md5"], GS_PLUS_AUDIO["size"], self.peak)
             self.zip = zipfile.ZipFile(path)
             for info in self.zip.infolist():
-                match = re.fullmatch(r"(?:.*/)?(\d+)\.LOFI\.mp3", info.filename)
+                # Zenodo's zip names a clip "audio/<id> <artist> - <title>.mp3"; the authors' server "<id>.LOFI.mp3".
+                match = re.fullmatch(r"(?:.*/)?(\d+)(?:\.LOFI\.mp3| [^/]*\.mp3)", info.filename)
                 if match:
                     self.members[match.group(1)] = info
 
