@@ -65,9 +65,26 @@ A freeze may come in as a screenshot and a comment only, with no crash log.
 - **The key:** `~/.appstoreconnect/lagoonair.env` and its .p8, the same team key as Lagoon Air. Only these scripts read it, and they never print it.
 - **Testers:** the scripts add only the Account Holder (Nick), so nobody types a tester's email. Don't pass `--all-users` unless Nick asks: it would invite everyone on his App Store Connect team, who aren't Starhop testers. On 2026-11-16 the API refused every tester with a 409 ("Tester(s) cannot be assigned"), so Nick adds himself by hand once. There's no `--tester` option.
 
+## The verification gate
+
+An upload needs proof that the commit passed `Tools/verify.sh`. Run it in a checkout of the commit, with a clean tree:
+
+| Command | What it runs | About |
+|---|---|---|
+| `Tools/verify.sh --quick` | xcodegen; `swift test` in the four packages (Core 792 tests, Store 294, Sources 118, Analysis 45); the iOS build; `smoke-mac.sh`; `Tools/strings/check.py` | see docs/release.md |
+| `Tools/verify.sh` | the same, then the UI smoke (`Tools/uitests/smoke.txt`) on starhop-phone and starhop-ipad | see docs/release.md |
+| `Tools/verify.sh --full` | the same, with every UI class on both simulators in batches (`Tools/uitests/batches.sh`) | see docs/release.md |
+
+It stops at the first failure and prints a one-screen summary. A pass of the default or `--full` mode writes `<git common dir>/starhop-verify/<full sha>.ok`, only if the tree was clean and HEAD never moved. `--quick` writes nothing. The record is in the common dir, so a pass in any worktree counts for the clean worktree the uploads run from (`build/release-wt`).
+
+- `upload-testflight.sh` refuses, before it archives, any commit without a record. It also refuses a dirty tree (a record covers a clean commit), a record from `--quick`, and one with a failed stage.
+- `--dry-run` prints what the check would say.
+- `--skip-verify "reason"` goes on anyway, warns, and appends the date, commit and reason to `starhop-verify/skips.log` in the same folder. Use it only when Nick has asked for a build that hasn't passed.
+- `verify-gate.sh` holds the record's format and the check; `tests/test_verify_gate.py` tests them.
+
 ## Files
 
-- `archive.sh`, `upload-testflight.sh`, `version.sh`, with `common.sh` shared by all three
+- `archive.sh`, `upload-testflight.sh`, `version.sh`, with `common.sh` shared by all three; `verify-gate.sh` (the record and its check, used by `upload-testflight.sh` and `Tools/verify.sh`)
 - `asc.py`: App Store Connect calls (standard library only)
 - `check-build.py`: reads an archive or export back (no key, no network)
 - `whats-to-test.txt`: the default What to Test text (a draft)
