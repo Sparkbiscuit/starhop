@@ -44,7 +44,9 @@ public enum GenreFamily: String, CaseIterable, Sendable, Hashable {
             "latin", "latino", "latina", "reggaeton", "salsa", "bachata", "cumbia", "merengue", "urbano",
             "mexicano", "mexicana", "tropical", "bossa",
         ])
-        add(.reggae, ["reggae", "dancehall", "ska", "dub", "afrobeats", "afrobeat", "afropop", "afro", "amapiano", "soca", "kizomba"])
+        add(.reggae, [
+            "reggae", "dancehall", "ska", "dub", "afrobeats", "afrobeat", "afropop", "afro", "amapiano", "soca", "kizomba",
+        ])
         add(.classical, [
             "classical", "klassik", "classique", "opera", "oper", "baroque", "orchestral", "chamber", "choral",
             "symphony", "symphonic", "concerto",
