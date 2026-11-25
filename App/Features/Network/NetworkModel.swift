@@ -1862,9 +1862,14 @@ final class NetworkModel {
             // Unlinked stars are named once zoomed in past Fit, or selected, hovered or playing
             // (docs/design/usability-1.md, 2).
             let namesUnlinked = zoom >= fitCamera(for: .wheel).zoom * 1.25
+            // Near 12 and 6 o'clock names stay inside the rim, out of the codes' row.
+            let rim = wheel.radius * WheelLayout.rimRadius * zoom
             spots = (0..<n).map { i in
                 if looks[i].links == 0, !namesUnlinked, !forced.contains(i) { return [] }
-                return NetworkLabels.wheelSpots(center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: size(i))
+                return NetworkLabels.wheelSpots(
+                    center: cores[i], dialCenter: dial, coreRadius: labelRadii[i], size: size(i), rim: rim,
+                    mayCross: forced.contains(i)
+                )
             }
             // The "No key yet" caption, while it shows.
             if let c = captionOnScreen {

@@ -479,6 +479,40 @@ struct StarMapLabelTests {
         #expect(long.allSatisfy { $0.rect.width == NetworkLabels.wheelMaximumWidth })
     }
 
+    /// A busy Wheel's top: names past the rim sat in the codes' row (first-use walk, 2026-11-24).
+    @Test("Near 12 and 6 o'clock a Wheel label stays inside the rim; on the sides it may run past it")
+    func wheelSpotsInsideTheRim() {
+        let c = MapPoint(x: 0, y: 0)
+        let rim = 100.0
+        func inside(_ spot: NetworkLabels.Spot) -> Bool {
+            let r = spot.rect
+            return [(r.minX, r.minY), (r.maxX, r.minY), (r.minX, r.maxY), (r.maxX, r.maxY)]
+                .allSatisfy { ($0.0 * $0.0 + $0.1 * $0.1).squareRoot() <= rim - NetworkLabels.wheelRimMargin + 1e-9 }
+        }
+        // A star just inside the rim at the top: its outward name would cross the rim, so it goes under.
+        let top = MapPoint(x: -20, y: -88)
+        let all = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size)
+        #expect(!inside(all[0]), "the outward spot crosses the rim")
+        let kept = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size, rim: rim)
+        #expect(!kept.isEmpty && kept.allSatisfy(inside))
+        #expect(kept.first?.rect == all[1].rect, "under the star")
+        // A star always named may still cross, after the spots inside.
+        let forced = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size, rim: rim, mayCross: true)
+        #expect(forced.count == 3 && inside(forced[0]) && !inside(forced[2]))
+        // Hard against the rim at the bottom, nothing fits inside: unnamed.
+        let wide = MapSize(width: 90, height: 14)
+        #expect(NetworkLabels.wheelSpots(center: MapPoint(x: 0, y: 97), dialCenter: c, coreRadius: 4, size: wide, rim: rim).isEmpty)
+        // A star in the "No key yet" cluster, under the rim, is named as before.
+        let cluster = MapPoint(x: 5, y: 130)
+        #expect(
+            NetworkLabels.wheelSpots(center: cluster, dialCenter: c, coreRadius: 4, size: size, rim: rim)
+                == NetworkLabels.wheelSpots(center: cluster, dialCenter: c, coreRadius: 4, size: size)
+        )
+        // On the side, the outward name runs past the rim as before.
+        let side = NetworkLabels.wheelSpots(center: MapPoint(x: 90, y: -10), dialCenter: c, coreRadius: 4, size: size, rim: rim)
+        #expect(side.first?.alignment == .leading && side.first.map(inside) == false)
+    }
+
     @Test("Placing: forced labels always show, others only where they fit, never over an obstacle or out of bounds")
     func place() {
         let cores = [MapPoint(x: 0, y: 0), MapPoint(x: 4, y: 0), MapPoint(x: 300, y: 0), MapPoint(x: 600, y: 0)]
