@@ -191,3 +191,73 @@ struct RekordboxXMLTests {
         #expect(Date().timeIntervalSince(start) < 10)
     }
 }
+
+/// rekordbox writes a play history as a playlist named "HISTORY" and a date or number ("HISTORY 2026-04-02",
+/// "HISTORY 001"), kept in a top-level folder named HISTORY. A playlist of a DJ's own that starts with the
+/// word, "History of House", is a set to pick, not a play history (audit, 2026-11-18).
+@Suite("rekordbox histories: the HISTORY folder and its dated playlists, nothing that merely starts with the word")
+struct RekordboxHistoryShapeTests {
+    private func isHistory(_ name: String, in folders: [String] = []) -> Bool {
+        RekordboxPlaylist(name: name, folders: folders, trackIDs: []).isHistory
+    }
+
+    @Test("Dated or numbered HISTORY playlists are histories, anywhere and in any case")
+    func historyNames() {
+        #expect(isHistory("HISTORY 2026-04-02"))
+        #expect(isHistory("HISTORY 001"))
+        #expect(isHistory("History 12"))
+        #expect(isHistory("history 2026-04-02 21:30"))
+        #expect(isHistory("  HISTORY 2026/04/02  "))
+        #expect(isHistory("HISTORY 2026-04-02", in: ["HISTORY"]))
+        #expect(isHistory("HISTORY 2026-04-02", in: ["Gigs"]))
+    }
+
+    @Test("Playlists in the top-level HISTORY folder are histories when they're dated or numbered")
+    func historyFolder() {
+        #expect(isHistory("2026-04-02", in: ["HISTORY"]))
+        #expect(isHistory("001", in: ["history"]))
+        #expect(isHistory("2026-04-02 21:30", in: [" HISTORY "]))
+        // A playlist of the DJ's own in that folder, with a name no session gets, isn't.
+        #expect(!isHistory("My Favourites", in: ["HISTORY"]))
+        #expect(!isHistory("Summer 2026 Mixes", in: ["HISTORY"]))
+        // Not rekordbox's folder if it's deeper down.
+        #expect(!isHistory("2026-04-02", in: ["Gigs", "HISTORY"]))
+    }
+
+    @Test("A name that only starts with the word is a set, not a history")
+    func lookAlikes() {
+        for name in ["History of House", "History", "HISTORY", "Historic Sets", "History Lessons 2", "History 2026 Mixes", "History 2020s",
+                     "HISTORY-of-house", "Historyx 12", "Late History 2026-04-02"] {
+            #expect(!isHistory(name), "\(name)")
+        }
+        #expect(!isHistory("Friday Warmup", in: ["History Lessons"]))
+        #expect(!isHistory("Mix 1", in: ["History of House"]))
+        #expect(!isHistory("2026-04-02", in: ["History of House"]))
+    }
+
+    @Test("In a collection, a playlist called History of House comes in as a set and suggests nothing")
+    func importKeepsTheLookAlikes() throws {
+        let xml = RekordboxFixture.xml.replacingOccurrences(
+            of: "<NODE Type=\"0\" Name=\"HISTORY\" Count=\"2\">",
+            with: """
+            <NODE Name="History of House" Type="1" KeyType="0" Entries="2">
+                  <TRACK Key="103"/>
+                  <TRACK Key="104"/>
+                </NODE>
+                <NODE Type="0" Name="History Lessons" Count="1">
+                  <NODE Name="Warm Ups" Type="1" KeyType="0" Entries="2">
+                    <TRACK Key="101"/>
+                    <TRACK Key="103"/>
+                  </NODE>
+                </NODE>
+                <NODE Type="0" Name="HISTORY" Count="2">
+            """
+        )
+        let collection = try RekordboxXMLReader().read(Data(xml.utf8))
+        #expect(collection.playlists.map(\.isHistory) == [false, false, false, false, true, true])
+        let batch = collection.batch(at: Date(timeIntervalSince1970: 1_794_000_000))
+        #expect(batch.playlists.map(\.name) == ["Friday Warmup", "By Location", "History of House", "Warm Ups"])
+        // Only the two real histories give suggestions, as before.
+        #expect(batch.suggestions.map { "\($0.fromTrackID)>\($0.toTrackID)" } == ["101>102", "102>103", "104>101"])
+    }
+}
