@@ -48,9 +48,6 @@ struct JotSheet: View {
     @State private var catalog: (query: String, results: [CatalogCandidate]) = ("", [])
     /// What Apple Music is playing as the sheet opens, offered first in From (iPhone and iPad).
     @State private var playing: JotPick?
-    /// The notes matcher over the library, for text that mixes title and artist ("wasted tiesto"), which
-    /// Go to Song's search, matching one field at a time, misses. Rebuilt when the library changes.
-    @State private var matcher = NoteMatching(librarySongs: [])
     /// Saved: Save shows a checkmark and the sheet leaves half a second later (no toast; art-bar rule 13).
     @State private var isSaved = false
     /// The ">" hint shows until the first jot is saved.
@@ -109,9 +106,6 @@ struct JotSheet: View {
             #else
             mac(rows)
             #endif
-        }
-        .onChange(of: library.revision, initial: true) {
-            matcher = NoteMatching(librarySongs: library.songs)
         }
         .onAppear(perform: start)
         #if os(iOS)
@@ -809,16 +803,18 @@ struct JotSheet: View {
         // A line that links two songs is about to split; it isn't a song to search for.
         if slot == .from, JotText.split(query) != nil { return [] }
         if query.isEmpty {
+            // Each is a sort of the whole library, so it's worked out once per library change
+            // (`LibraryModel.songs(_:)`), not on every redraw. Recent keeps two more than a list shows, for
+            // the songs it leaves out.
             if slot == .from, let playing, playing.song.id != into?.song.id {
-                let recent = library.songs.sorted { $0.addedAt > $1.addedAt }
+                let recent = library.songs(.newest(count: 14))
                     .filter { $0.id != playing.song.id && $0.id != other?.song.id }
                 return [.playing(playing)] + recent.prefix(11).map { JotRow.song($0) }
             }
             if slot == .into, let base = from?.song, !(from?.isNew ?? true) {
-                let ranked = NextSongRanking.ranked(library.songs, relativeTo: base, direction: .next)
-                return ranked.prefix(12).map { JotRow.song($0) }
+                return library.songs(.next(after: base, count: 12)).map { JotRow.song($0) }
             }
-            let recent = library.songs.sorted { $0.addedAt > $1.addedAt }
+            let recent = library.songs(.newest(count: 14))
             return recent.filter { $0.id != other?.song.id }.prefix(12).map { JotRow.song($0) }
         }
         // The notes matcher's sure match and near ones first ("wasted tiesto" is Wasted by Tiësto), then Go to
@@ -995,6 +991,14 @@ struct JotSheet: View {
             intoQuery = ""
         }
         focus = from == nil ? .from : (into == nil ? .into : nil)
+    }
+
+    /// The notes matcher over the library, for text that mixes title and artist ("wasted tiesto"), which
+    /// Go to Song's search, matching one field at a time, misses. The library's own, built when first asked
+    /// after the library changes (`LibraryModel.noteMatching`), so a change while nothing is typed costs
+    /// nothing here.
+    private var matcher: NoteMatching {
+        library.noteMatching
     }
 
     /// The library songs the notes matcher finds for text: its sure match, then its near ones.

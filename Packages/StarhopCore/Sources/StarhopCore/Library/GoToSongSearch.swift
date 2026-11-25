@@ -54,22 +54,41 @@ public enum GoToSongSearch {
 
     static func tier(of song: Song, query: String, folded: String) -> Tier? {
         if !folded.isEmpty {
-            let parts = DisplayTitle.split(song)
-            let title = normalized(parts.title)
+            let names = names(title: song.title, artist: song.artist)
+            let title = names.title
             if title == folded { return .exactTitle }
             if title.hasPrefix(folded) { return .titlePrefix }
             if startsWord(folded, in: title) { return .titleWordPrefix }
             if title.contains(folded) { return .titleSubstring }
-            let artists = normalized(parts.artists)
+            let artists = names.artists
             if startsWord(folded, in: artists) { return .artistWordPrefix }
             if artists.contains(folded) { return .artistSubstring }
-            if normalized(song.title).contains(folded) || normalized(song.artist).contains(folded) { return .storedName }
+            if names.storedTitle.contains(folded) || names.storedArtist.contains(folded) { return .storedName }
         }
         // What matched before the tiers, so no song that was found goes missing.
         if song.title.localizedStandardContains(query) || song.artist.localizedStandardContains(query) {
             return .storedName
         }
         return nil
+    }
+
+    /// A song's names as the tiers read them, `normalized`: the title and artists the cards show, then the
+    /// stored ones.
+    struct Names: Sendable {
+        let title: String
+        let artists: String
+        let storedTitle: String
+        let storedArtist: String
+    }
+
+    /// Remembered by title and artist (`NameMemo`), so a keystroke over a big library looks the names up
+    /// rather than folding every one again.
+    static let names = NameMemo { title, artist in
+        let parts = DisplayTitle.split(title: title, artist: artist)
+        return Names(
+            title: normalized(parts.title), artists: normalized(parts.artists),
+            storedTitle: normalized(title), storedArtist: normalized(artist)
+        )
     }
 
     /// `LibraryQuery.fold`, with runs of spaces made one, so "cops & robbers" and "Cops & Robbers" (both

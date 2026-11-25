@@ -52,8 +52,14 @@ public struct LibraryQuery: Sendable, Hashable {
     /// Every query word starts a word of the title or the artist.
     func matchesName(_ song: Song) -> Bool {
         guard !words.isEmpty else { return false }
-        let haystack = Self.words(in: song.title) + Self.words(in: song.artist)
+        let haystack = Self.nameWords(title: song.title, artist: song.artist)
         return words.allSatisfy { word in haystack.contains { $0.hasPrefix(word) } }
+    }
+
+    /// The words of a song's title, then its artist, folded; remembered by title and artist (`NameMemo`), so
+    /// a keystroke over a big library looks them up rather than folding every name again.
+    static let nameWords = NameMemo { title, artist in
+        words(in: title) + words(in: artist)
     }
 
     /// Lowercase, without accents, with the letters that don't decompose spelled out ("ł" as "l", "ß" as

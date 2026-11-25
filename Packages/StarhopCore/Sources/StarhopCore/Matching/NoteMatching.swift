@@ -140,6 +140,10 @@ public struct NoteMatching: Sendable {
     }
 
     private let entries: [Entry]
+    /// Each different word of the library's songs, with the entries that have it, in order: a line's words
+    /// are compared with each word once, not once for every song that has it (most of a keystroke's time in
+    /// Jot over a big library).
+    private let entriesByToken: [String: [Int]]
     private let membership: LibraryMembership
 
     /// How many library near misses a row offers.
@@ -151,10 +155,22 @@ public struct NoteMatching: Sendable {
             let candidate = CatalogCandidate(
                 appleMusicId: song.appleMusicId ?? "", title: song.title, artist: song.artist, durationMs: song.durationMs
             )
-            let tokens = MatchText.tokens(song.title) + MatchText.tokens(song.artist)
-            return Entry(song: song, candidate: candidate, tokens: tokens)
+            return Entry(song: song, candidate: candidate, tokens: Self.tokens(title: song.title, artist: song.artist))
         }
+        var byToken: [String: [Int]] = [:]
+        for (index, entry) in entries.enumerated() {
+            for token in entry.tokens where byToken[token]?.last != index {
+                byToken[token, default: []].append(index)
+            }
+        }
+        entriesByToken = byToken
         membership = LibraryMembership(songs: librarySongs)
+    }
+
+    /// A library song's words, title then artist; remembered by title and artist (`NameMemo`), so Jot's
+    /// matcher, built again after each library change, only looks them up.
+    static let tokens = NameMemo { title, artist in
+        MatchText.tokens(title) + MatchText.tokens(artist)
     }
 
     // MARK: - The library
@@ -163,9 +179,15 @@ public struct NoteMatching: Sendable {
         let words = MatchText.tokens(reference.query).filter { !CatalogMatcher.stopWords.contains($0) }
         guard !words.isEmpty else { return LibraryMatch() }
         let hints = CatalogMatcher.Hints(reference)
-        // Only songs that share a word with the line are worth scoring.
-        let ranked = entries
-            .filter { entry in words.contains { word in entry.tokens.contains { MatchText.tokenMatch(word, $0) } } }
+        // Only songs that share a word with the line are worth scoring: a song with any word that matches any
+        // of the line's (`MatchText.tokenMatch`), in the library's order.
+        var sharesAWord = [Bool](repeating: false, count: entries.count)
+        for (token, indexes) in entriesByToken where words.contains(where: { MatchText.tokenMatch($0, token) }) {
+            for index in indexes { sharesAWord[index] = true }
+        }
+        let ranked = entries.indices
+            .filter { sharesAWord[$0] }
+            .map { entries[$0] }
             .map { entry in
                 (entry: entry, score: CatalogMatcher.score(reference.query, entry.candidate, rank: 0, hints: hints))
             }

@@ -17,7 +17,12 @@ public struct LibraryMembership: Sendable {
 
     /// `songs` should be the live ones; a deleted song isn't a member.
     public init(songs: [Song]) {
-        for song in songs.sorted(by: { $0.id < $1.id }) where !song.isDeleted {
+        // By ID, ties in the order given (a stable sort's): the positions are sorted rather than the songs,
+        // since moving 5,000 songs, each a big value, was most of the time Jot's matcher took to build.
+        let byID = songs.indices.sorted { a, b in
+            songs[a].id != songs[b].id ? songs[a].id < songs[b].id : a < b
+        }
+        for song in byID.lazy.map({ songs[$0] }) where !song.isDeleted {
             if let id = song.appleMusicId, !id.isEmpty, byAppleMusicID[id] == nil { byAppleMusicID[id] = song }
             if let isrc = song.isrc.map(SongID.normalizedISRC), !isrc.isEmpty, byISRC[isrc] == nil { byISRC[isrc] = song }
             if let key = Self.nameKey(title: song.title, artist: song.artist) { byName[key, default: []].append(song) }
