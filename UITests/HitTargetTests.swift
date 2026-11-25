@@ -63,7 +63,10 @@ final class HitTargetTests: StarhopUITestCase {
 extension StarhopUITestCase {
     /// Fails for every button or link on screen under 44pt either way. The system's own controls are left
     /// out: bar buttons draw a 36pt capsule but UIKit gives them a taller touch area, and the keyboard,
-    /// search fields and the iPad table's column headers are the system's.
+    /// search fields and the iPad table's column headers are the system's. So is iPadOS's floating Keyboard
+    /// button (43×40), which shows in place of the keyboard while a hardware keyboard is attached and a
+    /// field has focus; it sits in plain views, not under the keyboard, and no Starhop control is called
+    /// "Keyboard".
     func assertHitTargets(_ app: XCUIApplication, _ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
         let screen = try screen(app)
         let headers = Set(screen.tableHeaders.map(\.index))
@@ -71,6 +74,7 @@ extension StarhopUITestCase {
             (element.type == .button || element.type == .link) && !element.frame.isEmpty && screen.window.intersects(element.frame)
                 && !element.isSystemChrome && !headers.contains(element.index)
                 && !(screen.keyboard.map { $0.intersects(element.frame) } ?? false)
+                && !(element.type == .button && element.label == "Keyboard")
         }
         let small = targets.filter { $0.frame.width < 43.5 || $0.frame.height < 43.5 }
         print("TARGETS [\(name)] \(targets.count) checked, \(small.count) small")
