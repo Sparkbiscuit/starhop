@@ -350,7 +350,7 @@ private struct FileImportReview: View {
                     TrackReviewRow(
                         track: track,
                         row: model.rows[track.id],
-                        isPending: model.matchesCatalog && !model.matched.contains(track.id),
+                        isPending: model.matchesCatalog && !model.isMatched(track.id),
                         onChoose: { model.choose($0, for: track.id) },
                         onSearch: { onSearch(track.id) }
                     )

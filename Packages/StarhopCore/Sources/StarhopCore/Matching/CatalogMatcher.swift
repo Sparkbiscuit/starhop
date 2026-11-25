@@ -50,6 +50,13 @@ public enum CatalogMatcher {
         "karaoke", "tribute", "originally", "style", "ringtone", "klingelton", "lullaby", "piano", "sped", "slowed", "reprise",
     ]
 
+    /// Words in an artist's name that mark a sound-alike act (karaoke, tribute and lullaby acts, "renditions"):
+    /// the same sound-alike words the title list charges for, found in the artist as well, since those acts
+    /// often keep the title as it is. Charged as `hardPenalty` is, and not when the note has the word.
+    static let soundAlikeArtistWords: Set<String> = [
+        "karaoke", "tribute", "tributes", "lullaby", "lullabies", "rendition", "renditions", "covers",
+    ]
+
     static let stopWords: Set<String> = ["the", "a", "an", "feat", "ft", "featuring", "and", "with"]
 
     /// The best score under which a candidate counts as no match at all.
@@ -78,10 +85,17 @@ public enum CatalogMatcher {
         let normalizedQuery = MatchText.normalize(query)
         let queryTokens = Set(normalizedQuery.split(separator: " ").map(String.init))
         let titleTokens = Set(MatchText.normalize(candidate.title).split(separator: " ").map(String.init))
+        // "Original Mix" and "Original Version" name the song as released, not another version of it, so the
+        // "mix" and "version" in them cost nothing.
+        let isOriginal = titleTokens.contains("original")
         for word in versionWords where titleTokens.contains(word) && !queryTokens.contains(word) {
+            if isOriginal, word == "mix" || word == "version" { continue }
             score -= hardPenalty.contains(word) ? 0.4 : 0.18
             break
         }
+        // A sound-alike act is charged as a sound-alike title is, whatever it calls the song.
+        let artistTokens = Set(MatchText.normalize(candidate.artist).split(separator: " ").map(String.init))
+        if !artistTokens.isDisjoint(with: soundAlikeArtistWords.subtracting(queryTokens)) { score -= 0.4 }
 
         if let artist = hints?.artist, !artist.isEmpty {
             let hintWords = MatchText.tokens(artist)
@@ -125,10 +139,29 @@ public enum CatalogMatcher {
     public static func confidence(of ranked: [Scored]) -> SongOrigin.MatchConfidence? {
         guard let first = ranked.first, first.score >= noMatchBelow else { return nil }
         let top = first.score
-        let second = ranked.count > 1 ? ranked[1].score : 0
+        // Other releases of the best song (the single, the album, the deluxe: same title, same artist) aren't
+        // rivals for it, so they can't make it doubtful: "Lantern Road" by one artist, four times over, is
+        // one clear match. Only a different song can. (Every exact title and artist match was "Check this
+        // one" when the catalog listed the song under more than one release.)
+        let second = ranked.dropFirst().first { !isSameSong($0.candidate, first.candidate) }?.score ?? 0
         if top >= 0.88, top - second >= 0.08 { return .exact }
         if top >= 0.95, second < 0.9 { return .exact }
         return .check
+    }
+
+    /// Whether two candidates are one song, released more than once: the same title (brackets and dashed
+    /// version info set aside) and the same artist, or one artist's words all among the other's ("Tiësto"
+    /// and "Tiësto, Matthew Koma").
+    static func isSameSong(_ a: CatalogCandidate, _ b: CatalogCandidate) -> Bool {
+        func title(_ candidate: CatalogCandidate) -> String {
+            MatchText.normalize(MatchText.removingDashSuffix(MatchText.removingBrackets(candidate.title)))
+        }
+        func artist(_ candidate: CatalogCandidate) -> Set<String> {
+            Set(MatchText.tokens(candidate.artist).filter { !stopWords.contains($0) })
+        }
+        guard title(a) == title(b) else { return false }
+        let first = artist(a), second = artist(b)
+        return first.isSubset(of: second) || second.isSubset(of: first)
     }
 
     /// The artist's name when `query` names an artist rather than a song ("Ikkimel", "Ski Aggu"): at least

@@ -102,12 +102,34 @@ stage() {
 # ui_args: the -only-testing arguments for Tools/uitests/smoke.txt, one per line.
 ui_args() { sed -e 's/#.*//' -e 's/[[:space:]]*$//' Tools/uitests/smoke.txt | awk 'NF{print "-only-testing:StarhopUITests/" $1}'; }
 
+# The package tests take turns across every worktree: their timing tests miss when two or three gates
+# run 1,300 tests each at once (2026-11-24: load 150 to 250, four budgets missed in one run). A directory
+# lock in the main checkout, as the shots lock is; a dead holder's lock is taken over; 30 minutes at most.
+pkg_lock=/Users/nichris/Desktop/Starhop/build/pkg-tests.lock
+pkg_lock_held=0
+pkg_lock_take() {
+  local waited=0 holder
+  mkdir -p "$(dirname "$pkg_lock")"
+  until mkdir "$pkg_lock" 2>/dev/null; do
+    holder=$(cat "$pkg_lock/pid" 2>/dev/null || true)
+    if [[ -n $holder ]] && ! kill -0 "$holder" 2>/dev/null; then rm -rf "$pkg_lock"; continue; fi
+    (( waited == 0 )) && say_both "         waiting for the package tests lock (held by pid ${holder:-?})"
+    sleep 5; waited=$((waited + 5))
+    if (( waited >= 1800 )); then say_both "         gave up after 30 minutes waiting for $pkg_lock"; return 1; fi
+  done
+  echo $$ > "$pkg_lock/pid"; pkg_lock_held=1
+}
+pkg_lock_free() { (( pkg_lock_held )) && rm -rf "$pkg_lock"; pkg_lock_held=0; return 0; }
+trap pkg_lock_free EXIT
+
 run_all() {
   stage xcodegen 120 xcodegen generate --spec project.yml --quiet || return 1
   local p
+  pkg_lock_take || return 1
   for p in Core Store Sources Analysis; do
-    stage "pkg-$(echo "$p" | tr 'A-Z' 'a-z')" 1500 swift test --package-path "Packages/Starhop$p" || return 1
+    stage "pkg-$(echo "$p" | tr 'A-Z' 'a-z')" 1500 swift test --package-path "Packages/Starhop$p" || { pkg_lock_free; return 1; }
   done
+  pkg_lock_free
   stage ios-build 1800 xcodebuild build -project Starhop.xcodeproj -scheme Starhop -configuration Debug \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$root/build/DerivedData" \
     COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -quiet || return 1
