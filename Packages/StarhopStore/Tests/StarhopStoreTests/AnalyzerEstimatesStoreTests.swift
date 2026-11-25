@@ -47,6 +47,54 @@ struct AnalyzerEstimatesStoreTests {
         #expect(try database.songs.song(id: "am:1") == stored)
     }
 
+    @Test("Clears weak preview tempos in place, once, and the preview isn't fetched again for them")
+    func clearsWeakPreviewTempos() throws {
+        let database = try StarhopDatabase.inMemory()
+        let floor = 0.40
+        let v4 = AnalyzerVersions(current: 4, bpm: 1, key: 1, energy: 2)
+        func previewTempo(_ id: String, confidence: Double, version: Int? = 3) -> Song {
+            var s = song(id)
+            s.bpm = ResolvedValue(value: 89.3, source: .previewEstimate, confidence: confidence, date: added, analyzerVersion: version)
+            s.key = ResolvedValue(value: aMinor, source: .previewEstimate, confidence: 0.6, date: added, analyzerVersion: version)
+            s.energy = ResolvedValue(value: 5, source: .previewEstimate, confidence: 0, date: added, analyzerVersion: version)
+            return s
+        }
+        try database.songs.save(previewTempo("am:weak", confidence: 0.244))
+        try database.songs.save(previewTempo("am:web-weak", confidence: 0.3, version: nil))
+        try database.songs.save(previewTempo("am:sure", confidence: 0.83))
+        try database.songs.save(previewTempo("am:at-floor", confidence: floor))
+        try database.songs.save(previewTempo("am:unknown", confidence: 0))
+        var djay = previewTempo("am:djay", confidence: 0.2)
+        djay.bpm = ResolvedValue(value: 126, source: .djay, confidence: 0.2, date: added)
+        try database.songs.save(djay)
+        var overridden = previewTempo("am:override", confidence: 0.2)
+        overridden.bpmOverride = 126
+        try database.songs.save(overridden)
+        var deleted = previewTempo("am:deleted", confidence: 0.2)
+        deleted.deletedAt = added
+        try database.songs.save(deleted)
+
+        let cleared = try database.songs.clearWeakPreviewTempos(below: floor, at: analyzed)
+        #expect(Set(cleared) == ["am:weak", "am:web-weak", "am:override"])
+        let weak = try #require(try database.songs.song(id: "am:weak"))
+        #expect(weak.bpm == nil)
+        #expect(weak.key?.value == aMinor && weak.energy?.value == 5, "the key and energy stay")
+        #expect(weak.updatedAt == analyzed, "so sync carries it")
+        #expect(!weak.wantsPreviewAnalysis(v4), "the preview's key says the tempo was looked for")
+        let kept = try #require(try database.songs.song(id: "am:override"))
+        #expect(kept.effectiveBPM == 126)
+        for id in ["am:sure", "am:at-floor", "am:unknown", "am:djay"] {
+            let s = try #require(try database.songs.song(id: id))
+            #expect(s.bpm != nil, "\(id)")
+            #expect(s.updatedAt == added, "\(id) untouched")
+        }
+        #expect(try database.songs.clearWeakPreviewTempos(below: floor, at: analyzed).isEmpty, "nothing matches twice")
+        let wanting = try database.reader.read { db in try SongRepository.wantingPreviewAnalysis(db, versions: v4).map(\.id) }
+        #expect(!wanting.contains("am:weak"), "\(wanting)")
+        // The web's estimates still want their energy read again (floor 2), as before; not their tempo.
+        #expect(wanting.contains("am:web-weak"))
+    }
+
     @Test("Keeps a better source, the user's overrides, and an edit made meanwhile")
     func keeps() throws {
         let database = try StarhopDatabase.inMemory()

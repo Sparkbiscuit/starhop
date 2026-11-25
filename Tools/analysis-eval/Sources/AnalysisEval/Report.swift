@@ -134,6 +134,16 @@ public enum Report {
             genreRows.append([row.name] + genreColumns.map { $0.1.songs == 0 ? "-" : row.cell($0.1) })
         }
         out.append(table(["metric"] + genreColumns.map(\.0), genreRows))
+
+        // What a song would get: a preview keeps its tempo only when the beat is sure.
+        if kind == .preview, scoring.storedTempos().n > 0 {
+            out.append("")
+            out.append(String(
+                format: "Stored tempos (a preview keeps its tempo at confidence %.2f or more; the BPM rows above judge every tempo read)",
+                Analyzer.minPreviewTempoConfidence
+            ))
+            out.append(storedTable(scoring))
+        }
         return out.joined(separator: "\n")
     }
 

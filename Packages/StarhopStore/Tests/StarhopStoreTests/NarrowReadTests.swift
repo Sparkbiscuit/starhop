@@ -88,6 +88,9 @@ struct NarrowReadTests {
         AnalyzerVersions(current: 2, bpm: 1, key: 1, energy: 2),
         AnalyzerVersions(current: 3, bpm: 3, key: 2, energy: 3),
         AnalyzerVersions(current: 1, bpm: 1, key: 1, energy: 1),
+        // Version 4: a missing BPM after a preview read at the BPM floor heard no tempo.
+        AnalyzerVersions(current: 4, bpm: 4, key: 1, energy: 2),
+        AnalyzerVersions(current: 4, bpm: 2, key: 1, energy: 2),
     ])
     func previewAnalysisSQLAgreesWithSwift(versions: AnalyzerVersions) throws {
         let database = try StarhopDatabase.inMemory()
