@@ -185,8 +185,10 @@ enum NotePatterns {
     }
 
     /// `seg.replace(/⟦(\d+)⟧/g, ...)`: calls `body` with each placeholder's number (nil if it doesn't fit an
-    /// Int) in order and puts a space in its place.
-    static func replacePlaceholders(_ text: Scalars, _ body: (Int?) -> Void) -> Scalars {
+    /// Int) and the text after it, in order, and puts a space in its place, unless `body` answers true: the
+    /// placeholder then stays, for `restorePlaceholders` to write back once the segment is split. (The web
+    /// has no such answer: every parenthetical is a note there.)
+    static func replacePlaceholders(_ text: Scalars, _ body: (Int?, Scalars) -> Bool) -> Scalars {
         var out: Scalars = []
         var q = 0
         while q < text.count {
@@ -196,8 +198,11 @@ enum NotePatterns {
                     j += 1
                 }
                 if j > q + 1, j < text.count, text[j] == placeholderClose {
-                    body(Int(Array(text[(q + 1)..<j]).string))
-                    out.append(" ")
+                    if body(Int(Array(text[(q + 1)..<j]).string), Array(text[(j + 1)...])) {
+                        out.append(contentsOf: text[q...j])
+                    } else {
+                        out.append(" ")
+                    }
                     q = j + 1
                     continue
                 }
@@ -206,6 +211,51 @@ enum NotePatterns {
             q += 1
         }
         return out
+    }
+
+    /// Writes each placeholder back as "(inner)", for a parenthetical that is part of a title. A placeholder
+    /// with no stored text stays as it is.
+    static func restorePlaceholders(_ text: Scalars, from parens: [Scalars]) -> Scalars {
+        var out: Scalars = []
+        var q = 0
+        while q < text.count {
+            if text[q] == placeholderOpen {
+                var j = q + 1
+                while j < text.count, JSText.isASCIIDigit(text[j]) {
+                    j += 1
+                }
+                if j > q + 1, j < text.count, text[j] == placeholderClose,
+                   let index = Int(Array(text[(q + 1)..<j]).string), parens.indices.contains(index) {
+                    out.append("(")
+                    out.append(contentsOf: parens[index])
+                    out.append(")")
+                    q = j + 1
+                    continue
+                }
+            }
+            out.append(text[q])
+            q += 1
+        }
+        return out
+    }
+
+    // MARK: - The mashup marker
+
+    /// Where a trailing "mashup" (or "mash-up", any case) starts in `text`, when it's the last word and another
+    /// word comes before it: "Lantern Road mashup" is the song "Lantern Road", played as a mashup. Nil
+    /// otherwise, so a song called just "Mashup", or "Lantern Roadmashup", is a name. The web has no marker.
+    static func trailingMashupMarker(_ text: Scalars) -> Int? {
+        var end = text.count
+        while end > 0, JSText.isWhitespace(text[end - 1]) {
+            end -= 1
+        }
+        for word in ["mashup", "mash-up"] {
+            let start = end - word.unicodeScalars.count
+            guard start > 0, JSText.hasToken(word, in: text, at: start), JSText.isWhitespace(text[start - 1]),
+                  !JSText.trim(Array(text[..<start])).isEmpty else { continue }
+            return start
+        }
+        return nil
     }
 
     /// `KEY_HINT = /\bin\s+([a-g](?:\s?(?:flat|sharp|b|#|♭|♯))?(?:\s?(?:m|min|minor|maj|major))?)\s*$/i`:

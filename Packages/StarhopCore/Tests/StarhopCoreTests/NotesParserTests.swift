@@ -261,3 +261,150 @@ struct NotesParserSwiftTests {
         #expect(NotesParser.splitNotes(" \n\n\n ").isEmpty)
     }
 }
+
+/// Paste Notes' review turned "Lady (Hear Me Tonight) mashup" into the song "Lady mashup", with the
+/// parenthesised words as the link's note (art director's walk, 2026-11-24). The titles here are invented.
+///
+/// The rules: a "(...)" with words after it in its segment is part of the title, since a note goes after
+/// the song; a key ("in Gflat"), 🔥 or "?" after it are decorations, not words. A last word "mashup" (or
+/// "mash-up") isn't part of the name: it makes the link into that song a mashup, as "x" does.
+@Suite("Notes parser: a title's own parentheses and a trailing mashup")
+struct NotesParserTitleTests {
+    private func parse(_ note: String) -> ParsedNotes {
+        NotesParser.parse(notes: [note])
+    }
+
+    // MARK: - Parentheses that are the title's
+
+    @Test("A title's own parentheses stay in the title when the line says mashup")
+    func parenthesesBeforeMashup() throws {
+        let parsed = parse("Lantern Road (Night Bus Edit) mashup")
+        #expect(parsed.refs.map(\.query) == ["Lantern Road (Night Bus Edit)"])
+        #expect(parsed.refs.map(\.raw) == ["Lantern Road (Night Bus Edit)"])
+        #expect(parsed.links.isEmpty)
+    }
+
+    @Test("The same inside a chain: the title whole, the link a mashup, no note")
+    func parenthesesInAChain() throws {
+        let parsed = parse("Paper Comets > Lantern Road (Night Bus Edit) mashup")
+        #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road (Night Bus Edit)"])
+        #expect(pairs(parsed) == ["Paper Comets x Lantern Road (Night Bus Edit)"])
+        let link = try #require(parsed.links.first)
+        #expect(link.kind == .mashup)
+        #expect(link.notes.isEmpty)
+    }
+
+    @Test("Words after a parenthetical make it part of the title, with no mashup in sight")
+    func parenthesesWithWordsAfter() {
+        let parsed = parse("Lantern Road (Night Bus Edit) Odd Harbour > Paper Comets")
+        #expect(parsed.refs.map(\.query) == ["Lantern Road (Night Bus Edit) Odd Harbour", "Paper Comets"])
+        #expect(pairs(parsed) == ["Lantern Road (Night Bus Edit) Odd Harbour > Paper Comets"])
+    }
+
+    @Test("A title's parentheses aren't split by a slash or an x inside them")
+    func separatorsInsideTheTitle() {
+        let parsed = parse("Paper Comets > Lantern Road (Night Bus x Odd Harbour / Edit) mashup")
+        #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road (Night Bus x Odd Harbour / Edit)"])
+        #expect(parsed.links.count == 1)
+    }
+
+    @Test("A title's parentheses and a key, a rating or a question mark after the mashup word")
+    func parenthesesWithDecorations() throws {
+        let keyed = parse("Paper Comets > Lantern Road (Night Bus Edit) mashup in Gflat 🔥🔥🔥")
+        #expect(keyed.refs.map(\.query) == ["Paper Comets", "Lantern Road (Night Bus Edit)"])
+        #expect(pairs(keyed) == ["Paper Comets x Lantern Road (Night Bus Edit) *3 [In G♭]"])
+        let tentative = parse("Paper Comets > Lantern Road (Night Bus Edit) mashup?")
+        #expect(pairs(tentative) == ["Paper Comets x Lantern Road (Night Bus Edit) ?"])
+    }
+
+    // MARK: - A trailing mashup
+
+    @Test("A last word mashup, in any case or as mash-up, isn't part of the name and makes the link a mashup")
+    func trailingMashup() throws {
+        for word in ["mashup", "Mashup", "MASHUP", "mash-up", "Mash-Up"] {
+            let parsed = parse("Paper Comets > Lantern Road \(word)")
+            #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"], "\(word)")
+            #expect(pairs(parsed) == ["Paper Comets x Lantern Road"], "\(word)")
+            #expect(parsed.links.first?.kind == .mashup, "\(word)")
+        }
+    }
+
+    @Test("The marker takes the key and the rating either side of it, and keeps the transitions around it")
+    func markerWithKeysAndChains() throws {
+        let before = parse("Paper Comets > Lantern Road mashup in Gflat")
+        #expect(pairs(before) == ["Paper Comets x Lantern Road [In G♭]"])
+        let after = parse("Paper Comets > Lantern Road in Gflat mashup")
+        #expect(pairs(after) == ["Paper Comets x Lantern Road [In G♭]"])
+        // The next hop is an ordinary transition out of the mashup's song.
+        let chain = parse("Paper Comets > Lantern Road mashup 🔥🔥 > Odd Harbour")
+        #expect(pairs(chain) == ["Paper Comets x Lantern Road *2", "Lantern Road > Odd Harbour"])
+        // A continuation line carries on from the line before.
+        let carried = parse("Paper Comets > Odd Harbour\n> Lantern Road mashup")
+        #expect(pairs(carried) == ["Paper Comets > Odd Harbour", "Odd Harbour x Lantern Road"])
+    }
+
+    @Test("With a mashup separator already there, the marker only leaves the name")
+    func markerBesideSeparator() {
+        let parsed = parse("Paper Comets x Lantern Road mashup")
+        #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(pairs(parsed) == ["Paper Comets x Lantern Road"])
+    }
+
+    @Test("A first song with the marker leaves the name; there's no link into it to mark")
+    func markerOnTheFirstSong() {
+        let parsed = parse("Lantern Road mashup > Paper Comets")
+        #expect(parsed.refs.map(\.query) == ["Lantern Road", "Paper Comets"])
+        #expect(pairs(parsed) == ["Lantern Road > Paper Comets"])
+    }
+
+    @Test("A song that is just Mashup, or a name that ends in it, is a song")
+    func mashupAsAName() {
+        let alone = parse("Paper Comets > Mashup")
+        #expect(alone.refs.map(\.query) == ["Paper Comets", "Mashup"])
+        #expect(pairs(alone) == ["Paper Comets > Mashup"])
+        let part = parse("Paper Comets > Lantern Road Mashups")
+        #expect(part.refs.map(\.query) == ["Paper Comets", "Lantern Road Mashups"])
+        let joined = parse("Paper Comets > Lantern Roadmashup")
+        #expect(joined.refs.map(\.query) == ["Paper Comets", "Lantern Roadmashup"])
+        let inside = parse("Paper Comets > Mashup Lantern Road")
+        #expect(inside.refs.map(\.query) == ["Paper Comets", "Mashup Lantern Road"])
+    }
+
+    // MARK: - Look-alikes that keep working
+
+    @Test("A real note in parentheses after the title is still the link's note")
+    func trailingNote() throws {
+        let parsed = parse("Paper Comets > Lantern Road (long blend)")
+        #expect(parsed.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(pairs(parsed) == ["Paper Comets > Lantern Road [long blend]"])
+        #expect(try #require(parsed.links.first).notes == [.text("long blend")])
+    }
+
+    @Test("A title that ends in (Remix) or (Extended Mix) reads as it did: the words go to the note")
+    func versionNames() {
+        let remix = parse("Paper Comets > Lantern Road (Remix)")
+        #expect(remix.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(pairs(remix) == ["Paper Comets > Lantern Road [Remix]"])
+        let extended = parse("Paper Comets > Lantern Road (Extended Mix)")
+        #expect(extended.refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(pairs(extended) == ["Paper Comets > Lantern Road [Extended Mix]"])
+    }
+
+    @Test("A key, a rating, a question mark or more parentheses after a note don't turn it into the title")
+    func decorationsAfterANote() {
+        #expect(pairs(parse("Paper Comets > Lantern Road (long blend) in Gflat")) == ["Paper Comets > Lantern Road [long blend; In G♭]"])
+        #expect(pairs(parse("Paper Comets > Lantern Road (long blend) 🔥🔥")) == ["Paper Comets > Lantern Road *2 [long blend]"])
+        #expect(pairs(parse("Paper Comets > Lantern Road (long blend)?")) == ["Paper Comets > Lantern Road ? [long blend]"])
+        #expect(pairs(parse("Paper Comets > Lantern Road (long blend) (cold start)")) == ["Paper Comets > Lantern Road [long blend; cold start]"])
+        let tentative = parse("Lantern Road (> Odd Harbour?)")
+        #expect(pairs(tentative) == ["Lantern Road > Odd Harbour ?"])
+    }
+
+    @Test("Parentheses that are empty, start with a question mark or nest still go where they went")
+    func oddParentheses() {
+        #expect(pairs(parse("Paper Comets > Lantern Road (   ) mashup")) == ["Paper Comets x Lantern Road"])
+        #expect(parse("Paper Comets > Lantern Road (   ) mashup").refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(parse("Paper Comets > Lantern Road (?? maybe) mashup").refs.map(\.query) == ["Paper Comets", "Lantern Road"])
+        #expect(parse("Paper Comets > Lantern Road (> Odd Harbour?) mashup").refs.map(\.query) == ["Paper Comets", "Lantern Road", "Odd Harbour"])
+    }
+}
