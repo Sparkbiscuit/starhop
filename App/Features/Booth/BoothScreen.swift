@@ -491,9 +491,19 @@ struct BoothScreen: View {
         }
     }
 
+    /// VoiceOver hears the new Now after Mixed In: Now and Up Next changed under the finger without a word
+    /// (VoiceOver pass, 2026-11-25).
+    private func announceNow() {
+        guard let id = booth.night?.nowID, let song = library.song(id) else { return }
+        AccessibilityNotification.Announcement(
+            String(localized: .boothSpokenNow(song.display.title, song.display.artists))
+        ).post()
+    }
+
     private func mixedIn(_ metrics: BoothMetrics) -> some View {
         Button {
             booth.mixIn()
+            announceNow()
         } label: {
             Text(.boothMixedIn)
                 .font(.booth(metrics.button, weight: .semibold))

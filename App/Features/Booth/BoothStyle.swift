@@ -105,12 +105,14 @@ struct BoothKeyBadge: View {
             if played {
                 Image(systemName: "tuningfork")
                     .font(.booth(size * 0.75, weight: .semibold))
+                    .accessibilityHidden(true)
             }
             // "12B" sets an empty badge's size, so it's as big as a full one.
             Text(verbatim: key.map(KeyName.code) ?? "12B")
                 .font(.booth(size, weight: .semibold, design: .monospaced))
                 .opacity(key == nil ? 0 : 1)
-                .accessibilityLabel(key == nil ? Text(.keyUnknown) : Text(verbatim: key.map(KeyName.code) ?? ""))
+                // "8A, A minor", as every other key badge says it, not the bare code.
+                .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
         }
         .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.boothInk2)
         .padding(.horizontal, size * 0.35)

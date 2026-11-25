@@ -7001,6 +7001,30 @@
         }
       }
     },
+    "sidebar.importing.left" : {
+      "comment" : "iPad and Mac sidebar, beside Add Songs while songs are found or read: how many are left. %lld is a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld left"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "song.action.appleMusic" : {
       "comment" : "Song page button that opens the song in Apple Music.",
       "extractionState" : "manual",

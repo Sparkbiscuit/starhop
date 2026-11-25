@@ -196,6 +196,8 @@ struct BoothEndSheet: View {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(isOn ? Color.boothInk : Color.ink3)
+                    // The row's selected trait says it; the glyph would be read by name.
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: from?.display.title ?? "")
                         .font(.booth(metrics.reason, weight: .semibold))
