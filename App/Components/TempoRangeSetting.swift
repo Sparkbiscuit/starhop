@@ -9,9 +9,9 @@ import SwiftUI
 /// and the user's own, stay as they are. It syncs as a setting, and the analyzer's launch pass catches a
 /// range that arrives from another device (`PreviewAnalysisQueue`).
 ///
-/// The Mac shows it in Settings (⌘,) as a row of the grouped form, with its line in the footer. iPhone and
-/// iPad have no Settings screen, so it's a submenu at the foot of the Library's Sort menu, beside Back Up
-/// Library, with its line as the submenu's header.
+/// The Mac shows it in Settings (⌘,) as a row of the grouped form under Library, with its line in the footer.
+/// iPhone and iPad have no Settings screen, so it's a submenu in the Library's More menu (…), beside Sort and
+/// Back Up Library, with its line as the submenu's header.
 enum TempoRangeChoice {
     /// The presets, and the stored range too when it isn't one, so the picker always shows what's in force.
     static func choices(including current: Range<Double>) -> [Range<Double>] {
@@ -65,7 +65,7 @@ enum TempoRangeChoice {
 
 /// The stored tempo range, kept current while the view is up: the picker's own choice, and one that arrives
 /// by sync. On a view that stays in the hierarchy (a menu's content doesn't): the Settings section, the
-/// Sort menu's toolbar button.
+/// Library's More button.
 struct StoredTempoRange: ViewModifier {
     @Binding var range: Range<Double>
     let library: LibraryModel
@@ -101,6 +101,9 @@ struct TempoRangeSettingsSection: View {
                 Text(.settingsTempoRange)
             }
             .accessibilityIdentifier("settings.tempoRange")
+        } header: {
+            // Its own header: under iCloud Sync's it read as part of sync.
+            Text(.sectionLibrary)
         } footer: {
             Text(.settingsTempoRangeFooter)
                 .font(.callout)
@@ -111,9 +114,9 @@ struct TempoRangeSettingsSection: View {
     }
 }
 #else
-/// iPhone and iPad: the Sort menu's Tempo Range submenu, its subtitle the range in force. Inside, what it does
+/// iPhone and iPad: the Library More menu's Tempo Range submenu, its subtitle the range in force. Inside, what it does
 /// as the section's header, then the presets, each a checkmark row with what it suits under it ("House and
-/// techno"), so no row wraps. The Sort menu keeps `range` current (`StoredTempoRange`), since a menu's content
+/// techno"), so no row wraps. The More menu keeps `range` current (`StoredTempoRange`), since a menu's content
 /// isn't in the hierarchy to watch it.
 struct TempoRangeMenu: View {
     @Binding var range: Range<Double>

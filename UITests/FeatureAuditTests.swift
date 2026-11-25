@@ -1,42 +1,42 @@
 import XCTest
 
 /// The defects the 2026-11-18 code audit found in the feature screens (each a flow that went wrong, so each is
-/// tested through the screens a person uses). Library: Back Up Library and Tempo Range in the Sort menu. Song:
+/// tested through the screens a person uses). Library: Back Up Library and Tempo Range in the Library's More menu. Song:
 /// Tap Tempo's keys. The Booth, Jot and vanished-song cases are further down.
 final class FeatureAuditTests: StarhopUITestCase {
     // MARK: - Library
 
-    /// Back Up Library is in the Sort menu, outside its pickers, and a tap shares the backup: the system's
+    /// Back Up Library is in the Library's More menu (…), outside the sort pickers, and a tap shares the backup: the system's
     /// share sheet comes up. It used to sit inside the sort Picker's content, one more choice that did nothing.
     @MainActor
-    func testBackUpLibraryFromTheSortMenuShares() throws {
+    func testBackUpLibraryFromTheMoreMenuShares() throws {
         let app = try launch(.madeUp, "-StarhopSection", "library")
         waitForLibrary(app)
-        let sort = app.buttons["Sort"].firstMatch
-        waitFor(sort, "the Library's Sort menu", settle: 0.5)
-        sort.tap()
+        let more = byID(app, "library.more")
+        waitFor(more, "the Library's More menu", settle: 0.5)
+        more.tap()
         let backup = byID(app, "library.backup")
-        waitFor(backup, "Back Up Library in the Sort menu", settle: 0.5)
+        waitFor(backup, "Back Up Library in the More menu", settle: 0.5)
         XCTAssertTrue(backup.isHittable, "Back Up Library is on screen in the menu")
         backup.tap()
         XCTAssertTrue(waitForShareSheet(app), "a tap on Back Up Library brought up no share sheet")
     }
 
-    /// Tempo Range, at the foot of the Sort menu (iPhone and iPad have no Settings screen): picking 100 to 200
+    /// Tempo Range, in the Library's More menu (iPhone and iPad have no Settings screen): picking 100 to 200
     /// moves an analyzer tempo under 100 up an octave in place, with no re-read. Dummo Loop's preview read
     /// 98.7 in the default 78 to 156; drum and bass's range makes it 197.4. The analyzer is off, so only the
     /// setting moves it.
     @MainActor
-    func testTempoRangeFromTheSortMenuMovesAnalyzerTempos() throws {
+    func testTempoRangeFromTheMoreMenuMovesAnalyzerTempos() throws {
         let app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "Dummo", "-StarhopNoBackground", "YES")
         waitForLibrary(app)
         func showing(_ text: String) -> XCUIElement {
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         }
         waitFor(showing("98.7"), "Dummo Loop at 98.7 BPM", settle: 0.5)
-        app.buttons["Sort"].firstMatch.tap()
+        byID(app, "library.more").tap()
         let tempoRange = byID(app, "library.tempoRange")
-        waitFor(tempoRange, "Tempo Range in the Sort menu", settle: 0.5)
+        waitFor(tempoRange, "Tempo Range in the More menu", settle: 0.5)
         tempoRange.tap()
         let drumAndBass = byID(app, "library.tempoRange.100")
         waitFor(drumAndBass, "the drum and bass range in Tempo Range", settle: 0.8)
