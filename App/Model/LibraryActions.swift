@@ -220,18 +220,21 @@ final class LibraryActions {
         } ?? false
     }
 
-    /// Reorders a set from a List's `.onMove`. Several rows moved at once make one undo step: the moves
-    /// go one slot at a time, registered in one event, so the undo manager groups them.
+    /// Reorders a set from a List's `.onMove`: one write for each song dragged (`Setlist.slotMoves`), not one
+    /// for each slot it passes. Several songs dragged at once are one undo step, which `register`'s steps
+    /// grouped here put back in the reverse order they went.
     func moveSongs(inSet setID: String, fromOffsets offsets: IndexSet, toOffset offset: Int) {
         guard let setlist = library.setlist(setID) else { return }
-        var order = setlist.items.map(\.itemID)
-        let target = Self.moving(order, fromOffsets: offsets, toOffset: offset)
+        let moves = Setlist.slotMoves(inOrder: setlist.items.map(\.itemID), fromOffsets: offsets, toOffset: offset)
+        guard !moves.isEmpty else { return }
+        undoManager?.beginUndoGrouping()
+        defer {
+            undoManager?.endUndoGrouping()
+            undoManager?.setActionName(String(localized: .undoMoveSong))
+        }
         attempt("reorder a set") { editor in
-            for (index, itemID) in target.enumerated() where order[index] != itemID {
-                guard let source = order.firstIndex(of: itemID) else { continue }
-                register(try editor.perform(.moveSlot(setlistID: setID, itemID: itemID, index: index)), named: .undoMoveSong)
-                order.remove(at: source)
-                order.insert(itemID, at: index)
+            for move in moves {
+                register(try editor.perform(.moveSlot(setlistID: setID, itemID: move.itemID, index: move.index)), named: .undoMoveSong)
             }
         }
     }
@@ -418,19 +421,6 @@ final class LibraryActions {
         case .notes: .commandEditTransition
         case let .setName(setID): library.setlist(setID)?.kind == .chain ? .undoRenameChain : .undoRenameSet
         }
-    }
-
-    /// `ids` after SwiftUI's `move(fromOffsets:toOffset:)`: the ones at `offsets`, in order, go in front of
-    /// the one at `offset`, counted before the move.
-    nonisolated static func moving(_ ids: [String], fromOffsets offsets: IndexSet, toOffset offset: Int) -> [String] {
-        var rest: [String] = []
-        var insertion = 0
-        for (index, id) in ids.enumerated() where !offsets.contains(index) {
-            if index < offset { insertion += 1 }
-            rest.append(id)
-        }
-        rest.insert(contentsOf: offsets.filter(ids.indices.contains).map { ids[$0] }, at: insertion)
-        return rest
     }
 
     private static func isBlank(_ text: String) -> Bool {

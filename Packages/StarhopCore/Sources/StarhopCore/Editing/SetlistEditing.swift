@@ -50,6 +50,50 @@ extension Setlist {
         offset > source ? offset - 1 : offset
     }
 
+    /// One slot sent to an index: a step of `slotMoves(inOrder:fromOffsets:toOffset:)`, in `movingItem(from:to:)`'s
+    /// terms (the index counts the order without that slot).
+    public struct SlotMove: Sendable, Hashable {
+        public var itemID: String
+        public var index: Int
+
+        public init(itemID: String, index: Int) {
+            self.itemID = itemID
+            self.index = index
+        }
+    }
+
+    /// The moves that carry out SwiftUI's `onMove` (`move(fromOffsets:toOffset:)` over `order`, the slots'
+    /// IDs): one for each dragged slot that isn't already where it's going, to be applied in order, each to
+    /// the running order the one before left. Dragging a song from the top to slot 30 is one move, not the
+    /// thirty a slot-by-slot walk made (thirty writes, undo steps and sync changes).
+    ///
+    /// The dragged slots keep their order among themselves and land together in front of the slot at
+    /// `offset`. Those from above it go to the end of the run in front of it, which is where
+    /// `destination(movingFrom:toOffset:)` puts each, and each from `offset` on goes one place after the last,
+    /// working down the dragged slots in order. Offsets that name no slot are ignored.
+    public static func slotMoves(inOrder order: [String], fromOffsets offsets: IndexSet, toOffset offset: Int) -> [SlotMove] {
+        var moves: [SlotMove] = []
+        var current = order
+        var placedAfter = 0
+        for source in offsets where order.indices.contains(source) {
+            let destination: Int
+            if source < offset {
+                destination = Self.destination(movingFrom: source, toOffset: offset)
+            } else {
+                destination = offset + placedAfter
+                placedAfter += 1
+            }
+            let itemID = order[source]
+            guard let from = current.firstIndex(of: itemID) else { continue }
+            let clamped = min(max(destination, 0), current.count - 1)
+            guard clamped != from else { continue }
+            current.remove(at: from)
+            current.insert(itemID, at: clamped)
+            moves.append(SlotMove(itemID: itemID, index: clamped))
+        }
+        return moves
+    }
+
     /// The running order without the slot `itemID` (the web's `removeFromSet`), and that slot with its old
     /// index. Nil when there's no such slot.
     public func removingItem(id itemID: String) -> (setlist: Setlist, removed: RemovedItem)? {
