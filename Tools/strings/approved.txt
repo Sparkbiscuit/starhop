@@ -718,3 +718,10 @@ starMap.work.readingFiles
 inspector.sky.empty.title
 inspector.sky.empty.touch
 inspector.sky.empty.click
+# Booth, Recent Nights and the question before a new night replaces an open one (2026-11-24).
+booth.recentNights
+booth.recentResume
+booth.replace.title
+booth.replace.message
+booth.replace.start
+booth.replace.open

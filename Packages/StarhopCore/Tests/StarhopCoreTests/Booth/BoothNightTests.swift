@@ -396,4 +396,85 @@ struct BoothNightTests {
         let back = try JSONDecoder().decode(BoothNight.self, from: data)
         #expect(back == night)
     }
+
+    @Test("A night picked up again after it ended keeps its length and its songs, with Now mixed in at the moment it resumes")
+    func resumed() {
+        var night = BoothNight.song("a", at: Self.t0)
+        night.choose("b", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(600), in: nil)
+        night.choose("c", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(1500), in: nil)
+        night.choose("d", source: .proven)
+
+        let later = Self.t0.addingTimeInterval(3 * 86_400)
+        let back = night.resumed(at: later)
+        #expect(back.id == night.id)
+        #expect(back.played.map(\.songID) == ["a", "b", "c"])
+        #expect(back.upNext == night.upNext, "Up Next comes back with it")
+        #expect(back.now?.mixedInAt == later)
+        #expect(back.duration(at: later) == 1500, "the night's length stays what it was")
+        #expect(back.played[1].mixedInAt == later.addingTimeInterval(-900))
+        let empty = BoothNight()
+        #expect(empty.resumed(at: later) == empty, "an empty night has nothing to shift")
+    }
+
+    @Test("Songs deleted elsewhere leave the night: Now is the last one still there, and Up Next and the request go with theirs")
+    func removingGoneSongs() {
+        var night = BoothNight.song("a", at: Self.t0)
+        night.choose("b", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(300), in: nil)
+        night.choose("c", source: .proven)
+        night.mixIn(at: Self.t0.addingTimeInterval(600), in: nil)
+        night.choose("d", source: .proven)
+        night.requestSong("z")
+        night.setRoute(["c", "m", "z"], to: "z")
+
+        var untouched = night
+        #expect(!untouched.removeSongs { _ in false })
+        #expect(untouched == night)
+
+        var gone = night
+        #expect(gone.removeSongs { $0 == "c" })
+        #expect(gone.nowID == "b", "Now was c, which is gone")
+        #expect(gone.played.map(\.songID) == ["a", "b"])
+        #expect(gone.upNext?.songID == "m", "the route's next song is still Up Next")
+
+        var upNextGone = night
+        #expect(upNextGone.removeSongs { $0 == "m" })
+        #expect(upNextGone.request == nil, "a route through a deleted song is dropped")
+        #expect(upNextGone.nowID == "c")
+
+        var everything = night
+        #expect(everything.removeSongs { _ in true })
+        #expect(everything.played.isEmpty, "the night's empty again; Booth asks what's playing")
+        #expect(everything.upNext == nil)
+        #expect(everything.request == nil)
+    }
+
+    @Test("The transitions a night went through are the saved ones between songs played one after another, each once, and not a Mixed In taken back")
+    func transitionsGoneThrough() {
+        let ab = Self.link("a", "b"), bc = Self.link("b", "c"), cd = Self.link("c", "d"), ca = Self.link("c", "a")
+        let graph = TransitionGraph([ab, bc, cd, ca])
+        var night = BoothNight.song("a", at: Self.t0)
+        for (offset, next) in ["b", "c", "x"].enumerated() {
+            night.choose(next, source: .picked)
+            night.mixIn(at: Self.t0.addingTimeInterval(Double(offset + 1) * 300), in: nil)
+        }
+        // a to b and b to c are saved; c to x is untried; c to d was never played.
+        #expect(night.transitionIDsGoneThrough(in: graph) == [ab.id, bc.id])
+
+        // Back from x, then c into a: the hop to x never happened, and c to a did.
+        night.back()
+        night.clearUpNext()
+        night.choose("a", source: .picked)
+        night.mixIn(at: Self.t0.addingTimeInterval(1500), in: nil)
+        #expect(night.transitionIDsGoneThrough(in: graph) == [ab.id, bc.id, ca.id])
+
+        // A pair played twice counts once, and a song played alone goes through nothing.
+        night.choose("b", source: .picked)
+        night.mixIn(at: Self.t0.addingTimeInterval(1800), in: nil)
+        #expect(night.transitionIDsGoneThrough(in: graph) == [ab.id, bc.id, ca.id])
+        #expect(BoothNight.song("a", at: Self.t0).transitionIDsGoneThrough(in: graph).isEmpty)
+        #expect(BoothNight().transitionIDsGoneThrough(in: graph).isEmpty)
+    }
 }

@@ -9,10 +9,14 @@ struct BoothSearch: View {
     let metrics: BoothMetrics
     /// The library song picked.
     let onPick: (String) -> Void
+    /// Recent Nights under the field while nothing is typed: the empty state's, not Request's.
+    var showsRecentNights = false
 
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppleMusic.self) private var appleMusic
+    /// The window's model on iPhone and iPad; the Mac's Booth window has none (its menu keys are off there).
+    @Environment(AppModel.self) private var app: AppModel?
     @State private var query = ""
     @State private var catalog: (query: String, results: [CatalogCandidate]) = ("", [])
     @FocusState private var isFocused: Bool
@@ -33,6 +37,9 @@ struct BoothSearch: View {
             field
             ScrollView {
                 LazyVStack(spacing: 8) {
+                    if showsRecentNights, trimmed.isEmpty {
+                        BoothRecentNights(metrics: metrics)
+                    }
                     ForEach(results) { song in
                         row(title: song.display.title, artists: song.display.artists, key: song.effectiveKey,
                             bpm: song.effectiveBPM, art: song.artworkURL) { onPick(song.id) }
@@ -62,6 +69,12 @@ struct BoothSearch: View {
             await searchCatalog(trimmed, libraryHasResults: !results.isEmpty)
         }
         .onAppear { isFocused = true }
+        // Typing here is typing: N, the digits and Delete aren't the menu's shortcuts while the field has
+        // focus, as in every other field (`AppModel.isEditingText`).
+        .onChange(of: isFocused) { _, focused in
+            app?.isEditingText = focused
+        }
+        .onDisappear { app?.isEditingText = false }
     }
 
     private var field: some View {

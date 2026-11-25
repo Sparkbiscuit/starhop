@@ -66,10 +66,12 @@ struct StarhopApp: App {
     /// Whether the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and the Try Next
     /// widget start. Not on a sync soak launch (`-StarhopSoak`, App/Debug/SoakDriver.swift): their automatic
     /// edits would sync too and blur what each soak line checks, and Spotlight and the widget would show
-    /// the scratch library on Nick's devices.
+    /// the scratch library on Nick's devices. Nor with `-StarhopNoBackground YES`, so a test that watches
+    /// what a screen does after one edit sees no other library write (the set page's undo,
+    /// EditingTests.testUndoPutsARemovedSongBackInTheSet).
     private var runsBackgroundWork: Bool {
         #if DEBUG
-        !SoakDriver.isActive
+        !SoakDriver.isActive && !DebugFlags.bool("StarhopNoBackground")
         #else
         true
         #endif

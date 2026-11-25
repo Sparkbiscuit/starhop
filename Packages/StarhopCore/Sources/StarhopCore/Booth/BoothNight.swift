@@ -254,6 +254,45 @@ public struct BoothNight: Codable, Sendable, Hashable, Identifiable {
         return true
     }
 
+    // MARK: - Coming back
+
+    /// This night picked up again after it ended (Recent Nights' Resume): every time shifts so Now was mixed
+    /// in at `date`, which keeps the night's length and each song's place in it, and Now's position estimate
+    /// starts from its in cue again instead of counting the days since.
+    public func resumed(at date: Date) -> BoothNight {
+        guard let now else { return self }
+        let shift = date.timeIntervalSince(now.mixedInAt)
+        var night = self
+        night.played = played.map { step in
+            Played(
+                songID: step.songID, slotID: step.slotID, mixedInAt: step.mixedInAt.addingTimeInterval(shift),
+                source: step.source, requestBefore: step.requestBefore, wasRequest: step.wasRequest
+            )
+        }
+        return night
+    }
+
+    /// Takes out the songs `isGone` says are no longer in the library (another device deleted them): they
+    /// leave the night's list, so Now is the last song still there; Up Next and the request go if their song
+    /// did, and so does a request whose route runs through one. Returns whether anything changed.
+    @discardableResult
+    public mutating func removeSongs(where isGone: (String) -> Bool) -> Bool {
+        var changed = false
+        if played.contains(where: { isGone($0.songID) }) {
+            played.removeAll { isGone($0.songID) }
+            changed = true
+        }
+        if let next = upNext, isGone(next.songID) {
+            upNext = nil
+            changed = true
+        }
+        if let open = request, isGone(open.songID) || (open.path ?? []).contains(where: isGone) {
+            request = nil
+            changed = true
+        }
+        return changed
+    }
+
     // MARK: - Request
 
     /// Asks for a route to `songID`. The route comes in with `setRoute`; until then Up Next stays as it
@@ -327,6 +366,14 @@ extension BoothNight {
             let from = played[i - 1].songID, to = played[i].songID
             return Hop(from: from, to: to, edge: graph.bestEdge(from: from, to: to))
         }
+    }
+
+    /// The saved transitions the night actually went through, each once, in the order played: every hop from
+    /// one played song into the next that is a saved transition (a mashup counts either way). What End Night
+    /// marks Played. It reads the night as it ended, so a Mixed In taken back by Back isn't in it.
+    public func transitionIDsGoneThrough(in graph: TransitionGraph) -> [String] {
+        var seen: Set<String> = []
+        return hops(in: graph).compactMap { $0.edge?.transition.id }.filter { seen.insert($0).inserted }
     }
 
     /// The pairs played tonight that aren't saved transitions, each once, in the order played: what End

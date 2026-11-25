@@ -26,11 +26,28 @@ struct SongDetail: View {
 
     @Environment(LibraryModel.self) private var library
     @Environment(CatalogBackfillQueue.self) private var backfill
+    @Environment(AppModel.self) private var app
+    /// Whether the song has been in the library since this page opened, so a song that's gone can close it.
+    @State private var wasPresent = false
 
     var body: some View {
         // A song the Apple Music backfill moved to its am: ID while this page was open is followed there.
-        if let song = library.song(id) ?? backfill.moved[id].flatMap({ library.song($0) }) {
-            SongScroll(song: song, links: SongLinks(song: song, library: library), layout: layout)
+        let song = library.song(id) ?? backfill.moved[id].flatMap { library.song($0) }
+        Group {
+            if let song {
+                SongScroll(song: song, links: SongLinks(song: song, library: library), layout: layout)
+            } else {
+                Color.nightNavy
+            }
+        }
+        // Another device deleted the song while its page was up: the page (or the inspector) goes, as the
+        // set page's does when its set is deleted, rather than staying blank.
+        .onChange(of: song != nil, initial: true) { _, isPresent in
+            if isPresent {
+                wasPresent = true
+            } else if wasPresent {
+                app.closeSong(id)
+            }
         }
     }
 }
