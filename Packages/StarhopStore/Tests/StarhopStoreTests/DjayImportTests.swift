@@ -106,12 +106,12 @@ struct DjayImportTests {
     func matchedByCatalogID() throws {
         let database = try Self.database()
         let before = try #require(try database.songs.song(id: "am:101"))
-        #expect(before.bpm?.source == .web)
+        #expect(before.bpm?.source == .previewEstimate)
         let report = try Self.importDjay(into: database)
         #expect(report.songIDs["am:101"] == "am:101")
 
         let after = try #require(try database.songs.song(id: "am:101"))
-        #expect(after.bpm?.value == 124 && after.bpm?.source == .djay, "tier 1 replaces the web's tier 3")
+        #expect(after.bpm?.value == 124 && after.bpm?.source == .djay, "tier 1 replaces the web's preview estimate")
         #expect(after.key?.source == .djay)
         #expect(after.title == before.title && after.artist == before.artist && after.album == before.album)
         #expect(after.notes == before.notes && after.tags == before.tags && after.rating == before.rating)
@@ -201,7 +201,7 @@ struct DjayImportTests {
         let report = try Self.importDjay(remaster, into: database)
         #expect(report.summary.songs.added == 1)
         #expect(try database.songs.song(id: "am:555") != nil)
-        #expect(try database.songs.song(id: "am:101")?.bpm?.source == .web, "untouched")
+        #expect(try database.songs.song(id: "am:101")?.bpm?.source == .previewEstimate, "untouched")
     }
 
     @Test("Two library songs with the same name and no IDs: no guess, the song is added")

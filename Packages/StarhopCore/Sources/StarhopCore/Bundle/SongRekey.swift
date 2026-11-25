@@ -125,28 +125,3 @@ public enum SongRekey {
         return (first + second).filter { seen.insert($0).inserted }
     }
 }
-
-extension Song {
-    /// A new song from a catalog match (the web's `candidateToTrack`), under its `am:` ID. A candidate is an
-    /// Apple Music search result, so its length is Apple's.
-    public init(candidate: CatalogCandidate, origin: SongOrigin? = nil, addedAt: Date) {
-        self.init(
-            id: SongID.appleMusic(candidate.appleMusicId),
-            title: candidate.title,
-            artist: candidate.artist,
-            album: candidate.album ?? "",
-            durationMs: candidate.durationMs,
-            durationSource: .appleMusic,
-            isrc: candidate.isrc,
-            appleMusicId: candidate.appleMusicId,
-            artworkURL: candidate.artworkURL,
-            previewURL: candidate.previewURL,
-            url: candidate.url,
-            genres: candidate.genres,
-            releaseDate: candidate.releaseDate,
-            explicit: candidate.explicit,
-            origin: origin,
-            addedAt: addedAt
-        )
-    }
-}

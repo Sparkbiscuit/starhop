@@ -62,9 +62,8 @@ public struct BackupOpeningReport: Sendable, Hashable {
 extension BackupImporter {
     /// Opens a backup the user picked, dropped or opened from another app: checks its `app` key, imports it
     /// in one transaction, and reports what happened. The caller reads the bytes (inside security-scoped
-    /// access) and passes the file's real name, which decides whether a web bundle's analysis values are
-    /// preview estimates (`WebBundle.analysisSource(forFileName:)`). Synchronous and thread-safe: the app
-    /// calls it off the main actor.
+    /// access) and passes the file's real name, for the report. Synchronous and thread-safe: the app calls it
+    /// off the main actor.
     public func open(_ data: Data, fileName: String, at date: Date = Date()) throws(BackupOpeningFailure) -> BackupOpeningReport {
         let file: BackupFile
         do {
@@ -72,20 +71,19 @@ extension BackupImporter {
         } catch {
             throw BackupOpeningFailure(error)
         }
-        let snapshot = file.snapshot(analysisSource: WebBundle.analysisSource(forFileName: fileName))
+        let snapshot = file.snapshot()
         do {
             return try writer.write { db in
                 let summary = try Self.merge(snapshot, into: db, at: date)
                 let aliases = try SongAliasRepository.map(db)
                 let fileSongIDs = Set(snapshot.songs.filter { !$0.isDeleted }.map { aliases.resolve($0.id) })
-                let songs = try SongRepository.live.order(Column("addedAt"), StoreColumn.id).fetchAll(db).map(\.song)
-                let complete = songs.filter { fileSongIDs.contains($0.id) && $0.effectiveBPM != nil && $0.effectiveKey != nil }
+                let complete = try SongRepository.liveIDsWithBPMAndKey(db).intersection(fileSongIDs)
                 let graph = TransitionGraph(try TransitionRepository.all(db))
                 return BackupOpeningReport(
                     fileName: fileName,
                     summary: summary,
                     songsWithBPMAndKey: complete.count,
-                    chainStartID: graph.chainStart(among: songs.map(\.id))
+                    chainStartID: graph.chainStart(among: try SongRepository.liveIDsOldestFirst(db))
                 )
             }
         } catch {

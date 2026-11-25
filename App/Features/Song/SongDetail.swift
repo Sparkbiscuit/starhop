@@ -339,7 +339,12 @@ private struct SongTryNext: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.ink2)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    MixCheckSummary(result: suggestion.result, from: song, to: other)
+                    // The whole reason at accessibility sizes, where three lines cut it in the inspector's narrow
+                    // column (the bookmarks agent's audit, 2026-11-18).
+                    MixCheckSummary(
+                        result: suggestion.result, from: song, to: other,
+                        lines: dynamicTypeSize.isAccessibilitySize ? 8 : 2
+                    )
                         .padding(.top, 2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

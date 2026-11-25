@@ -25,22 +25,23 @@ struct LibraryWork: Equatable {
     var fraction: Double
 
     /// The Apple Music lookups come first, then the files, then the previews. Files count every file
-    /// imported, read or not yet: each is read once, so there's no silent re-read to leave out.
+    /// imported and every song still missing its BPM or key; a launch's re-read of a song that has both (the
+    /// analyzer improved) runs quietly, as preview re-reads do (docs/plans/analyzer.md, 3.4).
     @MainActor
     init?(backfill: CatalogBackfillQueue, analysis: PreviewAnalysisQueue, files: FullTrackQueue? = nil) {
         if backfill.isBusy {
             let total = backfill.runDone + backfill.remaining
             stage = backfill.looksOffline ? .waitingForConnection : .finding(remaining: backfill.remaining)
             fraction = total > 0 ? Double(backfill.runDone) / Double(total) : 0
-        } else if let files, files.isBusy {
-            let total = files.runTotal
+        } else if let files, files.visibleRemaining > 0 {
+            let total = files.visibleTotal
             switch files.pause {
             case .lowPower?: stage = .filesPaused(lowPower: true)
             case .hot?: stage = .filesPaused(lowPower: false)
             // In the background nothing shows; back in front, the reading goes on.
-            case .background?, nil: stage = .readingFiles(done: files.runDone, total: total)
+            case .background?, nil: stage = .readingFiles(done: files.visibleDone, total: total)
             }
-            fraction = total > 0 ? Double(files.runDone) / Double(total) : 0
+            fraction = total > 0 ? Double(files.visibleDone) / Double(total) : 0
         } else if analysis.missingRemaining > 0 {
             // Only songs missing a key or BPM count; re-reads of songs that have both run silently, so the
             // line never sits at "0 of 32" over a library that's complete (usability-1 gate, 1).

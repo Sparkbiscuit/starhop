@@ -1,0 +1,74 @@
+# First-use walk, 2026-11-24
+
+A fresh install on starhop-phone and starhop-ipad, walked by hand as someone who has never seen Starhop:
+- Jot from an empty library;
+- Paste Notes and its review;
+- Add Songs;
+- the Star Map in Keys and Links;
+- a set built and played in Booth, then ended;
+- on iPad, the seeded library, a song's links and Try Next, a transition edited.
+
+The Mac's own items are at the end.
+
+**Ranked by what each costs a DJ mid-set.** Most of the app already feels right under the finger. Jot's "A > B" fills both fields, Booth's Mixed In and Back are quick, and the set page's energy line and After Cola read at a glance.
+
+## Fixed (batch 1, ad/visual-polish)
+
+1. **Booth's Up Next lost the key and BPM.** The row showed "4B 125". Once it was picked, the card showed the title alone, unless the hop shifted the key.
+   - The card now carries the key and the BPM at the top right, as the rows do.
+   - The fork shows when the hop plays it in another key.
+   - VoiceOver says both.
+2. **The iPad inspector had no way back.** A link opened from a song's Mixes Into replaced the song, with no way back to it.
+   - "‹ Language" in gold now sits at the inspector's top and returns to the song.
+   - It's the Mac's inspector too.
+3. **The Star Map's song card sat on the line under it.** The card reserved 62pt for the iPhone's view control, which is about 71pt with its margin.
+   - With "Reading BPM and key" showing, the card's foot touched the line.
+   - Without the line, the card touched the control.
+   - The control is now measured, so the card keeps its 8pt and grows with the text size.
+4. **Pinned list headers had rows drawing through them.** "Songs" sat over "Get Lucky" in Paste Notes' review.
+   - Each header now carries the night behind it: Paste Notes' review and its search, Import a File, the Library's Apple Music results, Jot's Recent, the song picker and Apple Music's playlists.
+   - One shared modifier, `nightListHeader()`.
+5. **The "Saved" page after Paste Notes and Import a File** was the system's grey, with a seam against the night bar under it. "Show in Star Map" wrapped onto two lines.
+   - The page is now the night.
+   - Done takes its own width beside the gold button, so the gold one keeps to one line.
+6. **Jot's search showed nothing while Apple Music looked.** For about a second the only row was "Add 'Cola', Not in your library yet". That invites a bare, unmatched song.
+   - A quiet "Apple Music" row with a small spinner now holds the place where its songs will come.
+7. **Jot's key chip was a bare tuning fork** before the key was known, which meant nothing to someone new. It now reads "Key" beside the fork, and the code once the key is known.
+8. **Paste Notes' Paste button** was the system's rounded square beside the Read Notes capsule. It's now a capsule.
+
+## For the lead (model, parser, analyzer)
+
+1. **Preview tempos were far off** for two well-known songs:
+   - Strobe (deadmau5) read 176; it's about 128.
+   - Opus (Eric Prydz) read 89; it's about 126.
+
+   The set's chips then said "−30% ½" and "Key −7". Everything downstream trusts the BPM, so this costs the most.
+2. **Paste Notes' parser:**
+   - "Lady (Hear Me Tonight) mashup" became the song "Lady mashup", with "Hear Me Tonight" as the link's note. A title's own parentheses are read as a note.
+   - The word "mashup" at the end didn't make a mashup; only x, vs and / do.
+3. **Matching:**
+   - "Music Sounds Better With You" matched NEIL FRANCES' cover, not Stardust.
+   - 5 of 7 rows said "Check this one", even FISHER's Losing It. When nearly every row is flagged, the flag stops meaning anything.
+4. **Booth's Mixed In left the link as an Idea.** Opus → Losing It was mixed in, the night ended, and the set page still said Idea. Should mixing it in make it Played, or at least Heard? Your call.
+
+## Logged, not fixed yet
+
+- **The first jot is invisible in Keys.** Both songs wait under "No key yet" for about 20 seconds, with no line between them. Links shows it at once. (Medium. Could the map open on Links when nothing has a key yet?)
+- **The nameplate covers the wheel's top** while the "No key yet" cluster is tall: Opus's label was cut. It's brief, while keys are read. (Low.)
+- **The add-to-set picker is alphabetical.** It doesn't lift Losing It after Opus, though they're linked. The set page's "After Cola" already does this after the fact. (Low.)
+- **iPad's sidebar puts a bare "2" beside Add Songs** while songs are read. It's designed (usability-1), but it reads like "2 added". (Low.)
+- **Booth's Request sheet opens empty** until he types. (Low.)
+
+## The Mac and the Nick pass (batch 2)
+
+1. **System blue in Status and Find a Path's Songs Between.** macOS draws a system segmented control in the person's accent, so most Macs saw blue. Both, and the Star Map's view control, now use `NightSegmented`: a `surface2` track with the chosen segment in `surface3`, as the iPad draws it. The Library table's selected row keeps the system accent, by Nick's call.
+2. **Find a Path ran off a 1280×800 window.** The sheet is now 640pt tall, not 760.
+3. **A file review's empty key outline read as a checkbox.** A row with no key and no BPM yet, or one set to Skip, now shows no facts line at all.
+4. **The Song page said "From your DJ app" three times.** When the key, BPM and energy share one source, the strip now says it once, under the tiles.
+5. **A transition's tempo chip when either side is a preview estimate** reads "≈+2.7%". A far estimate goes quiet, and VoiceOver adds "estimate".
+6. **The sky's inspector with no star selected** now says what selecting one does, beside the unlit mark. It shows once the map fixes land.
+7. **The inspector's back button** only shows when the open link starts or ends at the song it goes back to.
+
+Left as is:
+- **The glyph at Paste Notes' caret** is macOS's own input-source indicator. It fades by itself.
+- **The Camelot code over the key name**, per Nick.

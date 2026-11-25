@@ -33,7 +33,7 @@ extension LibraryActions {
             var result = NotesImportResult()
             var landed: [String: String] = [:]
             if !plan.songs.isEmpty {
-                let added = try editor.addSongs(plan.songs)
+                let added = try editor.addSongs(plan.songs, reviving: true)
                 register(added.undo, named: .undoImportNotes)
                 landed = added.songIDs
                 if case let .deleteSongs(ids)? = added.undo { result.newSongs = ids.count }

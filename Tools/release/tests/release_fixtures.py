@@ -150,6 +150,7 @@ class Sandbox:
             path = self.bin / name
             path.write_text(text)
             path.chmod(path.stat().st_mode | stat.S_IEXEC)
+        self.record_by_default = True   # upload-testflight.sh refuses a commit without a verify record; see script()
         self.git("init", "-q", "-b", "main")
         self.commit("one")
         self.git("init", "-q", "--bare", "-b", "main", str(self.base / "origin.git"), cwd=self.base)
@@ -172,7 +173,24 @@ class Sandbox:
         self.git("add", "-A")
         self.git("commit", "-q", "--allow-empty", "-m", message)
 
+    def write_record(self, sha: str | None = None, mode: str = "default", stages: str = "stage xcodegen pass 1s\n"):
+        """A verification record for sha (HEAD by default), written by the real verify-gate.sh function."""
+        sha = sha or self.git("rev-parse", "HEAD")
+        stages_file = self.base / "stages.txt"
+        stages_file.write_text(stages)
+        subprocess.run(["bash", "-c", 'ROOT="$1"; source "$1/Tools/release/verify-gate.sh"; gate_write_record "$2" "$3" "Xcode 0" "$4"',
+                        "bash", str(self.root), sha, mode, str(stages_file)], check=True, env=self.env())
+
+    def record_file(self, sha: str | None = None) -> Path:
+        return self.root / ".git/starhop-verify" / f"{sha or self.git('rev-parse', 'HEAD')}.ok"
+
     def script(self, name: str, *args, **env) -> subprocess.CompletedProcess:
+        # The release flow tests aren't about the gate: give HEAD a passing record, unless a test turns that off.
+        if name == "upload-testflight.sh" and self.record_by_default and not self.record_file().exists():
+            self.write_record()
+            # A tree that starts dirty (the --allow-dirty and --validate-only tests) has no record to cover it.
+            if self.git("status", "--porcelain", "--untracked-files=no") or self.untracked("App", "Widgets", "Packages"):
+                args = (*args, "--skip-verify", "sandbox: this test starts dirty")
         return subprocess.run([str(self.root / "Tools/release" / name), *args], text=True,
                               capture_output=True, env=self.env(**env), cwd=self.root)
 

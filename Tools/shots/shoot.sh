@@ -125,6 +125,8 @@ trap 'exit 130' INT TERM
 # --- Build ----------------------------------------------------------------------------------------------
 if (( build )); then
   mkdir -p "$root/build"
+  # The project is generated and untracked, and goes stale when a merge adds files (2026-11-18).
+  (cd "$root" && xcodegen generate --spec project.yml --quiet) || { log "xcodegen failed"; exit 1; }
   if (( need_phone || need_ipad )); then
     log "building for the iOS Simulator"
     tmo 1500 xcodebuild build -project "$root/Starhop.xcodeproj" -scheme Starhop -configuration Debug \
@@ -199,7 +201,7 @@ shoot_mac() {   # shoot_mac <out png> <appearance> <args...>
   mkdir -p "$mac_container/tmp"
   [[ -n $seed ]] && cp "$seed" "$mac_container/tmp/"
   local rect_file="$mac_container/tmp/starhop-window-rect.txt"
-  rm -f "$rect_file"
+  rm -f "$rect_file" "$rect_file.front"
   # The app comes to the front after the delay and writes its window's rect; screencapture then takes
   # what the window server draws there (Liquid Glass and sheets included), and the app is stopped by PID.
   "$binary" -ApplePersistenceIgnoreState YES -StarhopAppearance "$appearance" -StarhopNoTips YES -StarhopWindowSize 1280x800 \
@@ -207,8 +209,21 @@ shoot_mac() {   # shoot_mac <out png> <appearance> <args...>
   local pid=$! t=0
   until [[ -s $rect_file ]] || (( t >= (mac_delay + 20) * 2 )); do sleep 0.5; t=$((t + 1)); done
   local status=0
-  if [[ -s $rect_file ]]; then
+  # The app writes "obscured" instead of a rect when another app's window (or the Dock) covers its
+  # window, and keeps <rect>.front at 1 only while nothing does. `screencapture -R` takes whatever is on
+  # screen, so a shot is taken only when the window is in front, and thrown away if it wasn't still in
+  # front just after: on 2026-11-18 a whole run caught Nick's own windows instead (docs/lessons.md).
+  front() { [[ $(cat "$rect_file.front" 2>/dev/null) == 1 ]]; }
+  if [[ $(cat "$rect_file" 2>/dev/null) == obscured ]]; then
+    log "the window wasn't in front for $png; no shot taken"; status=1
+  elif [[ -s $rect_file ]] && front; then
     tmo 30 screencapture -x -R "$(cat "$rect_file")" "$png" || status=1
+    sleep 0.3
+    if ! front; then
+      rm -f "$png"; log "the window was covered while $png was taken; shot deleted"; status=1
+    fi
+  elif [[ -s $rect_file ]]; then
+    log "the window wasn't in front for $png; no shot taken"; status=1
   else
     log "no window rect for $png"; status=1
   fi

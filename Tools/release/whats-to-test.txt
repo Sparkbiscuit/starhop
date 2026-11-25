@@ -1,8 +1,10 @@
-Shazam capture, Booth from the Dynamic Island, and new widgets and controls.
-- New: Listen. In Jot, tap Listen in an empty song and Shazam names what's playing. When both songs came from Listen, the pair saves as Heard and Jot stays open for the next one (A to B, then B to C). DJ edits and pitched mixes often don't match. The first time, it asks for the microphone. On iPhone, iPad and Mac.
-- New: a Listen quick action (press and hold the app icon), and Listen and Booth controls for Control Center, the Lock Screen and the Action button, beside Jot's gold one.
-- New: the Try Next widget, small and medium. One untried pair that should work, a new one each day at 6am. Tap it to jot that pair.
-- Booth's Live Activity: long-press the Dynamic Island for Mixed In and Back. The Lock Screen's how line reads "In 0:32 · Echo Out".
-- iCloud sync is built in but stays off in TestFlight for now: the Library (and Settings on the Mac) says "iCloud sync is coming soon".
-- Mix check's reasons show whole BPMs.
-Try: Listen to a song from a speaker, then the next one; open Control Center and add Listen and Booth; press Mixed In in the island with the app closed.
+Your music files are remembered, and a one-time cleanup.
+- One time, as the app opens: Starhop takes out exactly what last week's sync test added to your library (288 songs, 16 transitions, 3 sets and 6 ideas), matched by ID, never by title. Your own songs, and djay's details on them, stay. It saves a full backup first, in Files > On My iPhone > Starhop ("Starhop Library before cleanup").
+- Imported music files are remembered. Quit mid-read and the rest are read at the next launch. A moved or missing file waits quietly and is looked for again, and when the analyzer improves, your files are read again by themselves.
+- Each song shows its file's state: reading, read from the whole file, or couldn't be read and why (copy-protected, damaged, not found, still in iCloud).
+- Adding a song you'd deleted, from Jot, Add Songs or Paste Notes, brings it back.
+- Values from the old web version now show as estimates.
+- Polish all over, at every text size: Booth's Up Next keeps its key and BPM, the iPad inspector has a way back from a transition to its song, list headers stay clear, and Jot shows when it's searching Apple Music.
+- On the Mac, the transition page, Find a Path and the map's view control take the night colours instead of system blue, and Find a Path fits a small window. A tempo change worked out from a preview estimate shows as ≈.
+- iCloud sync stays off in TestFlight for now.
+Try: on the Mac, import a few songs from your rips folder, quit, and open Starhop again. They should still be read, with nothing to pick again.

@@ -67,6 +67,7 @@ struct NotesReview: View {
             .foregroundStyle(.ink2)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
+            .nightListHeader()
     }
 
     /// What a transition's end is called, and whether it's a song.
@@ -518,6 +519,7 @@ struct NoteSearchPage: View {
             .foregroundStyle(.ink2)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
+            .nightListHeader()
     }
 
     private func resultRow(cover: some View, title: String, artists: String, pick: @escaping () -> Void) -> some View {

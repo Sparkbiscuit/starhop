@@ -4,7 +4,8 @@ import SwiftUI
 /// The top of the transition editor (docs/design/m1-screens.md, Transition, 1): the two songs side by side,
 /// each with its art over its title, artists, key and BPM, and between the arts, at their middle height, the
 /// hop: a 3pt line in a gradient from the first song's key colour to the second's, ending in a 6pt dot in
-/// the second's colour. A mashup shows the merge arrows there instead. Under the line, in a 44pt seam
+/// the second's colour, dashed while the pair is an idea or heard and solid once tested or played, as the Star
+/// Map draws it (docs/design/star-map.md, Status). A mashup shows the merge arrows there instead. Under the line, in a 44pt seam
 /// between the two columns, the star.
 ///
 /// The art plays the song's preview, as every artwork does (docs/spec/legal.md: play is one tap away
@@ -13,6 +14,8 @@ struct TransitionHeader: View {
     let from: Song
     let to: Song
     let kind: TransitionKind
+    /// Dashed for an idea or a heard pair, solid once tested or played.
+    let status: TransitionStatus
     /// 88 in the sheet, 64 in the inspector.
     let artSize: CGFloat
     let isStarred: Bool
@@ -116,7 +119,7 @@ struct TransitionHeader: View {
                 .offset(y: artSize / 2 - 10)
                 .accessibilityLabel(Text(.mapStatusMashup))
         } else {
-            HopLine(from: keyColor(from), to: keyColor(to))
+            HopLine(from: keyColor(from), to: keyColor(to), isDashed: status < .tested)
                 .frame(width: lineLength, height: 6)
                 .offset(y: artSize / 2 - 3)
                 .accessibilityHidden(true)
@@ -154,15 +157,16 @@ struct TransitionHeader: View {
     }
 }
 
-/// The hop between the two songs: a 3pt line with round caps, shading from the first key's colour to the
-/// second's, and a 6pt dot in the second's at its end.
+/// The hop between the two songs: a 3pt line shading from the first key's colour to the second's, with a 6pt
+/// dot in the second's at its end. Round caps when solid; dashed [4, 4] with butt caps for an idea or a heard
+/// pair, the map's own dash.
 private struct HopLine: View {
     let from: Color
     let to: Color
+    let isDashed: Bool
 
     var body: some View {
-        Capsule()
-            .fill(LinearGradient(colors: [from, to], startPoint: .leading, endPoint: .trailing))
+        line
             .frame(height: 3)
             .frame(maxHeight: .infinity)
             .overlay(alignment: .trailing) {
@@ -170,5 +174,31 @@ private struct HopLine: View {
                     .fill(to)
                     .frame(width: 6, height: 6)
             }
+    }
+
+    private var gradient: LinearGradient {
+        LinearGradient(colors: [from, to], startPoint: .leading, endPoint: .trailing)
+    }
+
+    @ViewBuilder
+    private var line: some View {
+        if isDashed {
+            HopPath()
+                // Short of the dot, so the last dash never runs into it.
+                .stroke(gradient, style: StrokeStyle(lineWidth: 3, lineCap: .butt, dash: [4, 4]))
+                .padding(.trailing, 6)
+        } else {
+            Capsule().fill(gradient)
+        }
+    }
+}
+
+/// A straight line through the middle of its frame, from the leading edge to the trailing.
+private struct HopPath: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
     }
 }

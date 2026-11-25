@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopStore
 import SwiftUI
 
 /// One song in the iPhone Library (docs/design/m0-screens.md, SongRow): the art, which plays the preview,
@@ -11,11 +12,15 @@ struct SongRow: View {
     /// While the Library fits a song: what the mix check says about this one after it, shown after the
     /// artist (the band, or a proven link's flames).
     var fit: MixCheckResult?
+    /// In the Couldn't Read list: why its music file wasn't read, after the artist ("Dom Dolla · File not
+    /// found"). Its context menu then leads with the file's action.
+    var fileReason: LocalizedStringResource?
 
     @Environment(AppModel.self) private var app
     @Environment(PreviewPlayer.self) private var player
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .footnote) private var keyColumn: CGFloat = 40
     @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 48
@@ -57,7 +62,10 @@ struct SongRow: View {
             .tint(.swipeSlate)
         }
         .contextMenu {
-            SongMenuItems(song: song, app: app, player: player, library: library, actions: actions)
+            SongMenuItems(
+                song: song, app: app, player: player, library: library, actions: actions, files: fileReading,
+                fileActionFirst: fileReason != nil
+            )
         }
     }
 
@@ -68,11 +76,16 @@ struct SongRow: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             HStack(spacing: 6) {
-                // The artist truncates first; the band keeps its words.
+                // The artist truncates first; the band and the reason keep their words.
                 Text(verbatim: song.display.artists)
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
                     .lineLimit(1)
+                if let fileReason {
+                    LibraryFileReason(reason: fileReason)
+                        .foregroundStyle(.ink2)
+                        .layoutPriority(1)
+                }
                 if let fit {
                     LibraryFitMark(result: fit)
                         .layoutPriority(1)
@@ -99,6 +112,10 @@ struct SongRow: View {
             Text(verbatim: song.display.artists)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
+            if let fileReason {
+                LibraryFileReason(reason: fileReason, leadingDot: false)
+                    .foregroundStyle(.ink2)
+            }
             if let fit {
                 LibraryFitMark(result: fit)
             }
@@ -110,18 +127,36 @@ struct SongRow: View {
 }
 
 /// What a song's context menu offers, in a row or the table: Show on Map, the preview, Add Next… (the Song
-/// Picker), Add to Set ▸, Apple Music. The models come in as values: the Mac builds a table's menu where the
-/// scene's models can't be found.
+/// Picker), Add to Set ▸, Apple Music, then while it applies Read File Again or Locate File… for its music
+/// file (first instead, in the Couldn't Read list). The models come in as values: the Mac builds a table's
+/// menu where the scene's models can't be found.
 struct SongMenuItems: View {
     let song: Song
     let app: AppModel
     let player: PreviewPlayer
     let library: LibraryModel
     let actions: LibraryActions
+    var files: FullTrackQueue?
+    /// The Couldn't Read list: the file's action leads.
+    var fileActionFirst = false
 
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        let hasFileAction = FileActions.available(for: song, files: files) != nil
+        if hasFileAction, fileActionFirst {
+            SongFileMenuItem(song: song, files: files, library: library, app: app)
+            Divider()
+        }
+        items
+        if hasFileAction, !fileActionFirst {
+            Divider()
+            SongFileMenuItem(song: song, files: files, library: library, app: app)
+        }
+    }
+
+    @ViewBuilder
+    private var items: some View {
         Button {
             app.showOnMap(song.id)
         } label: {

@@ -69,6 +69,29 @@ extension EditStep {
     }
 }
 
+/// What `LibraryEditor.addSongs(_:reviving:at:)` did. Values only: the app words it.
+public struct SongAddition: Sendable, Hashable {
+    /// Each incoming song's ID, and the live library song it landed on (its own ID when it was added). A
+    /// song kept deleted isn't here.
+    public var songIDs: [String: String]
+    /// Deletes the songs the add brought in, new or revived, or nil when it brought in none. Undoing a
+    /// revive tombstones the song again with the undo's date, the way undoing a re-added transition does, so
+    /// the undo also wins on other devices; the original delete's own undo then leaves the song alone.
+    public var undo: EditStep?
+    /// The deleted songs the add brought back (only with `reviving`), in the order the incoming songs named
+    /// them. Also among `undo`'s songs.
+    public var revivedSongIDs: [String]
+    /// How many incoming songs matched only a deleted song and stayed deleted (only without `reviving`).
+    public var keptDeleted: Int
+
+    public init(songIDs: [String: String] = [:], undo: EditStep? = nil, revivedSongIDs: [String] = [], keptDeleted: Int = 0) {
+        self.songIDs = songIDs
+        self.undo = undo
+        self.revivedSongIDs = revivedSongIDs
+        self.keptDeleted = keptDeleted
+    }
+}
+
 // MARK: - Fields
 
 /// One editable field of a value, by key path, with what a field step needs: whether two values differ in
@@ -289,21 +312,35 @@ extension LibraryEditor {
         }
     }
 
-    /// Adds songs typed or found in the app (Jot, Add from Apple Music), merging each with a library song it
-    /// matches the way a source import does (`SourceImporter`): a match fills only its gaps, and a song with
-    /// no match goes in under its own ID.
-    /// - Returns: each incoming song's ID and the live library song it landed on, and the step that reverses
-    ///   the songs it added (deleting them), or nil when every one matched a song already there.
+    /// Adds songs typed or found in the app (Jot, Add from Apple Music, Booth, Paste Notes) or read from a
+    /// file, merging each with a library song it matches the way a source import does (`SourceImporter`): a
+    /// match fills only its gaps, and a song with no match goes in under its own ID.
+    ///
+    /// A song that matches only one the user deleted stays deleted unless `reviving` is on (`keptDeleted`
+    /// counts them, and they're missing from `songIDs`). With `reviving`, the deleted song comes back: its
+    /// tombstone is cleared, its gaps are filled, and it's stamped as changed after its delete, so the add
+    /// wins over the delete on every device (docs/plans/sync.md, "Merge rules" 3). Its old transitions and set
+    /// slots stay deleted. Turn it on for a song the user picked on purpose (Jot, the Library's Add from Apple
+    /// Music, Booth's add, Paste Notes); leave it off for bulk imports (a file, CSV, rekordbox), which mustn't
+    /// bring back what the user deleted.
+    /// - Returns: each incoming song's ID and the live library song it landed on; the step that reverses the
+    ///   add (deleting the songs it added or revived, so a revived song gets its tombstone back), or nil when
+    ///   every one matched a live song already there; and what was revived or kept deleted.
     @discardableResult
-    public func addSongs(_ songs: [Song], at: Date = Date()) throws -> (songIDs: [String: String], undo: EditStep?) {
+    public func addSongs(_ songs: [Song], reviving: Bool = false, at: Date = Date()) throws -> SongAddition {
         let date = EpochMilliseconds.normalized(at)
         return try writer.write { db in
-            let before = Set(try SongRecord.fetchAll(db).map(\.song.id))
-            let report = try SourceImporter.merge(songs, transitions: [], into: db, at: date)
+            let report = try SourceImporter.merge(songs, transitions: [], into: db, at: date, reviving: reviving)
+            let brought = Set(report.addedSongIDs + report.revivedSongIDs)
             var seen: Set<String> = []
             let added = songs.compactMap { report.songIDs[$0.id] }
-                .filter { !before.contains($0) && seen.insert($0).inserted }
-            return (report.songIDs, added.isEmpty ? nil : .deleteSongs(ids: added))
+                .filter { brought.contains($0) && seen.insert($0).inserted }
+            return SongAddition(
+                songIDs: report.songIDs,
+                undo: added.isEmpty ? nil : .deleteSongs(ids: added),
+                revivedSongIDs: report.revivedSongIDs,
+                keptDeleted: report.keptDeleted
+            )
         }
     }
 

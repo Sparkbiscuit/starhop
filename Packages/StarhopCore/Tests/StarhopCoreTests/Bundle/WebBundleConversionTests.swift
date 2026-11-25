@@ -59,43 +59,46 @@ struct WebBundleConversionTests {
         #expect(song.origin == nil)
     }
 
-    @Test("The analysis becomes resolved values marked web by default")
-    func analysisAsWeb() throws {
+    @Test("The analysis becomes the web analyzer's preview estimates, version 1, whatever the file's name")
+    func analysisAsPreviewEstimates() throws {
         let song = try song("am:101")
         let bpm = try #require(song.bpm)
         #expect(bpm.value == 124.2)
-        #expect(bpm.source == .web)
+        #expect(bpm.source == .previewEstimate)
+        #expect(bpm.analyzerVersion == 1)
         #expect(bpm.confidence == 0.81)
         #expect(bpm.candidates == [124.2, 62.1, 248.4])
         #expect(bpm.date == song.updatedAt)
         let key = try #require(song.key)
         #expect(key.value == MusicalKey(tonic: 9, mode: .minor))
-        #expect(key.source == .web)
+        #expect(key.source == .previewEstimate)
+        #expect(key.analyzerVersion == 1)
         #expect(key.confidence == 0.42)
         #expect(key.candidates == [MusicalKey(tonic: 9, mode: .minor), MusicalKey(tonic: 0, mode: .major)])
         let energy = try #require(song.energy)
         #expect(energy.value == 7)
-        #expect(energy.source == .web)
+        #expect(energy.source == .previewEstimate)
+        #expect(energy.analyzerVersion == 1)
         #expect(energy.confidence == 0)
     }
 
-    @Test("The enriched seed's analysis is a preview estimate")
-    func analysisAsPreviewEstimate() throws {
-        let enriched = BundleFixture.bundle().snapshot(analysisSource: .previewEstimate)
-        let song = try #require(enriched.song(id: "am:101"))
-        #expect(song.bpm?.source == .previewEstimate)
-        #expect(song.key?.source == .previewEstimate)
-        #expect(song.energy?.source == .previewEstimate)
-    }
-
-    @Test("Only an enriched file name marks preview estimates")
-    func analysisSourceByName() {
-        #expect(WebBundle.analysisSource(forFileName: "DJ notes.enriched.segue.json") == .previewEstimate)
-        #expect(WebBundle.analysisSource(forFileName: "DJ Notes.ENRICHED.segue.json") == .previewEstimate)
-        #expect(WebBundle.analysisSource(forFileName: "DJ notes.segue.json") == .web)
-        #expect(WebBundle.analysisSource(forFileName: "segue-backup-2026-11-15.segue.json") == .web)
-        #expect(WebBundle.analysisSource(forFileName: "enriched.segue.json") == .web)
-        #expect(WebBundle.analysisSource(forFileName: nil) == .web)
+    /// Stored as `web` (tier 3), energy v1 stuck: the analyzer never offered to replace it.
+    @Test("A newer analyzer replaces the energy it has moved on, and keeps the BPM and key it hasn't")
+    func newerAnalyzerReplacesEnergy() throws {
+        let song = try song("am:101")
+        let versions = AnalyzerVersions(current: 2, bpm: 1, key: 1, energy: 2)
+        #expect(song.wantsPreviewAnalysis(versions))
+        let now = BundleFixture.date(500)
+        let estimates = AnalyzerEstimates(
+            bpm: ResolvedValue(value: 124, source: .previewEstimate, confidence: 0.9, date: now, analyzerVersion: 2),
+            key: ResolvedValue(value: MusicalKey(tonic: 2, mode: .minor), source: .previewEstimate, confidence: 0.9, date: now, analyzerVersion: 2),
+            energy: ResolvedValue(value: 5, source: .previewEstimate, confidence: 0, date: now, analyzerVersion: 2)
+        )
+        let analyzed = song.applyingEstimates(estimates, versions: versions)
+        #expect(analyzed.energy?.value == 5)
+        #expect(analyzed.bpm == song.bpm, "BPM's floor is still 1")
+        #expect(analyzed.key == song.key)
+        #expect(!analyzed.wantsPreviewAnalysis(versions))
     }
 
     @Test("rekordbox values are tier 1 and win over the analysis; overrides stay the user's")
@@ -104,7 +107,7 @@ struct WebBundleConversionTests {
         #expect(song.bpm == ResolvedValue(value: 125.5, source: .rekordbox, confidence: 1, date: song.updatedAt))
         #expect(song.key == ResolvedValue(value: MusicalKey(tonic: 7, mode: .minor), source: .rekordbox, confidence: 1, date: song.updatedAt))
         #expect(song.bpm?.source.tier == 1)
-        #expect(song.energy?.source == .web)
+        #expect(song.energy?.source == .previewEstimate)
         #expect(song.bpmOverride == 126)
         #expect(song.keyOverride == MusicalKey(tonic: 2, mode: .major))
         #expect(song.energyOverride == 8)

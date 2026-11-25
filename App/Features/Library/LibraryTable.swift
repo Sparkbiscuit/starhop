@@ -1,4 +1,5 @@
 import StarhopCore
+import StarhopStore
 import SwiftUI
 
 /// The Library on iPad and the Mac (docs/design/m0-screens.md, Library): a table with Title (the art,
@@ -35,11 +36,14 @@ struct LibraryTable: View {
     /// While the Library fits a song: what the mix check says about each row's song after it, shown after
     /// the artist.
     var fitResults: [String: MixCheckResult] = [:]
+    /// In the Couldn't Read list: why each row's music file wasn't read, after the artist in the title cell.
+    var fileReasons: [String: LocalizedStringResource] = [:]
 
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
+    @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -262,6 +266,9 @@ struct LibraryTable: View {
 
             TableColumn(header(.key, .librarySortKey), sortUsing: SongComparator(.key, order: .forward)) { song in
                 KeyBadge(song.effectiveKey, size: keySize, songID: song.id)
+                    // On the selected row's `surface3` the 16% fill left the A keys under 4.5:1 (8A 4.35,
+                    // 6A 4.43); at 10% every key is 4.85 or better (audit 2026-11-18 night).
+                    .environment(\.keyBadgeOnSelection, app.selection.contains(song.id))
                     .frame(maxWidth: .infinity, alignment: Self.keyAlignment)
                     .ownCellColors()
                     .columnProbe(.key, report: reportEdges)
@@ -401,7 +408,10 @@ struct LibraryTable: View {
     @ViewBuilder
     private func menu(_ ids: Set<String>) -> some View {
         if ids.count == 1, let id = ids.first, let song = library.song(id) {
-            SongMenuItems(song: song, app: app, player: player, library: library, actions: actions)
+            SongMenuItems(
+                song: song, app: app, player: player, library: library, actions: actions, files: fileReading,
+                fileActionFirst: fileReasons[id] != nil
+            )
         } else if ids.count == 2 {
             // Two songs selected: the path between them, in the order they sit in the table.
             let ordered = songs.map(\.id).filter { ids.contains($0) }
@@ -431,6 +441,11 @@ struct LibraryTable: View {
                         .font(.subheadline)
                         .cellText(.secondary)
                         .lineLimit(nameLines)
+                    if let reason = fileReasons[song.id] {
+                        LibraryFileReason(reason: reason)
+                            .cellText(.secondary)
+                            .layoutPriority(1)
+                    }
                     if let fit = fitResults[song.id] {
                         LibraryFitMark(result: fit)
                             .layoutPriority(1)

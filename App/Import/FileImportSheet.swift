@@ -240,15 +240,19 @@ struct FileImportSheet: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
+        // A pushed page draws the system grey unless told; the bar under it is the night.
+        .background(Color.nightNavy)
     }
 
     private var summaryButtons: some View {
         HStack(spacing: 12) {
             Button { onDone() } label: {
+                // Its own width beside Show in Star Map, so the gold one keeps to one line; full width alone.
                 Text(.actionDone)
                     .font(.body.weight(.semibold))
                     #if os(iOS)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: model.result?.showSongID == nil ? .infinity : nil)
+                    .padding(.horizontal, model.result?.showSongID == nil ? 0 : 10)
                     #endif
             }
             .buttonStyle(.glass)
@@ -389,6 +393,7 @@ private struct FileImportReview: View {
             .foregroundStyle(.ink2)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
+            .nightListHeader()
     }
 }
 
@@ -529,7 +534,9 @@ private struct TrackReviewRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             // The key and BPM the file brings, where every song row has them; the whole row is the match
             // menu's label, so it needs no chevrons (should-fix 3).
-            if choice != .skip {
+            // With neither (a music file before it's read), nothing: an empty key outline alone in the row
+            // read as a checkbox (Nick pass, 504 dry run). The key comes once Starhop reads the file.
+            if choice != .skip, track.key?.value != nil || track.bpm?.value != nil {
                 SongRowFacts(key: track.key?.value, bpm: track.bpm?.value)
             }
         }

@@ -7,15 +7,21 @@ import SwiftUI
 /// (m:ss), each with where it came from beneath ("Estimate" or "From your backup", or "Apple Music" under a
 /// length recorded as Apple's). Two by two at accessibility sizes. Never glass: it's content, not a control.
 ///
-/// While the song's BPM, key or energy is still coming (its preview is being found in Apple Music or read),
-/// the line under the strip says "Reading BPM and key…", so the question marks aren't left bare. It's the
-/// line "All estimates from the preview" takes once they're in, so the words swap in place and the strip
-/// never moves. A song whose three values were all read from its music file says "Read from the whole file"
-/// there instead (docs/plans/analyzer.md, 3.6, state 3; the full set of states waits for step 9).
+/// One line under the strip says what's happening to the song's values, its words swapping in place so the
+/// strip never moves (docs/design/analyzer-states.md, On a song). The first that applies wins:
+/// - the song's music file couldn't be found (with Locate File…), couldn't be read (with Read Again), is
+///   copy-protected, or is over 15 minutes: always, whatever the tiles show;
+/// - its file was read but has no steady beat: while it has no BPM;
+/// - its file is still in iCloud, or waits for Low Power Mode or the heat: while a value is missing;
+/// - "Reading BPM and key…" while a value is missing and its preview or file is on the way;
+/// - "Read from the whole file" when all three values came from its file, "All estimates from the preview"
+///   when all three are estimates. Then the tiles leave their own source words out.
 struct StatStrip: View {
     let song: Song
 
     @Environment(LibraryActions.self) private var actions
+    @Environment(LibraryModel.self) private var library
+    @Environment(AppModel.self) private var app: AppModel?
     @Environment(PreviewAnalysisQueue.self) private var analysis
     @Environment(CatalogBackfillQueue.self) private var backfill
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
@@ -23,6 +29,57 @@ struct StatStrip: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isTapping = false
     @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 30
+
+    /// The line under the strip.
+    private enum Line: Hashable {
+        /// 6 to 11: the file's own words.
+        case file(LocalFileState)
+        /// 1, paused: Low Power Mode (`lowPower`) or the heat.
+        case paused(lowPower: Bool)
+        case reading
+        case wholeFile
+        case estimates
+        /// Key, BPM and energy from one other source ("From your DJ app"): said once under the strip.
+        case shared(ValueSource)
+    }
+
+    private var line: Line? {
+        let missing = song.effectiveBPM == nil || song.effectiveKey == nil || song.effectiveEnergy == nil
+        if let state = fileReading?.fileState(for: song) {
+            switch state {
+            case .notFound, .damaged, .protected, .tooLong:
+                return .file(state)
+            case .noTempo where song.effectiveBPM == nil:
+                return .file(.noTempo)
+            case .inCloud where missing:
+                return .file(.inCloud)
+            case .waiting where missing, .reading where missing:
+                switch fileReading?.pause {
+                case .lowPower?: return .paused(lowPower: true)
+                case .hot?: return .paused(lowPower: false)
+                case .background?, nil: return .reading
+                }
+            default:
+                break
+            }
+        }
+        if missing, analysis.isPending(song.id) || backfill.isPending(song.id) { return .reading }
+        if allWholeFile { return .wholeFile }
+        if allEstimates { return .estimates }
+        if let shared = sharedSource { return .shared(shared) }
+        return nil
+    }
+
+    /// The one source key, BPM and energy all came from, when they agree by the strip's words (djay and
+    /// rekordbox are both "From your DJ app"). Three tiles saying "From your DJ app" each was the same
+    /// news three times (Nick pass, 504 dry run).
+    private var sharedSource: ValueSource? {
+        guard song.keyOverride == nil, song.bpmOverride == nil, song.energyOverride == nil,
+              let key = song.key?.source, let bpm = song.bpm?.source, let energy = song.energy?.source
+        else { return nil }
+        let words = Set([key, bpm, energy].map { StatSource.resource($0).key })
+        return words.count == 1 ? key : nil
+    }
 
     /// Key, BPM and energy all estimated from the preview: say so once under the strip instead of three
     /// times (desk 2026-11-17-whole-app, item 14). Per-tile sources come back as soon as one differs.
@@ -40,52 +97,57 @@ struct StatStrip: View {
             && song.energy?.source == .fullTrackAnalysis
     }
 
-    /// Something the strip shows as unknown is on its way: the song is waiting for its preview to be found or
-    /// read, or for its music file to be read (not while the file waits for Low Power Mode or heat: the
-    /// Library says so, and "Reading" would sit there).
-    private var isReading: Bool {
-        (song.effectiveBPM == nil || song.effectiveKey == nil || song.effectiveEnergy == nil)
-            && (analysis.isPending(song.id) || backfill.isPending(song.id) || isFileReading)
-    }
-
-    private var isFileReading: Bool {
-        guard let fileReading, fileReading.pause == nil else { return false }
-        return fileReading.isPending(song)
-    }
-
-    /// A tile's source line, or none when the footer says it for all three.
+    /// A tile's source line, or none when the line under the strip says it for all three.
     private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
-        allEstimates || allWholeFile ? nil : source
+        let line = line
+        switch line {
+        case .estimates, .wholeFile, .shared: return nil
+        default: return source
+        }
     }
 
     var body: some View {
-        let isReading = isReading
+        let line = line
         VStack(alignment: .leading, spacing: 6) {
             strip
             // One line under the strip, its words swapping in place as the values arrive.
-            if isReading {
-                Text(.statReading)
-                    .font(.caption)
-                    .foregroundStyle(.ink2)
-                    .padding(.leading, 4)
-                    .accessibilityIdentifier("stat.reading")
-                    .transition(.opacity)
-            } else if allEstimates {
-                Text(.songStatsAllEstimates)
-                    .font(.caption)
-                    .foregroundStyle(.ink2)
-                    .padding(.leading, 4)
-                    .transition(.opacity)
-            } else if allWholeFile {
-                Text(.songStatsAllWholeFile)
-                    .font(.caption)
-                    .foregroundStyle(.ink2)
-                    .padding(.leading, 4)
-                    .accessibilityIdentifier("stat.wholeFile")
-                    .transition(.opacity)
+            Group {
+                switch line {
+                case let .file(state):
+                    if let words = FileStateWords.line(state) {
+                        let action = FileActions.available(for: song, files: fileReading)
+                        StatFileLine(words: words, action: action, id: "stat.file") {
+                            if let action, let fileReading {
+                                FileActions.perform(action, on: song, files: fileReading, library: library, app: app)
+                            }
+                        }
+                    }
+                case let .paused(lowPower):
+                    StatFileLine(words: lowPower ? .filePausedLowPower : .filePausedHot, id: "stat.paused")
+                case .reading:
+                    caption(.statReading, id: "stat.reading")
+                case .estimates:
+                    caption(.songStatsAllEstimates, id: "stat.allEstimates")
+                case .wholeFile:
+                    caption(.songStatsAllWholeFile, id: "stat.wholeFile")
+                case let .shared(source):
+                    caption(StatSource.resource(source), id: "stat.shared")
+                case nil:
+                    EmptyView()
+                }
             }
+            .padding(.leading, 4)
+            .transition(.opacity)
+            .id(line)
         }
-        .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isReading)
+        .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: line)
+    }
+
+    private func caption(_ words: LocalizedStringResource, id: String) -> some View {
+        Text(words)
+            .font(.caption)
+            .foregroundStyle(.ink2)
+            .accessibilityIdentifier(id)
     }
 
     private var strip: some View {
@@ -230,8 +292,9 @@ struct StatStrip: View {
     private var keyColumn: some View {
         let key = song.effectiveKey
         return StatColumn(
+            // The badge's code is the key; the name under it is the quiet other notation, as the tiles'
+            // other captions are ("8A" over "A minor"; Nick's call left to us, 2026-11-24).
             caption: key.map { Text(verbatim: KeyName.long($0)) } ?? Text(.statKey),
-            captionIsValue: key != nil,
             source: tileSource(StatSource.of(song.keyOverride != nil ? .user : song.key?.source)),
             spoken: KeyName.accessibilityLabel(key),
             valueHeight: valueHeight
@@ -348,8 +411,6 @@ private struct EnergyValue: View {
 /// One column: the value, what it is, and where it came from.
 private struct StatColumn<Value: View>: View {
     let caption: Text
-    /// True when the caption is itself a fact ("D major"), so it's primary, not secondary.
-    var captionIsValue = false
     let source: LocalizedStringResource?
     let spoken: String
     let valueHeight: CGFloat
@@ -361,7 +422,7 @@ private struct StatColumn<Value: View>: View {
                 .frame(height: valueHeight)
             caption
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(captionIsValue ? AnyShapeStyle(.primary) : AnyShapeStyle(.ink2))
+                .foregroundStyle(.ink2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if let source {

@@ -67,19 +67,17 @@ struct BackupImporterTests {
         #expect(try first.exporter.backup(exportedAt: exportedAt) == backup)
     }
 
-    @Test("A web bundle's analysis is marked by the file it came from")
-    func analysisSourceFromFileName() throws {
-        let plain = try imported(fileName: "DJ notes.segue.json")
-        #expect(try plain.songs.song(id: "am:101")?.bpm?.source == .web)
-        #expect(try plain.songs.song(id: "am:101")?.key?.source == .web)
-
-        let enriched = try imported(fileName: "DJ notes.enriched.segue.json")
-        let song = try #require(try enriched.songs.song(id: "am:101"))
-        #expect(song.bpm?.source == .previewEstimate && song.bpm?.value == 124.2)
-        #expect(song.key?.source == .previewEstimate && song.key?.value == MusicalKey(tonic: 9, mode: .minor))
-        #expect(song.energy?.source == .previewEstimate)
-        // rekordbox values stay tier 1 whatever the file is called.
-        #expect(try enriched.songs.song(id: "am:202")?.bpm?.source == .rekordbox)
+    @Test("A web bundle's analysis is the web analyzer's preview estimates, whatever the file is called")
+    func analysisIsPreviewEstimates() throws {
+        for name in ["DJ notes.segue.json", "DJ notes.enriched.segue.json", "Library.segue.json"] {
+            let database = try imported(fileName: name)
+            let song = try #require(try database.songs.song(id: "am:101"))
+            #expect(song.bpm?.source == .previewEstimate && song.bpm?.value == 124.2 && song.bpm?.analyzerVersion == 1)
+            #expect(song.key?.source == .previewEstimate && song.key?.value == MusicalKey(tonic: 9, mode: .minor))
+            #expect(song.energy?.source == .previewEstimate && song.energy?.analyzerVersion == 1)
+            // rekordbox values stay tier 1.
+            #expect(try database.songs.song(id: "am:202")?.bpm?.source == .rekordbox)
+        }
     }
 
     // Ported from web/src/lib/state.test.ts, "importing again", through the whole importer.
@@ -146,18 +144,22 @@ struct BackupImporterTests {
         #expect(try database.songs.song(id: "am:202")?.updatedAt == StoreFixture.date(1))
     }
 
-    @Test("A web value isn't replaced by a preview estimate, and a better source does replace it")
+    @Test("A bundle's preview estimate doesn't replace a better value, and a better source replaces it")
     func reimportRespectsTiers() throws {
         let database = try imported(fileName: "segue-backup.segue.json")
-        try database.importer.importData(StoreFixture.data(), fileName: "DJ notes.enriched.segue.json", at: StoreFixture.date(100_000))
-        #expect(try database.songs.song(id: "am:101")?.bpm?.source == .web)
+        // A value of unknown origin (`web`, tier 3) stays over the bundle's preview estimate (tier 4).
+        var song = try #require(try database.songs.song(id: "am:101"))
+        song.bpm = ResolvedValue(value: 123, source: .web, confidence: 0.5, date: StoreFixture.date(50_000))
+        try database.songs.save(song)
+        try database.importer.importData(StoreFixture.data(), at: StoreFixture.date(100_000))
+        #expect(try database.songs.song(id: "am:101")?.bpm?.value == 123)
 
         var rekordbox = StoreFixture.bundle()
         rekordbox.tracks[0].imported = WebValues(bpm: 124, key: MusicalKey(tonic: 9, mode: .minor))
         try database.importer.importData(StoreFixture.data(rekordbox), at: StoreFixture.date(100_001))
-        let song = try #require(try database.songs.song(id: "am:101"))
-        #expect(song.bpm?.source == .rekordbox && song.bpm?.value == 124)
-        #expect(song.energy?.source == .web)
+        let updated = try #require(try database.songs.song(id: "am:101"))
+        #expect(updated.bpm?.source == .rekordbox && updated.bpm?.value == 124)
+        #expect(updated.energy?.source == .previewEstimate)
     }
 
     @Test("A deleted record comes back when its backup is opened")
@@ -209,7 +211,7 @@ struct BackupImporterTests {
         #expect(try database.songs.count() == 0)
     }
 
-    @Test("Imports read files from disk and take the analysis source from the name")
+    @Test("Imports read files from disk")
     func importsFromURL() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "starhop-import-tests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

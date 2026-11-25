@@ -715,6 +715,7 @@ struct JotSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.ink2)
                             .textCase(nil)
+                            .nightListHeader()
                     }
                 } else {
                     rowList(rows)
@@ -732,16 +733,53 @@ struct JotSheet: View {
     }
 
     private func rowList(_ rows: [JotRow]) -> some View {
-        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-            JotRowView(row: row, reference: activeSlot == .into ? from?.song : nil, isHighlighted: isHighlighted(index)) {
-                take(row)
+        // While Apple Music looks, a quiet row holds the place its songs will take, above the song as typed:
+        // otherwise "Not in your library yet" is all there is for a second (the 2026-11-24 walk).
+        let waitAt = isSearchingCatalog ? (rows.firstIndex(where: \.isTypedOrIdea) ?? rows.count) : nil
+        return Group {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                if index == waitAt { catalogWaitingRow }
+                JotRowView(row: row, reference: activeSlot == .into ? from?.song : nil, isHighlighted: isHighlighted(index)) {
+                    take(row)
+                }
+                .listRowBackground(isHighlighted(index) ? Color.surface3 : Color.clear)
+                #if os(iOS)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                #endif
+                .listRowSeparatorTint(.hairline)
             }
-            .listRowBackground(isHighlighted(index) ? Color.surface3 : Color.clear)
-            #if os(iOS)
-            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-            #endif
-            .listRowSeparatorTint(.hairline)
+            if waitAt == rows.count { catalogWaitingRow }
         }
+    }
+
+    /// Whether Apple Music's search for what's typed hasn't answered yet (`searchCatalog`'s own test).
+    private var isSearchingCatalog: Bool {
+        let query = activeQuery
+        guard query.count >= 2, let slot = activeSlot, !(slot == .from && JotText.split(query) != nil) else { return false }
+        return catalog.query != query
+    }
+
+    /// "Apple Music" with a small spinner where its songs will come, in the rows' shape. Not a row to pick.
+    private var catalogWaitingRow: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 40, height: 40)
+                .background(Color.surface2, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            Text(.jotAppleMusic)
+                .font(.subheadline)
+                .foregroundStyle(.ink2)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .listRowBackground(Color.clear)
+        #if os(iOS)
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+        #endif
+        .listRowSeparatorTint(.hairline)
+        .transition(.opacity)
+        .accessibilityIdentifier("jot.catalogWaiting")
     }
 
     private func isHighlighted(_ index: Int) -> Bool {
@@ -1103,6 +1141,14 @@ enum JotRow: Identifiable, Hashable {
     case playing(JotPick)
     case typed(title: String, artist: String)
     case idea(String)
+
+    /// The song as typed, or the text kept as an idea: the rows after the songs.
+    var isTypedOrIdea: Bool {
+        switch self {
+        case .typed, .idea: true
+        default: false
+        }
+    }
 
     var id: String {
         switch self {
@@ -1469,11 +1515,16 @@ private struct JotKeyMenu: View {
             HStack(spacing: 6) {
                 Image(systemName: "tuningfork")
                     .foregroundStyle(isShifted ? Color.goldText : Color.ink2)
-                // No key yet: the fork alone, never a "?" (docs/design/usability-1.md, 2).
+                // No key yet: the fork and the word, never a "?" (docs/design/usability-1.md, 2). The fork
+                // alone said nothing to someone new (the 2026-11-24 walk).
                 if let played {
                     Text(verbatim: KeyName.code(played))
                         .font(.subheadline.monospaced().weight(.semibold))
                         .foregroundStyle(isShifted ? Color.primary : Color.ink2)
+                } else {
+                    Text(.statKey)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.ink2)
                 }
             }
             .padding(.horizontal, 12)

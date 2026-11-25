@@ -290,8 +290,7 @@ struct BackupRoundTripTests {
         let data = try roundTrip(database)
         try checkHeader(data, songs: 32, transitions: 14, sets: 0, ideas: 7)
 
-        // The backup's own name doesn't say ".enriched.", and the sources still come back as they were: a native
-        // backup carries each value's source, so only a web bundle's file name matters.
+        // A native backup carries each value's source, so the sources come back as they were.
         let restored = try StarhopDatabase.inMemory()
         try restored.importer.importData(data, fileName: "Starhop backup 2026-11-17.starhop.json", at: StoreFixture.date(600_000))
         let kept = try restored.songs.songs().filter { $0.bpm?.source == .previewEstimate }.count

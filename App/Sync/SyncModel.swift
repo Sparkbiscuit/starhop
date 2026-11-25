@@ -9,9 +9,10 @@ import Security
 
 /// iCloud sync for the whole app (docs/plans/sync.md): one `CloudSyncEngine` over the library's database,
 /// for every window, started once the library opens, unless the launch says not to (`SyncLaunch`: a
-/// Release build before `SyncLaunch.isOnInRelease` flips, the `-StarhopSyncOff` kill switch, a simulator, a
-/// build signed without iCloud). When it doesn't start, nothing here touches CloudKit. Everything else is
-/// the engine's: local edits are marked by the database's triggers and go up on their own.
+/// Release build before `SyncLaunch.isOnInRelease` flips, a Debug build on the real library rather than a
+/// `-StarhopScratch` one, the `-StarhopSyncOff` kill switch, a simulator, a build signed without iCloud).
+/// When it doesn't start, nothing here touches CloudKit and the app doesn't register for pushes. Everything
+/// else is the engine's: local edits are marked by the database's triggers and go up on their own.
 ///
 /// This model only wires it to the app: pushes go to the engine, the app coming to the front retries
 /// (`SyncCoordinator.retry()`, so a full iCloud tries again once there's room), and the status row, the two
@@ -46,11 +47,18 @@ final class SyncModel {
     @ObservationIgnored private var observation: AnyDatabaseCancellable?
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
 
+    #if DEBUG
+    /// The running engine, for the two-device soak's driver (App/Debug/SoakDriver.swift).
+    var debugEngine: CloudSyncEngine? { engine }
+    /// `CloudSyncEngine.start()` threw, for the soak's driver.
+    var debugStartFailed: Bool { startFailed }
+    #endif
+
     init(decision: SyncLaunch.Decision = SyncModel.launchDecision()) {
         self.decision = decision
         self.display = SyncDisplay(decision: decision, status: nil)
         #if DEBUG
-        if case let .off(reason) = decision { rawStatus = "off: \(reason)" }
+        if case let .off(reason) = decision { rawStatus = "off: \(reason.why)" }
         #endif
     }
 
@@ -88,7 +96,7 @@ final class SyncModel {
     }
 
     /// The app came to the front: a full iCloud tries again, anything the engine dropped is handed over
-    /// again, and the status is read afresh.
+    /// again, the other device's changes are fetched, and the status is read afresh.
     func appBecameActive(library: LibraryModel) {
         guard isEnabled else { return }
         guard let engine else {
@@ -97,6 +105,9 @@ final class SyncModel {
         }
         Task {
             try? await engine.coordinator.retry()
+            // What the other device changed while this app was in the background: a push may not have
+            // woken it (SyncScheduler).
+            await engine.syncNow()
             await refresh()
         }
     }
@@ -221,15 +232,20 @@ final class SyncModel {
         #endif
         #if DEBUG
         let isDebugBuild = true
+        // Debug builds sync only a scratch library: a launch with no arguments (a silent push waking the app
+        // in the background) opens the real one, and must not sync it (SyncLaunch.OffReason.realLibraryInDebug).
+        let isScratchLibrary = LibraryModel.opensScratchLibrary
         #else
         // Release: off until SyncLaunch.isOnInRelease flips, whatever the flags (the schema isn't in
         // CloudKit's Production environment yet). The entitlement isn't even read.
         let isDebugBuild = false
+        let isScratchLibrary = false
         guard SyncLaunch.isOnInRelease else { return .off(.notYetInRelease) }
         #endif
         return SyncLaunch.decide(
             arguments: ProcessInfo.processInfo.arguments, defaults: UserDefaults.standard,
-            isSimulator: isSimulator, isEntitled: hasICloudEntitlement(), isDebugBuild: isDebugBuild
+            isSimulator: isSimulator, isEntitled: hasICloudEntitlement(), isDebugBuild: isDebugBuild,
+            isScratchLibrary: isScratchLibrary
         )
     }
 

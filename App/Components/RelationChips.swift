@@ -74,25 +74,39 @@ struct RelationChips: View {
             chip(Self.chipKeyLabel(key), score: key.score)
         }
         if let tempo {
-            chip(Self.tempoLabel(tempo), score: tempo.score)
+            // A tempo from the 30-second preview can be off by half or double, so a guess says so ("≈") and a
+            // hard verdict drawn from one stays quiet: a confident red "−30% ½" from a guess cost more than it
+            // told (the 2026-11-24 walk). Good and trick keep their colour.
+            if tempoIsEstimate {
+                chip("≈" + Self.tempoLabel(tempo), score: tempo.score, quiet: tempo.score < 0.55)
+            } else {
+                chip(Self.tempoLabel(tempo), score: tempo.score)
+            }
         }
     }
 
-    private func chip(_ text: String, score: Double) -> some View {
+    /// Whether either song's tempo is only the preview's estimate (no override, no better source).
+    private var tempoIsEstimate: Bool {
+        [from, to].contains { $0.bpmOverride == nil && $0.bpm?.source == .previewEstimate }
+    }
+
+    private func chip(_ text: String, score: Double, quiet: Bool = false) -> some View {
         let band = Self.band(score)
+        let isQuiet = proven || quiet
         return Text(verbatim: text)
             .font(.caption2.weight(.semibold).monospacedDigit())
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .foregroundStyle(proven ? Color.ink2 : band)
-            .background(proven ? Color.surface2 : band.opacity(0.14), in: Capsule())
+            .foregroundStyle(isQuiet ? Color.ink2 : band)
+            .background(isQuiet ? Color.surface2 : band.opacity(0.14), in: Capsule())
     }
 
     /// The chips as words, with the played key first when there is one ("Wasted played in 2B").
     private func spokenLabel(key: KeyRelation, tempo: TempoRelation?) -> String {
-        let relation = Self.accessibilityLabel(key: key, tempo: tempo)
+        var relation = Self.accessibilityLabel(key: key, tempo: tempo)
+        if tempo != nil, tempoIsEstimate { relation += ", " + String(localized: .statSourceEstimate) }
         guard let toKey, toKey != to.effectiveKey else { return relation }
         let played = String(localized: .relationSpokenPlayedIn(to.display.title, KeyName.code(toKey)))
         return relation.isEmpty ? played : played + ", " + relation

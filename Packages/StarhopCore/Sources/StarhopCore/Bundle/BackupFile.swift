@@ -71,11 +71,11 @@ public enum BackupFile: Sendable, Hashable {
         }
     }
 
-    /// The file's records as native values. `analysisSource` applies to a web bundle's `analysis` values
-    /// only (see `WebBundle.analysisSource(forFileName:)`); a native backup carries its own sources.
-    public func snapshot(analysisSource: ValueSource = .web) -> LibrarySnapshot {
+    /// The file's records as native values. A web bundle's `analysis` values are preview estimates
+    /// (`WebTrack.webAnalyzerVersion`); a native backup carries its own sources.
+    public func snapshot() -> LibrarySnapshot {
         switch self {
-        case let .web(bundle): bundle.snapshot(analysisSource: analysisSource)
+        case let .web(bundle): bundle.snapshot()
         case let .native(backup): backup.snapshot
         }
     }

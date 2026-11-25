@@ -1,0 +1,17 @@
+# The UI smoke that Tools/verify.sh runs on starhop-phone and then starhop-ipad: one line per class,
+# or Class/test for one test. Fast, and together they cover launch, adding songs, the set, a transition
+# page and the map. About 5 minutes a device. Edit the list here and nowhere else.
+#
+# launch and import, a Song page, a set's page, Ideas, the Network
+SmokeTests
+# adding songs (the picker) to a set, and a transition added from a Song page, rated, starred, deleted
+EditingTests/testMakeASetAddTwoSongsAndRemoveOne
+EditingTests/testAddRateStarAndDeleteATransition
+# the transition page, read through the accessibility audit
+AuditTests/testFirstLaunch
+# the map: the sky, the map opened on a playing song, and Show in Star Map while it plays (build 40's
+# freeze): the Song tile on iPhone, the inspector on iPad (each skips on the other device)
+SprintTests/testStarMapSky
+ShowOnMapTests/testMapOpenedOnWaysideWhilePlaying
+ShowOnMapTests/testSongTileWhilePlaying
+ShowOnMapTests/testInspectorWhilePlaying

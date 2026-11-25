@@ -166,21 +166,30 @@ extension LibraryModel {
     }
 }
 
-/// The band as a capsule, the chips' size and shape: "Should work" in green on a green wash.
+/// The band as a capsule, the chips' size and shape: "Should work" in green on a green wash. At accessibility
+/// sizes it wraps inside a rounded rectangle instead: one line of "Needs a trick: key shift" at AX5 was wider
+/// than the row, and pushed the whole Song page and Find a Path past the screen's edges (audit 2026-11-18
+/// night).
 struct MixBandBadge: View {
     let result: MixCheckResult
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let title = MixCheckText.band(result) {
             let color = MixCheckText.color(result.band)
+            let wraps = dynamicTypeSize.isAccessibilitySize
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
+                .lineLimit(wraps ? nil : 1)
+                .fixedSize(horizontal: !wraps, vertical: true)
+                .padding(.horizontal, wraps ? 8 : 6)
+                .padding(.vertical, wraps ? 4 : 2)
                 .foregroundStyle(color)
-                .background(color.opacity(result.band == .unlikely ? 0.1 : 0.14), in: Capsule())
+                .background(
+                    color.opacity(result.band == .unlikely ? 0.1 : 0.14),
+                    in: RoundedRectangle(cornerRadius: wraps ? 10 : 100, style: .continuous)
+                )
         }
     }
 }

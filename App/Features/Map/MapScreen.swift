@@ -548,12 +548,13 @@ struct MapScreen: View {
                     .goldToolbarTint()
             }
             // Trailing: Go to Song, then More. The title, "Star Map", is the bar's own.
+            // Each item takes the tint itself: on the grouped capsule a tint on the group drew both glyphs
+            // white, unlike every other bar (audit 2026-11-18 night).
             ToolbarItemGroup(placement: .primaryAction) {
-                Group {
-                    goToSongButton
-                    moreMenu
-                }
-                .goldToolbarTint()
+                goToSongButton
+                    .goldToolbarTint()
+                moreMenu
+                    .goldToolbarTint()
             }
         } else {
             // Back and forward only in One Song, where there's song history, at the bar's leading edge.
@@ -831,17 +832,7 @@ struct StarMapViewControl: View {
     @Binding var view: MapViewKind
 
     var body: some View {
-        Picker(selection: $view) {
-            ForEach(MapViewKind.allCases) { kind in
-                Text(kind.title)
-                    .tag(kind)
-            }
-        } label: {
-            Text(.starMapView)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
+        control
         // As the bar's own items do: the words stop growing at xxxLarge, so the three always fit across an
         // iPhone, and a long press shows them larger.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -854,7 +845,32 @@ struct StarMapViewControl: View {
         .popoverTip(StarMapTip(), arrowEdge: .top)
         #endif
     }
+
+    @ViewBuilder
+    private var control: some View {
+        #if os(macOS)
+        // The night's own segments, not the person's system accent (`NightSegmented`).
+        NightSegmented(
+            options: MapViewKind.allCases.map { (value: $0, title: Text($0.title)) },
+            selection: $view,
+            label: Text(.starMapView)
+        )
+        #else
+        Picker(selection: $view) {
+            ForEach(MapViewKind.allCases) { kind in
+                Text(kind.title)
+                    .tag(kind)
+            }
+        } label: {
+            Text(.starMapView)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        #endif
+    }
 }
+
 
 /// ⌘↓ and ⌘↑, the view control's extra shortcuts (docs/design/usability-1.md, 8): ⌘↓ is One Song on the
 /// selected star, ⌘↑ the sky view the window last used. A menu item holds one shortcut, and the View menu's
@@ -960,6 +976,10 @@ private struct MapOverlays: ViewModifier {
                         .controlSize(.large)
                         .padding(6)
                         .glassEffect(.regular, in: Capsule())
+                        // The sky keeps its nameplate and framing clear of it: its height and the 12pt under it.
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            network.viewControlHeight = height + 12
+                        }
                     }
                 }
                 .padding(.bottom, app.isCompact ? 12 : 20)
