@@ -749,3 +749,9 @@ settings.tempoRange.78
 settings.tempoRange.85
 settings.tempoRange.100
 settings.tempoRange.other
+
+# Added 2026-11-25 (into-tempo): the Library inspector's empty state, the sky's in the Library's words.
+inspector.library.empty.title
+inspector.library.empty.several
+inspector.library.empty.click
+inspector.library.empty.touch

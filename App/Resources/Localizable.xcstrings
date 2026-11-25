@@ -3451,6 +3451,66 @@
         }
       }
     },
+    "inspector.library.empty.click" : {
+      "comment" : "Mac: under the Library inspector's title, what selecting a song does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click a song to see it here, how it mixes in and out, and what to try next."
+          }
+        }
+      }
+    },
+    "inspector.library.empty.several" : {
+      "comment" : "iPad and Mac: the inspector beside the Library with several songs selected, and how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "inspector.library.empty.title" : {
+      "comment" : "iPad and Mac: the inspector beside the Library with no song selected (after its song was deleted, say).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No song selected"
+          }
+        }
+      }
+    },
+    "inspector.library.empty.touch" : {
+      "comment" : "iPad: under the Library inspector's title, what selecting a song does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a song to see it here, how it mixes in and out, and what to try next."
+          }
+        }
+      }
+    },
     "inspector.sky.empty.click" : {
       "comment" : "Mac: under the title, what selecting a star does.",
       "extractionState" : "manual",
