@@ -127,8 +127,9 @@ private struct SetPageContent: View {
     #endif
     /// Slots the swipe has just removed, hidden at once in the swipe's own update. The library hears of the
     /// write a moment later, bundled with the chart and After changing, and that late update crashed the
-    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Cleared when the library
-    /// changes, by which time the slots are gone from it.
+    /// list now and then (UICollectionView's invalid number of items, 2026-11-18). Each slot is dropped from
+    /// here once the set's own slots no longer hold it (`pruneRemoving`). Not when the library's `revision`
+    /// moves: a set write never moves it, so an undo that put the slot back found it still hidden.
     @State private var removing: Set<String> = []
 
     private var isChain: Bool { setlist.kind == .chain }
@@ -157,8 +158,8 @@ private struct SetPageContent: View {
         let entries = entries
         let songs = entries.map(\.song)
         list(entries: entries, songs: songs)
-            .onChange(of: library.revision) {
-                if !removing.isEmpty { removing = [] }
+            .onChange(of: setlist.items.map(\.itemID)) { _, itemIDs in
+                pruneRemoving(keeping: itemIDs)
             }
             .overlay {
                 if entries.isEmpty {
@@ -338,13 +339,23 @@ private struct SetPageContent: View {
         .onDelete { offsets in
             let itemIDs = offsets.map { entries[$0].id }
             removing.formUnion(itemIDs)
-            for itemID in itemIDs { actions.removeSong(itemID: itemID, fromSet: setlist.id) }
+            for itemID in itemIDs where !actions.removeSong(itemID: itemID, fromSet: setlist.id) {
+                // The write failed, so the slot is still in the set: show it again.
+                removing.remove(itemID)
+            }
         }
         #endif
         if !entries.isEmpty {
             addSongsRow
             afterRows(entries: entries)
         }
+    }
+
+    /// Forgets the swiped slots the set no longer holds. The write that took one out has landed, so it isn't
+    /// shown anyway; if it comes back (undo), it must show.
+    private func pruneRemoving(keeping itemIDs: [String]) {
+        let live = removing.intersection(itemIDs)
+        if live != removing { removing = live }
     }
 
     /// Whether the list is in Edit mode (iPhone and iPad), where the lines between songs fold away.

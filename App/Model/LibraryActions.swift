@@ -207,14 +207,17 @@ final class LibraryActions {
 
     /// Takes one slot out of a set (Remove from Set, the edit-mode delete, ⌫). It never asks; undo puts it
     /// back where it was.
-    func removeSong(itemID: String, fromSet setID: String) {
+    /// - Returns: false when the write failed, so the slot is still in the set.
+    @discardableResult
+    func removeSong(itemID: String, fromSet setID: String) -> Bool {
         let kind = library.setlist(setID)?.kind ?? .set
-        attempt("remove a song from a set") { editor in
+        return attempt("remove a song from a set") { editor in
             register(
                 try editor.removeFromSetlist(id: setID, itemID: itemID).map(EditStep.restore),
                 named: kind == .set ? .commandRemoveFromSet : .commandRemoveFromChain
             )
-        }
+            return true
+        } ?? false
     }
 
     /// Reorders a set from a List's `.onMove`. Several rows moved at once make one undo step: the moves

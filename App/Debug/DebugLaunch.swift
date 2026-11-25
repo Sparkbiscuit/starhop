@@ -21,6 +21,8 @@ import SwiftUI
 /// - `-StarhopFakeBackfill <n>`: the Apple Music backfill pretends the first n songs came in bare and takes
 ///   two seconds over each, finding nothing and writing nothing, so the Library's "finding n in Apple Music"
 ///   line and ring can be seen and tested without Apple Music (read by `CatalogBackfillQueue`).
+/// - `-StarhopNoBackground YES`: the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and
+///   the Try Next widget don't start, so nothing writes to the library but the test (read by `StarhopApp`).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
