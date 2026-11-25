@@ -1,10 +1,14 @@
-Your music files are remembered, and a one-time cleanup.
-- One time, as the app opens: Starhop takes out exactly what last week's sync test added to your library (288 songs, 16 transitions, 3 sets and 6 ideas), matched by ID, never by title. Your own songs, and djay's details on them, stay. It saves a full backup first, in Files > On My iPhone > Starhop ("Starhop Library before cleanup").
-- Imported music files are remembered. Quit mid-read and the rest are read at the next launch. A moved or missing file waits quietly and is looked for again, and when the analyzer improves, your files are read again by themselves.
-- Each song shows its file's state: reading, read from the whole file, or couldn't be read and why (copy-protected, damaged, not found, still in iCloud).
-- Adding a song you'd deleted, from Jot, Add Songs or Paste Notes, brings it back.
-- Values from the old web version now show as estimates.
-- Polish all over, at every text size: Booth's Up Next keeps its key and BPM, the iPad inspector has a way back from a transition to its song, list headers stay clear, and Jot shows when it's searching Apple Music.
-- On the Mac, the transition page, Find a Path and the map's view control take the night colours instead of system blue, and Find a Path fits a small window. A tempo change worked out from a preview estimate shows as ≈.
+A big overnight round: smarter keys, smoother imports, Booth nights you can come back to, and polish everywhere.
+- Keys: a trained key model now ranks the keys Starhop reads from your own music files. On test songs it gets about 69% exactly right, up from 54%. Each imported file is read once more, quietly, one at a time, and pauses in Low Power Mode, so a few keys may change in the first minutes.
+- When a preview has no steady beat, Starhop leaves BPM blank instead of guessing, and the song page says so, with Tap Tempo.
+- Tempo Range: in the Library's More (...) menu on iPhone and iPad, and in Settings on the Mac. Pick 100 to 200 BPM if you play drum and bass. The default range never changes a tempo you already have.
+- Import: Import works the moment the review opens, even for a 150-song folder. Matches fill in as they arrive, the count moves ("Reading 37 of 150"), folders and several files at once work, and Cancel stops a read. A song Apple Music doesn't have is asked about once, not at every launch.
+- Paste Notes: "(Extended Mix)" and "(Artist Remix)" stay part of the title, lowercase notes like "(smooth mix)" stay notes, and "mashup" at the end of a line marks a mashup.
+- Into's Apple Music search ranks by the From song's genre, so mixing out of house and typing a word finds the dance track first.
+- Booth: ended nights are kept under Recent Nights ("Tonight, 9:40 PM", first and last song) with Resume and Save as a Set. When a night ends, the transitions you went through become Played. A night with nothing mixed in isn't kept.
+- iPad and Mac: drag songs from the Library onto a set in the sidebar, or into a set's list. One undo takes them back off.
+- Star Map: nothing reshuffles at rest, names stay clear of the dial and each other, and a first song you jot shows up right away.
+- Fixed: set undo on iPad, the Edit button on the iPhone set page, a Mac crash when the inspector emptied, and songs dropping out of a night when Apple Music updated them.
+- VoiceOver reads keys, BPM and changes in words across the core screens.
 - iCloud sync stays off in TestFlight for now.
-Try: on the Mac, import a few songs from your rips folder, quit, and open Starhop again. They should still be read, with nothing to pick again.
+Try: on the Mac, drop your rips folder on Starhop and press Import right away. Then quit and open it again: nothing should be counted twice, and the files should still be read.
