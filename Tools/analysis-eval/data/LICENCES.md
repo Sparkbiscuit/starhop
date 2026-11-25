@@ -43,12 +43,12 @@ The audio is Beatport's own two-minute preview clips. **Neither Zenodo's CC BY-S
 - analyzed on this Mac, then deleted once its features are cached;
 - no feature of it is ever used for training (docs/spec/bpm-key.md: "Evaluate on it; don't train on it"). The cached feature lines in `data/giantsteps/` are 61 summary numbers per clip plus a tempo and a key, and can't be turned back into audio. They exist so `swift test` can gate scoring without the audio.
 
-Where the audio comes from, both official:
+Where the audio comes from, all official:
 
-- **Key clips:** the same Zenodo record's `audio.zip` (855.8 MB), for the 600 GiantSteps+ clips.
-- **Tempo clips the key set lacks:** the dataset's own download instruction, `http://geo-samples.beatport.com/lofi/<id>.LOFI.mp3` (the repo's README and `audio_dl.sh`; we don't run its script, only read it). Checked against the repo's `md5/` hashes.
+- **Every clip with a published md5:** the datasets' authors' own archive, `https://www.cp.jku.at/datasets/giantsteps/backup/<id>.LOFI.mp3` (Institute of Computational Perception, JKU Linz; the repos' `audio_dl.sh` tries it first), checked against the md5 in their repo's `md5/` folder. Beatport's own `http://geo-samples.beatport.com/lofi/<id>.LOFI.mp3`, which the same script falls back to, is the second choice. We read their script and never run it.
+- **The GiantSteps+ clips neither repo lists** (their md5s are unknown): the Zenodo record's `audio.zip`, one member at a time by HTTP range request, never the 856 MB archive whole.
 
-No licence, terms or permission from Beatport covers this use; the audio's rights stay with Beatport and the labels. The use is private evaluation on one Mac, which is how the research community has used the set since 2015. If Nick or counsel wants it stricter, drop the Beatport-sourced tempo clips and score tempo on the clips the Zenodo audio covers.
+No licence, terms or permission from Beatport covers this use; the audio's rights stay with Beatport and the labels. The use is private evaluation on one Mac, which is how the research community has used the set since 2015. If Nick or counsel wants it stricter, score only the clips the Zenodo record's own `audio.zip` holds (the 600 GiantSteps+ clips) and drop the tempo-only ones.
 
 ## FMA keys
 

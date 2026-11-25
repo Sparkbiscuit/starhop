@@ -558,61 +558,59 @@ def verified_write(dest, chunks, md5=None):
 
 
 class GiantStepsSource:
-    """Key clips from Zenodo's audio.zip (one 856 MB file, checksummed as a whole), tempo-only clips from the
-    authors' own server one by one, each against the md5 their repo publishes."""
+    """Clips from the datasets' authors' own server one by one, each checked against the md5 their repo
+    publishes (Beatport is the fallback their own script uses). A GiantSteps+ clip neither repo lists has no
+    md5 to check, so it comes out of Zenodo's audio.zip: its central directory, then the one member, by range
+    request, never the 856 MB archive."""
 
     def __init__(self, peak):
         self.peak = peak
         self.md5 = json.loads((DATA / "giantsteps" / "audio-md5.json").read_text())["md5"]
         self.zip = None
         self.members = {}
-        self.mismatches = []
+        self.from_zip = []
 
     def prepare(self, todo):
-        key_ids = {t["id"] for t in todo if "key" in t}
-        if key_ids:
-            path = download(ZENODO.format(**GS_PLUS_AUDIO), BUILD / "giantsteps" / "audio.zip", "md5", GS_PLUS_AUDIO["md5"], GS_PLUS_AUDIO["size"], self.peak)
-            self.zip = zipfile.ZipFile(path)
+        pass
+
+    def order(self, todo):
+        return sorted(todo, key=lambda t: int(t["id"]))
+
+    def zip_member(self, track_id):
+        if self.zip is None:
+            self.zip = zipfile.ZipFile(RangeFile(ZENODO.format(**GS_PLUS_AUDIO)))
             for info in self.zip.infolist():
                 # Zenodo's zip names a clip "audio/<id> <artist> - <title>.mp3"; the authors' server "<id>.LOFI.mp3".
                 match = re.fullmatch(r"(?:.*/)?(\d+)(?:\.LOFI\.mp3| [^/]*\.mp3)", info.filename)
                 if match:
                     self.members[match.group(1)] = info
-
-    def order(self, todo):
-        # Clips Zenodo's zip holds first, so the zip can go as soon as they're done.
-        return sorted(todo, key=lambda t: (t["id"] not in self.members, int(t["id"])))
+        return self.members.get(track_id)
 
     def fetch(self, track, audio_dir):
         track_id, dest = track["id"], audio_dir / f"{track['id']}.mp3"
-        if track_id in self.members:
-            with self.zip.open(self.members[track_id]) as handle:
-                data = handle.read()
-            dest = checked_write_path(dest)
-            dest.write_bytes(data)
-            expected = self.md5.get(track_id)
-            if expected and hashlib.md5(data).hexdigest() != expected:
-                self.mismatches.append(track_id)  # noted, not fatal: the zip's own checksum held
-            return True
         expected = self.md5.get(track_id)
-        for template in GS_CLIP_HOSTS:
-            try:
-                with request(template.format(id=track_id)) as response:
-                    if verified_write(dest, iter(lambda: response.read(1 << 20), b""), expected):
-                        return True
-            except urllib.error.HTTPError:
-                pass
-            time.sleep(0.3)
-        return False
+        if expected:
+            for template in GS_CLIP_HOSTS:
+                try:
+                    with request(template.format(id=track_id)) as response:
+                        if verified_write(dest, iter(lambda: response.read(1 << 20), b""), expected):
+                            return True
+                except urllib.error.HTTPError:
+                    pass
+                time.sleep(0.3)
+            return False
+        member = self.zip_member(track_id)
+        if member is None:
+            return False
+        with self.zip.open(member) as handle:  # reading to the end checks the member's CRC
+            ok = verified_write(dest, iter(lambda: handle.read(1 << 20), b""))
+        if ok:
+            self.from_zip.append(track_id)
+        return ok
 
     def finish(self, keep=False):
-        if self.zip:
-            self.zip.close()
-            if keep:
-                print("kept audio.zip (a trial run); the next full run deletes it")
-            else:
-                (BUILD / "giantsteps" / "audio.zip").unlink(missing_ok=True)
-                print("deleted audio.zip")
+        if self.from_zip:
+            print(f"{len(self.from_zip)} clips had no published md5 and came from Zenodo's audio.zip: {self.from_zip}")
 
 
 class FmaSource:
@@ -728,8 +726,6 @@ def fetch(set_name, evaluator, batch, limit):
         leftover.unlink()
     audio_dir.rmdir()
     print(f"done. peak build/datasets {peak}. Failures, if any, are in {failed_log.relative_to(ROOT)}")
-    if isinstance(source, GiantStepsSource) and source.mismatches:
-        print(f"note: {len(source.mismatches)} clips from Zenodo's zip differ from the md5 their repo publishes: {source.mismatches[:5]}")
 
 
 def prune(set_name):
