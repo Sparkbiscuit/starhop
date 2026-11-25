@@ -121,7 +121,7 @@ struct CatalogBackfillPlanTests {
         guard case .byName = try #require(CatalogBackfill.plan(for: song)) else { Issue.record("expected byName"); return }
     }
 
-    @Test("Songs from djay, files or notes aren't matched by name, nor songs with nothing to add")
+    @Test("Songs from djay or notes aren't matched by name, nor songs with nothing to add")
     func skipped() {
         #expect(CatalogBackfill.plan(for: bareSong(origin: .djay)) == nil)
         #expect(CatalogBackfill.plan(for: bareSong(origin: .notes)) == nil)

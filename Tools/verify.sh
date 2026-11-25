@@ -135,6 +135,9 @@ run_all() {
     COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO -quiet || return 1
   stage smoke-mac 1200 Tools/release/smoke-mac.sh || return 1
   stage strings 120 python3 -I Tools/strings/check.py || return 1
+  # Every UI test class needs a time estimate in batches.sh, or --full refuses to start (2026-11-25: four
+  # new classes stopped a full run at 03:09). Checked here so a quick run catches it.
+  stage ui-table 60 Tools/uitests/batches.sh --plan phone || return 1
   [[ $mode == quick ]] && return 0
   local args=()
   if [[ $mode == default ]]; then

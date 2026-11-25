@@ -162,8 +162,12 @@ final class BoothModel {
     /// Nights, and every saved transition it went through (one played song into the next) becomes Played, if
     /// it wasn't already. Done here, once, rather than at each Mixed In, so a Back can't leave a wrong status.
     private func archive(_ night: BoothNight, at date: Date) {
-        BoothStore.archive(night, endedAt: date)
-        let ids = night.transitionIDsGoneThrough(in: library.graph)
+        // Its songs as the library has them now: a re-key since (the Apple Music backfill, here or on another
+        // device) moved their transitions to new IDs, and the history shouldn't keep the old ones.
+        let kept = followed(night)
+        guard kept.hasMixedIn else { return }
+        BoothStore.archive(kept, endedAt: date)
+        let ids = kept.transitionIDsGoneThrough(in: library.graph)
         if !ids.isEmpty, let editor = library.database?.editor {
             do {
                 try editor.markPlayed(transitionIDs: ids)
@@ -222,15 +226,26 @@ final class BoothModel {
         }
     }
 
-    /// Takes the night's songs that the library no longer has out of it (another device deleted them while
-    /// Booth was open), so Now, Up Next and the request are always songs that can be shown. Not before the
+    /// The night with each song it holds followed to where the library has it now (`BoothNight.followSongs`):
+    /// a song the Apple Music backfill re-keyed to its `am:` ID, on this device or another, is the same song
+    /// under a new ID and stays in the night in its place; a song that's gone leaves it. Not before the
     /// library has opened, or when it's empty: a night mustn't empty itself while the songs are still loading.
+    private func followed(_ night: BoothNight) -> BoothNight {
+        guard library.phase == .ready, !library.isEmpty else { return night }
+        var followed = night
+        followed.followSongs(library.liveSongID(for:))
+        return followed
+    }
+
+    /// Brings the open night's songs to where the library has them (`followed`), so Now, Up Next and the
+    /// request are always songs that can be shown and found. Run when the library changes while Booth is up.
     func reconcile() {
-        guard library.phase == .ready, !library.isEmpty, var current = night else { return }
-        guard current.removeSongs(where: { library.song($0) == nil }) else { return }
+        guard let current = night else { return }
+        let next = followed(current)
+        guard next != current else { return }
         cancelRoute()
         dismissBackPill()
-        night = current
+        night = next
     }
 
     // MARK: - The night
@@ -362,7 +377,7 @@ final class BoothModel {
 
     /// The pairs played tonight that aren't saved transitions, for Save New Transitions.
     var untriedPairs: [(from: String, to: String)] {
-        night?.untriedPairs(in: library.graph) ?? []
+        night.map { followed($0).untriedPairs(in: library.graph) } ?? []
     }
 
     /// Save as a Set: tonight's songs in the order played, named for the date ("Nov 17 night"). Returns the
@@ -381,7 +396,8 @@ final class BoothModel {
     }
 
     private func saveAsSet(_ night: BoothNight, using actions: LibraryActions, at date: Date) -> String? {
-        guard !night.played.isEmpty, let setlist = actions.newSet(kind: .set, songIDs: night.played.map(\.songID)) else { return nil }
+        let songs = followed(night).played.map(\.songID)
+        guard !songs.isEmpty, let setlist = actions.newSet(kind: .set, songIDs: songs) else { return nil }
         let day = date.formatted(.dateTime.month(.abbreviated).day())
         actions.renameSet(setlist.id, to: String(localized: .boothSetName(day)))
         return setlist.id
@@ -398,7 +414,8 @@ final class BoothModel {
         cancelRoute()
         backPill = nil
         lastMove = .forward
-        night = ended.night.resumed(at: now)
+        // Followed first: what the night held when it ended may have been re-keyed since.
+        night = followed(ended.night).resumed(at: now)
         reconcile()
         // A request that was still being routed when the night ended is routed again from Now.
         if let request = night?.request, request.path == nil { findRoute(to: request.songID, keepingUpNext: true) }

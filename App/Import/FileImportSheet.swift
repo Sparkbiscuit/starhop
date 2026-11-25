@@ -47,8 +47,12 @@ struct FileImportSheet: View {
             #endif
         }
         .background(Color.nightNavy)
+        // Matching starts when the review is up and stops when the review is let go (`ImportModel.review`), not
+        // when this view disappears: on iPhone the sheet's root appears, disappears and appears again within
+        // twenty milliseconds as it's presented, and that disappearance cancelled the matching a moment after
+        // it began. A restarted `.task` then found it "already started", and a big folder sat at "Matching 0
+        // of 150" for good (Nick pass, 2026-11-25).
         .task { model.start(music: music, library: library) }
-        .onDisappear { model.stop() }
         .onChange(of: model.result) { _, result in
             guard result != nil else { return }
             #if os(iOS)
@@ -650,8 +654,10 @@ extension View {
     /// Presents a file's review as a sheet: a form sheet on iPhone and iPad, a 520×640 sheet on the Mac.
     /// The window's `AppModel` and `LibraryActions` go with it, since this sits outside where the window
     /// puts them in the environment.
-    func fileImportSheet(_ model: Binding<FileImportModel?>, app: AppModel, actions: LibraryActions) -> some View {
-        sheet(item: model) { review in
+    func fileImportSheet(
+        _ model: Binding<FileImportModel?>, app: AppModel, actions: LibraryActions, onDismiss: @escaping () -> Void = {}
+    ) -> some View {
+        sheet(item: model, onDismiss: onDismiss) { review in
             FileImportSheet(model: review) { model.wrappedValue = nil }
                 .environment(app)
                 .environment(actions)

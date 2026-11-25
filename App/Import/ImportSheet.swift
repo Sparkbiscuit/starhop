@@ -19,6 +19,8 @@ struct ImportSheet: View {
     /// The window's size class. Inside a sheet iPadOS reports compact (asking its own made the iPad's sheet
     /// a low detent), so the sheet goes by the window's.
     var isCompact = false
+    /// While several music files or a folder are read: how many are done, of how many.
+    var readProgress: ImportModel.ReadProgress?
     var onShowMap: () -> Void
     var onDone: () -> Void
     var onChooseAnother: () -> Void
@@ -73,9 +75,18 @@ struct ImportSheet: View {
             Spacer(minLength: 0)
             ProgressView()
                 .controlSize(.large)
-            Text(readingTitle)
-                .font(.headline)
-                .foregroundStyle(.ink2)
+            // Several music files or a folder: how many of how many, as the Library's line says it.
+            Group {
+                if let readProgress {
+                    Text(.importReadingProgress(readProgress.done, readProgress.total))
+                } else {
+                    Text(readingTitle)
+                }
+            }
+            .font(.headline)
+            .monospacedDigit()
+            .foregroundStyle(.ink2)
+            .accessibilityIdentifier("import.readingTitle")
             // A collection, playlist or music files can be stopped; a backup or djay's library is let finish.
             if origin == .file {
                 Button(role: .cancel, action: onDone) {

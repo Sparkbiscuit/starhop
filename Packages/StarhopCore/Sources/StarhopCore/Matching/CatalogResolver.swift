@@ -89,8 +89,12 @@ public struct CatalogResolver: Sendable {
         self.source = source
     }
 
-    /// Resolves one note. Never throws: a failed lookup is `didFail`.
-    public func resolve(_ reference: ParsedNotes.Reference, isrc: String? = nil) async -> CatalogResolution {
+    /// Resolves one note. Never throws: a failed lookup is `didFail`. `artistFallback` is whether a weak match
+    /// also looks through the songs of the artist the note names, which is up to four more requests: a big
+    /// batch leaves it out, since the public search answers about 20 requests a minute.
+    public func resolve(
+        _ reference: ParsedNotes.Reference, isrc: String? = nil, artistFallback: Bool = true
+    ) async -> CatalogResolution {
         if let found = await resolution(byISRC: isrc, for: reference) { return found }
         let results: [CatalogCandidate]
         do {
@@ -100,8 +104,8 @@ public struct CatalogResolver: Sendable {
         }
         let hints = CatalogMatcher.Hints(reference)
         var ranked = CatalogMatcher.rank(reference.query, results, hints: hints)
-        if (ranked.first?.score ?? 0) < Self.artistLookupBelow, !Task.isCancelled {
-            let more = await artistFallback(for: reference)
+        if artistFallback, (ranked.first?.score ?? 0) < Self.artistLookupBelow, !Task.isCancelled {
+            let more = await self.artistFallback(for: reference)
             if !more.isEmpty { ranked = CatalogMatcher.rank(reference.query, more + results, hints: hints) }
         }
         let confidence = CatalogMatcher.confidence(of: ranked)
@@ -116,29 +120,71 @@ public struct CatalogResolver: Sendable {
         )
     }
 
+    /// The longest one lookup may take before it's given up on as failed. A lookup waits its turn at the rate
+    /// limit, so this is well over a quiet lookup's time (a second or two) and a busy one's (a few requests at
+    /// about one every three seconds, shared by three), and it stops a request that never answers from holding
+    /// the queue: each of the three at a time that hung was one fewer, and three held everything.
+    public static let lookupTimeLimit: Duration = .seconds(60)
+
     /// Resolves every note, three at a time (as the web does, to stay under the public search's rate limit),
     /// calling `onUpdate` with each one's index in `references` as it's done. Stops starting new ones when
     /// the task is cancelled. `isrcs`, when given, holds an ISRC (or nil) for each reference, by index: a
     /// CSV row or a file's tag, looked up first.
+    ///
+    /// - A lookup that takes longer than `timeLimit` is reported as failed (`didFail`) and the next goes on.
+    /// - `stopAfterFailures`: after this many lookups in a row fail (the service is busy or down: each of a
+    ///   150-row batch would otherwise wait out the service's whole cooldown ladder, two minutes apiece), no
+    ///   more are started, and the ones never asked are left unreported for the caller to deal with. Nil
+    ///   asks them all.
+    /// - `artistFallback` is as for the one-note `resolve`.
     public func resolve(
         _ references: [ParsedNotes.Reference],
         isrcs: [String?] = [],
         concurrency: Int = 3,
+        timeLimit: Duration = CatalogResolver.lookupTimeLimit,
+        stopAfterFailures: Int? = nil,
+        artistFallback: Bool = true,
         onUpdate: @escaping @Sendable (Int, CatalogResolution) async -> Void
     ) async {
+        let streak = FailureStreak(limit: stopAfterFailures)
         await withTaskGroup(of: Void.self) { group in
             var next = 0
             func startNext() {
-                guard next < references.count, !Task.isCancelled else { return }
+                guard next < references.count, !Task.isCancelled, !streak.isTripped else { return }
                 let index = next
                 next += 1
                 let isrc = index < isrcs.count ? isrcs[index] : nil
+                let reference = references[index]
                 group.addTask {
-                    await onUpdate(index, await resolve(references[index], isrc: isrc))
+                    let answered = await TimeLimit.run(timeLimit) {
+                        await resolve(reference, isrc: isrc, artistFallback: artistFallback)
+                    }
+                    let resolution = answered ?? CatalogResolution(reference: reference, didFail: true)
+                    streak.record(failed: resolution.didFail)
+                    await onUpdate(index, resolution)
                 }
             }
             for _ in 0..<max(1, concurrency) { startNext() }
             while await group.next() != nil { startNext() }
+        }
+    }
+
+    /// Lookups that failed in a row, and whether that's enough to stop asking.
+    private final class FailureStreak: @unchecked Sendable {
+        private let lock = NSLock()
+        private let limit: Int?
+        private var failures = 0
+
+        init(limit: Int?) {
+            self.limit = limit
+        }
+
+        var isTripped: Bool {
+            lock.withLock { limit.map { failures >= $0 } ?? false }
+        }
+
+        func record(failed: Bool) {
+            lock.withLock { failures = failed ? failures + 1 : 0 }
         }
     }
 

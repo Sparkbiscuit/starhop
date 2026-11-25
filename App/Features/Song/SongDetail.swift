@@ -31,8 +31,10 @@ struct SongDetail: View {
     @State private var wasPresent = false
 
     var body: some View {
-        // A song the Apple Music backfill moved to its am: ID while this page was open is followed there.
-        let song = library.song(id) ?? backfill.moved[id].flatMap { library.song($0) }
+        // A song the Apple Music backfill moved to its am: ID while this page was open is followed there: by
+        // the aliases a re-key leaves (so one that arrives by sync counts too, not only this device's own
+        // moves), and by this device's own moves in case they're a beat ahead of the library's read.
+        let song = (library.liveSongID(for: id) ?? backfill.moved[id].flatMap(library.liveSongID(for:))).flatMap { library.song($0) }
         Group {
             if let song {
                 SongScroll(song: song, links: SongLinks(song: song, library: library), layout: layout)

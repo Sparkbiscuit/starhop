@@ -46,9 +46,11 @@ public struct AudioFileReader: Sendable {
     /// Every file that reads, as a batch, in the order given; the ones that don't read, or take longer than
     /// `fileTimeLimit`, are counted as skipped. A file listed twice, or two copies of one file, come in once.
     /// Cancelling the task stops it at the next file: what has read so far is the batch (or `noAudio` when
-    /// that's nothing), for a caller that has stopped listening.
+    /// that's nothing), for a caller that has stopped listening. `progress` hears how many files are done,
+    /// of how many, after each (read or skipped), for the import's "Reading 37 of 150".
     public func read(
-        _ urls: [URL], at date: Date = Date(), fileTimeLimit: Duration = AudioFileReader.fileTimeLimit
+        _ urls: [URL], at date: Date = Date(), fileTimeLimit: Duration = AudioFileReader.fileTimeLimit,
+        progress: (@Sendable (_ done: Int, _ total: Int) -> Void)? = nil
     ) async throws(AudioFileError) -> ImportBatch {
         var tracks: [ImportedTrack] = []
         var seen: Set<String> = []
@@ -61,6 +63,7 @@ public struct AudioFileReader: Sendable {
                 if let readFile = reader.readFile { return await readFile(url, id, date) }
                 return await reader.read(url, id: id, at: date)
             }
+            defer { progress?(index + 1, urls.count) }
             guard let track = read ?? nil else {
                 skipped += 1
                 continue
