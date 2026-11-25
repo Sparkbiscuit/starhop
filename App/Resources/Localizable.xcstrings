@@ -1201,6 +1201,18 @@
         }
       }
     },
+    "booth.request.hint" : {
+      "comment" : "Under Booth's empty Request field: what picking a song does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the song you're asked for. Booth finds a way to it from what's playing."
+          }
+        }
+      }
+    },
     "booth.route" : {
       "comment" : "Booth's route strip. The first argument is the requested song's title, the second how many hops (\"3 hops\" or \"3 hops, 1 untried\").",
       "extractionState" : "manual",

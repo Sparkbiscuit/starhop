@@ -7,6 +7,9 @@ import SwiftUI
 /// songs. Request shows it as a sheet; with no song on, it sits in the middle of Booth.
 struct BoothSearch: View {
     let metrics: BoothMetrics
+    /// A quiet line under the empty field that says what picking does. Request's sheet opened on a bare
+    /// field and nothing else (first-use walk 2026-11-24).
+    var hint: LocalizedStringResource? = nil
     /// The library song picked.
     let onPick: (String) -> Void
 
@@ -31,6 +34,14 @@ struct BoothSearch: View {
         let results = results
         VStack(spacing: 12) {
             field
+            if let hint, trimmed.isEmpty {
+                Text(hint)
+                    .font(.booth((17 * metrics.scale).rounded()))
+                    .foregroundStyle(Color.boothInk2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+            }
             ScrollView {
                 LazyVStack(spacing: 8) {
                     ForEach(results) { song in
@@ -166,7 +177,7 @@ struct BoothRequestSheet: View {
                 Button(role: .close) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
-            BoothSearch(metrics: metrics) { id in
+            BoothSearch(metrics: metrics, hint: .boothRequestHint) { id in
                 onPick(id)
                 dismiss()
             }

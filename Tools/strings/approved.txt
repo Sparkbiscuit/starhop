@@ -431,6 +431,7 @@ booth.mixedIn
 booth.pickNext
 booth.back
 booth.request
+booth.request.hint
 booth.backTo
 booth.route
 booth.route.hops
@@ -713,3 +714,8 @@ file.reason.damaged
 file.reason.protected
 file.reason.tooLong
 starMap.work.readingFiles
+
+# 2026-11-24, the art director: the sky inspector's empty state.
+inspector.sky.empty.title
+inspector.sky.empty.touch
+inspector.sky.empty.click
