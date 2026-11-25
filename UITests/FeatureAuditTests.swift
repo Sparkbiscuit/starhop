@@ -219,22 +219,95 @@ final class FeatureAuditTests: StarhopUITestCase {
         endNight.tap()
         XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
 
-        // Booth's empty state: both nights, newest first.
+        // Booth's empty state: the replaced night only. The new night, one song and nothing after it, isn't kept.
         app.open(try XCTUnwrap(URL(string: "starhop://booth")))
         waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
         rows = elements(app, withIDPrefix: "booth.recent.row.")
         waitFor(rows.firstMatch, "Recent Nights under the search", settle: 0.5)
-        XCTAssertEqual(rows.count, 2, "the replaced night and the one just ended")
+        XCTAssertEqual(rows.count, 1, "the replaced night; the one just ended had nothing mixed in")
 
-        // Save the older one as a set, then resume it.
+        // Save it as a set, then resume it.
         let saves = elements(app, withIDPrefix: "booth.recent.saveSet.")
-        saves.element(boundBy: 1).tap()
+        saves.element(boundBy: 0).tap()
         pause(1)
-        XCTAssertFalse(saves.element(boundBy: 1).isEnabled, "Save as a Set is done for that night")
+        XCTAssertFalse(saves.element(boundBy: 0).isEnabled, "Save as a Set is done for that night")
         let resumes = elements(app, withIDPrefix: "booth.recent.resume.")
-        resumes.element(boundBy: 1).tap()
+        resumes.element(boundBy: 0).tap()
         waitFor(now, "Booth's Now, on the resumed night", settle: 1)
         XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the resumed night has its three songs")
+    }
+
+    /// A night with one song and nothing mixed in after it, open when the app was left, is replaced by a new
+    /// night without the question (nothing worth keeping is lost), and ending a night like that keeps nothing
+    /// in Recent Nights either.
+    @MainActor
+    func testANightWithNothingMixedInIsReplacedQuietlyAndNotKept() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopDemoChain", "YES", "-StarhopBooth", "Longest chain"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        XCTAssertTrue(byID(app, "booth.constellation").label.contains("1 song"), "the night has one song and nothing after it")
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
+
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+                               "-StarhopSection", "sets", "-StarhopSet", "Into Ritual"]
+        app.launch()
+        let booth = byID(app, "set.booth")
+        waitFor(booth, "the chain's Booth button", settle: 1)
+        booth.tap()
+        waitFor(now, "Booth's Now, on the new night, with no question first", settle: 1)
+        XCTAssertFalse(app.buttons["Start New Night"].exists, "a night with nothing mixed in is replaced without asking")
+
+        // Ending it keeps nothing: the empty state lists no Recent Nights.
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        app.open(try XCTUnwrap(URL(string: "starhop://booth")))
+        waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
+        pause(1)
+        XCTAssertEqual(elements(app, withIDPrefix: "booth.recent.row.").count, 0, "neither one-song night was kept")
+    }
+
+    /// Each Recent Nights card says when its night started, in the user's time format ("Tonight, 9:40 PM"), and
+    /// the end sheet's own title ("Your Night") isn't the same word as a card's day.
+    @MainActor
+    func testRecentNightsSayWhenEachStartedAndTheEndSheetIsNotTonight() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopBooth", "Longest chain", "-StarhopBoothMixed", "1"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        // The library and the ended night stay; the launch flags that opened Booth don't come back with a link.
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+                               "-StarhopSection", "sets"]
+        app.launch()
+        waitFor(byID(app, "sets.new"), "the Sets list", settle: 1)
+        app.open(try XCTUnwrap(URL(string: "starhop://booth")))
+        waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
+        let card = byID(app, "booth.recent").descendants(matching: .any)
+            .matching(NSPredicate(format: "label MATCHES %@", "Tonight, \\d{1,2}:\\d{2}.*")).firstMatch
+        waitFor(card, "a card that says \"Tonight, \" and a time", settle: 0.5)
+        attachShot("recent-nights-card")
+
+        // A one-song night, then its end sheet: the card is still listed under it, and the title isn't "Tonight".
+        let field = byID(app, "booth.search")
+        field.tap()
+        field.typeText("Wasted")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wasted'")).firstMatch
+        waitFor(row, "Wasted in the results", settle: 0.5)
+        row.tap()
+        waitFor(now, "Booth's Now, on Wasted", settle: 1)
+        byID(app, "booth.end").tap()
+        waitFor(byID(app, "booth.end.endNight"), "the end sheet", settle: 0.8)
+        XCTAssertTrue(app.staticTexts["Your Night"].exists, "the end sheet is titled Your Night")
+        XCTAssertFalse(app.staticTexts["Tonight"].exists, "no title or day that says only Tonight")
+        XCTAssertTrue(card.exists, "the ended night's card is listed under the end sheet")
+        attachShot("recent-nights-end-sheet")
     }
 
     // MARK: - A song that vanishes (another device deleted it)

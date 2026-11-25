@@ -477,4 +477,19 @@ struct BoothNightTests {
         #expect(BoothNight.song("a", at: Self.t0).transitionIDsGoneThrough(in: graph).isEmpty)
         #expect(BoothNight().transitionIDsGoneThrough(in: graph).isEmpty)
     }
+
+    @Test("A night has something mixed in once a song follows the first; one opened and left isn't worth keeping")
+    func hasMixedIn() {
+        #expect(!BoothNight().hasMixedIn, "an empty night")
+        var night = BoothNight.song("a", at: Self.t0)
+        #expect(!night.hasMixedIn, "one song picked, nothing after it")
+        night.choose("b", source: .picked)
+        #expect(!night.hasMixedIn, "Up Next isn't mixed in")
+        night.mixIn(at: Self.t0.addingTimeInterval(300), in: nil)
+        #expect(night.hasMixedIn)
+        night.back()
+        #expect(!night.hasMixedIn, "Back takes the Mixed In back")
+        let set = Self.set(["a", "b"])
+        #expect(!BoothNight.set(set, date: Self.t0).hasMixedIn, "a night on a set starts with its first song only")
+    }
 }

@@ -149,9 +149,10 @@ final class BoothModel {
     }
 
     /// A new night replaces an open one; the open one goes to Booth's history (seven days, Recent Nights), as
-    /// End Night without saving does. The entry points ask first (`begin`).
+    /// End Night without saving does, unless nothing was mixed in (`BoothNight.hasMixedIn`), when it simply
+    /// goes. The entry points ask first (`begin`).
     private func replaceNight(with new: BoothNight) {
-        if let night, !night.played.isEmpty { archive(night, at: Date()) }
+        if let night, night.hasMixedIn { archive(night, at: Date()) }
         cancelRoute()
         backPill = nil
         night = new
@@ -185,12 +186,13 @@ final class BoothModel {
     }
 
     /// Starts a night from an entry point (a set page's Booth, Start Booth Here). When that would put away an
-    /// open night with songs in it, nothing changes yet: the start waits for the DJ's answer (`pendingStart`,
-    /// asked by `BoothHost`) rather than archiving the night without saying so.
+    /// open night that has something mixed in, nothing changes yet: the start waits for the DJ's answer
+    /// (`pendingStart`, asked by `BoothHost`) rather than archiving the night without saying so. A night that
+    /// was only opened, with one song and nothing after it, is replaced without a question.
     /// - Returns: true when Booth is ready to open, false while it waits for the answer.
     @discardableResult
     func begin(_ start: Start, from window: AnyObject) -> Bool {
-        if let night, !night.played.isEmpty, !isOpen(start) {
+        if let night, night.hasMixedIn, !isOpen(start) {
             pendingStart = PendingStart(start: start, window: ObjectIdentifier(window))
             return false
         }
@@ -386,11 +388,11 @@ final class BoothModel {
     }
 
     /// Resume, from Recent Nights: that night is the open one again, as it stood when it ended (Up Next and
-    /// the request too), with its times moved so Now was mixed in just now. A night open with songs in it
-    /// goes to Recent Nights first, so nothing is lost.
+    /// the request too), with its times moved so Now was mixed in just now. A night open with something mixed
+    /// in goes to Recent Nights first, so nothing is lost.
     func resume(_ ended: BoothStore.Ended) {
         let now = Date()
-        if let night, !night.played.isEmpty { archive(night, at: now) }
+        if let night, night.hasMixedIn { archive(night, at: now) }
         BoothStore.remove(nightID: ended.id)
         recentNights = BoothStore.recent()
         cancelRoute()
@@ -415,9 +417,9 @@ final class BoothModel {
     }
 
     /// End Night: the night goes to Booth's history for seven days (so nothing is lost when it wasn't
-    /// saved), and Booth closes.
+    /// saved), unless nothing was mixed in, and Booth closes.
     func endNight() {
-        if let night, !night.played.isEmpty { archive(night, at: Date()) }
+        if let night, night.hasMixedIn { archive(night, at: Date()) }
         cancelRoute()
         dismissBackPill()
         night = nil
@@ -500,9 +502,10 @@ enum BoothStore {
     }
     #endif
 
-    /// The ended nights still kept, newest first: what Booth's Recent Nights lists.
+    /// The ended nights still kept, newest first: what Booth's Recent Nights lists. A night with nothing mixed
+    /// in isn't listed, however it got into the history (the first build kept them).
     static func recent(_ defaults: UserDefaults = .standard) -> [Ended] {
-        history(defaults).sorted { $0.endedAt > $1.endedAt }
+        history(defaults).filter { $0.night.hasMixedIn }.sorted { $0.endedAt > $1.endedAt }
     }
 
     /// Takes a night out of the history (Resume opens it again).

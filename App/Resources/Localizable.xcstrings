@@ -860,7 +860,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tonight"
+            "value" : "Your Night"
           }
         }
       }
@@ -1209,6 +1209,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last night"
+          }
+        }
+      }
+    },
+    "booth.recent.tonight" : {
+      "comment" : "Booth's Recent Nights: the day of a night that started today.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tonight"
+          }
+        }
+      }
+    },
+    "booth.recent.when" : {
+      "comment" : "Booth's Recent Nights: when a night started, its day then its time (\"Tonight, 9:40 PM\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
           }
         }
       }
