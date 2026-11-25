@@ -212,7 +212,7 @@ final class CatalogBackfillQueue {
         let values = ValueObservation
             .tracking { db in try SongRepository.wantingCatalogDetails(db) }
             .removeDuplicates()
-            .values(in: database.reader)
+            .values(in: database.reader, bufferingPolicy: .bufferingNewest(1))
         do {
             for try await songs in values {
                 update(songs, database: database)

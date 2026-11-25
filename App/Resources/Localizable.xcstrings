@@ -4217,6 +4217,30 @@
         }
       }
     },
+    "library.work.readingPausedHot" : {
+      "comment" : "Library subtitle, after the song count, while BPM and key are not being read from previews because the device is running hot (\"271 songs · reading paused while the device cools\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading paused while the device cools"
+          }
+        }
+      }
+    },
+    "library.work.readingPausedLowPower" : {
+      "comment" : "Library subtitle, after the song count, while BPM and key are not being read from previews because Low Power Mode is on (\"271 songs · reading paused in Low Power Mode\"). Lowercase: it follows the count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reading paused in Low Power Mode"
+          }
+        }
+      }
+    },
     "library.work.finding" : {
       "comment" : "Library subtitle, after the song count, while songs that came in without a preview or artwork are looked up in Apple Music in the background (\"271 songs · finding 240 in Apple Music\"). Lowercase: it follows the count.",
       "extractionState" : "manual",
@@ -7189,6 +7213,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Files paused in Low Power Mode"
+          }
+        }
+      }
+    },
+    "starMap.work.readingPausedHot" : {
+      "comment" : "Star Map: the one line over the view control while previews wait for the device to cool before BPM and key are read. The Library subtitle's words (library.work.readingPausedHot), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading paused while the device cools"
+          }
+        }
+      }
+    },
+    "starMap.work.readingPausedLowPower" : {
+      "comment" : "Star Map: the one line over the view control while previews wait for Low Power Mode to end before BPM and key are read. The Library subtitle's words (library.work.readingPausedLowPower), as a sentence of its own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading paused in Low Power Mode"
           }
         }
       }

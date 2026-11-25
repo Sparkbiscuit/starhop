@@ -22,6 +22,10 @@ import StarhopStore
 ///   from djay, tags, the web or the user, never touches an override, and replaces only estimates that
 ///   are out of date.
 /// - **The switch.** Nothing runs while the synced setting `allowsPreviewEstimates` is off.
+/// - **The device.** Nothing new starts in Low Power Mode, or while the device runs hot (`thermalState`
+///   serious or worse), as the whole-file reading holds off (`FullTrackConditions` tells both). A preview is a
+///   fetch and about a second of decoding, so the ones in flight finish; the Library and the sky say why the
+///   count stopped.
 /// - **Failures.** A song whose preview won't load or decode is tried once per launch (and again if its
 ///   preview URL changes). A preview URL Apple has rotated is looked up again by catalog ID, in memory.
 ///   With no connection, the song waits and the queue tries again a minute later.
@@ -49,6 +53,15 @@ final class PreviewAnalysisQueue {
     private(set) var missingDone = 0
     /// The last song came back offline: the count isn't moving because there's no connection.
     private(set) var isWaitingForConnection = false
+
+    /// Why nothing new starts.
+    enum Pause: Sendable, Hashable {
+        case lowPower
+        case hot
+    }
+
+    /// Set while Low Power Mode is on, or the device is hot: no song starts, those in flight finish.
+    private(set) var pause: Pause?
 
     /// Songs waiting or in flight that have no key or no BPM yet.
     var missingRemaining: Int {
@@ -95,6 +108,7 @@ final class PreviewAnalysisQueue {
     @ObservationIgnored private var songsByID: [String: Song] = [:]
     @ObservationIgnored private var lastWanted: Wanted?
     @ObservationIgnored private var retry: Task<Void, Never>?
+    @ObservationIgnored private var activeDatabase: StarhopDatabase?
 
     private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "analysis")
 
@@ -133,6 +147,15 @@ final class PreviewAnalysisQueue {
         waiting = []
     }
 
+    /// What the device is doing: Low Power Mode wins over heat as the reason given. Songs start again as soon
+    /// as both have passed.
+    func setConditions(isLowPower: Bool, isHot: Bool) {
+        let next: Pause? = isLowPower ? .lowPower : isHot ? .hot : nil
+        guard next != pause else { return }
+        pause = next
+        if next == nil, let database = activeDatabase { pump(database) }
+    }
+
     // MARK: - Watching
 
     private struct Wanted: Equatable, Sendable {
@@ -163,7 +186,9 @@ final class PreviewAnalysisQueue {
                 )
             }
             .removeDuplicates()
-            .values(in: database.reader)
+            // Only the newest: the analyzer's own writes fire this at every song, and each snapshot holds every
+            // song still wanting a reading; an unbounded buffer queued one per write for this to apply in turn.
+            .values(in: database.reader, bufferingPolicy: .bufferingNewest(1))
         do {
             for try await wanted in values {
                 update(wanted, database: database)
@@ -175,6 +200,7 @@ final class PreviewAnalysisQueue {
 
     private func update(_ wanted: Wanted, database: StarhopDatabase) {
         lastWanted = wanted
+        activeDatabase = database
         if !hasLooked { hasLooked = true }
         allowed = wanted.allowed
         tempoRange = wanted.tempoRange
@@ -198,7 +224,7 @@ final class PreviewAnalysisQueue {
     }
 
     private func pump(_ database: StarhopDatabase) {
-        while allowed, inFlight.count < Self.maxConcurrent, !waiting.isEmpty {
+        while allowed, pause == nil, inFlight.count < Self.maxConcurrent, !waiting.isEmpty {
             let id = waiting.removeFirst()
             let force = forced.contains(id)
             forced.removeAll { $0 == id }

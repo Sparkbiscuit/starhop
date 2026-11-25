@@ -720,3 +720,9 @@ widget.tryNext.reading
 inspector.sky.empty.title
 inspector.sky.empty.touch
 inspector.sky.empty.click
+
+# Added 2026-11-24, code audit: the previews' reading pauses in Low Power Mode and when hot.
+library.work.readingPausedLowPower
+library.work.readingPausedHot
+starMap.work.readingPausedLowPower
+starMap.work.readingPausedHot

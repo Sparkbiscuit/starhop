@@ -16,6 +16,8 @@ struct LibraryWork: Equatable {
         case filesPaused(lowPower: Bool)
         /// Reading previews: how many are done, of how many.
         case reading(done: Int, total: Int)
+        /// Previews are waiting, and none starts until Low Power Mode is off (`lowPower`) or the device cools.
+        case readingPaused(lowPower: Bool)
         /// Apple Music can't be asked, or previews can't load: no connection. Says why the count has stopped.
         case waitingForConnection
     }
@@ -46,9 +48,13 @@ struct LibraryWork: Equatable {
             // Only songs missing a key or BPM count; re-reads of songs that have both run silently, so the
             // line never sits at "0 of 32" over a library that's complete (usability-1 gate, 1).
             let total = analysis.missingDone + analysis.missingRemaining
-            stage = analysis.isWaitingForConnection
-                ? .waitingForConnection
-                : .reading(done: analysis.missingDone, total: total)
+            if analysis.isWaitingForConnection {
+                stage = .waitingForConnection
+            } else if let pause = analysis.pause {
+                stage = .readingPaused(lowPower: pause == .lowPower)
+            } else {
+                stage = .reading(done: analysis.missingDone, total: total)
+            }
             fraction = total > 0 ? Double(analysis.missingDone) / Double(total) : 0
         } else {
             return nil
@@ -63,6 +69,8 @@ struct LibraryWork: Equatable {
         case .filesPaused(lowPower: true): .libraryWorkFilesPausedLowPower
         case .filesPaused(lowPower: false): .libraryWorkFilesPausedHot
         case let .reading(done, total): .libraryWorkReading(done, total)
+        case .readingPaused(lowPower: true): .libraryWorkReadingPausedLowPower
+        case .readingPaused(lowPower: false): .libraryWorkReadingPausedHot
         case .waitingForConnection: .libraryWorkOffline
         }
     }

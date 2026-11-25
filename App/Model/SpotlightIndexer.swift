@@ -74,7 +74,7 @@ actor SpotlightWriter {
             }
             .map { fetched in Self.entries(songs: fetched.songs, transitions: fetched.transitions) }
             .removeDuplicates()
-            .values(in: database.reader)
+            .values(in: database.reader, bufferingPolicy: .bufferingNewest(1))
         do {
             for try await entries in values {
                 await apply(entries)

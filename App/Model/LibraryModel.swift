@@ -186,7 +186,7 @@ final class LibraryModel {
                     transitionsByID: Dictionary(fetched.transitions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
                 )
             }
-            .values(in: database.reader)
+            .values(in: database.reader, bufferingPolicy: .bufferingNewest(1))
         return Task { [weak self] in
             do {
                 for try await contents in values {
@@ -200,7 +200,7 @@ final class LibraryModel {
 
     /// Sets and chains. Not part of `revision`: the map doesn't draw them.
     private func observeSetlists(_ database: StarhopDatabase) -> Task<Void, Never> {
-        let values = database.setlists.observeAll().removeDuplicates().values(in: database.reader)
+        let values = database.setlists.observeAll().removeDuplicates().values(in: database.reader, bufferingPolicy: .bufferingNewest(1))
         return Task { [weak self] in
             do {
                 for try await setlists in values {
@@ -214,7 +214,7 @@ final class LibraryModel {
 
     /// Ideas. Not part of `revision`: the map doesn't draw them.
     private func observeIdeas(_ database: StarhopDatabase) -> Task<Void, Never> {
-        let values = database.ideas.observeAll().removeDuplicates().values(in: database.reader)
+        let values = database.ideas.observeAll().removeDuplicates().values(in: database.reader, bufferingPolicy: .bufferingNewest(1))
         return Task { [weak self] in
             do {
                 for try await ideas in values {
