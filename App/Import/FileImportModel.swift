@@ -14,6 +14,13 @@ import StarhopStore
 /// rekordbox collection is matched to the library only, as djay's is: it can hold thousands of songs, and
 /// its BPM and key are the point; each track that isn't in the library comes in as the file has it.
 ///
+/// **Matching never holds Import.** The public search answers about 20 requests a minute, and a folder of 150
+/// is minutes of asking (a busy service, more); the button works from the moment the review opens. A track
+/// with no answer yet comes in as its tags have it, with no match confidence, and the catalog backfill finds
+/// it afterwards (`CatalogBackfill.plan`); one the person chose for by hand has its confidence and is left as
+/// chosen. The review's own matching stops at Import. When a busy service fails six lookups in a row it stops
+/// asking, and the rest are left to the backfill the same way.
+///
 /// Import writes what the review says (`ImportPlan`) through `LibraryActions.importFile`, as one undo step.
 @MainActor @Observable
 final class FileImportModel: Identifiable {
@@ -36,7 +43,8 @@ final class FileImportModel: Identifiable {
     /// CSV: save each playlist's running order as transitions.
     var savesRunningOrder = false
 
-    @ObservationIgnored private var task: Task<Void, Never>?
+    /// The matching: stopped when the review is let go, started again if its view comes back.
+    @ObservationIgnored private let matching = RestartableTask()
     /// The batch's tracks by ID: a collection can hold tens of thousands.
     @ObservationIgnored private let tracksByID: [String: ImportedTrack]
     /// Music files: each track's file, its security scope held until Import hands it to the whole-file
@@ -67,37 +75,43 @@ final class FileImportModel: Identifiable {
 
     var total: Int { batch.tracks.count }
     var matchedCount: Int { progress.matchedCount }
-    /// Matching hasn't ended: Import waits. Not a count of tracks with answers: a choice made by hand on a
-    /// track still being matched counted, and a track the resolver never reported kept this true for good.
+    /// Matching hasn't ended: the review's title says how far it is. It never holds Import (`canImport`).
     var isMatching: Bool { progress.isMatching }
     /// Whether `trackID` has its answer.
     func isMatched(_ trackID: String) -> Bool { progress.matched.contains(trackID) }
 
     // MARK: - Matching
 
+    /// Starts matching, or starts it again after `stop()`: only the tracks without an answer are asked.
     func start(music: AppleMusic, library: LibraryModel) {
-        guard task == nil else { return }
-        let matching = NoteMatching(librarySongs: library.songs)
+        guard !progress.isFinished, result == nil else { return }
+        let noteMatching = NoteMatching(librarySongs: library.songs)
         let tracks = batch.tracks
         let catalog = matchesCatalog
-        task = Task { await match(tracks, with: matching, music: catalog ? music : nil) }
+        matching.start { [weak self] run in
+            await self?.match(tracks, with: noteMatching, music: catalog ? music : nil, run: run)
+        }
     }
 
+    /// Stops asking. A later `start()` goes on from where it was. A lookup already out may still answer; its
+    /// answer is dropped.
     func stop() {
-        task?.cancel()
+        matching.stop()
     }
 
-    private func match(_ tracks: [ImportedTrack], with matching: NoteMatching, music: AppleMusic?) async {
-        guard let libraryMatches = await Self.matchLibrary(tracks, with: matching), !Task.isCancelled else { return }
+    private func match(_ tracks: [ImportedTrack], with noteMatching: NoteMatching, music: AppleMusic?, run mine: Int) async {
+        guard let libraryMatches = await Self.matchLibrary(tracks, with: noteMatching), !Task.isCancelled else { return }
         var pending: [Int] = []
         // Built aside and set once: a collection can hold tens of thousands of tracks.
         var found = rows
         var done: [String] = []
         for (index, track) in tracks.enumerated() {
+            // Started again after a stop: what has its answer already isn't asked again.
+            if progress.matched.contains(track.id) { continue }
             if libraryMatches[index].song != nil || music == nil {
                 // A track the person already chose for keeps their choice.
                 if libraryMatches[index].song != nil, progress.accepts(track.id) {
-                    found[track.id] = matching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
+                    found[track.id] = noteMatching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
                 }
                 done.append(track.id)
             } else {
@@ -113,22 +127,40 @@ final class FileImportModel: Identifiable {
         }
         let references = pending.map { tracks[$0].reference }
         let isrcs = pending.map { tracks[$0].isrc }
-        await music.resolve(references, isrcs: isrcs) { [weak self] position, resolution in
-            guard let self else { return }
+        // A big batch asks once a track: the artist fallback is up to four more requests each, and the public
+        // search allows about 20 a minute. A service that fails six in a row is left alone.
+        await music.resolve(
+            references, isrcs: isrcs, stopAfterFailures: Self.stopAfterFailures, artistFallback: pending.count <= Self.fallbackUpTo
+        ) { [weak self] position, resolution in
+            guard let self, matching.isCurrent(mine) else { return }
             let index = pending[position]
             let track = tracks[index]
             // A late answer doesn't replace a choice made by hand.
             guard progress.accepts(track.id) else { return }
-            var row = matching.row(for: track.reference, library: libraryMatches[index], catalog: resolution, isLinked: true)
+            // A lookup that failed (a busy service, one that timed out) isn't an answer: no row, and the track
+            // comes in as the file has it, to be found later.
+            if resolution.didFail {
+                progress.match(track.id)
+                return
+            }
+            var row = noteMatching.row(for: track.reference, library: libraryMatches[index], catalog: resolution, isLinked: true)
             // A file's track is a song whatever the catalog says: never an idea.
             if row.choice == .idea { row = row.choosing(.typed) }
             rows[track.id] = row
             progress.match(track.id)
         }
-        // Cancelled (the review closed): Import never opens on half the matching.
+        // Closed or imported while it asked: leave it as it is.
         guard !Task.isCancelled else { return }
+        // What the resolver never asked (it stopped on a busy service) has no answer and no row: it counts as
+        // done, and comes in as the file has it.
+        progress.match(pending.map { tracks[$0].id })
         progress.finish()
     }
+
+    /// Lookups in a row that fail before the review stops asking the catalog.
+    static let stopAfterFailures = 6
+    /// Up to this many tracks still to ask get the artist fallback (a new release the search hasn't indexed).
+    static let fallbackUpTo = 12
 
     /// The library match of each track, in order; nil when cancelled part way (a collection holds tens of
     /// thousands, and the review may close before this is done).
@@ -192,15 +224,19 @@ final class FileImportModel: Identifiable {
         )
     }
 
-    /// Something to import: a track not skipped (a set or transition needs one too).
+    /// Something to import: a track not skipped (a set or transition needs one too). Matching doesn't hold it:
+    /// a track with no answer yet comes in as its tags have it and is found afterwards.
     var canImport: Bool {
-        !isMatching && result == nil && batch.tracks.contains { rows[$0.id]?.choice != .skip }
+        result == nil && batch.tracks.contains { rows[$0.id]?.choice != .skip }
     }
 
     /// Imports what the review says, then hands each imported music file to the whole-file reading
     /// (`fileReading`), its scope still held, aimed at the song it landed on.
     func performImport(actions: LibraryActions, fileReading: FullTrackQueue? = nil, database: StarhopDatabase? = nil) {
         guard canImport else { return }
+        // What the review has matched so far goes in; what it hasn't is the backfill's. Its asking stops here,
+        // so the lookups don't go on spending the rate limit the backfill needs.
+        stop()
         let plan = plan()
         if let result = actions.importFile(plan) {
             self.result = result

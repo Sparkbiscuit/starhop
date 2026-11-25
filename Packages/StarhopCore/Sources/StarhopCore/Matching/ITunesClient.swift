@@ -116,7 +116,14 @@ public actor ITunesClient: CatalogSource {
         let task = Task { try await self.load(url) }
         remember(task, for: url)
         do {
-            return try await task.value
+            // A caller that's cancelled or given up on (the resolver's time limit) takes the request with
+            // it: an unstructured task wouldn't stop, and went on through the whole cooldown ladder for an
+            // answer nobody was waiting for, spending the rate limit the next lookups needed.
+            return try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                task.cancel()
+            }
         } catch {
             forget(url)
             throw error

@@ -17,8 +17,13 @@ public protocol CatalogBackfillSource: Sendable {
 ///     cheap.
 ///   - Without one (or with a Mac library ID that only looks like one), a song that came from Apple Music
 ///     (a playlist, the library, a search or a shared link) is looked up by title and artist, ISRC first,
-///     through the import's own matcher (`CatalogResolver`). Songs from other places (djay, files, notes) are
-///     never matched by name here: their imports had their own say.
+///     through the import's own matcher (`CatalogResolver`).
+///   - A song from a CSV or music files that came in with no lookup at all (`origin.confidence` is nil: the
+///     import didn't wait for matching, as a big folder's can't) is looked up the same way. One the review
+///     did ask the catalog about, found or not, or the person chose for by hand, has a confidence and is
+///     left as it is: a late match never replaces a choice.
+///   - Songs from other places (djay, rekordbox, notes) are never matched by name here: their imports had
+///     their own say.
 /// - **What counts** (`acceptedMatch(for:in:)`): an `.exact` match whose length, when both sides know it,
 ///   is within five seconds or 4%; or, when the matcher was in doubt, one of its picks with the song's own
 ///   title, artist and length to two seconds. Anything else is left for the DJ.
@@ -46,11 +51,18 @@ public enum CatalogBackfill {
     /// The origins whose songs are known to be in Apple Music, so worth finding by name.
     public static let appleMusicOrigins: Set<SongOrigin.Kind> = [.applePlaylist, .appleLibrary, .search, .share]
 
+    /// The origins whose songs are worth finding by name when the import never asked the catalog (no match
+    /// confidence yet): a CSV playlist's and music files'.
+    public static let unmatchedImportOrigins: Set<SongOrigin.Kind> = [.csv, .file]
+
     /// How to look `song` up, or nil when there's nothing to add or nothing to go on.
     public static func plan(for song: Song) -> Plan? {
         guard !song.isDeleted, song.wantsCatalogDetails else { return nil }
         if let id = song.appleMusicId, SongID.isCatalogID(id) { return .byID(id) }
-        guard let kind = song.origin?.kind, appleMusicOrigins.contains(kind) else { return nil }
+        guard let origin = song.origin,
+              appleMusicOrigins.contains(origin.kind)
+              || (unmatchedImportOrigins.contains(origin.kind) && origin.confidence == nil)
+        else { return nil }
         let title = song.title.trimmingCharacters(in: .whitespacesAndNewlines)
         let artist = song.artist.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, !artist.isEmpty else { return nil }
@@ -96,6 +108,7 @@ public enum CatalogBackfill {
         _ songs: [Song],
         in source: some CatalogBackfillSource,
         concurrency: Int = 2,
+        timeLimit: Duration = CatalogResolver.lookupTimeLimit,
         onResult: @escaping @Sendable (String, Result) async -> Void
     ) async {
         var byID: [(song: String, catalogID: String)] = []
@@ -109,7 +122,9 @@ public enum CatalogBackfill {
         }
 
         if !byID.isEmpty, !Task.isCancelled {
-            let lookup = await source.lookUp(ids: byID.map(\.catalogID))
+            // A request that never answers fails the batch at the limit, as a refused one does.
+            let ids = byID.map(\.catalogID)
+            let lookup = await TimeLimit.run(timeLimit) { await source.lookUp(ids: ids) } ?? CatalogLookup(failedIDs: ids)
             var found: [String: CatalogCandidate] = [:]
             for candidate in lookup.found where found[candidate.appleMusicId] == nil {
                 found[candidate.appleMusicId] = candidate
@@ -129,7 +144,9 @@ public enum CatalogBackfill {
                 let entry = byName[next]
                 next += 1
                 group.addTask {
-                    let resolution = await source.resolve(entry.reference, isrc: entry.isrc)
+                    // One that never answers is given up on at the limit and the next goes on, as a failed one.
+                    let answered = await TimeLimit.run(timeLimit) { await source.resolve(entry.reference, isrc: entry.isrc) }
+                    let resolution = answered ?? CatalogResolution(reference: entry.reference, didFail: true)
                     let result: Result = resolution.didFail
                         ? .failed
                         : acceptedMatch(for: entry.song, in: resolution).map(Result.found) ?? .notFound

@@ -51,6 +51,11 @@ final class AppleMusic {
     private(set) var songCounts: [String: Int] = [:]
 
     @ObservationIgnored private let itunes: ITunesClient
+    #if DEBUG
+    /// `-StarhopSlowCatalog <ms>`: lookups for imports and the backfill ask this stand-in instead of Apple
+    /// Music, so a big import can be tried against a slow, rate-limited catalog with no network.
+    @ObservationIgnored private var debugCatalog: SlowCatalog?
+    #endif
     @ObservationIgnored private var musicKitBackoffUntil: Date?
     @ObservationIgnored private var searchCache: [String: CachedSearch] = [:]
     @ObservationIgnored private var playlistTracks: [String: Task<[MusicKitCatalog.LibraryTrack], any Error>] = [:]
@@ -69,6 +74,11 @@ final class AppleMusic {
     /// `country` is the storefront the iTunes API reads from before MusicKit says the user's: the device's
     /// region.
     init(country: String? = nil) {
+        #if DEBUG
+        if let milliseconds = DebugFlags.string("StarhopSlowCatalog").flatMap(Int.init), milliseconds > 0 {
+            debugCatalog = SlowCatalog(delay: .milliseconds(milliseconds))
+        }
+        #endif
         status = Status(MusicAuthorization.currentStatus)
         itunes = ITunesClient(country: (country ?? Locale.current.region?.identifier ?? "us").lowercased())
         if status == .authorized {
@@ -208,20 +218,34 @@ final class AppleMusic {
     /// web's matcher, with a look at the artist's own songs for a release the search hasn't indexed. Never
     /// throws: a lookup that couldn't be made is `didFail`.
     func resolve(_ reference: ParsedNotes.Reference, isrc: String? = nil) async -> CatalogResolution {
-        await CatalogResolver(source: Source(music: self)).resolve(reference, isrc: isrc)
+        await resolver.resolve(reference, isrc: isrc)
     }
 
     /// Resolves every note, three at a time, and reports each as it's done with its index in `references`.
     /// `isrcs` gives each reference's ISRC, by index, when it has one (a CSV row, a file's tag): that's
-    /// looked up first.
+    /// looked up first. A lookup that takes over a minute is reported as failed; with `stopAfterFailures`, a
+    /// service that fails that many in a row stops the batch (the notes never asked are left unreported);
+    /// `artistFallback` false makes each note one request (see `CatalogResolver.resolve`).
     func resolve(
         _ references: [ParsedNotes.Reference],
         isrcs: [String?] = [],
+        stopAfterFailures: Int? = nil,
+        artistFallback: Bool = true,
         onUpdate: @escaping @MainActor (Int, CatalogResolution) -> Void
     ) async {
-        await CatalogResolver(source: Source(music: self)).resolve(references, isrcs: isrcs) { index, resolution in
+        await resolver.resolve(
+            references, isrcs: isrcs, stopAfterFailures: stopAfterFailures, artistFallback: artistFallback
+        ) { index, resolution in
             await onUpdate(index, resolution)
         }
+    }
+
+    /// The resolver over this catalog (or, in Debug builds with `-StarhopSlowCatalog`, a stand-in).
+    private var resolver: CatalogResolver {
+        #if DEBUG
+        if let standIn = debugCatalog { return CatalogResolver(source: standIn) }
+        #endif
+        return CatalogResolver(source: Source(music: self))
     }
 
     /// The catalog backfill's way in (`CatalogBackfillQueue`): lookups by ID and the import's own matcher.

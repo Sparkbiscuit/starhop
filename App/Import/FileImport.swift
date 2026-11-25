@@ -37,9 +37,11 @@ enum FileImportReader {
     static let readTimeLimit: Duration = .seconds(60)
 
     /// `folders` are looked through for music (`ImportFolder`) and add to a music import's files.
+    /// `progress` hears how many music files are read, of how many, as each is.
     @concurrent
     static func read(
-        _ urls: [URL], folders: [URL] = [], kind: ImportFileKind, at date: Date = Date()
+        _ urls: [URL], folders: [URL] = [], kind: ImportFileKind, at date: Date = Date(),
+        progress: (@Sendable (_ done: Int, _ total: Int) -> Void)? = nil
     ) async -> Result<FileImportRead, FileImportFailure> {
         switch kind {
         case .rekordbox:
@@ -65,13 +67,16 @@ enum FileImportReader {
             // folder's scope is held first, since it covers the files inside, and each of them holds it.
             var scoped = urls.map(ScopedFile.init)
             var leftOut = 0
-            for folder in folders.map(ScopedFile.init) {
-                let found = ImportFolder.musicFiles(in: folder.url)
-                leftOut += found.leftOut
-                scoped += found.files.map { ScopedFile($0, inside: folder) }
+            // The limit is for the whole import, the files picked on their own included: each folder gets
+            // what the ones before it left.
+            let folderScopes = folders.map(ScopedFile.init)
+            let looked = ImportFolder.musicFiles(inEach: folderScopes.map(\.url), taken: scoped.count)
+            for (folder, entry) in zip(folderScopes, looked) {
+                leftOut += entry.found.leftOut
+                scoped += entry.found.files.map { ScopedFile($0, inside: folder) }
             }
             do {
-                var batch = try await AudioFileReader().read(scoped.map(\.url), at: date)
+                var batch = try await AudioFileReader().read(scoped.map(\.url), at: date, progress: progress)
                 // Music past the folders' limit isn't read, and the review says so as skipped.
                 batch.skipped += leftOut
                 // `AudioFileReader` names each track "f<index>" by its place in `scoped`.
