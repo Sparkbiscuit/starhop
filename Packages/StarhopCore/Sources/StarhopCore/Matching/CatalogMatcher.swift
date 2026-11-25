@@ -7,8 +7,8 @@ import Foundation
 /// Every candidate gets a score (`score`): how much of the note its title and artist cover, how much of its
 /// title the note covers, and what's wrong with it (a remix or a karaoke version nobody asked for, the wrong
 /// artist, an artist whose name is the whole note, how far down the search results it was). `rank` sorts by
-/// score and drops repeats, `confidence(of:)` says how sure the top one is, and `artistName(inQuery:among:)`
-/// notices a note that names an artist rather than a song.
+/// score and drops repeats, `confidence(of:query:)` says how sure the top one is (and `doubt(of:query:)` why
+/// it needs a look), and `artistName(inQuery:among:)` notices a note that names an artist rather than a song.
 public enum CatalogMatcher {
     /// What a note says beyond its search text: for "Title - Artist", the two parts
     /// (`ParsedNotes.Reference.titleHint` and `artistHint`).
@@ -97,19 +97,55 @@ public enum CatalogMatcher {
         let artistTokens = Set(MatchText.normalize(candidate.artist).split(separator: " ").map(String.init))
         if !artistTokens.isDisjoint(with: soundAlikeArtistWords.subtracting(queryTokens)) { score -= 0.4 }
 
-        if let artist = hints?.artist, !artist.isEmpty {
-            let hintWords = MatchText.tokens(artist)
-            let hit = Double(hintWords.filter { word in artistWords.contains { MatchText.tokenMatch(word, $0) } }.count)
-                / Double(max(1, hintWords.count))
-            score += hit > 0.5 ? 0.1 : -0.25
-        }
-        if let title = hints?.title, !title.isEmpty {
-            if MatchText.normalize(title) == MatchText.normalize(MatchText.removingBrackets(candidate.title)) { score += 0.08 }
-        }
+        if let hints { score += hintScore(hints, candidate: candidate, artistWords: artistWords) }
         // A song whose artist is the whole note is probably an artist bookmark, not this song.
         if MatchText.normalize(candidate.artist) == normalizedQuery, titleCovered == 0 { score -= 0.3 }
         score -= Double(min(rank, 6)) * 0.012
         return score
+    }
+
+    /// What a note's "Title - Artist" says about `candidate`: +0.1 when the artist side names its artist and
+    /// -0.25 when it doesn't, and +0.08 when the title side is its title (brackets aside).
+    ///
+    /// A dash doesn't say which side is which, and a tracklist puts the artist first ("FISHER - Losing It"),
+    /// so with both sides given the better of the two readings counts. Read only as written, every
+    /// artist-first line charged the right song for a wrong artist and came up "Check this one" (the art
+    /// director's paste, 2026-11-24). A line written title first gives its own song the score it had. The
+    /// reversed reading can lift an act named after the title ("Strobe Lights" for "Strobe - deadmau5"), but
+    /// only to where the right song, named both ways, is still far ahead.
+    static func hintScore(_ hints: Hints, candidate: CatalogCandidate, artistWords: [String]) -> Double {
+        let coreTitle = MatchText.normalize(MatchText.removingBrackets(candidate.title))
+        func reading(title: String?, artist: String?) -> Double {
+            var value = 0.0
+            if let artist, !artist.isEmpty { value += namesArtist(artist, artistWords: artistWords) ? 0.1 : -0.25 }
+            if let title, !title.isEmpty, MatchText.normalize(title) == coreTitle { value += 0.08 }
+            return value
+        }
+        let asWritten = reading(title: hints.title, artist: hints.artist)
+        guard let title = hints.title, !title.isEmpty, let artist = hints.artist, !artist.isEmpty else { return asWritten }
+        return max(asWritten, reading(title: artist, artist: title))
+    }
+
+    /// Words that join the acts of a credit ("A feat. B", "A & B", "A x B", "A vs B"): not names.
+    static let creditJoiners: Set<String> = ["feat", "ft", "featuring", "with", "and", "x", "vs"]
+
+    /// Whether a note's artist names the act whose name is `artistWords` (its words, stop words aside):
+    /// - more than half the note's words (stop words and joining words aside) are the act's, or
+    /// - the note's first act, before a joining word or comma, is that act: the catalog keeps a featured
+    ///   artist in the title, so "Daft Punk feat. Pharrell Williams" names Daft Punk's "Get Lucky (feat. …)".
+    ///
+    /// Stop words used to count against a match, so "The Chainsmokers" was half a miss for The Chainsmokers.
+    static func namesArtist(_ note: String, artistWords: [String]) -> Bool {
+        // A comma joins acts too; normalizing would drop it.
+        let words = MatchText.tokens(note.replacingOccurrences(of: ",", with: " and "))
+        let names = words.filter { !stopWords.contains($0) && !creditJoiners.contains($0) }
+        guard !names.isEmpty, !artistWords.isEmpty else { return false }
+        let hits = names.filter { word in artistWords.contains { MatchText.tokenMatch(word, $0) } }.count
+        if Double(hits) / Double(names.count) > 0.5 { return true }
+        let firstAct = words.prefix { !creditJoiners.contains($0) }.filter { !stopWords.contains($0) }
+        guard firstAct.count < names.count, !firstAct.isEmpty else { return false }
+        return firstAct.allSatisfy { word in artistWords.contains { MatchText.tokenMatch(word, $0) } }
+            && artistWords.allSatisfy { word in firstAct.contains { MatchText.tokenMatch(word, $0) } }
     }
 
     /// The candidates best first, each scored for its place in the results as given, with repeats dropped: a
@@ -136,8 +172,15 @@ public enum CatalogMatcher {
     /// How sure the best candidate is: `.exact` for a clear winner, `.check` when someone should look, and
     /// nil (the web's "none") when there's nothing, or nothing good. Several songs with one title (a
     /// one-word note like "3am") always need a look.
-    public static func confidence(of ranked: [Scored]) -> SongOrigin.MatchConfidence? {
+    ///
+    /// With the note's `query`, a best candidate that's a live recording, a cover or a sound-alike the note
+    /// didn't ask for always needs a look, however well its words fit (`doubt(of:query:)` says which). The
+    /// library's own songs are matched without one.
+    public static func confidence(of ranked: [Scored], query: String? = nil) -> SongOrigin.MatchConfidence? {
         guard let first = ranked.first, first.score >= noMatchBelow else { return nil }
+        if let query, let version = unaskedVersion(first.candidate, query: query), version != .otherVersion {
+            return .check
+        }
         let top = first.score
         // Other releases of the best song (the single, the album, the deluxe: same title, same artist) aren't
         // rivals for it, so they can't make it doubtful: "Lantern Road" by one artist, four times over, is
@@ -147,6 +190,60 @@ public enum CatalogMatcher {
         if top >= 0.88, top - second >= 0.08 { return .exact }
         if top >= 0.95, second < 0.9 { return .exact }
         return .check
+    }
+
+    /// Why a match needs a look: what "Check this one" could say in a word. Core only; nothing shows it yet.
+    public enum Doubt: String, Sendable, Hashable, CaseIterable {
+        /// A karaoke, tribute, lullaby or sped-up version, or an act that makes them, that the note didn't ask for.
+        case soundAlike
+        /// A live recording the note didn't ask for.
+        case live
+        /// A cover the note didn't ask for, by its title's own word.
+        case cover
+        /// Another version the note didn't ask for: a remix, an edit, an acoustic or extended one…
+        case otherVersion
+        /// Another song with the same title, by another act, is nearly as likely: often the original and a
+        /// cover, when the note doesn't name the artist.
+        case sameTitle
+        /// Another song is nearly as likely.
+        case anotherSong
+        /// The note's words only partly fit the song.
+        case looseFit
+    }
+
+    /// Why the best candidate needs a look, for a match `confidence(of:query:)` calls `.check`; nil otherwise.
+    /// `query` is the note's search text, so a version the note asks for ("live") isn't a doubt.
+    public static func doubt(of ranked: [Scored], query: String) -> Doubt? {
+        guard confidence(of: ranked, query: query) == .check, let first = ranked.first else { return nil }
+        if let version = unaskedVersion(first.candidate, query: query) { return version }
+        if let rival = ranked.dropFirst().first(where: { !isSameSong($0.candidate, first.candidate) }),
+           first.score - rival.score < 0.08 {
+            return coreTitle(rival.candidate) == coreTitle(first.candidate) ? .sameTitle : .anotherSong
+        }
+        return .looseFit
+    }
+
+    /// What kind of other version `candidate` is that the note `query` didn't ask for, if it is one: by the
+    /// version words in its brackets or after its dash ("Opus (Live)", not "Live Your Life"), or a
+    /// sound-alike act's name. "Original Mix" and "Original Version" aren't another version.
+    static func unaskedVersion(_ candidate: CatalogCandidate, query: String) -> Doubt? {
+        let queryTokens = Set(MatchText.tokens(query))
+        let titleTokens = Set(MatchText.tokens(candidate.title))
+        let versionPart = titleTokens.subtracting(MatchText.tokens(coreTitle(candidate))).subtracting(queryTokens)
+        let artist = Set(MatchText.tokens(candidate.artist)).subtracting(queryTokens)
+        if !versionPart.isDisjoint(with: hardPenalty) || !artist.isDisjoint(with: soundAlikeArtistWords) { return .soundAlike }
+        if versionPart.contains("live") { return .live }
+        if versionPart.contains("cover") { return .cover }
+        let isOriginal = titleTokens.contains("original")
+        if versionPart.contains(where: { versionWords.contains($0) && !(isOriginal && ($0 == "mix" || $0 == "version")) }) {
+            return .otherVersion
+        }
+        return nil
+    }
+
+    /// The title without bracketed or dashed version info, normalized.
+    static func coreTitle(_ candidate: CatalogCandidate) -> String {
+        MatchText.normalize(MatchText.removingDashSuffix(MatchText.removingBrackets(candidate.title)))
     }
 
     /// Whether two candidates are one song, released more than once: the same title (brackets and dashed

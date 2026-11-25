@@ -30,6 +30,9 @@ public struct CatalogResolution: Sendable, Hashable {
     public var artist: String?
     /// True when the catalog couldn't be asked (no connection, a busy service), so nothing was decided.
     public var didFail: Bool
+    /// Why a `.check` choice needs a look (`CatalogMatcher.doubt(of:query:)`), for the words "Check this one"
+    /// may one day carry. Nil unless `confidence` is `.check`; nothing shows it yet.
+    public var doubt: CatalogMatcher.Doubt?
 
     /// The most alternatives a resolution keeps: the web's eight.
     public static let maxAlternatives = 8
@@ -40,7 +43,8 @@ public struct CatalogResolution: Sendable, Hashable {
         confidence: SongOrigin.MatchConfidence? = nil,
         alternatives: [CatalogCandidate] = [],
         artist: String? = nil,
-        didFail: Bool = false
+        didFail: Bool = false,
+        doubt: CatalogMatcher.Doubt? = nil
     ) {
         self.reference = reference
         self.choice = choice
@@ -48,6 +52,7 @@ public struct CatalogResolution: Sendable, Hashable {
         self.alternatives = Array(alternatives.prefix(Self.maxAlternatives))
         self.artist = artist
         self.didFail = didFail
+        self.doubt = self.confidence == .check ? doubt : nil
     }
 
     public var isResolved: Bool {
@@ -108,7 +113,7 @@ public struct CatalogResolver: Sendable {
             let more = await self.artistFallback(for: reference)
             if !more.isEmpty { ranked = CatalogMatcher.rank(reference.query, more + results, hints: hints) }
         }
-        let confidence = CatalogMatcher.confidence(of: ranked)
+        let confidence = CatalogMatcher.confidence(of: ranked, query: reference.query)
         let artist = confidence == .exact ? nil : CatalogMatcher.artistName(inQuery: reference.query, among: results)
         let isUnresolved = artist != nil || confidence == nil
         return CatalogResolution(
@@ -116,7 +121,8 @@ public struct CatalogResolver: Sendable {
             choice: isUnresolved ? nil : ranked.first?.candidate,
             confidence: isUnresolved ? nil : confidence,
             alternatives: ranked.prefix(CatalogResolution.maxAlternatives).map(\.candidate),
-            artist: artist
+            artist: artist,
+            doubt: CatalogMatcher.doubt(of: ranked, query: reference.query)
         )
     }
 
