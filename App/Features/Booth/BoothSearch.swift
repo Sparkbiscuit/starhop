@@ -10,6 +10,9 @@ struct BoothSearch: View {
     /// A quiet line under the empty field that says what picking does. Request's sheet opened on a bare
     /// field and nothing else (first-use walk 2026-11-24).
     var hint: LocalizedStringResource? = nil
+    /// The kind of music on Now, when a song is: it breaks ties between matches that are about as good
+    /// (`BoothRequestRank`), in the library's and in Apple Music's. Empty on the empty state.
+    var context = IntoContext(families: [])
     /// The library song picked.
     let onPick: (String) -> Void
     /// Recent Nights under the field while nothing is typed: the empty state's, not Request's.
@@ -29,7 +32,11 @@ struct BoothSearch: View {
     }
 
     private var results: [Song] {
-        trimmed.isEmpty ? [] : Array(MapText.search(library.songs, query: trimmed).prefix(40))
+        guard !trimmed.isEmpty else { return [] }
+        let found = MapText.search(library.songs, query: trimmed)
+        if context.isEmpty { return Array(found.prefix(40)) }
+        // Genre reorders inside a tier of the first 120, so a house song just past 40 can still come up.
+        return Array(BoothRequestRank.rerank(Array(found.prefix(120)), query: trimmed, context: context).prefix(40))
     }
 
     private var fieldSize: CGFloat { (28 * metrics.scale).rounded() }
@@ -169,9 +176,10 @@ struct BoothSearch: View {
         }
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
-        let found = (try? await appleMusic.search(query, limit: 12)) ?? []
+        // With a song on Now, a fuller page gives its kind of music more to choose from (as in Into).
+        let found = (try? await appleMusic.search(query, limit: context.isEmpty ? 12 : 25)) ?? []
         guard !Task.isCancelled else { return }
-        catalog = (query, CatalogMatcher.rank(query, found).map(\.candidate))
+        catalog = (query, CatalogMatcher.rank(query, found, context: context).map(\.candidate))
     }
 
     /// An Apple Music song: into the library, then picked as the song it landed on.
@@ -185,6 +193,7 @@ struct BoothSearch: View {
 /// Request as a sheet: the search, focused, on Booth's black.
 struct BoothRequestSheet: View {
     let metrics: BoothMetrics
+    var context = IntoContext(families: [])
     let onPick: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -199,7 +208,7 @@ struct BoothRequestSheet: View {
                 Button(role: .close) { dismiss() }
                     .keyboardShortcut(.cancelAction)
             }
-            BoothSearch(metrics: metrics, hint: .boothRequestHint) { id in
+            BoothSearch(metrics: metrics, hint: .boothRequestHint, context: context) { id in
                 onPick(id)
                 dismiss()
             }
