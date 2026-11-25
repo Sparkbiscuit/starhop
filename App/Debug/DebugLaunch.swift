@@ -1,6 +1,7 @@
 #if DEBUG
 import CoreSpotlight
 import Foundation
+import StarhopAnalysis
 import StarhopCore
 import StarhopStore
 import SwiftUI
@@ -54,6 +55,8 @@ import SwiftUI
 ///   repository (once: not again if the database already has it).
 /// - `-StarhopDemoMixSet YES`: a set named "Mix check" of four songs with no transitions between them, so
 ///   each line between two songs shows the mix check (once).
+/// - `-StarhopDemoNoBeat YES`: add "Drift Glass", whose preview had no steady beat: a key and energy from
+///   the preview and no BPM, so the Song page says why its BPM is blank.
 /// - `-StarhopDemoKeyless YES|pending`: add songs with no transitions, so every song in the sky has
 ///   something to show (docs/design/usability-1.md, 2): eight with keys round the wheel (the Keys rim and the
 ///   Links belt) and five with no key and no preview (the "No key yet" cluster, the empty key badge). With
@@ -178,7 +181,7 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
@@ -288,6 +291,8 @@ enum DebugLaunch {
             if DebugFlags.bool(flag) { await addDemoChain(library: library) }
         case "StarhopDemoMixSet":
             if DebugFlags.bool(flag) { await addDemoMixSet(library: library) }
+        case "StarhopDemoNoBeat":
+            if DebugFlags.bool(flag) { await addDemoNoBeat(library: library) }
         case "StarhopDemoKeyless":
             let pending = value.lowercased() == "pending"
             guard pending || DebugFlags.bool(flag) else { break }
@@ -513,6 +518,24 @@ enum DebugLaunch {
         let set = Setlist(kind: .set, name: name, items: songIDs.map { SetItem(songID: $0) })
         guard (try? database.setlists.save(set)) != nil else { return }
         for _ in 0..<50 where library.setlist(set.id) == nil {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoNoBeat`: "Drift Glass", a song whose preview was read for a tempo and had no steady beat:
+    /// a key and energy estimated from the preview at the current analyzer version, and no BPM.
+    private static func addDemoNoBeat(library: LibraryModel) async {
+        guard let database = library.database, library.song("debug-no-beat") == nil else { return }
+        let date = Date(timeIntervalSince1970: 1_763_400_000)
+        let song = Song(
+            id: "debug-no-beat", title: "Drift Glass", artist: "Starhop Demo",
+            key: ResolvedValue(value: Camelot.fromCamelot(CamelotKey(number: 4, letter: .a)), source: .previewEstimate,
+                               confidence: 0.7, date: date, analyzerVersion: Analyzer.version),
+            energy: ResolvedValue(value: 3, source: .previewEstimate, confidence: 0.7, date: date, analyzerVersion: Analyzer.version),
+            addedAt: date
+        )
+        try? database.songs.save(song)
+        for _ in 0..<50 where library.song(song.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
         }
     }

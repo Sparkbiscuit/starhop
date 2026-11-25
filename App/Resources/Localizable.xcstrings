@@ -7553,6 +7553,18 @@
         }
       }
     },
+    "stat.noTempoPreview" : {
+      "comment" : "Under the Song page's stats when the song's preview was read for a tempo and had no steady beat, so its BPM was left blank. Followed by a Tap Tempo… link.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No steady beat in the preview, so there's no BPM."
+          }
+        }
+      }
+    },
     "stat.reading" : {
       "comment" : "Under the Song page's stats while this song's BPM, key and energy are still being read from its preview (or its preview is still being found in Apple Music), in place of the unknown values.",
       "extractionState" : "manual",

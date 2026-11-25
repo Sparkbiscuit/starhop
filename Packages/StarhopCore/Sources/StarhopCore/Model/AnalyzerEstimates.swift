@@ -145,7 +145,7 @@ extension Song {
 
     /// Whether a preview reading from `version` or later is on the song: its key or energy is a preview
     /// estimate that new. With no BPM, that reading heard no tempo worth keeping.
-    func previewReadWithoutTempo(since version: Int) -> Bool {
+    public func previewReadWithoutTempo(since version: Int) -> Bool {
         func fromPreview<V>(_ value: ResolvedValue<V>?) -> Bool {
             guard let value, value.source == .previewEstimate else { return false }
             return (value.effectiveAnalyzerVersion ?? 0) >= version

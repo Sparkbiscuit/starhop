@@ -1,3 +1,4 @@
+import StarhopAnalysis
 import StarhopCore
 import StarhopStore
 import SwiftUI
@@ -12,6 +13,8 @@ import SwiftUI
 /// - the song's music file couldn't be found (with Locate File…), couldn't be read (with Read Again), is
 ///   copy-protected, or is over 15 minutes: always, whatever the tiles show;
 /// - its file was read but has no steady beat: while it has no BPM;
+/// - its preview was read but had no steady beat, so the BPM was held back (about 2% of previews): while it
+///   has no BPM, with Tap Tempo… to set one;
 /// - its file is still in iCloud, or waits for Low Power Mode or the heat: while a value is missing;
 /// - "Reading BPM and key…" while a value is missing and its preview or file is on the way;
 /// - "Read from the whole file" when all three values came from its file, "All estimates from the preview"
@@ -36,6 +39,8 @@ struct StatStrip: View {
         case file(LocalFileState)
         /// 1, paused: Low Power Mode (`lowPower`) or the heat.
         case paused(lowPower: Bool)
+        /// The preview was read for a tempo and had no steady beat (`Song.previewReadWithoutTempo`).
+        case noBeatInPreview
         case reading
         case wholeFile
         case estimates
@@ -62,6 +67,10 @@ struct StatStrip: View {
             default:
                 break
             }
+        }
+        // Looked for and held back, not still to come: a blank BPM that says why.
+        if song.effectiveBPM == nil, song.previewReadWithoutTempo(since: Analyzer.versions.bpm) {
+            return .noBeatInPreview
         }
         if missing, analysis.isPending(song.id) || backfill.isPending(song.id) { return .reading }
         if allWholeFile { return .wholeFile }
@@ -131,6 +140,12 @@ struct StatStrip: View {
                     }
                 case let .paused(lowPower):
                     StatFileLine(words: lowPower ? .filePausedLowPower : .filePausedHot, id: "stat.paused")
+                case .noBeatInPreview:
+                    StatFileLine(
+                        words: .statNoTempoPreview, id: "stat.noTempo", linkWords: .tapTempoMenu, linkID: "stat.noTempo.tap"
+                    ) {
+                        isTapping = true
+                    }
                 case .reading:
                     caption(.statReading, id: "stat.reading")
                 case .estimates:
