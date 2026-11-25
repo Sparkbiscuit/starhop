@@ -417,4 +417,31 @@ struct BoothNightTests {
         let empty = BoothNight()
         #expect(empty.resumed(at: later) == empty, "an empty night has nothing to shift")
     }
+
+    @Test("The transitions a night went through are the saved ones between songs played one after another, each once, and not a Mixed In taken back")
+    func transitionsGoneThrough() {
+        let ab = Self.link("a", "b"), bc = Self.link("b", "c"), cd = Self.link("c", "d"), ca = Self.link("c", "a")
+        let graph = TransitionGraph([ab, bc, cd, ca])
+        var night = BoothNight.song("a", at: Self.t0)
+        for (offset, next) in ["b", "c", "x"].enumerated() {
+            night.choose(next, source: .picked)
+            night.mixIn(at: Self.t0.addingTimeInterval(Double(offset + 1) * 300), in: nil)
+        }
+        // a to b and b to c are saved; c to x is untried; c to d was never played.
+        #expect(night.transitionIDsGoneThrough(in: graph) == [ab.id, bc.id])
+
+        // Back from x, then c into a: the hop to x never happened, and c to a did.
+        night.back()
+        night.clearUpNext()
+        night.choose("a", source: .picked)
+        night.mixIn(at: Self.t0.addingTimeInterval(1500), in: nil)
+        #expect(night.transitionIDsGoneThrough(in: graph) == [ab.id, bc.id, ca.id])
+
+        // A pair played twice counts once, and a song played alone goes through nothing.
+        night.choose("b", source: .picked)
+        night.mixIn(at: Self.t0.addingTimeInterval(1800), in: nil)
+        #expect(night.transitionIDsGoneThrough(in: graph) == [ab.id, bc.id, ca.id])
+        #expect(BoothNight.song("a", at: Self.t0).transitionIDsGoneThrough(in: graph).isEmpty)
+        #expect(BoothNight().transitionIDsGoneThrough(in: graph).isEmpty)
+    }
 }

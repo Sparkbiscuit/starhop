@@ -245,6 +245,26 @@ extension LibraryEditor {
         }
     }
 
+    /// Marks the live transitions among `ids` Played, as ending a night does for the ones it went through:
+    /// status only moves forward (idea, heard, tested, played), so one already Played is left alone. One
+    /// transaction, and no undo step: nobody undoes the end of a night.
+    /// - Returns: how many changed.
+    @discardableResult
+    public func markPlayed(transitionIDs ids: [String], at: Date = Date()) throws -> Int {
+        let date = EpochMilliseconds.normalized(at)
+        return try writer.write { db in
+            var changed = 0
+            for id in ids {
+                guard let current = try TransitionRepository.transition(db, id: id),
+                      let edited = current.edited(at: date, { $0.status = $0.status.advanced(to: .played) })
+                else { continue }
+                try TransitionRecord(edited).save(db)
+                changed += 1
+            }
+            return changed
+        }
+    }
+
     /// Corrects a live song's BPM, key or energy (its overrides), and gives back the step that reverses it.
     /// Only the overrides change; anything else `change` touches is dropped.
     /// - Returns: nil when there's no live song `id` or nothing changed.

@@ -158,9 +158,18 @@ final class BoothModel {
     }
 
     /// A night ending, by End Night, a new night replacing it or another one resuming: it goes to Recent
-    /// Nights.
+    /// Nights, and every saved transition it went through (one played song into the next) becomes Played, if
+    /// it wasn't already. Done here, once, rather than at each Mixed In, so a Back can't leave a wrong status.
     private func archive(_ night: BoothNight, at date: Date) {
         BoothStore.archive(night, endedAt: date)
+        let ids = night.transitionIDsGoneThrough(in: library.graph)
+        if !ids.isEmpty, let editor = library.database?.editor {
+            do {
+                try editor.markPlayed(transitionIDs: ids)
+            } catch {
+                Self.log.error("Couldn't mark a night's transitions Played: \(String(describing: error), privacy: .public)")
+            }
+        }
         recentNights = BoothStore.recent()
     }
 

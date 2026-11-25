@@ -351,6 +351,37 @@ struct EditStepSlotTests {
     }
 }
 
+@Suite("Ending a night marks its transitions Played")
+struct NightEndTests {
+    @Test("Each saved transition the night went through becomes Played, none moves back, and the rest are left alone")
+    func markPlayed() throws {
+        let database = try EditorFixture.library("A", "B", "C", "D")
+        let editor = database.editor
+        let ab = try editor.addTransition(from: a, to: b, at: date(1)).transition
+        let bc = try editor.addTransition(from: b, to: c, at: date(1)).transition
+        let cd = try editor.addTransition(from: c, to: d, at: date(1)).transition
+        try editor.editTransition(id: bc.id, at: date(2)) { $0.status = .played }
+        try editor.editTransition(id: cd.id, at: date(2)) { $0.status = .tested }
+        func status(_ id: String) throws -> TransitionStatus? { try database.transitions.transition(id: id)?.status }
+        #expect(try status(ab.id) == .idea)
+
+        // The night: A into B into C, then C into a song with no saved link. A to B and B to C were saved.
+        var night = BoothNight.song(a, at: date(10))
+        night.choose(b, source: .proven)
+        night.mixIn(at: date(20), in: nil)
+        night.choose(c, source: .proven)
+        night.mixIn(at: date(30), in: nil)
+        let went = night.transitionIDsGoneThrough(in: TransitionGraph(try database.transitions.all()))
+        #expect(Set(went) == [ab.id, bc.id])
+
+        #expect(try editor.markPlayed(transitionIDs: went, at: date(40)) == 1, "only A to B moved: B to C was Played already")
+        #expect(try status(ab.id) == .played)
+        #expect(try status(bc.id) == .played)
+        #expect(try status(cd.id) == .tested, "a transition the night didn't go through keeps its status")
+        #expect(try editor.markPlayed(transitionIDs: went + ["transition:none"], at: date(41)) == 0, "again changes nothing; a missing one is skipped")
+    }
+}
+
 @Suite("Dragging songs in a set")
 struct DragMoveTests {
     @Test("A drag the whole length of a set is one write, and its undo puts the order back; several dragged are one write each, undone in reverse")

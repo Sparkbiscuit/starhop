@@ -347,6 +347,14 @@ extension BoothNight {
         }
     }
 
+    /// The saved transitions the night actually went through, each once, in the order played: every hop from
+    /// one played song into the next that is a saved transition (a mashup counts either way). What End Night
+    /// marks Played. It reads the night as it ended, so a Mixed In taken back by Back isn't in it.
+    public func transitionIDsGoneThrough(in graph: TransitionGraph) -> [String] {
+        var seen: Set<String> = []
+        return hops(in: graph).compactMap { $0.edge?.transition.id }.filter { seen.insert($0).inserted }
+    }
+
     /// The pairs played tonight that aren't saved transitions, each once, in the order played: what End
     /// offers to save.
     public func untriedPairs(in graph: TransitionGraph) -> [(from: String, to: String)] {
