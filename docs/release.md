@@ -50,6 +50,8 @@ Internal testers must be App Store Connect users. Never put a tester's email in 
 
 ## The verification gate
 
+**Before every cut:** the verify gate (default or `--full`), a Nick pass on the delta, and a fresh-context code review on the delta.
+
 Uploads need proof. `Tools/verify.sh` is the one command that says a commit is fit for TestFlight, and `Tools/release/upload-testflight.sh` refuses any commit without that proof (a record for the exact commit, from a clean tree). Nick's hands-on reviews used to catch what the lead's hand-run checks missed; this makes the check the same every time.
 
 Run it in a checkout of the commit to ship. It stops at the first failure.

@@ -2,6 +2,39 @@
 
 Newest at the top.
 
+## 2026-11-25, morning: build 735 on TestFlight, after the overnight sprint
+
+- **Build 0.1.0 (735)** is on internal TestFlight for iPhone, iPad and Mac, from 2c5aa7e (default gate passed in 971 s, record written). Build 556 (35ddb81) went up first, at about 22:26 on 11-24, and 735 replaces it.
+- **What's in 735, in plain words:**
+  - **Keys:** a trained key model ranks the keys read from music files: 69% exactly right on held-out test songs, up from 54%. Each imported file is re-read once, quietly, so a few keys may change in the first minutes.
+  - **Tempo:** a preview with no steady beat gets no BPM (confidence under 0.40), and the Song page says so, with Tap Tempo. A Tempo Range setting (Library More menu on iPhone and iPad, Settings on the Mac) refolds stored tempos in one write; the default range never moves a tempo already stored.
+  - **Import:** never waits on matching; "Reading N of M"; Cancel; several files and folders at once; a 150-song folder works; a song Apple Music lacks is asked about once; Undo Import follows re-keyed songs; a closed scene stops its matching.
+  - **Paste Notes:** version credits need their casing, lowercase parentheticals are notes, a lowercase "mashup" at a line's end marks a mashup.
+  - **Into search** ranks by the From song's genre.
+  - **Booth:** Recent Nights ("Today" or "Tonight" by when it started, first and last song), Your Night, transitions gone through become Played at night end, and re-keyed songs stay in the night.
+  - **iPad and Mac:** drag songs onto a set; the Library inspector has an empty state; a Mac crash when the inspector emptied is fixed.
+  - **Star Map:** stable belt slots, names clear of the dial, Links on a first open with no keys.
+  - Also: VoiceOver on the core flows, set undo on iPad, Edit mode on the iPhone set page, the privacy manifest, FLAC tags, more CSV encodings.
+- **The new verification loop** (Tools/verify.sh and the upload gate, the Nick pass reviewer, and a fresh-context code review before each cut), and what each caught tonight:
+  - **The gate** (upload refuses a commit with no record): unapproved strings (three of the art director's keys, first 504 run); four new UI classes with no batch estimate (verify --quick now has a ui-table stage).
+  - **The Nick pass** (reviews the delta the way Nick would): a 150-file folder stuck on "Matching 0 of 150" with Import grey; the missing cleanup note; every Recent Nights card saying "Tonight"; a blank BPM with no reason.
+  - **Fresh-context code reviews** (two, read-only): the tempo refold halving 156 to 190 BPM at launch; Booth dropping re-keyed songs (also the Song page); the import sheet flicker leaving a task set; parser regressions (lowercase "(smooth mix)" kept in the title, a note before a separator, an artist hint with a version, "The Mashup"); the backfill re-asking unmatched songs every launch.
+- **Only a device or Nick can check:**
+  - Folder import on the Mac with real rips; folder bookmarks after a relaunch; Finder folder drops; two-window routing; mixed CSV drops; Cancel mid-read.
+  - Keys may change quietly after launch (the one-time re-read); real Low Power and thermal pauses.
+  - FLAC tags on iOS; Excel for Mac CSV; Apple Music allow in Settings, then return; backfill retry after airplane mode; the widget's "Still reading" state; link fixes on iPad and Mac; rekordbox HISTORY.
+  - Tap Tempo's Return and Escape on a keyboard; Jot and Listen from the Action button and Control Center mid-night; the replace question on the Mac; Back Up Library's share on the Mac and a device; Recent Nights by eye.
+  - Relaunch after importing songs Apple Music lacks (no re-count, "Check this one"); Undo after a re-key.
+  - Drag and drop by hand; Tempo Range placement (art director's call, Nick's eye).
+- **Known leftovers:**
+  - A drumless arpeggio preview still gets a strong-pulse tempo; it needs a no-drums measure.
+  - The octave model stays out: it loses to the rule on the numbers.
+  - previews-300 is not started (analyzer step 10 needs it).
+  - Booth's Request search is not ranked by genre (only Into's is).
+  - SprintTests/testFindAPath is a load flake (passes alone; 16 Dynamic Type issues once under load).
+  - The HitTarget test fix 0005ab0 (branch ad/ipad-keyboard-target) is not merged: testGoToSong flags the iPadOS floating keyboard button (system, 43x40). The app is identical, so 735 ships; merge it into main.
+  - iCloud sync stays off in TestFlight.
+
 ## 2026-11-24, evening: the feature-screen audit fixes, on branch fix-features
 
 - **Only a person can check:**

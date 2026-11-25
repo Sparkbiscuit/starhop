@@ -8,6 +8,11 @@ A DJ transition map and set planner for iPhone, iPad and Mac. Save the transitio
 
 Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop and German party rap in djay Pro. He doesn't write code. His time goes to device testing, sign-ins, App Store Connect and decisions. Plan accordingly, and never hand him code to write.
 
+## Status on 2026-11-25, morning
+
+- **Build 0.1.0 (735)** is on internal TestFlight (iPhone, iPad, Mac), from 2c5aa7e, after the overnight sprint. docs/status.md has what's in it, what each check caught, the device-only checks and the leftovers.
+- **Next:** Nick's device checks of 735; merge the HitTarget test fix (0005ab0); previews-300 and the key model's next step; Booth Request search by genre. Every cut now goes through verify.sh, a Nick pass and a fresh-context code review (docs/release.md).
+
 ## Status on 2026-11-17, evening
 
 - **Tonight's sprint** (docs/plans/sprint-2026-11-17.md) answers Nick's notes on build 143: Jot a Transition everywhere (the compose button, ⌘N, the Home Screen quick action, a Siri and Action button shortcut, Apple Music's now playing), Paste Notes, Apple Music search and playlists, the Star Map opening on the sky (Wheel and Constellations, nebulae on the way), Find a Path, energy v2 with corrections on the Song page, the new navigation, and the app dark everywhere. docs/status.md has the details and the test counts; docs/decisions.md has the calls.
