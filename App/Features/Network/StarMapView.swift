@@ -426,10 +426,21 @@ private struct StarMapChart: View {
 private struct StarAccessibilityLayer: View {
     let model: NetworkModel
 
+    @Environment(PreviewPlayer.self) private var player
+
     var body: some View {
+        // Read once here and passed down as values, so a new selection or a song starting redraws the two
+        // stars it changes, not all 2,000 (each read the selection and made its words again).
+        let selection = model.selection
+        let playing = player.song.flatMap { player.isPlaying($0.id) ? $0.id : nil }
+        // A new key or title makes the words again (`accessibilityLabel(of:)`).
+        let _ = model.looksRevision
         ZStack(alignment: .topLeading) {
             ForEach(model.accessibleStars) { star in
-                StarAccessibilityElement(star: star, model: model)
+                StarAccessibilityElement(
+                    star: star, label: model.accessibilityLabel(of: star.id), isSelected: star.id == selection,
+                    isPlaying: star.id == playing, model: model
+                )
             }
             // The Wheel's drawn codes and hub, read after the stars.
             ForEach(model.accessibleTexts) { text in
@@ -545,6 +556,10 @@ private struct StarNameplateLayer: View {
 /// Song, Path From Here and Add Next are named actions.
 private struct StarAccessibilityElement: View {
     let star: AccessibleStar
+    /// Its words without "Playing" (`NetworkModel.accessibilityLabel(of:)`), made once per chart's looks.
+    let label: String
+    let isSelected: Bool
+    let isPlaying: Bool
     let model: NetworkModel
 
     @Environment(LibraryModel.self) private var library
@@ -553,17 +568,16 @@ private struct StarAccessibilityElement: View {
 
     var body: some View {
         if let song = library.song(star.id) {
-            let playing = player.isPlaying(song.id)
             Color.clear
                 .frame(width: star.frame.width, height: star.frame.height)
                 .contentShape(Rectangle())
                 .position(x: star.frame.midX, y: star.frame.midY)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: NetworkText.starLabel(song, links: star.links, isPlaying: playing)))
+                .accessibilityLabel(Text(verbatim: isPlaying ? NetworkText.playing(label) : label))
                 .accessibilityAddTraits(.isButton)
-                .accessibilityAddTraits(model.selection == star.id ? .isSelected : [])
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .accessibilityAction { model.select(star.id) }
-                .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: playing))) { player.toggle(song) }
+                .accessibilityAction(named: Text(player.toggleLabel(for: song, playing: isPlaying))) { player.toggle(song) }
                 .accessibilityAction(named: Text(.starMapShowInOneSong)) { model.onShowInTree?(star.id) }
                 .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(song.id) }
                 .accessibilityAction(named: Text(.starMapPathFromHere)) { app.findPath(from: song.id) }
@@ -838,15 +852,23 @@ enum NetworkText {
     }
 
     /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. 2 transitions."
-    static func starLabel(_ song: Song, links: Int, isPlaying: Bool) -> String {
-        var parts = [
-            song.display.title + ", " + song.display.artists,
-            KeyName.accessibilityLabel(song.effectiveKey),
-            BPMText.accessibilityLabel(song.effectiveBPM),
+    static func starLabel(_ song: StarSong, links: Int) -> String {
+        let parts = [
+            song.title + ", " + song.artists,
+            KeyName.accessibilityLabel(song.key),
+            BPMText.accessibilityLabel(song.bpm),
             String(localized: .networkCountTransitions(links)),
         ]
-        if isPlaying { parts.append(String(localized: .mapPlaying)) }
-        return parts.filter { !$0.isEmpty }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+        return sentences(parts)
+    }
+
+    /// A star's words with "Playing." after them.
+    static func playing(_ label: String) -> String {
+        sentences([label, String(localized: .mapPlaying)])
+    }
+
+    private static func sentences(_ parts: [String]) -> String {
+        parts.filter { !$0.isEmpty }.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
     }
 }
 

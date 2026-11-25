@@ -776,6 +776,7 @@ final class NetworkModel {
         }
         sortByTitle()
         looksVersion &+= 1
+        looksRevision &+= 1
     }
 
     private func wheelEntries() -> [WheelLayout.Entry] {
@@ -792,6 +793,8 @@ final class NetworkModel {
     @ObservationIgnored private var titleRank: [Int] = []
     /// Bumped each time the looks are made again (a new chart, a new key or title, a belt rearranged).
     @ObservationIgnored private var looksVersion = 0
+    /// The same count, observed: VoiceOver's stars read it, so their words follow a new key or title.
+    private(set) var looksRevision = 0
     /// The looks and arrangement VoiceOver's reading order was last worked out for.
     @ObservationIgnored private var readingOrderFor: (Int, NetworkArrangement)?
 
@@ -1828,6 +1831,24 @@ final class NetworkModel {
     var captionFontSize: CGFloat { labelFontSize + 1 }
 
     // MARK: - VoiceOver
+
+    /// Each star's words for VoiceOver, made once per looks (`looksVersion`): a new key, title or link count
+    /// makes the looks again.
+    @ObservationIgnored private var accessibilityLabels: (version: Int, labels: [String: String]) = (-1, [:])
+
+    /// "Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM. 2 transitions." for the star `id`.
+    func accessibilityLabel(of id: String) -> String {
+        if accessibilityLabels.version != looksVersion {
+            var labels: [String: String] = [:]
+            labels.reserveCapacity(looks.count)
+            for look in looks {
+                guard let song = songs[look.id] else { continue }
+                labels[look.id] = NetworkText.starLabel(song, links: look.links)
+            }
+            accessibilityLabels = (looksVersion, labels)
+        }
+        return accessibilityLabels.labels[id] ?? ""
+    }
 
     /// The stars for VoiceOver, where they sit on screen now, in reading order.
     private func refreshAccessibility() {
