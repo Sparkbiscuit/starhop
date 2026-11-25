@@ -42,7 +42,7 @@ struct BoothRecentNights: View {
         let isSaved = saved.contains(ended.id)
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: ended.endedAt.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                dayText(night.startedAt ?? ended.endedAt)
                     .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(Color.boothInk)
                 // "3 songs" under a minute, not "3 songs, 0m", as the end sheet has it.
@@ -67,6 +67,16 @@ struct BoothRecentNights: View {
         .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("booth.recent.row.\(ended.id)")
+    }
+
+    /// "Tonight" for a night that started today, "Last night" for one that started yesterday (a gig from 10pm
+    /// to 2am included), else "Sat, Nov 22". Read straight after ending, the date alone made him work out
+    /// which night it was (second phone pass, 2026-11-24).
+    private func dayText(_ start: Date) -> Text {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(start) { return Text(.boothEndTitle) }
+        if calendar.isDateInYesterday(start) { return Text(.boothRecentLastNight) }
+        return Text(verbatim: start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
     }
 
     @ViewBuilder

@@ -151,6 +151,7 @@ struct GoToSongView: View {
                             }
                         } header: {
                             Text(.mapGoToRecent)
+                                .nightListHeader()
                         }
                     }
                     Section {
@@ -159,10 +160,16 @@ struct GoToSongView: View {
                         }
                     } header: {
                         Text(.sectionLibrary)
+                            .nightListHeader()
                     }
                 }
             }
             .listStyle(.plain)
+            #if os(iOS)
+            // The night, as the song picker's list is: the system's grey sheet showed under it on iPhone.
+            .scrollContentBackground(.hidden)
+            .background(Color.nightNavy)
+            #endif
             .onChange(of: highlight) { _, index in
                 // Up and Down keep the highlighted row in view.
                 if let index { proxy.scrollTo(index) }
@@ -203,6 +210,7 @@ struct GoToSongView: View {
         }
         .buttonStyle(.plain)
         .listRowBackground(HighlightFill(isOn: isHighlighted))
+        .listRowSeparatorTint(.hairline)
         .accessibilityElement(children: .combine)
         // VoiceOver and the UI tests hear which row Return takes.
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])

@@ -78,3 +78,12 @@ Left as is:
 - **A song whose file is missing still said "From your DJ app" on every tile.** The file's line took the strip's one line, so the shared source never showed. Now the source is said once, above the file's line.
 - **Checked by eye:** the music file review row with nothing read yet (no outline), and the Mac Booth window (Now, Up Next, the options and Mixed In all read at a glance).
 - **The empty key badge read as a checkbox everywhere, not only in a file's review.** The Library's rows showed the same hollow outline for Cloudbank and Tidal Static. It's now a blank chip, filled in `surface2` with no outline (one in Increase Contrast), in the Library, the Song page and the map's cards. Booth's and the sky's own empty badges are unchanged.
+
+## The second phone pass (main at a758f9f)
+
+Fourteen phone screens shot, and the new Booth pieces walked by hand. Most of it reads right.
+- **Go to Song sat on the system's grey,** the one sheet list left on it. Now it's the night, with night headers and hairline separators. (Fixed.)
+- **Recent Nights said "Tue, Nov 24"** for the night that had just ended. It now says "Tonight", or "Last night" for one that started yesterday, and the date beyond that. Resume, Save as a Set and the End sheet all work. (Fixed.)
+- **The replace question** ("A night is open") reads clearly. **Back Up Library** sits last in the Sort menu, with its own section and a gold glyph. **Done** stays in the set page's bar in Edit mode.
+- **In the set page's Edit mode the first song isn't laid out like the others.** Rows 2 to 4 shrink for the delete and reorder controls; row 1 doesn't, so its BPM runs into the reorder handle ("126≡"). It persists after scrolling. (For the lead: it's fix-features' Edit mode work; shot in build/walk/edit-mode-first-row.png.)
+- **The busy Star Map's labels crowd at the top of the wheel** (Spring, Outside, Kein Kokain). The map fixer's.
