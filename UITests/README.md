@@ -56,7 +56,7 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | `song.tryNext.<songID>`, `jot.mixCheck` | A Try Next row on the Song page (a tap opens Jot with both songs in); the mix check's line in Jot (MixCheckUITests) |
 | `library.fits`, `library.fits.clear` | The Library's "Fits Wasted" token and its button that shows every song again |
 | `library.filesNotice`, `library.filesNotice.dismiss`, `library.unread`, `library.unread.clear` | The notice about files that couldn't be read (one button, "4 files couldn't be read, Show") and its ✕ (iPad and the Mac); the "Couldn't Read · 4" token and its Show All Songs |
-| `stat.file`, `stat.file.readAgain`, `stat.file.locate`, `stat.paused`, `stat.reading`, `stat.allEstimates`, `stat.wholeFile` | The line under the Song page's numbers, by state, and the file's two links |
+| `stat.file`, `stat.file.readAgain`, `stat.file.locate`, `stat.paused`, `stat.noTempo` (with `stat.noTempo.tap`, Tap Tempo…), `stat.nothingToRead`, `stat.reading`, `stat.allEstimates`, `stat.wholeFile` | The line under the Song page's numbers, by state, and its links |
 | `starMap.keyFinding` | The sky's one line about keys and the work on them ("Reading files, 3 of 12") |
 | `starMap.view` | The Star Map's view control, a segmented control with the buttons Keys, Links and One Song (`viewControl`, `showView`): bottom centre on iPhone, the toolbar on iPad |
 | `starMap.nameplate`, `starMap.pathFromHere` | The selected star's nameplate (its label starts "Title, Artists."; a tap opens the Song page) and its Path From Here row |

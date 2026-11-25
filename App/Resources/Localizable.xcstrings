@@ -1573,6 +1573,18 @@
         }
       }
     },
+    "booth.start.hint" : {
+      "comment" : "Under Booth's first search field (\"Pick what's playing\") while it's empty: what to type and what Booth does with it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the song that's playing. Booth shows what can follow it."
+          }
+        }
+      }
+    },
     "booth.startHere" : {
       "comment" : "A set row's context menu, the Song page's and the Star Map nameplate's More menu: start Booth from this song.",
       "extractionState" : "manual",
@@ -7765,6 +7777,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No steady beat in the preview, so there's no BPM."
+          }
+        }
+      }
+    },
+    "stat.nothingToRead" : {
+      "comment" : "Under the Song page's stats when the song has no BPM or key and nothing to read them from: no Apple Music preview and no music file (for example a song from notes that Apple Music didn't have). The Key and BPM tiles are menus that set them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No preview or music file to read BPM and key from. Tap Key or BPM to set them."
           }
         }
       }
