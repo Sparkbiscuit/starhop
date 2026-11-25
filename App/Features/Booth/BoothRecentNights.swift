@@ -42,7 +42,7 @@ struct BoothRecentNights: View {
         let isSaved = saved.contains(ended.id)
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                dayText(night.startedAt ?? ended.endedAt)
+                Text(verbatim: when(night.startedAt ?? ended.endedAt))
                     .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(Color.boothInk)
                 // "3 songs" under a minute, not "3 songs, 0m", as the end sheet has it.
@@ -69,14 +69,20 @@ struct BoothRecentNights: View {
         .accessibilityIdentifier("booth.recent.row.\(ended.id)")
     }
 
-    /// "Tonight" for a night that started today, "Last night" for one that started yesterday (a gig from 10pm
-    /// to 2am included), else "Sat, Nov 22". Read straight after ending, the date alone made him work out
-    /// which night it was (second phone pass, 2026-11-24).
-    private func dayText(_ start: Date) -> Text {
+    /// When the night started: "Tonight, 9:40 PM" for a night that started today, "Last night, 11:05 PM" for one
+    /// that started yesterday (a gig from 10pm to 2am included), else "Sat, Nov 22, 9:40 PM". The time is in
+    /// the user's own format. Several nights in one evening each said only "Tonight" (the Nick pass, 2026-11-25).
+    private func when(_ start: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(start) { return Text(.boothEndTitle) }
-        if calendar.isDateInYesterday(start) { return Text(.boothRecentLastNight) }
-        return Text(verbatim: start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+        let day: String
+        if calendar.isDateInToday(start) {
+            day = String(localized: .boothRecentTonight)
+        } else if calendar.isDateInYesterday(start) {
+            day = String(localized: .boothRecentLastNight)
+        } else {
+            day = start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        }
+        return String(localized: .boothRecentWhen(day, BoothText.clock(start)))
     }
 
     @ViewBuilder

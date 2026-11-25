@@ -269,6 +269,47 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertEqual(elements(app, withIDPrefix: "booth.recent.row.").count, 0, "neither one-song night was kept")
     }
 
+    /// Each Recent Nights card says when its night started, in the user's time format ("Tonight, 9:40 PM"), and
+    /// the end sheet's own title ("Your Night") isn't the same word as a card's day.
+    @MainActor
+    func testRecentNightsSayWhenEachStartedAndTheEndSheetIsNotTonight() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "sets", "-StarhopDemoSet", "YES", "-StarhopBooth", "Longest chain", "-StarhopBoothMixed", "1"
+        )
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on the longest chain", settle: 1)
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        // The library and the ended night stay; the launch flags that opened Booth don't come back with a link.
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+                               "-StarhopSection", "sets"]
+        app.launch()
+        waitFor(byID(app, "sets.new"), "the Sets list", settle: 1)
+        app.open(try XCTUnwrap(URL(string: "starhop://booth")))
+        waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
+        let card = byID(app, "booth.recent").descendants(matching: .any)
+            .matching(NSPredicate(format: "label MATCHES %@", "Tonight, \\d{1,2}:\\d{2}.*")).firstMatch
+        waitFor(card, "a card that says \"Tonight, \" and a time", settle: 0.5)
+        attachShot("recent-nights-card")
+
+        // A one-song night, then its end sheet: the card is still listed under it, and the title isn't "Tonight".
+        let field = byID(app, "booth.search")
+        field.tap()
+        field.typeText("Wasted")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wasted'")).firstMatch
+        waitFor(row, "Wasted in the results", settle: 0.5)
+        row.tap()
+        waitFor(now, "Booth's Now, on Wasted", settle: 1)
+        byID(app, "booth.end").tap()
+        waitFor(byID(app, "booth.end.endNight"), "the end sheet", settle: 0.8)
+        XCTAssertTrue(app.staticTexts["Your Night"].exists, "the end sheet is titled Your Night")
+        XCTAssertFalse(app.staticTexts["Tonight"].exists, "no title or day that says only Tonight")
+        XCTAssertTrue(card.exists, "the ended night's card is listed under the end sheet")
+        attachShot("recent-nights-end-sheet")
+    }
+
     // MARK: - A song that vanishes (another device deleted it)
 
     /// A Song page whose song is deleted while it's open goes (the pushed page on iPhone, the inspector on

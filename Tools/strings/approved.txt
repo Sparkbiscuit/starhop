@@ -736,3 +736,6 @@ booth.replace.title
 booth.replace.message
 booth.replace.start
 booth.replace.open
+# Recent Nights say when each night started; the end sheet is "Your Night", so its title and a card's "Tonight" differ (2026-11-25).
+booth.recent.tonight
+booth.recent.when
