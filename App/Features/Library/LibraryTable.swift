@@ -224,11 +224,7 @@ struct LibraryTable: View {
         .background(Color.nightNavy)
         #else
         // One song at a time on iPad: a tap selects it, with the row highlighted, and opens the inspector.
-        Table(of: Song.self, selection: singleSelection, sortOrder: sortOrder) {
-            columns
-        } rows: {
-            draggableRows
-        }
+        iosTable
         .tableColumnHeaders(.hidden)
         .contextMenu(forSelectionType: String.self) { ids in
             menu(ids)
@@ -250,13 +246,41 @@ struct LibraryTable: View {
         #endif
     }
 
-    /// Each row can be picked up and dropped on a set, in the sidebar or on its page (SongDrag). On the Mac a
-    /// row that's part of the selection carries the whole selection.
+    /// On iPad and the Mac each row can be picked up and dropped on a set, in the sidebar or on its page
+    /// (SongDrag); on the Mac a row that's part of the selection carries the whole selection.
     private var draggableRows: some TableRowContent<Song> {
         ForEach(songs) { song in
             TableRow(song)
                 .draggable(SongDrag(songID: song.id))
         }
+    }
+
+    #if os(iOS)
+    /// The iPhone's one-column table has no sidebar to drop on, and stays the plain table it was: with rows
+    /// of its own it gave the accessibility audit clipped texts it couldn't name (FileStatesTests,
+    /// 2026-11-25).
+    @ViewBuilder
+    private var iosTable: some View {
+        if isCompactTable {
+            Table(songs, selection: singleSelection, sortOrder: sortOrder) {
+                columns
+            }
+        } else {
+            Table(of: Song.self, selection: singleSelection, sortOrder: sortOrder) {
+                columns
+            } rows: {
+                draggableRows
+            }
+        }
+    }
+    #endif
+
+    private var isCompactTable: Bool {
+        #if os(iOS)
+        sizeClass == .compact
+        #else
+        false
+        #endif
     }
 
     @TableColumnBuilder<Song, SongComparator>
