@@ -67,10 +67,13 @@ enum FileImportReader {
             // folder's scope is held first, since it covers the files inside, and each of them holds it.
             var scoped = urls.map(ScopedFile.init)
             var leftOut = 0
-            for folder in folders.map(ScopedFile.init) {
-                let found = ImportFolder.musicFiles(in: folder.url)
-                leftOut += found.leftOut
-                scoped += found.files.map { ScopedFile($0, inside: folder) }
+            // The limit is for the whole import, the files picked on their own included: each folder gets
+            // what the ones before it left.
+            let folderScopes = folders.map(ScopedFile.init)
+            let looked = ImportFolder.musicFiles(inEach: folderScopes.map(\.url), taken: scoped.count)
+            for (folder, entry) in zip(folderScopes, looked) {
+                leftOut += entry.found.leftOut
+                scoped += entry.found.files.map { ScopedFile($0, inside: folder) }
             }
             do {
                 var batch = try await AudioFileReader().read(scoped.map(\.url), at: date, progress: progress)

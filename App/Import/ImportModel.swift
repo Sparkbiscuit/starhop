@@ -56,11 +56,10 @@ final class ImportModel {
     /// The file picker.
     var isImporterPresented = false
     /// The review of a rekordbox collection, CSV playlist or music files that has read. Its matching stops
-    /// when it's let go, and then the next job waits no longer.
+    /// when it's let go; the next job starts once its sheet has gone (`sheetDidDismiss`).
     var review: FileImportModel? {
         didSet {
             if review?.id != oldValue?.id { oldValue?.stop() }
-            if review == nil { startNextJob() }
         }
     }
     /// Bumped when an import ends, for the success or error haptic.
@@ -107,6 +106,13 @@ final class ImportModel {
         guard !isBusy else { return }
         state = nil
         isReadingVisible = false
+    }
+
+    /// A sheet (the import's, or a review) has finished leaving: the next job's sheet may be asked for. Asked
+    /// for any sooner, while the old one is still on its way out, iOS drops it, `state` stays set, and later
+    /// drops wait until Import… is chosen; so this is the sheet's own `onDismiss`, not a guess at how long
+    /// the animation takes.
+    func sheetDidDismiss() {
         startNextJob()
     }
 
@@ -153,10 +159,14 @@ final class ImportModel {
         startNextJob()
     }
 
-    /// Nothing is on screen or being read: the sheet, a review, a read.
+    /// Something is on screen or being read: the sheet, a review, a read (up to its review's opening).
     private var isOccupied: Bool {
-        state != nil || review != nil
+        state != nil || review != nil || readTask != nil
     }
+
+    /// How long a reading sheet that's leaving is given before its review's sheet is asked for (one asked for
+    /// while another is still going is dropped on iOS).
+    static let sheetGap: Duration = .milliseconds(450)
 
     private func startNextJob() {
         guard !isOccupied, !queued.isEmpty else { return }
@@ -234,6 +244,7 @@ final class ImportModel {
         readTask = Task {
             guard kind != .unsupported else {
                 finish(.fileFailed(.unsupported), showSheet: true)
+                readTask = nil
                 return
             }
             let reveal = revealReadingAfterDelay(showSheet: true)
@@ -245,7 +256,7 @@ final class ImportModel {
             // Cancelled while it read: the sheet is gone already, and the results (and the scopes they hold)
             // go with them.
             guard !Task.isCancelled else { return }
-            readTask = nil
+            // Still the read's until its review is up or its failure is on screen: the next job waits for that.
             switch outcome {
             case let .success(read):
                 await library.open()
@@ -253,7 +264,7 @@ final class ImportModel {
                 state = nil
                 isReadingVisible = false
                 // A sheet asked for while another is still going is dropped on iOS: let the reading one go.
-                if wasShowing { try? await Task.sleep(for: .milliseconds(450)) }
+                if wasShowing { try? await Task.sleep(for: Self.sheetGap) }
                 var matchesCatalog = true
                 #if DEBUG
                 // The whole-file UI test: the file comes in as its tags have it, with no Apple Music lookup.
@@ -265,8 +276,10 @@ final class ImportModel {
                     : urls.isEmpty && folders.count == 1 ? folders[0].lastPathComponent
                     : String(localized: .fileImportFileCount(read.batch.tracks.count))
                 review = FileImportModel(batch: read.batch, fileName: reviewName, files: read.files, matchesCatalog: matchesCatalog)
+                readTask = nil
             case let .failure(failure):
                 finish(.fileFailed(failure), showSheet: true)
+                readTask = nil
             }
         }
     }

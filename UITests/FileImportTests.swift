@@ -64,6 +64,39 @@ final class FileImportTests: StarhopUITestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "the sheet leaves after Done")
     }
 
+    /// Two playlists dropped together are two reviews, one after the other: the second opens once the first
+    /// is done and its sheet has gone (a sheet asked for while another is leaving is dropped on iOS, which
+    /// left the second one unopened and the import stuck until Import… was chosen).
+    @MainActor
+    func testTwoPlaylistsOpenOneAfterTheOther() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let folder = root.appending(path: "build/uitest-crates/playlists-\(UUID().uuidString)", directoryHint: .isDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            throw XCTSkip("can't write \(folder.path): \(error)")
+        }
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        var paths: [String] = []
+        for (name, titles) in [("Friday", ["Lantern Road", "Paper Comets"]), ("Saturday", ["Glass Sky", "Low Tide"])] {
+            let csv = "Title,Artist\n" + titles.map { "\($0),Mira Vale" }.joined(separator: "\n") + "\n"
+            let url = folder.appending(path: name + ".csv")
+            try csv.write(to: url, atomically: true, encoding: .utf8)
+            paths.append(url.path)
+        }
+        let app = try launch(.empty, "-StarhopSection", "library", "-StarhopNoCatalog", "YES", "-StarhopImportMusic", paths.joined(separator: "|"))
+        for name in ["Friday.csv", "Saturday.csv"] {
+            let importButton = byID(app, "fileImport.import")
+            waitFor(importButton, "the review of \(name)", timeout: 40)
+            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 10), "\(name)'s review is the one up")
+            importButton.tap()
+            let done = byID(app, "fileImport.done")
+            waitFor(done, "the summary's Done for \(name)", timeout: 20)
+            done.tap()
+            XCTAssertTrue(done.waitForNonExistence(timeout: 5), "the sheet leaves after Done for \(name)")
+        }
+    }
+
     /// A folder says how many of how many files it has read, as the Library's line does, and Cancel stops the
     /// reading.
     @MainActor

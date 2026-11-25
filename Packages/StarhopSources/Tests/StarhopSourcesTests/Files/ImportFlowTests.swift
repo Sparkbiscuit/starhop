@@ -134,6 +134,35 @@ struct ImportFlowTests {
         #expect(found.leftOut == 7)
     }
 
+    @Test("The limit is for the whole import: each folder gets what the ones before it left, files picked alone counted")
+    func limitIsPerImport() throws {
+        let first = try makeFolder(), second = try makeFolder(), third = try makeFolder()
+        defer { for folder in [first, second, third] { try? FileManager.default.removeItem(at: folder) } }
+        for n in 1...7 { try touch(first, "a \(n).mp3"); try touch(second, "b \(n).mp3") }
+        try touch(third, "c 1.mp3")
+
+        let both = ImportFolder.musicFiles(inEach: [first, second, third], limit: 10)
+        #expect(both.map(\.found.files.count) == [7, 3, 0])
+        #expect(both.map(\.found.leftOut) == [0, 4, 1])
+        #expect(both.map(\.folder) == [first, second, third])
+        // Two folders of 2,000 are 2,000 in all, not 4,000: here the same with a limit of 10 and two of 7.
+        #expect(both.reduce(0) { $0 + $1.found.files.count } == 10)
+
+        // Four files picked on their own use four of the ten.
+        let withFiles = ImportFolder.musicFiles(inEach: [first, second], taken: 4, limit: 10)
+        #expect(withFiles.map(\.found.files.count) == [6, 0])
+        #expect(withFiles.map(\.found.leftOut) == [1, 7])
+
+        // Already over the limit: nothing from any folder, all of it left out.
+        let over = ImportFolder.musicFiles(inEach: [first], taken: 12, limit: 10)
+        #expect(over.map(\.found.files.count) == [0])
+        #expect(over.map(\.found.leftOut) == [7])
+
+        // The real limit is 2,000.
+        #expect(ImportFolder.fileLimit == 2_000)
+        #expect(ImportFolder.musicFiles(inEach: []).isEmpty)
+    }
+
     @Test("A folder that isn't there, or has no music, is nothing")
     func nothing() throws {
         let folder = try makeFolder()

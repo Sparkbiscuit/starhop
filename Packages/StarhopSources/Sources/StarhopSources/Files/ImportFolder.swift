@@ -14,6 +14,20 @@ public enum ImportFolder {
         public var leftOut: Int
     }
 
+    /// The music in each of `folders`, in order, with what one whole import may take: `limit` files in all,
+    /// `taken` of them spoken for already (files picked on their own). Each folder gets only what's left of
+    /// the limit after the ones before it, and what it has past that is its `leftOut`.
+    public static func musicFiles(
+        inEach folders: [URL], taken: Int = 0, limit: Int = fileLimit, fileManager: FileManager = .default
+    ) -> [(folder: URL, found: Found)] {
+        var room = max(0, limit - taken)
+        return folders.map { folder in
+            let found = musicFiles(in: folder, limit: room, fileManager: fileManager)
+            room -= found.files.count
+            return (folder, found)
+        }
+    }
+
     /// The music files in `folder`, at most `limit`. Checks for cancellation as it goes.
     public static func musicFiles(
         in folder: URL, limit: Int = fileLimit, fileManager: FileManager = .default

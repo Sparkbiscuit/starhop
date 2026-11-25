@@ -654,8 +654,10 @@ extension View {
     /// Presents a file's review as a sheet: a form sheet on iPhone and iPad, a 520×640 sheet on the Mac.
     /// The window's `AppModel` and `LibraryActions` go with it, since this sits outside where the window
     /// puts them in the environment.
-    func fileImportSheet(_ model: Binding<FileImportModel?>, app: AppModel, actions: LibraryActions) -> some View {
-        sheet(item: model) { review in
+    func fileImportSheet(
+        _ model: Binding<FileImportModel?>, app: AppModel, actions: LibraryActions, onDismiss: @escaping () -> Void = {}
+    ) -> some View {
+        sheet(item: model, onDismiss: onDismiss) { review in
             FileImportSheet(model: review) { model.wrappedValue = nil }
                 .environment(app)
                 .environment(actions)

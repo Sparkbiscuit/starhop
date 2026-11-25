@@ -43,9 +43,8 @@ final class FileImportModel: Identifiable {
     /// CSV: save each playlist's running order as transitions.
     var savesRunningOrder = false
 
-    @ObservationIgnored private var task: Task<Void, Never>?
-    /// Which start the matching task belongs to, so an answer to an earlier one is let go.
-    @ObservationIgnored private var generation = 0
+    /// The matching: stopped when the review is let go, started again if its view comes back.
+    @ObservationIgnored private let matching = RestartableTask()
     /// The batch's tracks by ID: a collection can hold tens of thousands.
     @ObservationIgnored private let tracksByID: [String: ImportedTrack]
     /// Music files: each track's file, its security scope held until Import hands it to the whole-file
@@ -85,24 +84,23 @@ final class FileImportModel: Identifiable {
 
     /// Starts matching, or starts it again after `stop()`: only the tracks without an answer are asked.
     func start(music: AppleMusic, library: LibraryModel) {
-        guard task == nil, !progress.isFinished, result == nil else { return }
-        let matching = NoteMatching(librarySongs: library.songs)
+        guard !progress.isFinished, result == nil else { return }
+        let noteMatching = NoteMatching(librarySongs: library.songs)
         let tracks = batch.tracks
         let catalog = matchesCatalog
-        generation += 1
-        let mine = generation
-        task = Task { await match(tracks, with: matching, music: catalog ? music : nil, generation: mine) }
+        matching.start { [weak self] run in
+            await self?.match(tracks, with: noteMatching, music: catalog ? music : nil, run: run)
+        }
     }
 
     /// Stops asking. A later `start()` goes on from where it was. A lookup already out may still answer; its
-    /// answer is dropped if matching has been started again since.
+    /// answer is dropped.
     func stop() {
-        task?.cancel()
-        task = nil
+        matching.stop()
     }
 
-    private func match(_ tracks: [ImportedTrack], with matching: NoteMatching, music: AppleMusic?, generation mine: Int) async {
-        guard let libraryMatches = await Self.matchLibrary(tracks, with: matching), !Task.isCancelled else { return }
+    private func match(_ tracks: [ImportedTrack], with noteMatching: NoteMatching, music: AppleMusic?, run mine: Int) async {
+        guard let libraryMatches = await Self.matchLibrary(tracks, with: noteMatching), !Task.isCancelled else { return }
         var pending: [Int] = []
         // Built aside and set once: a collection can hold tens of thousands of tracks.
         var found = rows
@@ -113,7 +111,7 @@ final class FileImportModel: Identifiable {
             if libraryMatches[index].song != nil || music == nil {
                 // A track the person already chose for keeps their choice.
                 if libraryMatches[index].song != nil, progress.accepts(track.id) {
-                    found[track.id] = matching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
+                    found[track.id] = noteMatching.row(for: track.reference, library: libraryMatches[index], catalog: nil, isLinked: true)
                 }
                 done.append(track.id)
             } else {
@@ -134,7 +132,7 @@ final class FileImportModel: Identifiable {
         await music.resolve(
             references, isrcs: isrcs, stopAfterFailures: Self.stopAfterFailures, artistFallback: pending.count <= Self.fallbackUpTo
         ) { [weak self] position, resolution in
-            guard let self, generation == mine else { return }
+            guard let self, matching.isCurrent(mine) else { return }
             let index = pending[position]
             let track = tracks[index]
             // A late answer doesn't replace a choice made by hand.
@@ -145,7 +143,7 @@ final class FileImportModel: Identifiable {
                 progress.match(track.id)
                 return
             }
-            var row = matching.row(for: track.reference, library: libraryMatches[index], catalog: resolution, isLinked: true)
+            var row = noteMatching.row(for: track.reference, library: libraryMatches[index], catalog: resolution, isLinked: true)
             // A file's track is a song whatever the catalog says: never an idea.
             if row.choice == .idea { row = row.choosing(.typed) }
             rows[track.id] = row
