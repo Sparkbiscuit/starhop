@@ -29,3 +29,5 @@ DerivedData/
 xcuserdata/
 # agent worktrees
 .claude/worktrees/
+# Python bytecode (Tools/analysis-train, Tools/icon)
+__pycache__/

@@ -317,13 +317,14 @@ About 41 agent-hours. That's close to the research plan's 12 agent-days for the 
 - The Mac sandbox entitlement is in project.yml. Needs a signed Mac build to prove; `smoke-mac.sh` covers launch only.
 
 **6. The training tool**
+- Done 2026-11-25 on analyzer-step6: the scores and decisions are in `Tools/analysis-train/MODEL.md`. The key reranker beats the template order on both tuning splits (fma-keys 54.3% to 63.0% exact, GiantSteps 54.9% to 70.3%); the octave model wins on GiantSteps and loses on previews-71, so the off-beat rule stays. A tempo candidate reranker comes down to the octave model at preview length, so it wasn't built.
 - `Tools/analysis-train/` trains both models from feature lines with a fixed seed, twice in a row to the same scores.
 - Unit tests for the chroma rotation (a rotated example keeps its label's relation) and for the export (the Core ML model's outputs match the Python model's on 100 examples within 1e-4).
 - Done when a key model beats the template order on the fma tuning split and on giantsteps tuning, with the numbers in MODEL.md. If it doesn't beat it, the step reports that and nothing ships.
 
 **7. Core ML in the package**
 - `swift test` in StarhopAnalysis loads the committed models and matches the 100 reference outputs.
-- Version bump to 4, with only the whole-file key floor raised. The metadata test passes. The size test passes.
+- Version bump to 5 (4 went to the preview tempo floor on 2026-11-24, docs/research/2026-11-24-preview-tempo.md), with only the whole-file key floor raised. The metadata test passes (step 6 stamps the model's `analyzerVersion` as the current version plus one). The size test passes.
 - The load-failure path is tested with a missing resource.
 - `recorded.json` is updated in the same commit. The change must win on tuning without losing on held-out (spec).
 

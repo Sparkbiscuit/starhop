@@ -1,0 +1,23 @@
+# Tools/analysis-train's environment, pinned (docs/plans/analyzer.md, 3.5). Built by setup.sh into
+# build/analysis-train-venv with this Mac's python3 (3.14.7 on 2026-11-24).
+# coremltools 9.0 has no native build for Python 3.14: it installs as pure Python, which can write a
+# NeuralNetwork .mlmodel but not an ML Program or .mlpackage, and can't run a model (coreml.py; MODEL.md).
+numpy==2.5.5
+scikit-learn==1.9.1
+coremltools==9.0
+# What those pull in, pinned too so a rebuild is the same environment.
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0
+protobuf==7.36.2
+attrs==26.1.0
+cattrs==26.2.1
+cloudpickle==3.1.3
+mpmath==1.3.0
+narwhals==2.29.0
+packaging==26.4
+pyaml==26.7.0
+PyYAML==6.0.4
+sympy==1.14.0
+tqdm==4.70.1
+typing_extensions==4.16.0
