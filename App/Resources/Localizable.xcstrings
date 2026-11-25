@@ -8357,6 +8357,18 @@
         }
       }
     },
+    "widget.tryNext.reading" : {
+      "comment" : "The Try Next widget while the library's songs are still being read for BPM and key (fewer than two have both yet), under its label. Not \"every pair is already a transition\", which would be false. A tap opens the Star Map, where the reading shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still reading your songs. Pairs to try show up here soon."
+          }
+        }
+      }
+    },
     "widget.tryNext.spoken" : {
       "comment" : "VoiceOver for the Try Next widget: the first song's title, the second's, then the mix check's band and reasons (\"Try next, Ritual into Saving Up, Should work, 115 to 130 BPM (+13%), 2B to 2A\").",
       "extractionState" : "manual",
