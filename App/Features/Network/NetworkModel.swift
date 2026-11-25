@@ -399,6 +399,14 @@ final class NetworkModel {
             songs.map { ($0.id, StarSong(title: $0.display.title, artists: $0.display.artists, key: $0.effectiveKey, bpm: $0.effectiveBPM)) },
             uniquingKeysWith: { first, _ in first }
         )
+        // When each key arrived (an override when the song last changed), which orders its key's group in the
+        // belt: a key found takes its group's next spare slot.
+        var keyDates: [String: Double] = [:]
+        for song in songs where song.effectiveKey != nil {
+            let date = song.keyOverride == nil ? (song.key?.date ?? song.updatedAt) : song.updatedAt
+            keyDates[song.id] = date.timeIntervalSinceReferenceDate
+        }
+        self.keyDates = keyDates
         self.titles = titles
         self.graph = graph
         labelSizes = [:]
@@ -415,6 +423,8 @@ final class NetworkModel {
 
     /// The library changed while the sky was away: its looks are redone as it enters.
     @ObservationIgnored private var needsRestyle = false
+    /// When each song's key arrived, in seconds (`setLibrary`).
+    @ObservationIgnored private var keyDates: [String: Double] = [:]
 
     /// Show changed (More, the View menu, the empty state's button). The constellations stay where they are:
     /// both Shows lay them out alike, with the same pins.
@@ -452,6 +462,8 @@ final class NetworkModel {
         let visitors: [String]
         /// All Songs: the belt's songs (the unlinked ones) and their keys, which order the belt.
         let belt: [String: CamelotKey?]
+        /// When those keys arrived, which orders each key's songs (`NetworkLayout.addingBelt`).
+        let beltKeyDates: [String: Double]
     }
 
     /// Constellations computed this run, for every window.
@@ -470,6 +482,7 @@ final class NetworkModel {
         let linked = Set(kept.flatMap { [$0.from, $0.to] })
         var visitors: [String] = []
         var belt: [String: CamelotKey?] = [:]
+        var beltKeyDates: [String: Double] = [:]
         if show == .linked, route.count > 1 {
             visitors = Array(Set(route.filter { known.contains($0) && !linked.contains($0) })).sorted()
         }
@@ -478,10 +491,12 @@ final class NetworkModel {
                 // `.some` even with no key: assigning the optional chain itself left the song out altogether.
                 let key: CamelotKey? = songs[id]?.key.map(Camelot.toCamelot)
                 belt[id] = .some(key)
+                if key != nil { beltKeyDates[id] = keyDates[id] }
             }
         }
         return LayoutKey(
-            core: CoreKey(songs: songIDs, transitions: linking, pins: pins), show: show, visitors: visitors, belt: belt
+            core: CoreKey(songs: songIDs, transitions: linking, pins: pins), show: show, visitors: visitors, belt: belt,
+            beltKeyDates: beltKeyDates
         )
     }
 
@@ -520,7 +535,9 @@ final class NetworkModel {
     /// The constellations with All Songs' belt round them, or a route's visitors beside the stops they join.
     private func finishing(_ core: NetworkLayout, _ key: LayoutKey) -> NetworkLayout {
         if key.show == .all {
-            return core.addingBelt(key.belt.keys, keys: key.belt.compactMapValues { $0 }, pins: key.core.pins)
+            return core.addingBelt(
+                key.belt.keys, keys: key.belt.compactMapValues { $0 }, pins: key.core.pins, keyedAt: key.beltKeyDates
+            )
         }
         guard !key.visitors.isEmpty else { return core }
         return core.addingVisitors(core.visitorPlaces(route: route, visitors: Set(key.visitors)))
@@ -540,9 +557,10 @@ final class NetworkModel {
     private func take(_ new: NetworkLayout, key: LayoutKey) {
         if isPlaced, isActive, let current = computed, dragged == nil, sim == nil, morph == nil,
            Self.beltOnlyMoved(from: current, to: new) {
-            // While the library finds keys, the belt on screen waits (`holdBelt`): each key found would
-            // shift half its stars a place.
-            if arrangement == .constellations, isLibraryWorking, !beltDue {
+            // A key found moves its own star. One that lays the whole belt out anew waits while the library
+            // is still finding keys (`holdBelt`).
+            if arrangement == .constellations, isLibraryWorking, !beltDue,
+               Self.beltLaidOut(from: current, shownKey: computedKey, to: new, key: key) {
                 holdBelt(for: Self.beltLongestHold)
                 return
             }
@@ -598,7 +616,7 @@ final class NetworkModel {
         showPendingStar()
     }
 
-    // MARK: - The belt waits while keys are found
+    // MARK: - The belt waits while keys are found, when it must
 
     /// The library is finding keys (in Apple Music, in previews, in music files), from the Map
     /// (`LibraryWork`). When it stops, a belt that was waiting takes its places.
@@ -611,11 +629,10 @@ final class NetworkModel {
     /// The longest the belt waits while keys keep coming.
     static let beltLongestHold = Duration.seconds(30)
 
-    /// All Songs' belt is packed in key order with no gaps (docs/design/usability-1.md, 2), so each key found
-    /// moves about half its stars one place. While the library finds keys, a belt-only change waits, and the
-    /// belt rearranges once when the work stops or every 30 seconds, whichever comes first; the found star
-    /// takes its key's colour at once. (docs/plans/belt-stable-slots.md has the gapped
-    /// alternative, for the art director.)
+    /// All Songs' belt keeps spare slots (docs/plans/belt-stable-slots.md), so a key found moves only its own
+    /// star. When a key's group outgrows its slots, or the no-key songs' slots step down, the whole belt is laid
+    /// out anew; while the library finds keys that waits, and the belt rearranges once when the work stops or
+    /// every 30 seconds, whichever comes first. The found star takes its key's colour at once.
     private func holdBelt(for wait: Duration) {
         guard beltRelease == nil else { return }
         beltRelease = Task { @MainActor [weak self] in
@@ -643,6 +660,22 @@ final class NetworkModel {
         beltDue = true
         wantedKey = nil
         update()
+    }
+
+    /// How many belt stars a key found may move before the belt counts as laid out anew: the odd song with no
+    /// key steps into the slot the found one left.
+    private static let beltStrays = 6
+
+    /// Whether `new` moves belt stars other than the ones whose keys changed, beyond a few strays: a key's
+    /// group outgrew its slots, or the no-key slots stepped down, and the whole belt took new places.
+    private static func beltLaidOut(from old: NetworkLayout, shownKey: LayoutKey?, to new: NetworkLayout, key: LayoutKey) -> Bool {
+        var moved = 0
+        for (a, b) in zip(old.stars, new.stars) where a.position != b.position && new.belt.contains(a.id) {
+            if shownKey?.belt[a.id] != key.belt[a.id] { continue }
+            moved += 1
+            if moved > beltStrays { return true }
+        }
+        return false
     }
 
     /// Whether `new` is `old` with only its belt rearranged: the same stars and lines, every constellation

@@ -1,44 +1,44 @@
-# The belt: stable places, for the art director
+# The belt: stable places
 
-For the art director, from the map fixes on 2026-11-24 (audit item 6). Nothing here is built. It needs your
-call, because it changes how the belt looks.
+From the map fixes (audit item 6). The art director chose stable places, and they're built: nothing in the belt
+moves at rest. Please check it in shots, above all a library that's still finding keys.
 
-## What happens now
+## Before
 
 All Songs puts every unlinked song in a belt round the constellations (`NetworkLayout.beltPlaces`). The belt
-is packed with no gaps, in key order clockwise from just past 6 o'clock (7A, 7B ... 6B), with the songs that
+was packed with no gaps, in key order clockwise from just past 6 o'clock (7A, 7B ... 6B), with the songs that
 have no key together at 6 o'clock.
 
-Packed and in order means a key found moves a lot of stars. The found song leaves the no-key group for its
-key's group, so every star between those two places shifts one slot to make room, and the no-key group closes
-up behind it. That's about half the belt on average, every time: up to about 850 stars at 2,000 songs, and
-about 120 in Nick's library (240 unlinked songs). Better maths can't fix it. Any packed, ordered belt has to
-shift the stars between the two places.
+Packed and in order meant a key found moved a lot of stars. The found song left the no-key group for its key's
+group, so every star between those two places shifted one slot, and the no-key group closed up behind it. In a
+test belt of 200 songs that was about 64 stars per key found. The stopgap held belt changes while the library
+found keys and rearranged the belt once every 30 seconds.
 
-What ships tonight: while the library finds keys, a belt-only change waits. The belt rearranges once when the
-work stops, or every 30 seconds while it goes on (`NetworkModel.holdBelt`). The found star takes its key's
-colour at once and moves with the rest. The Wheel isn't affected: its no-key cluster is already stable.
+## What's built
 
-## The stable version, if you want it
+The belt keeps slack, as the Wheel's no-key cluster does. The order round the belt is unchanged.
 
-The only way to have a key found move one star is slack: empty slots the belt can grow into without pushing
-its neighbours along. The Wheel's no-key cluster already works like this. It fills its slots to at most 60%,
-and a song takes the slot its ID hashes to.
+1. **Slack in each key group.** Each key's group takes its count rounded up to a whole four slots
+   (`NetworkLayout.beltGroupStep`). Its songs fill it from its leading end in the order their keys arrived (a
+   key set by hand counts from when the song last changed), so the spare slots sit at its trailing, clockwise
+   end. A key found takes its group's next spare slot, and no other keyed star moves.
+2. **A looser no-key group.** The songs with no key take slots at most 75% full (`beltNoKeyLoad`), sized from a
+   ladder about a quarter apart (`beltNoKeySlots`). Each takes the slot its ID hashes to, else the next its ID
+   hashes to that's free. A song leaving frees one slot; at most a few songs that had wanted it step in, and
+   usually none.
+3. **The 30-second hold as a backstop.** When a group outgrows its slots, or the no-key group steps down a
+   size, the belt has a different number of slots and every star takes a new place. While the library is
+   finding keys that waits, and the belt rearranges once when the work stops or every 30 seconds
+   (`NetworkModel.holdBelt`). A key found that moves only its own star (and up to six strays) shows at once.
+   With the library idle, a key set by hand shows at once either way.
 
-For the belt it would be:
+`NetworkLayoutTests.beltIsStable` finds 160 keys one at a time in a belt of 200: no keyed star moves on a key
+found unless the belt is laid out anew, and the typical no-key stray count is at most one.
 
-1. **Slack in each key group.** Each key's arc is rounded up to a whole number of slots in fours, say. A key
-   found goes into its group's spare slot, and nothing else moves. Only when a group fills up does it grow by
-   four, and the groups past it shift once.
-2. **A looser no-key group.** It's filled to about 75%, each song in the slot its ID hashes to (as the Wheel's
-   cluster does), so a song leaving takes nothing with it. It gets smaller in steps, not one slot at a time.
+## What to look at
 
-What it costs to look at:
-- Small gaps at the end of each key group: at most 3 slots, about 1.5 on average. Over Nick's 24 groups of
-  about 10 songs, that's about one slot in seven empty.
+- Small gaps at the end of each key group: at most 3 slots, about 1.5 on average.
 - A visibly looser no-key group, like the Wheel's cluster. Right after an import, when nothing has a key yet,
   that's the whole belt.
-- The belt would still shift now and then, when a group fills up or the no-key group gets smaller.
-
-My view: the batching that ships keeps the packed look and is enough for now. The gaps might even read as
-groups, but that's your call, not mine.
+- The belt still rearranges now and then, when a group fills up or the no-key group gets smaller: about one key
+  found in four in a growing group. During a long key-finding run that's the 30-second rhythm, as before.
