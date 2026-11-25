@@ -135,6 +135,7 @@ stat.energy
 stat.key
 stat.length
 stat.noTempoPreview
+stat.nothingToRead
 stat.source.appleMusic
 stat.source.backup
 stat.source.community
@@ -435,6 +436,7 @@ booth.pickNext
 booth.back
 booth.request
 booth.request.hint
+booth.start.hint
 booth.backTo
 booth.route
 booth.route.hops

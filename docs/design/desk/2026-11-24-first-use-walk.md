@@ -115,3 +115,15 @@ Fourteen phone screens shot, and the new Booth pieces walked by hand. Most of it
 - Left: Booth's Up Next note toggle has no action, since VoiceOver already reads the whole note.
 
 **The iPad and Mac sidebar** said a bare "2" beside Add Songs while songs were found or read. It now says "2 left". Not shot: the seed has nothing left to find.
+
+## Batch 9: the morning walk (2026-11-25)
+
+A walk on the phone before the second build: the first launch, Add Songs, an import review, a blank Song page, Booth's first screen and its first night, and the sky in Keys and Links.
+- **A song with nothing to read from sat blank.** A song from notes that Apple Music didn't have has no preview and no file, so its Key, BPM and Energy tiles were empty with no word why. The line under the strip now says "No preview or music file to read BPM and key from. Tap Key or BPM to set them."
+- **A preview with no steady beat left the BPM blank without a word.** The line now says "No steady beat in the preview, so there's no BPM." with Tap Tempo… (shipped earlier this morning, 3b0e3bc).
+- **Booth's first screen opened on a bare field**, as Request's once did. It now has Request's kind of quiet line: "Type the song that's playing. Booth shows what can follow it."
+- **The import review's "From Your History" header stood 16pt in** from Make Sets and Songs. It lines up now.
+
+Left as is:
+- **The Search key on Booth's keyboard is the system's blue.** Booth's tint is white on purpose (gold is Mixed In's alone), and the key is the keyboard's own.
+- **Could Work's "works if you pitch it down…"** truncates: the first clause alone is longer than the line, and the card has room for one.

@@ -330,8 +330,10 @@ private struct FileImportReview: View {
                         .reviewRow()
                     }
                 } header: {
+                    // The header's inset goes on the whole row, as the others' do: on the title alone it
+                    // added to the list's own and stood 16pt in from Make Sets and Songs.
                     HStack {
-                        sectionHeader(.fileImportSectionHistory)
+                        sectionTitle(.fileImportSectionHistory)
                         Spacer(minLength: 8)
                         Button {
                             model.pickAllSuggestions(!model.areAllSuggestionsPicked)
@@ -347,6 +349,11 @@ private struct FileImportReview: View {
                         .textCase(nil)
                         .accessibilityIdentifier("fileImport.selectAllSuggestions")
                     }
+                    #if os(iOS)
+                    // The 44pt target already gives the row its height: the header's own padding comes back.
+                    .padding(.vertical, -8)
+                    #endif
+                    .nightListHeader()
                 }
             }
             Section {
@@ -392,12 +399,16 @@ private struct FileImportReview: View {
     }
 
     private func sectionHeader(_ title: LocalizedStringResource) -> some View {
+        sectionTitle(title)
+            .nightListHeader()
+    }
+
+    private func sectionTitle(_ title: LocalizedStringResource) -> some View {
         Text(title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.ink2)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
-            .nightListHeader()
     }
 }
 

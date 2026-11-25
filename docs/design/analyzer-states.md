@@ -37,6 +37,7 @@ Only one line shows at a time. If more than one state applies, the first in this
 | 1 | Waiting, paused | only while a value is missing | "Paused in Low Power Mode" or "Paused while the device cools" | none |
 | 1, 2 | Waiting or reading | only while a value is missing | "Reading BPM and key…" (as now) | none |
 | 9p | No tempo in the preview | while there's no BPM and the preview was read for one (`Song.previewReadWithoutTempo`; about 2% of previews); a file being read for the values comes first | "No steady beat in the preview, so there's no BPM." | **Tap Tempo…** |
+| 13 | Nothing to read from | while there's no BPM or key, no preview, no music file, and nothing on the way (a song from notes Apple Music didn't have) | "No preview or music file to read BPM and key from. Tap Key or BPM to set them." | none (the tiles are the action) |
 | 3 | Read from the whole file | all three values are from the file | "Read from the whole file" (as now) | none |
 | 4 | Read, a better source shows | never | nothing: the tile shows the winning source, as the ladder already does | none |
 | 5 | Read again after an update | never | nothing: no badge, no line, no motion. The value just is the new one | none |
@@ -128,6 +129,7 @@ When a run ends and files failed that hadn't failed before, a notice sits at the
 | `file.tooLong` | This file is over 15 minutes. Starhop reads songs, not mixes. |
 | `file.noTempo` | No steady beat in this file, so there's no BPM. Tap BPM to set one. |
 | `file.inCloud` | Waiting for this file to download from iCloud. |
+| `stat.nothingToRead` | No preview or music file to read BPM and key from. Tap Key or BPM to set them. |
 | `stat.noTempoPreview` | No steady beat in the preview, so there's no BPM. (then `tapTempo.menu`, "Tap Tempo…") |
 | `file.pausedLowPower` | Paused in Low Power Mode |
 | `file.pausedHot` | Paused while the device cools |

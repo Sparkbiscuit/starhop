@@ -17,6 +17,8 @@ import SwiftUI
 ///   has no BPM, with Tap Tempo… to set one;
 /// - its file is still in iCloud, or waits for Low Power Mode or the heat: while a value is missing;
 /// - "Reading BPM and key…" while a value is missing and its preview or file is on the way;
+/// - "No preview or music file to read BPM and key from" while it has no BPM or key, no preview, no file, and
+///   nothing on the way (a song from notes Apple Music didn't have), so the blank tiles say why;
 /// - "Read from the whole file" when all three values came from its file, "All estimates from the preview"
 ///   when all three are estimates. Then the tiles leave their own source words out.
 struct StatStrip: View {
@@ -41,6 +43,8 @@ struct StatStrip: View {
         case paused(lowPower: Bool)
         /// The preview was read for a tempo and had no steady beat (`Song.previewReadWithoutTempo`).
         case noBeatInPreview
+        /// Nothing to read the BPM or key from: no preview and no music file.
+        case nothingToRead
         case reading
         case wholeFile
         case estimates
@@ -73,6 +77,10 @@ struct StatStrip: View {
             return .noBeatInPreview
         }
         if missing, analysis.isPending(song.id) || backfill.isPending(song.id) { return .reading }
+        if song.effectiveBPM == nil || song.effectiveKey == nil, (song.previewURL ?? "").isEmpty,
+           fileReading?.fileState(for: song) == nil {
+            return .nothingToRead
+        }
         if allWholeFile { return .wholeFile }
         if allEstimates { return .estimates }
         if let shared = sharedSource { return .shared(shared) }
@@ -146,6 +154,8 @@ struct StatStrip: View {
                     ) {
                         isTapping = true
                     }
+                case .nothingToRead:
+                    StatFileLine(words: .statNothingToRead, id: "stat.nothingToRead")
                 case .reading:
                     caption(.statReading, id: "stat.reading")
                 case .estimates:
