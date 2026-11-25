@@ -20,6 +20,10 @@ import StarhopStore
 /// - **What it writes.** `SongRepository.applyCatalogMatch`: gaps only, never what the user set. A
 ///   placeholder found in the catalog moves to its `am:` ID, its transitions and set slots with it.
 ///   Then `PreviewAnalysisQueue` sees the new preview by itself.
+/// - **Not found.** A CSV or music-file song the import never asked about (`CatalogBackfill.isUnmatchedImport`)
+///   is looked up with one request, no look through the artist's songs, and when the catalog has no sure
+///   match it's marked asked (`SongRepository.markCatalogNotFound`: `.check`, like an import's own unmatched
+///   rows), so no later launch asks again. Any other song's "not found" is remembered until the app quits.
 /// - **Failures.** Each song is asked once per launch, found or not. A song whose ask *failed* (no
 ///   connection, a busy service) is asked again when the app comes to the front, when the network path comes
 ///   back, and a minute after the run, up to five times in a row, so a lookup that fails for good never loops
