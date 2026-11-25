@@ -380,6 +380,57 @@ struct NightEndTests {
         #expect(try status(cd.id) == .tested, "a transition the night didn't go through keeps its status")
         #expect(try editor.markPlayed(transitionIDs: went + ["transition:none"], at: date(41)) == 0, "again changes nothing; a missing one is skipped")
     }
+
+    @Test("Songs re-keyed during the night keep their place in it, and End Night still marks their transitions Played")
+    func markPlayedAfterReKeys() throws {
+        let database = try EditorFixture.library("A", "B", "C")
+        let editor = database.editor
+        let ab = try editor.addTransition(from: a, to: b, at: date(1)).transition
+        let bc = try editor.addTransition(from: b, to: c, at: date(1)).transition
+        func status(_ id: String) throws -> TransitionStatus? { try database.transitions.transition(id: id)?.status }
+
+        // The night, written down with the IDs the songs had when it began.
+        var night = BoothNight.song(a, at: date(10))
+        night.choose(b, source: .proven)
+        night.mixIn(at: date(20), in: nil)
+        night.choose(c, source: .proven)
+        night.mixIn(at: date(30), in: nil)
+
+        // The Apple Music backfill re-keys A and then C (in the store, as it does: the transitions move to the
+        // new IDs, the old songs are tombstoned, and an alias records each move).
+        let freshA = Song(candidate: CatalogCandidate(appleMusicId: "101", title: "A", artist: "x"), at: date(100))
+        let freshC = Song(candidate: CatalogCandidate(appleMusicId: "103", title: "C", artist: "x"), at: date(101))
+        let newA = try #require(try database.songs.replace(a, with: freshA, at: date(100))).song.id
+        let newC = try #require(try database.songs.replace(c, with: freshC, at: date(101))).song.id
+        #expect(try database.songs.song(id: a) == nil, "the old ID isn't a live song any more (the old code read that as deleted)")
+
+        // What `LibraryModel.liveSongID(for:)` answers: the ID while it's live, the alias's target once moved.
+        func live(_ id: String) -> String? {
+            if (try? database.songs.song(id: id)) != nil { return id }
+            let moved = (try? database.aliases.resolve(id)) ?? id
+            return moved != id && (try? database.songs.song(id: moved)) != nil ? moved : nil
+        }
+        #expect(live(a) == newA && live(b) == b && live(c) == newC)
+
+        var followed = night
+        followed.followSongs(live)
+        #expect(followed.played.map(\.songID) == [newA, b, newC], "the same songs in the same order")
+        #expect(followed.nowID == newC, "Now is the song it was")
+
+        let graph = TransitionGraph(try database.transitions.all())
+        #expect(night.transitionIDsGoneThrough(in: graph).isEmpty, "by the old IDs the hops find nothing")
+        let went = night.transitionIDsGoneThrough(in: graph, following: live)
+        #expect(went.count == 2)
+        let movedAB = TransitionID.make(from: newA, to: b, kind: .transition)
+        let movedBC = TransitionID.make(from: b, to: newC, kind: .transition)
+        #expect(Set(went) == [movedAB, movedBC])
+        #expect(try status(movedAB) == .idea)
+
+        #expect(try editor.markPlayed(transitionIDs: went, at: date(200)) == 2)
+        #expect(try status(movedAB) == .played)
+        #expect(try status(movedBC) == .played)
+        _ = (ab, bc)
+    }
 }
 
 @Suite("Dragging songs in a set")
