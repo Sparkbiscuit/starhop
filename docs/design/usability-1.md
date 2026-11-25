@@ -93,7 +93,7 @@ Each change says which strings it rewords and which are new. Since c39cd49 (docs
 - **Strings:**
   - **Rewords (settled):** "Constellations" → "Links"; "Wheel" → "Keys".
   - **New:** "One Song"; the picker's label "View".
-- **Default:** Keys the first time (today's Wheel default), then remembered per window as now (`@SceneStorage`).
+- **Default:** Keys the first time (today's Wheel default), then remembered per window as now (`@SceneStorage`). Until a window picks a view, the sky opens on Links while no song has a key yet, so a first jot's line shows (first-use walk, 2026-11-24).
 
 ### 2. The sky shows every song, and a song without a key still has a place
 
