@@ -20,6 +20,10 @@ import StarhopStore
 /// - **What it writes.** `SongRepository.applyCatalogMatch`: gaps only, never what the user set. A
 ///   placeholder found in the catalog moves to its `am:` ID, its transitions and set slots with it.
 ///   Then `PreviewAnalysisQueue` sees the new preview by itself.
+/// - **Not found.** A CSV or music-file song the import never asked about (`CatalogBackfill.isUnmatchedImport`)
+///   is looked up with one request, no look through the artist's songs, and when the catalog has no sure
+///   match it's marked asked (`SongRepository.markCatalogNotFound`: `.check`, like an import's own unmatched
+///   rows), so no later launch asks again. Any other song's "not found" is remembered until the app quits.
 /// - **Failures.** Each song is asked once per launch, found or not. A song whose ask *failed* (no
 ///   connection, a busy service) is asked again when the app comes to the front, when the network path comes
 ///   back, and a minute after the run, up to five times in a row, so a lookup that fails for good never loops
@@ -275,6 +279,13 @@ final class CatalogBackfillQueue {
         case .notFound:
             runAnswered += 1
             attempts.answered(id)
+            // A CSV or file song the import never asked about is marked asked, so the next launch leaves it be.
+            // (Any other song's "not found" is only remembered until the app quits, as it always was.)
+            do {
+                try await Self.markNotFound(id, database: database, fake: fakeCount != nil)
+            } catch {
+                Self.log.error("Couldn't mark a song Apple Music has no match for: \(error.localizedDescription, privacy: .public)")
+            }
             Self.log.debug("No sure match in Apple Music for \(id, privacy: .private)")
         case .failed:
             runFailed += 1
@@ -307,6 +318,12 @@ final class CatalogBackfillQueue {
         return try database.songs.applyCatalogMatch(candidate, toSong: id)
     }
 
+    @concurrent
+    private nonisolated static func markNotFound(_ id: String, database: StarhopDatabase, fake: Bool) async throws {
+        guard !fake else { return }
+        try database.songs.markCatalogNotFound(id)
+    }
+
     /// For `-StarhopFakeBackfill`: the songs as if the playlist import had just left them bare, so each is
     /// looked up by name. Never written.
     private static func pretendingBare(_ songs: some Sequence<Song>) -> [Song] {
@@ -328,7 +345,7 @@ private struct SlowEmptyCatalog: CatalogBackfillSource {
         return CatalogLookup()
     }
 
-    func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution {
+    func resolve(_ reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool) async -> CatalogResolution {
         try? await Task.sleep(for: .seconds(2))
         return CatalogResolution(reference: reference)
     }

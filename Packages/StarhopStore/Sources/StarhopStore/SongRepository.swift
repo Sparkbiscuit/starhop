@@ -359,6 +359,23 @@ public struct SongRepository: Sendable {
         }
     }
 
+    /// Marks the live song `id` as asked of the catalog and not found, in one transaction: its origin's
+    /// confidence becomes `.check` and `updatedAt` moves (what an import's own unmatched rows carry), so the
+    /// backfill doesn't ask about it at every launch. It reads the song inside the write and marks it only
+    /// while it's still an unmatched CSV or file song (`Song.markedCatalogNotFound()`), so a match or a
+    /// choice made while the lookup ran is kept. Not undoable: it's bookkeeping, not an edit.
+    /// - Returns: true when the song was marked.
+    @discardableResult
+    public func markCatalogNotFound(_ id: String, at date: Date = Date()) throws -> Bool {
+        let stamp = EpochMilliseconds.normalized(date)
+        return try writer.write { db in
+            guard let current = try Self.song(db, id: id), var marked = current.markedCatalogNotFound() else { return false }
+            marked.updatedAt = max(current.updatedAt, stamp)
+            try SongRecord(marked).save(db)
+            return true
+        }
+    }
+
     /// Re-keys the song `oldID` as `incoming`, the web's `replaceTrack` (see `SongRekey`), in one
     /// transaction: the song is saved under its new ID, its transitions and set slots move, the old song and
     /// old transitions are tombstoned, and an alias records the move. Returns nil when there's no live song

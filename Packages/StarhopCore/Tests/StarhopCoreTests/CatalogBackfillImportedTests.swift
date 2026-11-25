@@ -42,6 +42,81 @@ struct CatalogBackfillImportedTests {
         #expect(CatalogBackfill.plan(for: imported("1", kind: .djay)) == nil)
     }
 
+    @Test("A song the catalog had no sure match for is marked asked, as an import marks its unmatched rows")
+    func notFoundIsMarked() throws {
+        for kind in [SongOrigin.Kind.file, .csv] {
+            let song = imported("1", kind: kind)
+            let marked = try #require(song.markedCatalogNotFound())
+            #expect(marked.origin?.confidence == .check)
+            #expect(marked.origin?.kind == kind)
+            #expect(marked.origin?.label == "Crate")
+            #expect(marked.title == song.title)
+            // Marked, it is no longer planned: the next launch asks nothing.
+            #expect(CatalogBackfill.plan(for: marked) == nil)
+            #expect(!CatalogBackfill.isUnmatchedImport(marked))
+        }
+    }
+
+    @Test("Only an unmatched import is marked: a chosen song, an Apple Music one and a deleted one are not")
+    func onlyUnmatchedImportsAreMarked() {
+        #expect(imported("1", confidence: .exact).markedCatalogNotFound() == nil)
+        #expect(imported("2", confidence: .check).markedCatalogNotFound() == nil)
+        #expect(imported("3", kind: .rekordbox).markedCatalogNotFound() == nil)
+        #expect(imported("4", kind: .applePlaylist).markedCatalogNotFound() == nil)
+        var deleted = imported("5")
+        deleted.deletedAt = Date(timeIntervalSince1970: 2_000)
+        #expect(deleted.markedCatalogNotFound() == nil)
+        var bare = imported("6")
+        bare.origin = nil
+        #expect(bare.markedCatalogNotFound() == nil)
+    }
+
+    @Test("A second launch asks nothing: what the first one found no match for is marked, and is left out")
+    func secondLaunchAsksNothing() async throws {
+        let source = RecordingSource()
+        let launch1 = (1...5).map { imported(String($0), kind: $0 % 2 == 0 ? .csv : .file) }
+        let results = Results()
+        await CatalogBackfill.lookUp(launch1, in: source) { id, result in results.set(id, result) }
+        #expect(source.asked.count == 5)
+        for song in launch1 { #expect(results.value(song.id) == .notFound) }
+
+        // The queue writes what `.notFound` meant (SongRepository.markCatalogNotFound does it in the database).
+        let launch2 = try launch1.map { try #require($0.markedCatalogNotFound()) }
+        let again = RecordingSource()
+        let asked = Results()
+        await CatalogBackfill.lookUp(launch2, in: again) { id, result in asked.set(id, result) }
+        #expect(again.asked.isEmpty)
+        #expect(asked.count == 0)
+    }
+
+    @Test("A song the import never asked about is looked up in one request, no look through the artist's songs; an Apple Music one keeps it")
+    func importsSkipTheArtistFallback() async {
+        let source = RecordingSource()
+        let songs = [
+            imported("1", kind: .file), imported("2", kind: .csv),
+            Song(id: "local:3", title: "Crate Track 3", artist: "Crate Artist 3", origin: SongOrigin(kind: .applePlaylist), addedAt: Date(timeIntervalSince1970: 1_000)),
+        ]
+        await CatalogBackfill.lookUp(songs, in: source) { _, _ in }
+        let fallbacks = Dictionary(uniqueKeysWithValues: source.asked.map { ($0.title, $0.artistFallback) })
+        #expect(fallbacks["Crate Track 1"] == false)
+        #expect(fallbacks["Crate Track 2"] == false)
+        #expect(fallbacks["Crate Track 3"] == true)
+    }
+
+    private final class RecordingSource: CatalogBackfillSource, @unchecked Sendable {
+        struct Ask: Sendable { var title: String; var artistFallback: Bool }
+        private let lock = NSLock()
+        private var stored: [Ask] = []
+        var asked: [Ask] { lock.withLock { stored } }
+
+        func lookUp(ids: [String]) async -> CatalogLookup { CatalogLookup() }
+
+        func resolve(_ reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool) async -> CatalogResolution {
+            lock.withLock { stored.append(Ask(title: reference.titleHint ?? "", artistFallback: artistFallback)) }
+            return CatalogResolution(reference: reference)
+        }
+    }
+
     @Test("A lookup that never answers is given up on, and the songs after it are still looked up")
     func hungLookupDoesNotHoldTheRest() async {
         let source = HangingSource(hangingTitles: ["Crate Track 3", "Crate Track 6", "Crate Track 9"])
@@ -94,7 +169,7 @@ struct CatalogBackfillImportedTests {
             return CatalogLookup()
         }
 
-        func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution {
+        func resolve(_ reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool) async -> CatalogResolution {
             if hangingTitles.contains(reference.titleHint ?? "") {
                 // Never answers, and never looks at cancellation.
                 await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }

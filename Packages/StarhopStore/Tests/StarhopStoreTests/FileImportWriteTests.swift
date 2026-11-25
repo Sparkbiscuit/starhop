@@ -166,4 +166,77 @@ struct FileImportWriteTests {
         #expect(written.songs.songIDs.isEmpty)
         #expect(written.transitions.isEmpty && written.setlists.isEmpty)
     }
+
+    // MARK: - Undo after the backfill re-keyed songs
+
+    private func catalogSong(_ id: String, title: String) -> CatalogCandidate {
+        CatalogCandidate(
+            appleMusicId: id, title: title, artist: "Someone", durationMs: 200_000,
+            previewURL: "https://audio.example/\(id).m4a"
+        )
+    }
+
+    @Test("Undo Import takes a song the backfill moved to its am: ID, with its transitions and its slot in the set")
+    func undoFollowsAMovedSong() throws {
+        let database = try EditorFixture.library("Mine")
+        let mine = EditorFixture.id("Mine")
+        let written = try database.editor.importFile(songs: songs, transitions: transitions, sets: sets, at: date(2))
+        #expect(written.songs.songIDs.count == 4)
+        let setID = try #require(written.setlists.first).id
+
+        // Two seconds on, the backfill matches "w": it moves to its am: ID, its transition and slot with it.
+        let outcome = try database.songs.applyCatalogMatch(catalogSong("111", title: "local:w"), toSong: "local:w", at: date(5))
+        #expect(outcome == .rekeyed("am:111"))
+        #expect(try database.songs.song(id: "am:111") != nil)
+        #expect(try database.songs.song(id: "local:w") == nil)
+
+        let undo = try #require(written.songs.undo)
+        let redo = try #require(try database.editor.perform(undo, at: date(6)))
+        #expect(try database.songs.songs().map(\.id) == [mine])
+        #expect(try database.transitions.count() == 0)
+        #expect(try EditorFixture.songIDs(database, set: setID) == [])
+
+        // Redoing the undo brings them back; undoing that takes the moved one again, by the ID it lives under.
+        let again = try #require(try database.editor.perform(redo, at: date(7)))
+        #expect(try database.songs.song(id: "am:111") != nil)
+        #expect(try database.transitions.count() == 3)
+        try database.editor.perform(again, at: date(8))
+        #expect(try database.songs.songs().map(\.id) == [mine])
+    }
+
+    @Test("Undo Import never takes a song the library had before: one the import's song merged into stays")
+    func undoKeepsAMergedSong() throws {
+        let database = try EditorFixture.library("Mine")
+        let mine = EditorFixture.id("Mine")
+        // The library already has the catalog song "x" turns out to be.
+        let before = Song(candidate: catalogSong("222", title: "Already Here"), at: date(0))
+        try database.songs.save(before)
+        let written = try database.editor.importFile(songs: songs, transitions: transitions, sets: sets, at: date(2))
+
+        let outcome = try database.songs.applyCatalogMatch(catalogSong("222", title: "local:x"), toSong: "local:x", at: date(5))
+        #expect(outcome == .rekeyed("am:222"))
+        #expect(try database.songs.song(id: "local:x") == nil)
+
+        try database.editor.perform(try #require(written.songs.undo), at: date(6))
+        // The three the import brought and never moved are gone; the song it merged into, and "Mine", stay.
+        #expect(Set(try database.songs.songs().map(\.id)) == [mine, "am:222"])
+        let kept = try #require(try database.songs.song(id: "am:222"))
+        #expect(kept.addedAt == date(0))
+        #expect(kept.title == "Already Here")
+    }
+
+    @Test("An ID that was never a song, or a re-keyed song whose new one the person deleted, deletes nothing")
+    func undoSkipsWhatIsGone() throws {
+        let database = try EditorFixture.library("Mine")
+        let mine = EditorFixture.id("Mine")
+        let written = try database.editor.importFile(songs: songs, transitions: transitions, sets: sets, at: date(2))
+        _ = try database.songs.applyCatalogMatch(catalogSong("111", title: "local:w"), toSong: "local:w", at: date(5))
+        try database.editor.deleteSongs(ids: ["am:111"], at: date(6))
+
+        let undo = try #require(written.songs.undo)
+        try database.editor.perform(undo, at: date(7))
+        #expect(try database.songs.songs().map(\.id) == [mine])
+        #expect(try database.songs.song(id: "am:111") == nil)
+        #expect(try database.editor.perform(.deleteSongs(ids: ["local:nobody"]), at: date(8)) == nil)
+    }
 }

@@ -217,8 +217,8 @@ final class AppleMusic {
     /// Looks a line of notes up in the catalog: with an ISRC, that song; else the note's text, ranked by the
     /// web's matcher, with a look at the artist's own songs for a release the search hasn't indexed. Never
     /// throws: a lookup that couldn't be made is `didFail`.
-    func resolve(_ reference: ParsedNotes.Reference, isrc: String? = nil) async -> CatalogResolution {
-        await resolver.resolve(reference, isrc: isrc)
+    func resolve(_ reference: ParsedNotes.Reference, isrc: String? = nil, artistFallback: Bool = true) async -> CatalogResolution {
+        await resolver.resolve(reference, isrc: isrc, artistFallback: artistFallback)
     }
 
     /// Resolves every note, three at a time, and reports each as it's done with its index in `references`.
@@ -258,9 +258,9 @@ final class AppleMusic {
 
         /// A short pause before each, so a library's worth of searches is a steady trickle, never a burst.
         /// (Through the iTunes API the client's own throttle spaces them further.)
-        func resolve(_ reference: ParsedNotes.Reference, isrc: String?) async -> CatalogResolution {
+        func resolve(_ reference: ParsedNotes.Reference, isrc: String?, artistFallback: Bool) async -> CatalogResolution {
             try? await Task.sleep(for: .milliseconds(300))
-            return await music.resolve(reference, isrc: isrc)
+            return await music.resolve(reference, isrc: isrc, artistFallback: artistFallback)
         }
     }
 

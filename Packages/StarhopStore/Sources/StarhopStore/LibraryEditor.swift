@@ -95,13 +95,41 @@ public struct LibraryEditor: Sendable {
     /// - Returns: its undo, or nil when none of `ids` is a live song.
     @discardableResult
     public func deleteSongs(ids: [String], at: Date = Date()) throws -> UndoEntry? {
+        try deleteSongs(ids: ids, followingMoves: false, at: at)
+    }
+
+    /// `deleteSongs(ids:at:)`; with `followingMoves`, an ID that's no longer live because the catalog backfill
+    /// re-keyed its song (a placeholder moved to its `am:` ID, `SongRekey`) is followed through its alias to
+    /// the song it lives under now, which goes instead. That's what undoing an add is: the add's IDs can have
+    /// moved in the two seconds before the backfill got to them.
+    ///
+    /// Only a song that *moved* is followed to, never one it *merged* into (a song the library already had,
+    /// which the re-key keeps as it was). A moved song takes the old one's `addedAt` (`SongRekey`); a merged
+    /// one keeps its own. So the live song goes only when its `addedAt` is the re-keyed song's: a song that
+    /// was here before the add is never deleted by it.
+    func deleteSongs(ids: [String], followingMoves: Bool, at: Date) throws -> UndoEntry? {
         let date = EpochMilliseconds.normalized(at)
         return try writer.write { db in
             var seen: Set<String> = []
             let unique = ids.filter { seen.insert($0).inserted }
             let found = try SongRepository.live.filter(keys: unique).fetchAll(db).map(\.song)
             let byID = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            let songs = unique.compactMap { byID[$0] }
+            var songs: [Song] = []
+            var picked: Set<String> = []
+            var aliases: SongAliasMap?
+            for id in unique {
+                let song: Song?
+                if let live = byID[id] {
+                    song = live
+                } else if followingMoves {
+                    let map = try aliases ?? SongAliasRepository.map(db)
+                    aliases = map
+                    song = try Self.songMoved(db, from: id, aliases: map)
+                } else {
+                    song = nil
+                }
+                if let song, picked.insert(song.id).inserted { songs.append(song) }
+            }
             guard !songs.isEmpty else { return nil }
             let songIDs = songs.map(\.id)
             let removing = Set(songIDs)
@@ -128,6 +156,15 @@ public struct LibraryEditor: Sendable {
                 removedSlots: removedSlots
             )
         }
+    }
+
+    /// The live song that re-keyed song `id` moved to, or nil when `id` is no re-keyed song, the song it went to
+    /// is gone, or it merged into one the library had (its `addedAt` isn't the re-keyed song's).
+    private static func songMoved(_ db: Database, from id: String, aliases: SongAliasMap) throws -> Song? {
+        guard let old = try SongRecord.fetchOne(db, key: id)?.song, old.isDeleted else { return nil }
+        let now = aliases.resolve(id)
+        guard now != id, let song = try SongRepository.song(db, id: now), song.addedAt == old.addedAt else { return nil }
+        return song
     }
 
     // MARK: - Sets and chains
