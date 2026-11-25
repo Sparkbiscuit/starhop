@@ -15,3 +15,9 @@ The reports behind the plan, kept verbatim. They were written while the project 
 | platform-facts.md | Offer codes, StoreKit views, ShazamKit, MusicKit gaps, CloudKit, privacy manifest, iTunesLibrary, bookmarks | Research agent |
 
 The web analyzer's own evaluation is in `web/tools/analyzer-eval/RESULTS.md`.
+
+Later notes:
+
+| Note | What it covers |
+|---|---|
+| 2026-11-24-preview-tempo.md | Why Strobe's and Opus's previews read 176 and 89, the tempo error kinds on preview-length audio, and analyzer version 4's floor on weak preview tempos |

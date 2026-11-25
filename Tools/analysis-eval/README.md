@@ -130,6 +130,7 @@ Counts only, per set and split (`all`, `tuning`, `heldout`): songs, songs with a
 - **Key exact, MIREX, top two, top three, clash:** over songs with a confirmed key. MIREX weights 1 exact, 0.5 a fifth, 0.3 the relative, 0.2 the parallel. A clash is a key that isn't exact, relative or a fifth, so the parallel counts as one. The "top" ranks are the answer first, then the candidates in order. A clip with no key (confidence 0) is wrong, never exact.
 - **Time per track:** mean and max analysis time. The whole-file target (about 1 s on an iPhone) needs a device.
 - Below the metrics: the count of each relation, and RESULTS.md's "every key label" row (unconfirmed keys included).
+- **Stored tempos** (preview sets only): what a song would get. A preview keeps its tempo only at `Analyzer.minPreviewTempoConfidence` or more (analyzer version 4; docs/research/2026-11-24-preview-tempo.md), so the table counts, by split, the tempos stored and how many of those are wrong (strict, and not even folded), and the tempos withheld and how many of those were right. The BPM rows above still judge every tempo the analyzer read, so the gate never moves them.
 
 The target column is judged on the pooled numbers. A set this small swings by several points a song (previews-71 has 46 confirmed keys and 6 in held-out), so read the counts.
 
