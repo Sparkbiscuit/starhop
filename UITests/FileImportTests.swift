@@ -36,8 +36,13 @@ final class FileImportTests: StarhopUITestCase {
         let app = try launch(
             .empty, "-StarhopSection", "library", "-StarhopSlowCatalog", "2000", "-StarhopImportMusic", folder.path
         )
+        // Reading 150 files takes seconds on a quiet Mac and minutes on a loaded one (the simulators share the
+        // machine with other work); the wait is for that, and the claim below is that Import isn't held by
+        // matching once it's up.
+        let reading = Date()
         let importButton = byID(app, "fileImport.import")
-        waitFor(importButton, "the review's Import", timeout: 120)
+        waitFor(importButton, "the review's Import", timeout: 300)
+        print("FileImportTests: 150 files read and the review up after \(Int(Date().timeIntervalSince(reading))) seconds")
         XCTAssertTrue(importButton.isEnabled, "Import, though matching has only begun")
         let matching = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Matching")).firstMatch
         XCTAssertTrue(matching.waitForExistence(timeout: 10), "the review's title counts the matching")
