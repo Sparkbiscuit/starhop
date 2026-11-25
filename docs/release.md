@@ -47,3 +47,24 @@ Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Ga
 ## Testers
 
 Internal testers must be App Store Connect users. Never put a tester's email in the repo, a commit message, a brief or chat; the scripts add only the Account Holder. Don't pass `--all-users` unless Nick asks: his App Store Connect team includes people who aren't Starhop testers. The API refused the tester step on the first upload (409), so Nick adds himself to `Internal` by hand once. External testers (about ten DJs) come through a public link or email invites that Nick sends.
+
+## The verification gate
+
+Uploads need proof. `Tools/verify.sh` is the one command that says a commit is fit for TestFlight, and `Tools/release/upload-testflight.sh` refuses any commit without that proof (a record for the exact commit, from a clean tree). Nick's hands-on reviews used to catch what the lead's hand-run checks missed; this makes the check the same every time.
+
+Run it in a checkout of the commit to ship. It stops at the first failure.
+
+| Mode | Runs | Takes |
+|---|---|---|
+| `--quick` | xcodegen; package tests (Core, Store, Sources, Analysis); the iOS build; `smoke-mac.sh`; `Tools/strings/check.py` | about 8 minutes (measured: 456 s) |
+| default | quick, then the UI smoke on starhop-phone and starhop-ipad | about 19 minutes plus any wait for the simulator lock (measured: 1132 s; the UI smoke took 361 s on the phone, including the UI build, and 315 s on the iPad) |
+| `--full` | quick, then every UI class on both simulators, in batches under run.sh's 14 minutes | not yet measured; estimated 1.5 to 2 hours plus lock waits (5 batches on the phone, 9 on the iPad) |
+
+- The UI smoke is `Tools/uitests/smoke.txt`: SmokeTests (launch, import, a Song, a set, Ideas, the Network), two EditingTests (adding songs to a set; a transition added, rated, starred, deleted), AuditTests/testFirstLaunch, SprintTests/testStarMapSky and three ShowOnMapTests. Edit that file to change it.
+- The UI stages wait for the simulator lock (`build/shots.lock` in the main checkout, shared by every worktree), so a wait while another agent holds a simulator is normal.
+- A pass of the default or `--full` mode writes a record to `$(git rev-parse --git-common-dir)/starhop-verify/<full sha>.ok`, but only if the tree was clean at the start and the end and HEAD never moved. `--quick` never writes one.
+- A package test that fails is run once more and the record says so; the map's 25 ms budget test misses on a loaded Mac.
+- The log is `build/verify/<sha>-<mode>.log`.
+- `upload-testflight.sh --dry-run` says what the check would say. `--skip-verify "reason"` goes on without a record, warns, and appends the reason, commit and date to `starhop-verify/skips.log`. Only with Nick's say-so.
+- Uploads run from a clean worktree at `build/release-wt`; verify the commit anywhere, and the record is found there.
+
