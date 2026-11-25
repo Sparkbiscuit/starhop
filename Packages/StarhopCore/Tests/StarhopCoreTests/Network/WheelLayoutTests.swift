@@ -498,7 +498,7 @@ struct StarMapLabelTests {
         #expect(kept.first?.rect == all[1].rect, "under the star")
         // A star always named may still cross, after the spots inside.
         let forced = NetworkLabels.wheelSpots(center: top, dialCenter: c, coreRadius: 4, size: size, rim: rim, mayCross: true)
-        #expect(forced.count == 3 && inside(forced[0]) && !inside(forced[2]))
+        #expect(forced.count > kept.count && forced.prefix(kept.count).allSatisfy(inside) && !inside(forced[forced.count - 1]))
         // Hard against the rim at the bottom, nothing fits inside: unnamed.
         let wide = MapSize(width: 90, height: 14)
         #expect(NetworkLabels.wheelSpots(center: MapPoint(x: 0, y: 97), dialCenter: c, coreRadius: 4, size: wide, rim: rim).isEmpty)
@@ -511,6 +511,30 @@ struct StarMapLabelTests {
         // On the side, the outward name runs past the rim as before.
         let side = NetworkLabels.wheelSpots(center: MapPoint(x: 90, y: -10), dialCenter: c, coreRadius: 4, size: size, rim: rim)
         #expect(side.first?.alignment == .leading && side.first.map(inside) == false)
+    }
+
+    /// "11B Spring": a name level with a dial code and 12pt from it read as one phrase (2026-11-25).
+    @Test("A name beside a dial code keeps clear of it: slid sideways, or unnamed")
+    func codeClearance() {
+        let c = MapPoint(x: 0, y: 0)
+        let codeRight = -40.0
+        let code = NetworkLabels.codeObstacle(center: MapPoint(x: -50, y: -112), size: MapSize(width: 20, height: 12))
+        // A star under the code's row, whose name centred over it would sit about 11pt beside the code, and a
+        // star under it that leaves no room below.
+        let star = MapPoint(x: -10, y: -97), below = MapPoint(x: -10, y: -84)
+        let spots = NetworkLabels.wheelSpots(center: star, dialCenter: c, coreRadius: 2, size: MapSize(width: 36, height: 12))
+        let clear = NetworkLabels.padding + NetworkLabels.codeClearance
+        #expect(spots[0].rect.minX - codeRight < clear)
+        let placed = NetworkLabels.place(spots: [spots, []], cores: [star, below], coreRadii: [2, 3], order: [0], obstacles: [code])
+        let spot = placed[0]
+        #expect(spot != nil)
+        if let spot {
+            #expect(spot.rect.minX - codeRight >= clear, "clear of 11B")
+            #expect(abs(spot.rect.midX - star.x) <= NetworkLabels.wheelNudge + 1, "slid at most about 10pt")
+        }
+        // Hemmed in by a code on each side, it goes unnamed.
+        let other = NetworkLabels.codeObstacle(center: MapPoint(x: 30, y: -112), size: MapSize(width: 20, height: 12))
+        #expect(NetworkLabels.place(spots: [spots, []], cores: [star, below], coreRadii: [2, 3], order: [0], obstacles: [code, other]).isEmpty)
     }
 
     @Test("Placing: forced labels always show, others only where they fit, never over an obstacle or out of bounds")

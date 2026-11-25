@@ -1895,9 +1895,9 @@ final class NetworkModel {
                     ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset
                     : r * Self.innerCodeRadius
                 let p = WheelLayout.point(angle: a, radius: d)
-                obstacles.append(MapRect(
-                    x: dial.x + p.x - codeSize.width / 2, y: dial.y + p.y - codeSize.height / 2,
-                    width: codeSize.width, height: codeSize.height
+                obstacles.append(NetworkLabels.codeObstacle(
+                    center: MapPoint(x: dial.x + p.x, y: dial.y + p.y),
+                    size: MapSize(width: codeSize.width, height: codeSize.height)
                 ))
             }
         } else {
