@@ -517,11 +517,24 @@ def labels_fma_keys():
 # --- Fetching audio, one batch at a time ------------------------------------------------------------------
 
 
-def feature_ids(set_name):
-    path = DATA / set_name / "features.jsonl"
+# A second reading of the same audio, taken while it is on disk: giantsteps' first 30 seconds through the clip
+# pipeline, to measure tempo and key at preview length beside the whole-file numbers.
+EXTRA_CACHES = {"giantsteps": [("features-clip30.jsonl", ["--pipeline", "clip", "--clip-seconds", "30"])]}
+
+
+def feature_ids(set_name, cache="features.jsonl"):
+    path = DATA / set_name / cache
     if not path.exists():
         return set()
     return {json.loads(line)["id"] for line in path.read_text().splitlines() if line.strip()}
+
+
+def cached_everywhere(set_name):
+    """Ids with a line in the set's main cache and in every extra cache."""
+    ids = feature_ids(set_name)
+    for cache, _ in EXTRA_CACHES.get(set_name, []):
+        ids &= feature_ids(set_name, cache)
+    return ids
 
 
 def load_labels(set_name):
@@ -591,11 +604,14 @@ class GiantStepsSource:
             time.sleep(0.3)
         return False
 
-    def finish(self):
+    def finish(self, keep=False):
         if self.zip:
             self.zip.close()
-            (BUILD / "giantsteps" / "audio.zip").unlink(missing_ok=True)
-            print("deleted audio.zip")
+            if keep:
+                print("kept audio.zip (a trial run); the next full run deletes it")
+            else:
+                (BUILD / "giantsteps" / "audio.zip").unlink(missing_ok=True)
+                print("deleted audio.zip")
 
 
 class FmaSource:
@@ -641,17 +657,21 @@ class FmaSource:
                 time.sleep(5 * (attempt + 1))
         return False
 
-    def finish(self):
+    def finish(self, keep=False):
         print(f"read {self.fetched / 1e9:.2f} GB of FMAK audio over the network")
 
 
 def run_batch(evaluator, set_name, audio_dir, ids):
+    """The whole-file pass, then the set's extra passes, over the same audio. Returns the failure lines."""
     seconds = 180 + 40 * len(ids)
-    command = [str(TIME_LIMIT), str(seconds), str(evaluator), "features", str(audio_dir), "--set", set_name, "--pipeline", "file", "--merge"]
-    result = subprocess.run(command, capture_output=True, text=True)
-    failures = [line for line in result.stderr.splitlines() if line.startswith("failed:")]
-    if result.returncode not in (0, 2):
-        die(f"analysis-eval features exited {result.returncode}:\n{result.stderr[-2000:]}")
+    passes = [("features.jsonl", ["--pipeline", "file"])] + EXTRA_CACHES.get(set_name, [])
+    failures = []
+    for cache, options in passes:
+        command = [str(TIME_LIMIT), str(seconds), str(evaluator), "features", str(audio_dir), "--set", set_name, *options, "--cache", cache, "--merge"]
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode not in (0, 2):
+            die(f"analysis-eval features exited {result.returncode}:\n{result.stderr[-2000:]}")
+        failures += [f"{line} [{cache}]" for line in result.stderr.splitlines() if line.startswith("failed:")]
     return failures
 
 
@@ -660,7 +680,7 @@ def fetch(set_name, evaluator, batch, limit):
     if not evaluator.exists():
         die(f"{evaluator} doesn't exist; build it: swift build -c release --package-path Tools/analysis-eval --scratch-path build/analysis-eval-release")
     labels = load_labels(set_name)
-    have = feature_ids(set_name)
+    have = cached_everywhere(set_name)
     todo = [t for t in labels if t["id"] not in have]
     if limit:
         todo = todo[:limit]
@@ -690,7 +710,7 @@ def fetch(set_name, evaluator, batch, limit):
                     log.write(f"{track['id']}\tfetch\n")
             peak.sample()
         failures = run_batch(evaluator, set_name, audio_dir, got) if got else []
-        written = feature_ids(set_name)
+        written = cached_everywhere(set_name)
         for track_id in got:
             for path in audio_dir.glob(f"{track_id}.*"):
                 path.unlink()
@@ -702,7 +722,7 @@ def fetch(set_name, evaluator, batch, limit):
                 log.write(f"{track_id}\tno features line\n")
         done += len(chunk)
         print(f"  {done}/{len(todo)}  features {len(written)}  failed {len(failures) + len(missing)}  disk {tree_size() / 1e9:.2f} GB  peak {peak}  {time.time() - started:.0f}s", flush=True)
-    source.finish()
+    source.finish(keep=bool(limit))
     for leftover in audio_dir.iterdir():
         leftover.unlink()
     audio_dir.rmdir()
@@ -716,7 +736,7 @@ def prune(set_name):
     others don't move."""
     path = DATA / set_name / "labels.json"
     document = json.loads(path.read_text(encoding="utf-8"))
-    have = feature_ids(set_name)
+    have = feature_ids(set_name)  # the whole-file cache decides what is scored
     gone = [t for t in document["tracks"] if t["id"] not in have]
     kept = [t for t in document["tracks"] if t["id"] in have]
     if not gone:
