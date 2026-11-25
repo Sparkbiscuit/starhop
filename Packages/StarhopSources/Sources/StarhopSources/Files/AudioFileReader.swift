@@ -14,7 +14,23 @@ public enum AudioFileError: Error, Sendable, Hashable {
 /// for the file's fingerprint (`SongID.fileFingerprint`); the audio is never copied or kept
 /// (docs/spec/legal.md). The caller holds the files' security scope.
 public struct AudioFileReader: Sendable {
-    public init() {}
+    /// How one file is read: `read(_:id:at:)`, unless a test stands in.
+    typealias FileRead = @Sendable (URL, String, Date) async -> ImportedTrack?
+
+    private let readFile: FileRead?
+
+    public init() {
+        readFile = nil
+    }
+
+    init(readFile: @escaping FileRead) {
+        self.readFile = readFile
+    }
+
+    /// The longest one file may take to read. A file on a drive that stopped answering, or one iCloud won't
+    /// download, never came back, and the import sat reading it with nothing to press; it's skipped now, as
+    /// a file that won't open is.
+    public static let fileTimeLimit: Duration = .seconds(30)
 
     /// The file name extensions the app offers to import as music.
     public static let extensions: Set<String> = ["mp3", "m4a", "aac", "alac", "wav", "wave", "aif", "aiff", "aifc", "flac", "caf", "mp4"]
@@ -27,14 +43,25 @@ public struct AudioFileReader: Sendable {
         return type.conforms(to: .audio)
     }
 
-    /// Every file that reads, as a batch, in the order given; the ones that don't read are counted as
-    /// skipped. A file listed twice, or two copies of one file, come in once.
-    public func read(_ urls: [URL], at date: Date = Date()) async throws(AudioFileError) -> ImportBatch {
+    /// Every file that reads, as a batch, in the order given; the ones that don't read, or take longer than
+    /// `fileTimeLimit`, are counted as skipped. A file listed twice, or two copies of one file, come in once.
+    /// Cancelling the task stops it at the next file: what has read so far is the batch (or `noAudio` when
+    /// that's nothing), for a caller that has stopped listening.
+    public func read(
+        _ urls: [URL], at date: Date = Date(), fileTimeLimit: Duration = AudioFileReader.fileTimeLimit
+    ) async throws(AudioFileError) -> ImportBatch {
         var tracks: [ImportedTrack] = []
         var seen: Set<String> = []
         var skipped = 0
         for (index, url) in urls.enumerated() {
-            guard let track = await read(url, id: "f\(index)", at: date) else {
+            guard !Task.isCancelled else { break }
+            let id = "f\(index)"
+            let reader = self
+            let read = await TimeLimit.run(fileTimeLimit) {
+                if let readFile = reader.readFile { return await readFile(url, id, date) }
+                return await reader.read(url, id: id, at: date)
+            }
+            guard let track = read ?? nil else {
                 skipped += 1
                 continue
             }
