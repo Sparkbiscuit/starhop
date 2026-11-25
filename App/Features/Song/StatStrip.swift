@@ -155,7 +155,7 @@ struct StatStrip: View {
                         isTapping = true
                     }
                 case .nothingToRead:
-                    StatFileLine(words: .statNothingToRead, id: "stat.nothingToRead")
+                    StatFileLine(words: nothingToReadWords, id: "stat.nothingToRead")
                 case .reading:
                     caption(.statReading, id: "stat.reading")
                 case .estimates:
@@ -173,6 +173,15 @@ struct StatStrip: View {
             .id(line)
         }
         .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: line)
+    }
+
+    /// The tiles are menus: tapped on iPhone and iPad, clicked on the Mac.
+    private var nothingToReadWords: LocalizedStringResource {
+        #if os(macOS)
+        .statNothingToReadClick
+        #else
+        .statNothingToRead
+        #endif
     }
 
     private func caption(_ words: LocalizedStringResource, id: String) -> some View {
