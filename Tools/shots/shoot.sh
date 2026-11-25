@@ -204,7 +204,10 @@ shoot_mac() {   # shoot_mac <out png> <appearance> <args...>
   rm -f "$rect_file" "$rect_file.front"
   # The app comes to the front after the delay and writes its window's rect; screencapture then takes
   # what the window server draws there (Liquid Glass and sheets included), and the app is stopped by PID.
-  "$binary" -ApplePersistenceIgnoreState YES -StarhopAppearance "$appearance" -StarhopNoTips YES -StarhopWindowSize 1280x800 \
+  # 1280x800 unless the route sets its own size: the first -StarhopWindowSize on the line wins.
+  local size=(-StarhopWindowSize 1280x800)
+  [[ " $* " == *" -StarhopWindowSize "* ]] && size=()
+  "$binary" -ApplePersistenceIgnoreState YES -StarhopAppearance "$appearance" -StarhopNoTips YES ${size[@]+"${size[@]}"} \
     -StarhopSnapshotDelay "$mac_delay" -StarhopSnapshotRectFile "$rect_file" "$@" >/dev/null 2>&1 &
   local pid=$! t=0
   until [[ -s $rect_file ]] || (( t >= (mac_delay + 20) * 2 )); do sleep 0.5; t=$((t + 1)); done

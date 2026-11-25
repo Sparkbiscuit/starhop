@@ -16,7 +16,10 @@ struct RegularRoot: View {
     @Environment(CatalogBackfillQueue.self) private var backfill
     @Environment(PreviewAnalysisQueue.self) private var analysis
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(LibraryActions.self) private var actions
     @State private var detailFrame: CGRect = .zero
+    /// The set in the sidebar that songs are being dragged over.
+    @State private var dropSetID: String?
     @State private var dropTopInset: CGFloat = 0
     @State private var columns: NavigationSplitViewVisibility = Self.launchColumns
     @State private var isPortrait = false
@@ -44,6 +47,17 @@ struct RegularRoot: View {
         #else
         .automatic
         #endif
+    }
+
+    /// The open set's row draws surface2; a row songs are dragged over draws surface3 with a gold edge.
+    @ViewBuilder
+    private func sidebarSetBackground(_ setID: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        if dropSetID == setID {
+            shape.fill(Color.surface3).overlay(shape.strokeBorder(Color.starGold, lineWidth: 1.5))
+        } else if app.currentSetID == setID {
+            shape.fill(Color.surface2)
+        }
     }
 
     var body: some View {
@@ -85,11 +99,23 @@ struct RegularRoot: View {
                             SidebarSetRow(setlist: setlist)
                         }
                         .buttonStyle(.plain)
-                        .listRowBackground(
-                            app.currentSetID == setlist.id
-                                ? RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.surface2)
-                                : nil
-                        )
+                        // Songs dragged from the Library go on the end of the set (SongDrag); the row
+                        // lights while they're over it.
+                        .dropDestination(for: SongDrag.self) { items, _ in
+                            let songIDs = items.map(\.songID).filter { library.song($0) != nil }
+                            guard !songIDs.isEmpty else { return false }
+                            actions.addSongs(songIDs, toSet: setlist.id)
+                            return true
+                        } isTargeted: { targeted in
+                            withAnimation(Motion.standard.current) {
+                                if targeted {
+                                    dropSetID = setlist.id
+                                } else if dropSetID == setlist.id {
+                                    dropSetID = nil
+                                }
+                            }
+                        }
+                        .listRowBackground(sidebarSetBackground(setlist.id))
                     }
                 } header: {
                     SidebarSetsHeader()
@@ -190,6 +216,9 @@ struct RegularRoot: View {
             var isFirst = true
             for _ in 0..<3 {
                 try? await Task.sleep(for: .milliseconds(400))
+                // A song opened in the inspector by now (a link, Spotlight) keeps the map's width: the
+                // sidebar beside both left the map a sliver.
+                if app.inspectorShown.wrappedValue { break }
                 guard isFirst || columns == .detailOnly else { continue }
                 isFirst = false
                 columns = .detailOnly

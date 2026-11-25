@@ -141,7 +141,8 @@ Could Work cards are deliberately quieter than proven ones, so a guess never loo
 - **A dashed 2pt left rule** in the band's colour (`bandGood` #61DA92, `bandTrick` #FF9044, `bandHard` #D68D98), where proven cards have a solid rule in the key colour. That's the map's dashed "untried" line.
 - **The title at 22pt** (two smaller than proven), in `boothInk` at 85%.
 - **The band word** as a capsule on the right ("Should work", "Needs a trick", "Hard"), 15pt semibold in the band colour on a 16% tint.
-- **The reason line** under the title, verbatim from Mix check, one line, truncating at the end ("126 to 128 BPM (+1.6%), 8A to 9A, energy up one").
+- **The reason line** under the title, verbatim from Mix check, one line, ending at the last whole clause that fits ("126 to 128 BPM (+1.6%), 8A to 9A" rather than "…8A to 9A, ene…"); only a first clause too long for the line truncates. At accessibility sizes, two lines.
+- **Two columns line up at the top:** Now's label and the first option label sit on one line across the screen.
 - **"Needs a trick"** names the trick in the line ("works if you pitch B down a semitone").
 - **No flames,** since nothing was rated.
 
