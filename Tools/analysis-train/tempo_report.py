@@ -5,7 +5,8 @@
 Reads a set's labels.json and its feature lines (Tools/analysis-eval's format) and prints, per split, how
 many counted tempos are correct (within 2%) or each kind of error: a simple ratio within 4% of it (x2, x1/2,
 x3/2, x2/3, x4/3, x3/4) or `other`. Beside each kind, the median bpmConfidence and pulseClarity, which is
-what a gate or the octave model can use. --gate shows what a preview confidence floor keeps and withholds
+what a gate or the octave model can use, and where the truth sits among the three candidates (second, third),
+which is all a tempo candidate reranker could reach. --gate shows what a preview confidence floor keeps and withholds
 (the app's floor is Analyzer.minPreviewTempoConfidence; the harness's stored-tempo table is the record).
 Standard library only, so it runs without the training environment. Labels and lines are data, never code.
 """
@@ -59,6 +60,14 @@ def rows(labels_path, features_path):
     return out
 
 
+def place(candidates, truth):
+    """1, 2 or 3 for the candidate within 2% of the truth, else 0."""
+    for i, c in enumerate(candidates[:3]):
+        if abs(c / truth - 1) <= 0.02:
+            return i + 1
+    return 0
+
+
 def median(xs):
     return f"{statistics.median(xs):.2f}" if xs else "-"
 
@@ -70,13 +79,15 @@ def report(all_rows, gate):
         if not group:
             continue
         print(f"{split}: {len(group)} counted tempos")
-        print(f"  {'kind':8} {'count':>12} {'confidence':>11} {'pulse':>6}")
+        print(f"  {'kind':8} {'count':>12} {'confidence':>11} {'pulse':>6} {'2nd':>4} {'3rd':>4}")
         for k in ORDER:
             g = [r for r in group if r["kind"] == k]
             if not g:
                 continue
             share = f"{len(g)}/{len(group)} {100 * len(g) / len(group):4.1f}%"
-            print(f"  {k:8} {share:>12} {median([r['confidence'] for r in g]):>11} {median([r['pulse'] for r in g]):>6}")
+            places = [place(r["candidates"], r["truth"]) for r in g]
+            print(f"  {k:8} {share:>12} {median([r['confidence'] for r in g]):>11} {median([r['pulse'] for r in g]):>6}"
+                  f" {places.count(2):>4} {places.count(3):>4}")
         if gate is not None:
             kept = [r for r in group if r["bpm"] > 0 and r["confidence"] >= gate]
             held = [r for r in group if not (r["bpm"] > 0 and r["confidence"] >= gate)]
