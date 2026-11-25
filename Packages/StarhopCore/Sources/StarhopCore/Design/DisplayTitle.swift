@@ -24,6 +24,10 @@ public enum DisplayTitle {
     }
 
     public static func split(title: String, artist: String) -> Parts {
+        // A credit is in brackets: most titles have none, and skip the pattern.
+        guard title.utf8.contains(where: { $0 == UInt8(ascii: "(") || $0 == UInt8(ascii: "[") }) else {
+            return Parts(title: title, artists: artist)
+        }
         var remaining = title
         var credits: [String] = []
         while let match = firstCredit(in: remaining) {

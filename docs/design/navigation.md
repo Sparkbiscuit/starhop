@@ -38,7 +38,7 @@ Places, and two actions that are the same in every place.
 | **One Song** | the selected song with what comes before and after, four steps each way (the tree) |
 
 - In Keys or Links, the selected star is the song One Song opens on; with nothing selected, it opens on the last focus.
-- Keys the first time; then each window remembers its view (`@SceneStorage`).
+- Keys the first time; then each window remembers its view (`@SceneStorage`). Until a window picks one, it opens on Links while no song has a key yet.
 - From Keys or Links to One Song: the sky grows past you around the star (0.35s) as the tree settles in from 0.94, its lines drawing on. Back out: the reverse. Reduce Motion: a 0.2s crossfade. Keys to Links (and back) morphs the stars ([star-map.md](star-map.md)).
 - A double tap on a star, or Return, opens One Song on it too; so does the star's menu, "Show in One Song".
 

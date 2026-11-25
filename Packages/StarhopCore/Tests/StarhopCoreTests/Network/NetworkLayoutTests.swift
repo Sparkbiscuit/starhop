@@ -250,6 +250,59 @@ struct NetworkLayoutTests {
         for star in core.stars { #expect(next.star(star.id)?.position == star.position) }
     }
 
+    /// docs/plans/belt-stable-slots.md: nothing moves at rest. A key found moves that one star (and the odd
+    /// no-key song that had wanted the slot it leaves); the whole belt is laid out anew only when a group
+    /// outgrows its slots or the no-key group steps down a size.
+    @Test("A key found moves one star in the belt, unless its group outgrows its slots")
+    func beltIsStable() {
+        let library = NetworkFixtures.library(count: 240, linked: 40)
+        let unlinked = Array(library.songs.dropFirst(40))
+        var keys: [String: CamelotKey] = [:]
+        var keyedAt: [String: Double] = [:]
+        func belt() -> NetworkLayout {
+            NetworkLayout.compute(songIDs: library.songs, transitions: library.transitions, show: .all, keys: keys, keyedAt: keyedAt)
+        }
+        func slots() -> Int {
+            var counts: [Int: Int] = [:]
+            for key in keys.values { counts[key.number * 2 + (key.letter == .a ? 0 : 1), default: 0] += 1 }
+            let step = NetworkLayout.beltGroupStep
+            let grouped = counts.values.reduce(0) { $0 + ($1 + step - 1) / step * step }
+            return grouped + NetworkLayout.beltNoKeySlots(for: unlinked.count - keys.count)
+        }
+        var previous = belt()
+        var previousSlots = slots()
+        #expect(belt() == previous, "the same library, the same belt")
+        var keyedMoves: [Int] = [], unkeyedMoves: [Int] = [], laidOut = 0
+        // Keys arrive one at a time, in no order, round the wheel.
+        for step in 0..<160 {
+            let id = unlinked[(step * 97) % unlinked.count]
+            keys[id] = CamelotKey(number: (step * 5) % 12 + 1, letter: step % 3 == 0 ? .b : .a)
+            keyedAt[id] = Double(step)
+            let next = belt(), nextSlots = slots()
+            let moved = unlinked.filter { $0 != id && next.star($0)?.position != previous.star($0)?.position }
+            if nextSlots == previousSlots {
+                keyedMoves.append(moved.filter { keys[$0] != nil }.count)
+                unkeyedMoves.append(moved.filter { keys[$0] == nil }.count)
+            } else {
+                laidOut += 1
+            }
+            previous = next
+            previousSlots = nextSlots
+        }
+        #expect(unkeyedMoves.count > 100, "\(laidOut) of 160 laid the belt out anew")
+        // A key's songs keep their places: the new one takes its group's next spare slot.
+        #expect(keyedMoves.allSatisfy { $0 == 0 }, "\(keyedMoves)")
+        // The songs with no key: mostly none moves, at most a few step into the slot that was freed.
+        let typical = unkeyedMoves.sorted()[unkeyedMoves.count / 2]
+        #expect(typical <= 1, "\(unkeyedMoves)")
+        #expect(unkeyedMoves.allSatisfy { $0 <= 6 }, "\(unkeyedMoves)")
+        // The no-key slots: at most three quarters full, from a ladder, so they step down only now and then.
+        #expect(NetworkLayout.beltNoKeySlots(for: 0) == 0)
+        #expect(NetworkLayout.beltNoKeySlots(for: 3) == 4)
+        #expect((1...2000).allSatisfy { Double($0) <= Double(NetworkLayout.beltNoKeySlots(for: $0)) * NetworkLayout.beltNoKeyLoad })
+        #expect(Set((150...200).map(NetworkLayout.beltNoKeySlots(for:))).count <= 3)
+    }
+
     @Test("A belt round an empty sky, and a pinned belt star stays put")
     func beltAlone() {
         let songs = (0..<50).map { String(format: "x%02d", $0) }

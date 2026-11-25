@@ -40,6 +40,17 @@ final class StarMapClock {
         link?.isPaused = true
     }
 
+    /// Lets the display link go (the sky left, the model went): the run loop held it, and it the proxy, for
+    /// the life of the app. `start()` makes a new one.
+    func invalidate() {
+        link?.invalidate()
+        link = nil
+    }
+
+    isolated deinit {
+        link?.invalidate()
+    }
+
     /// The link holds its target strongly; the proxy keeps the model out of that.
     @MainActor
     private final class Proxy: NSObject {
