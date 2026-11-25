@@ -150,6 +150,16 @@ final class PreviewAnalysisQueue {
     /// What the device is doing: Low Power Mode wins over heat as the reason given. Songs start again as soon
     /// as both have passed.
     func setConditions(isLowPower: Bool, isHot: Bool) {
+        var isLowPower = isLowPower, isHot = isHot
+        #if DEBUG
+        // `-StarhopPreviewPaused lowPower|hot`: hold as Low Power Mode or heat would, so the paused lines
+        // can be shot (as `-StarhopFilesPaused` does for the whole-file queue).
+        switch DebugFlags.string("StarhopPreviewPaused")?.lowercased() {
+        case "lowpower": isLowPower = true
+        case "hot": isHot = true
+        default: break
+        }
+        #endif
         let next: Pause? = isLowPower ? .lowPower : isHot ? .hot : nil
         guard next != pause else { return }
         pause = next
