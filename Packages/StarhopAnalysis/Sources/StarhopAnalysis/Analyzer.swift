@@ -169,8 +169,8 @@ public enum Analyzer {
     public static let fullTrackVersions = AnalyzerVersions(current: version, bpm: 3, key: 3, energy: 3)
 
     /// The least `bpmConfidence` a preview's tempo is stored at. Below it the clip's beat is too weak to
-    /// trust: on the tuning splits (previews-71 and GiantSteps' first 30 seconds), readings under 0.40 were 6
-    /// wrong to 2 right, every wrong one a drumless stretch read as a tempo no octave or simple ratio explains;
+    /// trust: on the tuning splits (previews-71 and GiantSteps' first 30 seconds), readings under 0.40 were 7
+    /// wrong to 3 right, every wrong one a clip with almost no pulse (0.14 or less) read as a tempo no octave explains;
     /// from 0.40 up, right outnumbers wrong (docs/research/2026-11-24-preview-tempo.md). Whole files don't use it.
     public static let minPreviewTempoConfidence = 0.40
 
