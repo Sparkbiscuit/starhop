@@ -44,10 +44,15 @@ struct LibraryTable: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
+    /// The table's width, which sets the columns it shows.
+    @State private var width: CGFloat = 1000
+    /// The widths below which Energy, then Added, then Links step aside, at the default text size.
+    private let energyWidth: CGFloat = 700
+    private let addedWidth: CGFloat = 570
+    private let linksWidth: CGFloat = 480
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var width: CGFloat = 1000
     /// Each column's cells across the table, in global x, for the header to line up with. Title's is
     /// its names; `titleCellEdges` is the whole cell, art and all.
     @State private var columnEdges: [SongSort.Key: ClosedRange<CGFloat>] = [:]
@@ -86,11 +91,6 @@ struct LibraryTable: View {
     /// 52pt at the default text size, growing with it.
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 52
     private let keySize: KeyBadge.Size = .regular
-    /// The widths below which Energy, then Added, then Links step aside, at the default text size.
-    private let energyWidth: CGFloat = 700
-    private let addedWidth: CGFloat = 570
-    private let linksWidth: CGFloat = 480
-
     /// Past the default text size, rows grow and names wrap.
     private var growsWithText: Bool { dynamicTypeSize > .large }
     #endif
@@ -99,7 +99,7 @@ struct LibraryTable: View {
         #if os(iOS)
         !dynamicTypeSize.isAccessibilitySize && width >= energyWidth * k
         #else
-        true
+        width >= energyWidth
         #endif
     }
 
@@ -107,7 +107,7 @@ struct LibraryTable: View {
         #if os(iOS)
         width >= addedWidth * k
         #else
-        true
+        width >= addedWidth
         #endif
     }
 
@@ -115,7 +115,7 @@ struct LibraryTable: View {
         #if os(iOS)
         !dynamicTypeSize.isAccessibilitySize && width >= linksWidth * k
         #else
-        true
+        width >= linksWidth
         #endif
     }
 
@@ -157,10 +157,10 @@ struct LibraryTable: View {
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
                 }
                 #endif
+                // The Mac drops columns by width too, as iPad does: beside the inspector in a small window
+                // the Key column was cut through its badges, with the rest off to the side.
                 table
-                    #if os(iOS)
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-                    #endif
             }
             .preference(key: DropOverlay.TopInsetKey.self, value: dropTopInset)
             #if os(macOS)
@@ -195,8 +195,10 @@ struct LibraryTable: View {
     private var table: some View {
         @Bindable var app = app
         #if os(macOS)
-        Table(songs, selection: $app.selection, sortOrder: sortOrder) {
+        Table(of: Song.self, selection: $app.selection, sortOrder: sortOrder) {
             columns
+        } rows: {
+            draggableRows
         }
         .contextMenu(forSelectionType: String.self) { ids in
             menu(ids)
@@ -222,8 +224,10 @@ struct LibraryTable: View {
         .background(Color.nightNavy)
         #else
         // One song at a time on iPad: a tap selects it, with the row highlighted, and opens the inspector.
-        Table(songs, selection: singleSelection, sortOrder: sortOrder) {
+        Table(of: Song.self, selection: singleSelection, sortOrder: sortOrder) {
             columns
+        } rows: {
+            draggableRows
         }
         .tableColumnHeaders(.hidden)
         .contextMenu(forSelectionType: String.self) { ids in
@@ -244,6 +248,15 @@ struct LibraryTable: View {
         .scrollContentBackground(.hidden)
         .background(Color.nightNavy)
         #endif
+    }
+
+    /// Each row can be picked up and dropped on a set, in the sidebar or on its page (SongDrag). On the Mac a
+    /// row that's part of the selection carries the whole selection.
+    private var draggableRows: some TableRowContent<Song> {
+        ForEach(songs) { song in
+            TableRow(song)
+                .draggable(SongDrag(songID: song.id))
+        }
     }
 
     @TableColumnBuilder<Song, SongComparator>

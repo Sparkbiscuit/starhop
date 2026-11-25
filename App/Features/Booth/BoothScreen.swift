@@ -254,7 +254,7 @@ struct BoothScreen: View {
                 .padding(.horizontal, metrics.margin - 8)
                 .frame(minHeight: 44)
                 ScrollView {
-                    options(plan: plan, metrics: metrics)
+                    options(plan: plan, metrics: metrics, firstTop: 0)
                         .padding(.horizontal, metrics.margin)
                         .padding(.vertical, 12)
                 }
@@ -521,12 +521,15 @@ struct BoothScreen: View {
 
     // MARK: - Options
 
-    private func options(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+    /// - Parameter firstTop: the space over the first label. Two columns pass 0, so it lines up with Now's
+    ///   label across the screen.
+    private func options(plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat = 12) -> some View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
+        let hasSetNext = plan.setNext.flatMap { library.song($0.songID) } != nil
         return VStack(alignment: .leading, spacing: 10) {
             if let next = plan.setNext, let song = library.song(next.songID) {
                 BoothLabel(.boothLabelInTheSet, metrics)
-                    .padding(.top, 12)
+                    .padding(.top, firstTop)
                 BoothOptionCard(
                     song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID
                 ) {
@@ -536,7 +539,7 @@ struct BoothScreen: View {
             }
             if !plan.proven.isEmpty {
                 BoothLabel(.boothLabelProven, metrics)
-                    .padding(.top, 12)
+                    .padding(.top, hasSetNext ? 12 : firstTop)
                 ForEach(plan.proven) { link in
                     if let song = library.song(link.songID) {
                         BoothOptionCard(
@@ -550,7 +553,7 @@ struct BoothScreen: View {
             }
             if !couldWork.isEmpty {
                 BoothLabel(.boothLabelCouldWork, metrics)
-                    .padding(.top, 12)
+                    .padding(.top, hasSetNext || !plan.proven.isEmpty ? 12 : firstTop)
                 ForEach(couldWork) { prediction in
                     if let song = library.song(prediction.songID) {
                         BoothOptionCard(

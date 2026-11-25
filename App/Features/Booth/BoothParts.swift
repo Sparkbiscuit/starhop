@@ -359,6 +359,12 @@ struct BoothOptionCard: View {
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 16, style: .continuous) }
 
+    private func reasonText(_ prediction: BoothPrediction, clauses: Int?) -> some View {
+        Text(BoothBandLine.text(prediction, clauses: clauses, metrics: metrics, in: environment))
+            .font(.booth(metrics.reason))
+            .foregroundStyle(Color.boothInk2)
+    }
+
     /// The key the song is played in for this link, else its own.
     private var key: MusicalKey? {
         link?.nextKey ?? song.effectiveKey
@@ -398,11 +404,28 @@ struct BoothOptionCard: View {
                     if let prediction {
                         // The band's word leads the line, so the title row is title, key and BPM and the
                         // title gets the room (usability-2, 8, addendum): "Saving Up" had cut to "Saving…".
-                        Text(BoothBandLine.text(prediction, metrics: metrics, in: environment))
-                            .font(.booth(metrics.reason))
-                            .foregroundStyle(Color.boothInk2)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                            .truncationMode(.tail)
+                        // On one line it ends at a whole clause ("ride the pitch, 126 to 130 BPM (+3.2%)"),
+                        // not mid-word ("…(+3.2%), 2…"); the first clause alone truncates if it must.
+                        if dynamicTypeSize.isAccessibilitySize {
+                            reasonText(prediction, clauses: nil)
+                                .lineLimit(2)
+                                .truncationMode(.tail)
+                        } else {
+                            let count = BoothBandLine.clauseCount(prediction)
+                            ViewThatFits(in: .horizontal) {
+                                ForEach((1...count).reversed(), id: \.self) { clauses in
+                                    if clauses > 1 {
+                                        reasonText(prediction, clauses: clauses)
+                                            .lineLimit(1)
+                                            .fixedSize(horizontal: true, vertical: false)
+                                    } else {
+                                        reasonText(prediction, clauses: 1)
+                                            .lineLimit(1)
+                                            .truncationMode(.tail)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -458,14 +481,28 @@ enum BoothBandLine {
     /// The band's colour is resolved in the card's own environment (Booth is dark), so the text carries the
     /// colour drawn: an asset colour inside an attributed string read as its light variant to the
     /// accessibility audit, a false contrast failure (8.2:1 on screen).
-    static func text(_ prediction: BoothPrediction, metrics: BoothMetrics, in environment: EnvironmentValues) -> AttributedString {
+    /// - Parameter clauses: how many of the reason's comma-separated clauses to keep; nil keeps them all.
+    static func text(
+        _ prediction: BoothPrediction, clauses: Int? = nil, metrics: BoothMetrics, in environment: EnvironmentValues
+    ) -> AttributedString {
         var band = AttributedString(prediction.band)
         band.foregroundColor = Color(prediction.bandColor.color.resolve(in: environment))
         band.font = .booth(metrics.reason, weight: .semibold)
         // Both runs carry their colour: a run without one read to the audit as the default label colour.
-        var reason = AttributedString(": " + prediction.reason)
+        let kept = clauses.map { self.clauses(prediction).prefix($0).joined(separator: Self.separator) }
+        var reason = AttributedString(": " + (kept ?? prediction.reason))
         reason.foregroundColor = Color(Color.boothInk2.resolve(in: environment))
         return band + reason
+    }
+
+    private static let separator = ", "
+
+    private static func clauses(_ prediction: BoothPrediction) -> [String] {
+        prediction.reason.components(separatedBy: separator)
+    }
+
+    static func clauseCount(_ prediction: BoothPrediction) -> Int {
+        max(1, clauses(prediction).count)
     }
 }
 

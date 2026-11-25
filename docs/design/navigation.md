@@ -92,6 +92,12 @@ Gone in usability pass 1: the star button (sky ⇄ tree), the floating two-glyph
 
 Music's shape: places, then your sets listed by name. Places: Star Map, Library, Ideas, Add Songs (`plus.circle`); their glyphs take the accent colour (gold), as the macOS HIG says. Then Sets: All Sets, then each set and chain by name, most recently edited first.
 
+### Drag and drop
+
+- **Files onto the window** import, with the dashed drop target over the content.
+- **Songs from the Library onto a set.** A Library row picks up (on the Mac, a row in the selection carries the whole selection). Over a set in the sidebar the row lights, surface3 with a gold edge, and the songs go on the end. On a set's page they go where they're let go. One undo takes them out.
+- A song travels as its own link (starhop://song?id=…), so dropped in Notes or Messages it opens the song. It's text, not a file, so it never wakes the import target.
+
 ### Menus (Mac, and iPad with a keyboard)
 
 | Menu | Items |

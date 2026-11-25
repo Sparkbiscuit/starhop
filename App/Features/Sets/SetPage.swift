@@ -342,6 +342,10 @@ private struct SetPageContent: View {
         .onMove { offsets, offset in
             move(offsets, to: offset, in: entries)
         }
+        // Songs dragged from the Library land where they're let go (SongDrag).
+        .dropDestination(for: SongDrag.self) { items, offset in
+            insert(items, at: offset, in: entries)
+        }
         #if os(iOS)
         // Edit mode's delete, and the swipe: it never asks, and it undoes.
         .onDelete { offsets in
@@ -584,6 +588,16 @@ private struct SetPageContent: View {
         let sources = IndexSet(offsets.compactMap(slotIndex))
         let destination = offset < entries.count ? (slotIndex(offset) ?? slots.count) : slots.count
         actions.moveSongs(inSet: setlist.id, fromOffsets: sources, toOffset: destination)
+    }
+
+    /// A drop's offset counts the songs shown, as `.onMove`'s does.
+    private func insert(_ items: [SongDrag], at offset: Int, in entries: [SetEntry]) {
+        let songIDs = items.map(\.songID).filter { library.song($0) != nil }
+        guard !songIDs.isEmpty else { return }
+        let index = offset < entries.count
+            ? setlist.items.firstIndex { $0.itemID == entries[offset].id }
+            : nil
+        actions.addSongs(songIDs, toSet: setlist.id, at: index)
     }
 
     #if os(macOS)
