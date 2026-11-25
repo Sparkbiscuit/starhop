@@ -109,6 +109,30 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertFalse(isPickerUp(app), "N pressed in Booth opened the Song Picker behind it")
     }
 
+    /// Jot asked for during a night (⌘N on iPad, `starhop://jot` as the Action button and Control Center send
+    /// it on iPhone) comes up inside Booth. A sheet from the window under the cover never presented, and came
+    /// up after End Night. Closing it leaves the night where it was, and End Night leaves no Jot behind.
+    @MainActor
+    func testJotComesUpInsideBooth() throws {
+        let app = try launch(.madeUp, "-StarhopSection", "library", "-StarhopBooth", "Low Tide")
+        let now = byID(app, "booth.now")
+        waitFor(now, "Booth's Now, on Low Tide", settle: 1)
+        if isPad {
+            connectHardwareKeyboard(app)
+            app.typeKey("n", modifierFlags: .command)
+        } else {
+            app.open(try XCTUnwrap(URL(string: "starhop://jot")))
+        }
+        waitFor(byID(app, "jot.from"), "Jot's From field, over Booth", settle: 1, timeout: 20)
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(byID(app, "jot.from").waitForNonExistence(timeout: 8), "Cancel closes Jot")
+        waitFor(now, "Booth's Now, still the night's", settle: 0.5)
+        endTheNight(app)
+        XCTAssertTrue(now.waitForNonExistence(timeout: 8), "End Night closes Booth")
+        pause(2)
+        XCTAssertFalse(byID(app, "jot.from").exists, "Jot came up again after End Night")
+    }
+
     /// End, then End Night, from Booth's own buttons.
     @MainActor
     private func endTheNight(_ app: XCUIApplication) {

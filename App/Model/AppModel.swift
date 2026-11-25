@@ -102,6 +102,8 @@ final class AppModel {
 
     /// Find a Path, from the song you're on (or the one song selected), to one you'll pick.
     func findPath(from fromID: String? = nil, to toID: String? = nil) {
+        // Booth's cover is up: a sheet on the window under it would wait there until End Night.
+        guard !isBoothPresented else { return }
         routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
     }
 
@@ -475,6 +477,8 @@ final class AppModel {
 
     /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows).
     func requestPicker(_ intent: PickerIntent) {
+        // As `findPath`: nothing opens under Booth's cover.
+        guard !isBoothPresented else { return }
         pickerIntent = intent
     }
 
