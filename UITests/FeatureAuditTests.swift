@@ -372,4 +372,18 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertTrue(now.exists && now.label.contains("Ritual"), "Now is still Ritual after the re-key: \(now.label)")
         XCTAssertTrue(byID(app, "booth.constellation").label.contains("3 songs"), "the night still has its three songs")
     }
+
+    /// A Song page whose song is re-keyed stays on that song, as the one a sync from another device moved. It
+    /// closed as if the song had been deleted (only this device's own backfill moves were followed).
+    @MainActor
+    func testSongPageStaysWhenItsSongIsReKeyed() throws {
+        let app = try launch(
+            .nicks, "-StarhopSection", "library", "-StarhopSong", "Wasted", "-StarhopRekey", "Wasted", "-StarhopRekeyDelay", "6"
+        )
+        waitForSong(app)
+        let next = byID(app, "song.add.next")
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "Wasted's page is up")
+        pause(14)
+        XCTAssertTrue(next.exists, "Wasted's page closed when its song moved to a new ID")
+    }
 }
