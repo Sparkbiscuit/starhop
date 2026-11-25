@@ -362,6 +362,7 @@ struct SongPicker: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .nightListHeader()
     }
 
     // MARK: - Picking

@@ -160,8 +160,17 @@ struct BoothUpNextCard: View {
             HStack(spacing: 8) {
                 BoothLabel(.boothLabelUpNext, metrics, onCard: true)
                 Spacer(minLength: 8)
-                if let played = link?.nextKey {
-                    BoothKeyBadge(key: played, size: metrics.label * 1.3, played: true)
+                // The two facts the hop turns on, as its row showed them a tap ago: the key it plays in (the
+                // fork when the transition shifts it) and the BPM. The 2026-11-24 walk: a pick lost both.
+                BoothKeyBadge(
+                    key: link?.nextKey ?? song.effectiveKey, size: metrics.label * 1.3,
+                    played: link?.nextKey != nil, songID: song.id
+                )
+                if let bpm = song.effectiveBPM {
+                    Text(verbatim: BPMText.whole(bpm))
+                        .font(.booth(metrics.label * 1.3, design: .monospaced))
+                        .foregroundStyle(Color.boothInk2)
+                        .fixedSize()
                 }
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -314,6 +323,8 @@ struct BoothUpNextCard: View {
     private var spoken: String {
         var parts = [String(localized: .boothSpokenUpNext(song.display.title))]
         if isOnRoute { parts.append(String(localized: .boothRouteMark)) }
+        if link?.nextKey == nil { parts.append(KeyName.accessibilityLabel(song.effectiveKey)) }
+        if let bpm = song.effectiveBPM { parts.append(BPMText.accessibilityLabel(bpm)) }
         guard let link else {
             parts.append(String(localized: .boothUntried))
             if let untried { parts += [untried.band, untried.reason] }

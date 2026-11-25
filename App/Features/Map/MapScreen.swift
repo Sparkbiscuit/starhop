@@ -961,6 +961,10 @@ private struct MapOverlays: ViewModifier {
                         .controlSize(.large)
                         .padding(6)
                         .glassEffect(.regular, in: Capsule())
+                        // The sky keeps its nameplate and framing clear of it: its height and the 12pt under it.
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                            network.viewControlHeight = height + 12
+                        }
                     }
                 }
                 .padding(.bottom, app.isCompact ? 12 : 20)

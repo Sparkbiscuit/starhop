@@ -279,6 +279,8 @@ struct PasteNotesSheet: View {
         // Not gold: the system draws the words white, which would be white on gold.
         .tint(Color.surface3)
         .controlSize(.large)
+        // A capsule like Read Notes beside it, not the system's rounded square.
+        .buttonBorderShape(.capsule)
         .accessibilityIdentifier("pasteNotes.paste")
     }
 
@@ -367,15 +369,19 @@ struct PasteNotesSheet: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A pushed page draws the system grey unless told; the bar under it is the night.
+        .background(Color.nightNavy)
     }
 
     private var summaryButtons: some View {
         HStack(spacing: 12) {
             Button { onDone() } label: {
+                // Its own width beside Show in Star Map, so the gold one keeps to one line; full width alone.
                 Text(.actionDone)
                     .font(.body.weight(.semibold))
                     #if os(iOS)
-                    .frame(maxWidth: .infinity)
+                    .frame(maxWidth: model.result?.showSongID == nil ? .infinity : nil)
+                    .padding(.horizontal, model.result?.showSongID == nil ? 0 : 10)
                     #endif
             }
             .buttonStyle(.glass)
