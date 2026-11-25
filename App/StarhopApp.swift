@@ -104,6 +104,9 @@ struct StarhopApp: App {
                         sync.appBecameActive(library: library)
                         // A file that was missing or in iCloud may be back.
                         fileReadingLaunch.appBecameActive(library: library)
+                        // Apple Music allowed (or turned off) in Settings takes effect now, without a
+                        // relaunch.
+                        appleMusic.refreshStatus()
                     }
                     // iPhone and iPad: the whole-file reading stops in the background and goes on in front.
                     fileReadingConditions.scenePhaseChanged(phase)
