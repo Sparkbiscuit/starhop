@@ -15,6 +15,7 @@ struct BoothRecentNights: View {
     var allowsResume = true
 
     @Environment(BoothModel.self) private var booth
+    @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     /// The nights saved as sets from this list, so their button says so.
     @State private var saved: Set<String> = []
@@ -55,6 +56,13 @@ struct BoothRecentNights: View {
                 }
                 .font(.booth(metrics.reason * 0.85))
                 .foregroundStyle(Color.boothInk2)
+                // The first and the last song, so two nights are never twins ("Wasted → Ritual").
+                if let ends = firstAndLast(night) {
+                    Text(.boothRecentFromTo(ends.first, ends.last))
+                        .font(.booth(metrics.reason * 0.85))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(2)
+                }
             }
             .accessibilityElement(children: .combine)
             ViewThatFits(in: .horizontal) {
@@ -69,20 +77,30 @@ struct BoothRecentNights: View {
         .accessibilityIdentifier("booth.recent.row.\(ended.id)")
     }
 
-    /// When the night started: "Tonight, 9:40 PM" for a night that started today, "Last night, 11:05 PM" for one
-    /// that started yesterday (a gig from 10pm to 2am included), else "Sat, Nov 22, 9:40 PM". The time is in
-    /// the user's own format. Several nights in one evening each said only "Tonight" (the Nick pass, 2026-11-25).
+    /// When the night started: "Tonight, 9:40 PM" or "Last night, 11:05 PM" for one that started in the evening
+    /// or the small hours (from 5 PM to 5 AM, a gig from 10pm to 2am included), "Today, 10:40 AM" or
+    /// "Yesterday, 2:15 PM" for one that started in the daytime (`BoothNightDay`), else "Sat, Nov 22, 9:40 PM".
+    /// The time is in the user's own format. Every card said "Tonight" by day (the Nick pass, 2026-11-25).
     private func when(_ start: Date) -> String {
-        let calendar = Calendar.current
         let day: String
-        if calendar.isDateInToday(start) {
-            day = String(localized: .boothRecentTonight)
-        } else if calendar.isDateInYesterday(start) {
-            day = String(localized: .boothRecentLastNight)
-        } else {
-            day = start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        switch BoothNightDay(start: start, now: Date()) {
+        case .tonight: day = String(localized: .boothRecentTonight)
+        case .today: day = String(localized: .boothRecentToday)
+        case .lastNight: day = String(localized: .boothRecentLastNight)
+        case .yesterday: day = String(localized: .boothRecentYesterday)
+        case .earlier: day = start.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         }
         return String(localized: .boothRecentWhen(day, BoothText.clock(start)))
+    }
+
+    /// The titles of the first and the last song the night played, where the library has them now (a song
+    /// re-keyed since is followed to its new ID); nil when either is gone.
+    private func firstAndLast(_ night: BoothNight) -> (first: String, last: String)? {
+        func title(_ id: String?) -> String? {
+            id.flatMap { library.liveSongID(for: $0) }.flatMap { library.song($0) }?.display.title
+        }
+        guard let first = title(night.played.first?.songID), let last = title(night.played.last?.songID) else { return nil }
+        return (first, last)
     }
 
     @ViewBuilder

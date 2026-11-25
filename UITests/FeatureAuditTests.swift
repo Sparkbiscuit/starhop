@@ -269,8 +269,9 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertEqual(elements(app, withIDPrefix: "booth.recent.row.").count, 0, "neither one-song night was kept")
     }
 
-    /// Each Recent Nights card says when its night started, in the user's time format ("Tonight, 9:40 PM"), and
-    /// the end sheet's own title ("Your Night") isn't the same word as a card's day.
+    /// Each Recent Nights card says when its night started, in the user's time format ("Tonight, 9:40 PM" in
+    /// the evening, "Today, 10:40 AM" by day), and its first and last song ("brand new chanel$ → Wasted"); the
+    /// end sheet's own title ("Your Night") isn't the same word as a card's day.
     @MainActor
     func testRecentNightsSayWhenEachStartedAndTheEndSheetIsNotTonight() throws {
         let app = try launch(
@@ -290,8 +291,10 @@ final class FeatureAuditTests: StarhopUITestCase {
         app.open(try XCTUnwrap(URL(string: "starhop://booth")))
         waitFor(byID(app, "booth.empty"), "Booth's empty state", settle: 1)
         let card = byID(app, "booth.recent").descendants(matching: .any)
-            .matching(NSPredicate(format: "label MATCHES %@", "Tonight, \\d{1,2}:\\d{2}.*")).firstMatch
-        waitFor(card, "a card that says \"Tonight, \" and a time", settle: 0.5)
+            .matching(NSPredicate(format: "label MATCHES %@", "(Today|Tonight), \\d{1,2}:\\d{2}.*")).firstMatch
+        // "Tonight" from 5 PM to 5 AM, "Today" by day: which one depends on when this runs.
+        waitFor(card, "a card that says \"Today, \" or \"Tonight, \" and a time", settle: 0.5)
+        XCTAssertTrue(card.label.contains("brand new chanel$ → Wasted"), "the card names the night's first and last song: \(card.label)")
         attachShot("recent-nights-card")
 
         // A one-song night, then its end sheet: the card is still listed under it, and the title isn't "Tonight".
