@@ -78,10 +78,22 @@ struct ImportSheet: View {
                 .foregroundStyle(.ink2)
             // A collection, playlist or music files can be stopped; a backup or djay's library is let finish.
             if origin == .file {
-                Button(role: .cancel, action: onDone)
-                    .buttonStyle(.bordered)
-                    .tint(.primary)
-                    .controlSize(.large)
+                Button(role: .cancel, action: onDone) {
+                    Text(.actionCancel)
+                        #if os(macOS)
+                        .foregroundStyle(macDoneLabel)
+                        #endif
+                }
+                // Done's look: on the Mac a bordered button all but vanished on this sheet (Mac gate), so
+                // it's filled as Done is.
+                #if os(macOS)
+                .buttonStyle(.borderedProminent)
+                .tint(macDoneFill)
+                #else
+                .buttonStyle(.bordered)
+                .tint(.primary)
+                #endif
+                .controlSize(.large)
                     .keyboardShortcut(.cancelAction)
                     .padding(.top, 6)
                     .accessibilityIdentifier("import.cancelReading")

@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "action.cancel" : {
+      "comment" : "A button that stops what's under way: the file-reading sheet's Cancel.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
     "action.done" : {
       "comment" : "Closes the import sheet.",
       "extractionState" : "manual",

@@ -87,3 +87,8 @@ Fourteen phone screens shot, and the new Booth pieces walked by hand. Most of it
 - **The replace question** ("A night is open") reads clearly. **Back Up Library** sits last in the Sort menu, with its own section and a gold glyph. **Done** stays in the set page's bar in Edit mode.
 - **In the set page's Edit mode the first song isn't laid out like the others.** Rows 2 to 4 shrink for the delete and reorder controls; row 1 doesn't, so its BPM runs into the reorder handle ("126≡"). It persists after scrolling. (For the lead: it's fix-features' Edit mode work; shot in build/walk/edit-mode-first-row.png.)
 - **The busy Star Map's labels crowd at the top of the wheel** (Spring, Outside, Kein Kokain). The map fixer's.
+
+## The import flow's new UI (main at 0510567)
+
+- **The reading sheet's Cancel** matches the sheet's own Done on iPhone and iPad. On the Mac a bordered button all but vanished on this sheet before (Mac gate), so Cancel now takes Done's filled look there. It has its own string, `action.cancel`, so the Mac can colour its label. (Fixed.)
+- **"Reading paused in Low Power Mode" and "while the device cools"** follow the files' paused lines word for word, in the same slots: the Library's subtitle and the sky's status line. Left as is. Not shot, since no launch flag pauses the preview queue.
