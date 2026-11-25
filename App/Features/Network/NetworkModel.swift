@@ -2668,12 +2668,16 @@ final class NetworkModel {
     /// gap): over the iPhone's view control, on its own on iPad and the Mac.
     var statusLineHeight: CGFloat = 0
 
+    /// The iPhone's view control at the bottom of the sky with the margin under it, as measured (MapScreen's
+    /// `MapOverlays`); the estimate holds until the first layout. It grows with the text size.
+    var viewControlHeight: CGFloat = 72
+
     /// The visible area less the shell's floating chrome: the iPhone's view control at the bottom (iPad and
     /// the Mac have theirs in the toolbar) and the line about keys, and the route chip at the top while a
     /// route shows (MapScreen).
     var clearRect: CGRect {
         var r = visibleRect
-        let bottom: CGFloat = (device == .phone ? 62 : 0) + statusLineHeight
+        let bottom: CGFloat = (device == .phone ? viewControlHeight : 0) + statusLineHeight
         let top: CGFloat = route.count > 1 ? 56 : 0
         r.origin.y += top
         r.size.height = max(1, r.size.height - top - bottom)

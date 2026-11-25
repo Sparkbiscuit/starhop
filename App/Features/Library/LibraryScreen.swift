@@ -335,6 +335,7 @@ private struct LibraryPhoneList: View {
                         }
                     } header: {
                         CatalogSectionHeader(isSearching: catalog.isSearching)
+                            .nightListHeader()
                     }
                 }
             }

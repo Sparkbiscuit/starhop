@@ -316,6 +316,7 @@ struct PlaylistImportView: View {
                         .textCase(nil)
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isHeader)
+                        .nightListHeader()
                     }
                 } else {
                     rows(of: group)
