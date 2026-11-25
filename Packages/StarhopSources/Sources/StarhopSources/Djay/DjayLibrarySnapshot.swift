@@ -1,5 +1,11 @@
 import Foundation
 
+// djay's library is on the Mac only, and this reads file dates (`stamps`) to see whether djay wrote while it
+// copied, which the privacy manifest would have to declare for iOS: so none of it compiles into the iOS app
+// (code audit, 2026-11-24). `DjayLibraryError` and the reader stay on every platform, as the import sheet's
+// states are one type.
+#if os(macOS)
+
 /// A copy of djay's library database in a folder of Starhop's own, so the importer never opens djay's live
 /// file (docs/spec/sources.md: "Never open the live file: copy `MediaLibrary.db`, `-wal` and `-shm` to a
 /// temp folder and open the copy read-only"). Nothing under djay's folder is ever written.
@@ -100,7 +106,6 @@ extension DjayLibraryReader {
     }
 }
 
-#if os(macOS)
 extension DjayLibrarySnapshot {
     /// Where djay keeps its library on this Mac: `~/Music/djay/djay Media Library.djayMediaLibrary`, or nil
     /// when there's none.

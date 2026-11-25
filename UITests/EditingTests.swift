@@ -57,15 +57,19 @@ final class EditingTests: StarhopUITestCase {
         makeASetWithTwoSongsAndRemoveOne(app)
     }
 
-    /// The same, then ⌘Z: the song is back in the set.
+    /// The same, then ⌘Z: the song is back in the set. `-StarhopNoBackground` keeps the analyzer, the Apple
+    /// Music backfill and the rest from writing songs, so nothing but the set changes between the swipe and
+    /// ⌘Z. The page used to keep a swiped slot hidden until the library's `revision` moved, which only a song
+    /// or transition write does, so this passed only when some background write happened to land in between.
     @MainActor
     func testUndoPutsARemovedSongBackInTheSet() throws {
         try XCTSkipUnless(isPad, "⌘Z is a hardware keyboard shortcut; the iPhone's undo is a shake or a three-finger swipe")
-        let app = try launch(.nicks, "-StarhopSection", "sets")
+        let app = try launch(.nicks, "-StarhopSection", "sets", "-StarhopNoBackground", "YES")
         makeASetWithTwoSongsAndRemoveOne(app)
 
         connectHardwareKeyboard(app)
         undoWithKeyboard(app)
+        for _ in 0..<10 where setRows(app).count != 2 { pause(0.5) }
         XCTAssertEqual(setRows(app).count, 2, "⌘Z didn't put the song back")
     }
 

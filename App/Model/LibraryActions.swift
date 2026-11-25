@@ -207,28 +207,34 @@ final class LibraryActions {
 
     /// Takes one slot out of a set (Remove from Set, the edit-mode delete, ⌫). It never asks; undo puts it
     /// back where it was.
-    func removeSong(itemID: String, fromSet setID: String) {
+    /// - Returns: false when the write failed, so the slot is still in the set.
+    @discardableResult
+    func removeSong(itemID: String, fromSet setID: String) -> Bool {
         let kind = library.setlist(setID)?.kind ?? .set
-        attempt("remove a song from a set") { editor in
+        return attempt("remove a song from a set") { editor in
             register(
                 try editor.removeFromSetlist(id: setID, itemID: itemID).map(EditStep.restore),
                 named: kind == .set ? .commandRemoveFromSet : .commandRemoveFromChain
             )
-        }
+            return true
+        } ?? false
     }
 
-    /// Reorders a set from a List's `.onMove`. Several rows moved at once make one undo step: the moves
-    /// go one slot at a time, registered in one event, so the undo manager groups them.
+    /// Reorders a set from a List's `.onMove`: one write for each song dragged (`Setlist.slotMoves`), not one
+    /// for each slot it passes. Several songs dragged at once are one undo step, which `register`'s steps
+    /// grouped here put back in the reverse order they went.
     func moveSongs(inSet setID: String, fromOffsets offsets: IndexSet, toOffset offset: Int) {
         guard let setlist = library.setlist(setID) else { return }
-        var order = setlist.items.map(\.itemID)
-        let target = Self.moving(order, fromOffsets: offsets, toOffset: offset)
+        let moves = Setlist.slotMoves(inOrder: setlist.items.map(\.itemID), fromOffsets: offsets, toOffset: offset)
+        guard !moves.isEmpty else { return }
+        undoManager?.beginUndoGrouping()
+        defer {
+            undoManager?.endUndoGrouping()
+            undoManager?.setActionName(String(localized: .undoMoveSong))
+        }
         attempt("reorder a set") { editor in
-            for (index, itemID) in target.enumerated() where order[index] != itemID {
-                guard let source = order.firstIndex(of: itemID) else { continue }
-                register(try editor.perform(.moveSlot(setlistID: setID, itemID: itemID, index: index)), named: .undoMoveSong)
-                order.remove(at: source)
-                order.insert(itemID, at: index)
+            for move in moves {
+                register(try editor.perform(.moveSlot(setlistID: setID, itemID: move.itemID, index: move.index)), named: .undoMoveSong)
             }
         }
     }
@@ -347,9 +353,10 @@ final class LibraryActions {
     // MARK: - Selection
 
     /// What Delete (⌫, and Edit > Delete) acts on in `app`: the selected song on the set page on screen, or
-    /// the selected idea while Ideas shows. Nil while a text field has focus, so ⌫ deletes text.
+    /// the selected idea while Ideas shows. Nil while a text field has focus, so ⌫ deletes text, and while
+    /// Booth's cover is up, so a key pressed in the night doesn't take a song out of the set behind it.
     func deletableSelection(in app: AppModel) -> AppModel.DeletableSelection? {
-        guard !app.isEditingText else { return nil }
+        guard !app.isEditingText, !app.isBoothPresented else { return nil }
         if let setID = app.currentSetID, let itemID = app.selectedSetItemID,
            library.setlist(setID)?.items.contains(where: { $0.itemID == itemID }) == true {
             return .setItem(setID: setID, itemID: itemID)
@@ -415,19 +422,6 @@ final class LibraryActions {
         case .notes: .commandEditTransition
         case let .setName(setID): library.setlist(setID)?.kind == .chain ? .undoRenameChain : .undoRenameSet
         }
-    }
-
-    /// `ids` after SwiftUI's `move(fromOffsets:toOffset:)`: the ones at `offsets`, in order, go in front of
-    /// the one at `offset`, counted before the move.
-    nonisolated static func moving(_ ids: [String], fromOffsets offsets: IndexSet, toOffset offset: Int) -> [String] {
-        var rest: [String] = []
-        var insertion = 0
-        for (index, id) in ids.enumerated() where !offsets.contains(index) {
-            if index < offset { insertion += 1 }
-            rest.append(id)
-        }
-        rest.insert(contentsOf: offsets.filter(ids.indices.contains).map { ids[$0] }, at: insertion)
-        return rest
     }
 
     private static func isBlank(_ text: String) -> Bool {

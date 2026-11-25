@@ -17,7 +17,7 @@ import WidgetKit
 ///
 /// One per app, shared by every window; `start()` is idempotent. Debug builds with `-StarhopScratch` leave
 /// the snapshot alone (the Mac's Debug build shares the App Group with the TestFlight app), and
-/// `-StarhopTryNext noLibrary|allTried` writes that empty state instead of the pairs, for shots.
+/// `-StarhopTryNext noLibrary|reading|allTried` writes that empty state instead of the pairs, for shots.
 @MainActor
 final class TryNextWriter {
     private let library: LibraryModel
@@ -64,7 +64,10 @@ final class TryNextWriter {
         } else {
             let picks = await Self.picks(songs: songs, graph: library.graph, context: library.mixContext)
             let pairs = picks.compactMap(Self.pair)
-            snapshot = TryNextSnapshot(state: pairs.isEmpty ? .allTried : .pairs, pairs: Self.keepingToday(pairs))
+            // No pairs is "all tried" only when at least two songs have a key and a BPM to compare; before
+            // that the library is still being read (the previews), and the widget says so.
+            let empty: TryNextSnapshot.State = TryNextPicks.shortfall(songs: songs) == .stillReading ? .reading : .allTried
+            snapshot = TryNextSnapshot(state: pairs.isEmpty ? empty : .pairs, pairs: Self.keepingToday(pairs))
         }
         guard let folder = TryNextStore.folder, let url = TryNextStore.snapshotURL else { return }
         do {
@@ -97,6 +100,7 @@ final class TryNextWriter {
         #if DEBUG
         switch DebugFlags.string("StarhopTryNext")?.lowercased() {
         case "nolibrary": return .noLibrary
+        case "reading": return .reading
         case "alltried": return .allTried
         default: return nil
         }
@@ -177,17 +181,27 @@ final class TryNextWriter {
         let scale = CGFloat(side) / CGFloat(min(image.width, image.height))
         let width = CGFloat(image.width) * scale, height = CGFloat(image.height) * scale
         context.draw(image, in: CGRect(x: (CGFloat(side) - width) / 2, y: (CGFloat(side) - height) / 2, width: width, height: height))
-        guard let thumbnail = context.makeImage(),
-              let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else { return }
-        CGImageDestinationAddImage(destination, thumbnail, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        if !CGImageDestinationFinalize(destination) {
-            try? FileManager.default.removeItem(at: url)
+        guard let thumbnail = context.makeImage() else { return }
+        // Written under a temporary name and renamed, so the widget, which reads while the app writes, never
+        // meets half a picture: a file that's there is whole. A failed write leaves no file, and the song's
+        // tile stays the key-colour one.
+        do {
+            try AtomicFileWrite.replace(url) { temporary in
+                guard let destination = CGImageDestinationCreateWithURL(temporary as CFURL, UTType.jpeg.identifier as CFString, 1, nil) else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                CGImageDestinationAddImage(destination, thumbnail, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
+                guard CGImageDestinationFinalize(destination) else { throw CocoaError(.fileWriteUnknown) }
+            }
+        } catch {
+            Self.log.error("Couldn't write a song's art for Try Next: \(error.localizedDescription, privacy: .public)")
         }
     }
 
     private static func removeArt(in folder: URL, keeping names: Set<String>) {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        for name in files where name.hasPrefix("art-") && !names.contains(name) {
+        // Art no pair uses, and what an interrupted write left under its temporary name.
+        for name in files where (name.hasPrefix("art-") && !names.contains(name)) || AtomicFileWrite.isTemporary(name) {
             try? FileManager.default.removeItem(at: folder.appending(path: name))
         }
     }

@@ -43,6 +43,44 @@ struct BoothHost: ViewModifier {
                 booth.resumeOrEmpty()
                 app.isBoothPresented = true
             }
+            // A night is open and another was asked for (a set page's Booth, Start Booth Here): the open one
+            // goes to Recent Nights, and Booth says so before it happens.
+            .confirmationDialog(Text(.boothReplaceTitle), isPresented: replaceQuestion, titleVisibility: .visible) {
+                Button {
+                    if booth.confirmPendingStart() { open() }
+                } label: {
+                    Text(.boothReplaceStart)
+                }
+                Button {
+                    booth.cancelPendingStart()
+                    open()
+                } label: {
+                    Text(.boothReplaceOpen)
+                }
+                Button(role: .cancel) {
+                    booth.cancelPendingStart()
+                }
+            } message: {
+                Text(.boothReplaceMessage)
+            }
+    }
+
+    /// The question is up in the window that asked, and only there.
+    private var replaceQuestion: Binding<Bool> {
+        let app = app, booth = booth
+        return Binding(
+            get: { booth.pendingStart?.window == ObjectIdentifier(app) },
+            set: { if !$0 { booth.cancelPendingStart() } }
+        )
+    }
+
+    private func open() {
+        #if os(macOS)
+        BoothWindow.wasAsked = true
+        openWindow(id: BoothWindow.id)
+        #else
+        app.isBoothPresented = true
+        #endif
     }
 }
 
@@ -105,8 +143,7 @@ struct BoothToolbarButton: View {
 
     var body: some View {
         Button {
-            booth.start(set: setlist)
-            open()
+            if booth.begin(.set(setlist, slotID: nil), from: app) { open() }
         } label: {
             Label { Text(.boothTitle) } icon: { Image(systemName: "headphones") }
         }
@@ -141,10 +178,12 @@ struct StartBoothHereButton: View {
 
     var body: some View {
         Button {
-            switch start {
-            case let .song(id): booth.start(song: id)
-            case let .slot(setlist, slotID): booth.start(set: setlist, at: slotID)
+            let wanted: BoothModel.Start = switch start {
+            case let .song(id): .song(id)
+            case let .slot(setlist, slotID): .set(setlist, slotID: slotID)
             }
+            // A question first when it would put away an open night (`BoothHost` asks).
+            guard booth.begin(wanted, from: app) else { return }
             #if os(macOS)
             OpenBooth(app: app, openWindow: openWindow)()
             #else

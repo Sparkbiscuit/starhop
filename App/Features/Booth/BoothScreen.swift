@@ -36,6 +36,14 @@ struct BoothScreen: View {
     /// The option the Mac's arrow keys are on.
     @State private var keyedOption: String?
     @FocusState private var isFocused: Bool
+    #if os(iOS)
+    /// The window's model: Jot (an Action button press, Control Center, a quick action, ⌘N) comes up inside
+    /// the cover, which a sheet from the window's root can't (`JotHost`). The Mac's Booth window is its own
+    /// window, where Jot opens in the main one.
+    @Environment(AppModel.self) private var app: AppModel?
+    /// Held for a moment while Booth's own sheets close to make room for Jot.
+    @State private var jotHold = false
+    #endif
 
     var body: some View {
         GeometryReader { proxy in
@@ -65,6 +73,26 @@ struct BoothScreen: View {
                 BoothNightList(metrics: metrics)
             }
         }
+        #if os(iOS)
+        .sheet(item: jotRequest) { request in
+            JotSheet(request: request)
+                .preferredColorScheme(.dark)
+                .presentationDetents([.large])
+                .presentationSizing(.form)
+        }
+        .onChange(of: app?.jotRequest) { _, request in
+            guard request != nil, hasBoothSheet else { return }
+            // Request, End or the night's list is up and Jot can't open over it: they close, and Jot follows.
+            isRequesting = false
+            isEnding = false
+            isNightListShown = false
+            jotHold = true
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(600))
+                jotHold = false
+            }
+        }
+        #endif
         .preferredColorScheme(.dark)
         .foregroundStyle(Color.boothInk)
         // Gold is Mixed In's alone here: the text cursor and system controls take Booth's white.
@@ -110,12 +138,26 @@ struct BoothScreen: View {
         }
         .onDisappear { booth.isShowing = false }
         .onChange(of: booth.night?.upNext) { isNoteExpanded = false }
+        // A song deleted on another device leaves the night; the songs showing are always ones the library has.
+        .onChange(of: library.revision, initial: true) { booth.reconcile() }
         .onChange(of: booth.night?.played.count ?? 0) { old, new in
             guard new > old, !reduceMotion else { return }
             reveal = 0
             withAnimation(.easeOut(duration: 0.3)) { reveal = 1 }
         }
     }
+
+    #if os(iOS)
+    private var hasBoothSheet: Bool { isRequesting || isEnding || isNightListShown }
+
+    /// The jot to show: not while one of Booth's sheets is up or just closing.
+    private var jotRequest: Binding<AppModel.JotRequest?> {
+        Binding(
+            get: { jotHold || hasBoothSheet ? nil : app?.jotRequest },
+            set: { app?.jotRequest = $0 }
+        )
+    }
+    #endif
 
     // MARK: - Layout
 
@@ -609,7 +651,7 @@ struct BoothScreen: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .multilineTextAlignment(.center)
                     .padding(.top, 24)
-                BoothSearch(metrics: metrics) { booth.begin(with: $0) }
+                BoothSearch(metrics: metrics, onPick: { booth.begin(with: $0) }, showsRecentNights: true)
             }
             .frame(maxWidth: 640)
             .padding(.horizontal, metrics.margin)

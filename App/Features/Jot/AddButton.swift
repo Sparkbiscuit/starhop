@@ -23,14 +23,22 @@ struct AddButton: View {
     }
 }
 
-/// Puts Jot a Transition's sheet on a window.
+/// Puts Jot a Transition's sheet on a window. While Booth's cover is up (iPhone and iPad) the sheet isn't
+/// presented from here: a window's root can't present under its own cover, so a request from the Action
+/// button, Control Center, a Siri shortcut or a quick action waited there and popped up after End Night.
+/// `BoothScreen` presents it inside the cover instead.
 struct JotHost: ViewModifier {
     @Environment(AppModel.self) private var app
+
+    private var jotRequest: Binding<AppModel.JotRequest?> {
+        let app = app
+        return Binding(get: { app.isBoothPresented ? nil : app.jotRequest }, set: { app.jotRequest = $0 })
+    }
 
     func body(content: Content) -> some View {
         @Bindable var app = app
         content
-            .sheet(item: $app.jotRequest) { request in
+            .sheet(item: jotRequest) { request in
                 JotSheet(request: request)
                     // iPad form sheets don't take the window's dark: say it here (SprintTests contrast audit).
                     .preferredColorScheme(.dark)

@@ -70,6 +70,11 @@ public struct AudioFileReader: Sendable {
         for item in items {
             await read(item, into: &tags)
         }
+        // A FLAC's own Vorbis comments fill what AVFoundation left empty: with an ID3v2 tag in front of the
+        // file it shows that tag's frames and none of the comments, which is where a FLAC's BPM and key are.
+        if let flac = FLACMetadata.read(from: url) {
+            tags.fill(from: flac)
+        }
         return tags
     }
 
@@ -93,17 +98,7 @@ public struct AudioFileReader: Sendable {
             text = nil
         }
         guard let value = text?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else { return }
-        switch field {
-        case .title: tags.title = tags.title ?? value
-        case .artist: tags.artist = tags.artist ?? value
-        case .album: tags.album = tags.album ?? value
-        case .genre: tags.genre = tags.genre ?? value
-        case .isrc: tags.isrc = tags.isrc ?? value
-        case .bpm: tags.bpm = tags.bpm ?? value
-        case .key: tags.key = tags.key ?? value
-        case .comment: tags.comments.append(value)
-        case .serato: break
-        }
+        tags.fill(field, with: value)
     }
 
     /// `SongID.fileFingerprint`: the size and a hash of the first and last 256 KB. Nil when it can't be read.

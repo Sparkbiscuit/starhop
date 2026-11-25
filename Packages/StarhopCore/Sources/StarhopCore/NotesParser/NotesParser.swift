@@ -12,6 +12,12 @@
 /// - A first line with no separators, in a note of several lines, is the note's title and is skipped.
 /// - Repeats merge: the same text, or a short form that's a word-prefix of a longer form in the same note
 ///   ("ritual" and "ritual tiesto").
+///
+/// Where the Swift parser departs from the web's (which turns every "(...)" into a note and has no marker):
+/// - a "(...)" with words after it in its segment, or one of only version words after the song's own words
+///   ("Remix", "Extended Mix", "Radio Edit", "feat. Mira Vale", "Mira Vale Remix"), stays in the title, since
+///   it's the song's name and helps matching it; any other trailing "(...)" is a note, as on the web;
+/// - a last word "mashup" or "mash-up" leaves the name and makes the link into that song a mashup.
 public enum NotesParser {
     typealias Scalars = JSText.Scalars
 
@@ -100,9 +106,13 @@ public enum NotesParser {
                     var notesHere: [ParsedNotes.Note] = []
                     var tentative = false
 
-                    // Parentheticals: "(> song?)" is a tentative transition, anything else a note.
+                    // Parentheticals: "(> song?)" is a tentative transition, anything else a note, except a
+                    // title's own, which are left as placeholders until the segment is split: one with words
+                    // after it ("Lantern Road (Night Bus Edit) mashup"), and one that only names the version
+                    // ("Lantern Road (Extended Mix)", "(feat. Mira Vale)", "(Odd Harbour Remix)") after the
+                    // song's own words.
                     var tentativeTargets: [Scalars] = []
-                    segment = NotePatterns.replacePlaceholders(segment) { index in
+                    segment = NotePatterns.replacePlaceholders(segment) { index, head, tail in
                         // The web would throw on a placeholder typed into the notes that has no stored
                         // parenthetical; here it's just empty.
                         let inner = index.flatMap { parens.indices.contains($0) ? parens[$0] : nil } ?? []
@@ -115,11 +125,26 @@ public enum NotesParser {
                             }
                             tentativeTargets.append(JSText.trim(target))
                         } else if !t.isEmpty {
+                            if t.first != "?", !inner.contains("("),
+                               hasTitleWords(after: tail) || (NotePatterns.isVersionParenthetical(t) && hasTitleWords(before: head)) {
+                                return true
+                            }
                             notesHere.append(.text(stripLeadingQuestionMarks(t).string))
                         }
+                        return false
                     }
                     segment = segment.map { $0 == NotePatterns.fire || isEmojiPart($0) ? " " : $0 }
                     segment = JSText.trim(JSText.collapseWhitespace(segment))
+
+                    // A last word "mashup" isn't part of the name: the link into the song is a mashup. It
+                    // can come before a key ("Lantern Road mashup in Gflat") or after one.
+                    var markedMashup = false
+                    func takeMashupMarker() {
+                        guard let start = NotePatterns.trailingMashupMarker(segment) else { return }
+                        segment = JSText.trim(Array(segment[..<start]))
+                        markedMashup = true
+                    }
+                    takeMashupMarker()
 
                     if let hint = NotePatterns.keyHint(segment) {
                         notesHere.append(.key(NotePatterns.prettyKeyText(Array(segment[hint.key]))))
@@ -129,6 +154,7 @@ public enum NotesParser {
                         tentative = true
                         segment = JSText.trim(removingTrailingQuestionMarks(segment))
                     }
+                    takeMashupMarker()
                     if segment.first == "/" {
                         segment = Array(segment[JSText.skipWhitespace(segment, from: 1)...])
                     }
@@ -147,6 +173,8 @@ public enum NotesParser {
                        parts.contains(where: { JSText.utf16Length($0) < 4 && !JSText.containsWhitespace($0) }) {
                         parts = [segment]
                     }
+                    // A title's own parentheses go back into the title now that nothing splits it.
+                    parts = parts.map { NotePatterns.restorePlaceholders($0, from: parens) }
                     let partIDs = parts.map { makeRef($0, note: noteIndex, line: lineIndex).id }
                     for i in partIDs.indices.dropFirst() {
                         addLink(
@@ -158,7 +186,7 @@ public enum NotesParser {
                     let exit = partIDs.last
                     if let previous, let entry {
                         addLink(
-                            from: previous, to: entry, kind: .transition, fires: fires,
+                            from: previous, to: entry, kind: markedMashup && partIDs.count == 1 ? .mashup : .transition, fires: fires,
                             notes: partIDs.count > 1 ? [] : notesHere, tentative: tentative
                         )
                     } else if fires > 0, partIDs.count > 1, !links.isEmpty {
@@ -260,6 +288,28 @@ public enum NotesParser {
     }
 
     // MARK: - Small patterns
+
+    /// Whether a title's words come after a parenthetical, given the text after it in its segment. Other
+    /// parentheticals, 🔥, emoji, question marks and a key at the end ("in Gflat") aren't words: they go after
+    /// a note too ("Lantern Road (long blend) in Gflat 🔥"). "mashup" is.
+    private static func hasTitleWords(after tail: Scalars) -> Bool {
+        var rest = NotePatterns.replacePlaceholders(tail) { _, _, _ in false }
+        rest = rest.map { $0 == NotePatterns.fire || $0 == "?" || isEmojiPart($0) ? " " : $0 }
+        rest = JSText.trim(JSText.collapseWhitespace(rest))
+        if let hint = NotePatterns.keyHint(rest) {
+            rest = JSText.trim(Array(rest[..<hint.start]))
+        }
+        return !rest.isEmpty
+    }
+
+    /// Whether the song's own words come before a parenthetical, given the text before it in its segment:
+    /// a version in parentheses on a segment with nothing else ("(Remix)" alone) names no song. Other
+    /// parentheticals, 🔥, emoji and question marks aren't words.
+    private static func hasTitleWords(before head: Scalars) -> Bool {
+        var rest = NotePatterns.replacePlaceholders(head) { _, _, _ in false }
+        rest = rest.map { $0 == NotePatterns.fire || $0 == "?" || isEmojiPart($0) ? " " : $0 }
+        return !JSText.trim(JSText.collapseWhitespace(rest)).isEmpty
+    }
 
     /// `hasSeparators`: arrows, a mashup separator or a 🔥.
     private static func hasSeparators(_ line: Scalars) -> Bool {

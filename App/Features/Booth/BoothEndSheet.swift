@@ -123,6 +123,7 @@ struct BoothEndSheet: View {
                     .accessibilityIdentifier("booth.end.keepGoing")
                 }
                 .padding(.top, 8)
+                BoothRecentNights(metrics: metrics, allowsResume: false)
             }
             .padding(metrics.margin)
             .padding(.top, 8)

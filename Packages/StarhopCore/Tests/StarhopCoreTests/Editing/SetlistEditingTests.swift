@@ -67,6 +67,59 @@ struct SetlistEditingTests {
         }
     }
 
+    /// `move(fromOffsets:toOffset:)`'s result, as SwiftUI's List asks for it: the dragged ones, in order, go in
+    /// front of the one at `offset`, counted before the move.
+    private func swiftUIMove(_ order: [String], _ offsets: IndexSet, _ offset: Int) -> [String] {
+        var rest: [String] = []
+        var insertion = 0
+        for (index, id) in order.enumerated() where !offsets.contains(index) {
+            if index < offset { insertion += 1 }
+            rest.append(id)
+        }
+        rest.insert(contentsOf: offsets.filter(order.indices.contains).map { order[$0] }, at: insertion)
+        return rest
+    }
+
+    @Test("A drag is one move for each dragged slot, not one for each slot it passes")
+    func dragMovesAreOnePerDraggedSlot() {
+        let order = (0..<31).map { "i\($0)" }
+        // The first song to slot 30: the thirty-write walk this replaces.
+        let forward = Setlist.slotMoves(inOrder: order, fromOffsets: [0], toOffset: 31)
+        #expect(forward == [Setlist.SlotMove(itemID: "i0", index: 30)])
+        let back = Setlist.slotMoves(inOrder: order, fromOffsets: [30], toOffset: 0)
+        #expect(back == [Setlist.SlotMove(itemID: "i30", index: 0)])
+        #expect(Setlist.slotMoves(inOrder: order, fromOffsets: [5], toOffset: 5).isEmpty, "dropped where it was")
+        #expect(Setlist.slotMoves(inOrder: order, fromOffsets: [5], toOffset: 6).isEmpty, "dropped just after itself is where it was too")
+        #expect(Setlist.slotMoves(inOrder: order, fromOffsets: [], toOffset: 3).isEmpty)
+        #expect(Setlist.slotMoves(inOrder: order, fromOffsets: [99], toOffset: 3).isEmpty, "no slot there")
+        let several = Setlist.slotMoves(inOrder: order, fromOffsets: [0, 1, 2], toOffset: 31)
+        #expect(several.count == 3, "three dragged, three writes")
+    }
+
+    @Test("The moves, applied one after another, give SwiftUI's order for every drag of up to six songs")
+    func dragMovesGiveSwiftUIOrder() {
+        for count in 1...6 {
+            let order = (0..<count).map { "i\($0)" }
+            for mask in 0..<(1 << count) {
+                let offsets = IndexSet((0..<count).filter { mask & (1 << $0) != 0 })
+                for offset in 0...count {
+                    let moves = Setlist.slotMoves(inOrder: order, fromOffsets: offsets, toOffset: offset)
+                    #expect(moves.count <= offsets.count, "at most one move for each dragged slot")
+                    var set = Setlist(id: "set:s", name: "S", items: order.map { SetItem(itemID: $0, songID: "s\($0)") }, createdAt: day)
+                    for move in moves {
+                        guard let source = set.items.firstIndex(where: { $0.itemID == move.itemID }) else {
+                            Issue.record("no slot \(move.itemID)")
+                            continue
+                        }
+                        set = set.movingItem(from: source, to: move.index)
+                    }
+                    let expected = swiftUIMove(order, offsets, offset)
+                    #expect(set.items.map(\.itemID) == expected, "\(count) songs, dragging \(Array(offsets)) to offset \(offset)")
+                }
+            }
+        }
+    }
+
     @Test("Removing a slot gives back the slot and where it was")
     func removingOne() throws {
         let s = set(["a", "b", "a"])
