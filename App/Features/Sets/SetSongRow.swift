@@ -39,7 +39,11 @@ struct SetEntryRow: View {
                     itemID: entry.id, from: entry.song, to: next, saved: entry.saved,
                     slope: MixCheck.setSlope(at: entry.position - 1, count: setlist.items.count, energyShape: setlist.energyShape)
                 )
-                    .frame(maxHeight: isEditing ? 0 : nil, alignment: .top)
+                    // Folded to nothing in Edit mode, width too: its text has a minimum width of its own, and a
+                    // row is as wide as its widest part, so a pair with a long line made its song's row wider
+                    // than the room the delete and reorder controls leave, and the BPM met the reorder handle
+                    // (the art director's second phone pass, 2026-11-24). The last song has no line, and fit.
+                    .frame(maxWidth: isEditing ? 0 : nil, maxHeight: isEditing ? 0 : nil, alignment: .topLeading)
                     .clipped()
                     .opacity(isEditing ? 0 : 1)
                     .allowsHitTesting(!isEditing)

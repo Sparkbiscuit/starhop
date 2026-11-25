@@ -62,7 +62,8 @@ import SwiftUI
 ///   the titles). `states` has one song per state, two of them in the queue; `failed` leaves the queue out,
 ///   so the run is over and the Library's notice shows; `reading` reads twelve bare songs, three at once and
 ///   nine never, for "reading files, 3 of 12". `-StarhopFilesPaused lowPower|hot` holds the queue as Low
-///   Power Mode or heat would (read by `FullTrackConditions`). `-StarhopUnreadFiles YES` opens the Couldn't
+///   Power Mode or heat would (read by `FullTrackConditions`); `-StarhopPreviewPaused lowPower|hot` does the
+///   same for the preview queue (`PreviewAnalysisQueue.setConditions`). `-StarhopUnreadFiles YES` opens the Couldn't
 ///   Read list (with `failed` or `states`), as the notice does.
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
 ///   section, with the set pushed).
