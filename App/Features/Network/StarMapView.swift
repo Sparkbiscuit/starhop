@@ -478,6 +478,8 @@ private struct StarNameplateLayer: View {
                     proxy.size
                 } action: { size in
                     nameplateSize = size
+                    // The Wheel's Fit leaves room for it above a tall "No key yet" cluster.
+                    if size.height > model.nameplateHeight { model.nameplateHeight = size.height }
                 }
                 .position(dock.point)
                 .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
@@ -537,6 +539,16 @@ private struct StarNameplateLayer: View {
                     let x = onLeft ? c.x - clearance - width / 2 : c.x + clearance + width / 2
                     return Dock(point: CGPoint(x: x, y: clampY(star.y)), maximumWidth: room)
                 }
+            }
+            // Nowhere clear: the top or bottom edge, whichever covers less of the dial, never the star itself.
+            // (Away from the star alone had put a tall nameplate over the Wheel's bottom codes with room
+            // above it.)
+            let edges = [visible.minY + h / 2, visible.maxY - h / 2].filter { y in
+                star.y < y - h / 2 - 4 || star.y > y + h / 2 + 4
+            }
+            func covered(_ y: Double) -> Double { max(0, min(y + h / 2, bottom) - max(y - h / 2, top)) }
+            if let y = edges.min(by: { covered($0) < covered($1) }) {
+                return Dock(point: CGPoint(x: clampX(star.x, w), y: y), maximumWidth: standard)
             }
         }
         let starInTopHalf = star.y < visible.midY

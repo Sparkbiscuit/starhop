@@ -1296,17 +1296,23 @@ final class NetworkModel {
             let middle = Double(viewport.safeCenter.x)
             let sideRoom = max(middle - clearance - Double(area.minX) - 12, Double(area.maxX) - 12 - middle - clearance)
             let top = Double(viewport.safeCenter.y) - fitted.center.y * fitted.zoom - extent
-            guard sideRoom < 200, top - Double(area.minY) - 8 < Double(Self.nameplateRoom) else { return fitted }
+            // The dock's need: the nameplate, its 10pt gap and the 8pt inset of the visible area.
+            let need = Double(nameplateHeight) + 18
+            guard sideRoom < 200, top - Double(area.minY) < need else { return fitted }
             var room = area
-            room.origin.y += Self.nameplateRoom
-            room.size.height = max(1, room.size.height - Self.nameplateRoom)
+            room.origin.y += need
+            room.size.height = max(1, room.size.height - need)
             return wheelFit(bounds, in: room)
         }
     }
 
-    /// The room a nameplate takes with its gap, kept clear above a Wheel with a tall cluster and beside a
-    /// framed route.
+    /// The room a nameplate takes with its gap beside a framed route.
     static let nameplateRoom: CGFloat = 96
+
+    /// The tallest nameplate this sky has shown (`StarMapCanvas` measures it); before the first, about one
+    /// with a two-line artist and Path From Here at the default text size. The Wheel's Fit keeps room for it
+    /// above a tall "No key yet" cluster; it only grows, so a selection never moves the camera.
+    @ObservationIgnored var nameplateHeight: CGFloat = 130
 
     /// The Wheel's `bounds` as large as fits `area` (at most life size), centred in it.
     private func wheelFit(_ bounds: MapRect, in area: CGRect) -> StarMapCamera {
