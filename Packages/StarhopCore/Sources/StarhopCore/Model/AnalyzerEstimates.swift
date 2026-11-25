@@ -7,11 +7,19 @@ public struct AnalyzerEstimates: Sendable, Hashable {
     public var bpm: ResolvedValue<Double>?
     public var key: ResolvedValue<MusicalKey>?
     public var energy: ResolvedValue<Int>?
+    /// The source of a reading that heard no tempo worth keeping (no beat, or one too weak to trust), with
+    /// `bpm` nil. `Song.applyingEstimates` then lets that source's out-of-date tempo go, and the reading's key
+    /// and energy carry its version, so `Song.wantsPreviewAnalysis` knows the BPM was looked for.
+    public var noTempo: ValueSource?
 
-    public init(bpm: ResolvedValue<Double>? = nil, key: ResolvedValue<MusicalKey>? = nil, energy: ResolvedValue<Int>? = nil) {
+    public init(
+        bpm: ResolvedValue<Double>? = nil, key: ResolvedValue<MusicalKey>? = nil, energy: ResolvedValue<Int>? = nil,
+        noTempo: ValueSource? = nil
+    ) {
         self.bpm = bpm
         self.key = key
         self.energy = energy
+        self.noTempo = noTempo
     }
 
     public var isEmpty: Bool {
@@ -102,7 +110,10 @@ extension Song {
             guard let value else { return true }
             return value.source == .previewEstimate && value.isEstimate(olderThan: current)
         }
-        return wants(bpm, overridden: bpmOverride != nil, current: versions.bpm)
+        // A missing BPM is worth a preview unless a preview read at or above the BPM floor already looked for
+        // one and heard no beat: that reading's key or energy carries its version (`applyingEstimates`).
+        let tempoLookedFor = bpm == nil && bpmOverride == nil && previewReadWithoutTempo(since: versions.bpm)
+        return (!tempoLookedFor && wants(bpm, overridden: bpmOverride != nil, current: versions.bpm))
             || wants(key, overridden: keyOverride != nil, current: versions.key)
             || wants(energy, overridden: energyOverride != nil, current: versions.energy)
     }
@@ -132,15 +143,38 @@ extension Song {
             || wants(energy, overridden: energyOverride != nil, floor: versions.energy)
     }
 
+    /// Whether a preview reading from `version` or later is on the song: its key or energy is a preview
+    /// estimate that new. With no BPM, that reading heard no tempo worth keeping.
+    func previewReadWithoutTempo(since version: Int) -> Bool {
+        func fromPreview<V>(_ value: ResolvedValue<V>?) -> Bool {
+            guard let value, value.source == .previewEstimate else { return false }
+            return (value.effectiveAnalyzerVersion ?? 0) >= version
+        }
+        return fromPreview(key) || fromPreview(energy)
+    }
+
     /// This song with the analyzer's estimates written in where the ladder allows
     /// (`ResolvedValue.keeping(_:orEstimate:oldestCurrent:refresh:)`). The user's overrides are separate
     /// fields and never change; `updatedAt` is the caller's to stamp. `refresh` lets the same version's new
     /// reading replace the old (the debug harness's re-analysis).
+    ///
+    /// A reading that heard no tempo (`estimates.noTempo`) removes its own source's tempo when that tempo is
+    /// out of date (from before the BPM floor, or any with `refresh`), never one from a newer analyzer, another
+    /// source or the user. Its key and energy are then written as current, so the song shows the BPM was
+    /// looked for at this version (`wantsPreviewAnalysis`): the same preview through the same key and energy
+    /// code reads the same, so this swaps in no noise.
     public func applyingEstimates(_ estimates: AnalyzerEstimates, versions: AnalyzerVersions, refresh: Bool = false) -> Song {
         var song = self
         song.bpm = .keeping(bpm, orEstimate: estimates.bpm, oldestCurrent: versions.bpm, refresh: refresh)
-        song.key = .keeping(key, orEstimate: estimates.key, oldestCurrent: versions.key, refresh: refresh)
-        song.energy = .keeping(energy, orEstimate: estimates.energy, oldestCurrent: versions.energy, refresh: refresh)
+        let noTempo = estimates.bpm == nil ? estimates.noTempo : nil
+        if let noTempo, let existing = song.bpm, existing.source == noTempo,
+           let own = existing.effectiveAnalyzerVersion, own < versions.bpm || (refresh && own <= versions.current) {
+            song.bpm = nil
+        }
+        let keyFloor = noTempo == nil ? versions.key : versions.current
+        let energyFloor = noTempo == nil ? versions.energy : versions.current
+        song.key = .keeping(key, orEstimate: estimates.key, oldestCurrent: keyFloor, refresh: refresh)
+        song.energy = .keeping(energy, orEstimate: estimates.energy, oldestCurrent: energyFloor, refresh: refresh)
         return song
     }
 }

@@ -225,6 +225,86 @@ struct AnalyzerEstimatesTests {
         #expect(!deleted.wantsWholeFileReading(triedVersion: nil, versions: files))
     }
 
+    /// Version 4 stores no preview tempo when the beat is weak, and raised only the preview BPM floor.
+    let v4 = AnalyzerVersions(current: 4, bpm: 4, key: 1, energy: 2)
+
+    /// A version 4 preview reading that heard no tempo worth keeping.
+    var noTempoReading: AnalyzerEstimates {
+        AnalyzerEstimates(key: estimate(aMinor, version: 4), energy: estimate(8, version: 4), noTempo: .previewEstimate)
+    }
+
+    @Test("A preview that heard no tempo takes away the older preview's wrong one, and isn't fetched again for it")
+    func noTempoClearsAnOldPreviewTempo() {
+        var seeded = song()
+        seeded.bpm = estimate(176.0, version: 3)
+        seeded.key = estimate(aMinor, version: 3)
+        seeded.energy = estimate(8, version: 3)
+        #expect(seeded.wantsPreviewAnalysis(v4), "the BPM floor rose")
+        let applied = seeded.applyingEstimates(noTempoReading, versions: v4)
+        #expect(applied.bpm == nil)
+        #expect(applied.key?.value == aMinor)
+        #expect(applied.key?.analyzerVersion == 4, "the key carries the reading's version")
+        #expect(applied.energy?.analyzerVersion == 4)
+        #expect(!applied.wantsPreviewAnalysis(v4), "the BPM was looked for at this floor")
+        // Until the BPM floor rises again.
+        #expect(applied.wantsPreviewAnalysis(AnalyzerVersions(current: 5, bpm: 5, key: 1, energy: 2)))
+        // A key floor rising alone re-reads the key, not because of the missing tempo.
+        #expect(applied.wantsPreviewAnalysis(AnalyzerVersions(current: 5, bpm: 4, key: 5, energy: 2)))
+        #expect(!applied.wantsPreviewAnalysis(AnalyzerVersions(current: 5, bpm: 4, key: 1, energy: 2)))
+        // A song never read fills its key and energy and doesn't come back for the BPM either.
+        let fresh = song().applyingEstimates(noTempoReading, versions: v4)
+        #expect(fresh.bpm == nil && fresh.key != nil && fresh.energy != nil)
+        #expect(!fresh.wantsPreviewAnalysis(v4))
+    }
+
+    @Test("A preview that heard no tempo never takes a tempo from another source, a newer analyzer or the user")
+    func noTempoKeepsOtherTempos() {
+        var djay = song()
+        djay.bpm = ResolvedValue(value: 128, source: .djay, confidence: 0.95, date: then)
+        djay.key = estimate(aMinor, version: 3)
+        let fromDJ = djay.applyingEstimates(noTempoReading, versions: v4)
+        #expect(fromDJ.bpm == djay.bpm)
+
+        var file = song()
+        file.bpm = ResolvedValue(value: 128, source: .fullTrackAnalysis, confidence: 0.8, date: then, analyzerVersion: 3)
+        #expect(file.applyingEstimates(noTempoReading, versions: v4).bpm == file.bpm)
+
+        var newer = song()
+        newer.bpm = estimate(128.0, version: 5)
+        #expect(newer.applyingEstimates(noTempoReading, versions: v4).bpm == newer.bpm, "another device's newer build read it")
+
+        var current = song()
+        current.bpm = estimate(128.0, version: 4)
+        #expect(current.applyingEstimates(noTempoReading, versions: v4).bpm == current.bpm, "the same version's reading isn't news")
+        #expect(current.applyingEstimates(noTempoReading, versions: v4, refresh: true).bpm == nil, "unless the debug re-read asks")
+
+        var overridden = song()
+        overridden.bpm = estimate(176.0, version: 3)
+        overridden.bpmOverride = 128
+        let kept = overridden.applyingEstimates(noTempoReading, versions: v4)
+        #expect(kept.effectiveBPM == 128)
+        #expect(!kept.wantsPreviewAnalysis(v4))
+
+        // A reading with a tempo never counts as having heard none, whatever it says.
+        var both = noTempoReading
+        both.bpm = estimate(126.0, version: 4)
+        var stale = song()
+        stale.bpm = estimate(176.0, version: 3)
+        #expect(stale.applyingEstimates(both, versions: v4).bpm?.value == 126)
+    }
+
+    @Test("A missing tempo with only an older preview reading, or none from a preview, is still wanted")
+    func missingTempoStillWanted() {
+        var old = song()
+        old.key = estimate(aMinor, version: 3)
+        old.energy = estimate(8, version: 3)
+        #expect(old.wantsPreviewAnalysis(v4))
+        var djayKey = song()
+        djayKey.key = ResolvedValue(value: aMinor, source: .djay, confidence: 0.9, date: then)
+        djayKey.energy = ResolvedValue(value: 7, source: .djay, confidence: 0.9, date: then)
+        #expect(djayKey.wantsPreviewAnalysis(v4), "no preview reading says the tempo was looked for")
+    }
+
     @Test("The analyzer version round-trips, and a value without one encodes as before")
     func coding() throws {
         let encoder = JSONEncoder()

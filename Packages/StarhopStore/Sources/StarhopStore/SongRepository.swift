@@ -119,17 +119,26 @@ public struct SongRepository: Sendable {
 
     /// `Song.wantsPreviewAnalysis` in SQL, so only the songs it picks are decoded: live, with a preview, and
     /// a BPM, key or energy with no override that's missing or a preview estimate from before that measure's
-    /// floor (an estimate with no version counts as version 1). The Swift rule still runs over what this
-    /// returns; a test holds the two to the same answer.
+    /// floor (an estimate with no version counts as version 1). A missing BPM doesn't count when a preview
+    /// read at or above the BPM floor already heard no tempo (its key or energy carries that version). The
+    /// Swift rule still runs over what this returns; a test holds the two to the same answer.
     static func wantingPreviewAnalysisRequest(versions: AnalyzerVersions) -> QueryInterfaceRequest<SongRecord> {
-        func wants(_ column: String, override: String, floor: Int) -> SQL {
+        func wants(_ column: String, override: String, floor: Int, unless lookedFor: SQL = "0") -> SQL {
             """
-            ("\(sql: override)" IS NULL AND ("\(sql: column)" IS NULL OR (
+            ("\(sql: override)" IS NULL AND (("\(sql: column)" IS NULL AND NOT \(lookedFor)) OR (
                 json_extract("\(sql: column)", '$.source') = \(ValueSource.previewEstimate.rawValue)
                 AND COALESCE(json_extract("\(sql: column)", '$.analyzerVersion'), 1) < \(floor))))
             """
         }
-        let bpm = wants("bpm", override: "bpmOverride", floor: versions.bpm)
+        /// 1 when `column` is a preview estimate from `floor` or later, else 0 (never NULL, so NOT works).
+        func previewSince(_ column: String, floor: Int) -> SQL {
+            """
+            COALESCE(json_extract("\(sql: column)", '$.source') = \(ValueSource.previewEstimate.rawValue)
+                AND COALESCE(json_extract("\(sql: column)", '$.analyzerVersion'), 1) >= \(floor), 0)
+            """
+        }
+        let tempoLookedFor: SQL = "(\(previewSince("key", floor: versions.bpm)) OR \(previewSince("energy", floor: versions.bpm)))"
+        let bpm = wants("bpm", override: "bpmOverride", floor: versions.bpm, unless: tempoLookedFor)
         let key = wants("key", override: "keyOverride", floor: versions.key)
         let energy = wants("energy", override: "energyOverride", floor: versions.energy)
         return live
