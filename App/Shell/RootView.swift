@@ -16,6 +16,7 @@ struct RootView: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @State private var app = AppModel()
     @State private var actions: LibraryActions
@@ -153,16 +154,11 @@ struct RootView: View {
             app.windowWidth = width
         }
         // Jot a Transition from outside: the Home Screen's quick action, Siri, Shortcuts, the Action button,
-        // the Control Center control.
-        .onChange(of: JotRequests.shared.pending, initial: true) {
-            if let listening = JotRequests.shared.take() { app.jotFromOutside(listening: listening) }
-        }
-        // A link from an intent: the Listen control.
-        .onChange(of: LinkRequests.shared.pending, initial: true) {
-            while let link = LinkRequests.shared.take() {
-                Task { await app.open(link, library: library) }
-            }
-        }
+        // the Control Center control; and a link from an intent, the Listen control. The window that's in
+        // front takes each one (`takeRequestsFromOutside`).
+        .onChange(of: JotRequests.shared.pending, initial: true) { takeRequestsFromOutside() }
+        .onChange(of: LinkRequests.shared.pending, initial: true) { takeRequestsFromOutside() }
+        .onChange(of: scenePhase) { takeRequestsFromOutside() }
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager
         }
@@ -175,6 +171,21 @@ struct RootView: View {
             #if DEBUG
             await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
             #endif
+        }
+    }
+
+    /// Jots and links asked for from outside a window wait in `JotRequests` and `LinkRequests` for a window to
+    /// take them. Every window looks, so with several (iPad's, the Mac's) the first to see one took it,
+    /// whether or not it was the one the person was in: Siri's jot could open in a window behind. Only a
+    /// window whose scene is active takes them now; with none active (the app opened in the background by an
+    /// intent) they wait, and the window that comes to the front takes them as it does.
+    private func takeRequestsFromOutside() {
+        guard scenePhase == .active else { return }
+        while let listening = JotRequests.shared.take() {
+            app.jotFromOutside(listening: listening)
+        }
+        while let link = LinkRequests.shared.take() {
+            Task { await app.open(link, library: library) }
         }
     }
 
