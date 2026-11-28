@@ -42,7 +42,8 @@ followed from frame to frame; `contact-search.png` is the first three at the 230
   entry in `config.json`).
 - **`compose.swift`** draws the finals from `config.json`: the night sky (seeded stars in the app's key colours),
   the caption in New York Bold (the system serif; the run stops if it resolves to anything else), the gold hop line
-  that runs through the whole set with its eight-point star, the Pro tag on captions that end " (Pro)", and the real
+  that runs through the whole set with its eight-point star (44px on the 1320 canvas, every notch at 45% of the long
+  radius, so all eight points read), the Pro tag on captions that end " (Pro)", and the real
   screen with the device's corner radius and a hairline, running off the bottom edge. It also scales the banner
   renders into the Header, Search Results and site files, draws the Open Graph card, and scales the raw screens
   into the site's frames.
@@ -61,12 +62,16 @@ imports the demo library with each cover as its song's artwork (`App/Debug/DemoS
 real `Library.sqlite`. The analyzer, the Apple Music backfill, Spotlight, the widget and iCloud sync stay off, and
 the Apple Music catalog answers every search with nothing, so a demo song can't match a real one. The Song page
 leaves out its Preview and Apple Music tiles, and the sync footer in the iPad sidebar is hidden, since neither
-belongs in a store picture.
+belongs in a store picture. The songs' lengths are credited "From your files" (a web backup records no source, so the
+Song page would say "From your backup"; `DemoStore` sets the source after the import).
 
 Other flags the shots use (all listed in `App/Debug/DebugLaunch.swift`): `-StarhopBoothClock`,
 `-StarhopBoothDemoSongs`, `-StarhopJotRating`, `-StarhopJotNote`, `-StarhopJotFocus`, `-StarhopPasteNotesText`,
 `-StarhopPasteNotesRead`, `-StarhopPasteNotesScroll`, `-StarhopOrientation`, and the sky banner's `-StarhopSkyBanner`
-with its size, view, scale, insets, route and select flags (`App/Debug/SkyBanner.swift`).
+with its size, view, scale, insets, route, select, fit and card-width flags (`App/Debug/SkyBanner.swift`). The banner draws
+every label in full and puts the nameplate beside its star, clear of every label and inside the quiet zones (the left
+quarter and the bottom 30%); `-StarhopSkyBannerFit` zooms and moves the chart until its stars fill a rectangle, since the
+map's own Fit stops at the zoom that suits a window and leaves the chart small in a picture this size.
 
 ## Devices
 

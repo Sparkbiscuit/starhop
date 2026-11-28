@@ -399,11 +399,20 @@ struct StarMapChart: View {
         case .center: .center
         case .trailing: .trailing
         }
+        // The sky banner draws a picture far larger than any window, where Text's pixel snapping at a fractional scale
+        // runs a label a few points past its measured width and the tail truncates it ("Velvet Sta..."). It draws every
+        // title in full (docs/marketing/store/visual-system.md, The sky banner); the map itself is unchanged.
+        #if DEBUG
+        let fullTitles = SkyBanner.isRequested
+        #else
+        let fullTitles = false
+        #endif
         return Text(verbatim: model.titles[id] ?? "")
             .font(.system(size: min(labelSize, 15), weight: .medium))
             .foregroundStyle(emphasized ? Color.primary : Color.ink2)
             .lineLimit(1)
             .truncationMode(.tail)
+            .fixedSize(horizontal: fullTitles, vertical: false)
             .frame(width: label.spot.size.width, height: label.spot.size.height, alignment: alignment)
             .shadow(color: .nightNavy, radius: 2)
             .shadow(color: .nightNavy, radius: 2)
@@ -468,7 +477,7 @@ struct StarNameplateLayer: View {
 
     var body: some View {
         if let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
-            let dock = dock(star: point)
+            let dock = bannerDock(star: point) ?? dock(star: point)
             StarNameplate(
                 info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
                 playedKey: model.hopPlayedKey(into: id),
@@ -493,6 +502,58 @@ struct StarNameplateLayer: View {
     private struct Dock {
         let point: CGPoint
         let maximumWidth: CGFloat
+    }
+
+    /// The sky banner's card (Debug builds only): beside its star, clear of every label and star, inside the banner's
+    /// quiet zones (the store's name and icon take the left quarter and the bottom 30%), where the app's own dock
+    /// would have put it over the chart's last labels (docs/marketing/store/visual-system.md, The sky banner).
+    private func bannerDock(star: CGPoint) -> Dock? {
+        #if DEBUG
+        guard SkyBanner.isRequested else { return nil }
+        let view = model.viewport.size
+        let insets = model.viewport.insets
+        // The card as the nameplate draws it at the default type size: 272pt wide (`-StarhopSkyBannerCardWidth` narrows it,
+        // for a small picture), about 126pt tall.
+        let w = min(272.0, DebugFlags.double("StarhopSkyBannerCardWidth") ?? 272), h = 126.0
+        let top = max(insets.top, 8)
+        let zone = CGRect(
+            x: insets.leading, y: top,
+            width: view.width * 0.97 - insets.leading, height: view.height - insets.bottom - top
+        )
+        var avoid: [CGRect] = []
+        for (i, look) in model.looks.enumerated() {
+            guard let p = model.screenPoint(of: look.id) else { continue }
+            avoid.append(CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28))
+            if let spot = model.labelSpots[i], (model.labelAlpha[i] ?? 0) > 0.2 {
+                avoid.append(
+                    CGRect(x: p.x + spot.offset.x, y: p.y + spot.offset.y, width: spot.size.width, height: spot.size.height)
+                        .insetBy(dx: -8, dy: -6)
+                )
+            }
+        }
+        var best: (rect: CGRect, distance: Double)?
+        var y = zone.minY
+        while y + h <= zone.maxY {
+            var x = zone.minX
+            while x + w <= zone.maxX {
+                let rect = CGRect(x: x, y: y, width: w, height: h)
+                if !avoid.contains(where: { $0.intersects(rect) }) {
+                    // Distance from the star to the card's nearest edge, the vertical counted half again, so it sits
+                    // beside the star rather than above or below.
+                    let dx = max(rect.minX - star.x, 0, star.x - rect.maxX)
+                    let dy = max(rect.minY - star.y, 0, star.y - rect.maxY)
+                    let distance = hypot(dx, dy * 1.5)
+                    if best == nil || distance < best!.distance { best = (rect, distance) }
+                }
+                x += 4
+            }
+            y += 4
+        }
+        guard let rect = best?.rect else { return nil }
+        return Dock(point: CGPoint(x: rect.midX, y: rect.midY), maximumWidth: w)
+        #else
+        return nil
+        #endif
     }
 
     /// Where the card goes (docs/design/desk/2026-11-17-nebula.md, blocker 1; nebula-build, Mac):

@@ -17,8 +17,10 @@ import UniformTypeIdentifiers
 ///   clear, so Fit puts the chart in the rest (default 0.05,0.15,0.30,0.15: the middle 70% of the width, the top
 ///   65%, which leaves the bottom 30% for the store's name and icon).
 /// - `-StarhopSkyBannerRoute "<title>|<title>|..."` lights a route; `-StarhopSkyBannerSelect <title>` puts one
-///   star's nameplate up (and `-StarhopSkyBannerPan "<dx>,<dy>"` moves the chart, as fractions of the picture, to
-///   give it room). Without them the sky is plain.
+///   star's nameplate up (beside the star, clear of every label; the app's own dock would put it over the chart's
+///   last labels; `-StarhopSkyBannerCardWidth <pt>` narrows it for a small picture). Without them the sky is plain.
+/// - `-StarhopSkyBannerFit "<x0>,<y0>,<x1>,<y1>"` zooms and moves the chart until its stars fill that rectangle
+///   (fractions of the picture), and `-StarhopSkyBannerPan "<dx>,<dy>"` moves it that far (also fractions).
 ///
 /// It runs through the demo store (`-StarhopDemoStore YES`), after the library is in, and uses `ImageRenderer`, so
 /// no window is needed.
@@ -66,6 +68,30 @@ enum SkyBanner {
             model.setRoute(text.split(separator: "|").compactMap { model.songID(matching: String($0)) })
             // The route draws on hop by hop, and the camera frames it.
             try? await Task.sleep(for: .seconds(4))
+        }
+        // `-StarhopSkyBannerFit "<x0>,<y0>,<x1>,<y1>"` (fractions of the picture): the stars' bounding box is zoomed and
+        // moved to fill that rectangle. Fit stops at the map's own zoom for a sky this size, which leaves the chart
+        // small in a picture this big (the store wants it filling the width and the top 70%).
+        if let fit = DebugFlags.string("StarhopSkyBannerFit")?.split(separator: ",").compactMap({ Double($0) }), fit.count == 4 {
+            let target = CGRect(
+                x: fit[0] * logical.width, y: fit[1] * logical.height,
+                width: (fit[2] - fit[0]) * logical.width, height: (fit[3] - fit[1]) * logical.height
+            )
+            func starBounds() -> CGRect? {
+                let points = model.looks.compactMap { model.screenPoint(of: $0.id) }
+                guard let first = points.first else { return nil }
+                return points.dropFirst().reduce(CGRect(origin: first, size: .zero)) { $0.union(CGRect(origin: $1, size: .zero)) }
+            }
+            for _ in 0..<3 {
+                guard let box = starBounds(), box.width > 1, box.height > 1 else { break }
+                let factor = min(target.width / box.width, target.height / box.height)
+                if abs(factor - 1) > 0.002 {
+                    model.zoom(to: model.zoom * factor, anchor: CGPoint(x: box.midX, y: box.midY))
+                }
+                guard let moved = starBounds() else { break }
+                model.pan(by: CGSize(width: target.midX - moved.midX, height: target.midY - moved.midY))
+            }
+            try? await Task.sleep(for: .milliseconds(800))
         }
         // `-StarhopSkyBannerPan "<dx>,<dy>"`: the chart moves that far (fractions of the picture), so a nameplate has
         // room under it instead of over the chart's last labels.

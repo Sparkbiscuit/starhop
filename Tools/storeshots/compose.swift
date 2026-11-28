@@ -186,16 +186,16 @@ func roundedRect(_ rect: CGRect, radius: CGFloat) -> CGPath {
     CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
 }
 
-/// The hop's eight-point star (Tools/icon/hop-glyph.svg): four long points and four short ones.
+/// The hop's eight-point star (Tools/icon/hop-glyph.svg's shape: four long points and four a little shorter), with
+/// every notch at 45% of the long radius, so all eight points read at listing size (visual-system.md, The hop line;
+/// the 26px star with its notches at 40% read as a tick).
 func starPath(center: CGPoint, across: CGFloat) -> CGPath {
-    let unit: [(Double, Double)] = [
-        (0, -40), (6.1, -14.8), (17, -17), (14.8, -6.1), (40, 0), (14.8, 6.1), (17, 17), (6.1, 14.8),
-        (0, 40), (-6.1, 14.8), (-17, 17), (-14.8, 6.1), (-40, 0), (-14.8, -6.1), (-17, -17), (-6.1, -14.8),
-    ]
-    let scale = across / 80
+    let outer = across / 2
     let path = CGMutablePath()
-    for (i, p) in unit.enumerated() {
-        let point = CGPoint(x: center.x + CGFloat(p.0) * scale, y: center.y + CGFloat(p.1) * scale)
+    for i in 0..<16 {
+        let angle = -Double.pi / 2 + Double(i) * Double.pi / 8
+        let radius: CGFloat = i % 2 == 1 ? outer * 0.45 : (i % 4 == 0 ? outer : outer * 0.8)
+        let point = CGPoint(x: center.x + CGFloat(cos(angle)) * radius, y: center.y + CGFloat(sin(angle)) * radius)
         if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
     }
     path.closeSubpath()
@@ -345,8 +345,16 @@ func compose(device: Device, deviceName: String, index: Int, raw: CGImage, palet
     }
     ctx.addPath(path)
     ctx.strokePath()
+    // A gap in the line round the star, as the icon's hop line has round its stars (Tools/icon/hop.svg): without it
+    // the line runs through the star's side points and the star reads as a tick (gate of 2026-11-28).
+    let star = starPath(center: apex, across: 44 * k)
+    ctx.setStrokeColor(palette.night)
+    ctx.setLineWidth(9 * k)
+    ctx.setLineJoin(.round)
+    ctx.addPath(star)
+    ctx.strokePath()
     ctx.setFillColor(palette.gold)
-    ctx.addPath(starPath(center: apex, across: 26 * k))
+    ctx.addPath(star)
     ctx.fillPath()
 
     // The caption, centred.

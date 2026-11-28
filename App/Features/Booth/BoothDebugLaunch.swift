@@ -99,7 +99,11 @@ enum BoothDebugLaunch {
             StarhopCore.Transition(
                 from: nowID, to: ids[0], rating: 4, technique: .echo, bars: 8, outAt: 192, inAt: 32,
                 notes: "drop the vocal before the hook, then ride the filter out for the last eight bars",
-                toKey: ids.first.flatMap { library.song($0)?.effectiveKey }.map { MusicalKey(tonic: ($0.tonic + 1) % 12, mode: $0.mode) },
+                // `-StarhopBoothDemoPlayedKey YES`: played a semitone up, so Up Next shows the key it's played in (and a
+                // trick). Without it the link is played in the song's own key, which is what a compatible mix is.
+                toKey: DebugFlags.bool("StarhopBoothDemoPlayedKey")
+                    ? ids.first.flatMap { library.song($0)?.effectiveKey }.map { MusicalKey(tonic: ($0.tonic + 1) % 12, mode: $0.mode) }
+                    : nil,
                 status: .played, starred: true
             ),
             StarhopCore.Transition(from: nowID, to: ids[1], rating: 2, outAt: 201, status: .tested),
