@@ -28,6 +28,14 @@ enum DebugFlags {
         string(key, arguments: arguments, defaults: defaults).flatMap(Double.init)
     }
 
+    /// `-StarhopDemoStore YES`: the store-screenshot library (`DemoStore`). It opens its own scratch database,
+    /// and the background work that would go looking for its songs stays off.
+    static var isDemoStore: Bool { bool("StarhopDemoStore") }
+
+    /// This launch opens a scratch database, not `Library.sqlite`: `-StarhopScratch YES`, or the demo store.
+    /// Scratch launches keep their Booth night apart, and leave Spotlight, the widget and sync alone.
+    static var isScratch: Bool { bool("StarhopScratch") || isDemoStore }
+
     /// `-<key> 900x600` as a size.
     static func size(_ key: String) -> CGSize? {
         let parts = string(key)?.lowercased().split(separator: "x").compactMap { Double($0) } ?? []

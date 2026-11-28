@@ -126,21 +126,34 @@ struct SongActions: View {
         let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         GlassEffectContainer(spacing: 10) {
             layout {
-                previewTile
+                if showsCatalogTiles { previewTile }
                 ActionTile(title: Text(.commandShowOnMap), stacked: stacked) {
                     app.showOnMap(song.id)
                 } icon: {
                     Image.symbol(AppSection.map.systemImage)
                 }
-                ActionTile(title: Text(.songActionAppleMusic), stacked: stacked) {
-                    if let url = song.appleMusicURL { openURL(url) }
-                } icon: {
-                    Image(systemName: "arrow.up.forward.app")
+                if showsCatalogTiles {
+                    ActionTile(title: Text(.songActionAppleMusic), stacked: stacked) {
+                        if let url = song.appleMusicURL { openURL(url) }
+                    } icon: {
+                        Image(systemName: "arrow.up.forward.app")
+                    }
+                    .disabled(song.appleMusicURL == nil)
+                    .accessibilityLabel(Text(.commandOpenInAppleMusic))
                 }
-                .disabled(song.appleMusicURL == nil)
-                .accessibilityLabel(Text(.commandOpenInAppleMusic))
             }
         }
+    }
+
+    /// The Preview and Apple Music tiles. The demo store's songs (the store screenshots) have neither a preview
+    /// nor an Apple Music link, and no store picture shows Apple Music (docs/marketing/store/visual-system.md), so
+    /// Debug builds with `-StarhopDemoStore YES` leave both out.
+    private var showsCatalogTiles: Bool {
+        #if DEBUG
+        !DebugFlags.isDemoStore
+        #else
+        true
+        #endif
     }
 
     private var phase: PreviewGlyph.Phase {

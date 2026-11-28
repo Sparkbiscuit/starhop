@@ -23,6 +23,9 @@ struct BoothMetrics {
         case padPortrait
         /// iPad landscape and the Mac window.
         case large
+        /// An iPhone Duo half open on the table (docs/design/booth.md, Tabletop): the iPhone's sizes, with
+        /// Now at 44, Mixed In 96pt tall and the options' cards 60.
+        case tabletop
     }
 
     let size: Size
@@ -32,14 +35,14 @@ struct BoothMetrics {
 
     private func pick(_ phone: CGFloat, _ large: CGFloat) -> CGFloat {
         let base: CGFloat = switch size {
-        case .phone: phone
+        case .phone, .tabletop: phone
         case .padPortrait: phone * 1.25
         case .large: large
         }
         return (base * scale).rounded()
     }
 
-    var now: CGFloat { pick(40, 56) }
+    var now: CGFloat { size == .tabletop ? (44 * scale).rounded() : pick(40, 56) }
     var upNext: CGFloat { pick(32, 44) }
     var cues: CGFloat { pick(28, 36) }
     var note: CGFloat { pick(22, 26) }
@@ -55,10 +58,16 @@ struct BoothMetrics {
     /// Back and Request. Where their words don't fit one line beside each other, the bar shows their glyphs
     /// alone (`BoothScreen.foot`), which VoiceOver still reads by name.
     var barText: CGFloat { secondary }
-    var mixedInHeight: CGFloat { max(72, (72 * scale).rounded()) }
+    var mixedInHeight: CGFloat {
+        let base: CGFloat = size == .tabletop ? 96 : 72
+        return max(base, (base * scale).rounded())
+    }
     var barHeight: CGFloat { max(56, (56 * scale).rounded()) }
-    var optionMinHeight: CGFloat { max(72, (72 * scale).rounded()) }
-    var margin: CGFloat { size == .phone ? 16 : 20 }
+    var optionMinHeight: CGFloat {
+        let base: CGFloat = size == .tabletop ? 60 : 72
+        return max(base, (base * scale).rounded())
+    }
+    var margin: CGFloat { size == .phone || size == .tabletop ? 16 : 20 }
     var border: CGFloat { increasedContrast ? 2 : 1 }
     /// Section labels go to `boothInk2` with Increase Contrast.
     var labelColor: Color { increasedContrast ? .boothInk2 : .ink3 }
@@ -177,7 +186,11 @@ enum BoothText {
 
     /// The clock in the strip: "11:42 PM" in the user's own format.
     static func clock(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        #if DEBUG
+        // `-StarhopBoothClock "11:41 PM"`: a fixed time, for the store screenshots (the real clock says noon).
+        if let fixed = DebugFlags.string("StarhopBoothClock") { return fixed }
+        #endif
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     /// Now, read as one element: "Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM", and the

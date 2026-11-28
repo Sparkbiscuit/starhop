@@ -18,6 +18,18 @@ enum WindowSnapshot {
             }
         }
         let delay = DebugFlags.double("StarhopSnapshotDelay") ?? 3
+        // `-StarhopSnapshotWindowID <path>`: after the delay, write the window's number there, so the shoot script can
+        // take that one window with `screencapture -l` (the window server draws it, Liquid Glass included, even
+        // with other windows over it). The app quits by itself after 30 seconds.
+        if let idPath = DebugFlags.string("StarhopSnapshotWindowID") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                guard let window = mainWindow else { exit(1) }
+                window.orderFrontRegardless()
+                try? Data(String(window.windowNumber).utf8).write(to: URL(fileURLWithPath: idPath), options: .atomic)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 30) { exit(0) }
+            }
+            return
+        }
         if let rectPath = DebugFlags.string("StarhopSnapshotRectFile") {
             scheduleRect(at: rectPath, delay: delay)
             return

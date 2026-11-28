@@ -86,11 +86,14 @@ struct NetworkLayer: View {
                 try? await Task.sleep(for: .milliseconds(100))
             }
             try? await Task.sleep(for: .milliseconds(400))
-            if let title = DebugFlags.string("StarhopNetworkSelect"), let id = model.songID(matching: title) {
-                model.select(id)
-            }
+            // The route first, then the selection: a route clears it (the store shot of a route has the end's
+            // nameplate up).
             if let text = DebugFlags.string("StarhopNetworkRoute") {
                 model.setRoute(text.split(separator: "|").compactMap { model.songID(matching: String($0)) })
+                if DebugFlags.string("StarhopNetworkSelect") != nil { try? await Task.sleep(for: .seconds(2.5)) }
+            }
+            if let title = DebugFlags.string("StarhopNetworkSelect"), let id = model.songID(matching: title) {
+                model.select(id)
             }
             if DebugFlags.bool("StarhopNetworkMorph") {
                 try? await Task.sleep(for: .seconds(2))
@@ -314,7 +317,7 @@ struct StarMapCanvas: View {
 }
 
 /// The tree's star field at half strength, panning and zooming with the chart.
-private struct StarMapSky: View {
+struct StarMapSky: View {
     let model: NetworkModel
 
     /// The tree's sky seed: the same stars.
@@ -330,7 +333,7 @@ private struct StarMapSky: View {
 
 /// The chart: one `Canvas`, drawn from this frame's `StarMapScene`, with its text as resolved symbols (the
 /// labels, the dial's codes, the hub and the playing badge).
-private struct StarMapChart: View {
+struct StarMapChart: View {
     let model: NetworkModel
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -455,8 +458,9 @@ private struct StarAccessibilityLayer: View {
 }
 
 /// The selected star's nameplate, following the star as the camera moves; hidden during a drag, a pinch
-/// and the morph. In a showcase sky (onboarding), the featured stars' nameplates too, each beside its star.
-private struct StarNameplateLayer: View {
+/// and the morph. In a showcase sky (onboarding), the selected and featured stars' nameplates, each beside
+/// its star.
+struct StarNameplateLayer: View {
     let model: NetworkModel
 
     @Environment(LibraryModel.self) private var library
@@ -467,7 +471,7 @@ private struct StarNameplateLayer: View {
     @State private var featuredSizes: [String: CGSize] = [:]
 
     var body: some View {
-        if let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
+        if !showcase, let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
             let dock = dock(star: point)
             StarNameplate(
                 info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
@@ -516,15 +520,17 @@ private struct StarNameplateLayer: View {
         let point: CGPoint
     }
 
-    /// Where each featured star's nameplate goes: out from the middle of the sky past its star, 14pt clear of
-    /// it, kept inside the visible area and clear of the ones placed before it.
+    /// Where each showcase nameplate goes, the selected star's then the featured ones': out from the middle of
+    /// the sky past its star, 14pt clear of it, kept inside the visible area and clear of the ones placed
+    /// before it.
     private func featuredSpots() -> [Spot] {
         _ = model.frame
         let visible = model.clearRect.insetBy(dx: 8, dy: 8)
         let middle = model.origin
         var placed: [CGRect] = []
         var spots: [Spot] = []
-        for id in model.featured {
+        let ids = (model.selection.map { [$0] } ?? []) + model.featured.filter { $0 != model.selection }
+        for id in ids {
             guard let star = model.screenPoint(of: id) else { continue }
             let size = featuredSizes[id] ?? CGSize(width: 150, height: 66)
             let hw = size.width / 2, hh = size.height / 2

@@ -195,6 +195,10 @@ final class AppleMusic {
     func search(_ term: String, limit: Int = 25) async throws -> [CatalogCandidate] {
         let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        #if DEBUG
+        // The demo store (store screenshots): nothing asks the catalog, so a made-up song never matches a real one.
+        if DebugFlags.isDemoStore { return [] }
+        #endif
         if usesMusicKit {
             let key = "\(trimmed.lowercased())\n\(limit)"
             if let cached = searchCache[key], Date().timeIntervalSince(cached.date) < Self.searchLifetime {
@@ -285,6 +289,9 @@ final class AppleMusic {
     private func songs(isrc: String) async throws -> [CatalogCandidate] {
         let code = SongID.normalizedISRC(isrc)
         guard !code.isEmpty else { return [] }
+        #if DEBUG
+        if DebugFlags.isDemoStore { return [] }
+        #endif
         if usesMusicKit {
             do {
                 return try await MusicKitCatalog.songs(isrc: code)
@@ -298,6 +305,9 @@ final class AppleMusic {
     /// An artist's songs, for the resolver's new-release fallback. Only the public index lags, so MusicKit,
     /// whose search is current, has no use for it.
     private func songs(byArtist phrase: String) async throws -> [CatalogCandidate] {
+        #if DEBUG
+        if DebugFlags.isDemoStore { return [] }
+        #endif
         guard !usesMusicKit else { return [] }
         return try await itunes.songs(byArtist: phrase)
     }
@@ -336,6 +346,9 @@ final class AppleMusic {
     /// answer. Never throws: every batch that answered is kept (`CatalogLookup`), and `failedIDs` are the ones
     /// neither could answer. IDs that aren't catalog IDs are never asked. Failures go to the log.
     func lookUp(ids: [String], storefront: String? = nil) async -> CatalogLookup {
+        #if DEBUG
+        if DebugFlags.isDemoStore { return CatalogLookup() }
+        #endif
         var seen: Set<String> = []
         let asked = ids.filter { SongID.isCatalogID($0) && seen.insert($0).inserted }
         guard !asked.isEmpty else { return CatalogLookup() }

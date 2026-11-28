@@ -34,7 +34,7 @@ final class TryNextWriter {
     func start() {
         guard watcher == nil else { return }
         #if DEBUG
-        if DebugFlags.bool("StarhopScratch") { return }
+        if DebugFlags.isScratch { return }
         #endif
         guard TryNextStore.folder != nil else {
             Self.log.error("No App Group container, so no Try Next widget")
