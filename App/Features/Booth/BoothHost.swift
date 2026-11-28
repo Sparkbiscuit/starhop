@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Where Booth opens (docs/design/booth.md, Calls and Entry points): a full-screen cover on iPhone and iPad,
 /// its own window on the Mac. The cover can't be swiped away, so a pocket can't end the night; End closes
-/// it. The entry points start the night (`BoothModel.start`) and then open Booth here, so a paywall can sit
-/// in front of the cover later.
+/// it. Booth is Starhop Pro: each entry point asks the free plan first (`proGate`), then starts the night
+/// (`BoothModel.start`) and opens Booth here.
 struct BoothHost: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(BoothModel.self) private var booth
@@ -24,6 +24,8 @@ struct BoothHost: ViewModifier {
                     // 2026-11-18 night). AX3 is still the largest type in the app.
                     .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                     .interactiveDismissDisabled()
+                    // Its saves and Jot ask the free plan, over the cover.
+                    .presentsPlans()
             }
             #else
             // The Mac has no cover: asking for one brings the Booth window forward.
@@ -66,8 +68,14 @@ struct BoothHost: ViewModifier {
 
     private func takeBoothRequest() {
         guard scenePhase == .active, BoothRequests.shared.take() else { return }
-        booth.resumeOrEmpty()
-        app.isBoothPresented = true
+        let app = app, booth = booth
+        let openBooth: PlansContinuation = {
+            booth.resumeOrEmpty()
+            app.isBoothPresented = true
+        }
+        // Booth is Pro: the plans sheet first, and Booth opens if it's bought there.
+        guard app.allows(.feature(.booth), onPro: openBooth) else { return }
+        openBooth()
     }
 
     /// The question is up in the window that asked, and only there.
@@ -142,18 +150,25 @@ struct BoothToolbarButton: View {
 
     @Environment(AppModel.self) private var app
     @Environment(BoothModel.self) private var booth
+    @Environment(\.proGate) private var proGate
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
 
     var body: some View {
         Button {
-            if booth.begin(.set(setlist, slotID: nil), from: app) { open() }
+            // Booth is Pro: the plans sheet first, and Booth opens if it's bought there.
+            guard proGate(.feature(.booth), onPro: start) else { return }
+            start()
         } label: {
             Label { Text(.boothTitle) } icon: { Image(systemName: "headphones") }
         }
         .help(Text(.boothTitle))
         .accessibilityIdentifier("set.booth")
+    }
+
+    private func start() {
+        if booth.begin(.set(setlist, slotID: nil), from: app) { open() }
     }
 
     private func open() {
@@ -177,27 +192,34 @@ struct StartBoothHereButton: View {
 
     @Environment(AppModel.self) private var app
     @Environment(BoothModel.self) private var booth
+    @Environment(\.proGate) private var proGate
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
     #endif
 
     var body: some View {
         Button {
-            let wanted: BoothModel.Start = switch start {
-            case let .song(id): .song(id)
-            case let .slot(setlist, slotID): .set(setlist, slotID: slotID)
-            }
-            // A question first when it would put away an open night (`BoothHost` asks).
-            guard booth.begin(wanted, from: app) else { return }
-            #if os(macOS)
-            OpenBooth(app: app, openWindow: openWindow)()
-            #else
-            OpenBooth(app: app)()
-            #endif
+            // Booth is Pro: the plans sheet first, and Booth opens if it's bought there.
+            guard proGate(.feature(.booth), onPro: begin) else { return }
+            begin()
         } label: {
             Label { Text(.boothStartHere) } icon: { Image(systemName: "headphones") }
         }
         .accessibilityIdentifier("booth.startHere")
+    }
+
+    private func begin() {
+        let wanted: BoothModel.Start = switch start {
+        case let .song(id): .song(id)
+        case let .slot(setlist, slotID): .set(setlist, slotID: slotID)
+        }
+        // A question first when it would put away an open night (`BoothHost` asks).
+        guard booth.begin(wanted, from: app) else { return }
+        #if os(macOS)
+        OpenBooth(app: app, openWindow: openWindow)()
+        #else
+        OpenBooth(app: app)()
+        #endif
     }
 }
 
@@ -252,6 +274,8 @@ struct BoothWindowRoot: View {
                 actions.undoManager = manager
             }
             .task { await library.open() }
+            // Its saves ask the free plan, on this window.
+            .presentsPlans()
     }
 }
 #endif

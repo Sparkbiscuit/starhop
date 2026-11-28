@@ -44,6 +44,7 @@ MapFocusTests                60    60
 MapInspectorTests             5    60
 MixCheckUITests             30    60
 PlaybackTests              100   200
+ProGateTests               120   240
 SetEditRowTests              60    30
 ShowOnMapTests             345   300
 SidebarTests                60   200

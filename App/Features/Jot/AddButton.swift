@@ -42,6 +42,8 @@ struct JotHost: ViewModifier {
                 JotSheet(request: request)
                     // iPad form sheets don't take the window's dark: say it here (SprintTests contrast audit).
                     .preferredColorScheme(.dark)
+                    // Save asks the free plan, over Jot.
+                    .presentsPlans()
                     #if os(iOS)
                     .presentationDetents([.large])
                     .presentationSizing(.form)

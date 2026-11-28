@@ -12,6 +12,7 @@ struct BoothEndSheet: View {
     @Environment(BoothModel.self) private var booth
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    @Environment(\.proGate) private var proGate
     @Environment(\.dismiss) private var dismiss
     @State private var savedSet = false
     @State private var savedTransitions = false
@@ -57,10 +58,10 @@ struct BoothEndSheet: View {
                 }
                 VStack(spacing: 12) {
                     Button {
-                        if booth.saveAsSet(using: actions) != nil {
-                            savedSet = true
-                            BoothHaptics.success()
-                        }
+                        // A new set, so the free plan's one may be taken.
+                        guard proGate(.newSet), booth.saveAsSet(using: actions) != nil else { return }
+                        savedSet = true
+                        BoothHaptics.success()
                     } label: {
                         Label {
                             Text(savedSet ? .boothSaveTransitionsSaved : .boothEndSaveSet)
@@ -137,6 +138,8 @@ struct BoothEndSheet: View {
         #endif
         .sheet(isPresented: $isPickingPairs) {
             pairList
+                // Save asks the free plan, over the list.
+                .presentsPlans()
         }
     }
 
@@ -160,6 +163,8 @@ struct BoothEndSheet: View {
             }
             Button {
                 let chosen = pairs.filter { picked.contains("\($0.from)>\($0.to)") }
+                // Untried pairs, so each is a new transition for the free plan's 20.
+                guard proGate(.newTransitions(chosen.count)) else { return }
                 booth.saveTransitions(chosen, using: actions)
                 savedTransitions = true
                 isPickingPairs = false

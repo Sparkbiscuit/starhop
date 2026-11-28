@@ -7,7 +7,7 @@ import CloudKit
 @MainActor
 final class StarhopMacAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        if SyncModel.shared.isEnabled {
+        if SyncModel.shared.syncsOnPro {
             NSApplication.shared.registerForRemoteNotifications()
         }
     }

@@ -620,6 +620,8 @@ map.suggestion.hint
 map.suggestion.save
 # Usability 2, finding 1, 2026-11-18: the iPad's own sidebar button on each place's root.
 command.showSidebar
+command.starhopPro
+command.redeemCode
 # Home Screen widgets, 2026-11-18 (docs/design/widgets.md): the small and medium widgets' gallery
 # descriptions. Their names and words reuse jot.title, app.name, booth.title and section.map.
 widget.jot.description
@@ -644,6 +646,8 @@ sync.detail.noAccount
 sync.detail.full
 sync.detail.accountChanged
 sync.detail.dataDeleted
+sync.detail.needsPro
+sync.detail.proEnded
 sync.resume
 sync.notNow
 sync.accountChanged.title
@@ -768,3 +772,33 @@ inspector.library.empty.touch
 booth.recent.today
 booth.recent.yesterday
 booth.recent.fromTo
+# Starhop Pro, 2026-11-28 (track A1): the plans sheet's words, as approved in docs/design/plans-screen.md, and the note to a lifetime owner whose subscription still renews.
+plans.headline.onboarding
+plans.line.onboarding
+plans.headline.transitionLimit
+plans.line.transitionLimit
+plans.headline.setLimit
+plans.line.setLimit
+plans.headline.paths
+plans.line.paths
+plans.headline.booth
+plans.line.booth
+plans.headline.export
+plans.line.export
+plans.headline.sync
+plans.line.sync
+plans.headline.bigImport
+plans.line.bigImport
+plans.row.unlimited
+plans.row.paths
+plans.row.booth
+plans.row.exports
+plans.row.sync
+plans.reassurance
+plans.notNow
+plans.lifetimeOwned
+plans.see
+plans.locked.flowChart
+plans.locked.flowChart.spoken
+pro.lifetimeNote.message
+pro.manageSubscriptions

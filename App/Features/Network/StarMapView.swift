@@ -822,7 +822,7 @@ private struct StarMenu: View {
         } label: {
             Label { Text(.commandAddNext) } icon: { Image(systemName: "plus") }
         }
-        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
+        SongAddToSetMenu(songID: song.id, library: library, actions: actions, gate: app.proGate)
         if let url = song.appleMusicURL {
             Button {
                 openURL(url)

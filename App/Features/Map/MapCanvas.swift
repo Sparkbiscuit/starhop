@@ -110,7 +110,7 @@ struct MapCanvas: View {
             titleVisibility: .visible, presenting: addToSetSongID
         ) { songID in
             Button {
-                SongAddToSet.addToNewSet(songID, using: actions)
+                SongAddToSet.addToNewSet(songID, using: actions, gate: app.proGate)
             } label: {
                 Text(.commandNewSet)
             }
@@ -371,7 +371,7 @@ struct MapLayers: View {
                 Label { Text(.commandAddBefore) } icon: { Image(systemName: "plus") }
             }
         }
-        SongAddToSetMenu(songID: song.id, library: library, actions: actions)
+        SongAddToSetMenu(songID: song.id, library: library, actions: actions, gate: app.proGate)
         if let url = song.appleMusicURL {
             Button {
                 openURL(url)
@@ -492,9 +492,10 @@ struct MapLayers: View {
     private func startTransition(_ suggestion: MapLayout.Suggestion) {
         guard isLive, let focus = layout.focus?.songID else { return }
         let after = suggestion.side == .after
-        guard let transition = actions.addTransition(
-            from: after ? focus : suggestion.songID, to: after ? suggestion.songID : focus
-        ) else { return }
+        let from = after ? focus : suggestion.songID, to = after ? suggestion.songID : focus
+        // A new transition, so the free plan's 20 may be full (the plans sheet comes up instead).
+        guard app.proGate.allowsTransition(from: from, to: to),
+              let transition = actions.addTransition(from: from, to: to) else { return }
         app.editTransition(transition.id)
     }
 

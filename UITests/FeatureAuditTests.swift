@@ -219,7 +219,7 @@ final class FeatureAuditTests: StarhopUITestCase {
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
 
         // The library and the night stay (no -StarhopReset); the window opens on the chain "Into Ritual".
-        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopPro", "pro", "-StarhopSyncOff", "YES",
                                "-StarhopSection", "sets", "-StarhopSet", "Into Ritual"]
         app.launch()
         let booth = byID(app, "set.booth")
@@ -275,7 +275,7 @@ final class FeatureAuditTests: StarhopUITestCase {
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
 
-        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopPro", "pro", "-StarhopSyncOff", "YES",
                                "-StarhopSection", "sets", "-StarhopSet", "Into Ritual"]
         app.launch()
         let booth = byID(app, "set.booth")
@@ -308,7 +308,7 @@ final class FeatureAuditTests: StarhopUITestCase {
         // The library and the ended night stay; the launch flags that opened Booth don't come back with a link.
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
-        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopSyncOff", "YES",
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopPro", "pro", "-StarhopSyncOff", "YES",
                                "-StarhopSection", "sets"]
         app.launch()
         waitFor(byID(app, "sets.new"), "the Sets list", settle: 1)

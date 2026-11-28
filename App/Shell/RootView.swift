@@ -18,7 +18,7 @@ struct RootView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
-    @State private var app = AppModel()
+    @State private var app: AppModel
     /// The window's Star Map, kept here so it survives the roots swapping (`WindowMap`).
     @State private var map = WindowMap()
     @State private var actions: LibraryActions
@@ -39,9 +39,18 @@ struct RootView: View {
     @Environment(\.openSettings) private var openSettings
     #endif
 
-    init(library: LibraryModel) {
+    init(library: LibraryModel, pro: ProStore) {
+        let app = AppModel()
+        // The window's gate: the free plan for the menus, links and models, presenting on the window's own
+        // plans sheet (App/Pro/PlansPresentation.swift). Views read the same through `proGate`.
+        app.proGate = ProGate(pro: pro, library: library, present: PresentPlansAction { [plans = app.plans] reason, onPro in
+            plans.topmost.present(reason, onPro: onPro)
+        })
+        _app = State(initialValue: app)
         _actions = State(initialValue: LibraryActions(library: library))
-        _importer = State(initialValue: ImportModel(library: library))
+        let importer = ImportModel(library: library)
+        importer.proGate = app.proGate
+        _importer = State(initialValue: importer)
     }
 
     private var isCompact: Bool {
@@ -87,6 +96,8 @@ struct RootView: View {
         .modifier(JotHost())
         .modifier(RouteHost())
         .modifier(BoothHost())
+        // The plans sheet, outside the hosts above so their sheets inherit `presentPlans` (App/Pro).
+        .modifier(PlansHost())
         // iCloud sync's two questions, when a pause waits on an answer (App/Sync).
         .modifier(SyncQuestionHost())
         .environment(app)

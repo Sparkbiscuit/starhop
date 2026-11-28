@@ -2125,6 +2125,18 @@
         }
       }
     },
+    "command.redeemCode" : {
+      "comment" : "Menu item after Starhop Pro…: opens the App Store's sheet for an offer code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redeem Code…"
+          }
+        }
+      }
+    },
     "command.removeFromChain" : {
       "comment" : "Set menu item on a chain: takes the selected song out of the chain; also the undo name.",
       "extractionState" : "manual",
@@ -2205,6 +2217,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Star"
+          }
+        }
+      }
+    },
+    "command.starhopPro" : {
+      "comment" : "Menu item, in the Mac's Starhop menu under About and the Library's More menu: opens the plans sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro…"
           }
         }
       }
@@ -6257,6 +6281,342 @@
         }
       }
     },
+    "plans.headline.bigImport" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline after an import brings the library over the free 20. The number is the library's transitions, always over 20.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep all %lld transitions."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Keep all %lld transitions."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "plans.headline.booth" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, from Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take Starhop to the decks."
+          }
+        }
+      }
+    },
+    "plans.headline.export" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, from a set's set sheet, CSV, M3U8 or rekordbox export.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take your set anywhere."
+          }
+        }
+      }
+    },
+    "plans.headline.onboarding" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, at the end of onboarding, and from Starhop Pro… in a menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro"
+          }
+        }
+      }
+    },
+    "plans.headline.paths" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, from Find a Path.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find the way to any request."
+          }
+        }
+      }
+    },
+    "plans.headline.setLimit" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, when the free plan's one set or chain is taken.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make your second set."
+          }
+        }
+      }
+    },
+    "plans.headline.sync" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, from iCloud sync's See Plans.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your library, on every device."
+          }
+        }
+      }
+    },
+    "plans.headline.transitionLimit" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the headline, when the free plan's 20 transitions are full.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save your 21st transition."
+          }
+        }
+      }
+    },
+    "plans.lifetimeOwned" : {
+      "comment" : "Said to a lifetime owner: on the plans sheet, and as the title of the note when a subscription still renews.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have Starhop Pro for good."
+          }
+        }
+      }
+    },
+    "plans.line.bigImport" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline after an import brings the library over the free 20.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free holds 20. Pro keeps everything you brought in, and everything after."
+          }
+        }
+      }
+    },
+    "plans.line.booth" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, from Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booth shows what can follow, with your notes, in type you can read in the dark."
+          }
+        }
+      }
+    },
+    "plans.line.export" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, from a set's set sheet, CSV, M3U8 or rekordbox export.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Print it, or open it in rekordbox or any app that reads a playlist."
+          }
+        }
+      }
+    },
+    "plans.line.onboarding" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, at the end of onboarding, and from Starhop Pro… in a menu.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every transition, every set, and the way to any request."
+          }
+        }
+      }
+    },
+    "plans.line.paths" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, from Find a Path.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro finds the hops from what's playing to what they asked for."
+          }
+        }
+      }
+    },
+    "plans.line.setLimit" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, when the free plan's one set or chain is taken.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free holds one set. Pro holds as many sets and chains as you make."
+          }
+        }
+      }
+    },
+    "plans.line.sync" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, from iCloud sync's See Plans.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone, iPad and Mac, kept in step through iCloud."
+          }
+        }
+      }
+    },
+    "plans.line.transitionLimit" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): the line under the headline, when the free plan's 20 transitions are full.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free holds 20. Pro holds every one you jot."
+          }
+        }
+      }
+    },
+    "plans.locked.flowChart" : {
+      "comment" : "Over a set's dimmed flow chart on the free plan, for every set but the first one made (after an import or once Pro lapsed), above See Plans.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See this set's energy, BPM and key with Starhop Pro."
+          }
+        }
+      }
+    },
+    "plans.locked.flowChart.spoken" : {
+      "comment" : "VoiceOver for a set's locked flow chart on the free plan; See Plans is its action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flow chart, with Starhop Pro"
+          }
+        }
+      }
+    },
+    "plans.notNow" : {
+      "comment" : "Closes the plans sheet on the Mac, and the note to a lifetime owner whose subscription still renews.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        }
+      }
+    },
+    "plans.reassurance" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): under what Pro adds, always shown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free keeps 20 transitions and one set. Nothing you make is ever locked away."
+          }
+        }
+      }
+    },
+    "plans.row.booth" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): a row in what Starhop Pro adds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Booth, for the night itself"
+          }
+        }
+      }
+    },
+    "plans.row.exports" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): a row in what Starhop Pro adds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set sheets, CSV, M3U8 and rekordbox exports"
+          }
+        }
+      }
+    },
+    "plans.row.paths" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): a row in what Starhop Pro adds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paths to any request"
+          }
+        }
+      }
+    },
+    "plans.row.sync" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): a row in what Starhop Pro adds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud sync across iPhone, iPad and Mac"
+          }
+        }
+      }
+    },
+    "plans.row.unlimited" : {
+      "comment" : "The plans sheet (docs/design/plans-screen.md): a row in what Starhop Pro adds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited transitions, sets and chains"
+          }
+        }
+      }
+    },
+    "plans.see" : {
+      "comment" : "Button that opens the plans sheet: under iCloud sync's status when sync waits on Starhop Pro, and on a set's locked flow chart.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See Plans"
+          }
+        }
+      }
+    },
     "player.openSongHint" : {
       "comment" : "VoiceOver hint on the player bar's song: tapping it opens the Song page.",
       "extractionState" : "manual",
@@ -6445,6 +6805,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preview"
+          }
+        }
+      }
+    },
+    "pro.lifetimeNote.message" : {
+      "comment" : "Note to someone who bought Starhop Pro for life while a Starhop Pro subscription still renews, under \"You have Starhop Pro for good.\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your subscription still renews. Cancel it so you're not charged again."
+          }
+        }
+      }
+    },
+    "pro.manageSubscriptions" : {
+      "comment" : "Button in the note to a lifetime owner whose subscription still renews: opens the App Store's subscriptions, to cancel it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Subscriptions"
           }
         }
       }
@@ -8093,6 +8477,18 @@
         }
       }
     },
+    "sync.detail.needsPro" : {
+      "comment" : "Under \"iCloud sync is off\" when sync isn't running because this isn't Starhop Pro.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync between your devices comes with Starhop Pro."
+          }
+        }
+      }
+    },
     "sync.detail.noAccount" : {
       "comment" : "Under \"iCloud sync is off\" when no iCloud account is signed in.",
       "extractionState" : "manual",
@@ -8101,6 +8497,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No iCloud account on this device."
+          }
+        }
+      }
+    },
+    "sync.detail.proEnded" : {
+      "comment" : "Under \"iCloud sync is paused\" when Starhop Pro lapsed: nothing syncs until it's back, and edits are kept to send then.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro ended. Changes wait on this device."
           }
         }
       }

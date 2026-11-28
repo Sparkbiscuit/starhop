@@ -34,6 +34,7 @@ struct PasteNotesSheet: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
+    @Environment(\.proGate) private var proGate
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = PasteNotesModel()
     /// The pages pushed over the text, last on top.
@@ -197,7 +198,7 @@ struct PasteNotesSheet: View {
                     .buttonStyle(.glass)
                 if model.importFailed { importFailedNote }
                 Spacer(minLength: 0)
-                NotesGoldButton(title: .pasteNotesImport) { model.performImport(actions: actions) }
+                NotesGoldButton(title: .pasteNotesImport) { importNotes() }
                     .disabled(!canImport)
                     .keyboardShortcut(.return, modifiers: .command)
                     .accessibilityIdentifier("pasteNotes.import")
@@ -326,9 +327,24 @@ struct PasteNotesSheet: View {
         return !plan.isEmpty
     }
 
+    /// Import, as the free plan has it (`PlanUse.pastedNotes`): under the limit the whole paste comes in, as
+    /// a file's import does, and if that takes the library over, the plans sheet offers to keep them all.
+    /// At the limit, a paste that adds transitions is stopped with the plans sheet.
+    private func importNotes() {
+        let planned = model.plan()?.transitions ?? []
+        let new = planned.count { library.transition(TransitionID.make(from: $0.from, to: $0.to, kind: $0.kind)) == nil }
+        guard proGate(.pastedNotes(newTransitions: new)) else { return }
+        let before = library.transitions.count
+        model.performImport(actions: actions)
+        guard model.result != nil,
+              let reason = PlanAllowance.afterImport(isPro: proGate.isPro, transitionsBefore: before, transitionsAfter: before + new)
+        else { return }
+        proGate.present(reason)
+    }
+
     private var importButton: some View {
         Button {
-            model.performImport(actions: actions)
+            importNotes()
         } label: {
             Text(.pasteNotesImport)
                 .fontWeight(.semibold)
@@ -415,6 +431,7 @@ extension View {
         sheet(isPresented: isPresented) {
             PasteNotesSheet { isPresented.wrappedValue = false }
                 .preferredColorScheme(.dark)
+                .presentsPlans()
                 #if os(iOS)
                 // Outside RootView's tint: the ✕ and Import go gold like Jot's (desk 2026-11-17-imports, 1).
                 .tint(.goldText)

@@ -19,6 +19,10 @@ import StarhopStore
 /// Several files at once are several jobs (`ImportJobs`): every music file and folder is one review, and each
 /// other file has its own, one after another as each is finished with. Reading a file for its review can be
 /// cancelled, and a file that takes too long is given up on (`FileImportReader.readTimeLimit`).
+///
+/// Imports are never gated: a free library takes everything a file brings. Once the last sheet has gone, if
+/// the imports brought a free library over the 20 transitions, the plans sheet offers to keep them all
+/// (`PlansReason.bigImport`, through `proGate`). Onboarding (track A2) may take that moment over.
 @Observable @MainActor
 final class ImportModel {
     enum State: Equatable, Sendable {
@@ -71,6 +75,10 @@ final class ImportModel {
     @ObservationIgnored private var readTask: Task<Void, Never>?
     /// What else was picked, dropped or opened with it: started as each job before it is finished with.
     @ObservationIgnored private var queued: [ImportJobs.Job] = []
+    /// The window's free plan, for the offer after an import (`RootView` sets it).
+    @ObservationIgnored var proGate = ProGate.allowAll
+    /// The library's transitions before the first of the imports now on screen or waiting.
+    @ObservationIgnored private var transitionsBefore: Int?
 
     init(library: LibraryModel) {
         self.library = library
@@ -121,6 +129,30 @@ final class ImportModel {
     func sheetDidDismiss() {
         if releasePendingReview() { return }
         startNextJob()
+        if !isOccupied, queued.isEmpty { offerToKeepImports() }
+    }
+
+    /// Notes the library's transitions before an import, once the library is open: the first job's count
+    /// holds until every job has finished.
+    private func countTransitionsBefore() {
+        guard transitionsBefore == nil else { return }
+        transitionsBefore = try? library.database?.transitions.count()
+    }
+
+    /// Every import has finished and its sheets have gone: a free library they took over the limit is
+    /// offered the plans, "Keep all N transitions", 0.6s later, once (docs/design/plans-screen.md). Not if
+    /// another import has started by then: it never comes up over one.
+    private func offerToKeepImports() {
+        guard let before = transitionsBefore else { return }
+        transitionsBefore = nil
+        guard let after = try? library.database?.transitions.count(),
+              let reason = PlanAllowance.afterImport(isPro: proGate.isPro, transitionsBefore: before, transitionsAfter: after)
+        else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !isOccupied, queued.isEmpty else { return }
+            proGate.present(reason)
+        }
     }
 
     /// A review that waits for the reading sheet to leave before its own is asked for.
@@ -236,6 +268,7 @@ final class ImportModel {
             finish(.failed(.unreadable), showSheet: showSheet)
             return nil
         }
+        if showSheet { countTransitionsBefore() }
         let reveal = revealReadingAfterDelay(showSheet: showSheet)
         let outcome = await Self.read(url, into: database)
         reveal.cancel()
@@ -280,6 +313,7 @@ final class ImportModel {
             switch outcome {
             case let .success(read):
                 await library.open()
+                countTransitionsBefore()
                 let wasShowing = isReadingVisible
                 state = nil
                 isReadingVisible = false
@@ -330,6 +364,7 @@ final class ImportModel {
             finish(.djayFailed(.unreadable), showSheet: true)
             return
         }
+        countTransitionsBefore()
         let reveal = revealReadingAfterDelay(showSheet: true)
         let outcome = await DjayImport.run(into: database)
         reveal.cancel()

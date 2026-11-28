@@ -34,7 +34,7 @@ final class StarhopAppDelegate: UIResponder, UIApplicationDelegate {
     ) -> Bool {
         QuickActions.register()
         // iCloud sync hears the other device's changes through CloudKit's silent pushes (SyncModel).
-        if SyncModel.shared.isEnabled {
+        if SyncModel.shared.syncsOnPro {
             application.registerForRemoteNotifications()
         }
         return true

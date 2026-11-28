@@ -18,6 +18,7 @@ struct RouteSheet: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
+    @Environment(\.proGate) private var proGate
     @Environment(\.dismiss) private var dismiss
 
     @State private var fromID: String?
@@ -366,8 +367,11 @@ struct RouteSheet: View {
 
     /// Jot These Links: each new hop goes in as an idea, all in one undo step.
     private func jotLinks(_ route: Route) {
+        let links = newLinks(route)
+        // Each is a new transition for the free plan's 20.
+        guard proGate(.newTransitions(links.count)) else { return }
         actions.undoManager?.beginUndoGrouping()
-        for hop in newLinks(route) {
+        for hop in links {
             actions.addTransition(from: hop.from, to: hop.to)
         }
         actions.undoManager?.endUndoGrouping()
@@ -379,7 +383,8 @@ struct RouteSheet: View {
 
     /// Save as Chain: a chain of the path's songs, named for its ends, opened.
     private func saveChain(_ route: Route) {
-        guard let chain = actions.newSet(kind: .chain, songIDs: route.songIDs) else { return }
+        // A new chain, so the free plan's one set or chain may be taken.
+        guard proGate(.newSet), let chain = actions.newSet(kind: .chain, songIDs: route.songIDs) else { return }
         let first = library.song(route.songIDs.first ?? "")?.display.title ?? ""
         let last = library.song(route.songIDs.last ?? "")?.display.title ?? ""
         actions.renameSet(chain.id, to: String(localized: .routeChainName(first, last)))
@@ -504,6 +509,8 @@ struct RouteHost: ViewModifier {
                     .presentationDetents([.large])
                     .presentationSizing(.form)
                     #endif
+                    // Its saves ask the free plan, over it.
+                    .presentsPlans()
             }
     }
 }

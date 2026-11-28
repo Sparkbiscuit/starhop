@@ -1,0 +1,134 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "97ADBCB3",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "79.99",
+      "familyShareable" : true,
+      "internalID" : "6638204",
+      "localizations" : [
+        {
+          "description" : "Starhop Pro for good, with one payment.",
+          "displayName" : "Starhop Pro Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.christoforakis.starhop.pro.lifetime",
+      "referenceName" : "Starhop Pro Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6835251078",
+    "_developerTeamID" : "8G2SF9YU87",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "22635809",
+      "localizations" : [
+        {
+          "description" : "",
+          "displayName" : "Starhop Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "Starhop Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+            {
+              "displayPrice" : "14.99",
+              "eligibility" : [
+                "new",
+                "existing",
+                "expired"
+              ],
+              "internalID" : "855012",
+              "isStackable" : true,
+              "paymentMode" : "payUpFront",
+              "referenceName" : "Student",
+              "subscriptionPeriod" : "P1Y"
+            }
+          ],
+          "displayPrice" : "29.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "16413754",
+          "introductoryOffer" : {
+            "internalID" : "791074",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Unlimited transitions and sets, paths, Booth, exports and iCloud sync.",
+              "displayName" : "Starhop Pro Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.christoforakis.starhop.pro.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Starhop Pro Yearly",
+          "subscriptionGroupID" : "22635809",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : true,
+          "groupNumber" : 2,
+          "internalID" : "7439513",
+          "localizations" : [
+            {
+              "description" : "Unlimited transitions and sets, paths, Booth, exports and iCloud sync.",
+              "displayName" : "Starhop Pro Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.christoforakis.starhop.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Starhop Pro Monthly",
+          "subscriptionGroupID" : "22635809",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

@@ -289,7 +289,7 @@ struct SetMenuItems: View {
             SetLabel(.commandRename, "pencil")
         }
         Button {
-            actions.duplicateSet(setlist.id)
+            app.duplicateSet(setlist.id, using: actions, opening: false)
         } label: {
             SetLabel(.commandDuplicate, "plus.square.on.square")
         }

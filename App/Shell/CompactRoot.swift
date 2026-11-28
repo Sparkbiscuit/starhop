@@ -44,6 +44,7 @@ struct CompactRoot: View {
         // A transition is a sheet from whichever tab opened it, since editing is a modal task.
         .sheet(item: $app.presentedTransition) { presented in
             TransitionEditor(id: presented.id, layout: .sheet)
+                .presentsPlans()
         }
     }
 
