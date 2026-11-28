@@ -149,7 +149,7 @@ struct StarhopApp: App {
         .windowResizability(.contentMinSize)
         #endif
         .commands {
-            StarhopCommands(library: library, player: player, booth: booth, fileReading: fileReading)
+            StarhopCommands(library: library, player: player, booth: booth, fileReading: fileReading, pro: pro)
             NetworkCommands()
             #if os(macOS)
             // Starhop > About Starhop: the system panel with the links and the non-affiliation line (App/About).

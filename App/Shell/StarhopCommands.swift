@@ -36,6 +36,8 @@ struct StarhopCommands: Commands {
     let booth: BoothModel
     /// The music files' reading, for the Song menu's Read File Again and Locate File….
     let fileReading: FullTrackQueue
+    /// Starhop Pro, for View ▸ Booth when no main window is key (`openBooth`).
+    let pro: ProStore
 
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
@@ -102,8 +104,14 @@ struct StarhopCommands: Commands {
     }
 
     private func openBooth() {
-        // Booth is Pro. With no window's model, the Booth window is the key one and Booth is open already.
-        if let app, !app.allows(.feature(.booth)) { return }
+        // Booth is Pro. With no window's model (the Booth window or Settings is key, or every main window is
+        // closed) there's nowhere to put the plans sheet, so only Pro gets through: a night left open when Pro
+        // lapsed doesn't reopen from here.
+        if let app {
+            guard app.allows(.feature(.booth)) else { return }
+        } else if !pro.isPro {
+            return
+        }
         if booth.night?.played.isEmpty != false {
             if let song = commandSong {
                 booth.start(song: song.id)
@@ -311,7 +319,7 @@ struct StarhopCommands: Commands {
                 Text(.boothTitle)
             }
             .keyboardShortcut("b", modifiers: [.command, .shift])
-            .disabled(app == nil && booth.night == nil)
+            .disabled(app == nil && (booth.night == nil || !pro.isPro))
             Divider()
         }
 
