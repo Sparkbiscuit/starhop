@@ -479,6 +479,14 @@ struct StarNameplateLayer: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var nameplateSize = CGSize(width: 240, height: 64)
     @State private var featuredSizes: [String: CGSize] = [:]
+    /// The last placement, kept while nothing it depends on has moved: a selected star's ring pulses, so this
+    /// body runs every frame, and the search for clear room is too much to repeat at that rate.
+    @State private var placement = Placement()
+
+    private final class Placement {
+        var key = ""
+        var spots: [Spot] = []
+    }
 
     var body: some View {
         if !showcase, let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
@@ -540,6 +548,30 @@ struct StarNameplateLayer: View {
     /// before it.
     private func featuredSpots() -> [Spot] {
         _ = model.frame
+        let key = placementKey()
+        if placement.key == key { return placement.spots }
+        let spots = computeSpots()
+        placement.key = key
+        placement.spots = spots
+        return spots
+    }
+
+    /// Everything the placement reads, as one string: the camera, the sky, the stars named, the sizes of the
+    /// plates and where the labels sit.
+    private func placementKey() -> String {
+        var key = "\(Int(model.origin.x)),\(Int(model.origin.y)),\(Int(model.zoom * 100)),\(model.viewport.size),\(model.viewport.insets.top),\(model.viewport.insets.bottom)"
+        key += "|\(model.selection ?? "-")|\(model.featured)|\(model.showcaseReserve.top),\(model.showcaseReserve.bottom)|\(isCompactSky)"
+        key += "|" + model.featured.compactMap { featuredSizes[$0].map { "\(Int($0.width))x\(Int($0.height))" } }.joined(separator: ",")
+        if let selected = model.selection, let size = featuredSizes[selected] { key += "|s\(Int(size.width))x\(Int(size.height))" }
+        for id in (model.selection.map { [$0] } ?? []) + model.featured {
+            if let p = model.screenPoint(of: id) { key += "|\(Int(p.x / 2)),\(Int(p.y / 2))" }
+        }
+        var labels = 0.0
+        for (i, spot) in model.labelSpots { labels += Double(i + 1) * (spot.offset.x + spot.offset.y + spot.size.width) }
+        return key + "|\(model.labelSpots.count)|\(Int(labels))"
+    }
+
+    private func computeSpots() -> [Spot] {
         let visible = model.clearRect.insetBy(dx: 8, dy: 8)
         // The whole sky less the bars, the reserve included: where a nameplate may go that covers no label.
         let reserve = model.showcaseReserve
