@@ -1,0 +1,23 @@
+# The audit's second batch (docs/design/desk/2026-11-28-app-audit.md): surfaces the audit-flags branch (e68af0e)
+# made reachable. device|name|appearance|launch arguments (see Tools/shots/shoot.sh).
+# The Mac's About opens Settings' About tab; Mac lines shoot only while its screen is unlocked.
+phone|about|dark|-StarhopReset YES -StarhopImport @seed -StarhopAbout YES -StarhopPro pro
+phone|about-free|dark|-StarhopReset YES -StarhopImport @seed -StarhopAbout YES -StarhopPro free
+phone|about-lapsed|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopAbout YES -StarhopPro lapsed
+phone|acknowledgments|dark|-StarhopReset YES -StarhopImport @seed -StarhopAbout acknowledgments
+phone|about-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopAbout YES -StarhopPro free -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+ipad|about|dark|-StarhopReset YES -StarhopImport @seed -StarhopAbout YES -StarhopPro free
+ipad|acknowledgments|dark|-StarhopReset YES -StarhopImport @seed -StarhopAbout acknowledgments
+mac|about|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopAbout YES -StarhopPro free
+mac|acknowledgments|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopAbout acknowledgments
+phone|tap-tempo|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES
+phone|tap-tempo-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+ipad|tap-tempo|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES
+mac|tap-tempo|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES
+phone|picker-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPicker after
+phone|picker-before|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPicker before
+ipad|picker-after|dark|-StarhopReset YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPicker after
+mac|picker-after|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopFocus Wasted -StarhopPicker after
+phone|idea-lookup|dark|-StarhopReset YES -StarhopImport @seed -StarhopIdeaLookup YES
+ipad|idea-lookup|dark|-StarhopReset YES -StarhopImport @seed -StarhopIdeaLookup YES
+phone|plans-export|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans export
