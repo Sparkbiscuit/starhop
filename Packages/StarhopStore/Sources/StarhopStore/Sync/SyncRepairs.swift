@@ -134,37 +134,33 @@ enum SyncRepairs {
 
     static func foldDuplicates(_ db: Database, among ids: Set<String>, at date: Date) throws {
         guard !ids.isEmpty else { return }
-        // One read of the live songs, indexed by the two strong IDs.
-        let live = try SongRepository.live.fetchAll(db).map(\.song)
-        var byID: [String: Song] = [:]
-        var byCatalog: [String: [Song]] = [:]
-        var byISRC: [String: [Song]] = [:]
-        for song in live {
-            byID[song.id] = song
-            if let catalogID = song.appleMusicId, !catalogID.isEmpty {
-                byCatalog[catalogID, default: []].append(song)
-            }
-            if let isrc = song.isrc.map(SongID.normalizedISRC), !isrc.isEmpty {
-                byISRC[isrc, default: []].append(song)
-            }
+        // One read of the live songs' IDs, indexed by the two strong ones. Only the IDs: this runs after every
+        // fetched batch, and reading a 10,000-song library whole took most of each batch's write.
+        let live = try Row.fetchAll(db, SongRepository.live.select(Column("id"), Column("isrc"), Column("appleMusicId")))
+        var byID: [String: (isrc: String?, catalogID: String?)] = [:]
+        var byCatalog: [String: [String]] = [:]
+        var byISRC: [String: [String]] = [:]
+        for row in live {
+            let id: String = row["id"]
+            let isrc = (row["isrc"] as String?).map(SongID.normalizedISRC).flatMap { $0.isEmpty ? nil : $0 }
+            let catalogID = (row["appleMusicId"] as String?).flatMap { $0.isEmpty ? nil : $0 }
+            byID[id] = (isrc, catalogID)
+            if let catalogID { byCatalog[catalogID, default: []].append(id) }
+            if let isrc { byISRC[isrc, default: []].append(id) }
         }
         var settled: Set<String> = []
         for id in ids.sorted() where !settled.contains(id) {
             guard let song = byID[id] else { continue }
-            var group: [String: Song] = [id: song]
-            for other in song.appleMusicId.flatMap({ byCatalog[$0] }) ?? [] {
-                group[other.id] = other
-            }
-            for other in song.isrc.map(SongID.normalizedISRC).flatMap({ byISRC[$0] }) ?? [] {
-                group[other.id] = other
-            }
-            settled.formUnion(group.keys)
+            var group: Set<String> = [id]
+            group.formUnion(song.catalogID.flatMap { byCatalog[$0] } ?? [])
+            group.formUnion(song.isrc.flatMap { byISRC[$0] } ?? [])
+            settled.formUnion(group)
             guard group.count > 1 else { continue }
-            let ranked = group.values.sorted(by: survivesOver)
-            let survivorID = ranked[0].id
+            let ranked = group.sorted(by: survivesOver)
+            let survivorID = ranked[0]
             for other in ranked.dropFirst() {
                 guard let survivor = try SongRepository.song(db, id: survivorID),
-                      let current = try SongRepository.song(db, id: other.id),
+                      let current = try SongRepository.song(db, id: other),
                       LibrarySongIndex.isCompatible(survivor, current)
                 else { continue }
                 _ = try SongRepository.replace(db, oldID: current.id, with: survivor.fillingGaps(from: current), at: date)
@@ -173,9 +169,9 @@ enum SyncRepairs {
     }
 
     /// True when `a` keeps its ID over `b`: the better ID scheme, then the smaller ID.
-    static func survivesOver(_ a: Song, _ b: Song) -> Bool {
-        let rankA = SongID.scheme(of: a.id)?.rank ?? .max
-        let rankB = SongID.scheme(of: b.id)?.rank ?? .max
-        return rankA != rankB ? rankA < rankB : a.id < b.id
+    static func survivesOver(_ a: String, _ b: String) -> Bool {
+        let rankA = SongID.scheme(of: a)?.rank ?? .max
+        let rankB = SongID.scheme(of: b)?.rank ?? .max
+        return rankA != rankB ? rankA < rankB : a < b
     }
 }
