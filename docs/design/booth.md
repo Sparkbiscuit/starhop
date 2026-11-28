@@ -197,7 +197,7 @@ Nothing else animates. No pulsing on Mixed In, no shimmer, no twinkle.
 
 Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table is a stand that needs no stand: the upper half faces the DJ like a monitor, and the lower half lies flat under the hands. Booth is the one screen where that's worth a layout of its own. Art director's call; Nick may overrule.
 
-**When:** `UIHingeInteraction` (iOS 27.1) says half open, the hinge runs across the screen (the device is landscape, the fold horizontal), and the angle is between 60° and 150°. The state is debounced 300ms so a wobble doesn't flip the layout. Anything else is today's layout. It sits behind `BoothTabletop.isEnabled`, which stays off in the cut unless it has been shot half open in the simulator before 05:00.
+**When:** `UIHingeInteraction` (iOS 27.1) says half open, the fold runs across the screen (on the Duo that's the inner screen upright, in portrait: each half is about 669pt wide), and the angle is between 60° and 150°. The state is debounced 300ms so a wobble doesn't flip the layout. Anything else is today's layout. It sits behind `BoothTabletop.isEnabled`, which stays off in the cut unless it has been shot half open in the simulator before 05:00.
 
 ```
 ┌────────────────────────────────────────────────────────────┐
@@ -225,7 +225,9 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **The flat half** is for the hands:
 - The options in the leading 62%, scrolling, as cards 60pt tall (the one-column cards, one line each: title, key badge, BPM, flames or band). With an Up Next, its card is first and `surface2`, so tapping it opens the full note.
-- The trailing 38%: Mixed In on top, gold, the column's width and 96pt tall, then Back and Request side by side under it, 56pt, Request filled `surface3`. Mixed In sits away from the fold, near the DJ's hand, so a tap never presses on the hinge.
+- The trailing 38%, anchored to the bottom edge: Mixed In, gold, the column's width and 96pt tall, then Back and Request side by side under it, 56pt, Request filled `surface3`. The group sits at the near edge, by the DJ's hand and away from the fold, so a tap never presses on the hinge. (Built so on 2026-11-28; it was the right reading of "away from the hinge".)
+- Back and Request keep their words where the column is 220pt or wider (the inner screen); narrower, they go to glyphs with their words as VoiceOver labels and tooltips.
+- At accessibility sizes the standing half scrolls and Mixed In may drop to its text's height, never under 56pt.
 
 **The fold:** the hinge's own rect (from the hinge interaction) plus 6pt each side is plain `boothBlack`. Nothing is drawn across it, not even the hop line.
 
