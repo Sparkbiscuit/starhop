@@ -163,8 +163,53 @@ struct OnboardingView: View {
 
     /// Under 600pt wide: the sky over the top 56% (34% at accessibility sizes), the words under it in a 20pt
     /// column, the dots and Continue at the foot.
+    @ViewBuilder
     private func stacked(window: CGSize, safe: EdgeInsets) -> some View {
-        let skyHeight = window.height * (typeSize.isAccessibilitySize ? 0.34 : 0.56)
+        if typeSize.isAccessibilitySize {
+            stackedAccessible
+        } else {
+            stackedWithSky(window: window, safe: safe)
+        }
+    }
+
+    /// Accessibility sizes: no sky (it only fought the words for room), each page's words in a scroll view
+    /// above the dots, and Continue pinned under them. Page 4's choices and Not Now scroll as one page.
+    private var stackedAccessible: some View {
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                ScrollView {
+                    Group {
+                        if page == .bring {
+                            OnboardingBring(onPick: { onExit(.bring($0)) }, notNow: notNowButton, wholePage: true)
+                        } else {
+                            words
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, page < .bring ? 64 : 12)
+                    .padding(.bottom, 12)
+                    .id(page)
+                    .transition(wordsTransition)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                // Words scrolling up stop at the status bar's foot rather than running under its clock.
+                .clipped()
+                dots
+                controls
+                    .padding(.horizontal, 20)
+            }
+            .padding(.bottom, 8)
+            if page < .bring {
+                skipButton
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, 16)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    private func stackedWithSky(window: CGSize, safe: EdgeInsets) -> some View {
+        let skyHeight = window.height * 0.56
         return ZStack(alignment: .top) {
             OnboardingSky(sky: sky, insets: EdgeInsets(top: safe.top + 52, leading: 0, bottom: 0, trailing: 0))
                 .frame(height: skyHeight)
@@ -187,7 +232,7 @@ struct OnboardingView: View {
                             .transition(wordsTransition)
                     }
                     .scrollBounceBehavior(.basedOnSize)
-                    .scrollDisabled(!typeSize.isAccessibilitySize)
+                    .scrollDisabled(true)
                     // The dots, then about 16pt, then Continue (the dots' own element is 44pt tall).
                     dots
                     controls
@@ -503,6 +548,9 @@ enum OnboardingLayout: Equatable {
 struct OnboardingBring<NotNow: View>: View {
     let onPick: (OnboardingWayIn) -> Void
     let notNow: NotNow
+    /// Accessibility sizes: the page scrolls as a whole in its parent's scroll view, so the rows don't scroll
+    /// inside it.
+    var wholePage = false
 
     /// The glyph column: 22pt at the default size, growing with the text so a large glyph never runs into
     /// the words.
@@ -523,6 +571,9 @@ struct OnboardingBring<NotNow: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 20)
+            if wholePage {
+                choices
+            } else {
             // One scroll view, as tall as the rows or the room, whichever is less: it scrolls only when they
             // don't fit. (A ViewThatFits swapped in a second copy of the rows at larger text, and the audit
             // read them as not growing with the text size.)
@@ -536,6 +587,7 @@ struct OnboardingBring<NotNow: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: choicesHeight)
+            }
         }
     }
 
