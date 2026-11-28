@@ -508,7 +508,7 @@ struct StarNameplateLayer: View {
             ForEach(featuredSpots()) { spot in
                 if let info = model.songs[spot.id] {
                     StarNameplate(
-                        info: info, song: library.song(spot.id), maximumWidth: Self.featuredWidth, showcase: true,
+                        info: info, song: library.song(spot.id), maximumWidth: Self.featuredWidth, showcase: true, compact: isCompactSky,
                         onShowSong: {}, onPathFromHere: {}, onShowInTree: {}
                     )
                         .fixedSize()
@@ -524,6 +524,9 @@ struct StarNameplateLayer: View {
         }
     }
 
+    /// A narrow sky (a phone's): its showcase nameplates drop the artists line.
+    private var isCompactSky: Bool { model.viewport.size.width < 500 }
+
     /// A featured nameplate's widest.
     private static let featuredWidth: CGFloat = 188
 
@@ -538,6 +541,12 @@ struct StarNameplateLayer: View {
     private func featuredSpots() -> [Spot] {
         _ = model.frame
         let visible = model.clearRect.insetBy(dx: 8, dy: 8)
+        // The whole sky less the bars, the reserve included: where a nameplate may go that covers no label.
+        let reserve = model.showcaseReserve
+        var roomy = model.clearRect
+        roomy.origin.y -= reserve.top
+        roomy.size.height += reserve.top + reserve.bottom
+        roomy = roomy.insetBy(dx: 8, dy: 8)
         let middle = model.origin
         var placed: [CGRect] = []
         var spots: [Spot] = []
@@ -554,6 +563,11 @@ struct StarNameplateLayer: View {
             x = min(max(x, visible.minX + hw), max(visible.minX + hw, visible.maxX - hw))
             y = min(max(y, visible.minY + hh), max(visible.minY + hh, visible.maxY - hh))
             var rect = CGRect(x: x - hw, y: y - hh, width: size.width, height: size.height)
+            if let clear = clearSpot(for: size, star: star, middle: middle, within: roomy, avoiding: placed) {
+                placed.append(clear)
+                spots.append(Spot(id: id, point: CGPoint(x: clear.midX, y: clear.midY)))
+                continue
+            }
             for other in placed where rect.insetBy(dx: -4, dy: -4).intersects(other) {
                 let up = other.minY - 6 - rect.maxY, down = other.maxY + 6 - rect.minY
                 rect = rect.offsetBy(dx: 0, dy: abs(up) < abs(down) && rect.minY + up >= visible.minY ? up : down)
@@ -562,6 +576,58 @@ struct StarNameplateLayer: View {
             spots.append(Spot(id: id, point: CGPoint(x: rect.midX, y: rect.midY)))
         }
         return spots
+    }
+
+    /// The nearest place to a star where a showcase nameplate covers no star and no label (nor an earlier
+    /// nameplate), preferring the star's outer side, away from the middle of the sky. Nil when there's none.
+    private func clearSpot(for size: CGSize, star: CGPoint, middle: CGPoint, within visible: CGRect, avoiding placed: [CGRect]) -> CGRect? {
+        var avoid = placed.map { $0.insetBy(dx: -6, dy: -6) }
+        for (i, look) in model.looks.enumerated() {
+            guard let p = model.screenPoint(of: look.id) else { continue }
+            avoid.append(CGRect(x: p.x - 12, y: p.y - 12, width: 24, height: 24))
+            if let spot = model.labelSpots[i] {
+                avoid.append(
+                    CGRect(x: p.x + spot.offset.x, y: p.y + spot.offset.y, width: spot.size.width, height: spot.size.height)
+                        .insetBy(dx: -14, dy: -18)
+                )
+            }
+        }
+        // The Wheel's key codes round the rim (12B at the top, one every 30 degrees clockwise).
+        if let extent = model.dialExtentOnScreen {
+            let c = model.origin
+            for k in 0..<12 {
+                let angle = Double(k) * .pi / 6
+                let r = extent - 10
+                avoid.append(CGRect(x: c.x + sin(angle) * r - 24, y: c.y - cos(angle) * r - 13, width: 48, height: 26))
+                // The inner A codes, where the Wheel shows them (a phone's only from zoom 1.2).
+                if model.showsInnerCodes, let rim = model.rimOnScreen {
+                    let inner = rim * NetworkModel.innerCodeRadius / WheelLayout.rimRadius
+                    avoid.append(CGRect(x: c.x + sin(angle) * inner - 22, y: c.y - cos(angle) * inner - 12, width: 44, height: 24))
+                }
+            }
+        }
+        let starRadius = hypot(star.x - middle.x, star.y - middle.y)
+        // A coarser grid in a big sky: this runs on every frame the sky is still.
+        let step = visible.width * visible.height > 150_000 ? 12.0 : 6.0
+        var best: (rect: CGRect, cost: Double)?
+        var y = visible.minY
+        while y + size.height <= visible.maxY {
+            var x = visible.minX
+            while x + size.width <= visible.maxX {
+                let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
+                if !avoid.contains(where: { $0.intersects(rect) }) {
+                    let dx = max(rect.minX - star.x, 0, star.x - rect.maxX)
+                    let dy = max(rect.minY - star.y, 0, star.y - rect.maxY)
+                    var cost = hypot(dx, dy * 1.5)
+                    // The inner side of the star (towards the middle) costs extra.
+                    if hypot(rect.midX - middle.x, rect.midY - middle.y) < starRadius { cost += 80 }
+                    if best == nil || cost < best!.cost { best = (rect, cost) }
+                }
+                x += step
+            }
+            y += step
+        }
+        return best?.rect
     }
 
     private struct Dock {
@@ -589,7 +655,7 @@ struct StarNameplateLayer: View {
         for (i, look) in model.looks.enumerated() {
             guard let p = model.screenPoint(of: look.id) else { continue }
             avoid.append(CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28))
-            if let spot = model.labelSpots[i], (model.labelAlpha[i] ?? 0) > 0.2 {
+            if let spot = model.labelSpots[i] {
                 avoid.append(
                     CGRect(x: p.x + spot.offset.x, y: p.y + spot.offset.y, width: spot.size.width, height: spot.size.height)
                         .insetBy(dx: -8, dy: -6)
@@ -738,6 +804,9 @@ private struct StarNameplate: View {
     var playedKey: MusicalKey?
     /// A showcase sky's card (`starMapShowcase`): the song, its key and BPM, and nothing to press.
     var showcase = false
+    /// A showcase card in a narrow sky (a phone's): the song's name, key and BPM without the artists, so
+    /// it's short enough to sit between the labels.
+    var compact = false
     let onShowSong: () -> Void
     let onPathFromHere: () -> Void
     let onShowInTree: () -> Void
@@ -759,7 +828,7 @@ private struct StarNameplate: View {
         .padding(.horizontal, 10)
         .padding(.top, 10)
         .padding(.bottom, showcase ? 10 : 0)
-        .frame(width: min(width, maximumWidth), alignment: .leading)
+        .frame(width: compact ? nil : min(width, maximumWidth), alignment: .leading)
         // Opaque: it's content, and the dial mustn't show through it.
         .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay {
@@ -804,10 +873,12 @@ private struct StarNameplate: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.primary)
                             .lineLimit(3)
-                        Text(verbatim: info.artists)
-                            .font(.caption)
-                            .foregroundStyle(Color.ink2)
-                            .lineLimit(4)
+                        if !compact {
+                            Text(verbatim: info.artists)
+                                .font(.caption)
+                                .foregroundStyle(Color.ink2)
+                                .lineLimit(4)
+                        }
                         HStack(spacing: 6) {
                             // The tree's order: the song's key, the key it's played in on this hop, the tempo.
                             NameplateKey(key: info.key, songID: song?.id)

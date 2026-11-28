@@ -266,6 +266,9 @@ final class NetworkModel {
 
     /// Stars whose nameplates show together, beside the selection's: onboarding's Keys page shows three.
     var featured: [String] = []
+    /// Stars a showcase sky's nameplate names (onboarding): their own labels stay out, so the plate never
+    /// sits over the label it replaces. Set before `relabel`.
+    var plated: [String] = []
     /// Fit's closest zoom: 1.5 for a library, more for the 18-song sample so it fills its part of the window.
     @ObservationIgnored var fitMaximumZoom = NetworkCamera.fitMaximumZoom
     /// The first look's arrival (`playIntro`): each star's fade-in start, and each line's draw-on.
@@ -1970,6 +1973,9 @@ final class NetworkModel {
             bounds: bounds
         )
         placed.merge(rest) { first, _ in first }
+        for id in plated {
+            if let i = indexByID[id] { placed[i] = nil }
+        }
         // New spots fade in; gone ones fade out where they were.
         for (i, spot) in placed {
             let s = LabelSpot(
@@ -2771,6 +2777,11 @@ final class NetworkModel {
     /// The iPhone's view control at the bottom of the sky with the margin under it, as measured (MapScreen's
     /// `MapOverlays`); the estimate holds until the first layout. It grows with the text size.
     var viewControlHeight: CGFloat = 72
+
+    /// Room a showcase sky (onboarding) keeps clear of the chart at its top and bottom, in a narrow sky, for the
+    /// nameplates it shows (they'd cover labels over the chart). It's inside the viewport's insets, so the
+    /// camera frames the chart in what's left; the nameplates are placed in the whole.
+    var showcaseReserve = EdgeInsets()
 
     /// The visible area less the shell's floating chrome: the iPhone's view control at the bottom (iPad and
     /// the Mac have theirs in the toolbar) and the line about keys, and the route chip at the top while a

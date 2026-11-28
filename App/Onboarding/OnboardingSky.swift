@@ -72,6 +72,9 @@ final class OnboardingSkyModel {
     @ObservationIgnored private var step: Task<Void, Never>?
     @ObservationIgnored private var hasEntered = false
     @ObservationIgnored private var viewport = MapViewport()
+    /// The room each page keeps at the top and bottom of a narrow sky for its nameplates, so none covers a
+    /// label (the sample's stars fill a phone's sky).
+    @ObservationIgnored private var reserve = EdgeInsets()
 
     init(page: OnboardingPage, opensSettled: Bool) {
         let database = OnboardingSample.makeDatabase()
@@ -97,7 +100,8 @@ final class OnboardingSkyModel {
 
     /// The sky's size, and the edges covered by bars and buttons that the camera frames inside of.
     func viewportChanged(size: CGSize, insets: EdgeInsets, regularWidth: Bool) {
-        let next = MapViewport(size: size, insets: insets)
+        baseInsets = insets
+        let next = MapViewport(size: size, insets: reserved(insets, size: size))
         guard next != viewport || network.device != MapDevice.window(regularWidth: regularWidth) else { return }
         viewport = next
         network.device = MapDevice.window(regularWidth: regularWidth)
@@ -110,6 +114,33 @@ final class OnboardingSkyModel {
         } else {
             enterIfReady()
         }
+    }
+
+    @ObservationIgnored private var baseInsets = EdgeInsets()
+
+    /// The insets plus what this page keeps for its nameplates (narrow skies only).
+    private func reserved(_ insets: EdgeInsets, size: CGSize) -> EdgeInsets {
+        var out = insets
+        reserve = EdgeInsets()
+        if size.width < 500, size.height < 640 {
+            switch page {
+            case .keys: reserve.top = 40; reserve.bottom = 40
+            case .map, .path, .bring: break
+            }
+        }
+        out.top += reserve.top
+        out.bottom += reserve.bottom
+        network.showcaseReserve = reserve
+        return out
+    }
+
+    /// The page turned: the camera frames inside its own reserve.
+    private func applyReserve() {
+        let next = MapViewport(size: viewport.size, insets: reserved(baseInsets, size: viewport.size))
+        guard next != viewport else { return }
+        viewport = next
+        network.viewport = next
+        if hasEntered { network.viewportChanged() }
     }
 
     /// The sky opens once it has its songs and its size: on Links for the first two pages, on Keys after.
@@ -131,6 +162,8 @@ final class OnboardingSkyModel {
                 try? await Task.sleep(for: .seconds(1.4))
                 guard !Task.isCancelled else { return }
                 self.network.select(OnboardingSample.selected)
+                self.network.plated = [OnboardingSample.selected]
+                self.network.relabel(immediately: true)
             }
         }
     }
@@ -149,6 +182,7 @@ final class OnboardingSkyModel {
     /// Moves the sky to `page`'s state from `old`'s (nil: from nothing, at once).
     private func settle(on page: OnboardingPage, from old: OnboardingPage?) async {
         network.finishIntro()
+        applyReserve()
         let animated = old != nil
         switch page {
         case .map:
@@ -160,7 +194,10 @@ final class OnboardingSkyModel {
             }
             network.fit(animated: animated)
             network.select(OnboardingSample.selected)
+            network.plated = [OnboardingSample.selected]
+            network.relabel(immediately: true)
         case .path:
+            network.plated = []
             network.featured = []
             network.select(nil)
             if network.arrangement != .constellations {
@@ -180,8 +217,11 @@ final class OnboardingSkyModel {
                 network.fit(animated: animated)
             }
             guard await waitUntilStill() else { return }
+            network.plated = OnboardingSample.featured
+            network.relabel(immediately: true)
             network.featured = OnboardingSample.featured
         case .bring:
+            network.plated = []
             network.featured = []
             network.select(nil)
             network.setRoute(nil)
