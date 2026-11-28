@@ -203,6 +203,15 @@ struct RegularRoot: View {
         // Upright, `.automatic` starts with the sidebar away whatever `columns` says, so the first launch (or
         // one after it was left showing) brings it in just after, over the map (usability-2, 1, and its gate).
         .task {
+            // Only as the window opens: a split view made again because the window grew (an iPhone Duo
+            // opened out, an iPad split widened) keeps what you were looking at in front, and its own first
+            // layout isn't saved as the person's choice.
+            if app.hasChangedLayout {
+                isOpeningAtLaunch = true
+                try? await Task.sleep(for: .milliseconds(600))
+                isOpeningAtLaunch = false
+                return
+            }
             guard savedSidebar != "hidden" else { return }
             isOpeningAtLaunch = true
             defer { isOpeningAtLaunch = false }

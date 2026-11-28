@@ -104,7 +104,9 @@ struct AccessibleText: Identifiable, Equatable {
 final class NetworkModel {
     // MARK: Inputs, set by the screen
 
-    let device: MapDevice
+    /// The window's sizes, from the screen showing it: the iPhone's in a compact window, the iPad's in a
+    /// regular one. The next visible area (`viewportChanged`) lays the sky out for them.
+    var device: MapDevice
     var viewport = MapViewport()
     var accessibilitySize = false
     /// Show in Tree, from the canvas: a double tap on a star, the nameplate, Return.
@@ -1182,6 +1184,8 @@ final class NetworkModel {
     }
 
     func disappeared() {
+        screens = max(0, screens - 1)
+        guard screens == 0 else { return }
         clock.stop()
         NebulaCache.purge()
     }
@@ -1199,8 +1203,17 @@ final class NetworkModel {
     }
 
     func appeared() {
+        screens += 1
         if isMoving { clock.start() }
     }
+
+    /// How many screens show this sky: it outlives its screen (`WindowMap`), and while a window swaps roots
+    /// the new screen can appear before the old one has gone.
+    @ObservationIgnored private var screens = 0
+
+    /// The sky has been entered (`enter`) and not left: a screen made again for the window shows it as it
+    /// is rather than entering afresh.
+    var isEntered: Bool { isActive }
 
     /// Places the chart at Fit once there's a chart and a visible area.
     private func placeWhenReady() {

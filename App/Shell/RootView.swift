@@ -19,6 +19,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
     @State private var app = AppModel()
+    /// The window's Star Map, kept here so it survives the roots swapping (`WindowMap`).
+    @State private var map = WindowMap()
     @State private var actions: LibraryActions
     @State private var importer: ImportModel
     /// Where a dropped file lands, in global coordinates: the tab's content on iPhone, the detail column on
@@ -65,6 +67,7 @@ struct RootView: View {
         // iCloud sync's two questions, when a pause waits on an answer (App/Sync).
         .modifier(SyncQuestionHost())
         .environment(app)
+        .environment(map)
         .environment(actions)
         .environment(importer)
         #if os(iOS)

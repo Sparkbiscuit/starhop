@@ -26,6 +26,9 @@ struct BoothScreen: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var typeScale: CGFloat = 100
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     @State private var isRequesting = false
     @State private var isEnding = false
@@ -47,7 +50,7 @@ struct BoothScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = Layout(size: proxy.size)
+            let layout = Layout(size: proxy.size, regularWidth: isRegularWidth)
             let metrics = BoothMetrics(size: layout.metricsSize, scale: typeScale / 100, increasedContrast: contrast == .increased)
             let plan = booth.plan
             ZStack {
@@ -159,19 +162,22 @@ struct BoothScreen: View {
     }
     #endif
 
+    /// The room Booth has across: regular on iPad, an iPhone Duo opened out and the Mac.
+    private var isRegularWidth: Bool {
+        #if os(iOS)
+        sizeClass == .regular
+        #else
+        true
+        #endif
+    }
+
     // MARK: - Layout
 
     @MainActor
     private struct Layout {
         let size: CGSize
-
-        var isPadOrMac: Bool {
-            #if os(iOS)
-            UIDevice.current.userInterfaceIdiom == .pad
-            #else
-            true
-            #endif
-        }
+        /// The window is regular across (an iPad, an iPhone Duo opened out, the Mac), so Booth's type grows.
+        let regularWidth: Bool
 
         /// Two columns: landscape on iPhone and iPad, and a Mac window wider than 900pt.
         var isWide: Bool {
@@ -183,7 +189,7 @@ struct BoothScreen: View {
         }
 
         var metricsSize: BoothMetrics.Size {
-            guard isPadOrMac else { return .phone }
+            guard regularWidth else { return .phone }
             #if os(macOS)
             return .large
             #else
