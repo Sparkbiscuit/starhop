@@ -303,9 +303,13 @@ struct BoothScreen: View {
                     }
                     .padding(.top, metrics.space(8))
                     .padding(.bottom, metrics.space(40))
+                    .padding(.horizontal, metrics.margin)
                 }
                 .scrollIndicators(.hidden)
                 .overlay(alignment: .bottom) { fade(metrics.space(40)) }
+                // Now's ring reaches past the gutter's star column into the margin: the scroll view runs
+                // to the window's edges, so it doesn't clip the ring, and the words stay where they were.
+                .padding(.horizontal, -metrics.margin)
             } else {
                 // Pinned at its full height: the options' scroll view takes what's left, and never squeezes
                 // the note to one line.
@@ -354,10 +358,13 @@ struct BoothScreen: View {
                     playing(plan: plan, metrics: metrics, gap: metrics.space(18))
                         .padding(.top, metrics.space(8))
                         .padding(.bottom, metrics.space(8))
+                        .padding(.leading, metrics.margin)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(width: max(0, leading))
+                // Into the leading margin, as one column does, so Now's ring isn't clipped.
+                .frame(width: max(0, leading) + metrics.margin)
+                .padding(.leading, -metrics.margin)
                 ScrollView {
                     options(plan: plan, metrics: metrics, firstTop: metrics.space(14))
                         .padding(.bottom, metrics.space(36))
