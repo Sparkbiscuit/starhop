@@ -4,7 +4,8 @@ import XCTest
 /// free plan. Its prices come from the StoreKit configuration the StarhopUITests scheme's test action runs
 /// with (project.yml), so a run without it fails here rather than shooting an empty screen. Each checks the
 /// headline, the three prices, Restore Purchases, Redeem Code, the Terms of Use and Privacy Policy links, and
-/// the close, passes the audit, and is attached as `plans-<reason>`.
+/// the close, passes the audit, and is attached as `plans-<reason>`. The UI tests never sync
+/// (`-StarhopSyncOff`), so iCloud sync is never listed, as in a Release build before sync ships.
 final class PlansScreenTests: StarhopUITestCase {
     @MainActor
     func testOnboarding() throws {
@@ -35,6 +36,34 @@ final class PlansScreenTests: StarhopUITestCase {
         if !isPad { attachShot("iap-review", settle: 0.3) }
         close.tap()
         XCTAssertTrue(byID(app, "plans").waitForNonExistence(timeout: 5), "the close closes it")
+    }
+
+    /// Restore Purchases asks the App Store, which on a simulator with no Apple Account asks to sign in.
+    /// Cancelling that says nothing: no alert of ours, the sheet stays, and Restore Purchases is back. (What a
+    /// restore finds, or doesn't, needs a signed-in sandbox account on a device.) Nothing is ever typed into
+    /// the sign-in.
+    @MainActor
+    func testRestoreAsksTheAppStore() throws {
+        let app = try launch(.madeUp, "-StarhopPro", "free", "-StarhopPlans", "upgrade")
+        let restore = byID(app, "plans.restore")
+        waitFor(restore, "Restore Purchases", settle: 1)
+        XCTAssertTrue(restore.isHittable, "Restore Purchases is on screen")
+        restore.tap()
+        let signIn = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts["Sign in to Apple Account"]
+        let cancel = signIn.buttons["Cancel"]
+        // Left up, the sign-in would sit over every test after this one.
+        addTeardownBlock { @MainActor in
+            if cancel.exists { cancel.tap() }
+        }
+        waitFor(signIn, "the App Store's sign-in after Restore Purchases", settle: 0.5)
+        attachShot("plans-restore-signin", settle: 0.3)
+        cancel.tap()
+        XCTAssertTrue(signIn.waitForNonExistence(timeout: 5), "Cancel closes the sign-in")
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: restore)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed, "Restore Purchases again, not its spinner")
+        pause(1)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "a cancelled sign-in says nothing")
+        XCTAssertTrue(byID(app, "plans").exists, "and the plans screen stays")
     }
 
     /// The other reasons: each one's headline over the same store.
@@ -80,6 +109,8 @@ final class PlansScreenTests: StarhopUITestCase {
         waitForPrices(app, file: file, line: line)
         XCTAssertTrue(byID(app, "plans.reassurance").exists, "the reassurance", file: file, line: line)
         XCTAssertTrue(byID(app, "plans.lifetime").exists, "Lifetime under the rows", file: file, line: line)
+        let sync = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "iCloud sync")).firstMatch
+        XCTAssertFalse(sync.exists, "iCloud sync isn't listed on a launch that doesn't sync", file: file, line: line)
         for words in ["Restore", "Redeem", "Terms", "Privacy"] {
             let control = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
             XCTAssertTrue(control.exists, "the plans screen has \(words)", file: file, line: line)

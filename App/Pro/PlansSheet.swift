@@ -10,17 +10,21 @@ import UIKit
 ///
 /// - **StoreKit draws the plans.** `SubscriptionStoreView` for the Starhop Pro group gives each plan's name,
 ///   length and billed price (the only price, so the most prominent), the trial and the price after it when
-///   the DJ is eligible, the subscribe button in StoreKit's own words, Restore and Redeem Code, and the Terms
+///   the DJ is eligible, the subscribe button in StoreKit's own words, Redeem Code, and the Terms
 ///   of Use and Privacy Policy (App Review 3.1.2). Yearly comes first and is selected: it ranks above monthly
 ///   in the group (App/Supporting/Starhop.storekit and App Store Connect), and the picker selects the highest
 ///   level of service. Our words never state a price or a trial, so they can't disagree with StoreKit's.
-///   The plans, the subscribe button, Redeem Code and Restore are pinned at the foot; the Terms and Privacy
-///   links end the scrolling content.
+///   The plans, the subscribe button and Redeem Code are pinned at the foot; the Terms and Privacy links end
+///   the scrolling content.
 /// - **Above them**, scrolling: the mark, the headline and line for the reason (`PlansReason`), what
 ///   Pro adds with the reason's own row first, the reassurance that free keeps what you made, and Lifetime as
 ///   StoreKit's own compact `ProductView`.
 /// - **The close.** Onboarding's is Continue Free; everywhere else the system's close (the glass ×). On the
 ///   Mac, a bordered button at the foot, Continue Free or Not Now, with Esc. On iPhone a swipe down closes it.
+/// - **Restore Purchases** is ours, across from the close (StoreKit's hands nothing back). A restore that
+///   finds nothing, a failed purchase and one waiting for approval (Ask to Buy) each say so in an alert;
+///   anything that turns Pro on closes the sheet.
+/// - **iCloud sync** is listed only when this launch would sync on Pro (`rows`).
 /// - **A lifetime owner** sees a short page instead: the mark, "You have Starhop Pro for good.", and Done.
 ///
 /// Its words never name Apple Music, Spotify or SoundCloud (App Review 4.5.2). Anything that shows it goes
@@ -33,6 +37,9 @@ struct PlansSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The rows' glyph column: 28pt at the default size, growing with the text.
     @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 28
+    /// What the last purchase or restore that didn't turn Pro on came to, and whether it's on screen.
+    @State private var note: Note?
+    @State private var showsNote = false
 
     var body: some View {
         NavigationStack {
@@ -49,6 +56,7 @@ struct PlansSheet: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             #endif
         }
+        .alert(Text(note?.words ?? .plansPurchaseFailed), isPresented: $showsNote) {}
         // Bought, restored or redeemed: a success haptic, then it closes and what was stopped carries on
         // (`PlansSlot`). A lifetime owner whose subscription still renews is told by `PlansHost` once it's closed.
         .onChange(of: pro.status) { old, new in
@@ -85,19 +93,85 @@ struct PlansSheet: View {
         .subscriptionStoreControlBackground(Color.surface1)
         // The cards are solid, so the words scrolling under the pinned glass don't show through them.
         .subscriptionStorePickerItemBackground(Color.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)
-        // The close is ours, in the toolbar.
-        .storeButton(.hidden, for: .cancellation)
+        .storeButton(.visible, for: .redeemCode, .policies)
+        // The close and Restore Purchases are ours, in the toolbar: StoreKit's Restore hands nothing back, so
+        // it couldn't say when there was nothing to restore.
+        .storeButton(.hidden, for: .cancellation, .restorePurchases)
         .subscriptionStorePolicyDestination(url: ProStore.termsURL, for: .termsOfService)
         .subscriptionStorePolicyDestination(url: ProStore.privacyURL, for: .privacyPolicy)
         // The subscribe button is the screen's one gold fill, with goldInk words (art-bar.md: never white on gold).
         .tint(Color.starGold)
         .containerBackground(Color.nightNavy, for: .subscriptionStoreFullHeight)
         .background(Color.nightNavy)
-        // The subscriptions and Lifetime both: verified, finished, and Pro read again.
+        // The subscriptions and Lifetime both: verified, finished, and Pro read again (the sheet then closes).
+        // Waiting for approval or failed, it says so; cancelled, nothing.
         .onInAppPurchaseCompletion { _, result in
-            if case let .success(outcome) = result { _ = try? await pro.handle(outcome) }
+            switch result {
+            case let .success(outcome):
+                do {
+                    if try await pro.handle(outcome) == .pending { say(.pending) }
+                } catch {
+                    say(.purchaseFailed)
+                }
+            case let .failure(error):
+                if case StoreKitError.userCancelled = error { return }
+                say(.purchaseFailed)
+            }
         }
+    }
+
+    // MARK: - What happened
+
+    /// A purchase or restore that didn't turn Pro on, said in an alert. A success says nothing: the sheet closes.
+    private enum Note {
+        case purchaseFailed
+        case pending
+        case nothingToRestore
+        case restoreFailed
+
+        var words: LocalizedStringResource {
+            switch self {
+            case .purchaseFailed: .plansPurchaseFailed
+            case .pending: .plansPurchasePending
+            case .nothingToRestore: .proRestoreNothing
+            case .restoreFailed: .proRestoreFailed
+            }
+        }
+    }
+
+    private func say(_ what: Note) {
+        note = what
+        showsNote = true
+    }
+
+    /// Restore Purchases: asks the App Store for this Apple Account's purchases. Pro coming on closes the sheet.
+    private func restore() {
+        Task {
+            do {
+                try await pro.restore()
+                if !pro.isPro { say(.nothingToRestore) }
+            } catch StoreKitError.userCancelled {
+                // Cancelled at the App Store's sign-in: nothing to say.
+            } catch {
+                say(.restoreFailed)
+            }
+        }
+    }
+
+    private var restoreButton: some View {
+        Button {
+            restore()
+        } label: {
+            if pro.isBusy {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Text(.proRestorePurchases)
+            }
+        }
+        .disabled(pro.isBusy)
+        .accessibilityLabel(Text(.proRestorePurchases))
+        .accessibilityIdentifier("plans.restore")
     }
 
     /// Everything above the plans, in the store view's own scroll.
@@ -202,9 +276,16 @@ struct PlansSheet: View {
     // MARK: - The close
 
     /// Onboarding's Continue Free; elsewhere the system's close. On the Mac a bordered button at the foot.
+    /// Restore Purchases across from it, while there's something to buy.
     @ToolbarContentBuilder
     private var closeButton: some ToolbarContent {
         #if os(macOS)
+        if pro.status.plan != .lifetime {
+            ToolbarItem(placement: .cancellationAction) {
+                restoreButton
+                    .buttonStyle(.bordered)
+            }
+        }
         ToolbarItem(placement: .cancellationAction) {
             Button {
                 dismiss()
@@ -216,6 +297,13 @@ struct PlansSheet: View {
             .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
         }
         #else
+        if pro.status.plan != .lifetime {
+            ToolbarItem(placement: .topBarLeading) {
+                restoreButton
+                    .font(.body)
+                    .foregroundStyle(Color.ink1)
+            }
+        }
         ToolbarItem(placement: .topBarTrailing) {
             if reason == .onboarding, pro.status.plan != .lifetime {
                 Button {
@@ -281,10 +369,14 @@ struct PlansSheet: View {
         }
     }
 
-    /// What Pro adds: the reason's row first, the others in their usual order.
+    /// What Pro adds: the reason's row first, the others in their usual order. iCloud sync only when this
+    /// launch would sync on Pro (`SyncModel.syncsOnPro`): a Release build before sync ships
+    /// (`SyncLaunch.isOnInRelease`) never lists it, so a reviewer never sees a feature that isn't there. Its
+    /// own reason only comes from the sync line's See Plans, which sync that can't run never shows.
     private var rows: [Row] {
         let lead = leading
-        let ordered = (lead.map { [$0] } ?? []) + Feature.allCases.filter { $0 != lead }
+        let listed = Feature.allCases.filter { $0 != .sync || SyncModel.shared.syncsOnPro }
+        let ordered = (lead.map { [$0] } ?? []) + listed.filter { $0 != lead }
         return ordered.map { Row(glyph: $0.glyph, words: $0.words, isTheReason: $0 == lead) }
     }
 

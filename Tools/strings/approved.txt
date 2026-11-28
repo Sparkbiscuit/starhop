@@ -779,9 +779,6 @@ about.ack.keyModel.title
 about.ack.keyModel.body
 about.ack.songs
 about.ack.licences
-about.restorePurchases
-about.restore.nothing
-about.restore.failed
 settings.tab.general
 settings.tab.about
 
@@ -821,10 +818,15 @@ plans.notNow
 plans.continueFree
 plans.lifetimeOwned
 plans.see
+plans.purchase.failed
+plans.purchase.pending
 plans.locked.flowChart
 plans.locked.flowChart.spoken
 pro.lifetimeNote.message
 pro.manageSubscriptions
+pro.restorePurchases
+pro.restore.nothing
+pro.restore.failed
 
 # Onboarding, 2026-11-28 (docs/design/onboarding.md)
 onboarding.map.title

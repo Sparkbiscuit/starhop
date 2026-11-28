@@ -30,7 +30,7 @@ struct AboutPurchaseRows: View {
             Button {
                 restore()
             } label: {
-                row(.aboutRestorePurchases, busy: pro.isBusy)
+                row(.proRestorePurchases, busy: pro.isBusy)
             }
             .buttonStyle(.plain)
             .disabled(pro.isBusy)
@@ -76,8 +76,8 @@ struct AboutPurchaseRows: View {
     private var footer: LocalizedStringResource? {
         if pro.hasRedundantSubscription { return .proLifetimeNoteMessage }
         switch restoreNote {
-        case .nothing: return .aboutRestoreNothing
-        case .failed: return .aboutRestoreFailed
+        case .nothing: return .proRestoreNothing
+        case .failed: return .proRestoreFailed
         case nil: return nil
         }
     }
@@ -88,6 +88,8 @@ struct AboutPurchaseRows: View {
             do {
                 try await pro.restore()
                 restoreNote = pro.isPro ? nil : .nothing
+            } catch StoreKitError.userCancelled {
+                // Cancelled at the App Store's sign-in: nothing to say.
             } catch {
                 restoreNote = .failed
             }

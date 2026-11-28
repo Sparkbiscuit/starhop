@@ -121,42 +121,6 @@
         }
       }
     },
-    "about.restore.failed" : {
-      "comment" : "About Starhop, under the purchase rows: Restore Purchases didn't get an answer.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't reach the App Store. Try again in a moment."
-          }
-        }
-      }
-    },
-    "about.restore.nothing" : {
-      "comment" : "About Starhop, under the purchase rows: Restore Purchases found no Starhop Pro.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to restore on this Apple Account."
-          }
-        }
-      }
-    },
-    "about.restorePurchases" : {
-      "comment" : "About Starhop's purchase rows: asks the App Store for this Apple Account's purchases (App Review asks for it).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore Purchases"
-          }
-        }
-      }
-    },
     "about.support" : {
       "comment" : "About: the link to the support page.",
       "extractionState" : "manual",
@@ -7073,6 +7037,30 @@
         }
       }
     },
+    "plans.purchase.failed" : {
+      "comment" : "Alert on the plans sheet: a purchase of a plan or Lifetime failed (not cancelled).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish the purchase. Try again in a moment."
+          }
+        }
+      }
+    },
+    "plans.purchase.pending" : {
+      "comment" : "Alert on the plans sheet: the purchase waits for approval (Ask to Buy, or the bank). Pro turns on by itself once it's approved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval. Starhop Pro turns on once it's approved."
+          }
+        }
+      }
+    },
     "plans.reassurance" : {
       "comment" : "The plans sheet (docs/design/plans-screen.md): under what Pro adds, always shown.",
       "extractionState" : "manual",
@@ -7369,6 +7357,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manage Subscriptions"
+          }
+        }
+      }
+    },
+    "pro.restore.failed" : {
+      "comment" : "Restore Purchases didn't get an answer from the App Store. Under About Starhop's purchase rows, or an alert on the plans sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach the App Store. Try again in a moment."
+          }
+        }
+      }
+    },
+    "pro.restore.nothing" : {
+      "comment" : "Restore Purchases found no Starhop Pro on this Apple Account. Under About Starhop's purchase rows, or an alert on the plans sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to restore on this Apple Account."
+          }
+        }
+      }
+    },
+    "pro.restorePurchases" : {
+      "comment" : "Restore Purchases, in About Starhop's purchase rows and the plans sheet: asks the App Store for this Apple Account's purchases.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchases"
           }
         }
       }

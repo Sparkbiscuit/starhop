@@ -135,9 +135,10 @@ struct KnownIssue {
     /// without naming it. Not ours to size; the AX5 shot (`plans-onboarding-ax5`) shows them whole. And
     /// Lifetime's `ProductView`, which at the default size scrolls under that pinned glass: the audit
     /// measures its name and price through the glass, though on screen above it they read white and gold on
-    /// surface1. On iPad the Terms and Privacy line under it, measured the same way.
+    /// surface1. On iPad the Terms and Privacy line under it, measured the same way. And Lifetime's buy
+    /// button, which StoreKit labels with its price alone: some runs the audit calls that not human-readable.
     static var storeKitControls: KnownIssue {
-        KnownIssue(name: "StoreKit's own plans and Lifetime under them, as the audit reads them", types: [.textClipped, .contrast],
+        KnownIssue(name: "StoreKit's own plans and Lifetime under them, as the audit reads them", types: [.textClipped, .contrast, .sufficientElementDescription],
                    place: .labelsOrUnnamed("^(Starhop Pro Lifetime|\\$79\\.99|Every Pro feature, paid once\\.|Terms of Service|Privacy Policy| and )$"))
     }
 
@@ -145,10 +146,11 @@ struct KnownIssue {
     /// and nameplates hidden from it, yet the audit still reads the nameplates' words (Tidewater on page 1, the
     /// three on page 3, the route's Now and Request). At accessibility sizes the sky shows its stars alone,
     /// since its nameplates would grow over the words beside it (the AX5 shots), and the audit reads that as
-    /// text that stops growing or is cut.
+    /// text that stops growing or is cut. Some runs it predicts a star's name clipped without naming it (a
+    /// name half under page 1's nameplate, say).
     static var onboardingSky: KnownIssue {
         KnownIssue(name: "onboarding's sky nameplates, hidden from VoiceOver, as the audit reads them", types: [.dynamicType, .textClipped],
-                   place: .labels("^(Now|Request|Tidewater|Juno Ardell|Glasshouse|Mara Lindqvoss|Satellite Hearts|Lila Corvane|Kopf hoch, Kiez|Bolle & Matz|[0-9]{1,2}[AB]|[0-9]{2,3})$"))
+                   place: .labelsOrUnnamed("^(Now|Request|Tidewater|Juno Ardell|Glasshouse|Mara Lindqvoss|Satellite Hearts|Lila Corvane|Kopf hoch, Kiez|Bolle & Matz|[0-9]{1,2}[AB]|[0-9]{2,3})$"))
     }
 
     static var firstLaunchButtons: KnownIssue {
