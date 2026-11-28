@@ -1,0 +1,229 @@
+# Launch posts
+
+Ready to post from Nick's accounts, after the app is live. Replace `[LINK]` with the campaign-tagged link for that channel (launch-plan.md, Campaign links). Images and video follow the artwork rule: the Star Map, a demo library, or blurred covers; no song audio.
+
+## Reddit
+
+### First, ask the moderators
+
+Send this through each subreddit's "Message the mods" link at least two days before you'd post. Post only where they say yes, and only where they say (a weekly thread, a flair, a day).
+
+> **Subject:** Okay to share an app I built for DJs?
+>
+> Hi mods,
+> I'm a college DJ and I built Starhop, an iPhone, iPad and Mac app for planning sets from transitions you know work. It's free to start, with a paid tier.
+> Before posting anything I wanted to ask: is it okay to share it here, and if so, where (a weekly thread, a flair, a certain day)? Happy to follow whatever you prefer, or skip it if it's not a fit.
+> Thanks,
+> Nick
+
+### Where, and what we know of each
+
+I couldn't read the live rules (Reddit blocks automated reading), so these come from older rule posts and mirrors. Check each sidebar before writing.
+
+| Subreddit | Fit | What we know | Plan |
+|---|---|---|---|
+| r/DJs | High | Self-promotion posts (mixes, companies, products) are removed; there's a weekly sharing thread | Ask the mods; if they allow it, one comment in the weekly thread |
+| r/Beatmatch | High (learners) | No unsolicited links or self-promotion in others' posts | Ask the mods; if yes, a feedback post. Otherwise answer harmonic mixing questions without links |
+| r/iosapps | Medium | Developer posts carry a "Dev - Self Promotion" flair; asking for promo codes is banned, and so are "comment for a code" posts | One launch post with the flair; put a code in the post itself |
+| r/macapps | Medium (the Mac) | Self-promotion has to be tagged; mods remove a lot of low-effort posts | One Mac-first post, tagged as they ask |
+| r/SideProject | Medium (the story) | Built for makers sharing projects | The build story post |
+| r/AppleMusic | Low to medium | Unknown | Ask the mods; only if they say yes |
+
+Space them out: one subreddit a day in launch week, never the same text twice. Spend the week before answering questions there.
+
+### r/DJs (a comment in the weekly sharing thread, if allowed)
+
+> I built an app for planning sets from transitions you already know work, and I'd love feedback from people who actually play out.
+>
+> You save a transition (A > B, rated with flames, with cue points and a note if you want). Starhop puts your library on a star map by key and by the links you've saved, gives every song its BPM and key, and tells you which songs should mix next with a plain reason. In Booth you can type a request and it finds a route from what's playing, through mixes you trust first.
+>
+> It's a planner, not a DJ app: it never touches audio, and it hands the set to your DJ app as an Apple Music playlist or an export. iPhone, iPad and Mac, free to start.
+>
+> [LINK]
+>
+> What would make this worth it for you?
+
+### r/Beatmatch (a feedback post, only with the mods' okay)
+
+> **Title:** How do you remember which transitions worked? I built something and want honest feedback from people learning
+>
+> When I started DJing, every blend that worked went in my notes app, and I could never find them again or tell why they worked.
+>
+> So I built Starhop. You jot "A > B" and it saves the pair. Every song gets its BPM and key, and for any song it shows what should mix next and why ("works if you pitch it down a semitone", "8A to 9A, energy up 1"). The Keys view lays your whole library round the key wheel, which made harmonic mixing click for me.
+>
+> It's free for your first 20 transitions and one set, which is plenty to learn on. iPhone, iPad and Mac.
+>
+> [LINK]
+>
+> Mostly I want to know: does the "why" make sense to you, and what's confusing? Disclosure: I made it.
+
+### r/iosapps (with the "Dev - Self Promotion" flair)
+
+> **Title:** I made Starhop, a transition map for DJs (iPhone, iPad and Mac)
+>
+> I'm a college DJ, and Starhop is the app I wanted: it remembers every transition that works and shows you where to go next.
+>
+> - Jot a Transition from anywhere: a widget, Control Center, the Action button, Siri. Type "A > B" and both songs fill in.
+> - Listen: Shazam names the songs at a party and saves the pair.
+> - The Star Map: your library as key-colored stars, by key or by the transitions you've saved.
+> - BPM and key on every song, read for you or set in a tap.
+> - Booth: big type, a Live Activity on the Lock Screen, and routes to any request. (Pro)
+>
+> Free to start, with every Apple Music feature free. Pro is $29.99 a year with two weeks free, $4.99 a month, or $79.99 once. Nothing's ever locked if Pro ends. No account, no tracking.
+>
+> Students: code STUDENTDJ gives two weeks free, then $14.99 for the first year.
+>
+> [LINK]
+>
+> Built in SwiftUI. Happy to answer anything about it.
+
+### r/macapps (tagged as the sidebar asks)
+
+> **Title:** Starhop: plan DJ sets from the transitions you know work, with a djay library import on the Mac
+>
+> I built Starhop for DJs who prep. On the Mac it imports your djay library (a read-only copy, with djay's own BPM and key), takes rekordbox collection XML and folders of music files by drag and drop, and reads files start to end for BPM, key and energy.
+>
+> Then: save transitions, see the library as a star map by key or by link, build sets with every transition checked, and export to rekordbox XML, M3U8 or CSV, or save to Apple Music for free.
+>
+> It's a real Mac app: sidebar, toolbar, menus for every command, keyboard shortcuts, several windows, desktop widgets. Same app on iPhone and iPad, one purchase.
+>
+> Free to start. [LINK]
+>
+> Starhop isn't affiliated with djay or Algoriddim, or rekordbox or AlphaTheta.
+
+### r/SideProject (the build story)
+
+> **Title:** I'm a college DJ, and I built the app I wanted for my transition notes
+>
+> My transitions lived in my notes app: "Song A > Song B 🔥🔥" lines with no BPM, no key and no way to find them mid-set. So I made Starhop.
+>
+> What it does: save transitions in seconds (or paste your old notes), see your library as a star map, get BPM and key on every song, and route from what's playing to any request.
+>
+> What I learned:
+> 1. Start from what people already do. Paste Notes reads my old notes as they are.
+> 2. Free should be useful. Every Apple Music feature is free, and nothing locks if you stop paying.
+> 3. Ship on every device you use. I DJ from a Mac and prep on my phone.
+>
+> [LINK]
+>
+> I'd love feedback, especially on the first five minutes.
+
+`[Nick to check.]` An alternative title, only if Nick wants to tell that story: "I'm a college DJ who doesn't write code, and I shipped a native iPhone, iPad and Mac app with Claude." It would draw a crowd on r/SideProject, but it's his story to tell or not.
+
+## Discord
+
+### Ask an admin first
+
+> Hi! I'm Nick, a college DJ. I built Starhop, an app for planning DJ sets from transitions you know work (iPhone, iPad and Mac). Is there a channel where it's okay to share it? Totally fine if not.
+
+### The post (in the channel they name)
+
+> Made an app for DJs who keep transition notes: **Starhop**. Save "A > B" in seconds, see your library as a star map by key, get BPM and key on every song, and in Booth, type a request and it routes there from what's playing. Free to start, iPhone, iPad and Mac.
+> [LINK]
+> Feedback very welcome, especially from anyone who takes requests all night.
+
+### For a college DJ club's server
+
+> Hey all, I made a code for [CLUB NAME] for Starhop, the transition map app I built: **[CODE]** gets you two weeks of Pro free, then $14.99 for your first year (normally $29.99).
+> Starhop remembers the transitions you know work, gives every song its BPM and key, and in Booth it finds a way to any request. Free to start either way.
+> [LINK]
+
+## Instagram and TikTok captions
+
+Use with the videos in short-videos.md, or these for posts of their own.
+
+**Launch (with video 1):**
+> Someone asks for a song that's nowhere near your set. Starhop finds the way there, through mixes you already trust.
+> Out now on iPhone, iPad and Mac. Free to start, link in bio.
+> #djtips #djlife #collegedj #songrequest #djapp
+
+**Launch carousel (Instagram; Star Map art and captioned frames, no covers):**
+> Starhop is out. 5 things it does:
+> 1. Save a transition in seconds
+> 2. Your library as a star map, by key
+> 3. BPM and key on every song
+> 4. Which songs should mix next, and why
+> 5. A route to any request (Pro)
+> Link in bio.
+> #djtips #harmonicmixing #djing #setprep #djapp
+
+**Students (from the semester wave):**
+> DJ in college? Code STUDENTDJ: two weeks of Starhop Pro free, then $14.99 for your first year. Ask your DJ club, they might have their own.
+> #collegedj #djtips #studentdj #djlife #djapp
+
+**New Year's Eve:**
+> NYE prep: save the midnight run as a set, check every transition, and keep Booth on the Lock Screen all night. Starhop, link in bio.
+> #nye #newyearseve #djlife #djtips #djapp
+
+**Bio (both platforms, 150 characters max on Instagram):**
+> Your transitions, mapped. The DJ transition map for iPhone, iPad and Mac. Made by a college DJ.
+
+## X and Threads
+
+Under 280 characters each, so the same text works on both. On Threads, a single post can take the whole thread's text (500 max).
+
+**Launch thread:**
+
+1. > Starhop is out on iPhone, iPad and Mac. It remembers every transition that works and shows you where to go next. Built by a college DJ who was tired of transition notes in his notes app. [LINK]
+2. > Save a transition in seconds: type "A > B" in Jot, or tap Listen and let Shazam name both songs at a party. Or paste your old notes and it finds everything.
+3. > Your library becomes a star map: by key round the wheel, or by the transitions you've saved. Every song gets its BPM and key, and Try Next says what should mix next and why.
+4. > The part I use most: in Booth, type a request and Starhop finds a route from what's playing, through mixes you already trust. Free to start; every Apple Music feature is free.
+
+**Singles for later weeks:**
+
+- > Someone asks for a song miles from your set. Starhop finds the route there in a few hops. That's the whole pitch. [LINK]
+- > Pasted my transition notes into Starhop. It found the songs, the links and the 🔥 ratings, and drew the whole thing as a star map.
+- > Students: code STUDENTDJ gets you two weeks of Starhop Pro free, then $14.99 for your first year. [LINK]
+- > This week in Starhop: [WHAT SHIPPED], because a DJ asked for it. Keep the requests coming.
+- > NYE set prep: the midnight run saved as a set, every transition checked, Booth on the Lock Screen all night.
+
+Bluesky and Mastodon take the same posts if Nick wants them; the iOS developer crowd is active on both.
+
+## Product Hunt
+
+Schedule it a week ahead for Wednesday, Dec 9, 12:01am PT. Never ask for upvotes (Product Hunt's own rule); ask for feedback.
+
+| Field | Text | Count |
+|---|---|---|
+| Name (40) | Starhop | 7 |
+| Tagline (60) | Map the DJ transitions you trust and route to any request | 57 |
+| Topics (up to 3) | Music, iOS, Mac | |
+| Links | The App Store page (campaign `producthunt`) and christoforakis.com/starhop | |
+| Promo offer text (25) | Half off your first year | 24 |
+| Promo code (15) | PRODUCTHUNT | 11 |
+| Pricing | Free, with in-app purchases | |
+
+**Description (500):**
+
+> Starhop remembers every transition that works and shows you where to go next. Save a mix in seconds with Jot or Listen, or paste the notes you already keep. See your library as a star map, by key or by the transitions you've saved. Every song gets its BPM and key, and Try Next says what should mix next, and why. In Booth, type a request and Starhop routes there from what's playing. It's a planner, not a DJ app: it never touches audio. Free to start, on iPhone, iPad and Mac.
+
+**Maker's first comment:**
+
+> Hi Product Hunt! I'm Nick, a college DJ. I play house, pop and German party rap, and every transition that worked went into my notes app: "Song A > Song B 🔥🔥" lines with no BPM, no key, and no way to find one mid-set.
+>
+> Starhop is what I wanted instead:
+> 1. **Save what works.** Jot "A > B" from a widget, Control Center or the Action button, tap Listen at a party, or paste your old notes.
+> 2. **See where it leads.** The Star Map lays your library round the key wheel or draws the transitions you've saved, and Try Next suggests what should mix next with a plain reason.
+> 3. **Get to any request.** Someone asks for a song miles from your set; Booth finds a route from what's playing, through mixes you trust first.
+>
+> A few things I cared about: every Apple Music feature is free, nothing gets locked if you stop paying, there's no account and no tracking, and it's a real app on iPhone, iPad and Mac.
+>
+> Code PRODUCTHUNT gets you half off your first year of Pro.
+>
+> I'd love to know: what's the first thing you'd want it to do that it doesn't?
+
+`[Nick to check the personal lines.]`
+
+**Gallery (1270 x 760), in order.** Recompose the store frames (app-store/screenshots.md) at this size: they use the art director's demo library, so they're free of real album art.
+
+1. The Star Map in Links, the whole sky. "Your transitions, mapped"
+2. The route lit gold. "Find the way to any request (Pro)"
+3. Jot with "Velvet Static > Dovetail". "Save a transition in seconds"
+4. The Star Map in Keys, the wheel full. "Your library, round the key wheel"
+5. Glasshouse's Song page with Try Next. "Every song gets its BPM and key"
+6. The set "Friday at Kiln" with its flow chart. "Plan the set, check every mix"
+7. The Mac's Star Map with the sidebar and inspector. "On iPhone, iPad and Mac"
+
+**Thumbnail (240 x 240):** the app icon.
+
+**Video (optional):** the App Preview itself (demo library, silent).
