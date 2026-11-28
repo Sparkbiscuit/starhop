@@ -326,14 +326,13 @@ private struct SetPageContent: View {
                 .transition(.opacity)
         }
         if SetFlow(songs: songs).isChartable {
-            Group {
-                // The free plan's flow chart is its one set's: the first made.
-                if proGate.allowance.showsFlowChart(for: setlist.id, among: library.setlists) {
-                    SetFlowChart(songs: songs)
-                } else {
-                    LockedFlowChart { proGate.present(.upgrade) }
-                }
-            }
+            // The free plan's flow chart is its one set's, the first made; on the rest it's locked, and
+            // draws in place once Pro comes on.
+            SetFlowChart(
+                songs: songs,
+                onSeePlans: proGate.allowance.showsFlowChart(for: setlist.id, among: library.setlists)
+                    ? nil : { proGate.present(.upgrade) }
+            )
             .setRowInsets(margin: margin, top: 4, bottom: 14)
             .listRowSeparator(.hidden)
             .setClearRowBackground()

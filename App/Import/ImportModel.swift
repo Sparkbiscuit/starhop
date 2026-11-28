@@ -140,14 +140,19 @@ final class ImportModel {
     }
 
     /// Every import has finished and its sheets have gone: a free library they took over the limit is
-    /// offered the plans, "Keep all N transitions".
+    /// offered the plans, "Keep all N transitions", 0.6s later, once (docs/design/plans-screen.md). Not if
+    /// another import has started by then: it never comes up over one.
     private func offerToKeepImports() {
         guard let before = transitionsBefore else { return }
         transitionsBefore = nil
         guard let after = try? library.database?.transitions.count(),
               let reason = PlanAllowance.afterImport(isPro: proGate.isPro, transitionsBefore: before, transitionsAfter: after)
         else { return }
-        proGate.present(reason)
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !isOccupied, queued.isEmpty else { return }
+            proGate.present(reason)
+        }
     }
 
     /// A review that waits for the reading sheet to leave before its own is asked for.

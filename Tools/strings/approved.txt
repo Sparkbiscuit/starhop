@@ -198,7 +198,6 @@ command.unstar
 flow.legend.bpm
 flow.legend.energy
 flow.spoken
-set.flowChart.pro
 ideas.count
 ideas.empty.title
 ideas.new
@@ -799,5 +798,7 @@ plans.reassurance
 plans.notNow
 plans.lifetimeOwned
 plans.see
+plans.locked.flowChart
+plans.locked.flowChart.spoken
 pro.lifetimeNote.message
 pro.manageSubscriptions

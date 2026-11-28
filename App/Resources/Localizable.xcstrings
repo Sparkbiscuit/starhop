@@ -6497,6 +6497,30 @@
         }
       }
     },
+    "plans.locked.flowChart" : {
+      "comment" : "Over a set's dimmed flow chart on the free plan, for every set but the first one made (after an import or once Pro lapsed), above See Plans.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See this set's energy, BPM and key with Starhop Pro."
+          }
+        }
+      }
+    },
+    "plans.locked.flowChart.spoken" : {
+      "comment" : "VoiceOver for a set's locked flow chart on the free plan; See Plans is its action.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flow chart, with Starhop Pro"
+          }
+        }
+      }
+    },
     "plans.notNow" : {
       "comment" : "Closes the plans sheet on the Mac, and the note to a lifetime owner whose subscription still renews.",
       "extractionState" : "manual",
@@ -7261,18 +7285,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This set's empty"
-          }
-        }
-      }
-    },
-    "set.flowChart.pro" : {
-      "comment" : "In place of a set's flow chart on the free plan, for every set but the first one made (after an import or once Pro lapsed).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The flow chart for this set comes with Starhop Pro."
           }
         }
       }

@@ -69,7 +69,7 @@ final class ProStore {
 
     /// Where to manage a subscription on the Mac, where macOS 26 has no `manageSubscriptionsSheet`.
     static let manageSubscriptionsURL = URL(string: "https://apps.apple.com/account/subscriptions")!
-    /// The plans screen's policy links (App Review 3.1.2), on the public pages (track E publishes them).
+    /// The plans screen's policy links (App Review 3.1.2), on Starhop's public site.
     static let termsURL = URL(string: "https://christoforakis.com/starhop/terms/")!
     static let privacyURL = URL(string: "https://christoforakis.com/starhop/privacy/")!
 
