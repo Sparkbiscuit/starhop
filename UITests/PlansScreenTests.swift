@@ -49,14 +49,18 @@ final class PlansScreenTests: StarhopUITestCase {
         waitFor(restore, "Restore Purchases", settle: 1)
         XCTAssertTrue(restore.isHittable, "Restore Purchases is on screen")
         restore.tap()
-        let signIn = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts["Sign in to Apple Account"]
-        let cancel = signIn.buttons["Cancel"]
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // "Sign in to Apple Account", matched on its start: the whole title didn't match as typed (a no-break
+        // space in "Apple Account", most likely).
+        let signIn = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@", "Sign in to Apple")).firstMatch
+        let cancel = springboard.alerts.buttons.matching(NSPredicate(format: "label == %@", "Cancel")).firstMatch
         // Left up, the sign-in would sit over every test after this one.
         addTeardownBlock { @MainActor in
             if cancel.exists { cancel.tap() }
         }
+        pause(3)
+        attachShot("plans-restore-signin")
         waitFor(signIn, "the App Store's sign-in after Restore Purchases", settle: 0.5)
-        attachShot("plans-restore-signin", settle: 0.3)
         cancel.tap()
         XCTAssertTrue(signIn.waitForNonExistence(timeout: 5), "Cancel closes the sign-in")
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: restore)
@@ -94,6 +98,8 @@ final class PlansScreenTests: StarhopUITestCase {
         let app = try launch(.madeUp, "-StarhopPro", "free", "-StarhopPlans", "onboarding", largestText: true)
         waitFor(byID(app, "plans.title"), "the plans screen at AX5", settle: 1)
         waitForPrices(app)
+        XCTAssertTrue(byID(app, "plans.continueFree").isHittable, "Continue Free stays in the bar, not its overflow menu")
+        XCTAssertTrue(byID(app, "plans.restore").isHittable, "and Restore Purchases beside it")
         attachShot("plans-onboarding-ax5", settle: 0.3)
     }
 

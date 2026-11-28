@@ -302,6 +302,11 @@ struct PlansSheet: View {
                 restoreButton
                     .font(.body)
                     .foregroundStyle(Color.ink1)
+                    // The bar's words stay at the default size, as the system caps a bar's, so Restore
+                    // Purchases and Continue Free both fit across a phone at the largest sizes (at AX5
+                    // Continue Free went into the overflow menu); a long press shows them large.
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .accessibilityShowsLargeContentViewer()
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -313,6 +318,8 @@ struct PlansSheet: View {
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.ink1)
                 }
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                .accessibilityShowsLargeContentViewer()
                 .accessibilityIdentifier("plans.continueFree")
             } else {
                 Button(role: .close) {
