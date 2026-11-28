@@ -1,6 +1,6 @@
 # The plans screen
 
-Starhop Pro's paywall, everywhere it appears. Written 2026-11-28 for track A2 (branch `m3-onboarding`), on top of track A1's `ProStore` and `presentPlans(_ reason: PlansReason)` (branch `m3-storekit`). Products, prices, gating and the 3.1.2 rules are docs/spec/monetization.md; this is how it looks and what it says. Onboarding, which ends on it, is [onboarding.md](onboarding.md).
+Starhop Pro's paywall, everywhere it appears. Written 2026-11-28 for track A2 (branch `m3-onboarding`), on top of track A1's `ProStore` and `presentPlans(_ reason: PlansReason, onPro:)` (branch `m3-storekit`; `onPro` runs when the sheet closes with Pro on). Products, prices, gating and the 3.1.2 rules are docs/spec/monetization.md; this is how it looks and what it says. Onboarding, which ends on it, is [onboarding.md](onboarding.md).
 
 ## The idea
 
@@ -12,7 +12,7 @@ Art director's calls; Nick may overrule.
 - **StoreKit's own controls** (`SubscriptionStoreView`) do the plans, the prices, the trial wording and the buttons. They're localized, they read eligibility, and they meet 3.1.2 as Apple draws it. We add a header and lifetime; we don't redraw prices.
 - **No per-month figure anywhere.** The yearly plan is "$29.99 a year", never "$2.50 a month". The billed amount is then the only price, so it's the most prominent by definition.
 - **The headline follows the reason.** A DJ who hit the 21st transition reads about transitions, not about Booth.
-- **"Continue Free" only in onboarding.** Everywhere else the close is the system's close button: the DJ came to do one thing and knows how to leave.
+- **"Continue Free" only in onboarding.** Everywhere else, `.upgrade` included, the close is the system's close button: the DJ came to do one thing and knows how to leave.
 - **The reassurance line is always there:** free keeps what you made. It's the most persuasive sentence on the screen for a DJ who's worried about lock-in.
 
 ## Layout
@@ -60,6 +60,7 @@ Items 2 to 7 are the store view's marketing content (`SubscriptionStoreView(grou
 | `.export` | Take your set anywhere. | Print it, or open it in rekordbox or any app that reads a playlist. | Exports… |
 | `.sync` | Your library, on every device. | iPhone, iPad and Mac, kept in step through iCloud. | iCloud sync… |
 | `.bigImport(transitions: n)` | Keep all n transitions. | Free holds 20. Pro keeps everything you brought in, and everything after. | Unlimited… |
+| `.upgrade` (Starhop Pro… in the menus, the locked flow chart) | Starhop Pro | Every transition, every set, and the way to any request. | (the usual order) |
 
 **The rows**, in their usual order:
 
@@ -84,8 +85,37 @@ The glyphs are the ones those features already use in the app (Find a Path, Boot
 
 ## Ways in, besides the gates
 
-- **The Mac:** Starhop ▸ Starhop Pro…, under About. **iPhone and iPad:** the Library's More menu, "Starhop Pro…", after Tempo Range. Both open it with `.onboarding`'s words but the system close, not Continue Free.
+- **The Mac:** Starhop ▸ Starhop Pro…, under About. **iPhone and iPad:** the Library's More menu, "Starhop Pro…", after Tempo Range. Both open it as `.upgrade`: onboarding's words, the system close.
 - **A Pro DJ** who opens it sees the store view's own current-plan state, which offers Manage Subscription. A lifetime owner sees a short page instead: the mark, "You have Starhop Pro for good.", and Done.
+
+## The free plan's own surfaces
+
+Where Free meets a Pro feature without a gate's sheet in the way (A1 made these; this is how they look).
+
+### The locked flow chart (every set but the first)
+
+- **The same card** the chart lives in, at the chart's own height, so the set page doesn't jump between a free and a Pro set.
+- **Inside it:** the set's real chart drawn at 20% opacity with no points, labels or interaction, so the DJ sees the shape their set would have; over it, centred, one line in `.subheadline` ink1, "See this set's energy, BPM and key with Starhop Pro.", and 12pt under it a **See Plans** button in the secondary style (surface2, ink1 words, a gold `chart.xyaxis.line` glyph). Not a gold fill: the set page keeps its own.
+- **VoiceOver:** the card is one element, "Flow chart, with Starhop Pro", with See Plans as its action. The dimmed chart isn't read.
+- See Plans opens `presentPlans(.upgrade)`; `onPro` draws the chart in place with `Motion.standard`.
+
+### Sync's status line
+
+- Where the status line says iCloud sync is off or paused for a free DJ, a **See Plans** text button follows it on the same line (wrapping under it if it must), in `goldText`, `.subheadline.weight(.semibold)`. Gold words, not a fill. It opens `presentPlans(.sync)`; `onPro` turns sync on, as the gate does.
+
+### "Keep all N transitions" after an import
+
+- No new surface: when the import's last sheet has closed and the library is over 20, `presentPlans(.bigImport(transitions: n))` opens 0.6s later, once. It never comes up mid-review and never blocks the import, which has already landed.
+
+### Strings for these
+
+| Key | Text |
+|---|---|
+| `plans.locked.flowChart` | See this set's energy, BPM and key with Starhop Pro. |
+| `plans.locked.flowChart.spoken` | Flow chart, with Starhop Pro |
+| `plans.seePlans` | See Plans |
+
+(If A1 already added a See Plans key, use it and drop `plans.seePlans`.)
 
 ## App Store Connect text
 
