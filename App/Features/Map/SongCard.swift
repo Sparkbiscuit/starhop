@@ -476,6 +476,8 @@ private struct CardArt: View {
     let isDimmed: Bool
 
     @Environment(PreviewPlayer.self) private var player
+    /// A finger works this window (iPhone, iPad, a touchscreen MacBook).
+    @Environment(\.isTouchScreen) private var isTouchScreen
     @State private var isHovering = false
 
     private var phase: PreviewGlyph.Phase {
@@ -487,13 +489,10 @@ private struct CardArt: View {
         }
     }
 
+    /// On touch, always; with a pointer, on hover or while it plays.
     private var showsGlyph: Bool {
         guard player.canPlay(song) else { return false }
-        #if os(macOS)
-        return isHovering || player.state(for: song.id) != nil
-        #else
-        return true
-        #endif
+        return isTouchScreen || isHovering || player.state(for: song.id) != nil
     }
 
     /// The glass button's diameter: 44pt at zoom 1, smaller zoomed out (never under 32), so it doesn't cover a
@@ -523,9 +522,7 @@ private struct CardArt: View {
                         .transition(.opacity)
                     }
                 }
-                #if os(iOS)
-                .contentShape(Rectangle().inset(by: min(0, (size - 44) / 2)))
-                #endif
+                .contentShape(Rectangle().inset(by: isTouchScreen ? min(0, (size - 44) / 2) : 0))
         }
         .buttonStyle(PressableButtonStyle())
         .disabled(!player.canPlay(song))

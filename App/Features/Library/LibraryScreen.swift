@@ -267,6 +267,22 @@ private struct LibraryPhoneList: View {
     @Environment(LibraryModel.self) private var library
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list
+                // Opened out and folded again (an iPhone Duo): the list starts where the table was, once
+                // its rows are in.
+                .task(id: app.libraryScrollTarget) {
+                    guard let target = app.libraryScrollTarget else { return }
+                    try? await Task.sleep(for: .milliseconds(100))
+                    guard !Task.isCancelled else { return }
+                    app.libraryScrollTarget = nil
+                    guard let id = songs.first(where: { target.contains($0.id) })?.id else { return }
+                    proxy.scrollTo(id, anchor: .top)
+                }
+        }
+    }
+
+    private var list: some View {
         List {
             if let fits {
                 Section {
@@ -318,6 +334,11 @@ private struct LibraryPhoneList: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowSeparatorTint(.hairline)
+                        .onScrollVisibilityChange(threshold: 0.5) { shown in
+                            app.libraryRow(song.id, isShown: shown, compact: true)
+                        }
+                        // A row scrolled far off gives its cell to another without saying it went.
+                        .onDisappear { app.libraryRow(song.id, isShown: false, compact: true) }
                 }
             }
             if let catalog {

@@ -58,17 +58,22 @@ struct OpenBackupToolbarButton: View {
 
 /// "Or drop the file here." under an empty state's message, on iPad and the Mac.
 struct DropHint: View {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
     var body: some View {
-        if DropHint.isShown {
+        if isShown {
             Text(.emptyDropHint)
         }
     }
 
-    static var isShown: Bool {
+    /// Where there's room for another app beside this one to drag a file from: a window regular across.
+    private var isShown: Bool {
         #if os(macOS)
         true
         #else
-        UIDevice.current.userInterfaceIdiom == .pad
+        sizeClass == .regular
         #endif
     }
 }

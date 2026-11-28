@@ -10,9 +10,13 @@ import Security
 /// iCloud sync for the whole app (docs/plans/sync.md): one `CloudSyncEngine` over the library's database,
 /// for every window, started once the library opens, unless the launch says not to (`SyncLaunch`: a
 /// Release build before `SyncLaunch.isOnInRelease` flips, a Debug build on the real library rather than a
-/// `-StarhopScratch` one, the `-StarhopSyncOff` kill switch, a simulator, a build signed without iCloud).
-/// When it doesn't start, nothing here touches CloudKit and the app doesn't register for pushes. Everything
-/// else is the engine's: local edits are marked by the database's triggers and go up on their own.
+/// `-StarhopSyncOff` kill switch, a simulator, a build signed without iCloud, or no Starhop Pro).
+/// When it doesn't start, nothing here touches CloudKit. Everything else is the engine's: local edits are
+/// marked by the database's triggers and go up on their own.
+///
+/// Sync is Pro (docs/spec/monetization.md). The decision is asked again whenever Pro changes
+/// (`proChanged(_:)`): buying or restoring Pro starts the engine, and Pro lapsing stops it, with this
+/// device's changes waiting in its pending table until Pro is back. The status row says which.
 ///
 /// This model only wires it to the app: pushes go to the engine, the app coming to the front retries
 /// (`SyncCoordinator.retry()`, so a full iCloud tries again once there's room), and the status row, the two
@@ -23,8 +27,11 @@ final class SyncModel {
     /// The app's one model: the app delegates hand it pushes, and every window and the Mac's Settings read it.
     static let shared = SyncModel()
 
-    /// This launch's decision, made once at startup.
-    let decision: SyncLaunch.Decision
+    /// Whether sync runs: made at startup from the Pro the last launch knew, and again when Pro changes.
+    private(set) var decision: SyncLaunch.Decision
+    /// Whether this launch would sync on Pro. The app delegates register for pushes on it, so a purchase
+    /// later in the launch hears the other device at once; with no engine, a push goes unanswered.
+    let syncsOnPro: Bool
     private(set) var display: SyncDisplay
     /// The question on screen, if any. A pause asks once per launch on its own; Not Now leaves sync paused,
     /// and the status row's Resume Sync… asks again.
@@ -46,6 +53,7 @@ final class SyncModel {
     @ObservationIgnored private var asked: SyncQuestion?
     @ObservationIgnored private var observation: AnyDatabaseCancellable?
     @ObservationIgnored private var pendingRefresh: Task<Void, Never>?
+    @ObservationIgnored private var plan: SyncLaunch.Plan
 
     #if DEBUG
     /// The running engine, for the two-device soak's driver (App/Debug/SoakDriver.swift).
@@ -54,17 +62,50 @@ final class SyncModel {
     var debugStartFailed: Bool { startFailed }
     #endif
 
-    init(decision: SyncLaunch.Decision = SyncModel.launchDecision()) {
+    init(plan: SyncLaunch.Plan = SyncModel.plan(ProStore.rememberedStatus())) {
+        self.plan = plan
+        let decision = Self.launchDecision(plan: plan)
         self.decision = decision
+        self.syncsOnPro = plan == .pro ? decision == .start : Self.launchDecision(plan: .pro) == .start
         self.display = SyncDisplay(decision: decision, status: nil)
         #if DEBUG
         if case let .off(reason) = decision { rawStatus = "off: \(reason.why)" }
         #endif
     }
 
-    /// Whether this launch syncs at all: the app delegates register for pushes only then.
+    /// Whether sync runs now.
     var isEnabled: Bool {
         decision == .start
+    }
+
+    /// Starhop Pro changed (StoreKit's first answer at launch, a purchase, a restore, a lapse): decides again.
+    /// Pro lapsing stops the engine; `start(library:)` starts it again once Pro is back.
+    func proChanged(_ status: ProStore.Status) async {
+        let plan = Self.plan(status)
+        guard plan != self.plan else { return }
+        self.plan = plan
+        decision = Self.launchDecision(plan: plan)
+        #if DEBUG
+        if case let .off(reason) = decision { rawStatus = "off: \(reason.why)" }
+        #endif
+        if !isEnabled, let engine {
+            self.engine = nil
+            observation = nil
+            pendingRefresh?.cancel()
+            pendingRefresh = nil
+            await engine.stop()
+            self.status = nil
+        }
+        update()
+    }
+
+    /// Starhop Pro as sync sees it.
+    static func plan(_ status: ProStore.Status) -> SyncLaunch.Plan {
+        switch status {
+        case .pro: .pro
+        case .free: .free
+        case .lapsed: .lapsed
+        }
     }
 
     // MARK: - Starting
@@ -224,7 +265,7 @@ final class SyncModel {
 
     // MARK: - The launch's decision
 
-    nonisolated static func launchDecision() -> SyncLaunch.Decision {
+    nonisolated static func launchDecision(plan: SyncLaunch.Plan) -> SyncLaunch.Decision {
         #if targetEnvironment(simulator)
         let isSimulator = true
         #else
@@ -234,7 +275,9 @@ final class SyncModel {
         let isDebugBuild = true
         // Debug builds sync only a scratch library: a launch with no arguments (a silent push waking the app
         // in the background) opens the real one, and must not sync it (SyncLaunch.OffReason.realLibraryInDebug).
-        let isScratchLibrary = LibraryModel.opensScratchLibrary
+        // The demo store's library (`-StarhopDemoStore`, the store screenshots) never syncs: it reads as not
+        // scratch here, so the decision is off whatever the signing.
+        let isScratchLibrary = LibraryModel.opensScratchLibrary && !DebugFlags.isDemoStore
         #else
         // Release: off until SyncLaunch.isOnInRelease flips, whatever the flags (the schema isn't in
         // CloudKit's Production environment yet). The entitlement isn't even read.
@@ -245,7 +288,7 @@ final class SyncModel {
         return SyncLaunch.decide(
             arguments: ProcessInfo.processInfo.arguments, defaults: UserDefaults.standard,
             isSimulator: isSimulator, isEntitled: hasICloudEntitlement(), isDebugBuild: isDebugBuild,
-            isScratchLibrary: isScratchLibrary
+            isScratchLibrary: isScratchLibrary, plan: plan
         )
     }
 

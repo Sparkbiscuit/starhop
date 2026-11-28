@@ -181,28 +181,48 @@ public struct SyncStore: Sendable {
         }
     }
 
+    /// A save that landed: the record, its new change tag, and what this run sent in it (nil when this run
+    /// didn't build it).
+    typealias Saved = (recordName: String, systemFields: Data?, sent: (seq: Int64, fields: SyncFields)?)
+
     /// A save landed: the server's copy is now what was sent. Clears the pending change it carried.
     /// - Returns: true when the record changed again since, so it still needs sending.
     @discardableResult
     func didSave(recordName: String, systemFields: Data?, sent: (seq: Int64, fields: SyncFields)?) throws -> Bool {
-        try writer.write { db in
-            guard let known = try Self.known(recordName, db) else { return false }
-            if let sent {
-                try db.execute(
-                    sql: "UPDATE \(SyncTables.record) SET systemFields = ?, base = ? WHERE recordName = ?",
-                    arguments: [systemFields, try SyncFieldsJSON.text(sent.fields), recordName]
-                )
-                try Self.clearPending(known.type, known.localID, upTo: sent.seq, db)
-            } else {
-                // A save this run didn't build (a relaunch while it was in flight): keep the new change tag
-                // and leave the pending change, which is sent again against it.
-                try db.execute(
-                    sql: "UPDATE \(SyncTables.record) SET systemFields = ? WHERE recordName = ?",
-                    arguments: [systemFields, recordName]
-                )
-            }
-            return try Self.pendingRow(known.type, known.localID, db) != nil
+        try writer.write { db in try Self.landSave(recordName: recordName, systemFields: systemFields, sent: sent, db) }
+    }
+
+    /// A send's saves that landed, in one transaction, so the `syncPending` observers fire once per send
+    /// rather than once per record.
+    /// - Returns: the names of the records that changed again since, in order, so they still need sending.
+    func didSave(_ saves: [Saved]) throws -> [String] {
+        guard !saves.isEmpty else { return [] }
+        return try writer.write { db in
+            try saves.filter { save in
+                try Self.landSave(recordName: save.recordName, systemFields: save.systemFields, sent: save.sent, db)
+            }.map(\.recordName)
         }
+    }
+
+    private static func landSave(
+        recordName: String, systemFields: Data?, sent: (seq: Int64, fields: SyncFields)?, _ db: Database
+    ) throws -> Bool {
+        guard let known = try Self.known(recordName, db) else { return false }
+        if let sent {
+            try db.execute(
+                sql: "UPDATE \(SyncTables.record) SET systemFields = ?, base = ? WHERE recordName = ?",
+                arguments: [systemFields, try SyncFieldsJSON.text(sent.fields), recordName]
+            )
+            try Self.clearPending(known.type, known.localID, upTo: sent.seq, db)
+        } else {
+            // A save this run didn't build (a relaunch while it was in flight): keep the new change tag
+            // and leave the pending change, which is sent again against it.
+            try db.execute(
+                sql: "UPDATE \(SyncTables.record) SET systemFields = ? WHERE recordName = ?",
+                arguments: [systemFields, recordName]
+            )
+        }
+        return try Self.pendingRow(known.type, known.localID, db) != nil
     }
 
     /// A delete landed, or the record was already gone. Forgets the server's copy, and the pending delete.

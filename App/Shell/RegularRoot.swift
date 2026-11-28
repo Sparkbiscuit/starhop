@@ -132,6 +132,7 @@ struct RegularRoot: View {
             // flat grey panel beside the sky.
             .scrollContentBackground(.hidden)
             .background(Color.nightNavy)
+            .modifier(TouchSidebarRows())
             #else
             // iPadOS's sidebar glass reads as a neutral grey beside the night; surface1 under it keeps the
             // temperature across the split (desk 2026-11-17-whole-app, item 10).
@@ -150,6 +151,8 @@ struct RegularRoot: View {
                     .padding(.trailing, 20)
                     .padding(.vertical, 10)
             }
+            // About Starhop, below it (App/About).
+            .modifier(AboutSidebarFoot())
             #endif
         } detail: {
             NavigationStack(path: detailPath) {
@@ -203,6 +206,15 @@ struct RegularRoot: View {
         // Upright, `.automatic` starts with the sidebar away whatever `columns` says, so the first launch (or
         // one after it was left showing) brings it in just after, over the map (usability-2, 1, and its gate).
         .task {
+            // Only as the window opens: a split view made again because the window grew (an iPhone Duo
+            // opened out, an iPad split widened) keeps what you were looking at in front, and its own first
+            // layout isn't saved as the person's choice.
+            if app.hasChangedLayout {
+                isOpeningAtLaunch = true
+                try? await Task.sleep(for: .milliseconds(600))
+                isOpeningAtLaunch = false
+                return
+            }
             guard savedSidebar != "hidden" else { return }
             isOpeningAtLaunch = true
             defer { isOpeningAtLaunch = false }
@@ -327,6 +339,20 @@ struct RegularRoot: View {
     }
 }
 
+#if os(macOS)
+/// A touchscreen MacBook: the sidebar's large rows, so a finger lands on the place it means. Elsewhere the
+/// size the person chose in System Settings stays.
+private struct TouchSidebarRows: ViewModifier {
+    @Environment(\.isTouchScreen) private var isTouchScreen
+
+    func body(content: Content) -> some View {
+        content.transformEnvironment(\.sidebarRowSize) { size in
+            if isTouchScreen { size = .large }
+        }
+    }
+}
+#endif
+
 /// A row in the sidebar: a place, or one set or chain.
 enum SidebarItem: Hashable {
     case section(AppSection)
@@ -399,7 +425,7 @@ private struct SidebarSetRow: View {
         .contextMenu {
             Button { app.requestRenameSet(setlist.id) } label: { Text(.commandRename) }
             Button {
-                if let copy = actions.duplicateSet(setlist.id) { app.showSet(copy.id) }
+                app.duplicateSet(setlist.id, using: actions)
             } label: { Text(.commandDuplicate) }
             Divider()
             Button(role: .destructive) { app.requestDeleteSet(setlist.id) } label: {

@@ -123,6 +123,8 @@ final class AppModel {
     func findPath(from fromID: String? = nil, to toID: String? = nil) {
         // Booth's cover is up: a sheet on the window under it would wait there until End Night.
         guard !isBoothPresented else { return }
+        // Paths to a request are Pro: every way in (the menus, the map, the Library, Song) comes through here.
+        guard allows(.feature(.paths)) else { return }
         routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
     }
 
@@ -158,7 +160,16 @@ final class AppModel {
     /// Opens Jot a Transition, starting from the song you're on: the map's focus while the tree shows, or
     /// the one song selected in the Library.
     func jot() {
-        jotRequest = JotRequest(fromSongID: jotStartSongID)
+        requestJot(JotRequest(fromSongID: jotStartSongID))
+    }
+
+    /// Opens Jot with `request`, unless the free plan is full (the plans sheet comes up instead). Every way
+    /// into Jot comes through here: Add, ⌘N, a song's Jot, Try Next, the links, Siri, the quick action and
+    /// the controls (`jotFromOutside`).
+    func requestJot(_ request: JotRequest) {
+        // Bought from the plans sheet: Jot opens as asked.
+        guard allows(.newTransition, onPro: { [weak self] in self?.jotRequest = request }) else { return }
+        jotRequest = request
     }
 
     /// The song a jot starts from here, if any.
@@ -238,6 +249,19 @@ final class AppModel {
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
     var isGoToSongPresented = false
 
+    // MARK: Starhop Pro (App/Pro)
+
+    /// The window's plans sheet (`PlansHost`): `presentPlans` and every gate outside a sheet put their
+    /// request here.
+    let plans = PlansSlot()
+
+    /// The free plan, asked at the window's entry points (`allows(_:)`). `RootView` sets it from the app's
+    /// `ProStore` and the library; until then (previews) everything is allowed.
+    @ObservationIgnored var proGate = ProGate.allowAll
+
+    /// Redeem Code: the App Store's offer code sheet (the Library's More menu, the Mac's Starhop menu).
+    var isRedeemCodePresented = false
+
     /// A file is being dragged over the window: the drop overlay shows (over the detail column on iPad
     /// and the Mac, over the whole window on iPhone).
     var isDropTargeted = false
@@ -252,20 +276,123 @@ final class AppModel {
     /// Set by the root from the size class: compact pushes Song and presents a transition as a sheet,
     /// regular opens the inspector. The iPhone has no tab for Ideas or Import, so going compact on Ideas
     /// moves to Library with Ideas pushed on it, and on Import to Library. Going regular moves a transition
-    /// the sheet was showing to the inspector.
+    /// the sheet was showing to the inspector. A window changes while it runs (an iPhone Duo folded or opened
+    /// out, an iPad split resized), and what was open comes with it (`carryToCompact`, `carryToRegular`).
     var isCompact = false {
         didSet {
+            // The root's first word is the window's launch layout, not a change.
+            let changed = hasLayout && isCompact != oldValue
+            hasLayout = true
+            if changed {
+                hasChangedLayout = true
+                // The Library opens where it was: the other layout's list starts at the first song that
+                // was showing.
+                if section == .library, let shown = libraryShownIDs[oldValue], !shown.isEmpty {
+                    libraryScrollTarget = shown
+                }
+            }
             if isCompact {
                 switch section {
                 case .ideas: showIdeas()
                 case .importing: showAddSongs()
-                case .map, .library, .sets: break
+                case .map, .library, .sets: if changed { carryToCompact() }
                 }
             } else if let presented = presentedTransition {
                 presentedTransition = nil
                 inspectedTransitionID = presented.id
                 isInspectorPresented = true
+            } else if changed {
+                carryToRegular()
             }
+        }
+    }
+
+    /// The root has said which layout the window has (`isCompact`).
+    @ObservationIgnored private var hasLayout = false
+
+    /// The Library's songs on screen, in the iPhone's list (`true`) and in the table (`false`), each kept
+    /// by its own rows so the one going away when the window folds or opens out still says where it was.
+    @ObservationIgnored private var libraryShownIDs: [Bool: Set<String>] = [:]
+    /// Songs that were showing in the Library's other layout: the list or table that shows next scrolls to
+    /// the first of them in its own order, then clears this.
+    var libraryScrollTarget: Set<String>?
+
+    /// A Library row came on screen or went off it (`libraryShownIDs`).
+    func libraryRow(_ id: String, isShown: Bool, compact: Bool) {
+        if isShown {
+            libraryShownIDs[compact, default: []].insert(id)
+        } else {
+            libraryShownIDs[compact]?.remove(id)
+        }
+    }
+    /// The window has changed between compact and regular since it opened, so a root appearing now is the
+    /// window folding or opening out, not launching (`RegularRoot` brings its upright sidebar in only at a
+    /// launch).
+    private(set) var hasChangedLayout = false
+
+    /// The window went compact: what its inspector showed comes as the iPhone shows it. A transition
+    /// becomes the sheet. A song the person opened (a Library row, the focus card's ›, a set's song) becomes
+    /// the page on top of its tab's stack, and a stack that already ends on that song (it was compact before)
+    /// is kept whole, so a fold, an unfold and a fold come back to the same pages. A stack left from before
+    /// that ends on a song the inspector has since let go of goes back to its root.
+    private func carryToCompact() {
+        let shown = isInspectorPresented && section.hasInspector
+        if shown, let id = inspectedTransitionID {
+            inspectedTransitionID = nil
+            presentedTransition = PresentedTransition(id: id)
+            return
+        }
+        switch section {
+        case .map:
+            mapPath = Self.compactPath(mapPath, song: shown ? inspectedSongID : nil)
+        case .library:
+            let selected = selection.count == 1 ? selection.first : nil
+            libraryPath = Self.compactPath(libraryPath, song: shown ? (selected ?? inspectedSongID) : nil)
+        case .sets:
+            // The set's page is on this stack in both layouts; the song goes on top of it.
+            if shown, let song = inspectedSongID, case .set? = setsPath.last {
+                setsPath.append(.song(song))
+            }
+        case .ideas, .importing:
+            break
+        }
+    }
+
+    /// A tab's stack for the song the inspector showed, or none: kept if it ends on that song, else that
+    /// song's page alone. With no song, a stack that ends on one goes back to its root.
+    private static func compactPath(_ path: [AppRoute], song: String?) -> [AppRoute] {
+        guard let song else { return path.last?.songID == nil ? path : [] }
+        return path.last == .song(song) ? path : [.song(song)]
+    }
+
+    /// The window went regular: the page on top of the tab's stack opens where the split view shows it. A
+    /// song's page is the inspector, beside the map, the list or the set; Ideas and Add Songs pushed on the
+    /// Library are their own sections. The Map's and the Library's stacks are kept as they are (the split
+    /// view doesn't show them), so folding again comes back to them (`carryToCompact`).
+    private func carryToRegular() {
+        switch section {
+        case .map:
+            if let song = mapPath.last?.songID { showSong(song) }
+        case .library:
+            switch libraryPath.last {
+            case let .song(id)?:
+                showSong(id)
+            case .ideas?:
+                libraryPath.removeAll()
+                section = .ideas
+            case .addSongs?:
+                libraryPath.removeAll()
+                section = .importing
+            case .set?, nil:
+                break
+            }
+        case .sets:
+            // The detail column shows this stack, so the songs come off it into the inspector.
+            guard let song = setsPath.last?.songID else { return }
+            while setsPath.last?.songID != nil { setsPath.removeLast() }
+            showSong(song)
+        case .ideas, .importing:
+            break
         }
     }
 
@@ -554,16 +681,31 @@ final class AppModel {
     /// the library isn't open or the write failed.
     @discardableResult
     func newSet(kind: Setlist.Kind = .set, using actions: LibraryActions) -> String? {
-        guard let setlist = actions.newSet(kind: kind) else { return nil }
+        guard allows(.newSet), let setlist = actions.newSet(kind: kind) else { return nil }
         showSet(setlist.id)
         requestRenameSet(setlist.id)
         return setlist.id
     }
 
-    /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows).
+    /// Duplicate (the Set menu, a set's context menu, the set page's title menu): a copy named "Friday Late
+    /// Copy", unless the free plan's one set is taken (the plans sheet comes up instead). With `opening`, the
+    /// copy's page opens. Returns the copy's ID.
+    @discardableResult
+    func duplicateSet(_ setID: String, using actions: LibraryActions, opening: Bool = true) -> String? {
+        guard allows(.newSet), let copy = actions.duplicateSet(setID) else { return nil }
+        if opening { showSet(copy.id) }
+        return copy.id
+    }
+
+    /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows). Add Next… and Add
+    /// Before… save a transition, so they ask the free plan first; Add Songs… only fills a set.
     func requestPicker(_ intent: PickerIntent) {
         // As `findPath`: nothing opens under Booth's cover.
         guard !isBoothPresented else { return }
+        switch intent {
+        case .next, .before: guard allows(.newTransition) else { return }
+        case .addToSet: break
+        }
         pickerIntent = intent
     }
 

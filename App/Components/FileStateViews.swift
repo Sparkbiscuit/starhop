@@ -13,10 +13,19 @@ enum FileStateWords {
         case .damaged: .fileDamaged
         case .protected: .fileProtected
         case .tooLong: .fileTooLong
-        case .noTempo: .fileNoTempo
+        case .noTempo: noTempoLine
         case .inCloud: .fileInCloud
         case .reading, .waiting, .read: nil
         }
+    }
+
+    /// The BPM tile is a menu: tapped on iPhone and iPad, clicked on the Mac (as the Song page's other lines).
+    private static var noTempoLine: LocalizedStringResource {
+        #if os(macOS)
+        .fileNoTempoClick
+        #else
+        .fileNoTempo
+        #endif
     }
 
     /// The short reason after the artist in the Couldn't Read list: "Dom Dolla · File not found".

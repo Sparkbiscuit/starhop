@@ -171,7 +171,7 @@ private struct SongScroll: View {
             // glowed through the ‹ glass as the page scrolled, so ‹ read as gold and selected, and Show in Star
             // Map ghosted under the title. Elsewhere a hard edge at accessibility sizes only, so the big inline
             // title never sits on the actions beneath.
-            .scrollEdgeEffectStyle(layout == .page && (UIDevice.current.userInterfaceIdiom == .phone || dynamicTypeSize.isAccessibilitySize) ? .hard : .automatic, for: .top)
+            .scrollEdgeEffectStyle(layout == .page && (sizeClass == .compact || dynamicTypeSize.isAccessibilitySize) ? .hard : .automatic, for: .top)
             #endif
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
@@ -344,7 +344,7 @@ private struct SongTryNext: View {
     private func row(_ suggestion: MixSuggestion) -> some View {
         let other = suggestion.song
         return Button {
-            app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
+            app.requestJot(AppModel.JotRequest(fromSongID: song.id, toSongID: other.id))
         } label: {
             HStack(alignment: .center, spacing: 12) {
                 Color.clear
@@ -382,10 +382,10 @@ private struct SongTryNext: View {
         .accessibilityAddTraits(.isButton)
         // The combined element's own press, which a combined element loses (BoothOptionCard has the story).
         .accessibilityAction {
-            app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
+            app.requestJot(AppModel.JotRequest(fromSongID: song.id, toSongID: other.id))
         }
         .accessibilityAction(named: Text(.songTryNextJot(other.display.title))) {
-            app.jotRequest = AppModel.JotRequest(fromSongID: song.id, toSongID: other.id)
+            app.requestJot(AppModel.JotRequest(fromSongID: song.id, toSongID: other.id))
         }
         .accessibilityIdentifier("song.tryNext.\(other.id)")
         .overlay(alignment: .leading) {
@@ -436,6 +436,7 @@ private struct PageChrome: ViewModifier {
 
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    @Environment(\.proGate) private var proGate
 
     func body(content: Content) -> some View {
         if layout == .page {
@@ -455,7 +456,7 @@ private struct PageChrome: ViewModifier {
                     // one item had been two half-answers.
                     ToolbarItem(placement: .primaryAction) {
                         BoothSongMoreMenu(songID: song.id) {
-                            SongAddToSetMenu(songID: song.id, library: library, actions: actions)
+                            SongAddToSetMenu(songID: song.id, library: library, actions: actions, gate: proGate)
                         }
                     }
                 }

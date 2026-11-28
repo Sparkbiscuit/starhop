@@ -35,7 +35,7 @@ final class SpotlightIndexer {
     func start() {
         guard watcher == nil, CSSearchableIndex.isIndexingAvailable() else { return }
         #if DEBUG
-        if DebugFlags.bool("StarhopScratch") { return }
+        if DebugFlags.isScratch { return }
         #endif
         watcher = Task(priority: .utility) { [library] in
             await library.open()

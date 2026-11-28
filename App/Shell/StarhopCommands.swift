@@ -102,6 +102,8 @@ struct StarhopCommands: Commands {
     }
 
     private func openBooth() {
+        // Booth is Pro. With no window's model, the Booth window is the key one and Booth is open already.
+        if let app, !app.allows(.feature(.booth)) { return }
         if booth.night?.played.isEmpty != false {
             if let song = commandSong {
                 booth.start(song: song.id)
@@ -120,6 +122,22 @@ struct StarhopCommands: Commands {
     }
 
     var body: some Commands {
+        // Starhop ▸ Starhop Pro… and Redeem Code…, under About (docs/design/plans-screen.md, Ways in). The
+        // plans sheet opens in the key window.
+        CommandGroup(after: .appInfo) {
+            Button {
+                app?.presentPlans(.upgrade)
+            } label: {
+                Text(.commandStarhopPro)
+            }
+            .disabled(app == nil)
+            Button {
+                app?.isRedeemCodePresented = true
+            } label: {
+                Text(.commandRedeemCode)
+            }
+            .disabled(app == nil)
+        }
         // Every way in, in the Add Songs page's order (docs/design/usability-1.md, 8): Jot a Transition takes
         // ⌘N, as a new note does in Notes, since it's the thing Starhop is for; then Apple Music, Paste Notes,
         // a file and djay. New Window moves to ⌥⌘N on the Mac, after them with New Set and New Chain.
@@ -400,7 +418,8 @@ struct StarhopCommands: Commands {
         .disabled(!canPick)
         Menu {
             Button {
-                if let songID { actions?.newSet(kind: .set, songIDs: [songID]) }
+                // A new set, so the free plan's one set may be taken (the plans sheet comes up instead).
+                if let songID, app?.allows(.newSet) == true { actions?.newSet(kind: .set, songIDs: [songID]) }
             } label: {
                 Label { Text(.commandNewSet) } icon: { Image(systemName: "plus") }
             }
@@ -534,7 +553,7 @@ struct StarhopCommands: Commands {
         .disabled(!onPage)
         Button {
             // Opens the copy, as the page's own Duplicate does.
-            if let set, let copy = actions?.duplicateSet(set.id) { app?.showSet(copy.id) }
+            if let set, let actions { app?.duplicateSet(set.id, using: actions) }
         } label: {
             Text(.commandDuplicate)
         }

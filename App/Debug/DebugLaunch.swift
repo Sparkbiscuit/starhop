@@ -24,11 +24,26 @@ import SwiftUI
 ///   line and ring can be seen and tested without Apple Music (read by `CatalogBackfillQueue`).
 /// - `-StarhopNoBackground YES`: the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and
 ///   the Try Next widget don't start, so nothing writes to the library but the test (read by `StarhopApp`).
+/// - `-StarhopReviewPrompt on|seeded`: the App Store rating prompt (`ReviewPrompt`) is off in Debug builds, so
+///   no test meets the system's sheet; `on` turns it on with the record as it is, `seeded` with a record that has
+///   been around three days (a night with three transitions, or the tenth transition saved, then asks).
 /// - `-StarhopRekey <title text>[|<title text>...]`: those songs move to `am:` IDs `-StarhopRekeyDelay <seconds>` (5)
 ///   after launch, as the Apple Music backfill moves them (or a sync from another device), so a night or a page
 ///   showing them can be seen to follow.
 /// - `-StarhopVanish <title text>`: that song is deleted `-StarhopVanishDelay <seconds>` (5) after launch, as
 ///   if another device had deleted it, so a Song page, a set page or Booth showing it can be seen to cope.
+/// - `-StarhopDemoStore YES`: open `Demo.sqlite`, a scratch library emptied at every launch, and fill it with the store
+///   screenshots' demo library and its covers (`DemoStore`). Never the real `Library.sqlite`; the analyzer, the Apple
+///   Music backfill, catalog search, Spotlight, the widget and sync all stay off. `-StarhopDemoStoreDir <path>` says
+///   where the library and `covers/` are (the app's tmp folder `StarhopDemo` by default).
+///   The store screenshots' other flags (`Tools/storeshots/shots.txt`): `-StarhopBoothClock "11:41 PM"` fixes Booth's
+///   clock, `-StarhopBoothDemoSongs "<title>|<title>|<title>"` picks the songs `-StarhopBoothDemo` links to,
+///   `-StarhopJotRating <0-5>`, `-StarhopJotNote <text>` and `-StarhopJotFocus notes` fill Jot's rating and note
+///   and put the cursor in the note, `-StarhopPasteNotesText "line|line|..."` fills Paste Notes (`-StarhopPasteNotesRead
+///   YES` then reads it, `-StarhopPasteNotesScroll transitions` scrolls its review to the transitions), and with
+///   the demo store the Song page leaves out its Preview and Apple Music tiles.
+/// - `-StarhopSkyBanner <png>` (with the demo store): renders the sky with no chrome to that file and quits, for the
+///   store's Header art, the site and the Open Graph card (`SkyBanner` lists its size, view, scale, insets and route flags).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -45,6 +60,7 @@ import SwiftUI
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
 /// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
 ///   (`-StarhopSnapshotRectFile`) is of its window.
+/// - `-StarhopOrientation landscape|portrait` (iOS): the window turns, for the store's landscape Booth.
 /// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
 ///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
@@ -104,6 +120,8 @@ import SwiftUI
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
 ///   (read by `SongDetail`).
 /// - `-StarhopFits <title text>`: the Library filtered to the songs that fit after that one.
+/// - `-StarhopLibraryScroll <title text>` (iOS): the Library's list or table scrolls to that song, as it does
+///   to where the other layout was when an iPhone Duo folds or opens out.
 /// - `-StarhopDrop YES`: show the drop overlay.
 /// - `-StarhopAppearance dark|light`
 /// - `-StarhopDemoLinks <title text>`: add made-up transitions around that song (and a step further), so
@@ -131,7 +149,19 @@ import SwiftUI
 ///   many songs instead of the real one, for timing, and `-StarhopNetworkSyntheticLinked <count>` links only
 ///   that many of them (the rest show in the Keys rim, the Links belt and the "No key yet" cluster).
 /// - `-StarhopSoak <step>`: one step of the two-device iCloud sync soak (docs/plans/sync.md, The soak),
-///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps).
+///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps). A soak launch is
+///   Starhop Pro, since sync is.
+/// - Starhop Pro (App/Pro): `-StarhopPro free|pro|lapsed` forces that state and StoreKit isn't asked (read by
+///   `ProStore.debugStatus`); the UI tests pass `pro` unless a test says otherwise, and Tools/shots/shoot.sh
+///   does too. `-StarhopDemoTransitions <n>` leaves the library holding exactly n transitions: made-up ones
+///   top it up (between made-up songs once its own run out of pairs), and the last go if it has more, for the
+///   free plan's 20. `-StarhopPlans <reason>` opens the plans sheet once the library is in, with that reason
+///   (`onboarding`, `transitionLimit`, `setLimit`, `paths`, `booth`, `export`, `sync`, `upgrade`, or
+///   `bigImport:<n>`).
+/// - `-StarhopFlipLayout <seconds>[,<seconds>...]` (iOS): the window swaps compact and regular at each time,
+///   as an iPhone Duo folding or opening out does, without moving a hinge (read by `RootView`).
+/// - `-StarhopTouchScreen YES` (Mac): act as if the window were on a touchscreen MacBook (read by
+///   `TouchScreenWatch`).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
@@ -139,6 +169,9 @@ import SwiftUI
 ///   `empty` opens the empty state. Then `-StarhopBoothMixed <n>` mixes in the first option n times,
 ///   `-StarhopBoothUpNext YES` makes the first option Up Next, `-StarhopBoothRequest <title text>` requests
 ///   that song, and `-StarhopBoothSheet end|night|request` opens that sheet (read by `BoothScreen`).
+///   `-StarhopBoothTabletop tabletop|book[,<seconds>]` turns the iPhone Duo's half-open Booth on and stands in for the
+///   hinge: half open at 110° with the fold across the middle of the window (or down it), on any device;
+///   any other value turns it on with the real hinge (read by `BoothTabletop`).
 ///   `-StarhopBoothPillSeconds <seconds>` keeps Back's pill up that long instead of five seconds.
 ///   `-StarhopBoothDemo YES` adds three made-up transitions out of Now (the best with cues, a technique,
 ///   bars, a played key and a note), and `-StarhopBoothUpNext proven` makes the best of them Up Next;
@@ -148,7 +181,8 @@ import SwiftUI
 enum DebugLaunch {
     /// Before anything opens the database: `-StarhopReset`.
     static func prepare() {
-        if DebugFlags.bool("StarhopReset") {
+        // The demo store starts empty at every launch, like a reset: `databaseURL` makes that Demo.sqlite.
+        if DebugFlags.bool("StarhopReset") || DebugFlags.isDemoStore {
             LibraryModel.deleteDefaultDatabase()
             UserDefaults.standard.removeObject(forKey: AppModel.lastFocusKey)
             UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
@@ -182,11 +216,12 @@ enum DebugLaunch {
     /// The flags that act on a window, in the order they need: import first, then what to make, then where
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
-        "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoStore", "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
+        "StarhopPlans",
     ]
 
     /// The whole-file queue, for `-StarhopDemoFiles`.
@@ -201,6 +236,10 @@ enum DebugLaunch {
             guard let value = DebugFlags.string(flag) else { continue }
             await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
         }
+        // The sky banner: renders the Star Map with no chrome to a PNG and quits (App/Debug/SkyBanner.swift).
+        if SkyBanner.isRequested {
+            await SkyBanner.run(app: app, library: library, player: player)
+        }
         // Last: the sync soak's step, which quits the app when it's done (App/Debug/SoakDriver.swift).
         if SoakDriver.isActive {
             await SoakDriver.run(library: library)
@@ -212,6 +251,8 @@ enum DebugLaunch {
         app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer
     ) async {
         switch flag {
+        case "StarhopDemoStore":
+            if DebugFlags.bool(flag) { await DemoStore.load(app: app, library: library, importer: importer) }
         case "StarhopImport":
             let report = await importer.run(fileURL(value), showSheet: DebugFlags.bool("StarhopShowImportSheet"))
             await waitForLibrary(library, songs: 1)
@@ -226,6 +267,15 @@ enum DebugLaunch {
             let url = FileManager.default.temporaryDirectory.appending(path: "Playlist export.json", directoryHint: .notDirectory)
             try? Data(#"{"playlist": "Friday", "tracks": [1, 2, 3]}"#.utf8).write(to: url)
             _ = await importer.run(url, showSheet: true)
+        case "StarhopOrientation":
+            // `-StarhopOrientation landscape|portrait` (iOS): turns the window, as turning the phone would.
+            #if os(iOS)
+            try? await Task.sleep(for: .milliseconds(800))
+            let mask: UIInterfaceOrientationMask = value.lowercased() == "landscape" ? .landscapeRight : .portrait
+            for scene in UIApplication.shared.connectedScenes {
+                (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+            }
+            #endif
         case "StarhopSection":
             if let section = AppSection(rawValue: value.lowercased()) { app.show(section) }
         case "StarhopFocus":
@@ -287,6 +337,10 @@ enum DebugLaunch {
             }
         case "StarhopDemoLinks":
             await addDemoLinks(around: value, library: library)
+        case "StarhopDemoTransitions":
+            if let count = Int(value) { await setDemoTransitions(count, library: library) }
+        case "StarhopPlans":
+            if let reason = plansReason(value) { app.presentPlans(reason) }
         case "StarhopDemoSet":
             if DebugFlags.bool(flag) { await addDemoSet(library: library) }
         case "StarhopDemoChain":
@@ -369,6 +423,10 @@ enum DebugLaunch {
             } else {
                 app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
             }
+        case "StarhopLibraryScroll":
+            await waitForLibrary(library, songs: 1)
+            try? await Task.sleep(for: .milliseconds(800))
+            if let song = library.song(titleContaining: value) { app.libraryScrollTarget = [song.id] }
         case "StarhopFits":
             // `-StarhopFits <title text>`: the Library's Fits filter on that song.
             await waitForLibrary(library, songs: 1)
@@ -465,6 +523,57 @@ enum DebugLaunch {
         for link in links { try? database.transitions.save(link) }
         for _ in 0..<50 where library.transitions.count < count + links.count {
             try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoTransitions <n>`: exactly n live transitions, for the free plan's limit. Made-up ones go in
+    /// between the library's songs, in order, and between made-up songs once those run out of pairs; past n,
+    /// the last ones listed are deleted. Debug builds only.
+    private static func setDemoTransitions(_ target: Int, library: LibraryModel) async {
+        guard target >= 0, let database = library.database, let live = try? database.transitions.all() else { return }
+        if live.count > target {
+            for transition in live.suffix(live.count - target) { _ = try? database.transitions.delete(id: transition.id) }
+        } else if live.count < target {
+            var songIDs = ((try? database.songs.songs()) ?? []).map(\.id)
+            var taken = Set(live.map(\.id))
+            var made: [StarhopCore.Transition] = []
+            var extra = 0
+            while live.count + made.count < target {
+                let open = songIDs.lazy.flatMap { from in songIDs.lazy.map { (from, $0) } }
+                    .first { $0.0 != $0.1 && !taken.contains(TransitionID.make(from: $0.0, to: $0.1, kind: .transition)) }
+                guard let (from, to) = open else {
+                    extra += 1
+                    let song = Song(id: "debug-limit-\(extra)", title: "Made-up Song \(extra)", artist: "Starhop Demo", addedAt: Date())
+                    guard (try? database.songs.save(song)) != nil else { return }
+                    songIDs.append(song.id)
+                    continue
+                }
+                let transition = StarhopCore.Transition(from: from, to: to, status: .idea)
+                taken.insert(transition.id)
+                made.append(transition)
+            }
+            for transition in made { try? database.transitions.save(transition) }
+        }
+        for _ in 0..<100 where library.transitions.count != target {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopPlans <reason>`'s reason.
+    private static func plansReason(_ value: String) -> PlansReason? {
+        if value.hasPrefix("bigImport:"), let count = Int(value.dropFirst("bigImport:".count)) {
+            return .bigImport(transitions: count)
+        }
+        switch value {
+        case "onboarding": return .onboarding
+        case "transitionLimit": return .transitionLimit
+        case "setLimit": return .setLimit
+        case "paths": return .paths
+        case "booth": return .booth
+        case "export": return .export
+        case "sync": return .sync
+        case "upgrade": return .upgrade
+        default: return nil
         }
     }
 

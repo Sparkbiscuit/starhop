@@ -179,7 +179,8 @@ shoot_ios() {   # shoot_ios <udid> <out png> <appearance[+contrast]> <args...>
     mkdir -p "$container/tmp"
     cp "$seed" "$container/tmp/"
   fi
-  tmo 60 xcrun simctl launch "$udid" "$bundle" -StarhopAppearance "$appearance" -StarhopNoTips YES "$@" >/dev/null
+  # Starhop Pro last, so a route's own -StarhopPro (free, lapsed) comes first and wins (DebugFlags).
+  tmo 60 xcrun simctl launch "$udid" "$bundle" -StarhopAppearance "$appearance" -StarhopNoTips YES "$@" -StarhopPro pro >/dev/null
   sleep "$wait_ios"
   tmo 60 xcrun simctl io "$udid" screenshot "$png" >/dev/null 2>&1
   tmo 30 xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
@@ -208,7 +209,7 @@ shoot_mac() {   # shoot_mac <out png> <appearance> <args...>
   local size=(-StarhopWindowSize 1280x800)
   [[ " $* " == *" -StarhopWindowSize "* ]] && size=()
   "$binary" -ApplePersistenceIgnoreState YES -StarhopAppearance "$appearance" -StarhopNoTips YES ${size[@]+"${size[@]}"} \
-    -StarhopSnapshotDelay "$mac_delay" -StarhopSnapshotRectFile "$rect_file" "$@" >/dev/null 2>&1 &
+    -StarhopSnapshotDelay "$mac_delay" -StarhopSnapshotRectFile "$rect_file" "$@" -StarhopPro pro >/dev/null 2>&1 &
   local pid=$! t=0
   until [[ -s $rect_file ]] || (( t >= (mac_delay + 20) * 2 )); do sleep 0.5; t=$((t + 1)); done
   local status=0

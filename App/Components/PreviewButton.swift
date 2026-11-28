@@ -36,6 +36,9 @@ struct PreviewButton: View {
     }
 
     @Environment(PreviewPlayer.self) private var player
+    /// A finger works this window (iPhone, iPad, a touchscreen MacBook): the glyph always shows and the art
+    /// takes a 44pt touch.
+    @Environment(\.isTouchScreen) private var isTouchScreen
     @State private var isHovering = false
 
     /// A preview, or the whole song for an Apple Music subscriber.
@@ -95,7 +98,7 @@ struct PreviewButton: View {
                 }
             }
             // 44pt to touch without changing the layout: a 24pt or 32pt cover keeps its size in a row.
-            .contentShape(Rectangle().inset(by: Self.hitInset(artSize)))
+            .contentShape(Rectangle().inset(by: isTouchScreen ? Self.hitInset(artSize) : 0))
             .onHover { isHovering = $0 }
             .animation(.easeOut(duration: 0.15), value: showsArtworkGlyph)
     }
@@ -108,20 +111,14 @@ struct PreviewButton: View {
 
     /// A negative inset that grows a small cover's hit area to 44pt on touch screens.
     private static func hitInset(_ size: CGFloat) -> CGFloat {
-        #if os(iOS)
         min(0, (size - 44) / 2)
-        #else
-        0
-        #endif
     }
 
+    /// On touch, always: nothing waits for a hover a finger can't make. With a pointer, on hover or while
+    /// it plays.
     private var showsArtworkGlyph: Bool {
         guard canPlay else { return false }
-        #if os(macOS)
-        return isHovering || player.state(for: song.id) != nil
-        #else
-        return true
-        #endif
+        return isTouchScreen || isHovering || player.state(for: song.id) != nil
     }
 
     private var overlayLabel: some View {

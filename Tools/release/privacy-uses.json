@@ -3,7 +3,7 @@
     "file": "App/Model/AppModel.swift",
     "category": "UserDefaults",
     "symbol": "UserDefaults",
-    "count": 4,
+    "count": 5,
     "reason": "CA92.1",
     "purpose": "Save the Library's sort order and the last song in focus on the map, in this app only."
   },
@@ -20,6 +20,62 @@
     "category": "UserDefaults",
     "symbol": "UserDefaults",
     "count": 1,
+    "reason": "CA92.1",
+    "purpose": "Read the hidden switch that keeps iCloud sync off on this device (StarhopSyncOff), in this app only."
+  },
+  {
+    "file": "App/Shell/RegularRoot.swift",
+    "category": "UserDefaults",
+    "symbol": "AppStorage, UserDefaults",
+    "count": 2,
+    "reason": "CA92.1",
+    "purpose": "Save whether the iPad's sidebar was last shown or hidden, in this app only."
+  },
+  {
+    "file": "App/Features/Booth/BoothModel.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 9,
+    "reason": "CA92.1",
+    "purpose": "Keep Booth's open night and the nights ended in the last seven days, in this app only (BoothStore)."
+  },
+  {
+    "file": "App/Features/Booth/BoothLiveActivity.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 3,
+    "reason": "CA92.1",
+    "purpose": "Remember which night's Live Activity the person dismissed, in this app only."
+  },
+  {
+    "file": "App/Features/Jot/JotSheet.swift",
+    "category": "UserDefaults",
+    "symbol": "AppStorage",
+    "count": 1,
+    "reason": "CA92.1",
+    "purpose": "Remember that Jot's first-use hint is done, in this app only."
+  },
+  {
+    "file": "App/Features/Network/NetworkModel.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 4,
+    "reason": "CA92.1",
+    "purpose": "Save the stars the person pinned on the Star Map, in this app only."
+  },
+  {
+    "file": "App/Model/ReviewPrompt.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 3,
+    "reason": "CA92.1",
+    "purpose": "Save when the app was first opened, how many sessions, and which version asked for a rating, in this app only."
+  },
+  {
+    "file": "Packages/StarhopStore/Sources/StarhopStore/Sync/SyncLaunch.swift",
+    "category": "UserDefaults",
+    "symbol": "UserDefaults",
+    "count": 2,
     "reason": "CA92.1",
     "purpose": "Read the hidden switch that keeps iCloud sync off on this device (StarhopSyncOff), in this app only."
   },

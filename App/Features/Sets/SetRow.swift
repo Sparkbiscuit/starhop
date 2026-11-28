@@ -11,11 +11,12 @@ struct SetRow: View {
 
     @Environment(LibraryModel.self) private var library
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @WindowDevice private var device
 
     var body: some View {
         let songs = setlist.items.compactMap { library.song($0.songID) }
         HStack(spacing: 14) {
-            SetMosaic(songs: songs, kind: setlist.kind, size: SetLayout.mosaic)
+            SetMosaic(songs: songs, kind: setlist.kind, size: SetLayout.mosaic(device))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: setlist.name)
                     .font(.body.weight(.semibold))

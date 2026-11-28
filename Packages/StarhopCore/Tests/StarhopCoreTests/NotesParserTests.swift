@@ -599,3 +599,67 @@ struct NotesParserRegressionTests {
         #expect(lower.links.first?.kind == .mashup)
     }
 }
+
+/// A pasted list's first line (2026-11-28). The web reads a first line with no separators, in a note of several
+/// lines, as the note's title. A list pasted from Exportify, Music or a notes app starts with a song, though, so
+/// a line that reads as a song is a song: a list marker, or "Title - Artist" with no chains elsewhere in the
+/// note. The names here are invented.
+@Suite("Notes parser: a pasted list's first line")
+struct NotesParserFirstLineTests {
+    private func parse(_ note: String) -> ParsedNotes {
+        NotesParser.parse(notes: [note])
+    }
+
+    @Test("A list of Title - Artist lines keeps its first song")
+    func dashedList() {
+        let parsed = parse("Lantern Road - Mira Vale\nPaper Comets - Ode Lane\nRitual - The Sevens")
+        #expect(parsed.skipped.isEmpty)
+        #expect(parsed.refs.map(\.raw) == ["Lantern Road - Mira Vale", "Paper Comets - Ode Lane", "Ritual - The Sevens"])
+        #expect(parsed.refs.first?.titleHint == "Lantern Road" && parsed.refs.first?.artistHint == "Mira Vale")
+    }
+
+    @Test("Artist - Title lines and an en dash read the same")
+    func artistFirstAndEnDash() {
+        let parsed = parse("Mira Vale – Lantern Road\nOde Lane - Paper Comets")
+        #expect(parsed.skipped.isEmpty)
+        #expect(parsed.refs.count == 2)
+    }
+
+    @Test("A bulleted or numbered first line is a list item, not a title")
+    func bulletedList() {
+        for first in ["- Lantern Road", "• Lantern Road", "1. Lantern Road", "2) Lantern Road"] {
+            let parsed = parse("\(first)\nPaper Comets\nRitual")
+            #expect(parsed.skipped.isEmpty, "\(first)")
+            #expect(parsed.refs.map(\.raw) == ["Lantern Road", "Paper Comets", "Ritual"], "\(first)")
+        }
+    }
+
+    @Test("A plain first line above a list is still its title")
+    func plainTitle() {
+        let parsed = parse("Friday warmup\nLantern Road - Mira Vale\nPaper Comets - Ode Lane")
+        #expect(parsed.skipped.map(\.text) == ["Friday warmup"])
+        #expect(parsed.skipped.first?.reason == .title)
+        #expect(parsed.refs.count == 2)
+    }
+
+    @Test("A title with a dash is still a title when the note chains songs below it")
+    func dashedTitleAboveChains() {
+        let parsed = parse("Friday - warmup\nRitual > Lantern Road\nLantern Road > Paper Comets")
+        #expect(parsed.skipped.map(\.text) == ["Friday - warmup"])
+        #expect(parsed.links.count == 2)
+    }
+
+    @Test("A single line is a song whatever it looks like")
+    func singleLine() {
+        let parsed = parse("Lantern Road - Mira Vale")
+        #expect(parsed.skipped.isEmpty)
+        #expect(parsed.refs.count == 1)
+    }
+
+    @Test("Nick's notes are unchanged: their one title is still skipped")
+    func nicksNotesUnchanged() {
+        let parsed = NotesParser.parse(notes: NickNotes.notes)
+        #expect(parsed.skipped.map(\.text) == ["Dj and such"])
+        #expect(parsed.refs.count == 40 && parsed.links.count == 15)
+    }
+}

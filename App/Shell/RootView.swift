@@ -18,7 +18,9 @@ struct RootView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
-    @State private var app = AppModel()
+    @State private var app: AppModel
+    /// The window's Star Map, kept here so it survives the roots swapping (`WindowMap`).
+    @State private var map = WindowMap()
     @State private var actions: LibraryActions
     @State private var importer: ImportModel
     /// Where a dropped file lands, in global coordinates: the tab's content on iPhone, the detail column on
@@ -27,32 +29,64 @@ struct RootView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    #if DEBUG && os(iOS)
+    /// `-StarhopFlipLayout` (App/Debug/DebugLaunch.swift): the size class the window acts as if it had, to
+    /// swap the roots as a fold would where the hinge can't be moved.
+    @State private var debugSizeClass: UserInterfaceSizeClass?
+    #endif
     #if DEBUG && os(macOS)
     /// For `-StarhopOpenSettings` (App/Debug/DebugLaunch.swift).
     @Environment(\.openSettings) private var openSettings
     #endif
 
-    init(library: LibraryModel) {
+    init(library: LibraryModel, pro: ProStore) {
+        let app = AppModel()
+        // The window's gate: the free plan for the menus, links and models, presenting on the window's own
+        // plans sheet (App/Pro/PlansPresentation.swift). Views read the same through `proGate`.
+        app.proGate = ProGate(pro: pro, library: library, present: PresentPlansAction { [plans = app.plans] reason, onPro in
+            plans.topmost.present(reason, onPro: onPro)
+        })
+        _app = State(initialValue: app)
         _actions = State(initialValue: LibraryActions(library: library))
-        _importer = State(initialValue: ImportModel(library: library))
+        let importer = ImportModel(library: library)
+        importer.proGate = app.proGate
+        _importer = State(initialValue: importer)
     }
 
     private var isCompact: Bool {
         #if os(iOS)
-        sizeClass == .compact
+        windowSizeClass == .compact
         #else
         false
         #endif
     }
 
+    #if os(iOS)
+    /// The window's horizontal size class (or the debug harness's stand-in for it).
+    private var windowSizeClass: UserInterfaceSizeClass? {
+        #if DEBUG
+        debugSizeClass ?? sizeClass
+        #else
+        sizeClass
+        #endif
+    }
+    #endif
+
     var body: some View {
-        Group {
+        // One view the window's modifiers hang on, not a `Group`: a group hands each modifier to the root
+        // inside it, so a root swapped for the other (an iPhone Duo folding or opening out) would take the
+        // window's sheets and tasks with it. Jot's sheet, an import's review and the launch task stay put.
+        ZStack {
             if isCompact {
                 CompactRoot(dropTarget: $dropTarget)
             } else {
                 RegularRoot(dropTarget: $dropTarget)
             }
         }
+        #if DEBUG && os(iOS)
+        .environment(\.horizontalSizeClass, windowSizeClass)
+        .task { await flipLayoutForDebug() }
+        #endif
         #if os(macOS)
         // Edit > Delete and ⌫ in a focused list: the selected set song or idea. The Mac's own Delete item
         // does it, so the Edit menu doesn't list two.
@@ -62,9 +96,12 @@ struct RootView: View {
         .modifier(JotHost())
         .modifier(RouteHost())
         .modifier(BoothHost())
+        // The plans sheet, outside the hosts above so their sheets inherit `presentPlans` (App/Pro).
+        .modifier(PlansHost())
         // iCloud sync's two questions, when a pause waits on an answer (App/Sync).
         .modifier(SyncQuestionHost())
         .environment(app)
+        .environment(map)
         .environment(actions)
         .environment(importer)
         #if os(iOS)
@@ -130,6 +167,9 @@ struct RootView: View {
         }
         #if os(macOS)
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        // A touchscreen MacBook (macOS 27): the window's screen says whether a finger works it, and every
+        // screen, sheet and the inspector sizes its targets for one (`isTouchScreen`).
+        .modifier(TouchScreenWatch())
         #endif
         #if os(iOS)
         // From UIKit, not `.sensoryFeedback`: SwiftUI's sends its feedback from the view's place on screen,
@@ -180,6 +220,23 @@ struct RootView: View {
             #endif
         }
     }
+
+    #if DEBUG && os(iOS)
+    /// `-StarhopFlipLayout <seconds>[,<seconds>...]`: at each time after launch the window swaps between
+    /// compact and regular as an iPhone Duo folding or opening out does, for checking what survives the
+    /// swap on a simulator whose hinge can't be moved. The window keeps its size, so only the roots and the
+    /// sizes they read change.
+    private func flipLayoutForDebug() async {
+        guard let raw = DebugFlags.string("StarhopFlipLayout") else { return }
+        var elapsed = 0.0
+        for at in raw.split(separator: ",").compactMap({ Double($0) }) {
+            try? await Task.sleep(for: .seconds(max(0, at - elapsed)))
+            elapsed = at
+            let current = debugSizeClass ?? sizeClass
+            debugSizeClass = current == .compact ? .regular : .compact
+        }
+    }
+    #endif
 
     /// Jots and links asked for from outside a window wait in `JotRequests` and `LinkRequests` for a window to
     /// take them. Every window looks, so with several (iPad's, the Mac's) the first to see one took it,

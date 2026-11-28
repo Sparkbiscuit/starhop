@@ -436,7 +436,12 @@ final class BoothModel {
     /// End Night: the night goes to Booth's history for seven days (so nothing is lost when it wasn't
     /// saved), unless nothing was mixed in, and Booth closes.
     func endNight() {
-        if let night, night.hasMixedIn { archive(night, at: Date()) }
+        if let night, night.hasMixedIn {
+            archive(night, at: Date())
+            // A night that went somewhere is a moment to ask for a rating after (ReviewPrompt): the songs
+            // mixed in after the first are its transitions.
+            ReviewPrompt.shared.nightEnded(transitionsPlayed: night.played.count - 1)
+        }
         cancelRoute()
         dismissBackPill()
         night = nil
@@ -481,7 +486,7 @@ enum BoothStore {
     /// night Nick has open.
     private static var scratchSuffix: String {
         #if DEBUG
-        DebugFlags.bool("StarhopScratch") ? ".scratch" : ""
+        DebugFlags.isScratch ? ".scratch" : ""
         #else
         ""
         #endif

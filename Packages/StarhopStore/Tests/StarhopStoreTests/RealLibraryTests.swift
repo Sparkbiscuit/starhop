@@ -42,7 +42,7 @@ struct RealLibraryTests {
         let data = try database.exporter.exportData(exportedAt: exportedAt)
 
         let restored = try StarhopDatabase.inMemory()
-        let summary = try restored.importer.importData(data, fileName: "DJ notes.starhop.json")
+        let summary = try restored.importer.importData(data)
         #expect(summary.songs.added == 32 && summary.transitions.added == 14 && summary.ideas.added == 7)
         #expect(try restored.exporter.exportData(exportedAt: exportedAt) == data)
 

@@ -8,6 +8,9 @@ import SwiftUI
 /// `AppleMusicPlaylistExport`), when the page passes `onSaveToAppleMusic` and the set has a song from the
 /// catalog. The Mac leaves that out: MusicKit can't make library playlists there
 /// (docs/research/platform-facts.md, 5), and a button that can't work isn't shown.
+///
+/// The four file exports are Starhop Pro: on the free plan each stays in the menu and opens the plans sheet.
+/// The Apple Music playlist is always free (App Review 4.5.2), and so is Back Up Library (`BackupShareLink`).
 struct SetShareMenu: View {
     let setlist: Setlist
     /// Saves the set as an Apple Music playlist; nil leaves the item out.
@@ -15,6 +18,7 @@ struct SetShareMenu: View {
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppleMusic.self) private var appleMusic
+    @Environment(\.proGate) private var proGate
 
     private var exported: ExportedSet {
         ExportedSet(
@@ -26,18 +30,10 @@ struct SetShareMenu: View {
     var body: some View {
         let set = exported
         Menu {
-            ShareLink(item: SetSheetFile(set: set), preview: SharePreview(Text(.shareSetSheet))) {
-                Label { Text(.shareSetSheet) } icon: { Image(systemName: "doc.plaintext") }
-            }
-            ShareLink(item: SetCSVFile(set: set), preview: SharePreview(Text(.shareCsv))) {
-                Label { Text(.shareCsv) } icon: { Image(systemName: "tablecells") }
-            }
-            ShareLink(item: SetM3U8File(set: set), preview: SharePreview(Text(.sharePlaylist))) {
-                Label { Text(.sharePlaylist) } icon: { Image(systemName: "music.note.list") }
-            }
-            ShareLink(item: RekordboxXMLFile(set: set), preview: SharePreview(Text(.shareRekordbox))) {
-                Label { Text(.shareRekordbox) } icon: { Image(systemName: "chevron.left.forwardslash.chevron.right") }
-            }
+            export(SetSheetFile(set: set), .shareSetSheet, "doc.plaintext")
+            export(SetCSVFile(set: set), .shareCsv, "tablecells")
+            export(SetM3U8File(set: set), .sharePlaylist, "music.note.list")
+            export(RekordboxXMLFile(set: set), .shareRekordbox, "chevron.left.forwardslash.chevron.right")
             if let onSaveToAppleMusic, appleMusic.canSavePlaylists, !AppleMusicPlaylistExport.catalogIDs(of: set).isEmpty {
                 Divider()
                 Button {
@@ -51,6 +47,22 @@ struct SetShareMenu: View {
             Label { Text(.shareSet) } icon: { Image(systemName: "square.and.arrow.up") }
         }
         .accessibilityIdentifier("set.share")
+    }
+
+    /// A file export: the share sheet on Pro; on the free plan the same item, opening the plans sheet.
+    @ViewBuilder
+    private func export(_ item: some Transferable, _ title: LocalizedStringResource, _ glyph: String) -> some View {
+        if proGate.isPro {
+            ShareLink(item: item, preview: SharePreview(Text(title))) {
+                Label { Text(title) } icon: { Image(systemName: glyph) }
+            }
+        } else {
+            Button {
+                proGate.present(.export)
+            } label: {
+                Label { Text(title) } icon: { Image(systemName: glyph) }
+            }
+        }
     }
 }
 

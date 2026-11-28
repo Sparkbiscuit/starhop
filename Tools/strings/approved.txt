@@ -620,6 +620,8 @@ map.suggestion.hint
 map.suggestion.save
 # Usability 2, finding 1, 2026-11-18: the iPad's own sidebar button on each place's root.
 command.showSidebar
+command.starhopPro
+command.redeemCode
 # Home Screen widgets, 2026-11-18 (docs/design/widgets.md): the small and medium widgets' gallery
 # descriptions. Their names and words reuse jot.title, app.name, booth.title and section.map.
 widget.jot.description
@@ -644,6 +646,8 @@ sync.detail.noAccount
 sync.detail.full
 sync.detail.accountChanged
 sync.detail.dataDeleted
+sync.detail.needsPro
+sync.detail.proEnded
 sync.resume
 sync.notNow
 sync.accountChanged.title
@@ -705,6 +709,7 @@ file.damaged
 file.protected
 file.tooLong
 file.noTempo
+file.noTempo.click
 file.inCloud
 file.pausedLowPower
 file.pausedHot
@@ -759,6 +764,24 @@ settings.tempoRange.other
 settings.tempoRange.78.suits
 settings.tempoRange.100.suits
 
+# Added 2026-11-28 (m3-presubmit): About Starhop, on every device (version, links, the non-affiliation line, acknowledgements), and the Mac Settings' two tabs.
+about.title
+about.version
+about.support
+about.privacy
+about.terms
+about.notAffiliated
+about.acknowledgements
+about.panel.settings
+about.ack.intro
+about.ack.grdb
+about.ack.keyModel.title
+about.ack.keyModel.body
+about.ack.songs
+about.ack.licences
+settings.tab.general
+settings.tab.about
+
 # Added 2026-11-25 (into-tempo): the Library inspector's empty state, the sky's in the Library's words.
 inspector.library.empty.title
 inspector.library.empty.several
@@ -768,3 +791,33 @@ inspector.library.empty.touch
 booth.recent.today
 booth.recent.yesterday
 booth.recent.fromTo
+# Starhop Pro, 2026-11-28 (track A1): the plans sheet's words, as approved in docs/design/plans-screen.md, and the note to a lifetime owner whose subscription still renews.
+plans.headline.onboarding
+plans.line.onboarding
+plans.headline.transitionLimit
+plans.line.transitionLimit
+plans.headline.setLimit
+plans.line.setLimit
+plans.headline.paths
+plans.line.paths
+plans.headline.booth
+plans.line.booth
+plans.headline.export
+plans.line.export
+plans.headline.sync
+plans.line.sync
+plans.headline.bigImport
+plans.line.bigImport
+plans.row.unlimited
+plans.row.paths
+plans.row.booth
+plans.row.exports
+plans.row.sync
+plans.reassurance
+plans.notNow
+plans.lifetimeOwned
+plans.see
+plans.locked.flowChart
+plans.locked.flowChart.spoken
+pro.lifetimeNote.message
+pro.manageSubscriptions

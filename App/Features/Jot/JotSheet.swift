@@ -31,6 +31,7 @@ struct JotSheet: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(AppleMusic.self) private var appleMusic
     @Environment(AppModel.self) private var app
+    @Environment(\.proGate) private var proGate
     @Environment(\.dismiss) private var dismiss
 
     @State private var fromQuery = ""
@@ -1037,6 +1038,18 @@ struct JotSheet: View {
         if let text = request.text, from == nil {
             fromQuery = text
         }
+        #if DEBUG
+        // For the store screenshots: `-StarhopJotRating <0-5>`, `-StarhopJotNote <text>`, and
+        // `-StarhopJotFocus notes` to put the cursor in the note once the typed pair has split.
+        if let value = DebugFlags.double("StarhopJotRating") { rating = max(0, min(5, Int(value))) }
+        if let note = DebugFlags.string("StarhopJotNote") { notes = note }
+        if DebugFlags.string("StarhopJotFocus") == "notes" {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(1500))
+                focus = .notes
+            }
+        }
+        #endif
         // starhop://listen, the Listen quick action and control: From is listening as the sheet opens.
         if request.listens, from == nil {
             listen(in: .from)
@@ -1049,10 +1062,16 @@ struct JotSheet: View {
     /// and the sheet stays for the next song. Otherwise as Jot always has, and the sheet closes.
     private func save() {
         guard canSave, let from, let into else { return }
+        // Asked as Jot opened (`AppModel.requestJot`), and again for each save: Listen saves A to B, then B to C,
+        // without leaving. A pair already saved only gets the new words.
+        let kind: TransitionKind = isMashup ? .mashup : .transition
+        let allowed = from.isNew || into.isNew ? proGate(.newTransition)
+            : proGate.allowsTransition(from: from.song.id, to: into.song.id, kind: kind)
+        guard allowed else { return }
         let heard = savesAsHeard
         let typed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let saved = actions.jot(
-            from: from.end, to: into.end, kind: isMashup ? .mashup : .transition, rating: rating,
+            from: from.end, to: into.end, kind: kind, rating: rating,
             notes: heard && typed.isEmpty ? JotListening.heardNote() : notes,
             toKey: toKey == into.song.effectiveKey ? nil : toKey,
             status: heard ? .heard : nil, source: heard ? .shazam : .manual

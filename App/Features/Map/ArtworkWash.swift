@@ -37,7 +37,10 @@ private struct WashImage: View {
     /// size by 90, for a fraction of the work.
     private static let side: CGFloat = 60
 
-    @MainActor private static var opacity: Double { MapDevice.current == .phone ? 0.18 : 0.24 }
+    @WindowDevice private var device
+
+    /// 18% in a compact window, 24% in a wider one (art bar, departure 5).
+    private var washOpacity: Double { device == .phone ? 0.18 : 0.24 }
 
     var body: some View {
         GeometryReader { proxy in
@@ -52,15 +55,16 @@ private struct WashImage: View {
                         .frame(width: Self.side, height: Self.side)
                         .blur(radius: 90 / factor, opaque: true)
                         .scaleEffect(factor)
-                        .opacity(Self.opacity)
+                        .opacity(washOpacity)
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
         }
-        .task(id: song.artworkURL) {
+        // Again when the window's wash opacity changes (an iPhone Duo folded or opened out): the cap is for it.
+        .task(id: WashKey(artworkURL: song.artworkURL, opacity: washOpacity)) {
             guard let url = ArtworkLoader.url(template: song.artworkURL, points: Self.side, scale: 1) else { return }
-            let opacity = Self.opacity
+            let opacity = washOpacity
             if let cached = ArtworkLoader.shared.cachedImage(for: url) {
                 image = WashCap.capped(cached, opacity: opacity) ?? cached
             } else if let loaded = await ArtworkLoader.shared.image(for: url), !Task.isCancelled {
@@ -69,6 +73,12 @@ private struct WashImage: View {
             }
         }
     }
+}
+
+/// What the wash's copy of a cover is made for: the cover, and the opacity its lightness is capped for.
+private struct WashKey: Hashable {
+    let artworkURL: String?
+    let opacity: Double
 }
 
 /// Caps how light the wash's copy of a cover can be. Over `nightNavy` at the wash's opacity, a white cover

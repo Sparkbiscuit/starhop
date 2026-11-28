@@ -78,14 +78,16 @@ struct SongComparator: SortComparator, Hashable, Sendable {
 /// Picking a new key starts it the way it reads best: newest, most links and highest energy first,
 /// everything else up. Back Up Library follows in a section of its own: the only way to keep a copy of
 /// the library until iCloud sync arrives. On iPhone and iPad it's the Library's More menu (…), with Sort a
-/// submenu beside Back Up Library and Tempo Range (`TempoRangeMenu`), since they have no Settings screen;
-/// the Mac's is Sort, with Tempo Range in Settings.
+/// submenu beside Back Up Library and Tempo Range (`TempoRangeMenu`), since they have no Settings screen, and
+/// About Starhop at its foot; the Mac's is Sort, with Tempo Range and About in Settings.
 struct LibrarySortMenu: View {
     @Environment(AppModel.self) private var app
     #if os(iOS)
     @Environment(LibraryModel.self) private var library
     /// Settings' tempo range, for the submenu at the foot (iPhone and iPad have no Settings screen).
     @State private var tempoRange = SyncedSettings.defaultTempoFoldRange
+    /// About Starhop, from the More menu's foot.
+    @State private var showingAbout = false
     #endif
 
     private var keys: [SongSort.Key] {
@@ -113,6 +115,35 @@ struct LibrarySortMenu: View {
                 BackupShareLink()
                 TempoRangeMenu(range: $tempoRange)
             }
+            // Starhop Pro… after Tempo Range (docs/design/plans-screen.md, Ways in), and Redeem Code…: the
+            // Mac's are in the Starhop menu.
+            Section {
+                Button {
+                    app.presentPlans(.upgrade)
+                } label: {
+                    Label { Text(.commandStarhopPro) } icon: { Image(systemName: "star") }
+                }
+                .accessibilityIdentifier("library.starhopPro")
+                Button {
+                    app.isRedeemCodePresented = true
+                } label: {
+                    Label { Text(.commandRedeemCode) } icon: { Image(systemName: "giftcard") }
+                }
+                .accessibilityIdentifier("library.redeemCode")
+            }
+            // The version, the links and the acknowledgements: iPhone and iPad have no Settings screen.
+            Section {
+                Button {
+                    showingAbout = true
+                } label: {
+                    Label {
+                        Text(.aboutTitle)
+                    } icon: {
+                        Image(systemName: "info.circle")
+                    }
+                }
+                .accessibilityIdentifier("library.about")
+            }
         } label: {
             Label {
                 Text(.mapMenuMore)
@@ -123,6 +154,9 @@ struct LibrarySortMenu: View {
         .accessibilityIdentifier("library.more")
         .help(Text(.mapMenuMore))
         .modifier(StoredTempoRange(range: $tempoRange, library: library))
+        .sheet(isPresented: $showingAbout) {
+            AboutSheet()
+        }
         #else
         Menu {
             sortPickers

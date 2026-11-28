@@ -1,0 +1,60 @@
+# The store screenshots' raw frames (docs/marketing/store/visual-system.md, the shot lists).
+#
+#   device|name|wait seconds|launch arguments
+#
+# Every shot is launched with -StarhopDemoStore YES (the demo library and its covers, never the real one),
+# -StarhopNoTips YES and -StarhopPro pro (once Pro lands; ignored before) by Tools/storeshots/capture.sh, which
+# adds them. The arguments are parsed like a shell line, so a value with spaces is quoted. Names are
+# <nn>-<slug>: compose.swift finds a frame by that name in config.json.
+#
+# Devices: phone (starhop-shots, iPhone 17 Pro, 1206x2622), ipad (starhop-ipad13, iPad Pro 13-inch M5,
+# portrait, 2064x2752), mac (the Mac app's window, 1440x900 points, 2880x1800), duo (starhop-duo, the open
+# inner screen, 2007x2853).
+
+# --- iPhone (ten) ---------------------------------------------------------------------------------------
+phone|01-sky|9|-StarhopMapMode links
+phone|02-route|11|-StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+phone|03-song|9|-StarhopSong Glasshouse
+phone|04-booth|14|-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothDemo after -StarhopBoothDemoSongs "Kalimba Rain|Ferris Wheel|Firelight" -StarhopBoothUpNext proven -StarhopBoothClock "11:41 PM"
+phone|05-onesong|10|-StarhopMapMode onesong -StarhopFocus Glasshouse
+phone|06-set|9|-StarhopSet "Friday at Kiln"
+phone|07-jot|10|-StarhopJot "Velvet Static > Dovetail" -StarhopJotRating 4 -StarhopJotNote "Swap the hats first, then the bass on the drop" -StarhopJotFocus notes
+phone|08-keys|9|-StarhopMapMode keys
+phone|09-paste|10|-StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll transitions -StarhopPasteNotesText "Everything After > Long Way Back 🔥🔥🔥|Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
+phone|10-library|9|-StarhopSection library -StarhopSort bpm
+# The website's booth frame (1300x598): Booth on an iPhone in landscape, a request three hops away, its route lit.
+phone|site-booth|14|-StarhopOrientation landscape -StarhopBooth "Everything After" -StarhopBoothRequest "Velvet Static" -StarhopBoothClock "11:41 PM"
+
+# --- iPad 13" (eight, portrait; starhop-ipad13 boots in portrait and nothing here turns it) -------------------
+ipad|01-sky|10|-sidebarVisibility hidden -StarhopMapMode links -StarhopSong Glasshouse
+ipad|02-route|12|-sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+ipad|03-set|10|-StarhopSet "Friday at Kiln" -StarhopTransition "Glasshouse|Low Orbit"
+ipad|04-booth|14|-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothDemo after -StarhopBoothDemoSongs "Kalimba Rain|Ferris Wheel|Firelight" -StarhopBoothUpNext proven -StarhopBoothClock "11:41 PM"
+ipad|05-onesong|12|-sidebarVisibility hidden -StarhopMapMode onesong -StarhopFocus Glasshouse -StarhopMapZoom 0.85
+ipad|06-keys|10|-sidebarVisibility hidden -StarhopMapMode keys -StarhopSong "Velvet Static"
+ipad|07-library|10|-StarhopSection library -StarhopSort bpm -StarhopSong Glasshouse
+ipad|08-paste|11|-StarhopMapMode links -StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesText "Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥"
+
+# --- Mac (six; 1440x900 points, 2880x1800 pixels) ---------------------------------------------------------------
+# -StarhopWindowSize 1440x900 is added by capture.sh. site-links is the website's screen-mac: plain Links, nothing selected.
+mac|01-sky|8|-StarhopMapMode links -StarhopNetworkArrangement constellations -StarhopSong Glasshouse
+mac|02-route|10|-StarhopMapMode links -StarhopNetworkArrangement constellations -StarhopNetworkSelect "Velvet Static" -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+mac|03-library|8|-StarhopSection library -StarhopSort bpm
+mac|04-set|8|-StarhopSet "Friday at Kiln"
+mac|05-keys|8|-StarhopMapMode keys -StarhopSong "Velvet Static"
+mac|06-booth|12|-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothDemo after -StarhopBoothDemoSongs "Kalimba Rain|Ferris Wheel|Firelight" -StarhopBoothUpNext proven -StarhopBoothClock "11:41 PM"
+mac|site-links|8|-StarhopMapMode links -StarhopNetworkArrangement constellations
+
+# --- The sky banner (Header, Search Results, the site's hero, the Open Graph card) --------------------------------
+# banner|name|seconds to wait|flags (App/Debug/SkyBanner.swift lists them). The app renders the Star Map with no chrome
+# at that size and quits; the picture lands in build/storeshots/raw/banner/<name>.png. -StarhopSkyBannerScale is
+# pixels per point (how big the stars and the type draw); the insets keep the chart in the middle 70% of the width
+# and out of the bottom 30% (top, leading, bottom, trailing, as fractions).
+banner|header|90|-StarhopSkyBannerSize 5244x2950 -StarhopSkyBannerScale 3.2 -StarhopSkyBannerInsets 0.04,0.14,0.28,0.14 -StarhopSkyBannerPan 0,-0.05 -StarhopSkyBannerView links -StarhopSkyBannerRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopSkyBannerSelect "Velvet Static"
+banner|header-wide|90|-StarhopSkyBannerSize 3840x1646 -StarhopSkyBannerScale 2.4 -StarhopSkyBannerInsets 0.04,0.14,0.28,0.14 -StarhopSkyBannerPan 0,-0.05 -StarhopSkyBannerView links -StarhopSkyBannerRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopSkyBannerSelect "Velvet Static"
+banner|search|60|-StarhopSkyBannerSize 1920x1280 -StarhopSkyBannerScale 1.15 -StarhopSkyBannerPan 0,-0.05 -StarhopSkyBannerView links -StarhopSkyBannerRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopSkyBannerSelect "Velvet Static"
+banner|header-keys|90|-StarhopSkyBannerSize 5244x2950 -StarhopSkyBannerScale 3.2 -StarhopSkyBannerView keys
+banner|header-keys-wide|90|-StarhopSkyBannerSize 3840x1646 -StarhopSkyBannerScale 2.4 -StarhopSkyBannerView keys
+banner|og|60|-StarhopSkyBannerSize 1200x630 -StarhopSkyBannerScale 1 -StarhopSkyBannerView links -StarhopSkyBannerInsets 0.06,0.40,0.06,0.03 -StarhopSkyBannerRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static"
+banner|site-sky-wide|60|-StarhopSkyBannerSize 2400x1250 -StarhopSkyBannerScale 1.6 -StarhopSkyBannerView links -StarhopSkyBannerInsets 0.02,0.0,0.30,0.0
+banner|site-sky-narrow|60|-StarhopSkyBannerSize 1200x1300 -StarhopSkyBannerScale 1.2 -StarhopSkyBannerView links -StarhopSkyBannerInsets 0.02,0.02,0.40,0.02

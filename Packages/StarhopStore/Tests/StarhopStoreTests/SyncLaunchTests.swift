@@ -18,17 +18,17 @@ struct SyncLaunchTests {
         // environment: deploy the schema there first (docs/plans/sync.md, step 7), then change both lines.
         #expect(SyncLaunch.isOnInRelease == false)
         withDefaults { defaults in
-            let release = SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false)
+            let release = SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro)
             #expect(release == .off(.notYetInRelease))
             #expect(SyncDisplay(decision: release, status: nil) == .comingSoon)
             // No flag turns a Release build on.
             let asked = SyncLaunch.decide(
                 arguments: ["-StarhopSyncOn", "YES", "-StarhopSyncOff", "NO"], defaults: defaults,
-                isSimulator: true, isEntitled: true, isDebugBuild: false, isScratchLibrary: false
+                isSimulator: true, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro
             )
             #expect(asked == .off(.notYetInRelease))
             // A Debug build of the same device syncs a scratch library, for the soak.
-            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .start)
+            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .start)
         }
     }
 
@@ -36,13 +36,13 @@ struct SyncLaunchTests {
     func releaseOnceFlipped() {
         withDefaults { defaults in
             #expect(
-                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, isOnInRelease: true)
+                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro, isOnInRelease: true)
                     == .start
             )
             #expect(
                 SyncLaunch.decide(
                     arguments: ["-StarhopSyncOff", "YES"], defaults: defaults, isSimulator: false, isEntitled: true,
-                    isDebugBuild: false, isScratchLibrary: false, isOnInRelease: true
+                    isDebugBuild: false, isScratchLibrary: false, plan: .pro, isOnInRelease: true
                 ) == .off(.turnedOff)
             )
         }
@@ -51,7 +51,7 @@ struct SyncLaunchTests {
     @Test("A signed device build with no flag starts sync")
     func startsByDefault() {
         withDefaults { defaults in
-            #expect(SyncLaunch.decide(arguments: ["Starhop"], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .start)
+            #expect(SyncLaunch.decide(arguments: ["Starhop"], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .start)
         }
     }
 
@@ -61,14 +61,14 @@ struct SyncLaunchTests {
             for value in ["YES", "yes", "1", "true", "TRUE"] {
                 let decision = SyncLaunch.decide(
                     arguments: ["Starhop", "-StarhopSyncOff", value], defaults: defaults, isSimulator: false, isEntitled: true,
-                    isDebugBuild: true, isScratchLibrary: true
+                    isDebugBuild: true, isScratchLibrary: true, plan: .pro
                 )
                 #expect(decision == .off(.turnedOff), "\(value)")
             }
             // On a simulator with -StarhopSyncOn too, the kill switch still wins.
             let both = SyncLaunch.decide(
                 arguments: ["-StarhopSyncOn", "YES", "-StarhopSyncOff", "YES"], defaults: defaults, isSimulator: true, isEntitled: true,
-                isDebugBuild: true, isScratchLibrary: true
+                isDebugBuild: true, isScratchLibrary: true, plan: .pro
             )
             #expect(both == .off(.turnedOff))
         }
@@ -78,7 +78,7 @@ struct SyncLaunchTests {
     func killSwitchOtherValues() {
         withDefaults { defaults in
             for arguments in [["-StarhopSyncOff", "NO"], ["-StarhopSyncOff", "0"], ["-StarhopSyncOff"]] {
-                let decision = SyncLaunch.decide(arguments: arguments, defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true)
+                let decision = SyncLaunch.decide(arguments: arguments, defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro)
                 #expect(decision == .start, "\(arguments)")
             }
         }
@@ -88,28 +88,28 @@ struct SyncLaunchTests {
     func killSwitchDefaults() {
         withDefaults { defaults in
             defaults.set(true, forKey: SyncLaunch.offFlag)
-            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .off(.turnedOff))
+            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .off(.turnedOff))
             // The argument is read first: -StarhopSyncOff NO overrides the stored key for one launch.
-            #expect(SyncLaunch.decide(arguments: ["-StarhopSyncOff", "NO"], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .start)
+            #expect(SyncLaunch.decide(arguments: ["-StarhopSyncOff", "NO"], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .start)
         }
     }
 
     @Test("A simulator stays off unless -StarhopSyncOn YES, so the shots and UI tests never reach iCloud")
     func simulator() {
         withDefaults { defaults in
-            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: true, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .off(.simulator))
-            #expect(SyncLaunch.decide(arguments: ["-StarhopSyncOn", "YES"], defaults: defaults, isSimulator: true, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .start)
+            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: true, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .off(.simulator))
+            #expect(SyncLaunch.decide(arguments: ["-StarhopSyncOn", "YES"], defaults: defaults, isSimulator: true, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .start)
             // -StarhopSyncOn means nothing on a device: it's already on there.
-            #expect(SyncLaunch.decide(arguments: ["-StarhopSyncOn", "NO"], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true) == .start)
+            #expect(SyncLaunch.decide(arguments: ["-StarhopSyncOn", "NO"], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .start)
         }
     }
 
     @Test("A build signed without iCloud (an ad hoc Mac build) never starts sync")
     func notEntitled() {
         withDefaults { defaults in
-            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: false, isDebugBuild: true, isScratchLibrary: true) == .off(.notEntitled))
+            #expect(SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: false, isDebugBuild: true, isScratchLibrary: true, plan: .pro) == .off(.notEntitled))
             #expect(
-                SyncLaunch.decide(arguments: ["-StarhopSyncOn", "YES"], defaults: defaults, isSimulator: true, isEntitled: false, isDebugBuild: true, isScratchLibrary: true)
+                SyncLaunch.decide(arguments: ["-StarhopSyncOn", "YES"], defaults: defaults, isSimulator: true, isEntitled: false, isDebugBuild: true, isScratchLibrary: true, plan: .pro)
                     == .off(.notEntitled)
             )
         }
@@ -129,7 +129,7 @@ struct SyncLaunchTests {
                 for isSimulator in [false, true] {
                     let decision = SyncLaunch.decide(
                         arguments: arguments, defaults: defaults, isSimulator: isSimulator, isEntitled: true,
-                        isDebugBuild: true, isScratchLibrary: false
+                        isDebugBuild: true, isScratchLibrary: false, plan: .pro
                     )
                     #expect(decision == .off(.realLibraryInDebug), "\(arguments) simulator=\(isSimulator)")
                 }
@@ -138,26 +138,49 @@ struct SyncLaunchTests {
             defaults.set(false, forKey: SyncLaunch.offFlag)
             defaults.set(true, forKey: SyncLaunch.simulatorFlag)
             #expect(
-                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: false)
+                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: false, plan: .pro)
                     == .off(.realLibraryInDebug)
             )
             // The same launch on a scratch library syncs, for the soak.
             #expect(
-                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true)
+                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: true, isScratchLibrary: true, plan: .pro)
                     == .start
             )
             // The rule is the Debug build's: once the Release switch flips, Release syncs its one library.
             #expect(
                 SyncLaunch.decide(
                     arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false,
-                    isScratchLibrary: false, isOnInRelease: true
+                    isScratchLibrary: false, plan: .pro, isOnInRelease: true
                 ) == .start
             )
             // Until then a Release build still says "coming soon", not this.
             #expect(
-                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false)
+                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro)
                     == .off(.notYetInRelease)
             )
+        }
+    }
+
+    @Test("Sync is Pro: it starts only on Pro, says so when it isn't, and says paused once Pro lapses")
+    func syncIsPro() {
+        withDefaults { defaults in
+            func decide(_ plan: SyncLaunch.Plan, arguments: [String] = [], isSimulator: Bool = false, isDebugBuild: Bool = true) -> SyncLaunch.Decision {
+                SyncLaunch.decide(
+                    arguments: arguments, defaults: defaults, isSimulator: isSimulator, isEntitled: true,
+                    isDebugBuild: isDebugBuild, isScratchLibrary: true, plan: plan
+                )
+            }
+            #expect(decide(.pro) == .start)
+            #expect(decide(.free) == .off(.notPro(lapsed: false)))
+            #expect(decide(.lapsed) == .off(.notPro(lapsed: true)))
+            #expect(SyncDisplay(decision: decide(.free), status: nil) == .needsPro)
+            #expect(SyncDisplay(decision: decide(.lapsed), status: .on) == .proEnded, "a status can't turn it on without Pro")
+            // Pro is asked last: every other reason still says why first, and Release before sync ships still
+            // says coming soon, so Pro is offered only when it's the one thing missing.
+            #expect(decide(.free, arguments: ["-StarhopSyncOff", "YES"]) == .off(.turnedOff))
+            #expect(decide(.free, isSimulator: true) == .off(.simulator))
+            #expect(decide(.lapsed, isDebugBuild: false) == .off(.notYetInRelease))
+            #expect(SyncDisplay(decision: decide(.free, isDebugBuild: false), status: nil) == .comingSoon)
         }
     }
 
@@ -166,7 +189,10 @@ struct SyncLaunchTests {
         #expect(SyncLaunch.OffReason.realLibraryInDebug.why.contains("-StarhopScratch YES"))
         #expect(SyncLaunch.OffReason.turnedOff.why.contains("-StarhopSyncOff"))
         #expect(SyncLaunch.OffReason.simulator.why.contains("-StarhopSyncOn YES"))
-        let reasons: [SyncLaunch.OffReason] = [.notYetInRelease, .turnedOff, .simulator, .notEntitled, .realLibraryInDebug]
+        #expect(SyncLaunch.OffReason.notPro(lapsed: false).why.contains("-StarhopPro pro"))
+        let reasons: [SyncLaunch.OffReason] = [
+            .notYetInRelease, .turnedOff, .simulator, .notEntitled, .realLibraryInDebug, .notPro(lapsed: false), .notPro(lapsed: true),
+        ]
         #expect(Set(reasons.map(\.why)).count == reasons.count)
     }
 
@@ -189,7 +215,7 @@ struct SyncLaunchTests {
     func questions() {
         #expect(SyncDisplay.paused(.accountChanged).question == .accountChanged)
         #expect(SyncDisplay.paused(.iCloudDataDeleted).question == .iCloudDataDeleted)
-        for display in [SyncDisplay.checking, .on, .off, .comingSoon, .noAccount, .iCloudFull] {
+        for display in [SyncDisplay.checking, .on, .off, .comingSoon, .noAccount, .iCloudFull, .needsPro, .proEnded] {
             #expect(display.question == nil)
         }
     }
