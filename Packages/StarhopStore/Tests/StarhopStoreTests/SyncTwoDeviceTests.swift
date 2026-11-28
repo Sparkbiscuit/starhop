@@ -351,6 +351,52 @@ struct SyncTwoDeviceTests {
         #expect(try mac.liveSongIDs() == ["am:1"])
     }
 
+    @Test("Once there's room, the next fetch sends what a full iCloud held back, with the app still in front")
+    func quotaClearedByFetch() async throws {
+        let (phone, mac) = try await devices()
+        await cloud.setQuotaFull(true)
+        try mac.editor.addSongs([catalogSong(1, title: "Waiting", at: clock.now)], at: clock.tick())
+        try await mac.sync()
+        #expect(try await mac.coordinator.status == .iCloudFull)
+
+        // Space freed from the phone; its edit goes up, and its push makes the Mac fetch. No retry().
+        await cloud.setQuotaFull(false)
+        try phone.editor.addSongs([catalogSong(2, title: "From the phone", at: clock.now)], at: clock.tick())
+        try await phone.sync()
+        try await mac.engine.fetchChanges()
+        try await mac.engine.sendChanges()
+        #expect(try mac.liveSongIDs() == ["am:1", "am:2"])
+        #expect(try await mac.coordinator.status == .on)
+        #expect(try mac.pendingCount() == 0)
+        #expect(await cloud.records.count == 2)
+
+        // Still full: a fetch tries once and comes back full, and nothing is lost.
+        await cloud.setQuotaFull(true)
+        try mac.editor.addSongs([catalogSong(3, title: "Later", at: clock.now)], at: clock.tick())
+        try await mac.sync()
+        try await mac.sync()
+        #expect(try await mac.coordinator.status == .iCloudFull)
+        #expect(try mac.pendingCount() == 1)
+        #expect(await cloud.records.count == 2)
+    }
+
+    @Test("Keeping the library for a new account with room uploads it, even after the old one was full")
+    func quotaThenNewAccount() async throws {
+        let phone = try await Device.make("phone", cloud: cloud, clock: clock)
+        try phone.editor.addSongs([catalogSong(1, title: "Ritual", at: clock.now)], at: clock.tick())
+        await cloud.setQuotaFull(true)
+        try await phone.sync()
+        #expect(try await phone.coordinator.status == .iCloudFull)
+
+        let other = FakeCloud()
+        phone.engine.signIn(as: "user-2", cloud: other)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-1", currentUser: "user-2")))
+        try await phone.coordinator.keepLocalLibrary()
+        try await phone.sync()
+        #expect(try await phone.coordinator.status == .on)
+        #expect(await other.records.count == 1)
+    }
+
     @Test("A record iCloud lost goes up again as new")
     func unknownItem() async throws {
         let (phone, mac) = try await devices()

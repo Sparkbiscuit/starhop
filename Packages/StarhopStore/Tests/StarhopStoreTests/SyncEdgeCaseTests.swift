@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import StarhopCore
+import Synchronization
 import Testing
 @testable import StarhopStore
 
@@ -164,5 +165,149 @@ struct SyncEdgeCaseTests {
         #expect(try await ipad.coordinator.status == .on)
         try await ipad.coordinator.confirmAccount("user-2")
         #expect(try await ipad.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
+    }
+
+    @Test("A send's saves land in one transaction, so syncPending's observers fire once, not once a record")
+    func savesLandTogether() async throws {
+        let clock = TestClock()
+        let device = try await Device.make("phone", cloud: FakeCloud(), clock: clock, batchSize: 400)
+        try device.database.sourceImporter.importSongs((1...400).map { catalogSong($0, title: "Song \($0)", at: clock.now) }, at: clock.tick())
+        try await device.coordinator.localChangesDidCommit()
+        var saved: [SyncRecord] = []
+        for case let .save(name) in device.engine.pendingChanges {
+            if let record = try await device.coordinator.recordToSave(named: name) {
+                saved.append(SyncRecord(
+                    recordType: record.recordType, recordName: name, fields: record.fields,
+                    systemFields: FakeCloud.systemFields(tag: 1, name: name)
+                ))
+            }
+        }
+        #expect(saved.count == 400)
+        let commits = Mutex(0)
+        let observation = DatabaseRegionObservation(tracking: Table(SyncTables.pending))
+            .start(in: device.database.writer, onError: { _ in }, onChange: { _ in commits.withLock { $0 += 1 } })
+        defer { observation.cancel() }
+        await device.coordinator.handle(.sentRecordChanges(saved: saved, failedSaves: [], deleted: [], failedDeletes: []))
+        #expect(try device.pendingCount() == 0)
+        #expect(await device.coordinator.lastError == nil)
+        #expect(commits.withLock { $0 } == 1)
+    }
+
+    @Test("A re-key on one device carries the other's later corrections to the song itself onto the new song")
+    func followsAliasesWithSongEdits() async throws {
+        let (phone, mac) = try await devices()
+        let aMinor = MusicalKey(tonic: 9, mode: .minor), cMinor = MusicalKey(tonic: 0, mode: .minor)
+        var placeholder = Song(id: "local:ritual", title: "ritual tiesto", artist: "", addedAt: clock.now)
+        placeholder.bpmOverride = 128
+        placeholder.keyOverride = aMinor
+        try phone.editor.addSongs([placeholder], at: clock.tick())
+        try await settle(phone, mac)
+
+        // The phone matches it to the catalog, which carries the corrections, then corrects the key; the Mac,
+        // before hearing, corrects the BPM again and adds an energy. It fetches first, as at launch or coming
+        // to the front (`SyncScheduler.syncNow()`).
+        try phone.database.songs.replace("local:ritual", with: catalogSong(1440, title: "Ritual", artist: "Tiësto", at: clock.now), at: clock.tick())
+        try phone.editor.editSong(id: "am:1440", at: clock.tick()) { $0.keyOverride = cMinor }
+        try mac.editor.editSong(id: "local:ritual", at: clock.tick()) { $0.bpmOverride = 126; $0.energyOverride = 8 }
+        try await phone.sync()
+        try await mac.engine.fetchChanges()
+        try await settle(mac, phone)
+
+        for device in [phone, mac] {
+            #expect(try device.liveSongIDs() == ["am:1440"], "\(device.name)")
+            let song = try #require(try device.song("am:1440"), "\(device.name)")
+            #expect(song.bpmOverride == 126, "\(device.name): the Mac's later correction")
+            #expect(song.energyOverride == 8, "\(device.name)")
+            #expect(song.keyOverride == cMinor, "\(device.name): the phone's own correction, which the Mac didn't touch")
+            #expect(song.title == "Ritual", "\(device.name): the catalog's details stay")
+        }
+    }
+
+    @Test("Following a re-key doesn't bring back a moved transition the other device deleted later")
+    func followsAliasesKeepsLaterDelete() async throws {
+        let (phone, mac) = try await devices()
+        let placeholder = Song(id: "local:ritual", title: "ritual tiesto", artist: "", addedAt: clock.now)
+        try phone.editor.addSongs([placeholder, catalogSong(2, title: "Saving Up", at: clock.now)], at: clock.tick())
+        let old = try phone.editor.addTransition(from: "local:ritual", to: "am:2", at: clock.tick()).transition.id
+        try await settle(phone, mac)
+
+        // The phone re-keys; the Mac, before hearing, rates the old transition; then the phone deletes the
+        // moved one. The delete is the later change, so it stands.
+        try phone.database.songs.replace("local:ritual", with: catalogSong(1440, title: "Ritual", artist: "Tiësto", at: clock.now), at: clock.tick())
+        try mac.editor.updateTransition(id: old, at: clock.tick()) { $0.rating = 5 }
+        let moved = TransitionID.make(from: "am:1440", to: "am:2", kind: .transition)
+        try phone.editor.deleteTransition(id: moved, at: clock.tick())
+        try await phone.sync()
+        try await settle(mac, phone)
+
+        for device in [phone, mac] {
+            #expect(try device.database.transitions.count() == 0, "\(device.name)")
+            #expect(try device.transition(moved)?.isDeleted == true, "\(device.name): the later delete stands")
+        }
+    }
+
+    @Test("Two devices re-keying two songs into each other settle, with the transitions on the song that's left")
+    func opposingRekeys() async throws {
+        let (phone, mac) = try await devices()
+        let album = catalogSong(1, title: "Ritual", at: clock.now), single = catalogSong(2, title: "Ritual (Single)", at: clock.now)
+        try phone.editor.addSongs([album, single, catalogSong(3, title: "Saving Up", at: clock.now)], at: clock.tick())
+        try phone.editor.addTransition(from: "am:1", to: "am:3", at: clock.tick())
+        try phone.editor.addTransition(from: "am:3", to: "am:2", at: clock.tick())
+        try await settle(phone, mac)
+
+        // Both offline, each device picks the other version as the right match: aliases 1 to 2 and 2 to 1.
+        try phone.database.songs.replace("am:1", with: single, at: clock.tick())
+        try mac.database.songs.replace("am:2", with: album, at: clock.tick())
+        try await settle(phone, mac)
+        try await settle(phone, mac)
+
+        let writes = await cloud.writes
+        for _ in 0..<3 {
+            try await phone.sync()
+            try await mac.sync()
+        }
+        #expect(await cloud.writes == writes, "settled: nothing moves back and forth")
+        for device in [phone, mac] {
+            let live = Set(try device.liveSongIDs())
+            let transitions = try device.database.transitions.all()
+            #expect(transitions.count == 2, "\(device.name)")
+            #expect(transitions.allSatisfy { live.contains($0.from) && live.contains($0.to) }, "\(device.name): on live songs")
+        }
+    }
+
+    @Test("Switching back to the library's own account isn't another account: sync goes on, with the merge bases")
+    func switchBackToOwnAccount() async throws {
+        let (phone, mac) = try await devices()
+        let id = try await shared(phone, mac)
+        try phone.editor.updateTransition(id: id, at: clock.tick()) { $0.notes = "A\nB" }
+        try await settle(phone, mac)
+
+        // The phone moves to another account (paused, rightly), then back to the one its library syncs with.
+        let other = FakeCloud()
+        phone.engine.signIn(as: "user-2", cloud: other)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-1", currentUser: "user-2")))
+        #expect(try await phone.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-2", currentUser: "user-1")))
+        #expect(try await phone.coordinator.status == .on, "the library's own account isn't a different one")
+
+        // Meanwhile the Mac deleted a note line; the phone's own edit goes up and the line stays deleted.
+        try mac.editor.updateTransition(id: id, at: clock.tick()) { $0.notes = "A" }
+        try await mac.sync()
+        try phone.editor.updateTransition(id: id, at: clock.tick()) { $0.bars = 16 }
+        try await settle(phone, mac)
+        for device in [phone, mac] {
+            let transition = try #require(try device.transition(id))
+            #expect(transition.notes == "A", "\(device.name): the bases stayed, so the deleted line doesn't come back")
+            #expect(transition.bars == 16, "\(device.name)")
+        }
+        #expect(await other.records.isEmpty, "nothing went to the other account")
+
+        // The same at a launch: a pause for an account the device has since left is over when it's back.
+        phone.engine.signIn(as: "user-2", cloud: other)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-1", currentUser: "user-2")))
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        try await phone.coordinator.confirmAccount("user-1")
+        #expect(try await phone.coordinator.status == .on)
     }
 }
