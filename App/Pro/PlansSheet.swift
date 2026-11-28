@@ -40,6 +40,8 @@ struct PlansSheet: View {
     /// What the last purchase or restore that didn't turn Pro on came to, and whether it's on screen.
     @State private var note: Note?
     @State private var showsNote = false
+    /// The real text size, which the store's controls cap and the marketing content above them restores.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -81,43 +83,68 @@ struct PlansSheet: View {
 
     // MARK: - The store
 
+    /// The plans, pinned at the foot by the store view itself (its bottom bar): the two cards, the subscribe
+    /// button and Redeem Code, with the Terms of Use and Privacy Policy at the end of the scrolling words.
+    ///
+    /// The bar is solid night, not the store's default blur: `.scrollEdgeEffectStyle(.hard, for: .bottom)` gives
+    /// the scrolling words a hard edge where they meet it, and the control background is nightNavy, so Lifetime
+    /// never shows through the cards. The store insets the words by the bar's height, so Lifetime scrolls clear
+    /// of it. The controls' text stops growing at accessibility1 (`storeModifiers`), which keeps a price whole;
+    /// the words above them keep the real size (`marketing.dynamicTypeSize`).
+    ///
+    /// At accessibility sizes the controls aren't pinned: even capped they take most of the screen, so they
+    /// scroll with the words (the store's own picker, Terms and Privacy included).
+    @ViewBuilder
     private var store: some View {
-        SubscriptionStoreView(groupID: ProStore.groupID) {
-            marketing
+        if typeSize.isAccessibilitySize {
+            storeModifiers(
+                SubscriptionStoreView(groupID: ProStore.groupID) { marketing.dynamicTypeSize(typeSize) }
+                    .subscriptionStoreControlStyle(.picker)
+            )
+        } else {
+            storeModifiers(
+                SubscriptionStoreView(groupID: ProStore.groupID) { marketing.dynamicTypeSize(typeSize) }
+                    .subscriptionStoreControlStyle(.compactPicker, placement: .bottomBar)
+            )
+            .scrollEdgeEffectStyle(.hard, for: .bottom)
         }
-        // The two plans as cards side by side, pinned at the foot with the subscribe button, Redeem Code and
-        // Restore, so both billed prices are on screen however long the words above them run. The prominent
-        // picker can't be pinned (its placements are the scroll view, or only its buttons in the bottom bar),
-        // and in the scroll view it sat under Lifetime, below the fold (tried 2026-11-28).
-        .subscriptionStoreControlStyle(.compactPicker, placement: .bottomBar)
-        .subscriptionStoreControlBackground(Color.surface1)
-        // The cards are solid, so the words scrolling under the pinned glass don't show through them.
-        .subscriptionStorePickerItemBackground(Color.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .storeButton(.visible, for: .redeemCode, .policies)
-        // The close and Restore Purchases are ours, in the toolbar: StoreKit's Restore hands nothing back, so
-        // it couldn't say when there was nothing to restore.
-        .storeButton(.hidden, for: .cancellation, .restorePurchases)
-        .subscriptionStorePolicyDestination(url: ProStore.termsURL, for: .termsOfService)
-        .subscriptionStorePolicyDestination(url: ProStore.privacyURL, for: .privacyPolicy)
-        // The subscribe button is the screen's one gold fill, with goldInk words (art-bar.md: never white on gold).
-        .tint(Color.starGold)
-        .containerBackground(Color.nightNavy, for: .subscriptionStoreFullHeight)
-        .background(Color.nightNavy)
-        // The subscriptions and Lifetime both: verified, finished, and Pro read again (the sheet then closes).
-        // Waiting for approval or failed, it says so; cancelled, nothing.
-        .onInAppPurchaseCompletion { _, result in
-            switch result {
-            case let .success(outcome):
-                do {
-                    if try await pro.handle(outcome) == .pending { say(.pending) }
-                } catch {
+    }
+
+    private func storeModifiers(_ view: some View) -> some View {
+        view
+            // Solid night under the subscribe button and Redeem Code; the hard scroll edge above does the
+            // same for the cards.
+            .subscriptionStoreControlBackground(Color.nightNavy)
+            // The cards are solid too.
+            .subscriptionStorePickerItemBackground(Color.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .storeButton(.visible, for: .redeemCode, .policies)
+            // The close and Restore Purchases are ours, in the toolbar: StoreKit's Restore hands nothing back, so
+            // it couldn't say when there was nothing to restore.
+            .storeButton(.hidden, for: .cancellation, .restorePurchases)
+            .subscriptionStorePolicyDestination(url: ProStore.termsURL, for: .termsOfService)
+            .subscriptionStorePolicyDestination(url: ProStore.privacyURL, for: .privacyPolicy)
+            // The subscribe button is the screen's one gold fill, with goldInk words (art-bar.md: never white on gold).
+            .tint(Color.starGold)
+            // The store's controls stop growing at accessibility1 (a price breaks mid-number past it); the
+            // marketing content restores the real size (`marketing`).
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            .containerBackground(Color.nightNavy, for: .subscriptionStoreFullHeight)
+            .background(Color.nightNavy)
+            // The subscriptions and Lifetime both: verified, finished, and Pro read again (the sheet then closes).
+            // Waiting for approval or failed, it says so; cancelled, nothing.
+            .onInAppPurchaseCompletion { _, result in
+                switch result {
+                case let .success(outcome):
+                    do {
+                        if try await pro.handle(outcome) == .pending { say(.pending) }
+                    } catch {
+                        say(.purchaseFailed)
+                    }
+                case let .failure(error):
+                    if case StoreKitError.userCancelled = error { return }
                     say(.purchaseFailed)
                 }
-            case let .failure(error):
-                if case StoreKitError.userCancelled = error { return }
-                say(.purchaseFailed)
             }
-        }
     }
 
     // MARK: - What happened

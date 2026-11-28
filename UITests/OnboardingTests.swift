@@ -120,10 +120,20 @@ final class OnboardingTests: StarhopUITestCase {
         waitFor(byID(app, "onboarding.continue"), "page 1 at AX5", settle: 2)
         attachShot("onboarding-1-ax5", settle: 0.3)
         try audit(app, "onboarding page 1 at AX5", modal: true)
-        byID(app, "onboarding.skip").tap()
+        for page in 2...3 {
+            byID(app, "onboarding.continue").tap()
+            waitFor(byID(app, "onboarding.continue"), "page \(page) at AX5", settle: 1.5)
+            attachShot("onboarding-\(page)-ax5", settle: 0.3)
+        }
+        byID(app, "onboarding.continue").tap()
         waitFor(byID(app, "onboarding.row.jot"), "page 4 at AX5", settle: 1.5)
         attachShot("onboarding-4-ax5", settle: 0.3)
         try audit(app, "onboarding page 4 at AX5", modal: true)
+        // Not Now is at the foot of the scrolling page: it scrolls into reach.
+        let notNow = byID(app, "onboarding.notNow")
+        for _ in 0..<6 where !notNow.isHittable { app.swipeUp() }
+        XCTAssertTrue(notNow.isHittable, "Not Now is reachable on page 4 at AX5")
+        attachShot("onboarding-4-ax5-end", settle: 0.3)
     }
 
     /// iPad upright: Over and under, the sky above and the column under it.

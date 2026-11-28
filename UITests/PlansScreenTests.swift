@@ -106,6 +106,25 @@ final class PlansScreenTests: StarhopUITestCase {
         attachShot("plans-onboarding-ax5", settle: 0.3)
     }
 
+    /// Lifetime scrolls clear of the pinned plans: scrolled to the end it sits wholly above the cards, and nothing
+    /// of it shows through them (`plans-onboarding-scrolled`).
+    @MainActor
+    func testLifetimeScrollsClearOfThePlans() throws {
+        let app = try launch(.madeUp, "-StarhopPro", "free", "-StarhopPlans", "onboarding")
+        waitFor(byID(app, "plans.title"), "the plans screen", settle: 1)
+        waitForPrices(app)
+        let yearly = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Starhop Pro Yearly")).firstMatch
+        let lifetime = byID(app, "plans.lifetime")
+        XCTAssertTrue(yearly.waitForExistence(timeout: 5), "the Yearly card")
+        for _ in 0..<6 where !(lifetime.exists && lifetime.frame.maxY <= yearly.frame.minY + 2) {
+            app.swipeUp()
+            pause(0.6)
+        }
+        attachShot("plans-onboarding-scrolled", settle: 0.3)
+        XCTAssertLessThanOrEqual(lifetime.frame.maxY, yearly.frame.minY + 2, "Lifetime scrolls to above the plans")
+        XCTAssertTrue(lifetime.isHittable, "and can be tapped")
+    }
+
     // MARK: -
 
     /// The plans screen's iCloud sync row, by its words (the iPad sidebar's "iCloud sync is off" line shows
