@@ -94,6 +94,8 @@ final class ProStore {
 
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var firstCheck: Task<Void, Never>?
+    /// The newest look at the entitlements, which the next one waits for (`refresh()`).
+    @ObservationIgnored private var lastLook: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     /// The debug flag's state, when one is forced: StoreKit isn't asked then.
     @ObservationIgnored private let forced: Status?
@@ -139,11 +141,27 @@ final class ProStore {
 
     /// Reads the entitlements again: at launch, after every update, purchase and restore, and when the app
     /// comes to the front (a subscription can end while it's away, with no update).
+    ///
+    /// One look at a time, in the order asked: each starts once the one before has finished. Two at once could
+    /// land out of order. Coming back to the front as Ask to Buy is approved, say, starts a look before StoreKit
+    /// has the approval and another after it; the first, slowed by its pass over `Transaction.all`, could
+    /// finish last and take Pro away again (and pause sync) until the app next came to the front.
     func refresh() async {
         if let forced {
             status = forced
             return
         }
+        let previous = lastLook
+        let look = Task { [weak self] in
+            await previous?.value
+            await self?.readEntitlements()
+        }
+        lastLook = look
+        await look.value
+    }
+
+    /// One look at the entitlements (`refresh()` runs them one at a time).
+    private func readEntitlements() async {
         var subscription: Plan?
         var ownsLifetime = false
         var renewingGroup: String?
