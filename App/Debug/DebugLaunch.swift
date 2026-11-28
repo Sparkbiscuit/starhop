@@ -29,6 +29,18 @@ import SwiftUI
 ///   showing them can be seen to follow.
 /// - `-StarhopVanish <title text>`: that song is deleted `-StarhopVanishDelay <seconds>` (5) after launch, as
 ///   if another device had deleted it, so a Song page, a set page or Booth showing it can be seen to cope.
+/// - `-StarhopDemoStore YES`: open `Demo.sqlite`, a scratch library emptied at every launch, and fill it with the store
+///   screenshots' demo library and its covers (`DemoStore`). Never the real `Library.sqlite`; the analyzer, the Apple
+///   Music backfill, catalog search, Spotlight, the widget and sync all stay off. `-StarhopDemoStoreDir <path>` says
+///   where the library and `covers/` are (the app's tmp folder `StarhopDemo` by default).
+///   The store screenshots' other flags (`Tools/storeshots/shots.txt`): `-StarhopBoothClock "11:41 PM"` fixes Booth's
+///   clock, `-StarhopBoothDemoSongs "<title>|<title>|<title>"` picks the songs `-StarhopBoothDemo` links to,
+///   `-StarhopJotRating <0-5>`, `-StarhopJotNote <text>` and `-StarhopJotFocus notes` fill Jot's rating and note
+///   and put the cursor in the note, `-StarhopPasteNotesText "line|line|..."` fills Paste Notes (`-StarhopPasteNotesRead
+///   YES` then reads it, `-StarhopPasteNotesScroll transitions` scrolls its review to the transitions), and with
+///   the demo store the Song page leaves out its Preview and Apple Music tiles.
+/// - `-StarhopSkyBanner <png>` (with the demo store): renders the sky with no chrome to that file and quits, for the
+///   store's Header art, the site and the Open Graph card (`SkyBanner` lists its size, view, scale, insets and route flags).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -45,6 +57,7 @@ import SwiftUI
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
 /// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
 ///   (`-StarhopSnapshotRectFile`) is of its window.
+/// - `-StarhopOrientation landscape|portrait` (iOS): the window turns, for the store's landscape Booth.
 /// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
 ///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
@@ -154,7 +167,8 @@ import SwiftUI
 enum DebugLaunch {
     /// Before anything opens the database: `-StarhopReset`.
     static func prepare() {
-        if DebugFlags.bool("StarhopReset") {
+        // The demo store starts empty at every launch, like a reset: `databaseURL` makes that Demo.sqlite.
+        if DebugFlags.bool("StarhopReset") || DebugFlags.isDemoStore {
             LibraryModel.deleteDefaultDatabase()
             UserDefaults.standard.removeObject(forKey: AppModel.lastFocusKey)
             UserDefaults.standard.removeObject(forKey: AppModel.sortKey)
@@ -188,8 +202,8 @@ enum DebugLaunch {
     /// The flags that act on a window, in the order they need: import first, then what to make, then where
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
-        "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoStore", "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
@@ -207,6 +221,10 @@ enum DebugLaunch {
             guard let value = DebugFlags.string(flag) else { continue }
             await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
         }
+        // The sky banner: renders the Star Map with no chrome to a PNG and quits (App/Debug/SkyBanner.swift).
+        if SkyBanner.isRequested {
+            await SkyBanner.run(app: app, library: library, player: player)
+        }
         // Last: the sync soak's step, which quits the app when it's done (App/Debug/SoakDriver.swift).
         if SoakDriver.isActive {
             await SoakDriver.run(library: library)
@@ -218,6 +236,8 @@ enum DebugLaunch {
         app: AppModel, library: LibraryModel, importer: ImportModel, player: PreviewPlayer
     ) async {
         switch flag {
+        case "StarhopDemoStore":
+            if DebugFlags.bool(flag) { await DemoStore.load(app: app, library: library, importer: importer) }
         case "StarhopImport":
             let report = await importer.run(fileURL(value), showSheet: DebugFlags.bool("StarhopShowImportSheet"))
             await waitForLibrary(library, songs: 1)
@@ -232,6 +252,15 @@ enum DebugLaunch {
             let url = FileManager.default.temporaryDirectory.appending(path: "Playlist export.json", directoryHint: .notDirectory)
             try? Data(#"{"playlist": "Friday", "tracks": [1, 2, 3]}"#.utf8).write(to: url)
             _ = await importer.run(url, showSheet: true)
+        case "StarhopOrientation":
+            // `-StarhopOrientation landscape|portrait` (iOS): turns the window, as turning the phone would.
+            #if os(iOS)
+            try? await Task.sleep(for: .milliseconds(800))
+            let mask: UIInterfaceOrientationMask = value.lowercased() == "landscape" ? .landscapeRight : .portrait
+            for scene in UIApplication.shared.connectedScenes {
+                (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+            }
+            #endif
         case "StarhopSection":
             if let section = AppSection(rawValue: value.lowercased()) { app.show(section) }
         case "StarhopFocus":

@@ -481,7 +481,7 @@ enum BoothStore {
     /// night Nick has open.
     private static var scratchSuffix: String {
         #if DEBUG
-        DebugFlags.bool("StarhopScratch") ? ".scratch" : ""
+        DebugFlags.isScratch ? ".scratch" : ""
         #else
         ""
         #endif

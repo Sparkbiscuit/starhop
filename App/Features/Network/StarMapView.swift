@@ -86,11 +86,14 @@ struct NetworkLayer: View {
                 try? await Task.sleep(for: .milliseconds(100))
             }
             try? await Task.sleep(for: .milliseconds(400))
-            if let title = DebugFlags.string("StarhopNetworkSelect"), let id = model.songID(matching: title) {
-                model.select(id)
-            }
+            // The route first, then the selection: a route clears it (the store shot of a route has the end's
+            // nameplate up).
             if let text = DebugFlags.string("StarhopNetworkRoute") {
                 model.setRoute(text.split(separator: "|").compactMap { model.songID(matching: String($0)) })
+                if DebugFlags.string("StarhopNetworkSelect") != nil { try? await Task.sleep(for: .seconds(2.5)) }
+            }
+            if let title = DebugFlags.string("StarhopNetworkSelect"), let id = model.songID(matching: title) {
+                model.select(id)
             }
             if DebugFlags.bool("StarhopNetworkMorph") {
                 try? await Task.sleep(for: .seconds(2))
@@ -313,7 +316,7 @@ struct StarMapCanvas: View {
 }
 
 /// The tree's star field at half strength, panning and zooming with the chart.
-private struct StarMapSky: View {
+struct StarMapSky: View {
     let model: NetworkModel
 
     /// The tree's sky seed: the same stars.
@@ -329,7 +332,7 @@ private struct StarMapSky: View {
 
 /// The chart: one `Canvas`, drawn from this frame's `StarMapScene`, with its text as resolved symbols (the
 /// labels, the dial's codes, the hub and the playing badge).
-private struct StarMapChart: View {
+struct StarMapChart: View {
     let model: NetworkModel
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -455,7 +458,7 @@ private struct StarAccessibilityLayer: View {
 
 /// The selected star's nameplate, following the star as the camera moves; hidden during a drag, a pinch
 /// and the morph.
-private struct StarNameplateLayer: View {
+struct StarNameplateLayer: View {
     let model: NetworkModel
 
     @Environment(LibraryModel.self) private var library

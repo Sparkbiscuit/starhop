@@ -69,10 +69,11 @@ struct StarhopApp: App {
     /// edits would sync too and blur what each soak line checks, and Spotlight and the widget would show
     /// the scratch library on Nick's devices. Nor with `-StarhopNoBackground YES`, so a test that watches
     /// what a screen does after one edit sees no other library write (the set page's undo,
-    /// EditingTests.testUndoPutsARemovedSongBackInTheSet).
+    /// EditingTests.testUndoPutsARemovedSongBackInTheSet). Nor on the demo store (`-StarhopDemoStore YES`,
+    /// App/Debug/DemoStore.swift): its made-up songs have no Apple IDs and nothing may go looking for them.
     private var runsBackgroundWork: Bool {
         #if DEBUG
-        !SoakDriver.isActive && !DebugFlags.bool("StarhopNoBackground")
+        !SoakDriver.isActive && !DebugFlags.bool("StarhopNoBackground") && !DebugFlags.isDemoStore
         #else
         true
         #endif

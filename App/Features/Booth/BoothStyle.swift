@@ -177,7 +177,11 @@ enum BoothText {
 
     /// The clock in the strip: "11:42 PM" in the user's own format.
     static func clock(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        #if DEBUG
+        // `-StarhopBoothClock "11:41 PM"`: a fixed time, for the store screenshots (the real clock says noon).
+        if let fixed = DebugFlags.string("StarhopBoothClock") { return fixed }
+        #endif
+        return date.formatted(date: .omitted, time: .shortened)
     }
 
     /// Now, read as one element: "Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM", and the

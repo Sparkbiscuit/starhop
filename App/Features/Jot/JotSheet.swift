@@ -1037,6 +1037,18 @@ struct JotSheet: View {
         if let text = request.text, from == nil {
             fromQuery = text
         }
+        #if DEBUG
+        // For the store screenshots: `-StarhopJotRating <0-5>`, `-StarhopJotNote <text>`, and
+        // `-StarhopJotFocus notes` to put the cursor in the note once the typed pair has split.
+        if let value = DebugFlags.double("StarhopJotRating") { rating = max(0, min(5, Int(value))) }
+        if let note = DebugFlags.string("StarhopJotNote") { notes = note }
+        if DebugFlags.string("StarhopJotFocus") == "notes" {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(1500))
+                focus = .notes
+            }
+        }
+        #endif
         // starhop://listen, the Listen quick action and control: From is listening as the sheet opens.
         if request.listens, from == nil {
             listen(in: .from)

@@ -58,6 +58,17 @@ struct PasteNotesSheet: View {
             #endif
         }
         .background(Color.nightNavy)
+        #if DEBUG
+        // For the store screenshots: `-StarhopPasteNotesText "line|line|..."` fills the notes (`|` is a new
+        // line) and `-StarhopPasteNotesRead YES` then taps Read Notes.
+        .task {
+            guard let text = DebugFlags.string("StarhopPasteNotesText") else { return }
+            model.text = text.replacingOccurrences(of: "|", with: "\n")
+            guard DebugFlags.bool("StarhopPasteNotesRead") else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            if model.read(music: music, library: library) { pages = [.review] }
+        }
+        #endif
         // Delete and the arrow keys are for the text while the sheet is up.
         .onAppear { app.isEditingText = true }
         .onDisappear {

@@ -89,6 +89,11 @@ struct SyncStatusFooter: View {
             #endif
         }
         .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
+        #if DEBUG
+        // The store screenshots (`-StarhopDemoStore YES`) show no sync line: the demo library never syncs, and its
+        // "off" and debug words aren't what the shipping app says.
+        .opacity(DebugFlags.isDemoStore ? 0 : 1)
+        #endif
     }
 }
 

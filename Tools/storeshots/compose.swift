@@ -1,0 +1,544 @@
+// Composes the store screenshots (docs/marketing/store/visual-system.md, The frame): each raw frame from
+// build/storeshots/raw/<device>/ on the night sky, with its caption in New York Bold, the gold hop line that
+// runs through the whole set, and the Pro tag on frames whose caption ends " (Pro)".
+//
+//   compose [--config config.json] [--raw dir] [--out dir] [--device iphone|ipad|mac|duo]... [--mode sets|assets|all]
+//
+// Writes <out>/<device>/<name>.png at the canvas's exact pixel size (sRGB, no alpha), plus a contact sheet per
+// device (<out>/<device>/contact.png, frames in a row; contact-search.png, the first three at the 230px a
+// search result shows). Everything is seeded: the same inputs give the same files.
+//
+// Build: swiftc -O Tools/storeshots/compose.swift -o build/storeshots/bin/compose (run.sh does).
+
+import AppKit
+import CoreGraphics
+import CoreText
+import Foundation
+import ImageIO
+import UniformTypeIdentifiers
+
+// MARK: - Config
+
+struct Config: Decodable {
+    var ink1: String
+    var nightNavy: String
+    var starGold: String
+    var surface3: String
+    var devices: [String: Device]
+}
+
+struct Device: Decodable {
+    var raw: String
+    var canvas: [Int]
+    var screen: ScreenSpec
+    var captionArea: Double
+    var captionSize: Double
+    var captionWidth: Double
+    var stars: Double
+    var dip: Double
+    var line: [Double]
+    var shots: [Shot]
+}
+
+struct ScreenSpec: Decodable {
+    var width: Double
+    var top: Double
+    var radius: Double
+}
+
+struct Shot: Decodable {
+    var name: String
+    var caption: String
+    var starX: Double?
+    var dip: Double?
+}
+
+// MARK: - Colour
+
+let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+
+func hex(_ text: String, alpha: CGFloat = 1) -> CGColor {
+    var value: UInt64 = 0
+    Scanner(string: String(text.drop(while: { $0 == "#" }))).scanHexInt64(&value)
+    return CGColor(
+        colorSpace: srgb,
+        components: [CGFloat((value >> 16) & 0xFF) / 255, CGFloat((value >> 8) & 0xFF) / 255, CGFloat(value & 0xFF) / 255, alpha]
+    )!
+}
+
+func white(_ alpha: CGFloat) -> CGColor { CGColor(colorSpace: srgb, components: [1, 1, 1, alpha])! }
+
+/// OKLCH to sRGB, clamped: the app's key colours are defined in it.
+func oklch(_ l: Double, _ c: Double, _ hueDegrees: Double, alpha: CGFloat = 1) -> CGColor {
+    let h = hueDegrees * Double.pi / 180
+    let a = c * cos(h), b = c * sin(h)
+    let l_ = pow(l + 0.3963377774 * a + 0.2158037573 * b, 3)
+    let m_ = pow(l - 0.1055613458 * a - 0.0638541728 * b, 3)
+    let s_ = pow(l - 0.0894841775 * a - 1.2914855480 * b, 3)
+    let r = 4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_
+    let g = -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_
+    let bl = -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_
+    func encode(_ v: Double) -> CGFloat {
+        let x = min(max(v, 0), 1)
+        return CGFloat(x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1 / 2.4) - 0.055)
+    }
+    return CGColor(colorSpace: srgb, components: [encode(r), encode(g), encode(bl), alpha])!
+}
+
+/// The app's `keyColor`: hue (175 - (n - 1) * 30) mod 360; minor oklch(74% 0.15 h), major oklch(85% 0.115 h).
+func keyColor(number n: Int, minor: Bool, alpha: CGFloat) -> CGColor {
+    var hue = Double(175 - (n - 1) * 30).truncatingRemainder(dividingBy: 360)
+    if hue < 0 { hue += 360 }
+    return minor ? oklch(0.74, 0.15, hue, alpha: alpha) : oklch(0.85, 0.115, hue, alpha: alpha)
+}
+
+// MARK: - Random
+
+struct SplitMix64: RandomNumberGenerator {
+    var state: UInt64
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+func seed(for text: String) -> UInt64 {
+    var h: UInt64 = 1469598103934665603
+    for byte in text.utf8 { h = (h ^ UInt64(byte)) &* 1099511628211 }
+    return h
+}
+
+// MARK: - Type
+
+/// New York, the system serif, in Bold: the system font's serif design, resolved to its PostScript name.
+func serifBold(_ size: CGFloat) -> CTFont {
+    let base = NSFont.systemFont(ofSize: size, weight: .bold)
+    guard let descriptor = base.fontDescriptor.withDesign(.serif), let font = NSFont(descriptor: descriptor, size: size) else {
+        fatalError("the serif design of the system font didn't resolve")
+    }
+    // NSFont and CTFont are one object (toll-free bridged). The system faces can't be made by name:
+    // ".NewYork-Bold" falls back to Times.
+    return unsafeBitCast(font, to: CTFont.self)
+}
+
+func systemFont(_ size: CGFloat, weight: NSFont.Weight) -> CTFont {
+    unsafeBitCast(NSFont.systemFont(ofSize: size, weight: weight), to: CTFont.self)
+}
+
+func describe(_ font: CTFont) -> String {
+    "\(CTFontCopyFullName(font)) (family \(CTFontCopyFamilyName(font)), \(CTFontCopyPostScriptName(font)))"
+}
+
+func makeLine(_ text: String, font: CTFont, color: CGColor, kern: CGFloat) -> CTLine {
+    let attributes: [NSAttributedString.Key: Any] = [
+        NSAttributedString.Key(kCTFontAttributeName as String): font,
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
+        NSAttributedString.Key(kCTKernAttributeName as String): kern,
+    ]
+    return CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+}
+
+func width(of line: CTLine) -> CGFloat {
+    CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+}
+
+/// The caption's lines: a manual break (`\n`) is kept; otherwise one line if it fits, else the split of the
+/// words that makes the two lines most nearly equal. The size shrinks, a little at a time, until both fit.
+func layoutCaption(_ text: String, size: CGFloat, maxWidth: CGFloat, color: CGColor) -> (font: CTFont, lines: [CTLine], strings: [String]) {
+    var size = size
+    for _ in 0..<40 {
+        let font = serifBold(size)
+        let kern = -0.005 * size
+        func line(_ s: String) -> CTLine { makeLine(s, font: font, color: color, kern: kern) }
+        var options: [[String]]
+        if text.contains("\n") {
+            options = [text.components(separatedBy: "\n")]
+        } else {
+            options = [[text]]
+            let words = text.split(separator: " ").map(String.init)
+            if words.count > 1 {
+                for i in 1..<words.count {
+                    options.append([words[..<i].joined(separator: " "), words[i...].joined(separator: " ")])
+                }
+            }
+        }
+        let scored = options.map { option -> (option: [String], widest: CGFloat) in
+            (option, option.map { width(of: line($0)) }.max() ?? 0)
+        }
+        // One line if it fits; else the most balanced two.
+        if let single = scored.first(where: { $0.option.count == 1 && $0.widest <= maxWidth }) {
+            return (font, [line(single.option[0])], single.option)
+        }
+        if let best = scored.filter({ $0.option.count >= 2 }).min(by: { $0.widest < $1.widest }), best.widest <= maxWidth {
+            return (font, best.option.map(line), best.option)
+        }
+        size *= 0.97
+    }
+    fatalError("caption \"\(text)\" doesn't fit in two lines")
+}
+
+// MARK: - Drawing
+
+func roundedRect(_ rect: CGRect, radius: CGFloat) -> CGPath {
+    CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+}
+
+/// The hop's eight-point star (Tools/icon/hop-glyph.svg): four long points and four short ones.
+func starPath(center: CGPoint, across: CGFloat) -> CGPath {
+    let unit: [(Double, Double)] = [
+        (0, -40), (6.1, -14.8), (17, -17), (14.8, -6.1), (40, 0), (14.8, 6.1), (17, 17), (6.1, 14.8),
+        (0, 40), (-6.1, 14.8), (-17, 17), (-14.8, 6.1), (-40, 0), (-14.8, -6.1), (-17, -17), (-6.1, -14.8),
+    ]
+    let scale = across / 80
+    let path = CGMutablePath()
+    for (i, p) in unit.enumerated() {
+        let point = CGPoint(x: center.x + CGFloat(p.0) * scale, y: center.y + CGFloat(p.1) * scale)
+        if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+    }
+    path.closeSubpath()
+    return path
+}
+
+func bezier(_ p0: CGPoint, _ p1: CGPoint, _ p2: CGPoint, _ p3: CGPoint, _ t: CGFloat) -> CGPoint {
+    let u = 1 - t
+    let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
+    return CGPoint(x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y)
+}
+
+func loadImage(_ url: URL) -> CGImage? {
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    return CGImageSourceCreateImageAtIndex(source, 0, nil)
+}
+
+func writePNG(_ image: CGImage, to url: URL) {
+    try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+        fatalError("can't write \(url.path)")
+    }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { fatalError("can't finish \(url.path)") }
+}
+
+/// A bitmap context with a top-left origin and no alpha (App Store Connect rejects transparency).
+func makeContext(_ w: Int, _ h: Int) -> CGContext {
+    let ctx = CGContext(
+        data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: srgb,
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )!
+    ctx.translateBy(x: 0, y: CGFloat(h))
+    ctx.scaleBy(x: 1, y: -1)
+    ctx.setShouldSmoothFonts(false)
+    ctx.setShouldAntialias(true)
+    ctx.interpolationQuality = .high
+    return ctx
+}
+
+func draw(_ image: CGImage, in rect: CGRect, on ctx: CGContext) {
+    ctx.saveGState()
+    ctx.translateBy(x: rect.minX, y: rect.maxY)
+    ctx.scaleBy(x: 1, y: -1)
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: rect.width, height: rect.height))
+    ctx.restoreGState()
+}
+
+// MARK: - One frame
+
+struct Palette {
+    let ink1: CGColor, night: CGColor, gold: CGColor, surface3: CGColor
+}
+
+struct FrameParts {
+    var proTag = false
+}
+
+func compose(device: Device, deviceName: String, index: Int, raw: CGImage, palette: Palette) -> CGImage {
+    let shot = device.shots[index]
+    let W = device.canvas[0], H = device.canvas[1]
+    let w = CGFloat(W), h = CGFloat(H)
+    let k = w / 1320
+    let ctx = makeContext(W, H)
+
+    // The sky.
+    ctx.setFillColor(palette.night)
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+
+    // The caption, and whether it carries the Pro tag.
+    var text = shot.caption
+    let isPro = text.hasSuffix(" (Pro)")
+    if isPro { text = String(text.dropLast(" (Pro)".count)) }
+    let layout = layoutCaption(text, size: CGFloat(device.captionSize) * w, maxWidth: CGFloat(device.captionWidth) * w, color: palette.ink1)
+    let fontSize = CTFontGetSize(layout.font)
+    let lineHeight = fontSize * 1.08
+    let blockHeight = lineHeight * CGFloat(layout.lines.count)
+    let areaHeight = CGFloat(device.captionArea) * h
+    let blockTop = (areaHeight - blockHeight) / 2
+
+    // The Pro tag: "Pro" in the system face on a surface3 capsule with a hairline.
+    let tagFont = systemFont(40 * k, weight: .semibold)
+    let tagLine = makeLine("Pro", font: tagFont, color: palette.ink1, kern: 0)
+    let tagTextWidth = width(of: tagLine)
+    var ascent: CGFloat = 0, descent: CGFloat = 0
+    _ = CTLineGetTypographicBounds(tagLine, &ascent, &descent, nil)
+    let tagSize = CGSize(width: tagTextWidth + 60 * k, height: ascent + descent + 28 * k)
+    let tagGap = 28 * k
+    let shift: CGFloat = isPro ? tagSize.height : 0
+
+    // The stars: seeded dots in key colours, fewer and fainter behind the caption.
+    var rng = SplitMix64(state: seed(for: deviceName + "/sky"))
+    let starCount = Int((device.stars * Double(W * H) / Double(1320 * 2868)).rounded())
+    let captionBottom = areaHeight + shift
+    for _ in 0..<starCount {
+        let x = CGFloat.random(in: 0..<w, using: &rng), y = CGFloat.random(in: 0..<h, using: &rng)
+        let size = (2 + 5 * pow(CGFloat.random(in: 0...1, using: &rng), 2.5)) * k
+        var opacity = CGFloat.random(in: 0.18...0.55, using: &rng)
+        let n = Int.random(in: 1...12, using: &rng)
+        let minor = Bool.random(using: &rng)
+        if y < captionBottom {
+            if Bool.random(using: &rng) { continue }
+            opacity *= 0.5
+        }
+        ctx.setFillColor(keyColor(number: n, minor: minor, alpha: opacity))
+        ctx.fillEllipse(in: CGRect(x: x - size / 2, y: y - size / 2, width: size, height: size))
+    }
+
+    // The screen's rectangle.
+    let sw = CGFloat(device.screen.width) * w
+    let sh = sw * CGFloat(raw.height) / CGFloat(raw.width)
+    let sx = (w - sw) / 2
+    let sy = CGFloat(device.screen.top) * h + shift
+    let screenRect = CGRect(x: sx, y: sy, width: sw, height: sh)
+
+    // The hop line: from this frame's entry height at its left edge, up to the arch under the caption, and
+    // down to its exit height at the right edge (two cubics with level tangents at the edges and the apex, so
+    // the line leaves one frame and enters the next at the same height, level). Frame 1 starts at its star,
+    // the last frame ends at its star.
+    let count = device.shots.count
+    let yIn = CGFloat(device.line[index]) * h, yOut = CGFloat(device.line[index + 1]) * h
+    let starFraction = CGFloat(shot.starX ?? 0.5)
+    // 'dip' is how far above the screen's top edge the arch peaks (a fraction of the canvas height), so the
+    // arch is the same size on every frame, whether or not the Pro tag has moved the screen down.
+    let apex = CGPoint(x: starFraction * w, y: sy - CGFloat(shot.dip ?? device.dip) * h)
+    let reach = 0.28 * w, hold = 0.30 * w
+    let left = [CGPoint(x: 0, y: yIn), CGPoint(x: hold, y: yIn), CGPoint(x: apex.x - reach, y: apex.y), apex]
+    let right = [apex, CGPoint(x: apex.x + reach, y: apex.y), CGPoint(x: w - hold, y: yOut), CGPoint(x: w, y: yOut)]
+    ctx.setStrokeColor(palette.gold)
+    ctx.setLineWidth(6 * k)
+    ctx.setLineCap(.round)
+    ctx.setLineJoin(.round)
+    let path = CGMutablePath()
+    func add(_ curve: [CGPoint], moveFirst: Bool) {
+        for step in 0...120 {
+            let p = bezier(curve[0], curve[1], curve[2], curve[3], CGFloat(step) / 120)
+            if step == 0 && moveFirst { path.move(to: p) } else { path.addLine(to: p) }
+        }
+    }
+    if index == 0 {
+        add(right, moveFirst: true)
+    } else if index == count - 1 {
+        add(left, moveFirst: true)
+    } else {
+        add(left, moveFirst: true)
+        add(right, moveFirst: false)
+    }
+    ctx.addPath(path)
+    ctx.strokePath()
+    ctx.setFillColor(palette.gold)
+    ctx.addPath(starPath(center: apex, across: 26 * k))
+    ctx.fillPath()
+
+    // The caption, centred.
+    ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+    for (i, line) in layout.lines.enumerated() {
+        var a: CGFloat = 0, d: CGFloat = 0
+        let lineWidth = CGFloat(CTLineGetTypographicBounds(line, &a, &d, nil))
+        let top = blockTop + CGFloat(i) * lineHeight
+        let baseline = top + (lineHeight - (a + d)) / 2 + a
+        ctx.textPosition = CGPoint(x: (w - lineWidth) / 2, y: baseline)
+        CTLineDraw(line, ctx)
+    }
+    if isPro {
+        let rect = CGRect(x: (w - tagSize.width) / 2, y: blockTop + blockHeight + tagGap, width: tagSize.width, height: tagSize.height)
+        let capsule = roundedRect(rect, radius: rect.height / 2)
+        ctx.addPath(capsule)
+        ctx.setFillColor(palette.surface3)
+        ctx.fillPath()
+        ctx.addPath(roundedRect(rect.insetBy(dx: k, dy: k), radius: rect.height / 2 - k))
+        ctx.setStrokeColor(white(0.12))
+        ctx.setLineWidth(2 * k)
+        ctx.strokePath()
+        ctx.textPosition = CGPoint(x: rect.minX + (rect.width - tagTextWidth) / 2, y: rect.minY + 14 * k + ascent)
+        CTLineDraw(tagLine, ctx)
+    }
+
+    // The screen: the real frame, its device's corner radius, a hairline, running off the bottom.
+    let radius = CGFloat(device.screen.radius) * sw
+    ctx.saveGState()
+    ctx.addPath(roundedRect(screenRect, radius: radius))
+    ctx.clip()
+    draw(raw, in: screenRect, on: ctx)
+    ctx.restoreGState()
+    ctx.addPath(roundedRect(screenRect, radius: radius))
+    ctx.setStrokeColor(white(0.12))
+    ctx.setLineWidth(2 * k)
+    ctx.strokePath()
+
+    return ctx.makeImage()!
+}
+
+// MARK: - Contact sheets
+
+func contactSheet(_ images: [CGImage], thumbWidth: CGFloat, gap: CGFloat = 14) -> CGImage {
+    let thumbHeight = (thumbWidth * CGFloat(images[0].height) / CGFloat(images[0].width)).rounded()
+    let W = Int(CGFloat(images.count) * thumbWidth + CGFloat(images.count + 1) * gap)
+    let H = Int(thumbHeight + 2 * gap)
+    let ctx = makeContext(W, H)
+    ctx.setFillColor(hex("#1B2030"))
+    ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
+    for (i, image) in images.enumerated() {
+        draw(image, in: CGRect(x: gap + CGFloat(i) * (thumbWidth + gap), y: gap, width: thumbWidth, height: thumbHeight), on: ctx)
+    }
+    return ctx.makeImage()!
+}
+
+// MARK: - Assets: the product page art, the Open Graph card and the website's frames
+
+/// The image scaled to exactly w x h on an opaque ground (no alpha).
+func scaled(_ image: CGImage, to w: Int, _ h: Int, ground: CGColor) -> CGImage {
+    let ctx = makeContext(w, h)
+    ctx.setFillColor(ground)
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    draw(image, in: CGRect(x: 0, y: 0, width: w, height: h), on: ctx)
+    return ctx.makeImage()!
+}
+
+/// The Open Graph card: the sky banner at 1200 x 630 with a nightNavy band at 82% over the left third, the app
+/// icon at 120px and "Starhop" in SF Pro Display Bold 64px, ink1, left-aligned on it. No other words.
+func openGraphCard(sky: CGImage, icon: CGImage, palette: Palette) -> CGImage {
+    let W = 1200, H = 630
+    let ctx = makeContext(W, H)
+    ctx.setFillColor(palette.night)
+    ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
+    draw(sky, in: CGRect(x: 0, y: 0, width: W, height: H), on: ctx)
+    ctx.setFillColor(CGColor(colorSpace: srgb, components: [6.0 / 255, 9.0 / 255, 17.0 / 255, 0.82])!)
+    ctx.fill(CGRect(x: 0, y: 0, width: W / 3, height: H))
+    let name = makeLine("Starhop", font: systemFont(64, weight: .bold), color: palette.ink1, kern: 0)
+    var ascent: CGFloat = 0, descent: CGFloat = 0
+    _ = CTLineGetTypographicBounds(name, &ascent, &descent, nil)
+    let gap: CGFloat = 26, iconSize: CGFloat = 120, left: CGFloat = 56
+    let group = iconSize + gap + ascent + descent
+    let top = (CGFloat(H) - group) / 2
+    draw(icon, in: CGRect(x: left, y: top, width: iconSize, height: iconSize), on: ctx)
+    ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+    ctx.textPosition = CGPoint(x: left, y: top + iconSize + gap + ascent)
+    CTLineDraw(name, ctx)
+    return ctx.makeImage()!
+}
+
+func composeAssets(rawDir: String, outDir: String, palette: Palette) -> Bool {
+    var ok = true
+    func raw(_ path: String) -> CGImage? {
+        let image = loadImage(URL(fileURLWithPath: "\(rawDir)/\(path)"))
+        if image == nil { print("skip: no raw frame \(rawDir)/\(path)"); ok = false }
+        return image
+    }
+    func write(_ image: CGImage, _ path: String) {
+        writePNG(image, to: URL(fileURLWithPath: "\(outDir)/\(path)"))
+        print("\(outDir)/\(path)")
+    }
+    // The product page's art: the banner as the app drew it, on an opaque ground, at its own size.
+    let banners: [(raw: String, out: String, w: Int, h: Int)] = [
+        ("header", "header/header-5244x2950.png", 5244, 2950),
+        ("header-wide", "header/header-3840x1646.png", 3840, 1646),
+        ("search", "search-results/search-results-1920x1280.png", 1920, 1280),
+        ("header-keys", "header/header-keys-5244x2950.png", 5244, 2950),
+        ("header-keys-wide", "header/header-keys-3840x1646.png", 3840, 1646),
+    ]
+    for banner in banners {
+        if let image = raw("banner/\(banner.raw).png") {
+            write(scaled(image, to: banner.w, banner.h, ground: palette.night), banner.out)
+        }
+    }
+    // The Open Graph card.
+    if let sky = raw("banner/og.png"), let icon = loadImage(URL(fileURLWithPath: "site/icon-288.png")) {
+        write(openGraphCard(sky: sky, icon: icon, palette: palette), "og/og.png")
+    }
+    // The website's frames (site/index.html): the sky in plain Links, and the raw screens with no caption.
+    if let image = raw("banner/site-sky-wide.png") { write(scaled(image, to: 2400, 1250, ground: palette.night), "site/sky-wide.png") }
+    if let image = raw("banner/site-sky-narrow.png") { write(scaled(image, to: 1200, 1300, ground: palette.night), "site/sky-narrow.png") }
+    if let image = raw("mac/site-links.png") { write(scaled(image, to: 2200, 1375, ground: palette.night), "site/screen-mac.png") }
+    if let image = raw("phone/05-onesong.png") { write(scaled(image, to: 600, 1305, ground: palette.night), "site/screen-phone.png") }
+    if let image = raw("phone/08-keys.png") { write(scaled(image, to: 600, 1305, ground: palette.night), "site/screen-keys.png") }
+    if let image = raw("phone/site-booth.png") { write(scaled(image, to: 1300, 598, ground: palette.night), "site/booth.png") }
+    return ok
+}
+
+// MARK: - Main
+
+var configPath = "Tools/storeshots/config.json"
+var rawDir = "build/storeshots/raw"
+var outDir = "build/storeshots/out"
+var only: [String] = []
+var mode = "all"   // sets, assets or all
+var arguments = Array(CommandLine.arguments.dropFirst())
+while !arguments.isEmpty {
+    let flag = arguments.removeFirst()
+    guard let value = arguments.first else { fatalError("\(flag) needs a value") }
+    arguments.removeFirst()
+    switch flag {
+    case "--config": configPath = value
+    case "--raw": rawDir = value
+    case "--out": outDir = value
+    case "--device": only.append(value)
+    case "--mode": mode = value
+    default: fatalError("unknown option \(flag)")
+    }
+}
+
+guard let configData = FileManager.default.contents(atPath: configPath),
+      let config = try? JSONDecoder().decode(Config.self, from: configData)
+else { fatalError("can't read \(configPath)") }
+let palette = Palette(ink1: hex(config.ink1), night: hex(config.nightNavy), gold: hex(config.starGold), surface3: hex(config.surface3))
+
+// The face must really be New York Bold, not a fallback.
+let check = serifBold(104)
+print("caption face: \(describe(check))")
+// The system serif's real names are ".NewYork-Bold" (PostScript) and ".New York Bold" (full): hidden system faces.
+guard (CTFontCopyPostScriptName(check) as String).contains("NewYork-Bold"), (CTFontCopyFullName(check) as String).contains("New York Bold") else {
+    fatalError("the caption face resolved to something other than New York Bold")
+}
+print("tag face: \(describe(systemFont(40, weight: .semibold)))")
+
+var failed = false
+if mode == "assets" || mode == "all" {
+    if !composeAssets(rawDir: rawDir, outDir: outDir, palette: palette) { failed = true }
+}
+for name in config.devices.keys.sorted() where (mode == "sets" || mode == "all") && (only.isEmpty || only.contains(name)) {
+    let device = config.devices[name]!
+    precondition(device.line.count == device.shots.count + 1, "\(name): 'line' needs one more height than there are shots")
+    var made: [CGImage] = []
+    for (index, shot) in device.shots.enumerated() {
+        let rawURL = URL(fileURLWithPath: "\(rawDir)/\(device.raw)/\(shot.name).png")
+        guard let raw = loadImage(rawURL) else {
+            print("skip \(name)/\(shot.name): no raw frame at \(rawURL.path)")
+            failed = true
+            continue
+        }
+        let image = compose(device: device, deviceName: name, index: index, raw: raw, palette: palette)
+        precondition(image.width == device.canvas[0] && image.height == device.canvas[1])
+        let url = URL(fileURLWithPath: "\(outDir)/\(name)/\(shot.name).png")
+        writePNG(image, to: url)
+        made.append(image)
+        print(url.path)
+    }
+    if made.count == device.shots.count {
+        writePNG(contactSheet(made, thumbWidth: 260), to: URL(fileURLWithPath: "\(outDir)/\(name)/contact.png"))
+        writePNG(contactSheet(Array(made.prefix(3)), thumbWidth: 230), to: URL(fileURLWithPath: "\(outDir)/\(name)/contact-search.png"))
+        print("\(outDir)/\(name)/contact.png")
+    } else {
+        print("\(name): \(made.count) of \(device.shots.count) frames; no contact sheet")
+    }
+}
+exit(failed ? 1 : 0)
