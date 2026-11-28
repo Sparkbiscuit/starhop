@@ -694,9 +694,11 @@ def cmd_screenshots(args):
         else:
             failed += 1
     order = [e["id"] for e in existing] + good
-    call("PATCH", f"/v1/appScreenshotSets/{shot_set['id']}/relationships/appScreenshots",
-         {"data": [{"type": "appScreenshots", "id": i} for i in order]})
-    print(f"order set to filename order ({len(good)} frame(s))")
+    if good and not failed:
+        # Apple refuses a reorder while a failed frame is in the set, so only a clean set is reordered.
+        call("PATCH", f"/v1/appScreenshotSets/{shot_set['id']}/relationships/appScreenshots",
+             {"data": [{"type": "appScreenshots", "id": i} for i in order]})
+        print(f"order set to filename order ({len(good)} frame(s))")
     if failed:
         die(f"{failed} frame(s) did not process; run again with --replace")
 
