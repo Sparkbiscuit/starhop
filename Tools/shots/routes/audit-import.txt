@@ -1,0 +1,20 @@
+# Paste Notes, Add Songs and Try Next's link for the whole-app audit (docs/design/desk/2026-11-28-app-audit.md). Paste Notes:
+# docs/design/usability-1.md and desk/2026-11-24-first-use-walk.md; Add Songs: docs/design/usability-1.md, 5.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+# Arguments split on spaces here, so the notes can't hold a space: "Wasted>Ritual🔥🔥🔥|Ritual>Saving🔥🔥" is two lines
+# (| is a new line). The review matches against Apple Music as it opens, so give these WAIT=15. Apple Music playlist
+# import, djay import and music-file import's progress have no flag (the inventory lists them).
+phone|paste-notes|dark|-StarhopReset YES -StarhopImport @seed -StarhopPasteNotes YES
+ipad|paste-notes|dark|-StarhopReset YES -StarhopImport @seed -StarhopPasteNotes YES
+mac|paste-notes|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPasteNotes YES
+phone|paste-review|dark|-StarhopReset YES -StarhopImport @seed -StarhopPasteNotes YES -StarhopPasteNotesText Wasted>Ritual🔥🔥🔥|Ritual>Saving🔥🔥|Messy>Language -StarhopPasteNotesRead YES
+ipad|paste-review|dark|-StarhopReset YES -StarhopImport @seed -StarhopPasteNotes YES -StarhopPasteNotesText Wasted>Ritual🔥🔥🔥|Ritual>Saving🔥🔥|Messy>Language -StarhopPasteNotesRead YES
+mac|paste-review|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPasteNotes YES -StarhopPasteNotesText Wasted>Ritual🔥🔥🔥|Ritual>Saving🔥🔥|Messy>Language -StarhopPasteNotesRead YES
+phone|paste-review-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopPasteNotes YES -StarhopPasteNotesText Wasted>Ritual🔥🔥🔥|Ritual>Saving🔥🔥|Messy>Language -StarhopPasteNotesRead YES
+phone|paste-review-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopPasteNotes YES -StarhopPasteNotesText Wasted>Ritual🔥🔥🔥|Ritual>Saving🔥🔥|Messy>Language -StarhopPasteNotesRead YES -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|add-songs|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection import
+ipad|add-songs|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection import
+mac|add-songs|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection import
+phone|add-songs-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection import -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|file-review-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopFileReview files -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|try-next-open|dark|-StarhopReset YES -StarhopImport @seed -StarhopTryNextOpen YES

@@ -1,0 +1,21 @@
+# Plans, Settings and onboarding's rarer variants for the whole-app audit (docs/design/desk/2026-11-28-app-audit.md);
+# docs/design/plans-screen.md, onboarding.md. Under shoot.sh the StoreKit configuration isn't loaded (only the UI tests'
+# scheme has it, see onboarding.txt), so the plans sheet shows its words and layout with no prices. The plans sheet forces
+# dark itself. About, Acknowledgments and the purchase rows have no flag on iPhone or iPad (the Mac's Settings does: its
+# General tab opens first). Sync's status lines and alerts need a flag too.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+phone|plans-upgrade|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans upgrade
+ipad|plans-upgrade|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans upgrade
+mac|plans-upgrade|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro free -StarhopPlans upgrade
+phone|plans-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans upgrade
+phone|plans-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans upgrade -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|plans-transition-limit|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans transitionLimit
+phone|plans-set-limit|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans setLimit
+phone|plans-paths|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans paths
+phone|plans-export|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans export
+phone|plans-big-import|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro free -StarhopPlans bigImport:300
+phone|plans-lapsed|dark|-StarhopReset YES -StarhopImport @seed -StarhopPro lapsed -StarhopPlans upgrade
+mac|settings|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopOpenSettings YES
+phone|onboarding-1-contrast|dark+contrast|-StarhopReset YES -StarhopOnboarding YES -StarhopOnboardingPage 1
+phone|onboarding-4-contrast|dark+contrast|-StarhopReset YES -StarhopOnboarding YES -StarhopOnboardingPage 4
+phone|onboarding-2-ax5|dark|-StarhopReset YES -StarhopOnboarding YES -StarhopOnboardingPage 2 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
