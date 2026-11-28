@@ -2,6 +2,18 @@
 
 Newest at the top.
 
+## 2026-11-28, midday: the sprint to a marketable build (in progress)
+
+Plan: docs/plans/sprint-2026-11-28.md. Nick's answers: Xcode's agent skills exported to ~/.claude/skills; public pages at christoforakis.com/starhop, publishable; the sync soak later today with his phone; support address support@christoforakis.com everywhere (he's setting it up), also on Filuma, Meds Ahead, Aloft and Lagoon Air's pages; EU trader status to match Filuma's.
+
+**App Store Connect, changed by the session today** (Nick's delegation, each field read back):
+- Agreements (looked only): Paid Apps active to 2027-07-11; Free Apps, bank, W-9 and DSA registration active.
+- App Information: primary category Music (already set), no secondary; Content Rights yes, with rights; age rating questionnaire all None, giving 4+; Privacy Policy URL https://christoforakis.com/starhop/privacy/.
+- App Privacy: Data Not Collected, saved as a draft. **Publishing it is Nick's click** (it asks him to attest the answers).
+- Pricing: the app is free; available in all regions (China mainland to come out: no ICP filing).
+- Products, Family Sharing on for all three (permanent): group "Starhop Pro", ID **22635809** (for `SubscriptionStoreView(groupID:)`); `com.christoforakis.starhop.pro.monthly` $4.99 (€5.99, £4.99); `.yearly` $29.99 (€34.99, £29.99) with two weeks free for new subscribers; `.lifetime` $79.99 (€89.99, £79.99). Yearly ranks above monthly. Each still needs its review screenshot (the plans screen isn't built yet).
+- Version pages: the Mac has its own listing text and screenshots (no Header assets). iPhone Duo screenshots are 2853x2007 or 2034x1398 (either orientation).
+
 ## 2026-11-25, late morning: build 758 on TestFlight, a morning pass on top of 735
 
 - **Build 0.1.0 (758)** is on internal TestFlight for iPhone, iPad and Mac, from cb9e732 (default gate passed in 1,907 s, record written). It replaces 735.
