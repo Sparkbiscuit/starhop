@@ -14,7 +14,9 @@ import UIKit
 ///   of Use and Privacy Policy (App Review 3.1.2). Yearly comes first and is selected: it ranks above monthly
 ///   in the group (App/Supporting/Starhop.storekit and App Store Connect), and the picker selects the highest
 ///   level of service. Our words never state a price or a trial, so they can't disagree with StoreKit's.
-/// - **Above them**, scrolling with them: the mark, the headline and line for the reason (`PlansReason`), what
+///   The plans, the subscribe button, Redeem Code and Restore are pinned at the foot; the Terms and Privacy
+///   links end the scrolling content.
+/// - **Above them**, scrolling: the mark, the headline and line for the reason (`PlansReason`), what
 ///   Pro adds with the reason's own row first, the reassurance that free keeps what you made, and Lifetime as
 ///   StoreKit's own compact `ProductView`.
 /// - **The close.** Onboarding's is Continue Free; everywhere else the system's close (the glass ×). On the
@@ -73,7 +75,11 @@ struct PlansSheet: View {
         SubscriptionStoreView(groupID: ProStore.groupID) {
             marketing
         }
-        .subscriptionStoreControlStyle(.prominentPicker)
+        // The two plans as cards side by side, pinned at the foot with the subscribe button, Redeem Code and
+        // Restore, so both billed prices are on screen however long the words above them run. The prominent
+        // picker can't be pinned (its placements are the scroll view, or only its buttons in the bottom bar),
+        // and in the scroll view it sat under Lifetime, below the fold (tried 2026-11-28).
+        .subscriptionStoreControlStyle(.compactPicker, placement: .bottomBar)
         .subscriptionStoreControlBackground(Color.surface1)
         .storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)
         // The close is ours, in the toolbar.

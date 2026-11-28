@@ -99,6 +99,8 @@ struct OnboardingView: View {
                 default: break
                 }
             }
+            // A container, so its pieces keep their own identifiers.
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("onboarding")
     }
 
@@ -186,12 +188,17 @@ struct OnboardingView: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollDisabled(!typeSize.isAccessibilitySize)
+                    // The dots, then 16pt, then Continue.
+                    dots
+                        .padding(.top, 12)
                     controls
                         .padding(.horizontal, 20)
                 }
-                dots
-                    .padding(.top, 16)
-                    .padding(.bottom, page == .bring ? 4 : 0)
+                if page == .bring {
+                    dots
+                        .padding(.top, 16)
+                        .padding(.bottom, 4)
+                }
             }
             .padding(.bottom, 8)
             if page < .bring {
@@ -266,7 +273,8 @@ struct OnboardingView: View {
         .frame(maxWidth: maxWidth)
     }
 
-    /// Four dots, 7pt, 9pt apart: the current one ink1, the others ink3. Not tappable.
+    /// Four dots, 7pt, 9pt apart: the current one ink1, the others ink3. Not tappable. VoiceOver reads them as
+    /// a paging view's "Page 2 of 4".
     private var dots: some View {
         HStack(spacing: 9) {
             ForEach(OnboardingPage.allCases, id: \.self) { each in
@@ -276,7 +284,8 @@ struct OnboardingView: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(.onboardingPage(page.rawValue, OnboardingPage.allCases.count)))
     }
 
     /// Pages 1 to 3: Continue, full width.
@@ -284,7 +293,7 @@ struct OnboardingView: View {
     private var controls: some View {
         if page < .bring {
             continueButton
-                .padding(.top, 12)
+                .padding(.top, 16)
         }
     }
 

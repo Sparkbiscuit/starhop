@@ -243,6 +243,8 @@ struct OnboardingSky: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            // The canvas's own stars and nameplates aren't stops: the sky is one element (below).
+            .accessibilityHidden(true)
             .opacity(sky.isFaded ? 0.25 : 1)
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.6), value: sky.isFaded)
             .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: sky.page)

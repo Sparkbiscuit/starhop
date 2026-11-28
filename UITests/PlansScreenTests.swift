@@ -53,8 +53,19 @@ final class PlansScreenTests: StarhopUITestCase {
             waitFor(title, "the plans screen for \(reason)", settle: 1)
             XCTAssertEqual(title.label, headline, "\(reason)'s headline")
             XCTAssertTrue(byID(app, "plans.close").exists, "\(reason) has the system's close")
+            // plans-screen.md's own shots: booth on iPhone, paths on iPad.
+            if reason == "booth" || reason == "paths" { attachShot("plans-\(reason)") }
             app.terminate()
         }
+    }
+
+    /// AX5: the headline wraps whole, the rows wrap under their glyphs, the pinned plans stay usable.
+    @MainActor
+    func testLargestText() throws {
+        let app = try launch(.madeUp, "-StarhopPro", "free", "-StarhopPlans", "onboarding", largestText: true)
+        waitFor(byID(app, "plans.title"), "the plans screen at AX5", settle: 1)
+        waitForPrices(app)
+        attachShot("plans-onboarding-ax5", settle: 0.3)
     }
 
     // MARK: -

@@ -22,8 +22,12 @@ final class OnboardingTests: StarhopUITestCase {
             let heading = app.staticTexts.matching(identifier: "onboarding.title").matching(NSPredicate(format: "label == %@", title)).firstMatch
             // Page 1's stars come in, the route draws on page 2, the sky turns into the wheel on page 3.
             waitFor(heading, "page \(page)'s title, \(title)", settle: page == 1 ? 3 : 2.5)
-            XCTAssertTrue(byID(app, "onboarding.sky").exists, "page \(page) has the sample sky")
             attachShot("onboarding-\(page)", settle: 0.3)
+            if !byID(app, "onboarding.sky").exists {
+                let tree = try screen(app).elements.map { "\($0.type.rawValue) '\($0.identifier)' '\($0.label.prefix(60))' \(NSCoder.string(for: $0.frame))" }
+                print("TREE page \(page):\n" + tree.joined(separator: "\n"))
+            }
+            XCTAssertTrue(byID(app, "onboarding.sky").exists, "page \(page) has the sample sky")
             try audit(app, "onboarding page \(page)", modal: true)
             if page < 4 {
                 let next = byID(app, "onboarding.continue")

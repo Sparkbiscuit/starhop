@@ -846,6 +846,7 @@ onboarding.continue
 onboarding.skip
 onboarding.back
 onboarding.notNow
+onboarding.page
 onboarding.sky.map
 onboarding.sky.path
 onboarding.sky.keys

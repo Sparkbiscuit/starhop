@@ -6161,6 +6161,18 @@
         }
       }
     },
+    "onboarding.page" : {
+      "comment" : "Onboarding: what VoiceOver reads for the page dots, as a paging view would. The page's number, then how many pages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
     "onboarding.path.message" : {
       "comment" : "Onboarding, page 2's line under the title.",
       "extractionState" : "manual",
