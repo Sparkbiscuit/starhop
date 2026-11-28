@@ -330,6 +330,7 @@ struct BoothScreen: View {
             .padding(.bottom, edges.bottom)
         }
         .padding(.horizontal, metrics.margin)
+        .padding(.top, edges.top)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 

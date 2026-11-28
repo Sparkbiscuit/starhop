@@ -453,6 +453,15 @@ final class BoothModel {
     func debugReplace(_ night: BoothNight) {
         replaceNight(with: night)
     }
+
+    /// `-StarhopBoothHistory <n>`: past nights put straight into Booth's history, as End Night would have,
+    /// so Recent Nights and the end sheet's list have something in them.
+    func debugSeedHistory(_ nights: [BoothStore.Ended]) {
+        for ended in nights.sorted(by: { $0.endedAt < $1.endedAt }) {
+            BoothStore.archive(ended.night, endedAt: ended.endedAt)
+        }
+        recentNights = BoothStore.recent()
+    }
     #endif
 }
 

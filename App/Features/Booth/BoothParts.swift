@@ -305,11 +305,7 @@ struct BoothUpNextBlock: View {
                 }
             }
         } else if let untried {
-            Text(BoothBandLine.text(untried, size: metrics.note, in: environment))
-                .font(.booth(metrics.note))
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : noteLines)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: false, vertical: true)
+            BoothReasonLine(prediction: untried, size: metrics.note)
         } else {
             Text(.boothUntried)
                 .font(.booth(metrics.note))
@@ -443,7 +439,7 @@ struct BoothOptionRow: View {
                     }
                 }
                 if !oneLine, let prediction {
-                    reasonLine(prediction)
+                    BoothReasonLine(prediction: prediction, size: metrics.reason)
                         .padding(.leading, metrics.gutter)
                 }
             }
@@ -496,39 +492,6 @@ struct BoothOptionRow: View {
         }
     }
 
-    /// The band's word, then the reason, on one line ending at a whole clause ("ride the pitch, 126 to 130
-    /// BPM (+3.2%)"), not mid-word ("…(+3.2%), 2…"); the first clause alone truncates if it must. Two lines
-    /// at accessibility sizes.
-    @ViewBuilder
-    private func reasonLine(_ prediction: BoothPrediction) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            reasonText(prediction, clauses: nil)
-                .lineLimit(2)
-                .truncationMode(.tail)
-        } else {
-            let count = BoothBandLine.clauseCount(prediction)
-            ViewThatFits(in: .horizontal) {
-                ForEach((1...count).reversed(), id: \.self) { clauses in
-                    if clauses > 1 {
-                        reasonText(prediction, clauses: clauses)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    } else {
-                        reasonText(prediction, clauses: 1)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
-                }
-            }
-        }
-    }
-
-    private func reasonText(_ prediction: BoothPrediction, clauses: Int?) -> some View {
-        Text(BoothBandLine.text(prediction, clauses: clauses, size: metrics.reason, in: environment))
-            .font(.booth(metrics.reason))
-            .foregroundStyle(Color.boothInk2)
-    }
-
     private var spoken: String {
         var parts = [song.display.title, song.display.artists, KeyName.accessibilityLabel(key)]
         if let played = link?.nextKey { parts.append(String(localized: .mapSpokenPlayedIn(KeyName.code(played)))) }
@@ -539,6 +502,46 @@ struct BoothOptionRow: View {
             parts.append(String(localized: .ratingSpoken(link.rating.value)))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A guess's band and reason, on Could Work's rows and an untried Up Next: one line ending at a whole clause
+/// ("ride the pitch, 126 to 130 BPM (+3.2%)"), not mid-word ("…(+3.2%), 2…"); the first clause alone
+/// truncates if it must. Two lines at accessibility sizes.
+struct BoothReasonLine: View {
+    let prediction: BoothPrediction
+    let size: CGFloat
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.self) private var environment
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            text(clauses: nil)
+                .lineLimit(2)
+                .truncationMode(.tail)
+        } else {
+            let count = BoothBandLine.clauseCount(prediction)
+            ViewThatFits(in: .horizontal) {
+                ForEach((1...count).reversed(), id: \.self) { clauses in
+                    if clauses > 1 {
+                        text(clauses: clauses)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    } else {
+                        text(clauses: 1)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+            }
+        }
+    }
+
+    private func text(clauses: Int?) -> some View {
+        Text(BoothBandLine.text(prediction, clauses: clauses, size: size, in: environment))
+            .font(.booth(size))
+            .foregroundStyle(Color.boothInk2)
     }
 }
 
