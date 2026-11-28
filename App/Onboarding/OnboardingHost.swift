@@ -1,5 +1,6 @@
 import StarhopCore
 import SwiftUI
+import TipKit
 
 /// When onboarding shows, and how it ends (docs/design/onboarding.md, When it shows and How it ends). On every
 /// window's root (`RootView`), outside the plans host's reach of its cover: one window shows it.
@@ -64,6 +65,16 @@ struct OnboardingHost: ViewModifier {
             // A plans sheet that comes up for another reason while the onboarding one waits takes its place.
             .onChange(of: app.plans.request?.id) { _, id in
                 if id != nil, plansPending, !isPresented { plansPending = false }
+                if id == nil, !plansPending { StarMapTip.waitsForPlans = false }
+            }
+            // The Star Map's tip waits while the plans screen is owed and while it's up: its popover would
+            // otherwise come up with the first songs, just before the sheet.
+            .onChange(of: plansPending, initial: true) { _, pending in
+                if pending {
+                    StarMapTip.waitsForPlans = true
+                } else if app.plans.request == nil {
+                    StarMapTip.waitsForPlans = false
+                }
             }
             .task(id: plansMoment) {
                 await showPlansWhenTheMomentComes()
@@ -212,6 +223,8 @@ enum OnboardingState {
 
     static var mode: Mode {
         #if DEBUG
+        // The store shots' demo library: its frames never show onboarding or the plans screen it leaves owed.
+        if DebugFlags.bool("StarhopDemoStore") { return .off }
         switch DebugFlags.string("StarhopOnboarding")?.lowercased() {
         case "yes", "1", "true": return .forced
         case "auto": return .normal

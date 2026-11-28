@@ -266,6 +266,8 @@ final class NetworkModel {
 
     /// Stars whose nameplates show together, beside the selection's: onboarding's Keys page shows three.
     var featured: [String] = []
+    /// Fit's closest zoom: 1.5 for a library, more for the 18-song sample so it fills its part of the window.
+    @ObservationIgnored var fitMaximumZoom = NetworkCamera.fitMaximumZoom
     /// The first look's arrival (`playIntro`): each star's fade-in start, and each line's draw-on.
     @ObservationIgnored private var intro: Intro?
     /// How far each line has drawn on, 0 to 1, while the intro runs; empty once every line is whole.
@@ -1306,7 +1308,7 @@ final class NetworkModel {
             let bounds = Self.bounds(of: constellation)
             let placement = NetworkCamera.fit(
                 bounds, visible: MapSize(width: safe.width, height: safe.height), margin: fitMargin,
-                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1
+                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1, maximumZoom: fitMaximumZoom
             )
             return StarMapCamera(zoom: placement.zoom, center: placement.center)
         case .wheel:
@@ -1642,7 +1644,8 @@ final class NetworkModel {
         if selection != nil { area.size.height -= Self.nameplateRoom }
         area.size.height = max(120, area.size.height)
         let placement = NetworkCamera.fit(
-            bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24
+            bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24,
+            maximumZoom: fitMaximumZoom
         )
         let z = clampedZoom(placement.zoom)
         let c = viewport.safeCenter

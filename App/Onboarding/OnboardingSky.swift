@@ -79,6 +79,9 @@ final class OnboardingSkyModel {
         actions = LibraryActions(library: library)
         self.page = page
         self.opensSettled = opensSettled || page != .map
+        // Eighteen songs at a library's 1.5 left the sample small in its part of the window (the Mac's 440pt,
+        // the iPad's 58%): it fills it, as far as the pinch would go.
+        network.fitMaximumZoom = NetworkCamera.zoomRange.upperBound
     }
 
     isolated deinit {

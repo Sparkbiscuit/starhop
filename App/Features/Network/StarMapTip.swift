@@ -10,6 +10,9 @@ struct StarMapTip: Tip {
     @Parameter static var hasThreeStars: Bool = false
     /// Tapping a star counts as reading the tip.
     static let starTapped = Tips.Event(id: "starMap.starTapped")
+    /// Onboarding owes the plans screen (App/Onboarding/OnboardingHost.swift): the tip waits until it has
+    /// come and gone, so a popover is never up when the sheet presents.
+    @Parameter static var waitsForPlans: Bool = false
 
     var title: Text { Text(.tipStarsTitle) }
     var message: Text? { Text(.tipStarsMessage) }
@@ -17,6 +20,7 @@ struct StarMapTip: Tip {
 
     var rules: [Rule] {
         #Rule(Self.$hasThreeStars) { $0 == true }
+        #Rule(Self.$waitsForPlans) { $0 == false }
         #Rule(Self.starTapped) { $0.donations.count == 0 }
     }
 
