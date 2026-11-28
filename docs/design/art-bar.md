@@ -37,9 +37,21 @@ Any screen, on iPhone, iPad or Mac, at any moment, could sit in Apple's own App 
 10. **Colour never works alone.** Every colour cue has text or a shape.
 11. **No stand-ins.** No dashed outline on anything that isn't a button or a drop target. No tab, row or source for a feature that isn't built. No placeholder art where real art exists.
 12. **Native first.** System bars, search fields, sheets, menus, context menus, swipe actions and keyboard shortcuts. Nothing painted behind system bars. iPhone feels like iOS, the Mac like a Mac app (menus, a toolbar, dense rows, the user's accent for selection), not a web page in a frame.
-13. **No web tells.** No toasts, no hover-only affordances on touch, no accent stripe down a card's side (the key rail on map cards and set rows is ours and stays), no chains of three facts joined by " · " (the album and year line is the one approved pair).
+13. **No web tells.** No toasts, no hover-only affordances on touch, no accent stripe down anything's side (the exemption this rule once gave "the key rail on map cards and set rows" was withdrawn on 2026-11-28, when Nick called Booth's rails "stereotypically vibecoded"), no chains of three facts joined by " · " (the album and year line is the one approved pair).
+16. **No template furniture.** A screen is built from Starhop's own parts: stars in key colours, hop lines, type and space on the night. Not from a kit's: a bordered rounded card around every row, a coloured rail down a side, a tinted box around every small fact, a filled pill or slab as the default button. A card is allowed where a thing is a physical object you pick up or move (a map node card, the nameplate, a sheet); a list of choices is type on the night, grouped by space. A key reads as its star and its code in the key's colour, not a chip. One filled control per screen at most, and it must look like Starhop's (the hop, the mark), not a template's. (Nick, 2026-11-28 16:35, on Booth: "All of the buttons, all of the boxes, and especially the colored rail on the side.")
 14. **Every variant** is shot before it passes: each device, dark and light, AX5 and Increase Contrast where text or contrast changes, empty, one and many, and the longest names in Nick's library.
 15. **Text people read is `ink2` or brighter.** `ink3` (#6F7581) measures 4.3:1 on `nightNavy` and under 4:1 on every surface, so it fails 4.5:1 as text. It's for hairlines, outlines and inactive glyphs (3:1 is enough for those), and for disabled labels. Placeholders use the system field's own style. Booth's section labels are the one exception: on Booth's pure black, `ink3` is 4.6:1. (Ruled 2026-11-18, when the preview footnote failed the audit at `ink3`.)
+
+## Why the gate passed Booth, and what changed (2026-11-28)
+
+Nick, 16:35, on the store's Booth frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side." He was right, and it was my miss.
+
+- **I wrote the template into the spec.** booth.md (my spec, 2026-11-17) asked for a bordered card per option, a solid key-colour rail on proven cards, a dashed band rail on predicted ones, tinted key chips, a capsule per band word, a 72pt gold slab and a filled Request pill. Every gate after that checked the build against the spec, and the build matched it.
+- **The bar exempted the worst tell.** Rule 13 banned "an accent stripe down a card's side" and then exempted "the key rail on map cards and set rows" as ours. A rail is a rail; the exemption taught the gate not to see it.
+- **The gate looked at details, not the whole.** I checked truncation, key clashes, contrast and gold counts frame by frame. I never asked the one question N10 asks: does this look generic or AI-made? Each piece was "on spec", and the whole was a template.
+- **Booth was never shown to Nick before the store frames.** It shipped behind TestFlight flags, so the first time he saw it was as a marketing frame.
+
+**What the gate does now:** rule 16 and the template test above, run first and on the spec as well as the shots. Any screen with a rail, a box per list item, or more than one filled control fails at once. The Look I write for any screen names its parts in Starhop's own terms (stars, hop lines, type, space) before any layout. And every screen that has passed under the old rule 13 is audited again (the audit is in [desk/2026-11-28-template-audit.md](desk/2026-11-28-template-audit.md)).
 
 ## The departures Nick kept
 
@@ -114,6 +126,7 @@ A change that alters what a user sees lands only after the art director passes i
 - **shoots motion as frames:** a recording at least for each new hop, sheet or insertion, read as a contact sheet at 20 to 60ms a frame, checking that nothing snaps, doubles or blinks;
 - **reaches the screen the way a user does,** by tapping through it, on top of any shots launched straight into it by flags;
 - **checks the tells:** system blue on iOS, white on gold, glass on content, a dashed outline that isn't a button, a stripe down a card, a toast, a wrap where one line fits, a slice where a fade belongs;
+- **runs the template test (rule 16) before anything else, on the spec as well as the shots:** count the bordered boxes, the side rails, the tinted chips and the filled buttons on the screen. More than one filled control, any rail, or a box around each item of a list fails, whatever the spec says. Then cover the app's name and ask: could this frame come from any AI-built app's template? If yes, it fails. A spec is no defence: the gate judges the screen, and a spec that asks for template furniture gets rewritten;
 - **reads for the user, not the code:** a frame that breaks a rule here fails even when a lane note calls it intended;
 - **compares protected screens** with SSIM against their last passing shots (0.999 or higher, or the change is explained);
 - **passes, or sends back numbered notes** ([art-director.md](art-director.md), "Pass and fail").
