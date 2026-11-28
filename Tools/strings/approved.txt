@@ -705,6 +705,7 @@ file.damaged
 file.protected
 file.tooLong
 file.noTempo
+file.noTempo.click
 file.inCloud
 file.pausedLowPower
 file.pausedHot

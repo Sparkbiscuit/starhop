@@ -2521,6 +2521,18 @@
         }
       }
     },
+    "file.noTempo.click" : {
+      "comment" : "Song page, the line under the numbers on the Mac: the song's music file was read but has no steady beat, so no BPM. The Mac says Click where file.noTempo says Tap.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No steady beat in this file, so there's no BPM. Click BPM to set one."
+          }
+        }
+      }
+    },
     "file.notFound" : {
       "comment" : "Song page, the line under the numbers: the song's music file isn't where it was (state 10). Locate File… follows it.",
       "extractionState" : "manual",
