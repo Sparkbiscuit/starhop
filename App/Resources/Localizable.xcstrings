@@ -8,7 +8,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "GRDB.swift, by Gwendal Roué, keeps your library on this device. MIT licence."
+            "value" : "GRDB.swift, by Gwendal Roué, keeps your library on this device. MIT License."
           }
         }
       }
@@ -32,7 +32,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The model that reads keys from music files learned from %lld songs on the Free Music Archive, shared under Creative Commons licences. Their keys come from FMAK, by Stella Wong and Gandalf Hernandez, and FMAKv2, by Yuexuan Kong and others, under CC BY 4.0."
+            "value" : "The model that reads keys from music files learned from %lld songs on the Free Music Archive, shared under Creative Commons licenses. Their keys come from FMAK, by Stella Wong and Gandalf Hernandez, and FMAKv2, by Yuexuan Kong and others, under CC BY 4.0."
           }
         }
       }
@@ -56,7 +56,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Licences"
+            "value" : "Licenses"
           }
         }
       }
@@ -80,7 +80,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acknowledgements"
+            "value" : "Acknowledgments"
           }
         }
       }
@@ -104,7 +104,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acknowledgements are in Settings."
+            "value" : "Acknowledgments are in Settings."
           }
         }
       }
@@ -248,7 +248,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import from djay"
+            "value" : "Import from djay…"
           }
         }
       }
@@ -1544,7 +1544,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Route to %1$@ · %2$@"
+            "value" : "Path to %1$@ · %2$@"
           }
         }
       }
@@ -1556,7 +1556,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop Routing"
+            "value" : "Clear Path"
           }
         }
       }
@@ -1568,7 +1568,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Route to %@"
+            "value" : "Path to %@"
           }
         }
       }
@@ -1616,7 +1616,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the route"
+            "value" : "On the path"
           }
         }
       }
@@ -3488,7 +3488,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Map"
+            "value" : "Show in Star Map"
           }
         }
       }
@@ -5016,7 +5016,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot a transition, bring in songs from Apple Music, or paste your notes."
+            "value" : "Jot a transition, add songs from Apple Music, or paste your notes."
           }
         }
       }
@@ -5808,7 +5808,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Needs a trick: key shift"
+            "value" : "Needs a trick: a key shift"
           }
         }
       }
@@ -5820,7 +5820,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Needs a trick: pitch"
+            "value" : "Needs a trick: ride the pitch"
           }
         }
       }
@@ -6204,7 +6204,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A gold path of four mixes, from the song that's playing to a request."
+            "value" : "A path of four mixes, from the song that's playing to a request."
           }
         }
       }
@@ -6216,7 +6216,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot it, and the line appears on the map."
+            "value" : "Jot it, and the line appears on the Star Map."
           }
         }
       }
@@ -7272,7 +7272,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't Save to Apple Music"
+            "value" : "Couldn't save to Apple Music"
           }
         }
       }
@@ -7596,7 +7596,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No path between these yet. Try more songs between, or add a few songs."
+            "value" : "No path between these yet. Allow more songs between, or jot a transition that joins them."
           }
         }
       }
@@ -8124,7 +8124,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tempos Starhop reads are doubled or halved to land in this range. BPM from your DJ software and your own edits stay as they are."
+            "value" : "Tempos Starhop reads are doubled or halved to land in this range. BPM from your DJ app and your own edits stay as they are."
           }
         }
       }
@@ -9372,7 +9372,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lines are transitions: solid once you've tried them, dashed if not yet. Colour is the song's key. Tap a star to see where it leads."
+            "value" : "Lines are transitions: solid once you've tried them, dashed if not yet. Color is the song's key. Tap a star to see where it leads."
+          }
+        }
+      }
+    },
+    "tip.stars.message.click" : {
+      "comment" : "The Star Map's first tip on the Mac: what the sky means. The Mac says Click where tip.stars.message says Tap.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines are transitions: solid once you've tried them, dashed if not yet. Color is the song's key. Click a star to see where it leads."
           }
         }
       }
@@ -9660,7 +9672,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Song"
+            "value" : "Add Songs"
           }
         }
       }

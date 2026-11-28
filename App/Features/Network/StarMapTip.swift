@@ -15,7 +15,14 @@ struct StarMapTip: Tip {
     @Parameter static var waitsForPlans: Bool = false
 
     var title: Text { Text(.tipStarsTitle) }
-    var message: Text? { Text(.tipStarsMessage) }
+    /// The Mac says Click (docs/copy/m3-copy-pass.md).
+    var message: Text? {
+        #if os(macOS)
+        Text(.tipStarsMessageClick)
+        #else
+        Text(.tipStarsMessage)
+        #endif
+    }
     var image: Image? { Image.symbol(Image.hopSymbolName) }
 
     var rules: [Rule] {
