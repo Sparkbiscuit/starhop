@@ -120,7 +120,7 @@ struct SetPage: View {
 // MARK: Song page
 struct Stat: View { var value: AnyView; var label: String; var source: String? = nil
     var body: some View {
-        VStack(spacing: 3) { value.frame(height: 32); Text(label).font(.system(size: 13)).foregroundStyle(ink2); if let s = source { Text(s).font(.system(size: 11)).foregroundStyle(ink3) } }
+        VStack(spacing: 3) { value.frame(height: 32); Text(label).font(.system(size: 13)).foregroundStyle(ink2); if let s = source { Text(s).font(.system(size: 11)).foregroundStyle(ink2) } }
             .frame(maxWidth: .infinity, alignment: .top)
     }
 }
