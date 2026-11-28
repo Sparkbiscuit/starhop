@@ -2,23 +2,19 @@ import StarhopCore
 import SwiftUI
 
 /// What the Sets screens share: the sizes a set page's rows are built on, the words for a set's size and
-/// length, the key colours of its rails and strip, and the small controls both screens use.
+/// length, the key colours of its strip, and the small controls both screens use.
 
-/// Sizes (docs/design/m1-screens.md, Sets). A song line and the line between two songs share one column
-/// grid: the rail, then the position, then the art, then the title column, so the lines under a song start
-/// where its title starts.
+/// Sizes (docs/design/rows.md, 2). A song line and the line between two songs share one column grid: the
+/// position at the leading margin, then the art, then the title column, so the line under a song starts
+/// where its title starts and reads as belonging to the pair.
 @MainActor
 enum SetLayout {
-    /// The key-colour rail down a set's rows.
-    static let railWidth: CGFloat = 3
-    /// From the rail to the position.
-    static let railGap: CGFloat = 10
     /// From the position to the art.
-    static let positionGap: CGFloat = 10
+    static let positionGap: CGFloat = 12
     /// From the art to the title.
     static let artGap: CGFloat = 12
     /// The position's column, "01", at the default text size (it scales with the text).
-    static let positionWidth: CGFloat = 24
+    static let positionWidth: CGFloat = 20
     /// What the Mac's inset list puts between its edge and a row's content, on each side, whatever the row's
     /// own insets say (measured from a shot, 2026-11-17).
     static let macListInset: CGFloat = 16
@@ -35,8 +31,13 @@ enum SetLayout {
     static var songLine: CGFloat { isMac ? 44 : 60 }
     /// A song's art in its line: 44pt, 32 on the Mac.
     static var songArt: CGFloat { isMac ? 32 : 44 }
-    /// The line between two songs: 32pt, 26 on the Mac.
-    static var betweenLine: CGFloat { isMac ? 26 : 32 }
+    /// Where a song's title starts, from the row's leading edge, with the position's column at its scaled
+    /// width: the line between two songs starts here.
+    static func titleColumn(positionWidth: CGFloat) -> CGFloat {
+        positionWidth + positionGap + songArt + artGap
+    }
+    /// The line between two songs: 26pt (its button is 44 to touch, reaching over the song lines).
+    static let betweenLine: CGFloat = 26
     /// A set's row in the Sets list: 72pt at least, 64 on the Mac.
     static var setRow: CGFloat { isMac ? 64 : 72 }
 
@@ -72,14 +73,8 @@ enum SetSummary {
     }
 }
 
-/// The key colours a set's rails and key strip are drawn in.
+/// The key colours a set's key strip is drawn in.
 enum SetKeyColor {
-    /// A rail segment: the key's colour at 85%, opaque with Increase Contrast. No key: `ink3` at 30%.
-    static func rail(_ key: MusicalKey?, highContrast: Bool) -> Color {
-        guard let key else { return Color.ink3.opacity(highContrast ? 0.6 : 0.3) }
-        return KeyPalette.base(key).opacity(highContrast ? 1 : 0.85)
-    }
-
     /// A key strip segment: the key's colour at 90%, opaque with Increase Contrast. No key: `ink3` at 30%.
     static func strip(_ key: MusicalKey?, highContrast: Bool) -> Color {
         guard let key else { return Color.ink3.opacity(highContrast ? 0.6 : 0.3) }

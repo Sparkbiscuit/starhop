@@ -54,14 +54,16 @@ struct SetEntryRow: View {
     }
 }
 
-/// A song's line on a set page: a 3pt rail in its key colour down the leading edge, its position ("01"),
-/// its art (one tap plays the preview), the title and artists, and its key badge and BPM in fixed columns.
-/// A tap opens the song: pushed on iPhone, the inspector on iPad and the Mac, where the row also stays
-/// selected so the Set menu's Move and Remove, and ⌫, act on it. 60pt tall, 44 on the Mac.
+/// A song's line on a set page (docs/design/rows.md, 2), on the night with no background, rail or divider:
+/// its position ("01", 13pt monospaced digits in `ink3`, in a 20pt column at the leading margin), its art
+/// (one tap plays the preview), the title (17 semibold) over the artists (14, `ink2`), and its key's code
+/// and BPM in fixed trailing columns. A tap opens the song: pushed on iPhone, the inspector on iPad and the
+/// Mac, where the row also stays selected (in `surface3` on iPad) so the Set menu's Move and Remove, and ⌫,
+/// act on it. 60pt tall, 44 on the Mac.
 ///
 /// At accessibility sizes the key and BPM drop under the artists, as `SongRow` does. VoiceOver reads
 /// "1. Wasted, Tiësto, Matthew Koma. 10B, D major. 112 BPM." with actions to show it on the map, move it
-/// and take it out. The rail is decoration.
+/// and take it out.
 struct SetSongRow: View {
     let entry: SetEntry
     let setlist: Setlist
@@ -76,13 +78,11 @@ struct SetSongRow: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ScaledMetric(relativeTo: .subheadline) private var positionWidth: CGFloat = SetLayout.positionWidth
-    @ScaledMetric(relativeTo: .caption2) private var keyColumn: CGFloat = 36
-    @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 40
+    @ScaledMetric(relativeTo: .footnote) private var positionWidth: CGFloat = SetLayout.positionWidth
+    /// The artists' size: 14pt at the default text size.
+    @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
     /// The least room the names need before the columns give way to the stacked layout.
     @ScaledMetric(relativeTo: .body) private var namesMinimum: CGFloat = 120
-    /// Bumped when a song goes into another set from the menu, for its light impact.
 
     private var song: Song { entry.song }
 
@@ -99,27 +99,14 @@ struct SetSongRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            Rectangle()
-                .fill(SetKeyColor.rail(song.effectiveKey, highContrast: contrast == .increased))
-                .frame(width: SetLayout.railWidth)
-                .accessibilityHidden(true)
-            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.positionGap) {
-                if !hidesPosition {
-                    Text(verbatim: entry.position.formatted(.number.precision(.integerLength(2...))))
-                        .font(.subheadline.monospacedDigit())
-                        .setSecondaryText()
-                        .lineLimit(1)
-                        .frame(width: positionWidth, alignment: .leading)
-                        .accessibilityHidden(true)
-                        .transition(.opacity)
-                }
-                HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.artGap) {
-                    PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
-                    songButton
-                }
+        HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.positionGap) {
+            if !hidesPosition {
+                position
             }
-            .padding(.leading, SetLayout.railGap)
+            HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.artGap) {
+                PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
+                songButton
+            }
         }
         .frame(minHeight: SetLayout.songLine)
         .background {
@@ -139,6 +126,18 @@ struct SetSongRow: View {
                 app: app, actions: actions, player: player, onAdded: { Haptics.lightImpact() }
             )
         }
+    }
+
+    /// "01": where the song sits in the set, in the leading column the rail once had. Read in the row's own
+    /// label ("1. Wasted…"), so VoiceOver skips it here.
+    private var position: some View {
+        Text(verbatim: entry.position.formatted(.number.precision(.integerLength(2...))))
+            .font(.footnote.monospacedDigit())
+            .modifier(SetPositionStyle())
+            .lineLimit(1)
+            .frame(width: positionWidth, alignment: .leading)
+            .accessibilityHidden(true)
+            .transition(.opacity)
     }
 
     // MARK: - The tappable part
@@ -195,11 +194,11 @@ struct SetSongRow: View {
     private var names: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: song.display.title)
-                .font(.body)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Text(verbatim: song.display.artists)
-                .font(.subheadline)
+                .font(.system(size: artistSize))
                 .setSecondaryText()
                 .lineLimit(1)
         }
@@ -218,10 +217,10 @@ struct SetSongRow: View {
     private var stacked: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: song.display.title)
-                .font(.body)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
             Text(verbatim: song.display.artists)
-                .font(.subheadline)
+                .font(.system(size: artistSize))
                 .setSecondaryText()
             SongRowFacts(song: song)
                 .padding(.top, 2)
@@ -239,6 +238,16 @@ struct SetSongRow: View {
         ]
         let sentences = parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
         return String(localized: .setSongSpoken(entry.position, sentences))
+    }
+}
+
+/// The position's colour: `ink3`, quieter than the names it numbers, or the system's secondary on a
+/// selected Mac row in the accent colour.
+private struct SetPositionStyle: ViewModifier {
+    @Environment(\.backgroundProminence) private var prominence
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(prominence == .increased ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.ink3))
     }
 }
 

@@ -137,6 +137,9 @@ private struct SetPageContent: View {
 
     private var margin: CGFloat { SetLayout.margin(isCompact: app.isCompact) }
 
+    /// The song lines' position column, scaled as theirs is, so Add Songs… and After line up under them.
+    @ScaledMetric(relativeTo: .footnote) private var positionWidth: CGFloat = SetLayout.positionWidth
+
     /// One entry per song that's in the library, in order. A slot whose song has gone isn't shown.
     private var entries: [SetEntry] {
         let shown = setlist.items.compactMap { item in
@@ -388,19 +391,20 @@ private struct SetPageContent: View {
 
     // MARK: - Rows after the songs
 
-    /// `plus` and "Add Songs…" in gold, under the last song.
+    /// `plus` and "Add Songs…" in gold, under the last song: the plus in the position's column, where the
+    /// next number would be, and the words in the art's.
     private var addSongsRow: some View {
         Button {
             app.requestPicker(.addToSet(setID: setlist.id))
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: SetLayout.positionGap) {
                 Image(systemName: "plus")
                     .font(.body.weight(.semibold))
+                    .frame(width: positionWidth, alignment: .leading)
                 Text(.commandAddSongs)
                     .font(.body)
             }
             .foregroundStyle(Color.goldText)
-            .padding(.leading, SetLayout.railWidth + SetLayout.railGap)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -426,9 +430,11 @@ private struct SetPageContent: View {
                     .listRowSeparator(.hidden)
                     .setClearRowBackground()
                 ForEach(candidates) { candidate in
+                    // In the song lines' art column, grouped by space with no dividers (rows.md, 2).
                     SetAfterRow(candidate: candidate, last: last, setlist: setlist)
+                        .padding(.leading, positionWidth + SetLayout.positionGap)
                         .setRowInsets(margin: margin, top: 4, bottom: 4)
-                        .listRowSeparatorTint(.hairline)
+                        .listRowSeparator(.hidden)
                         .setClearRowBackground()
                 }
             }
@@ -512,8 +518,8 @@ private struct SetPageContent: View {
             }
     }
 
-    /// The field itself: the system's rounded field on the Mac, a `surface2` one on iOS, in the page's bold
-    /// title size.
+    /// The field itself: the system's rounded field on the Mac, the plain field on iOS with no box of its own
+    /// (rows.md, 2), in the page's bold title size, at least 44pt tall.
     @ViewBuilder
     private var renameField: some View {
         let field = TextField(text: $draftName, selection: $nameSelection) {
@@ -526,13 +532,7 @@ private struct SetPageContent: View {
         #else
         field
             .textFieldStyle(.plain)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(Color.surface2, in: .rect(cornerRadius: 12, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.hairline, lineWidth: 1)
-            }
+            .frame(minHeight: 44)
         #endif
     }
 

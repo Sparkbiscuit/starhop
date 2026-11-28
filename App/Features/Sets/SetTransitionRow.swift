@@ -1,27 +1,25 @@
 import StarhopCore
 import SwiftUI
 
-/// The line between two songs on a set page (docs/design/m1-screens.md, "The set page"), part of the upper
-/// song's list row. The rail carries on from the song above as a 3pt gradient from its key colour to the
-/// next song's, so the page's rails make one unbroken line that changes colour as it goes down. That's the
-/// set page's signature.
+/// The line between two songs on a set page (docs/design/rows.md, 2), part of the upper song's list row. It
+/// starts under the title column, so it reads as belonging to the pair and not as a row of its own: a small
+/// `arrow.down` in `ink3`, then words, 13pt, on the night. No rail, no chips, no button shape.
 ///
-/// - **A saved pair** shows how the two relate (neutral chips once the transition is proven), a star if it's
-///   starred, its flames (or its status when it has none), its technique and the first line of its note.
-///   One line, always. A tap opens the transition: the sheet on iPhone, the inspector elsewhere, where the
-///   line stays selected in `surface3`.
-/// - **An unsaved pair** shows the mix check: its band ("Should work") with, trailing, "Save Transition", and
-///   under them the one line of reasons ("126 to 128 BPM (+1.6%), 8A to 9A, energy up one"), against the
-///   set's energy slope at that spot. With no tempo and no key to go on, the chips instead. A tap saves the
-///   pair as an idea, with a light impact, then opens it.
+/// - **A saved pair** says how the two relate in words ("Key +1, +0.9%"), a gold star if it's starred, its
+///   flames (or its status when it has none), then its technique and the note's first words, one line ending
+///   in an ellipsis: "Key +1, +0.9%  🔥🔥🔥🔥  Blend, warm-up into the first peak". A tap opens the
+///   transition: the sheet on iPhone, the inspector elsewhere, where the line stays selected in `surface3`.
+/// - **An unsaved pair** shows the mix check as Booth's band line, "Should work: 126 to 128 BPM (+1.6%), …",
+///   against the set's energy slope at that spot, and trailing, "Save Transition" in `goldText`, a word.
+///   With no tempo and no key to go on, the relation's words instead. A tap saves the pair as an idea, with a
+///   light impact, then opens it.
 /// - **When the pair changes** (a song moved above or below it) the old line fades out, then the new one
 ///   fades in, so no frame shows two lines in one place. A change to the same pair (a rating) shows at once.
-/// - At accessibility sizes the chips go on one line and the star, flames and technique under them; the note
-///   drops.
+/// - At accessibility sizes it takes two lines: the relation and flames (or the band line), then the rest.
 ///
-/// 32pt tall, 26 on the Mac. On touch the button is 44pt tall, reaching 6pt over the song lines around it
-/// without moving anything. VoiceOver reads "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend."
-/// or "... Not saved.", with the action Edit Transition or Save Transition.
+/// 26pt tall. On touch the button is 44pt tall, reaching over the song lines around it without moving
+/// anything. VoiceOver reads "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend." or "... Not
+/// saved.", with the action Edit Transition or Save Transition.
 struct SetTransitionRow: View {
     /// The upper song's slot ID, for the identifier.
     let itemID: String
@@ -36,9 +34,8 @@ struct SetTransitionRow: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.colorSchemeContrast) private var contrast
-    @ScaledMetric(relativeTo: .subheadline) private var positionWidth: CGFloat = SetLayout.positionWidth
-    @ScaledMetric(relativeTo: .caption) private var lineHeight: CGFloat = SetLayout.betweenLine
+    @ScaledMetric(relativeTo: .footnote) private var positionWidth: CGFloat = SetLayout.positionWidth
+    @ScaledMetric(relativeTo: .footnote) private var lineHeight: CGFloat = SetLayout.betweenLine
     /// What the line shows now: `incoming` at once for the same pair, and after a fade for another.
     @State private var shown: Line
     @State private var opacity = 1.0
@@ -75,14 +72,6 @@ struct SetTransitionRow: View {
         return app.currentTransitionID == id
     }
 
-    private var railTop: Color {
-        SetKeyColor.rail(shown.from.effectiveKey, highContrast: contrast == .increased)
-    }
-
-    private var railBottom: Color {
-        SetKeyColor.rail(shown.to.effectiveKey, highContrast: contrast == .increased)
-    }
-
     /// The least height of the button: 44pt to touch, the line's own on the Mac.
     private var touchHeight: CGFloat {
         #if os(iOS)
@@ -93,43 +82,36 @@ struct SetTransitionRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            // The rail carries on from the song above: this song's colour to the next song's.
-            LinearGradient(colors: [railTop, railBottom], startPoint: .top, endPoint: .bottom)
-                .frame(width: SetLayout.railWidth)
-                .accessibilityHidden(true)
-            visual
-                .frame(maxWidth: .infinity, minHeight: lineHeight, alignment: .leading)
-                .background { highlight }
-                .overlay { touchTarget }
-        }
-        .onChange(of: incoming) { old, new in
-            update(from: old, to: new)
-        }
+        visual
+            .frame(maxWidth: .infinity, minHeight: lineHeight, alignment: .leading)
+            .background { highlight }
+            .overlay { touchTarget }
+            .onChange(of: incoming) { old, new in
+                update(from: old, to: new)
+            }
     }
 
     // MARK: - The button
 
     /// What's drawn. The button over it carries the touches and VoiceOver, so this is hidden from both.
     private var visual: some View {
-        HStack(spacing: 0) {
-            // The content starts at the title column, under the song's title.
-            Color.clear
-                .frame(width: SetLayout.railGap + positionWidth + SetLayout.positionGap + SetLayout.songArt + SetLayout.artGap)
-            content(shown)
-                .opacity(opacity)
-        }
-        .foregroundStyle(Color.primary)
-        .accessibilityHidden(true)
+        content(shown)
+            .opacity(opacity)
+            // The words start at the title column, under the song's title.
+            .padding(.leading, SetLayout.titleColumn(positionWidth: positionWidth))
+            .foregroundStyle(Color.primary)
+            .accessibilityHidden(true)
     }
 
-    /// `surface3` behind the line while it's selected or pressed, and under the pointer on the Mac.
+    /// `surface3` behind the words while the line is selected or pressed, and under the pointer on the Mac:
+    /// a state, never a resting box.
     private var highlight: some View {
         let opacity = isSelected || isPressed ? 1.0 : isHovering ? 0.6 : 0
         return RoundedRectangle(cornerRadius: 8, style: .continuous)
             .fill(Color.surface3.opacity(opacity))
-            .padding(.vertical, 2)
+            .padding(.leading, SetLayout.titleColumn(positionWidth: positionWidth) - 8)
             .padding(.trailing, -8)
+            .padding(.vertical, 1)
             .animation(Motion.standard, value: opacity)
     }
 
@@ -185,89 +167,97 @@ struct SetTransitionRow: View {
     private func content(_ line: Line) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             stackedContent(line)
-        } else if let result = mixCheck(line) {
-            // The band and Save Transition on one line, the reasons under them.
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    MixBandBadge(result: result)
-                        .layoutPriority(2)
-                    Spacer(minLength: 4)
-                    save
-                        .layoutPriority(3)
-                }
-                MixCheckReason(line: MixCheckText.line(result, from: line.from, to: line.to))
-            }
-            .padding(.vertical, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            HStack(spacing: 8) {
-                chips(line)
-                    .layoutPriority(3)
-                if let transition = line.transition {
-                    details(transition)
-                } else {
-                    Spacer(minLength: 4)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                arrow
+                if let result = mixCheck(line) {
+                    MixCheckSummary(result: result, from: line.from, to: line.to, lines: 1)
+                        .layoutPriority(1)
+                    Spacer(minLength: 8)
                     save
                         .layoutPriority(3)
+                } else {
+                    words(line)
+                        .layoutPriority(3)
+                    if let transition = line.transition {
+                        marks(transition)
+                        if let how = Self.how(transition) {
+                            Text(verbatim: how)
+                                .font(.footnote)
+                                .setSecondaryText()
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        Spacer(minLength: 0)
+                    } else {
+                        Spacer(minLength: 8)
+                        save
+                            .layoutPriority(3)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// Chips on one line where they fit, the rest under them. At accessibility sizes the chips stack when
-    /// two don't fit side by side, so the row never grows wider than the screen (the M1 gate: at AX5 the
-    /// "-11%" chip ran off the edge and the list centred the too-wide row, pulling the rail off its margin).
+    /// Accessibility sizes: the relation and flames (or the band line), then the technique and note, or Save
+    /// Transition, on a line of their own. Whatever doesn't fit wraps rather than run past the screen's edge
+    /// (the M1 gate: at AX5 a chip ran off the edge and the list centred the too-wide row).
     private func stackedContent(_ line: Line) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let result = mixCheck(line) {
-                MixCheckSummary(result: result, from: line.from, to: line.to)
-            } else {
-                chips(line, wraps: dynamicTypeSize.isAccessibilitySize)
-            }
-            if let transition = line.transition {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { marks(transition) }
-                    VStack(alignment: .leading, spacing: 4) { marks(transition) }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            arrow
+            VStack(alignment: .leading, spacing: 4) {
+                if let result = mixCheck(line) {
+                    MixCheckSummary(result: result, from: line.from, to: line.to)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            words(line, wraps: true)
+                            if let transition = line.transition { marks(transition) }
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            words(line, wraps: true)
+                            if let transition = line.transition { marks(transition) }
+                        }
+                    }
                 }
-            } else {
-                save
+                if let transition = line.transition {
+                    if let how = Self.how(transition) {
+                        Text(verbatim: how)
+                            .font(.footnote)
+                            .setSecondaryText()
+                            .lineLimit(2)
+                    }
+                } else {
+                    save
+                }
             }
         }
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func chips(_ line: Line, wraps: Bool = false) -> some View {
-        RelationChips(
-            from: line.from, to: line.to, transition: line.transition,
-            proven: line.transition.map(MapText.isProven) ?? false, wraps: wraps
-        )
+    /// The small down arrow the line starts with: from the song above to the one below.
+    private var arrow: some View {
+        Image(systemName: "arrow.down")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color.ink3)
     }
 
-    /// The star, the flames or the status, the technique, and the note's first line, when they fit.
-    @ViewBuilder
-    private func details(_ transition: StarhopCore.Transition) -> some View {
-        marks(transition)
-        if let technique = transition.technique {
-            Text(Technique.title(technique))
-                .font(.caption)
-                .setSecondaryText()
-                .lineLimit(1)
-                .layoutPriority(1)
-        }
-        if let note = Self.firstLine(of: transition.notes) {
-            Text(verbatim: note)
-                .font(.caption)
-                .setSecondaryText()
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .layoutPriority(0)
-        }
+    private func words(_ line: Line, wraps: Bool = false) -> some View {
+        RelationWords(from: line.from, to: line.to, transition: line.transition, wraps: wraps)
     }
 
-    /// The mashup arrows, the star, then flames, or the status when there are none (and, at accessibility
-    /// sizes, the technique, which has no room beside them).
+    /// "Blend, warm-up into the first peak": the technique and the note's first line, as one phrase.
+    private static func how(_ transition: StarhopCore.Transition) -> String? {
+        let parts = [
+            transition.technique.map { String(localized: Technique.title($0)) },
+            firstLine(of: transition.notes),
+        ].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// The mashup's glyph and word, the star, then flames, or the status when there are none.
     @ViewBuilder
     private func marks(_ transition: StarhopCore.Transition) -> some View {
         if transition.kind == .mashup {
@@ -277,13 +267,11 @@ struct SetTransitionRow: View {
                 Image(systemName: "arrow.triangle.merge")
                 Text(.transitionKindMashup)
             }
-            .font(.caption.weight(.medium))
+            .font(.footnote)
             .setSecondaryText()
             .lineLimit(1)
             .fixedSize()
             .layoutPriority(3)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(.transitionKindMashup))
         }
         if transition.starred {
             Image(systemName: "star.fill")
@@ -293,15 +281,11 @@ struct SetTransitionRow: View {
         }
         if transition.rating.value > 0 {
             Flames(transition.rating.value)
+                .fixedSize()
                 .layoutPriority(3)
         } else {
             status(transition)
                 .layoutPriority(3)
-        }
-        if dynamicTypeSize.isAccessibilitySize, let technique = transition.technique {
-            Text(Technique.title(technique))
-                .font(.caption)
-                .setSecondaryText()
         }
     }
 
@@ -316,23 +300,20 @@ struct SetTransitionRow: View {
             }
             Text(verbatim: MapText.status(transition))
         }
-        .font(.caption.weight(.medium))
+        .font(.footnote)
         .setSecondaryText()
         .lineLimit(1)
         .fixedSize()
     }
 
-    /// "+ Save Transition" on one line; at accessibility sizes it may wrap rather than run off the screen
-    /// (the M1 gate's AX5 shot: "Save Transiti").
+    /// "Save Transition": a word in `goldText`, not a button shape (the line's 44pt button is the target).
+    /// At accessibility sizes it may wrap rather than run off the screen (the M1 gate's AX5 shot).
     private var save: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Image(systemName: "plus")
-            Text(.setBetweenSave)
-        }
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(Color.goldText)
-        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-        .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        Text(.setBetweenSave)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.goldText)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
     }
 
     /// The first non-empty line of a note, trimmed.
@@ -369,7 +350,7 @@ struct SetTransitionRow: View {
         if let result = mixCheck(line) {
             parts.append(MixCheckText.spoken(result, from: line.from, to: line.to))
         } else {
-            let relation = RelationChips.accessibilityLabel(
+            let relation = RelationWords.accessibilityLabel(
                 key: Camelot.keyRelation(line.from.effectiveKey, line.to.effectiveKey),
                 tempo: Camelot.tempoRelation(line.from.effectiveBPM, line.to.effectiveBPM)
             )
@@ -377,6 +358,7 @@ struct SetTransitionRow: View {
         }
         if let transition = line.transition {
             if transition.kind == .mashup { parts.append(String(localized: .transitionKindMashup)) }
+            if transition.starred { parts.append(String(localized: .transitionStarred)) }
             if transition.rating.value > 0 {
                 parts.append(String(localized: .ratingSpoken(transition.rating.value)))
             } else {
