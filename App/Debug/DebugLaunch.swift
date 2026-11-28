@@ -63,8 +63,16 @@ import SwiftUI
 ///   (`-StarhopSnapshotRectFile`) is of its window.
 /// - `-StarhopOrientation landscape|portrait` (iOS): the window turns, for the store's landscape Booth.
 /// - `-StarhopSection map|library|sets|ideas|import`: the iPhone has no tab for ideas or import, so it
-///   shows the Library with Ideas pushed on it for ideas, and the Library for import.
+///   shows the Library with Ideas pushed on it for ideas, and Add Songs pushed on the Library for import.
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
+/// - Screens for the whole-app audit (each opens one surface; `DebugSurfaceHost` presents the three that live in
+///   a view's own state): `-StarhopAbout YES|acknowledgments` opens About (the sheet on iOS, Settings' About tab
+///   on the Mac) or goes straight to Acknowledgments, and with `-StarhopPro free|pro|lapsed` its purchase rows
+///   show each state. `-StarhopTapTempo YES` opens Tap Tempo for `-StarhopSong`'s song (over its page).
+///   `-StarhopPicker after|before` opens the Song Picker (Add Next or Add Before) for `-StarhopFocus`'s song.
+///   `-StarhopIdeaLookup YES` opens Go to Song for the first idea's words (a sheet on every device, the Mac's
+///   in the popover's size). A set's share menu has no flag: a `Menu` can't be opened from outside, and what
+///   it leads to is the system's share sheet (Pro) or the plans sheet (`-StarhopPlans export`, free).
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
 ///   `-StarhopSongDelay <seconds>` opens it that long after launch instead, so the map shows first.
 /// - `-StarhopDemoSet YES`: the longest chain from the start of the map, saved as a set named "Longest
@@ -230,8 +238,20 @@ enum DebugLaunch {
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
-        "StarhopPlans",
+        "StarhopPlans", "StarhopAbout", "StarhopTapTempo", "StarhopPicker", "StarhopIdeaLookup",
     ]
+
+    /// `-StarhopAbout`: About, or Acknowledgments from it (read by `AboutView` and `StarhopSettingsView`).
+    enum AboutMode { case about, acknowledgments }
+
+    static let aboutMode: AboutMode? = {
+        guard let value = DebugFlags.string("StarhopAbout") else { return nil }
+        if value.lowercased().hasPrefix("ack") { return .acknowledgments }
+        return DebugFlags.bool("StarhopAbout") ? .about : nil
+    }()
+
+    /// The Mac opens Settings (`-StarhopOpenSettings`, or `-StarhopAbout` for its About tab).
+    static var opensSettings: Bool { DebugFlags.bool("StarhopOpenSettings") || aboutMode != nil }
 
     /// The whole-file queue, for `-StarhopDemoFiles`.
     private static var fileReading: FullTrackQueue?
@@ -390,6 +410,37 @@ enum DebugLaunch {
                 try? await Task.sleep(for: .milliseconds(400))
                 app.showSet(setlist.id)
             }
+        case "StarhopAbout":
+            #if os(iOS)
+            guard aboutMode != nil else { break }
+            try? await Task.sleep(for: .milliseconds(500))
+            app.debugSurface = .about
+            #endif
+        case "StarhopTapTempo":
+            guard DebugFlags.bool(flag), let title = DebugFlags.string("StarhopSong") else { break }
+            await waitForLibrary(library, songs: 1)
+            guard let song = library.song(titleContaining: title) else { break }
+            // After the Song page is up, so the sheet sits over it.
+            try? await Task.sleep(for: .milliseconds(900))
+            app.debugSurface = .tapTempo(song)
+        case "StarhopPicker":
+            await waitForLibrary(library, songs: 1)
+            let song = DebugFlags.string("StarhopFocus").flatMap { library.song(titleContaining: $0)?.id } ?? app.focusID
+            guard let song else { break }
+            try? await Task.sleep(for: .milliseconds(900))
+            switch value.lowercased() {
+            case "after": app.requestPicker(.next(from: song))
+            case "before": app.requestPicker(.before(to: song))
+            default: break
+            }
+        case "StarhopIdeaLookup":
+            guard DebugFlags.bool(flag) else { break }
+            await waitForLibrary(library, songs: 1)
+            for _ in 0..<50 where library.ideas.isEmpty {
+                try? await Task.sleep(for: .milliseconds(40))
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+            app.debugSurface = .ideaLookup(library.ideas.first?.text ?? "Radw → Joost?")
         case "StarhopTransition":
             await waitForLibrary(library, songs: 1)
             for _ in 0..<50 where library.transitions.isEmpty {

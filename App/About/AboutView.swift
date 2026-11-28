@@ -10,7 +10,11 @@ import SwiftUI
 /// The purchase rows (Restore Purchases, Redeem Code, Manage Subscription) go in `AboutPurchaseRows`, which has
 /// a file of its own so the StoreKit work can fill it without touching this one.
 struct AboutView: View {
+    #if DEBUG
+    @State private var showingAcknowledgements = DebugLaunch.aboutMode == .acknowledgments
+    #else
     @State private var showingAcknowledgements = false
+    #endif
 
     var body: some View {
         Form {
@@ -201,13 +205,22 @@ struct AboutSidebarFoot: ViewModifier {
 #if os(macOS)
 /// Starhop > Settings… (⌘,): General (iCloud sync and the tempo range, `SyncSettingsView`) and About.
 struct StarhopSettingsView: View {
+    private enum Tab { case general, about }
+    #if DEBUG
+    @State private var tab = DebugLaunch.aboutMode == nil ? Tab.general : .about
+    #else
+    @State private var tab = Tab.general
+    #endif
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             SyncSettingsView()
+                .tag(Tab.general)
                 .tabItem { Label { Text(.settingsTabGeneral) } icon: { Image(systemName: "gearshape") } }
             AboutView()
                 .frame(width: 460)
                 .fixedSize(horizontal: false, vertical: true)
+                .tag(Tab.about)
                 .tabItem { Label { Text(.settingsTabAbout) } icon: { Image(systemName: "info.circle") } }
         }
     }

@@ -102,13 +102,13 @@ enum WindowSnapshot {
     }
 
     @MainActor
-    /// Settings when `-StarhopOpenSettings` opened it, Booth's own window when it's open (`-StarhopBooth`),
+    /// Settings when `-StarhopOpenSettings` or `-StarhopAbout` opened it, Booth's own window when it's open (`-StarhopBooth`),
     /// else the first: Booth's shots were the Star Map behind it (2026-11-24).
     private static var mainWindow: NSWindow? {
         let windows = NSApp.windows.filter {
             $0.isVisible && $0.contentView != nil && $0.sheetParent == nil && $0.level == .normal
         }
-        if DebugFlags.bool("StarhopOpenSettings"),
+        if DebugLaunch.opensSettings,
            let settings = windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true }) {
             return settings
         }
