@@ -17,4 +17,5 @@ ipad|booth-portrait|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet 
 # the empty state's search, the end sheet with three past nights, and the question a second night asks.
 phone|booth-8-recent|dark|-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopBooth empty -StarhopBoothHistory 3
 phone|booth-9-end-history|dark|-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopBooth Friday -StarhopBoothMixed 3 -StarhopBoothHistory 3 -StarhopBoothSheet end
+phone|booth-11-landscape|dark|-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopOrientation landscape -StarhopBooth Friday -StarhopBoothMixed 2 -StarhopBoothDemo after -StarhopBoothUpNext proven
 phone|booth-10-replace|dark|-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopBooth Friday -StarhopBoothMixed 2 -StarhopBoothReplace YES
