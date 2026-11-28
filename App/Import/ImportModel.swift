@@ -7,7 +7,7 @@ import StarhopStore
 /// One import at a time, from any of the three ways in (docs/design/m0-screens.md, Import): Open Backup…
 /// (`fileImporter`), a drop anywhere on the window, or a file opened from Files, AirDrop or Finder. The
 /// file is read inside security-scoped access and imported off the main actor through `BackupImporter`,
-/// keeping its real name (an enriched seed's values stay preview estimates). Each window has its own.
+/// keeping its real name for the report (the name changes nothing about what's read). Each window has its own.
 ///
 /// On the Mac it also runs Import from djay (`importFromDjay`, `DjayImport`), whose result shows in the same
 /// sheet; `origin` tells the sheet which words to use.

@@ -140,7 +140,7 @@ struct FieldSurvivalTests {
         #expect(backup.transitions == [transition])
 
         let restored = try StarhopDatabase.inMemory()
-        let summary = try restored.importer.importData(try backup.encoded(), fileName: "Library.starhop.json", at: date(20))
+        let summary = try restored.importer.importData(try backup.encoded(), at: date(20))
         #expect(summary.songs.added == 2 && summary.transitions.added == 1)
         let stored = try restored.reader.read { db in try SongRecord.fetchAll(db).map(\.song).sorted { $0.id < $1.id } }
         #expect(stored == songs, "\(zip(songs, stored).map { Fields.differences($0, $1) })")

@@ -58,14 +58,15 @@ public struct BackupImporter: Sendable {
     /// - Throws: `BackupFileError` when the file isn't a library, or the read or database error.
     @discardableResult
     public func importFile(at url: URL, at date: Date = Date()) throws -> ImportSummary {
-        try importData(Data(contentsOf: url), fileName: url.lastPathComponent, at: date)
+        try importData(Data(contentsOf: url), at: date)
     }
 
-    /// Checks and imports a file's bytes. The name no longer changes anything: a web bundle's analysis values
-    /// are preview estimates whatever the file is called (`WebTrack.webAnalyzerVersion`).
+    /// Checks and imports a file's bytes. What a file is called changes nothing: a web bundle's analysis
+    /// values are preview estimates whatever the name (`WebTrack.webAnalyzerVersion`), and M0's `.enriched.`
+    /// file-name exception is gone (decisions.md, 2026-11-28).
     /// - Throws: `BackupFileError` when the data isn't a library, or the database error.
     @discardableResult
-    public func importData(_ data: Data, fileName: String? = nil, at date: Date = Date()) throws -> ImportSummary {
+    public func importData(_ data: Data, at date: Date = Date()) throws -> ImportSummary {
         try importFile(try BackupFile.read(data), at: date)
     }
 
