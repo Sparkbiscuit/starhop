@@ -154,7 +154,14 @@ public actor SyncCoordinator {
     /// library that last synced with another account pauses for the person's choice.
     public func confirmAccount(_ user: String) throws {
         signedOut = false
-        guard try store.accountID() != user, try store.pause() == nil else { return }
+        let pause = try store.pause()
+        if try store.accountID() == user {
+            // The library's own account: nothing to do, unless sync paused for another account the device
+            // has since left, which is over.
+            guard case .accountChanged? = pause else { return }
+        } else {
+            guard pause == nil else { return }
+        }
         try accountChanged(.signIn(currentUser: user))
     }
 
@@ -282,6 +289,11 @@ public actor SyncCoordinator {
             signedOut = false
             let previous = try store.accountID()
             if previous == nil || previous == user {
+                // Back on the library's own account: a pause for another account it moved to is over. The
+                // merge bases stayed (`forgetServerState` keeps them), so what goes up merges as it should.
+                if case .accountChanged? = try store.pause() {
+                    try store.setPause(nil)
+                }
                 try store.setAccountID(user)
                 try store.markEverythingPending()
                 engine?.addZoneSave()
@@ -296,7 +308,12 @@ public actor SyncCoordinator {
         case let .switchAccounts(_, user):
             signedOut = false
             try store.forgetServerState()
-            try store.setPause(.accountChanged(newAccountID: user))
+            if try store.accountID() == user {
+                // Back to the account the library syncs with, from another one: as signing in to it again.
+                try accountChanged(.signIn(currentUser: user))
+            } else {
+                try store.setPause(.accountChanged(newAccountID: user))
+            }
         }
     }
 

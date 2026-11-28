@@ -165,4 +165,40 @@ struct SyncEdgeCaseTests {
         try await ipad.coordinator.confirmAccount("user-2")
         #expect(try await ipad.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
     }
+
+    @Test("Switching back to the library's own account isn't another account: sync goes on, with the merge bases")
+    func switchBackToOwnAccount() async throws {
+        let (phone, mac) = try await devices()
+        let id = try await shared(phone, mac)
+        try phone.editor.updateTransition(id: id, at: clock.tick()) { $0.notes = "A\nB" }
+        try await settle(phone, mac)
+
+        // The phone moves to another account (paused, rightly), then back to the one its library syncs with.
+        let other = FakeCloud()
+        phone.engine.signIn(as: "user-2", cloud: other)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-1", currentUser: "user-2")))
+        #expect(try await phone.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-2", currentUser: "user-1")))
+        #expect(try await phone.coordinator.status == .on, "the library's own account isn't a different one")
+
+        // Meanwhile the Mac deleted a note line; the phone's own edit goes up and the line stays deleted.
+        try mac.editor.updateTransition(id: id, at: clock.tick()) { $0.notes = "A" }
+        try await mac.sync()
+        try phone.editor.updateTransition(id: id, at: clock.tick()) { $0.bars = 16 }
+        try await settle(phone, mac)
+        for device in [phone, mac] {
+            let transition = try #require(try device.transition(id))
+            #expect(transition.notes == "A", "\(device.name): the bases stayed, so the deleted line doesn't come back")
+            #expect(transition.bars == 16, "\(device.name)")
+        }
+        #expect(await other.records.isEmpty, "nothing went to the other account")
+
+        // The same at a launch: a pause for an account the device has since left is over when it's back.
+        phone.engine.signIn(as: "user-2", cloud: other)
+        await phone.coordinator.handle(.accountChange(.switchAccounts(previousUser: "user-1", currentUser: "user-2")))
+        phone.engine.signIn(as: "user-1", cloud: cloud)
+        try await phone.coordinator.confirmAccount("user-1")
+        #expect(try await phone.coordinator.status == .on)
+    }
 }
