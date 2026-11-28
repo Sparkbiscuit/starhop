@@ -124,6 +124,7 @@ Real, and left to the screens' owners. They're recorded as expected failures, so
 - Booth's Could Work line (`KnownIssue.boothBandLine`, usability-2, 8): the band's word, then the reason, in two colours. The audit can't name the line's node and fails its contrast, though on screen the band's word is 8.2:1 and the reason about 11:1 (2026-11-18).
 - The set page's title menu (`toolbarTitleMenu`): UIKit draws its button at the title's height, 18pt, and the audit finds its hit region too small. The app can't resize it, so SmokeTests marks it known (`KnownIssue.titleMenu`, anything inside a navigation bar).
 - The plans screen's StoreKit controls (`KnownIssue.storeKitControls`, PlansScreenTests): `SubscriptionStoreView` draws the plans, their prices and the buttons pinned at the foot, and the audit predicts one of its texts clipped without naming it; the AX5 shot (`plans-onboarding-ax5`) shows them whole. Lifetime's `ProductView` scrolls under that pinned glass at the default size, and on the longer headlines the audit measures its name and price through it.
+- Onboarding's sky (`KnownIssue.onboardingSky`, OnboardingTests): a picture VoiceOver reads as one line, its stars and nameplates hidden from it, yet the audit still reads the nameplates' words. At accessibility sizes the sky shows its stars alone, since its nameplates would grow over the words beside it (`onboarding-1-ax5`), and the audit reads that as text that stops growing or is cut.
 
 ## Failing on purpose
 

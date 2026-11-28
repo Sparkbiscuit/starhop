@@ -28,7 +28,7 @@ final class OnboardingTests: StarhopUITestCase {
                 print("TREE page \(page):\n" + tree.joined(separator: "\n"))
             }
             XCTAssertTrue(byID(app, "onboarding.sky").exists, "page \(page) has the sample sky")
-            try audit(app, "onboarding page \(page)", modal: true)
+            try audit(app, "onboarding page \(page)", known: [.onboardingSky], modal: true)
             if page < 4 {
                 let next = byID(app, "onboarding.continue")
                 XCTAssertTrue(next.isHittable, "page \(page)'s Continue")
@@ -133,7 +133,7 @@ final class OnboardingTests: StarhopUITestCase {
         let app = try launch(.empty, "-StarhopOnboarding", "YES", "-StarhopOnboardingPage", "1", portrait: true)
         waitFor(byID(app, "onboarding.continue"), "page 1 upright", settle: 2.5)
         attachShot("onboarding-1-portrait", settle: 0.3)
-        try audit(app, "onboarding page 1 upright", modal: true)
+        try audit(app, "onboarding page 1 upright", known: [.onboardingSky], modal: true)
         byID(app, "onboarding.skip").tap()
         waitFor(byID(app, "onboarding.row.jot"), "page 4 upright", settle: 1.5)
         attachShot("onboarding-4-portrait", settle: 0.3)

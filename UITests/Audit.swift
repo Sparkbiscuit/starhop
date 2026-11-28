@@ -141,6 +141,16 @@ struct KnownIssue {
                    place: .labelsOrUnnamed("^(Starhop Pro Lifetime|\\$79\\.99|Every Pro feature, paid once\\.)$"))
     }
 
+    /// Onboarding's sky (OnboardingTests): a picture VoiceOver reads as one line (`onboarding.sky`), its stars
+    /// and nameplates hidden from it, yet the audit still reads the nameplates' words (Tidewater on page 1, the
+    /// three on page 3, the route's Now and Request). At accessibility sizes the sky shows its stars alone,
+    /// since its nameplates would grow over the words beside it (the AX5 shots), and the audit reads that as
+    /// text that stops growing or is cut.
+    static var onboardingSky: KnownIssue {
+        KnownIssue(name: "onboarding's sky nameplates, hidden from VoiceOver, as the audit reads them", types: [.dynamicType, .textClipped],
+                   place: .labels("^(Now|Request|Tidewater|Juno Ardell|Glasshouse|Mara Lindqvoss|Satellite Hearts|Lila Corvane|Kopf hoch, Kiez|Bolle & Matz|[0-9]{1,2}[AB]|[0-9]{2,3})$"))
+    }
+
     static var firstLaunchButtons: KnownIssue {
         KnownIssue(name: "the iPhone's first-launch Add buttons as the audit predicts them", types: .textClipped,
                    place: .labels("^(Jot a Transition|Add from Apple Music…)$"))
