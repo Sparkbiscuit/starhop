@@ -3,10 +3,12 @@ import StarhopCore
 import StarhopStore
 import SwiftUI
 
-/// Song's numbers (docs/design/m0-screens.md, Song, 3): one `surface1` tile, four columns with hairline
-/// dividers. Key (the large badge over "D major"), BPM, Energy (the number and the meter) and Length
-/// (m:ss), each with where it came from beneath ("Estimate" or "From your backup", or "Apple Music" under a
-/// length recorded as Apple's). Two by two at accessibility sizes. Never glass: it's content, not a control.
+/// Song's numbers (docs/design/rows.md, 4): four columns on the night, with no tile and no dividers. Each is
+/// its value at 26pt (the key as its code in its colour; BPM, the energy number and the length semibold
+/// with aligned digits in `ink1`, the energy's bars beside its number), what it is under it in 13pt `ink2`
+/// ("D major", "BPM", "Energy", "Length"), and where it came from, where it says, in 11pt `ink2`
+/// ("Estimate", "From your backup", or "Apple Music" under a length recorded as Apple's). Two by two at
+/// accessibility sizes. Never glass: it's content, not a control.
 ///
 /// One line under the strip says what's happening to the song's values, its words swapping in place so the
 /// strip never moves (docs/design/analyzer-states.md, On a song). The first that applies wins:
@@ -33,7 +35,8 @@ struct StatStrip: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isTapping = false
-    @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 30
+    @ScaledMetric(relativeTo: .title) private var valueHeight: CGFloat = 32
+    @ScaledMetric(relativeTo: .title) private var valueSize: CGFloat = 26
 
     /// The line under the strip.
     private enum Line: Hashable {
@@ -132,7 +135,6 @@ struct StatStrip: View {
             // Harbour's said "From your DJ app" on each tile again.
             if case .file = line, let shared = sharedSource {
                 caption(StatSource.resource(shared), id: "stat.shared")
-                    .padding(.leading, 4)
             }
             // One line under the strip, its words swapping in place as the values arrive.
             Group {
@@ -168,7 +170,7 @@ struct StatStrip: View {
                     EmptyView()
                 }
             }
-            .padding(.leading, 4)
+            .padding(.top, 8)
             .transition(.opacity)
             .id(line)
         }
@@ -191,22 +193,17 @@ struct StatStrip: View {
             .accessibilityIdentifier(id)
     }
 
+    /// The four columns, grouped by space alone: no tile, no hairlines (rows.md, 4).
     private var strip: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+                Grid(horizontalSpacing: 0, verticalSpacing: 20) {
                     GridRow {
                         key
-                        VerticalHairline()
                         bpm
                     }
                     GridRow {
-                        Rectangle().fill(Color.hairline).frame(height: 1).gridCellColumns(3)
-                            .padding(.vertical, 12)
-                    }
-                    GridRow {
                         energy
-                        VerticalHairline()
                         length
                     }
                 }
@@ -214,24 +211,14 @@ struct StatStrip: View {
             } else {
                 HStack(alignment: .top, spacing: 0) {
                     key
-                    VerticalHairline()
                     bpm
-                    VerticalHairline()
                     energy
-                    VerticalHairline()
                     length
                 }
-                // Ideal heights first, so the hairlines run the strip's full height and no further.
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 14)
         .frame(maxWidth: .infinity)
-        .background(Color.surface1, in: .rect(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.hairline, lineWidth: 1)
-        }
     }
 
     // MARK: - Columns
@@ -340,7 +327,7 @@ struct StatStrip: View {
             spoken: KeyName.accessibilityLabel(key),
             valueHeight: valueHeight
         ) {
-            KeyBadge(key, size: .large, songID: song.id)
+            KeyBadge(key, size: .stat, songID: song.id)
         }
     }
 
@@ -353,7 +340,7 @@ struct StatStrip: View {
             valueHeight: valueHeight
         ) {
             BPMText(bpm)
-                .font(.title2.weight(.semibold))
+                .font(.system(size: valueSize, weight: .semibold))
         }
     }
 
@@ -365,7 +352,7 @@ struct StatStrip: View {
             spoken: EnergyMeter.accessibilityLabel(energy),
             valueHeight: valueHeight
         ) {
-            EnergyValue(energy: energy)
+            EnergyValue(energy: energy, size: valueSize)
         }
     }
 
@@ -380,7 +367,7 @@ struct StatStrip: View {
         ) {
             // Unknown is blank, never a "?" (docs/design/usability-1.md, 2); the space keeps the line's height.
             Text(verbatim: duration?.formatted(.time(pattern: .minuteSecond)) ?? " ")
-                .font(.title2.weight(.semibold))
+                .font(.system(size: valueSize, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(duration == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
                 .lineLimit(1)
@@ -390,9 +377,11 @@ struct StatStrip: View {
 
 /// Energy's value: the number, then the meter. Where the column is too narrow for both at full size (the
 /// inspector, 320 to 360pt wide) the meter shrinks, to 60% at the least, and sits 4pt from the number, so
-/// it always ends at least 10pt short of the divider. The phone's strip has room for it whole.
+/// it always ends at least 10pt short of the next column. The phone's strip has room for it whole.
 private struct EnergyValue: View {
     let energy: Int?
+    /// The number's size: the strip's values', 26pt scaled.
+    let size: CGFloat
 
     @State private var available: CGFloat = .infinity
     @State private var numberWidth: CGFloat = 0
@@ -421,7 +410,7 @@ private struct EnergyValue: View {
         let scale = scale
         HStack(alignment: .lastTextBaseline, spacing: fitsWhole ? Self.gap : Self.tightGap) {
             Text(verbatim: energy.map(String.init) ?? " ")
-                .font(.title2.weight(.semibold))
+                .font(.system(size: size, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(energy == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
                 .fixedSize()
@@ -458,11 +447,11 @@ private struct StatColumn<Value: View>: View {
     @ViewBuilder let value: Value
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             value
                 .frame(height: valueHeight)
             caption
-                .font(.footnote.weight(.medium))
+                .font(.footnote)
                 .foregroundStyle(.ink2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -484,16 +473,6 @@ private struct StatColumn<Value: View>: View {
     private var spokenLabel: Text {
         guard let source else { return Text(verbatim: spoken) }
         return Text(verbatim: spoken + ". " + String(localized: source))
-    }
-}
-
-private struct VerticalHairline: View {
-    var body: some View {
-        Rectangle()
-            .fill(Color.hairline)
-            .frame(width: 1)
-            .frame(maxHeight: .infinity)
-            .padding(.vertical, 2)
     }
 }
 

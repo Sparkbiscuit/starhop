@@ -109,10 +109,11 @@ struct SongHeader: View {
     }
 }
 
-/// Song's three actions (docs/design/m0-screens.md, Song, 2), equal widths: Preview (gold), Show on Map
-/// and Apple Music (glass). Each is an icon over a short label, as a Maps place card does, so all three fit
-/// side by side in a 320pt inspector; at accessibility sizes they stack, icon beside label. They share one
-/// glass container.
+/// Song's three actions (docs/design/rows.md, 4): Preview, Show in Star Map and Apple Music, each a glyph
+/// over a word on the night, sharing the row in equal columns, at least 56pt tall. No tile, no glass, no
+/// fill: the glyph is 20pt, gold for Preview and Show in Star Map and `ink1` for Apple Music, and the word
+/// 13pt medium `ink1`. Preview with no preview is the same at 40%. At accessibility sizes they stack, the
+/// glyph beside the word, each at least 44pt tall.
 struct SongActions: View {
     let song: Song
 
@@ -123,32 +124,34 @@ struct SongActions: View {
 
     var body: some View {
         let stacked = dynamicTypeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        GlassEffectContainer(spacing: 10) {
-            layout {
-                if showsCatalogTiles { previewTile }
-                ActionTile(title: Text(.commandShowOnMap), stacked: stacked) {
-                    app.showOnMap(song.id)
-                } icon: {
-                    Image.symbol(AppSection.map.systemImage)
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+        layout {
+            if showsCatalogActions { previewAction }
+            GlyphWordButton(title: Text(.commandShowOnMap), stacked: stacked) {
+                app.showOnMap(song.id)
+            } glyph: {
+                Image.symbol(AppSection.map.systemImage)
+                    .foregroundStyle(Color.goldText)
+            }
+            if showsCatalogActions {
+                GlyphWordButton(title: Text(.songActionAppleMusic), stacked: stacked) {
+                    if let url = song.appleMusicURL { openURL(url) }
+                } glyph: {
+                    Image(systemName: "arrow.up.forward.app")
+                        .foregroundStyle(Color.ink1)
                 }
-                if showsCatalogTiles {
-                    ActionTile(title: Text(.songActionAppleMusic), stacked: stacked) {
-                        if let url = song.appleMusicURL { openURL(url) }
-                    } icon: {
-                        Image(systemName: "arrow.up.forward.app")
-                    }
-                    .disabled(song.appleMusicURL == nil)
-                    .accessibilityLabel(Text(.commandOpenInAppleMusic))
-                }
+                .disabled(song.appleMusicURL == nil)
+                .accessibilityLabel(Text(.commandOpenInAppleMusic))
             }
         }
     }
 
-    /// The Preview and Apple Music tiles. The demo store's songs (the store screenshots) have neither a preview
-    /// nor an Apple Music link, and no store picture shows Apple Music (docs/marketing/store/visual-system.md), so
-    /// Debug builds with `-StarhopDemoStore YES` leave both out.
-    private var showsCatalogTiles: Bool {
+    /// The Preview and Apple Music actions. The demo store's songs (the store screenshots) have neither a
+    /// preview nor an Apple Music link, and no store picture shows Apple Music
+    /// (docs/marketing/store/visual-system.md), so Debug builds with `-StarhopDemoStore YES` leave both out.
+    private var showsCatalogActions: Bool {
         #if DEBUG
         !DebugFlags.isDemoStore
         #else
@@ -165,7 +168,7 @@ struct SongActions: View {
         }
     }
 
-    private var previewTile: some View {
+    private var previewAction: some View {
         let phase = phase
         let canPlay = player.canPlay(song)
         // "Play" for an Apple Music subscriber's whole song, "Preview" for everyone else's 30 seconds.
@@ -173,116 +176,77 @@ struct SongActions: View {
             : phase == .playing ? .previewPause : player.playsInFull(song) ? .songActionPlay : .previewPlay
         let spoken: LocalizedStringResource = !canPlay ? .previewNone
             : phase == .failed ? .actionTryAgain : player.toggleLabel(for: song, playing: phase == .playing)
-        return ActionTile(title: Text(title), prominent: canPlay, stacked: stacked) {
+        return GlyphWordButton(title: Text(title), stacked: dynamicTypeSize.isAccessibilitySize) {
             player.toggle(song)
-        } icon: {
-            TileGlyph(phase: phase)
+        } glyph: {
+            PreviewActionGlyph(phase: phase)
+                .foregroundStyle(Color.goldText)
         }
         .disabled(!canPlay)
         .accessibilityLabel(Text(spoken))
     }
-
-    private var stacked: Bool {
-        dynamicTypeSize.isAccessibilitySize
-    }
 }
 
-/// One of Song's actions: a glass tile, gold with `goldInk` for the prominent one.
-private struct ActionTile<Icon: View>: View {
+/// One of Song's actions: its glyph (20pt) over its word (13pt medium, `ink1`) in an equal column, at least
+/// 56pt tall, on the night; at accessibility sizes the glyph beside the word, at least 44pt tall. Disabled
+/// at 40%. Pressed, it dims, and on iPad and the Mac the pointer lifts it a little.
+private struct GlyphWordButton<Glyph: View>: View {
     let title: Text
-    var prominent = false
     let stacked: Bool
     let action: () -> Void
-    @ViewBuilder let icon: Icon
+    @ViewBuilder let glyph: Glyph
 
     @Environment(\.isEnabled) private var isEnabled
-    @ScaledMetric(relativeTo: .caption) private var tileHeight: CGFloat = 58
 
     var body: some View {
-        #if os(macOS)
-        // The Mac's glass button style draws a small fixed radius whatever the border shape says; drawn
-        // here instead, the tiles get the continuous 12 that sits beside the strip's 16.
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        if prominent && isEnabled {
-            Button(action: action) {
-                label
-                    .foregroundStyle(Color.goldInk)
-                    .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
-                    .contentShape(shape)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.tint(.starGold).interactive(), in: shape)
-        } else {
-            secondaryButton(cornerRadius: 12)
-        }
-        #else
-        iosBody
-        #endif
-    }
-
-    #if os(iOS)
-    @ViewBuilder
-    private var iosBody: some View {
-        if prominent && isEnabled {
-            Button(action: action) {
-                label
-                    .foregroundStyle(Color.goldInk)
-                    .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
-            }
-            .buttonBorderShape(.roundedRectangle(radius: 16))
-            // The small size's narrower padding leaves "Show on Map" room in a 320pt inspector.
-            .controlSize(stacked ? .regular : .small)
-            .buttonStyle(.glassProminent)
-            .tint(.starGold)
-        } else {
-            secondaryButton(cornerRadius: 16)
-        }
-    }
-    #endif
-
-    /// A secondary tile: `surface2`, an `ink1` title and a gold glyph (desk 2026-11-17-whole-app, item 3).
-    /// Only Preview fills gold.
-    private func secondaryButton(cornerRadius: CGFloat) -> some View {
         Button(action: action) {
             label
-                .frame(maxWidth: .infinity, minHeight: stacked ? 44 : tileHeight - 16)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.secondary(cornerRadius: cornerRadius))
-    }
-
-    /// The glyph: `goldInk` on the gold fill, `goldText` on a secondary tile, `ink3` when disabled.
-    private var iconStyle: Color {
-        guard isEnabled else { return .ink3 }
-        return prominent ? .goldInk : .goldText
+        .buttonStyle(GlyphWordButtonStyle())
+        .opacity(isEnabled ? 1 : 0.4)
     }
 
     @ViewBuilder
     private var label: some View {
         if stacked {
-            HStack(spacing: 10) {
-                icon.font(.body.weight(.semibold)).foregroundStyle(iconStyle)
-                title.font(.body.weight(.semibold))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-        } else {
-            VStack(spacing: 5) {
-                icon
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(iconStyle)
-                    .frame(height: 22)
+            HStack(spacing: 12) {
+                glyph
+                    .font(.title3.weight(.medium))
+                    .frame(minWidth: 28)
                 title
-                    .font(.caption.weight(.semibold))
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Color.ink1)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        } else {
+            VStack(spacing: 6) {
+                glyph
+                    .font(.system(size: 20, weight: .medium))
+                    .frame(height: 24)
+                title
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Color.ink1)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 56)
         }
     }
 }
 
-/// Play, pause or retry, and a spinner in `goldInk` after 150ms of loading (never white on gold).
-private struct TileGlyph: View {
+/// The actions' press: the glyph and word dim while held, and brighten back over the standard time.
+private struct GlyphWordButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.55 : 1)
+            .animation(Motion.standard, value: configuration.isPressed)
+    }
+}
+
+/// Play, pause or retry, and a spinner in `goldText` after 150ms of loading.
+private struct PreviewActionGlyph: View {
     let phase: PreviewGlyph.Phase
 
     @State private var showsSpinner = false
@@ -292,7 +256,7 @@ private struct TileGlyph: View {
             if phase == .loading && showsSpinner {
                 ProgressView()
                     .controlSize(.small)
-                    .tint(.goldInk)
+                    .tint(.goldText)
             } else {
                 Image(systemName: symbol)
                     .contentTransition(.symbolEffect(.replace))

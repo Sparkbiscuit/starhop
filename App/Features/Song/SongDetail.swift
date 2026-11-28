@@ -84,14 +84,15 @@ struct SongSectionHeader: View {
     let count: Int
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
+                .fontWeight(.bold)
                 .foregroundStyle(Color.primary)
             Text(verbatim: count.formatted())
                 .monospacedDigit()
                 .foregroundStyle(.ink2)
         }
-        .font(.headline)
+        .font(.title3)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -140,9 +141,9 @@ private struct SongScroll: View {
                         titleBottom = bottom
                     }
                     SongActions(song: song)
-                        .padding(.top, layout == .page ? 20 : 16)
+                        .padding(.top, layout == .page ? 18 : 14)
                     StatStrip(song: song)
-                        .padding(.top, 14)
+                        .padding(.top, 18)
                         .id(Self.stripID)
                     group(
                         links.into, direction: .into, title: .songSectionMixesInto,
@@ -191,74 +192,44 @@ private struct SongScroll: View {
         #endif
     }
 
-    /// A section: its rows, each opening its transition, then the add row. An empty section is the add row
-    /// alone.
+    /// A section: its header, its rows on the night with no card or divider (rows.md, 4), each opening its
+    /// transition, then the add row. An empty section is the header and the add row.
     private func group(
         _ links: [SongLinks.Link], direction: TransitionRow.Direction,
         title: LocalizedStringResource, add: SongAddRow
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             SongSectionHeader(title: title, count: links.count)
-                .padding(.leading, 4)
             VStack(spacing: 0) {
-                ForEach(Array(links.enumerated()), id: \.element.id) { index, link in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(Color.hairline)
-                            .frame(height: 1)
-                            .padding(.leading, 12 + 44 + 12)
-                    }
+                ForEach(links) { link in
                     TransitionRow(transition: link.transition, other: link.other, direction: direction)
                         .buttonStyle(RowButtonStyle())
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                }
-                if !links.isEmpty {
-                    Rectangle()
-                        .fill(Color.hairline)
-                        .frame(height: 1)
-                        .padding(.leading, 12 + 44 + 12)
                 }
                 add
                     .buttonStyle(RowButtonStyle())
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 4)
+                    .padding(.top, links.isEmpty ? 0 : 2)
             }
-            .groupBackground()
         }
     }
 
+    /// The song's notes: the text on the night under its header, no box.
     @ViewBuilder
     private var notes: some View {
         let notes = song.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !notes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text(.songSectionNotes)
-                    .font(.headline)
+                    .font(.title3.bold())
                     .foregroundStyle(Color.primary)
-                    .padding(.leading, 4)
                     .accessibilityAddTraits(.isHeader)
                 Text(verbatim: notes)
                     .font(.body)
                     .foregroundStyle(Color.primary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(14)
-                    .groupBackground()
             }
-            .padding(.top, 24)
+            .padding(.top, 28)
         }
-    }
-}
-
-private extension View {
-    /// An inset group: `surface1` with a hairline, corners like the stat strip's.
-    func groupBackground() -> some View {
-        background(Color.surface1, in: .rect(cornerRadius: 16, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Color.hairline, lineWidth: 1)
-            }
     }
 }
 
@@ -302,6 +273,7 @@ private struct SongTryNext: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
 
     static let limit = 5
 
@@ -316,64 +288,64 @@ private struct SongTryNext: View {
     var body: some View {
         let suggestions = suggestions
         if !suggestions.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(.songSectionTryNext)
-                    .font(.headline)
+                    .font(.title3.bold())
                     .foregroundStyle(Color.primary)
-                    .padding(.leading, 4)
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
-                    ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
-                        if index > 0 {
-                            Rectangle()
-                                .fill(Color.hairline)
-                                .frame(height: 1)
-                                .padding(.leading, 12 + 44 + 12)
-                        }
+                    ForEach(suggestions) { suggestion in
                         row(suggestion)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
                     }
                 }
-                .groupBackground()
             }
-            .padding(.top, 24)
+            .padding(.top, 28)
         }
     }
 
+    /// The Mixes Into row, with the band line where its relation and flames would be (rows.md, 4): the art,
+    /// the names, "Should work: 115 to 128 BPM …"; trailing, the key's code and BPM. On the night, no card.
     private func row(_ suggestion: MixSuggestion) -> some View {
         let other = suggestion.song
+        let stacked = dynamicTypeSize.isAccessibilitySize
         return Button {
             app.requestJot(AppModel.JotRequest(fromSongID: song.id, toSongID: other.id))
         } label: {
-            HStack(alignment: .center, spacing: 12) {
+            HStack(alignment: stacked ? .top : .center, spacing: 12) {
                 Color.clear
                     .frame(width: 44, height: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: other.display.title)
-                        .font(.body)
-                        .foregroundStyle(Color.primary)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                    Text(verbatim: other.display.artists)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.ink2)
-                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: other.display.title)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Color.primary)
+                                .lineLimit(stacked ? nil : 1)
+                            Text(verbatim: other.display.artists)
+                                .font(.system(size: artistSize))
+                                .foregroundStyle(Color.ink2)
+                                .lineLimit(stacked ? nil : 1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if !stacked {
+                            SongRowFacts(song: other)
+                                .fixedSize()
+                        }
+                    }
+                    if stacked {
+                        SongRowFacts(song: other)
+                    }
                     // The whole reason at accessibility sizes, where three lines cut it in the inspector's narrow
                     // column (the bookmarks agent's audit, 2026-11-18).
                     MixCheckSummary(
                         result: suggestion.result, from: song, to: other,
-                        lines: dynamicTypeSize.isAccessibilitySize ? 8 : 2
+                        lines: stacked ? 8 : 2
                     )
-                        .padding(.top, 2)
+                        .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "square.and.pencil")
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Color.goldText)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, 9)
             .contentShape(Rectangle())
         }
         .buttonStyle(RowButtonStyle())
