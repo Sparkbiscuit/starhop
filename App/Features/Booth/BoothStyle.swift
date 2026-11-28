@@ -176,7 +176,11 @@ extension BoothPrediction.BandColor {
 enum BoothText {
     /// A time to speak: "3 minutes 12 seconds".
     static func spokenTime(_ seconds: Double) -> String {
-        Duration.seconds(Int(seconds.rounded())).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+        // Clamped as CueTime.format is: Int(_:) traps on infinity or a huge cue from a hand-edited backup
+        // (docs/research/2026-11-28-app-bughunt.md, finding 2).
+        guard seconds.isFinite else { return "" }
+        let whole = Int(min(max(0, seconds), CueTime.maxSeconds).rounded())
+        return Duration.seconds(whole).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
     }
 
     /// How long the night has run: "2h 10m".

@@ -32,6 +32,7 @@
   ],
   "settings" : {
     "_applicationInternalID" : "6835251078",
+    "_billingGracePeriodEnabled" : true,
     "_developerTeamID" : "8G2SF9YU87",
     "_failTransactionsEnabled" : false,
     "_locale" : "en_US",

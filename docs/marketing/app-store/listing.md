@@ -1,5 +1,7 @@
 # App Store listing
 
+**Entered in App Store Connect 2026-11-28** (iOS and macOS 1.0: promotional text, description, keywords, support and marketing URLs, copyright), without the `[if sync ships]` lines. App Store Connect refuses emoji in a description (it rejected the 🔥), so the Paste Notes line says "flame ratings", the app's own word. The review notes wait for Nick's contact details, which App Store Connect requires before it saves them.
+
 Every App Store Connect field for Starhop 1.0, ready to paste. Counts are exact characters against Apple's limits (Apple counts spaces and punctuation). `[if sync ships]` marks text to delete if tonight's iCloud soak fails; each long field gives both counts. Nothing here names a competitor, and third-party names appear only in the description's import and export lines (docs/spec/legal.md).
 
 Where a field is shared or per platform: the name, subtitle, categories, age rating, privacy and in-app purchases are set once for the app. The promotional text, description, keywords, What's New, screenshots, URLs and App Review notes are set per platform version (iOS, then macOS).
@@ -131,7 +133,7 @@ Starhop plans; your DJ app plays. It works beside the app you already use and ne
 SAVE WHAT WORKS
 • Jot a Transition: type "Ritual > Saving Up" and both songs fill in. From the app, a widget, Control Center, the Action button or Siri.
 • Listen: hear a great mix out? Tap Listen for each song and Shazam names them. The pair saves as Heard.
-• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your 🔥 ratings.
+• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your flame ratings.
 • Rate every transition, and add the technique, cue points and a note. Mashups get their own kind.
 
 SEE WHERE IT LEADS
@@ -180,7 +182,7 @@ djay is a trademark of Algoriddim. rekordbox is a trademark of AlphaTheta. Spoti
 ### Keywords (100)
 
 ```text
-camelot,bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,tap
+bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,tap,wheel
 ```
 
 **100 of 100.** Commas, no spaces. No word from the name (starhop, dj, transition, map) or subtitle (plan, sets, from, mixes, that, work), no plurals of either, no category name ("music"), no "app", no brand names.
@@ -189,7 +191,6 @@ Ranked, with the reason each earns its place:
 
 | # | Keyword | Why |
 |---|---|---|
-| 1 | camelot | The highest-intent word a harmonic DJ types, and the notation Starhop shows on every key. See the note below |
 | 2 | bpm | Pairs with "dj" from the name ("dj bpm") and with "song" and "finder" below. Every song shows one |
 | 3 | key | "dj key", "song key", "key finder". Every song shows one |
 | 4 | harmonic | "harmonic mixing", with "mixing" below. The craft Try Next serves |
@@ -205,10 +206,11 @@ Ranked, with the reason each earns its place:
 | 14 | gig | "gig planner", "dj gig" |
 | 15 | cue | "cue points", which every transition can carry |
 | 16 | tap | Completes "tap tempo" |
+| 17 | wheel | "key wheel", in place of "camelot" (see below) |
 
 Left out on purpose: "playlist" (huge, crowded, mostly the wrong intent), "music" (category name), "mix" (likely matched through "mixes" in the subtitle; check rank before spending space on it), "transitions" (plural of a name word), and every DJ app or service name.
 
-**On "camelot":** it's a common term and other approved apps use it, but Mixed In Key holds a CAMELOT WHEEL mark (third-party trademark listings, not checked at the USPTO). We use the single word only, for the notation, never "Camelot Wheel". If App Review flags it, swap it for "wheel,keys" and resubmit; the other words still carry harmonic search.
+**On "camelot" (dropped 2026-11-28 for "wheel"):** it's a common term and other approved apps use it, but Mixed In Key holds a CAMELOT WHEEL mark (third-party trademark listings, not checked at the USPTO). We use the single word only, for the notation, never "Camelot Wheel". Rather than risk a rejection on the first submission, 1.0 ships with "wheel" in its place; revisit after launch. The description still says "Camelot codes" for the notation.
 
 **After launch:** check rank for each word in App Store Connect's search terms after two weeks. Drop any that brings impressions with no downloads, and test "playlist" or "mix" in the space.
 
@@ -258,7 +260,7 @@ Cola - CamelPhat > Losing It - FISHER 🔥🔥
 Latch - Disclosure > Ocean Drive - Duke Dumont 🔥🔥🔥🔥
 
 BPM AND KEY ESTIMATES FROM PREVIEWS
-When a song's BPM or key isn't available from the user's DJ software, music files or their own entry, Starhop estimates it from the song's 30-second Apple Music preview. The preview is fetched into memory over a connection with no cache, analyzed on the device and dropped. No audio is saved, cached, exported or shared, and previews are never mixed or overlapped. Estimates are labelled Estimate on the Song page, never replace a value from another source, and the user can correct any of them or use Tap Tempo. [SWITCH: confirm with the lead which line ships. A: "Settings > Estimate from Previews turns them off." B: "If you'd rather we didn't read previews, tell us and we'll turn it off; songs then fall back to Tap Tempo and manual entry."]
+When a song's BPM or key isn't available from the user's DJ software, music files or their own entry, Starhop estimates it from the song's 30-second Apple Music preview. The preview is fetched into memory over a connection with no cache, analyzed on the device and dropped. No audio is saved, cached, exported or shared, and previews are never mixed or overlapped. Estimates are labelled Estimate on the Song page, never replace a value from another source, and the user can correct any of them or use Tap Tempo. If you'd rather we didn't read previews, tell us and we'll turn it off; songs then fall back to Tap Tempo and manual entry.
 
 APPLE MUSIC IS FREE
 Every Apple Music feature is free for every user: catalog search, library playlists, previews, full-song playback for subscribers, and saving a set as an Apple Music playlist. Starhop Pro doesn't include, mention or gate any of it. Playback starts only when the user taps play, one song at a time, with standard controls and an Apple Music link.
@@ -267,7 +269,7 @@ STARHOP PRO (IN-APP PURCHASES)
 Free: 20 transitions, one set or chain, the Star Map, BPM and key, Try Next and every Apple Music feature.
 Pro: unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, and exports (set sheet, CSV, M3U8, rekordbox XML)[if sync ships: , and iCloud sync].
 Products: Starhop Pro Monthly, Starhop Pro Yearly (two weeks free for new subscribers) and Starhop Pro Lifetime.
-To reach the plans screen in the sandbox: [ENTRY POINTS: confirm with the M3 build, for example Settings > Starhop Pro, saving a 21st transition, opening Booth, or Find a Path]. Restore Purchases and Redeem Code are on the plans screen, with the Terms of Use and Privacy Policy. Over the free limits, or after Pro ends, nothing is locked: the library stays visible, playable, editable and exportable.
+To reach the plans screen in the sandbox: the plans screen shows once at the end of onboarding; after that, open the Library's ⋯ menu and choose Starhop Pro (on the Mac, the Starhop menu > Starhop Pro…), save a 21st transition, open Booth, or use Find a Path. Restore Purchases and Redeem Code are on the plans screen, with the Terms of Use and Privacy Policy. Over the free limits, or after Pro ends, nothing is locked: the library stays visible, playable, editable and exportable.
 
 OTHER NOTES
 - Import from djay (Mac only) reads a copy of the djay library in the user's Music folder, read-only, and only when the user chooses it. Starhop isn't affiliated with Algoriddim.
@@ -303,7 +305,7 @@ The yearly description leaves the trial out on purpose: not everyone is eligible
 **Review notes for each product (4,000):**
 
 ```text
-Starhop Pro unlocks unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, and exports[if sync ships: , and iCloud sync]. Apple Music features are free and not part of Pro. Reach the plans screen from [ENTRY POINT, confirm with the M3 build]. Restore Purchases and Redeem Code are on the plans screen.
+Starhop Pro unlocks unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, and exports[if sync ships: , and iCloud sync]. Apple Music features are free and not part of Pro. Reach the plans screen from the Library's ⋯ menu > Starhop Pro (on the Mac, the Starhop menu > Starhop Pro…), or by saving a 21st transition. Restore Purchases and Redeem Code are on the plans screen.
 ```
 
 **319 of 4,000 with the sync lines, 302 without.**
@@ -345,12 +347,12 @@ YOUR LIBRARY, READ FOR YOU
 • Import from djay on this Mac, with djay's BPM and key. Starhop reads a copy and never changes djay's files.
 • Drop in a rekordbox collection (XML), a playlist exported from Spotify (CSV), a folder of music files or a Starhop backup.
 • Music files are read start to end on your Mac for BPM, key and energy.
-• Search Apple Music and bring in your playlists. Preview any song, play full songs with an Apple Music subscription, and save any set as an Apple Music playlist. All free.
+• Search Apple Music and bring in your playlists. Preview any song and play full songs with an Apple Music subscription. All free.
 
 SAVE WHAT WORKS
 • Jot a Transition with ⌘N: type "Ritual > Saving Up" and both songs fill in.
-• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your 🔥 ratings.
-• Listen: tap Listen for each song and Shazam names them. The pair saves as Heard.
+• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your flame ratings.
+• Listen: click Listen for each song and Shazam names them. The pair saves as Heard.
 • Rate with 1 to 5, add the technique, cue points and a note. Mashups get their own kind.
 
 SEE WHERE IT LEADS
@@ -389,7 +391,7 @@ djay is a trademark of Algoriddim. rekordbox is a trademark of AlphaTheta. Spoti
 ### Keywords (100)
 
 ```text
-camelot,bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,library,crate,cue
+bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,library,crate,cue,wheel
 ```
 
 **100 of 100.** Same core as iOS. "library" and "crate" replace "notes", "gig" and "tap": Mac DJs search for library tools, and "crate" is how they talk about prepping.
@@ -414,7 +416,7 @@ Thanks to the DJs who tested it. Tell us what you'd want next at christoforakis.
 
 ### URLs and App Review notes
 
-The same URLs as iOS. The same review notes, plus one line at the top: "On the Mac, Import from djay is in the Add menu and the File menu; it needs djay's library in the Music folder, and without one it says so."
+The same URLs as iOS. The same review notes, plus one line at the top: "On the Mac, Import from djay is on the Add Songs page and in the File menu; it needs djay's library in the Music folder, and without one it says so." In APPLE MUSIC IS FREE, the Mac's notes leave out "saving a set as an Apple Music playlist": the macOS SDK doesn't allow it, and the Mac hides the action.
 
 ### Mac screenshots
 
