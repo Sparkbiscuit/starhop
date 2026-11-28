@@ -279,10 +279,22 @@ enum DebugLaunch {
         case "StarhopOrientation":
             // `-StarhopOrientation landscape|portrait` (iOS): turns the window, as turning the phone would.
             #if os(iOS)
-            try? await Task.sleep(for: .milliseconds(800))
-            let mask: UIInterfaceOrientationMask = value.lowercased() == "landscape" ? .landscapeRight : .portrait
-            for scene in UIApplication.shared.connectedScenes {
-                (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+            // Asked again until the window has turned: while Booth opens, the scene limits itself to portrait for
+            // a moment, and a request then is refused without a word (the site's Booth frame came out portrait,
+            // 2026-11-28). Its own task, so the flags after it don't wait.
+            let landscape = value.lowercased() == "landscape"
+            let mask: UIInterfaceOrientationMask = landscape ? .landscapeRight : .portrait
+            Task { @MainActor in
+                for _ in 0..<10 {
+                    try? await Task.sleep(for: .milliseconds(800))
+                    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                    if !scenes.isEmpty, scenes.allSatisfy({ $0.effectiveGeometry.interfaceOrientation.isLandscape == landscape }) {
+                        break
+                    }
+                    for scene in scenes {
+                        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+                    }
+                }
             }
             #endif
         case "StarhopSection":
