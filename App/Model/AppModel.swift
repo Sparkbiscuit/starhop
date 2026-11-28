@@ -123,6 +123,8 @@ final class AppModel {
     func findPath(from fromID: String? = nil, to toID: String? = nil) {
         // Booth's cover is up: a sheet on the window under it would wait there until End Night.
         guard !isBoothPresented else { return }
+        // Paths to a request are Pro: every way in (the menus, the map, the Library, Song) comes through here.
+        guard allows(.feature(.paths)) else { return }
         routeRequest = RouteRequest(fromID: fromID ?? jotStartSongID, toID: toID)
     }
 
@@ -158,7 +160,16 @@ final class AppModel {
     /// Opens Jot a Transition, starting from the song you're on: the map's focus while the tree shows, or
     /// the one song selected in the Library.
     func jot() {
-        jotRequest = JotRequest(fromSongID: jotStartSongID)
+        requestJot(JotRequest(fromSongID: jotStartSongID))
+    }
+
+    /// Opens Jot with `request`, unless the free plan is full (the plans sheet comes up instead). Every way
+    /// into Jot comes through here: Add, ⌘N, a song's Jot, Try Next, the links, Siri, the quick action and
+    /// the controls (`jotFromOutside`).
+    func requestJot(_ request: JotRequest) {
+        // Bought from the plans sheet: Jot opens as asked.
+        guard allows(.newTransition, onPro: { [weak self] in self?.jotRequest = request }) else { return }
+        jotRequest = request
     }
 
     /// The song a jot starts from here, if any.
@@ -237,6 +248,19 @@ final class AppModel {
 
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
     var isGoToSongPresented = false
+
+    // MARK: Starhop Pro (App/Pro)
+
+    /// The window's plans sheet (`PlansHost`): `presentPlans` and every gate outside a sheet put their
+    /// request here.
+    let plans = PlansSlot()
+
+    /// The free plan, asked at the window's entry points (`allows(_:)`). `RootView` sets it from the app's
+    /// `ProStore` and the library; until then (previews) everything is allowed.
+    @ObservationIgnored var proGate = ProGate.allowAll
+
+    /// Redeem Code: the App Store's offer code sheet (the Library's More menu, the Mac's Starhop menu).
+    var isRedeemCodePresented = false
 
     /// A file is being dragged over the window: the drop overlay shows (over the detail column on iPad
     /// and the Mac, over the whole window on iPhone).
@@ -657,16 +681,31 @@ final class AppModel {
     /// the library isn't open or the write failed.
     @discardableResult
     func newSet(kind: Setlist.Kind = .set, using actions: LibraryActions) -> String? {
-        guard let setlist = actions.newSet(kind: kind) else { return nil }
+        guard allows(.newSet), let setlist = actions.newSet(kind: kind) else { return nil }
         showSet(setlist.id)
         requestRenameSet(setlist.id)
         return setlist.id
     }
 
-    /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows).
+    /// Duplicate (the Set menu, a set's context menu, the set page's title menu): a copy named "Friday Late
+    /// Copy", unless the free plan's one set is taken (the plans sheet comes up instead). With `opening`, the
+    /// copy's page opens. Returns the copy's ID.
+    @discardableResult
+    func duplicateSet(_ setID: String, using actions: LibraryActions, opening: Bool = true) -> String? {
+        guard allows(.newSet), let copy = actions.duplicateSet(setID) else { return nil }
+        if opening { showSet(copy.id) }
+        return copy.id
+    }
+
+    /// Opens the Song Picker (N, ⇧N, Add Songs…, the focus card's and Song page's add rows). Add Next… and Add
+    /// Before… save a transition, so they ask the free plan first; Add Songs… only fills a set.
     func requestPicker(_ intent: PickerIntent) {
         // As `findPath`: nothing opens under Booth's cover.
         guard !isBoothPresented else { return }
+        switch intent {
+        case .next, .before: guard allows(.newTransition) else { return }
+        case .addToSet: break
+        }
         pickerIntent = intent
     }
 

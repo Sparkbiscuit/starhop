@@ -61,7 +61,9 @@ struct PickerHost: ViewModifier {
     /// Where the sheet closes it opens in the inspector; on iPhone the picker pushes it in place instead.
     @MainActor
     private static func saveAndOpen(from: String, to: String, app: AppModel, actions: LibraryActions) {
-        guard let transition = actions.addTransition(from: from, to: to) else { return }
+        // Asked as the picker opened (`AppModel.requestPicker`), and again here, for the pair picked.
+        guard app.proGate.allowsTransition(from: from, to: to),
+              let transition = actions.addTransition(from: from, to: to) else { return }
         if !app.isCompact { app.editTransition(transition.id) }
     }
 }

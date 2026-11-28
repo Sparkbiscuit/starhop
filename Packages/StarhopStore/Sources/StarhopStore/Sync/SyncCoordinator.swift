@@ -154,7 +154,14 @@ public actor SyncCoordinator {
     /// library that last synced with another account pauses for the person's choice.
     public func confirmAccount(_ user: String) throws {
         signedOut = false
-        guard try store.accountID() != user, try store.pause() == nil else { return }
+        let pause = try store.pause()
+        if try store.accountID() == user {
+            // The library's own account: nothing to do, unless sync paused for another account the device
+            // has since left, which is over.
+            guard case .accountChanged? = pause else { return }
+        } else {
+            guard pause == nil else { return }
+        }
         try accountChanged(.signIn(currentUser: user))
     }
 
@@ -282,6 +289,11 @@ public actor SyncCoordinator {
             signedOut = false
             let previous = try store.accountID()
             if previous == nil || previous == user {
+                // Back on the library's own account: a pause for another account it moved to is over. The
+                // merge bases stayed (`forgetServerState` keeps them), so what goes up merges as it should.
+                if case .accountChanged? = try store.pause() {
+                    try store.setPause(nil)
+                }
                 try store.setAccountID(user)
                 try store.markEverythingPending()
                 engine?.addZoneSave()
@@ -296,7 +308,12 @@ public actor SyncCoordinator {
         case let .switchAccounts(_, user):
             signedOut = false
             try store.forgetServerState()
-            try store.setPause(.accountChanged(newAccountID: user))
+            if try store.accountID() == user {
+                // Back to the account the library syncs with, from another one: as signing in to it again.
+                try accountChanged(.signIn(currentUser: user))
+            } else {
+                try store.setPause(.accountChanged(newAccountID: user))
+            }
         }
     }
 
@@ -324,8 +341,8 @@ public actor SyncCoordinator {
         try localChangesDidCommit()
     }
 
-    /// The end of a fetch: a clean one settles an owed refetch; then the purge, and everything pending is
-    /// handed over again, so nothing the engine dropped waits for a relaunch.
+    /// The end of a fetch: a clean one settles an owed refetch; then the purge, and a retry: everything pending
+    /// is handed over again, what a full iCloud held back included, so nothing waits for a relaunch.
     private func fetchEnded() throws {
         if fetchingEverything, !fetchFailed, try store.needsRefetch() {
             try store.setNeedsRefetch(false)
@@ -339,7 +356,7 @@ public actor SyncCoordinator {
         guard try store.pause() == nil else { return }
         let cutoff = context.now().addingTimeInterval(-SyncStore.tombstoneWindow)
         try store.purgeTombstones(before: cutoff)
-        try handOverAll()
+        try retry()
     }
 
     private func sent(
@@ -350,12 +367,12 @@ public actor SyncCoordinator {
     ) throws {
         var again: [SyncPendingChange] = []
         if !saved.isEmpty { iCloudFull = false }
+        // In one transaction, so the engine's and the status row's observers fire once per send, not per record.
+        var landed: [SyncStore.Saved] = []
         for record in saved {
-            let sent = inFlight.removeValue(forKey: record.recordName)
-            if try store.didSave(recordName: record.recordName, systemFields: record.systemFields, sent: sent) {
-                again.append(.save(record.recordName))
-            }
+            landed.append((record.recordName, record.systemFields, inFlight.removeValue(forKey: record.recordName)))
         }
+        again += try store.didSave(landed).map(SyncPendingChange.save)
 
         var zoneMissing = false, zoneDeletedByPerson = false
         var conflicts: [SyncRecord] = []

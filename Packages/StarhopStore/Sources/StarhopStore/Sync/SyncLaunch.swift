@@ -26,7 +26,18 @@ public enum SyncLaunch {
         case off(OffReason)
     }
 
-    /// Why sync didn't start. The status row says "off" for each but the first; the debug row says which.
+    /// Starhop Pro, as sync sees it: sync is Pro (docs/spec/monetization.md), so it starts only on Pro, and
+    /// stops when Pro lapses, with changes waiting on the device until Pro is back.
+    public enum Plan: Sendable, Hashable {
+        case pro
+        /// Never had Pro on this Apple Account.
+        case free
+        /// Had Pro, and doesn't now.
+        case lapsed
+    }
+
+    /// Why sync didn't start. The status row says "off" for each but the first and the last; the debug row
+    /// says which.
     public enum OffReason: Sendable, Hashable {
         /// A Release build while `isOnInRelease` is false: the status line says "coming soon".
         case notYetInRelease
@@ -42,6 +53,9 @@ public enum SyncLaunch {
         /// sync on: the soak's scratch data merged into it (docs/plans/sync.md, 2026-11-18). Debug builds
         /// sync only a scratch library, so a launch without arguments fails closed.
         case realLibraryInDebug
+        /// Everything else says go, but this isn't Starhop Pro (`Plan`): the status row offers the plans, and
+        /// says sync is paused when Pro `lapsed`. Asked last, so it only ever stands between Pro and syncing.
+        case notPro(lapsed: Bool)
 
         /// Why, for the debug row and the soak's log (never translated).
         public var why: String {
@@ -51,28 +65,35 @@ public enum SyncLaunch {
             case .simulator: "a simulator (-StarhopSyncOn YES turns it on)"
             case .notEntitled: "signed without the iCloud entitlement"
             case .realLibraryInDebug: "a Debug build on the real library; Debug builds sync only -StarhopScratch YES"
+            case .notPro(lapsed: false): "not Starhop Pro (-StarhopPro pro in a Debug build)"
+            case .notPro(lapsed: true): "Starhop Pro lapsed; sync waits for it (-StarhopPro pro in a Debug build)"
             }
         }
     }
 
     /// The build first: the Release switch (no flag turns a Release build on), and a Debug build's library
     /// (no flag lets a Debug build sync the real one). Then the kill switch, the simulator and the
-    /// entitlement.
+    /// entitlement, and last Starhop Pro. The app asks again whenever Pro changes.
     /// - Parameters:
     ///   - isDebugBuild: the app's `DEBUG` condition.
     ///   - isScratchLibrary: the library this launch opens is a scratch one (`-StarhopScratch YES`), not
     ///     `Library.sqlite`. Read only for a Debug build: a Release build has no scratch library.
+    ///   - plan: Starhop Pro now.
     ///   - isOnInRelease: the Release switch, `SyncLaunch.isOnInRelease` unless a test says otherwise.
     public static func decide(
         arguments: [String], defaults: UserDefaults, isSimulator: Bool, isEntitled: Bool,
-        isDebugBuild: Bool, isScratchLibrary: Bool, isOnInRelease: Bool = SyncLaunch.isOnInRelease
+        isDebugBuild: Bool, isScratchLibrary: Bool, plan: Plan, isOnInRelease: Bool = SyncLaunch.isOnInRelease
     ) -> Decision {
         if !isDebugBuild, !isOnInRelease { return .off(.notYetInRelease) }
         if isDebugBuild, !isScratchLibrary { return .off(.realLibraryInDebug) }
         if isOn(offFlag, arguments: arguments, defaults: defaults) { return .off(.turnedOff) }
         if isSimulator, !isOn(simulatorFlag, arguments: arguments, defaults: defaults) { return .off(.simulator) }
         if !isEntitled { return .off(.notEntitled) }
-        return .start
+        switch plan {
+        case .pro: return .start
+        case .free: return .off(.notPro(lapsed: false))
+        case .lapsed: return .off(.notPro(lapsed: true))
+        }
     }
 
     /// `-<key> value` from the arguments first, then UserDefaults (a launch argument doesn't always reach
@@ -90,8 +111,8 @@ public enum SyncLaunch {
 }
 
 /// What the status row shows: "iCloud sync is on", off (no iCloud account, or not started), "iCloud is
-/// full", or paused with one of the two questions. Quiet: nothing here interrupts except a pause, which
-/// asks (docs/spec/data-model.md).
+/// full", paused with one of the two questions, or waiting on Starhop Pro. Quiet: nothing here interrupts
+/// except a pause, which asks (docs/spec/data-model.md).
 public enum SyncDisplay: Sendable, Hashable {
     /// Started, with no word from the engine yet.
     case checking
@@ -106,6 +127,10 @@ public enum SyncDisplay: Sendable, Hashable {
     case iCloudFull
     /// Waiting on the person's answer to a question.
     case paused(SyncQuestion)
+    /// Off because sync is Pro and this isn't (`OffReason.notPro`): the row offers the plans.
+    case needsPro
+    /// Paused because Starhop Pro lapsed: changes wait on this device until it's back.
+    case proEnded
 
     /// - Parameters:
     ///   - decision: the launch's decision.
@@ -114,6 +139,10 @@ public enum SyncDisplay: Sendable, Hashable {
     public init(decision: SyncLaunch.Decision, status: SyncStatus?, startFailed: Bool = false) {
         if decision == .off(.notYetInRelease) {
             self = .comingSoon
+            return
+        }
+        if case let .off(.notPro(lapsed)) = decision {
+            self = lapsed ? .proEnded : .needsPro
             return
         }
         guard decision == .start, !startFailed else {

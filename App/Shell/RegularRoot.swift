@@ -151,6 +151,8 @@ struct RegularRoot: View {
                     .padding(.trailing, 20)
                     .padding(.vertical, 10)
             }
+            // About Starhop, below it (App/About).
+            .modifier(AboutSidebarFoot())
             #endif
         } detail: {
             NavigationStack(path: detailPath) {
@@ -423,7 +425,7 @@ private struct SidebarSetRow: View {
         .contextMenu {
             Button { app.requestRenameSet(setlist.id) } label: { Text(.commandRename) }
             Button {
-                if let copy = actions.duplicateSet(setlist.id) { app.showSet(copy.id) }
+                app.duplicateSet(setlist.id, using: actions)
             } label: { Text(.commandDuplicate) }
             Divider()
             Button(role: .destructive) { app.requestDeleteSet(setlist.id) } label: {

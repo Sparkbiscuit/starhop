@@ -24,7 +24,7 @@ These were already mostly true; the changes below are where they weren't.
 | 2 | `map.empty.message` | The Star Map's empty state | Jot a transition, bring in songs from Apple Music, or paste your notes. | **Jot a transition, add songs from Apple Music, or paste your notes.** | The Library's empty state says "add songs"; the two said the same thing two ways. |
 | 3 | `import.showMap` | The import sheet's gold button | Show Map | **Show in Star Map** | The command's name everywhere else (Song ▸ Show in Star Map, the Paste Notes button). |
 | 4 | `mixcheck.trick.keyShift` | Could Work's trick line | Needs a trick: key shift | **Needs a trick: a key shift** | "Needs a trick: a cut" has its article; the three now read alike. |
-| 5 | `mixcheck.trick.pitch` | Could Work's trick line | Needs a trick: pitch | **Needs a trick: riding the pitch** | "Pitch" alone reads as an order. Booth already calls it "ride the pitch". |
+| 5 | `mixcheck.trick.pitch` | Could Work's trick line | Needs a trick: pitch | **Needs a trick: ride the pitch** | "Pitch" alone is unclear. Booth's own line already reads "Needs a trick: ride the pitch" (the Duo shots), so the set page and the Song page now say the same. |
 | 6 | `playlistExport.failed.title` | The alert when Apple Music won't take a playlist | Couldn't Save to Apple Music | **Couldn't save to Apple Music** | A sentence, so sentence case, as "Couldn't load your playlists" is. |
 | 7 | `route.none` | Find a Path, no path found | No path between these yet. Try more songs between, or add a few songs. | **No path between these yet. Allow more songs between, or jot a transition that joins them.** | "Add a few songs" didn't say what would help. A path needs a transition, and Songs Between is a setting to allow more. |
 | 8 | `booth.route` | Booth's path line | Route to %1$@ · %2$@ | **Path to %1$@ · %2$@** | One word: Find a Path finds paths. |
@@ -46,6 +46,7 @@ These were already mostly true; the changes below are where they weren't.
 
 - **"Check this one"** (`pasteNotes.row.check`): its words are fine; the problem is that it flags nearly everything. That's matching (next sprint's item 3, desk/2026-11-24-first-use-walk.md).
 - **Real song titles in hints** (`jot.hint`, `pasteNotes.example`: Ritual, Saving Up, Wasted…): a title isn't anyone's property, and real ones tell a DJ what to type faster than made-up ones. The store shots never show them (the demo library's text is typed in).
+- **Booth's "Could Work"** (`booth.label.couldWork`) beside the Song page's **Try Next**: different jobs. Try Next suggests what to jot; at the decks, Could Work labels the predicted options under Proven, as booth.md names them.
 - **"Back to Here"** (`booth.backHere`): odd out of context, clear where it sits: a button on each earlier song in the End sheet's list of the night, which takes Now back to that song.
 - **`booth.mix.*` beside `mixcheck.*`:** the same words, kept as separate keys because Booth's are shorter forms in places; they agree.
 - **"Gflat"** in the Paste Notes example: it shows what the parser accepts.

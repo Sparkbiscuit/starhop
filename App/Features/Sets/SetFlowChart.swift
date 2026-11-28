@@ -14,13 +14,20 @@ import SwiftUI
 /// (`SetFlow.isChartable`), so the page can mount it unconditionally. Songs missing a value are skipped:
 /// the lines break there, and a song with no key has no badge. VoiceOver reads one element, "Set flow",
 /// since each song's numbers are on its row. Its identifier is `set.flow`.
+///
+/// Locked (`onSeePlans`, the free plan's every set but its one: `PlanAllowance.showsFlowChart`), the same
+/// card at the same height shows the set's own lines at 20% with no points, keys or legend, and over them
+/// a line and See Plans (docs/design/plans-screen.md, The locked flow chart). Unlocked, the chart draws
+/// in place with the standard motion. VoiceOver reads it as "Flow chart, with Starhop Pro", with See
+/// Plans as its action; its identifier is `set.flow.locked`.
 struct SetFlowChart: View {
     let songs: [Song]
+    var onSeePlans: (() -> Void)? = nil
 
     var body: some View {
         let flow = SetFlow(songs: songs)
         if flow.isChartable {
-            FlowCard(flow: flow)
+            FlowCard(flow: flow, onSeePlans: onSeePlans)
         }
     }
 }
@@ -29,6 +36,8 @@ struct SetFlowChart: View {
 
 private struct FlowCard: View {
     let flow: SetFlow
+    /// Set while the chart is locked on the free plan: what See Plans does.
+    let onSeePlans: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -99,22 +108,76 @@ private struct FlowCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            legend
-            chart
+        Group {
+            if let onSeePlans {
+                locked(onSeePlans)
+            } else {
+                open
+            }
         }
-        .padding(Self.padding)
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
         .background(Color.surface1, in: .rect(cornerRadius: Self.radius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
                 .strokeBorder(Color.hairline, lineWidth: 1)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .animation(animation, value: onSeePlans == nil)
+    }
+
+    private var open: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            legend
+            chart(marks: true)
+        }
+        .padding(Self.padding)
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(.flowSpoken))
         .accessibilityIdentifier("set.flow")
+    }
+
+    // MARK: - Locked
+
+    /// The line and See Plans, centred over the set's lines at 20%. At the chart's own height, or taller
+    /// when large type needs the room, so the line never clips.
+    private func locked(_ onSeePlans: @escaping () -> Void) -> some View {
+        VStack(spacing: 12) {
+            Text(.plansLockedFlowChart)
+                .font(.subheadline)
+                .foregroundStyle(Color.ink1)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: onSeePlans) {
+                Label {
+                    Text(.plansSee)
+                } icon: {
+                    Image(systemName: "chart.xyaxis.line")
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 14)
+                .frame(minHeight: 44)
+            }
+            .buttonStyle(.secondary)
+            .accessibilityIdentifier("set.flow.seePlans")
+        }
+        .padding(Self.padding)
+        .frame(maxWidth: .infinity, minHeight: height)
+        .background {
+            VStack(alignment: .leading, spacing: 6) {
+                legend.hidden()
+                chart(marks: false)
+            }
+            .padding(Self.padding)
+            .opacity(0.2)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(.plansLockedFlowChartSpoken))
+        .accessibilityAction { onSeePlans() }
+        .accessibilityAction(named: Text(.plansSee), onSeePlans)
+        .accessibilityIdentifier("set.flow.locked")
     }
 
     // MARK: - Legend
@@ -138,7 +201,8 @@ private struct FlowCard: View {
 
     // MARK: - Chart
 
-    private var chart: some View {
+    /// The lines, and with `marks` the points and keys too (the locked card draws only the lines).
+    private func chart(marks: Bool) -> some View {
         Chart {
             ForEach(flow.energyRuns) { run in
                 if run.points.count > 1 {
@@ -178,15 +242,17 @@ private struct FlowCard: View {
                     }
                 }
             }
-            ForEach(flow.energyPoints) { point in
-                PointMark(x: .value("Position", Double(point.position)), y: .value("Energy", point.fraction))
-                    .symbolSize(CGSize(width: 6, height: 6))
-                    .foregroundStyle(keyColor(at: point.position))
-            }
-            ForEach(flow.tempoPoints) { point in
-                PointMark(x: .value("Position", Double(point.position)), y: .value("BPM", point.fraction))
-                    .symbolSize(CGSize(width: 3, height: 3))
-                    .foregroundStyle(Color.ink3)
+            if marks {
+                ForEach(flow.energyPoints) { point in
+                    PointMark(x: .value("Position", Double(point.position)), y: .value("Energy", point.fraction))
+                        .symbolSize(CGSize(width: 6, height: 6))
+                        .foregroundStyle(keyColor(at: point.position))
+                }
+                ForEach(flow.tempoPoints) { point in
+                    PointMark(x: .value("Position", Double(point.position)), y: .value("BPM", point.fraction))
+                        .symbolSize(CGSize(width: 3, height: 3))
+                        .foregroundStyle(Color.ink3)
+                }
             }
         }
         .chartXScale(domain: flow.positionDomain)
@@ -195,7 +261,9 @@ private struct FlowCard: View {
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
-        .chartOverlay { proxy in keys(proxy) }
+        .chartOverlay { proxy in
+            if marks { keys(proxy) }
+        }
         .frame(maxHeight: .infinity)
         // The marks move with the standard motion when the set changes, and not at all with Reduce Motion
         // (this overrides a transaction a list's own insert or move brings with it).
@@ -333,6 +401,8 @@ private struct FlowChartGallery: View {
             SetFlowChart(songs: FlowSamples.two)
             SetFlowChart(songs: FlowSamples.gaps)
             SetFlowChart(songs: FlowSamples.thirty)
+            // The free plan's locked card.
+            SetFlowChart(songs: FlowSamples.fridayLate, onSeePlans: {})
             // One song and no songs draw nothing.
             SetFlowChart(songs: Array(FlowSamples.fridayLate.prefix(1)))
             SetFlowChart(songs: [])

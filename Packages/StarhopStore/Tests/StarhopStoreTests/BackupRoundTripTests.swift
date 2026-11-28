@@ -154,12 +154,12 @@ struct BackupRoundTripTests {
     /// Exports `database`, opens the file in a fresh database, and checks the two hold the same library.
     /// Returns the file's bytes.
     @discardableResult
-    func roundTrip(_ database: StarhopDatabase, fileName: String = "Starhop backup 2026-11-17.starhop.json") throws -> Data {
+    func roundTrip(_ database: StarhopDatabase) throws -> Data {
         let data = try database.exporter.exportData(exportedAt: exportedAt)
         let before = try database.exporter.snapshot()
 
         let restored = try StarhopDatabase.inMemory()
-        let summary = try restored.importer.importData(data, fileName: fileName, at: StoreFixture.date(600_000))
+        let summary = try restored.importer.importData(data, at: StoreFixture.date(600_000))
         let after = try restored.exporter.snapshot()
 
         let sameSongs = before.songs == after.songs
@@ -292,7 +292,7 @@ struct BackupRoundTripTests {
 
         // A native backup carries each value's source, so the sources come back as they were.
         let restored = try StarhopDatabase.inMemory()
-        try restored.importer.importData(data, fileName: "Starhop backup 2026-11-17.starhop.json", at: StoreFixture.date(600_000))
+        try restored.importer.importData(data, at: StoreFixture.date(600_000))
         let kept = try restored.songs.songs().filter { $0.bpm?.source == .previewEstimate }.count
         #expect(kept == estimated)
         #expect(try restored.songs.songs().filter { $0.key?.source == .previewEstimate }.count == database.songs.songs().filter { $0.key?.source == .previewEstimate }.count)

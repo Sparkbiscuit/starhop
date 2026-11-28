@@ -11,6 +11,13 @@ import StarhopCore
 /// (1 = A minor, 13 = E flat minor, 19 = F sharp minor). It matched 11 of 17 songs with known keys on Nick's
 /// Mac; the misses looked like ordinary analyzer errors, which is suggestive, not proof.
 ///
+/// Checked again 2026-11-28 (docs/research/2026-11-28-presubmission.md, `Tools/djay/key-vote.py`): of 75 songs in
+/// Nick's library that Starhop has its own key estimate for, the table's key is the estimate for 47 and a relative or a
+/// fifth for 17 more, and the best of 479 other tables of the same shape answers 32; 8 of 15 songs with a key two
+/// sources agree on fit exactly. That rules out another order or a swapped mode flag; it can't tell a major from
+/// its relative minor, which is the one pair the table makes. It stays provisional until a person has read djay's own
+/// display for one song at each of the thinly covered indexes (14, 16, 22, 11, 17, 4, 10, 2, and one of 8 and 9).
+///
 /// To calibrate: for each index, read the key djay itself shows for one song with that index (Tools/djay/
 /// key-check.py lists them from a copy of the library), or render 24 one-key loops, let djay analyze them,
 /// and read the indexes back; then cross-check against rekordbox. Re-importing after a fix corrects the

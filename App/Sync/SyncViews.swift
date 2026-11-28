@@ -9,15 +9,15 @@ import SwiftUI
 
 extension SyncDisplay {
     /// "iCloud sync is on", "iCloud sync is off", "iCloud sync is coming soon" (a Release build before sync
-    /// ships), "iCloud is full", "iCloud sync is paused".
+    /// ships), "iCloud is full", "iCloud sync is paused". Off without Pro, and paused once Pro lapses.
     var title: LocalizedStringResource {
         switch self {
         case .checking: .syncStatusChecking
         case .on: .syncStatusOn
-        case .off, .noAccount: .syncStatusOff
+        case .off, .noAccount, .needsPro: .syncStatusOff
         case .comingSoon: .syncStatusComingSoon
         case .iCloudFull: .syncStatusFull
-        case .paused: .syncStatusPaused
+        case .paused, .proEnded: .syncStatusPaused
         }
     }
 
@@ -28,6 +28,8 @@ extension SyncDisplay {
         case .iCloudFull: .syncDetailFull
         case .paused(.accountChanged): .syncDetailAccountChanged
         case .paused(.iCloudDataDeleted): .syncDetailDataDeleted
+        case .needsPro: .syncDetailNeedsPro
+        case .proEnded: .syncDetailProEnded
         case .checking, .on, .off, .comingSoon: nil
         }
     }
@@ -36,19 +38,25 @@ extension SyncDisplay {
         switch self {
         case .checking, .comingSoon: "icloud"
         case .on: "checkmark.icloud"
-        case .off, .noAccount: "icloud.slash"
+        case .off, .noAccount, .needsPro, .proEnded: "icloud.slash"
         case .iCloudFull, .paused: "exclamationmark.icloud"
         }
+    }
+
+    /// Sync is waiting on Starhop Pro: the line offers See Plans.
+    var offersPlans: Bool {
+        self == .needsPro || self == .proEnded
     }
 }
 
 /// The status as a quiet line: the glyph and the words in ink2, a detail in ink3, and Resume Sync… in gold
-/// while a pause waits on an answer. Under the iPhone Library's songs (centred) and at the foot of the
-/// iPad sidebar (leading).
+/// while a pause waits on an answer, or See Plans while sync waits on Starhop Pro. Under the iPhone
+/// Library's songs (centred) and at the foot of the iPad sidebar (leading).
 struct SyncStatusFooter: View {
     var alignment: HorizontalAlignment = .center
 
     @Environment(SyncModel.self) private var sync
+    @Environment(\.presentPlans) private var presentPlans
 
     var body: some View {
         let display = sync.display
@@ -83,6 +91,19 @@ struct SyncStatusFooter: View {
                 .foregroundStyle(Color.goldText)
                 .disabled(sync.isAnswering)
                 .accessibilityIdentifier("sync.resume")
+            }
+            if display.offersPlans {
+                Button {
+                    presentPlans(.sync)
+                } label: {
+                    Text(.plansSee)
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.goldText)
+                .accessibilityIdentifier("sync.seePlans")
             }
             #if DEBUG
             SyncDebugLines()
@@ -122,12 +143,16 @@ struct SyncSettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+        // The row's See Plans puts the plans sheet on the Settings window.
+        .presentsPlans()
     }
 }
 
-/// The Mac's Settings row: the glyph, the words and the detail, and Resume Sync… while a pause waits.
+/// The Mac's Settings row: the glyph, the words and the detail, and Resume Sync… while a pause waits or
+/// See Plans while sync waits on Starhop Pro.
 private struct SyncStatusRow: View {
     @Environment(SyncModel.self) private var sync
+    @Environment(\.presentPlans) private var presentPlans
 
     var body: some View {
         let display = sync.display
@@ -154,6 +179,14 @@ private struct SyncStatusRow: View {
                 }
                 .disabled(sync.isAnswering)
                 .accessibilityIdentifier("sync.resume")
+            }
+            if display.offersPlans {
+                Button {
+                    presentPlans(.sync)
+                } label: {
+                    Text(.plansSee)
+                }
+                .accessibilityIdentifier("sync.seePlans")
             }
         }
     }

@@ -163,6 +163,11 @@ extension StarhopUITestCase {
         if !arguments.contains("-StarhopMapMode") {
             launchArguments += ["-StarhopMapMode", "tree"]
         }
+        // Starhop Pro, so the free plan's limits don't stop tests written before it; a test of the free plan
+        // passes its own -StarhopPro (ProGateTests).
+        if !arguments.contains("-StarhopPro") {
+            launchArguments += ["-StarhopPro", "pro"]
+        }
         launchArguments += arguments
         if largestText {
             launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
