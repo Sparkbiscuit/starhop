@@ -13,6 +13,7 @@ Plan: docs/plans/sprint-2026-11-28.md. Nick's answers: Xcode's agent skills expo
 - Pricing: the app is free; available in all regions (China mainland to come out: no ICP filing).
 - Products, Family Sharing on for all three (permanent): group "Starhop Pro", ID **22635809** (for `SubscriptionStoreView(groupID:)`); `com.christoforakis.starhop.pro.monthly` $4.99 (€5.99, £4.99); `.yearly` $29.99 (€34.99, £29.99) with two weeks free for new subscribers; `.lifetime` $79.99 (€89.99, £79.99). Yearly ranks above monthly. Each still needs its review screenshot (the plans screen isn't built yet).
 - Version pages: the Mac has its own listing text and screenshots (no Header assets). iPhone Duo screenshots are 2853x2007 or 2034x1398 (either orientation).
+- Follow-ups: China mainland off the app and all three products (174 of 175 regions); iOS and macOS 1.0 set to **manual release** with "Sign-in required" off; the Vision Pro listing off (it was already incompatible); the iPhone app on Apple silicon Macs left on, since App Store Connect says the native Mac app replaces it once approved. EU trader status stays **non-trader**, matching Filuma's, to re-evaluate before release (Nick).
 
 ## 2026-11-25, late morning: build 758 on TestFlight, a morning pass on top of 735
 
