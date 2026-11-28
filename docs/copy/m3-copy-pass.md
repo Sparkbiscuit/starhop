@@ -42,6 +42,22 @@ These were already mostly true; the changes below are where they weren't.
 | `tip.stars.message.click` | Lines are transitions: solid once you've tried them, dashed if not yet. Color is the song's key. Click a star to see where it leads. | The Mac's first Star Map tip (`StarMapTip`, `#if os(macOS)`). |
 | `file.noTempo.click` | No steady beat in this file, so there's no BPM. Click BPM to set one. | The Mac's no-beat line for a file (`FileStateViews`, `.noTempo`). Reported for later on 2026-11-25; it goes in now. |
 
+## Applied, 2026-11-28 evening
+
+Applied on main at 1ce9119 (786 keys, after onboarding, the plans screen and the Duo and touch Mac landed). The 14 changes above, the Mac's `tip.stars.message.click` (`StarMapTip`, `#if os(macOS)`; `file.noTempo.click` had already gone in), and these from the strings that landed since:
+
+| Key | Now | New | Why |
+|---|---|---|---|
+| `about.ack.grdb` | …MIT licence. | **…MIT License.** | US spelling; the license's own name. |
+| `about.ack.keyModel.body` | …Creative Commons licences… | **…Creative Commons licenses…** | US spelling. |
+| `about.ack.licences` | Licences | **Licenses** | US spelling. |
+| `about.acknowledgements` | Acknowledgements | **Acknowledgments** | US spelling. |
+| `about.panel.settings` | Acknowledgements are in Settings. | **Acknowledgments are in Settings.** | As above. |
+| `onboarding.tip.jot.message` | …the line appears on the map. | **…the line appears on the Star Map.** | The place is the Star Map. |
+| `onboarding.sky.path` | A gold path of four mixes… | **A path of four mixes…** | The path draws in key colours, not gold (the store shot gate). |
+
+The new onboarding and plans strings otherwise read right and stay. Two UI tests that waited for the import sheet's "Show Map" now wait for "Show in Star Map".
+
 ## Kept, on purpose
 
 - **"Check this one"** (`pasteNotes.row.check`): its words are fine; the problem is that it flags nearly everything. That's matching (next sprint's item 3, desk/2026-11-24-first-use-walk.md).

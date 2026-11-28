@@ -592,6 +592,7 @@ command.forwardTo
 command.importFromDjay
 tip.stars.title
 tip.stars.message
+tip.stars.message.click
 # Mix check gate fixes, 2026-11-18.
 mixcheck.band.worthATry
 booth.mix.worthATry
