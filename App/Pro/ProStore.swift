@@ -23,11 +23,8 @@ import SwiftUI
 /// lists both). A Debug run from Xcode buys from App/Supporting/Starhop.storekit (project.yml).
 @Observable @MainActor
 final class ProStore {
-    enum Plan: String, Sendable, Hashable, CaseIterable {
-        case monthly
-        case yearly
-        case lifetime
-    }
+    /// Monthly, yearly or lifetime (StarhopCore, where the entitlement's rules are tested).
+    typealias Plan = ProEntitlement.Plan
 
     enum Status: Sendable, Hashable {
         /// Never had Pro on this Apple Account.
@@ -56,9 +53,9 @@ final class ProStore {
 
     // MARK: - Products (App Store Connect's IDs; App/Supporting/Starhop.storekit has the same)
 
-    static let monthlyID = "com.christoforakis.starhop.pro.monthly"
-    static let yearlyID = "com.christoforakis.starhop.pro.yearly"
-    static let lifetimeID = "com.christoforakis.starhop.pro.lifetime"
+    static let monthlyID = ProEntitlement.monthlyID
+    static let yearlyID = ProEntitlement.yearlyID
+    static let lifetimeID = ProEntitlement.lifetimeID
     /// The Starhop Pro subscription group, as App Store Connect numbered it. App/Supporting/Starhop.storekit
     /// gives its group the same ID, so `SubscriptionStoreView(groupID:)` works in a Debug run from Xcode too.
     /// Yearly ranks above monthly in it.
@@ -94,6 +91,8 @@ final class ProStore {
 
     @ObservationIgnored private var listener: Task<Void, Never>?
     @ObservationIgnored private var firstCheck: Task<Void, Never>?
+    /// The newest look at the entitlements, which the next one waits for (`refresh()`).
+    @ObservationIgnored private var lastLook: Task<Void, Never>?
     @ObservationIgnored private var loading: Task<Void, Never>?
     /// The debug flag's state, when one is forced: StoreKit isn't asked then.
     @ObservationIgnored private let forced: Status?
@@ -139,33 +138,44 @@ final class ProStore {
 
     /// Reads the entitlements again: at launch, after every update, purchase and restore, and when the app
     /// comes to the front (a subscription can end while it's away, with no update).
+    ///
+    /// One look at a time, in the order asked: each starts once the one before has finished. Two at once could
+    /// land out of order. Coming back to the front as Ask to Buy is approved, say, starts a look before StoreKit
+    /// has the approval and another after it; the first, slowed by its pass over `Transaction.all`, could
+    /// finish last and take Pro away again (and pause sync) until the app next came to the front.
     func refresh() async {
         if let forced {
             status = forced
             return
         }
-        var subscription: Plan?
-        var ownsLifetime = false
-        var renewingGroup: String?
-        for await result in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = result, transaction.revocationDate == nil else { continue }
-            switch transaction.productID {
-            case Self.lifetimeID:
-                ownsLifetime = true
-            case Self.yearlyID, Self.monthlyID:
-                // StoreKit lists active and grace-period subscriptions here, family-shared ones too; an
-                // upgraded one has been replaced by another in the group.
-                guard !transaction.isUpgraded else { continue }
-                let plan: Plan = transaction.productID == Self.yearlyID ? .yearly : .monthly
-                if subscription != .yearly { subscription = plan }
-                if transaction.ownershipType == .purchased { renewingGroup = transaction.subscriptionGroupID }
-            default:
-                continue
-            }
+        let previous = lastLook
+        let look = Task { [weak self] in
+            await previous?.value
+            await self?.readEntitlements()
         }
-        let plan: Plan? = ownsLifetime ? .lifetime : subscription
+        lastLook = look
+        await look.value
+    }
+
+    /// One look at the entitlements (`refresh()` runs them one at a time).
+    private func readEntitlements() async {
+        // StoreKit lists the lifetime purchase and each subscription that's active or in its billing grace
+        // period, family-shared ones too, and leaves out one in billing retry. `ProEntitlement` takes the list
+        // as it is, and never trusts one that failed verification (StarhopCore, ProEntitlementTests).
+        var entries: [ProEntitlement.Entry] = []
+        for await result in Transaction.currentEntitlements {
+            let isVerified = if case .verified = result { true } else { false }
+            let transaction = result.unsafePayloadValue
+            entries.append(ProEntitlement.Entry(
+                productID: transaction.productID, isVerified: isVerified, revocationDate: transaction.revocationDate,
+                isUpgraded: transaction.isUpgraded, isFamilyShared: transaction.ownershipType != .purchased,
+                subscriptionGroupID: transaction.subscriptionGroupID, expirationDate: transaction.expirationDate
+            ))
+        }
+        let reading = ProEntitlement.read(entries)
+        let ownsLifetime = reading.ownsLifetime, renewingGroup = reading.renewingGroupID
         let next: Status
-        if let plan {
+        if let plan = reading.plan {
             next = .pro(plan)
             defaults.set(true, forKey: Self.hadProKey)
         } else {

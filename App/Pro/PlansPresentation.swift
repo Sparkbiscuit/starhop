@@ -178,6 +178,7 @@ struct PlansHost: ViewModifier {
             .environment(\.plansRoot, slot)
             .sheet(item: $slot.request, onDismiss: { slot.didDismiss(isPro: pro.isPro) }) { request in
                 PlansSheet(reason: request.reason)
+                    .readsProWhileOpen(pro)
             }
             .redeemOfferCode(isPresented: $app.isRedeemCodePresented, store: pro)
             // A lifetime owner still paying for a subscription: told once a launch, in one window, once no
@@ -238,13 +239,34 @@ private struct SheetPlansPresenter: ViewModifier {
             .environment(\.plansRoot, owner)
             .sheet(item: $slot.request, onDismiss: { slot.didDismiss(isPro: pro?.isPro ?? false) }) { request in
                 PlansSheet(reason: request.reason)
+                    .readsProWhileOpen(pro)
             }
             .onAppear { root?.addSheet(slot) }
             .onDisappear { root?.removeSheet(slot) }
     }
 }
 
+/// While the plans sheet is up, Pro is read again whenever StoreKit says the group's subscription status or the
+/// lifetime purchase changed. The sheet's Restore and Redeem Code run inside StoreKit's own view, with no result
+/// handed back, and what they bring in isn't sure to come through `Transaction.updates`; without this a restore
+/// that worked could leave the sheet up, still selling Pro, until the app next came to the front. The sheet
+/// closes once Pro is on (`PlansSheet`).
+private struct ReadsProWhileOpen: ViewModifier {
+    let store: ProStore?
+
+    func body(content: Content) -> some View {
+        content
+            .subscriptionStatusTask(for: ProStore.groupID) { _ in await store?.refresh() }
+            .currentEntitlementTask(for: ProStore.lifetimeID) { _ in await store?.refresh() }
+    }
+}
+
 extension View {
+    /// Reads Pro again whenever StoreKit's status changes while this (the plans sheet) is up.
+    fileprivate func readsProWhileOpen(_ store: ProStore?) -> some View {
+        modifier(ReadsProWhileOpen(store: store))
+    }
+
     /// Plans sheets asked for while this view is open come up over it: for the content of every sheet or
     /// cover with something in it that can gate (Jot, the Song Picker, Paste Notes, Find a Path, Booth and its
     /// sheets, the transition sheet).
