@@ -327,9 +327,13 @@ struct BoothUpNextBlock: View {
                     noteText(note)
                         .lineLimit(isNoteExpanded ? nil : noteLines)
                         .multilineTextAlignment(.leading)
+                        // A one-line note is a 44pt target too: the button reaches 12pt above and below
+                        // the words, and the layout doesn't move for it.
+                        .padding(.vertical, 12)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.vertical, -12)
             }
         }
     }

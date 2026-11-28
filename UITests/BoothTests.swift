@@ -87,7 +87,7 @@ final class BoothTests: StarhopUITestCase {
         waitFor(byID(app, "booth.route"), "the route strip", settle: 1.5)
         waitFor(byID(app, "booth.upNext"), "the route's first song as Up Next", settle: 0.5)
         attachShot("booth-request")
-        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation])
+        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation, .boothBandLine])
     }
 
     /// With no song on, Booth asks what's playing above its search, and a pick begins the night. Reached as
@@ -136,7 +136,10 @@ extension KnownIssue {
     /// Could Work's second line is two colours, the band's word then the reason (usability-2, 8, addendum).
     /// The audit can't name its node and fails its contrast, though both runs carry resolved colours: on
     /// Booth's black the band's word is about 9:1 (bandTrick #FF9044) and the reason 13:1 (boothInk2). It
-    /// appeared with the two-colour line (2026-11-18) and only on the rows it's on.
+    /// appeared with the two-colour line (2026-11-18) and only on the rows it's on. The redesign (booth.md,
+    /// 2026-11-28) added two more lines of two colours, read the same way: an untried Up Next's band and
+    /// reason, and the path line ("Path to" in boothInk2 at 13:1, the song in boothInk). With a request,
+    /// both show, and the audit fails two unnamed nodes it hadn't before.
     static var boothBandLine: KnownIssue {
         KnownIssue(name: "Could Work's two-colour reason line, unnamed to the audit", types: .contrast, place: .unnamed)
     }
