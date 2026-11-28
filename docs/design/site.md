@@ -108,14 +108,14 @@ On `--night` with a hairline above: leading, "© 2026" and the seller name as Ap
 - The same bar and footer. A 680px column.
 - The page title as a section heading, "Last updated 28 November 2026" in Small under it, 48px, then the text.
 - `h2` at 24px/650 with 48px above; `p` and `li` in body ink-1 (reading text is ink-1, not ink-2); links ink-1 with a gold underline (`text-decoration-color: var(--gold)`, 1px, 3px offset), gold on hover.
-- **Support** leads with how to reach Nick (the address from the lead; it's a published support address, not his personal one), then the common answers (restore purchases, sync, where BPM and key come from, deleting your data), each a short `h2` and paragraph. Apple requires this page to have real contact information.
+- **Support** leads with how to reach us: support@christoforakis.com, as a `mailto:` link (a published support address, not Nick's personal one), then the common answers (restore purchases, sync, where BPM and key come from, deleting your data), each a short `h2` and paragraph. Apple requires this page to have real contact information.
 - **Privacy** and **Terms** are D's text as written. Terms links Apple's standard licensed application EULA if D uses it.
 
 ## Meta, for every page
 
 - `<title>`: "Starhop: DJ Transition Map" on the landing page; "Support · Starhop" and so on elsewhere.
 - `<meta name="description">` from web-copy.md.
-- `<meta name="apple-itunes-app" content="app-id=APP_ID">` on the landing page (the Smart App Banner), with the ID from the lead.
+- `<meta name="apple-itunes-app" content="app-id=6835251078">` on the landing page (the Smart App Banner). The App Store badge links to `https://apps.apple.com/app/id6835251078`.
 - Open Graph and Twitter cards: `og:image` is a 1200×630 crop of the sky banner with the icon and "Starhop" on it (the store pipeline renders it; visual-system.md, Open Graph).
 - Favicons: `favicon.svg` (the hop, from `Tools/icon`), `apple-touch-icon.png` 180px (the iOS render).
 - `<link rel="canonical">` to the christoforakis.com URL.
