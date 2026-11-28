@@ -15,7 +15,7 @@ import UIKit
 /// Typing the way his notes are written fills both: "Ritual > Saving Up" moves "Saving Up" to Into the
 /// moment the `>` is followed by anything (the web's notes grammar, `NotesParser`, so `→`, `->` and `x`
 /// for a mashup work too). With From picked and Into empty, Into opens on the library's best matches for
-/// From, with the chips that say why.
+/// From, with the words that say why.
 ///
 /// Once both are picked, flames and a note are optional; Save (⌘Return, or Return in the note) saves it
 /// and closes, and the window says "Saved" with a way to see it on the Star Map. Text in From with nothing
@@ -65,7 +65,7 @@ struct JotSheet: View {
     @State private var listenTask: Task<Void, Never>?
     /// What the last Listen said under a field it didn't fill.
     @State private var listenNotes: [Field: ListenNote] = [:]
-    /// True while a heard pair's Into moves up into From, so the chips slide rather than fade.
+    /// True while a heard pair's Into moves up into From, so the song slides rather than fades.
     @State private var isAdvancing = false
     /// VoiceOver's place: Into's Listen once From is heard.
     @AccessibilityFocusState private var listenFocus: Field?
@@ -167,7 +167,7 @@ struct JotSheet: View {
 
     /// The fields first, the results below in what's left: an even split squeezed a heard pair's footnotes
     /// into the hop (usability, Listen). At accessibility sizes a heard pair, its footnotes and the details
-    /// outgrow the sheet (the chips wrap, JotChip), so the fields scroll, as tall as they are until the sheet
+    /// outgrow the sheet (the song lines wrap, JotChip), so the fields scroll, as tall as they are until the sheet
     /// has no more room.
     @ViewBuilder
     private var fieldsArea: some View {
@@ -271,11 +271,16 @@ struct JotSheet: View {
     /// Each field's row is at least 56pt, empty or filled, so Into never moves when From fills (art-bar
     /// rule 4); larger text makes it taller.
     private static let rowHeight: CGFloat = 56
+    /// The star: 9pt, as a Booth option's is near this size, growing with the text to no more than 16.
+    @ScaledMetric(relativeTo: .body) private var starSize: CGFloat = 9
     /// The star's gutter, Booth's 26pt (docs/design/booth.md, the star column): the title starts at its edge.
     private static let gutter: CGFloat = 26
-    /// Where a field's text, a picked song's title and the words between the two start: the label, its
-    /// gap, the star's gutter.
-    private var titleColumn: CGFloat { labelWidth + 12 + Self.gutter }
+    /// At accessibility sizes From and Into sit over their lines rather than beside them, so the song gets
+    /// the sheet's width (at AX5 the word beside it left the key and BPM no room).
+    private var labelsAbove: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// Where a field's text, a picked song's title and the words between the two start: the label and its
+    /// gap (unless it's above), then the star's gutter.
+    private var titleColumn: CGFloat { (labelsAbove ? 0 : labelWidth + 12) + Self.gutter }
 
     /// From or Into as one song line, as a Booth option is (docs/design/rows.md, 6): the word, the song's
     /// star in its key colour in the gutter (a hollow ring while the field is empty, gold while it has the
@@ -287,54 +292,63 @@ struct JotSheet: View {
         let isListening = listeningSlot == field
         let isWaiting = listeningSlot != nil && !isListening
         let lift = starLift
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text(field == .from ? .jotFrom : .jotInto)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.ink2)
-                .frame(width: labelWidth, alignment: .leading)
-                .padding(.trailing, 12)
-                .accessibilityHidden(true)
-            JotStar(
-                color: pick.map { keyColor($0.song) },
-                isActive: pick == nil && (focus == field || isListening)
-            )
-            .frame(width: Self.gutter)
-            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
-            if let pick {
-                JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
-                    .id(pick.song.id)
-                    .transition(chipTransition)
-            } else if isListening {
-                listeningRow
-            } else {
-                TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(prompt(for: field))) {
-                    Text(field == .from ? .jotFrom : .jotInto)
+        let label = Text(field == .from ? .jotFrom : .jotInto)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.ink2)
+            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+            if labelsAbove {
+                label
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if !labelsAbove {
+                    label
+                        .frame(width: labelWidth, alignment: .leading)
+                        .padding(.trailing, 12)
                 }
-                .textFieldStyle(.plain)
-                .font(.body)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .submitLabel(.next)
-                #endif
-                .focused($focus, equals: field)
-                .onSubmit {
-                    if field == .from, JotText.split(fromQuery) != nil {
-                        split(fromQuery)
-                    } else {
-                        pickHighlighted(in: field)
+                JotStar(
+                    color: pick.map { keyColor($0.song) },
+                    isActive: pick == nil && (focus == field || isListening),
+                    size: min(starSize, 16)
+                )
+                .frame(width: Self.gutter)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
+                if let pick {
+                    JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
+                        .id(pick.song.id)
+                        .transition(chipTransition)
+                } else if isListening {
+                    listeningRow
+                } else {
+                    TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(prompt(for: field))) {
+                        Text(field == .from ? .jotFrom : .jotInto)
                     }
-                }
-                #if os(macOS)
-                .onKeyPress(.downArrow) { moveHighlight(1, in: field) }
-                .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
-                #endif
-                .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
-                .frame(minHeight: 44)
-                if JotListening.isAvailable {
-                    listenButton(field)
-                        .padding(.leading, 12)
-                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
+                    .textFieldStyle(.plain)
+                    .font(.body)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.next)
+                    #endif
+                    .focused($focus, equals: field)
+                    .onSubmit {
+                        if field == .from, JotText.split(fromQuery) != nil {
+                            split(fromQuery)
+                        } else {
+                            pickHighlighted(in: field)
+                        }
+                    }
+                    #if os(macOS)
+                    .onKeyPress(.downArrow) { moveHighlight(1, in: field) }
+                    .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
+                    #endif
+                    .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
+                    .frame(minHeight: 44)
+                    if JotListening.isAvailable {
+                        listenButton(field)
+                            .padding(.leading, 12)
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
+                    }
                 }
             }
         }
@@ -583,9 +597,9 @@ struct JotSheet: View {
                 Image(systemName: "arrow.down")
                     .font(.footnote.weight(.semibold))
                     .imageScale(.small)
-                    .foregroundStyle(Color.ink3)
+                    .foregroundStyle(Color.ink2)
                     .frame(width: Self.gutter)
-                    .padding(.leading, labelWidth + 12)
+                    .padding(.leading, labelsAbove ? 0 : labelWidth + 12)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     if let from, let into, !from.isSame(as: into) {
@@ -1462,12 +1476,13 @@ private struct JotRowView: View {
 
 /// A field's star (docs/design/rows.md, 6; Booth's star column): the picked song's, filled in its key colour
 /// (`ink3` with no key yet); while the field is empty, a hollow ring in `ink2`, gold while the field has the
-/// focus or listens. 9pt, a 1.5pt ring (2pt with Increase Contrast). The song line says the same in words,
-/// so VoiceOver skips it.
+/// focus or listens. 9pt at the default size, a 1.5pt ring (2pt with Increase Contrast). The song line says
+/// the same in words, so VoiceOver skips it.
 private struct JotStar: View {
     /// The song's key colour; nil while the field is empty.
     let color: Color?
     let isActive: Bool
+    let size: CGFloat
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -1479,7 +1494,7 @@ private struct JotStar: View {
                 Circle().strokeBorder(isActive ? Color.goldText : Color.ink2, lineWidth: contrast == .increased ? 2 : 1.5)
             }
         }
-        .frame(width: 9, height: 9)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 }

@@ -55,7 +55,7 @@ struct SetEntryRow: View {
 }
 
 /// A song's line on a set page (docs/design/rows.md, 2), on the night with no background, rail or divider:
-/// its position ("01", 13pt monospaced digits in `ink3`, in a 20pt column at the leading margin), its art
+/// its position ("01", 13pt monospaced digits in `ink2`, in a 20pt column at the leading margin), its art
 /// (one tap plays the preview), the title (17 semibold) over the artists (14, `ink2`), and its key's code
 /// and BPM in fixed trailing columns. A tap opens the song: pushed on iPhone, the inspector on iPad and the
 /// Mac, where the row also stays selected (in `surface3` on iPad) so the Set menu's Move and Remove, and ⌫,
@@ -241,13 +241,13 @@ struct SetSongRow: View {
     }
 }
 
-/// The position's colour: `ink3`, quieter than the names it numbers, or the system's secondary on a
-/// selected Mac row in the accent colour.
+/// The position's colour: `ink2` (the mock's `ink3` read 4.3:1 in the accessibility audit, art bar rule
+/// 15), or the system's secondary on a selected Mac row in the accent colour.
 private struct SetPositionStyle: ViewModifier {
     @Environment(\.backgroundProminence) private var prominence
 
     func body(content: Content) -> some View {
-        content.foregroundStyle(prominence == .increased ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.ink3))
+        content.foregroundStyle(prominence == .increased ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.ink2))
     }
 }
 

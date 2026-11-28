@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The line between two songs on a set page (docs/design/rows.md, 2), part of the upper song's list row. It
 /// starts under the title column, so it reads as belonging to the pair and not as a row of its own: a small
-/// `arrow.down` in `ink3`, then words, 13pt, on the night. No rail, no chips, no button shape.
+/// `arrow.down` in `ink2`, then words, 13pt, on the night. No rail, no chips, no button shape.
 ///
 /// - **A saved pair** says how the two relate in words ("Key +1, +0.9%"), a gold star if it's starred, its
 ///   flames (or its status when it has none), then its technique and the note's first words, one line ending
@@ -239,11 +239,12 @@ struct SetTransitionRow: View {
 
     /// The small down arrow the line starts with: from the song above to the one below.
     private var arrow: some View {
-        // 11pt at the default size, growing with the words beside it.
+        // 11pt at the default size, growing with the words beside it. `ink2`: the audit failed `ink3`'s
+        // contrast on it (art bar rule 15).
         Image(systemName: "arrow.down")
             .font(.footnote.weight(.semibold))
             .imageScale(.small)
-            .foregroundStyle(Color.ink3)
+            .foregroundStyle(Color.ink2)
     }
 
     private func words(_ line: Line, wraps: Bool = false) -> some View {

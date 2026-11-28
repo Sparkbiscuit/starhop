@@ -13,16 +13,16 @@ import SwiftUI
 /// One line under the strip says what's happening to the song's values, its words swapping in place so the
 /// strip never moves (docs/design/analyzer-states.md, On a song). The first that applies wins:
 /// - the song's music file couldn't be found (with Locate File…), couldn't be read (with Read Again), is
-///   copy-protected, or is over 15 minutes: always, whatever the tiles show;
+///   copy-protected, or is over 15 minutes: always, whatever the columns show;
 /// - its file was read but has no steady beat: while it has no BPM;
 /// - its preview was read but had no steady beat, so the BPM was held back (about 2% of previews): while it
 ///   has no BPM, with Tap Tempo… to set one;
 /// - its file is still in iCloud, or waits for Low Power Mode or the heat: while a value is missing;
 /// - "Reading BPM and key…" while a value is missing and its preview or file is on the way;
 /// - "No preview or music file to read BPM and key from" while it has no BPM or key, no preview, no file, and
-///   nothing on the way (a song from notes Apple Music didn't have), so the blank tiles say why;
+///   nothing on the way (a song from notes Apple Music didn't have), so the blank columns say why;
 /// - "Read from the whole file" when all three values came from its file, "All estimates from the preview"
-///   when all three are estimates. Then the tiles leave their own source words out.
+///   when all three are estimates. Then the columns leave their own source words out.
 struct StatStrip: View {
     let song: Song
 
@@ -91,7 +91,7 @@ struct StatStrip: View {
     }
 
     /// The one source key, BPM and energy all came from, when they agree by the strip's words (djay and
-    /// rekordbox are both "From your DJ app"). Three tiles saying "From your DJ app" each was the same
+    /// rekordbox are both "From your DJ app"). Three columns saying "From your DJ app" each was the same
     /// news three times (Nick pass, 504 dry run).
     private var sharedSource: ValueSource? {
         guard song.keyOverride == nil, song.bpmOverride == nil, song.energyOverride == nil,
@@ -102,7 +102,7 @@ struct StatStrip: View {
     }
 
     /// Key, BPM and energy all estimated from the preview: say so once under the strip instead of three
-    /// times (desk 2026-11-17-whole-app, item 14). Per-tile sources come back as soon as one differs.
+    /// times (desk 2026-11-17-whole-app, item 14). Per-column sources come back as soon as one differs.
     private var allEstimates: Bool {
         song.keyOverride == nil && song.bpmOverride == nil && song.energyOverride == nil
             && song.key?.source == .previewEstimate && song.bpm?.source == .previewEstimate
@@ -117,7 +117,7 @@ struct StatStrip: View {
             && song.energy?.source == .fullTrackAnalysis
     }
 
-    /// A tile's source line, or none when the line under the strip says it for all three.
+    /// A column's source line, or none when the line under the strip says it for all three.
     private func tileSource(_ source: LocalizedStringResource?) -> LocalizedStringResource? {
         let line = line
         switch line {
@@ -132,7 +132,7 @@ struct StatStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             strip
             // A missing or unreadable file's line below doesn't hide where the values came from: Lost
-            // Harbour's said "From your DJ app" on each tile again.
+            // Harbour's said "From your DJ app" on each column again.
             if case .file = line, let shared = sharedSource {
                 caption(StatSource.resource(shared), id: "stat.shared")
             }
@@ -177,7 +177,7 @@ struct StatStrip: View {
         .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: line)
     }
 
-    /// The tiles are menus: tapped on iPhone and iPad, clicked on the Mac.
+    /// The columns are menus: tapped on iPhone and iPad, clicked on the Mac.
     private var nothingToReadWords: LocalizedStringResource {
         #if os(macOS)
         .statNothingToReadClick
@@ -197,7 +197,7 @@ struct StatStrip: View {
     private var strip: some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                Grid(horizontalSpacing: 0, verticalSpacing: 20) {
+                Grid(alignment: .top, horizontalSpacing: 0, verticalSpacing: 20) {
                     GridRow {
                         key
                         bpm
@@ -320,7 +320,7 @@ struct StatStrip: View {
     private var keyColumn: some View {
         let key = song.effectiveKey
         return StatColumn(
-            // The badge's code is the key; the name under it is the quiet other notation, as the tiles'
+            // The badge's code is the key; the name under it is the quiet other notation, as the columns'
             // other captions are ("8A" over "A minor"; Nick's call left to us, 2026-11-24).
             caption: key.map { Text(verbatim: KeyName.long($0)) } ?? Text(.statKey),
             source: tileSource(StatSource.of(song.keyOverride != nil ? .user : song.key?.source)),
