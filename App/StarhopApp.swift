@@ -169,6 +169,9 @@ struct StarhopApp: App {
         }
         .defaultSize(width: 1280, height: 800)
         .windowResizability(.contentMinSize)
+        // The title bar hidden: Booth's black runs to the top, with 40pt over End for the window's buttons
+        // (docs/design/booth.md, iPad and the Mac window).
+        .windowStyle(.hiddenTitleBar)
         // Booth opens when asked (⇧⌘B, Start Booth Here), never by itself at launch in front of the main
         // window: the night is kept, so asking again picks it up where it was.
         .restorationBehavior(.disabled)

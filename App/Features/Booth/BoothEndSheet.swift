@@ -2,9 +2,10 @@ import StarhopCore
 import SwiftUI
 
 /// End (docs/design/booth.md, Back and End): tonight's constellation, large, with the count ("14 songs,
-/// 2h 10m"); Save as a Set (the primary, gold); Save New Transitions when untried pairs were played (pick
-/// from a list, each saved as played); End Night; Keep Going. Ending without saving keeps the night in
-/// Booth's history for seven days.
+/// 2h 10m"); then its actions as words with their glyphs, on black: Save as a Set (the primary, the largest
+/// and brightest), Save New Transitions when untried pairs were played (pick from a list, each saved as
+/// played), End Night, Keep Going. No pills, no fills (art-bar.md, 16). Ending without saving keeps the
+/// night in Booth's history for seven days.
 struct BoothEndSheet: View {
     let metrics: BoothMetrics
     let onEnd: () -> Void
@@ -56,23 +57,18 @@ struct BoothEndSheet: View {
                     .font(.booth(metrics.secondary))
                     .foregroundStyle(Color.boothInk2)
                 }
-                VStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 0) {
                     Button {
                         // A new set, so the free plan's one may be taken.
                         guard proGate(.newSet), booth.saveAsSet(using: actions) != nil else { return }
                         savedSet = true
                         BoothHaptics.success()
                     } label: {
-                        Label {
-                            Text(savedSet ? .boothSaveTransitionsSaved : .boothEndSaveSet)
-                        } icon: {
-                            Image(systemName: savedSet ? "checkmark" : "list.number")
-                        }
-                        .font(.booth(metrics.reason, weight: .semibold))
-                        .foregroundStyle(Color.goldInk)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                        .background(Color.starGold, in: Capsule())
-                        .contentShape(Capsule())
+                        BoothWordsLabel(
+                            text: savedSet ? .boothSaveTransitionsSaved : .boothEndSaveSet,
+                            glyph: savedSet ? "checkmark" : "list.number",
+                            size: metrics.secondary, weight: .semibold, color: .boothInk
+                        )
                     }
                     .buttonStyle(PressableButtonStyle())
                     .disabled(savedSet || booth.night?.played.isEmpty != false)
@@ -82,48 +78,32 @@ struct BoothEndSheet: View {
                             picked = Set(pairs.map { "\($0.from)>\($0.to)" })
                             isPickingPairs = true
                         } label: {
-                            Label {
-                                Text(savedTransitions ? .boothSaveTransitionsSaved : .boothEndSaveTransitions)
-                            } icon: {
-                                Image(systemName: savedTransitions ? "checkmark" : "square.and.pencil")
-                            }
-                            .font(.booth(metrics.reason, weight: .semibold))
-                            .foregroundStyle(Color.boothInk)
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(Color.surface3, in: Capsule())
-                            .contentShape(Capsule())
+                            BoothWordsLabel(
+                                text: savedTransitions ? .boothSaveTransitionsSaved : .boothEndSaveTransitions,
+                                glyph: savedTransitions ? "checkmark" : "square.and.pencil",
+                                size: metrics.barText, color: .boothInk
+                            )
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableButtonStyle())
                         .disabled(savedTransitions)
                         .accessibilityIdentifier("booth.end.saveTransitions")
                     }
                     Button {
                         onEnd()
                     } label: {
-                        Text(.boothEndEndNight)
-                            .font(.booth(metrics.reason, weight: .semibold))
-                            .foregroundStyle(Color.boothInk)
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .background(Color.surface1, in: Capsule())
-                            .overlay { Capsule().strokeBorder(Color.surface3, lineWidth: metrics.border) }
-                            .contentShape(Capsule())
+                        BoothWordsLabel(text: .boothEndEndNight, glyph: "moon.stars", size: metrics.barText, color: .boothInk)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .accessibilityIdentifier("booth.end.endNight")
                     Button {
                         dismiss()
                     } label: {
-                        Text(.boothEndKeepGoing)
-                            .font(.booth(metrics.reason, weight: .semibold))
-                            .foregroundStyle(Color.boothInk2)
-                            .frame(maxWidth: .infinity, minHeight: 56)
-                            .contentShape(Rectangle())
+                        BoothWordsLabel(text: .boothEndKeepGoing, glyph: "arrow.forward", size: metrics.barText, color: .boothInk2)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableButtonStyle())
                     .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("booth.end.keepGoing")
                 }
-                .padding(.top, 8)
                 BoothRecentNights(metrics: metrics, allowsResume: false)
             }
             .padding(metrics.margin)
@@ -143,7 +123,7 @@ struct BoothEndSheet: View {
         }
     }
 
-    /// Save New Transitions: each untried pair, ticked, with Save.
+    /// Save New Transitions: each untried pair, ticked, then Save.
     private var pairList: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -155,7 +135,7 @@ struct BoothEndSheet: View {
                     .keyboardShortcut(.cancelAction)
             }
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(spacing: 4) {
                     ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
                         pairRow(pair)
                     }
@@ -170,12 +150,10 @@ struct BoothEndSheet: View {
                 isPickingPairs = false
                 BoothHaptics.success()
             } label: {
-                Text(.boothSaveTransitionsSave)
-                    .font(.booth(metrics.reason, weight: .semibold))
-                    .foregroundStyle(Color.goldInk)
-                    .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(Color.starGold, in: Capsule())
-                    .contentShape(Capsule())
+                BoothWordsLabel(
+                    text: .boothSaveTransitionsSave, glyph: "square.and.arrow.down", size: metrics.secondary,
+                    weight: .semibold, color: picked.isEmpty ? .ink3 : .boothInk
+                )
             }
             .buttonStyle(PressableButtonStyle())
             .disabled(picked.isEmpty)
@@ -189,6 +167,7 @@ struct BoothEndSheet: View {
         #endif
     }
 
+    /// A pair: the tick, then the song played and, under it, the one mixed into. No box round it.
     private func pairRow(_ pair: (from: String, to: String)) -> some View {
         let key = "\(pair.from)>\(pair.to)"
         let isOn = picked.contains(key)
@@ -197,7 +176,7 @@ struct BoothEndSheet: View {
             if isOn { picked.remove(key) } else { picked.insert(key) }
             Haptics.selection()
         } label: {
-            HStack(spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.booth(metrics.reason, weight: .semibold))
                     .foregroundStyle(isOn ? Color.boothInk : Color.ink3)
@@ -219,9 +198,8 @@ struct BoothEndSheet: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Color.boothInk)
-            .padding(12)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -229,8 +207,30 @@ struct BoothEndSheet: View {
     }
 }
 
-/// The night's list, from a tap on the constellation: every song played, Now last, and Back to Here on
-/// each one before it, which goes back as far as that.
+/// An action in Booth's sheets: its glyph and its words, no fill, no border, at least 56pt tall.
+struct BoothWordsLabel: View {
+    let text: LocalizedStringResource
+    let glyph: String
+    let size: CGFloat
+    var weight: Font.Weight = .medium
+    let color: Color
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: glyph)
+        }
+        .labelStyle(.titleAndIcon)
+        .font(.booth(size, weight: weight))
+        .foregroundStyle(color)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The night's list, from a tap on the constellation: every song played, each led by its star (Now's
+/// ringed, last), and Back to Here on each one before it, which goes back as far as that.
 struct BoothNightList: View {
     let metrics: BoothMetrics
 
@@ -251,7 +251,7 @@ struct BoothNightList: View {
                     .keyboardShortcut(.cancelAction)
             }
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(spacing: 0) {
                     ForEach(Array(played.enumerated()), id: \.offset) { index, step in
                         row(index: index, count: played.count, songID: step.songID)
                     }
@@ -272,46 +272,41 @@ struct BoothNightList: View {
     private func row(index: Int, count: Int, songID: String) -> some View {
         let song = library.song(songID)
         let isNow = index == count - 1
-        return HStack(spacing: 12) {
-            HStack(spacing: 12) {
-            Text(verbatim: "\(index + 1)")
-                .font(.booth(metrics.reason, design: .monospaced))
-                .foregroundStyle(Color.ink3)
-                .frame(minWidth: 28, alignment: .trailing)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: song?.display.title ?? "")
-                    .font(.booth(metrics.reason, weight: isNow ? .bold : .semibold))
-                    .foregroundStyle(Color.boothInk)
-                    .lineLimit(1)
-                Text(verbatim: song?.display.artists ?? "")
-                    .font(.booth(metrics.reason * 0.85))
-                    .foregroundStyle(Color.boothInk2)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            BoothKeyBadge(key: song?.effectiveKey, size: metrics.reason * 0.85, songID: song?.id)
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
+            BoothGutterRow(
+                star: BoothStar(key: song?.effectiveKey, diameter: metrics.star(isNow ? 9 : 7), ringed: isNow),
+                gutter: metrics.gutter, lineSize: metrics.reason
+            ) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: song?.display.title ?? "")
+                        .font(.booth(metrics.reason, weight: isNow ? .bold : .semibold))
+                        .foregroundStyle(Color.boothInk)
+                        .lineLimit(1)
+                    Text(verbatim: song?.display.artists ?? "")
+                        .font(.booth((metrics.reason * 0.85).rounded()))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(.boothSpokenStar(song?.display.title ?? "", index + 1, count)))
+            BoothKeyCode(key: song?.effectiveKey, size: (metrics.reason * 0.9).rounded(), songID: song?.id)
             if !isNow {
                 Button {
                     booth.back(to: index)
                     dismiss()
                 } label: {
                     Text(.boothBackHere)
-                        .font(.booth(metrics.reason * 0.85, weight: .semibold))
-                        .foregroundStyle(Color.boothInk)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 44)
-                        .background(Color.surface3, in: Capsule())
-                        .contentShape(Capsule())
+                        .font(.booth((metrics.reason * 0.9).rounded(), weight: .semibold))
+                        .foregroundStyle(Color.boothInk2)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .fixedSize()
             }
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 64)
-        .background(isNow ? Color.surface2 : Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(minHeight: 60)
     }
 }

@@ -6,8 +6,8 @@ import SwiftUI
 /// day, how many songs and how long, Save as a Set and, where it applies, Resume. Booth's empty state lists
 /// them under its search while nothing is typed, and the end sheet lists them under its buttons.
 ///
-/// Plain on purpose: Booth's cards (`surface1`, 14pt corners), its label and its capsule buttons. Nothing
-/// here is a design of its own.
+/// Type on black, as the rest of Booth (art-bar.md, 16): each night is its date line over its count and its
+/// first and last song, grouped by space, with its actions as words with their glyphs. No cards, no pills.
 struct BoothRecentNights: View {
     let metrics: BoothMetrics
     /// Resume puts a night back as the open one. The end sheet leaves it out: ending one night to open
@@ -24,7 +24,7 @@ struct BoothRecentNights: View {
     var body: some View {
         let nights = booth.recentNights.filter { $0.id != booth.night?.id }
         if !nights.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 18) {
                 BoothLabel(.boothRecentNights, metrics)
                     .padding(.top, 12)
                 ForEach(nights) { ended in
@@ -42,7 +42,7 @@ struct BoothRecentNights: View {
         let songs = String(localized: .boothEndSongs(night.played.count))
         let length = ended.endedAt.timeIntervalSince(night.startedAt ?? ended.endedAt)
         let isSaved = saved.contains(ended.id)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 2) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: when(night.startedAt ?? ended.endedAt))
                     .font(.booth(metrics.reason, weight: .semibold))
@@ -67,13 +67,11 @@ struct BoothRecentNights: View {
             }
             .accessibilityElement(children: .combine)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { buttons(ended, isSaved: isSaved) }
-                VStack(alignment: .leading, spacing: 10) { buttons(ended, isSaved: isSaved) }
+                HStack(spacing: 24) { buttons(ended, isSaved: isSaved) }
+                VStack(alignment: .leading, spacing: 0) { buttons(ended, isSaved: isSaved) }
             }
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("booth.recent.row.\(ended.id)")
     }
@@ -142,19 +140,17 @@ struct BoothRecentNights: View {
     }
 }
 
-/// The capsule a Recent Nights button wears: Booth's neutral `surface3`, 44pt tall at least.
+/// A Recent Nights action: its glyph and its words in `boothInk`, no fill, 44pt tall at least.
 private struct RecentButtonLook: ViewModifier {
     let metrics: BoothMetrics
 
     func body(content: Content) -> some View {
         content
-            .font(.booth(metrics.reason * 0.85, weight: .semibold))
+            .font(.booth(metrics.reason, weight: .semibold))
             .foregroundStyle(Color.boothInk)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 16)
-            .frame(minHeight: 44)
-            .background(Color.surface3, in: Capsule())
-            .contentShape(Capsule())
+            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
     }
 }
