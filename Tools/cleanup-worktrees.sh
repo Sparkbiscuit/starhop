@@ -26,7 +26,7 @@ while IFS= read -r line; do
         if ! git merge-base --is-ancestor "$head" main 2>/dev/null; then
           echo "keep   $name: not merged into main"
           kept=$((kept + 1))
-        elif git rev-list --first-parent main | grep -qx "$head"; then
+        elif [ -n "$(git rev-list --first-parent main | grep -x "$head")" ]; then
           # HEAD sits on main's own line: the worktree has no commits of its own, which is what a
           # running agent's fresh worktree looks like (2026-11-28: one was removed under its agent).
           echo "keep   $name: no commits of its own (may be an agent just started)"
