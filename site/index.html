@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starhop: the DJ transition map for iPhone, iPad and Mac</title>
+<meta name="description" content="Starhop remembers every transition that works and shows you where to go next. Save mixes, see your library as a star map, and route to any request.">
+<link rel="canonical" href="https://christoforakis.com/starhop/">
+<meta name="theme-color" content="#060911">
+<meta name="color-scheme" content="dark">
+<meta name="apple-itunes-app" content="app-id=6835251078">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Starhop">
+<meta property="og:title" content="Starhop: your transitions, mapped">
+<meta property="og:description" content="Save the mixes that work, see where they lead, and find the way to any request. For iPhone, iPad and Mac.">
+<meta property="og:url" content="https://christoforakis.com/starhop/">
+<meta property="og:image" content="https://christoforakis.com/starhop/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Starhop icon and the words Starhop, over a night sky of stars joined by lines and a gold route.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Starhop: your transitions, mapped">
+<meta name="twitter:description" content="Save the mixes that work, see where they lead, and find the way to any request. For iPhone, iPad and Mac.">
+<meta name="twitter:image" content="https://christoforakis.com/starhop/og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="site">
+
+<header class="bar">
+  <a class="brand" href="./"><img src="icon-56.png" srcset="icon-56.png 2x, icon-84.png 3x" width="28" height="28" alt="">Starhop</a>
+  <nav aria-label="Main">
+    <a href="#pricing">Pricing</a>
+    <a href="support/">Support</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="top-title">
+  <div class="hero-words">
+    <div class="sky" aria-hidden="true">
+      <!-- Stand-in sky (Tools/site/make-art.py). The real one is the store pipeline's sky banner in plain Links, no route lit (the hop line is the first view's one gold): sky-wide at 2400x1250 and sky-narrow at 1200x1300, same names. The chart sits in the top 45%; the page fades the rest to night behind the words. -->
+      <picture>
+        <source media="(max-width: 700px)" type="image/webp" srcset="img/sky-narrow@1x.webp 600w, img/sky-narrow.webp 1200w" sizes="100vw">
+        <source type="image/webp" srcset="img/sky-wide@1x.webp 1200w, img/sky-wide.webp 2400w" sizes="100vw">
+        <img src="img/sky-wide.png" alt="" width="2400" height="1250" fetchpriority="high" decoding="async">
+      </picture>
+    </div>
+
+    <div class="inner">
+      <img class="hero-icon" id="hop-start" src="icon-192.png" srcset="icon-192.png 2x, icon-288.png 3x" width="96" height="96" alt="">
+      <h1 class="hero-title" id="top-title">Your transitions, mapped.</h1>
+      <p class="lead">Starhop remembers every transition that works and shows you where to go next. For iPhone, iPad and Mac.</p>
+      <p class="cta">
+        <a class="badge" href="https://apps.apple.com/app/id6835251078"><img src="img/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a>
+        <span class="small">Free to start</span>
+      </p>
+    </div>
+  </div>
+
+  <div class="stage">
+    <!-- Stand-ins. Replace with the store render's raw frames (the Star Map in plain Links on the Mac, no route lit; One Song on the iPhone): screen-mac at 2200x1375 and screen-phone at 600x1305, same names. -->
+    <figure class="shot shot--mac">
+      <picture>
+        <source type="image/webp" srcset="img/screen-mac@1x.webp 1x, img/screen-mac.webp 2x">
+        <img src="img/screen-mac.png" width="2200" height="1375" alt="The Star Map in Links on a Mac: every song a star in its key's colour, with the transitions you've saved drawn between them." decoding="async">
+      </picture>
+    </figure>
+    <figure class="shot shot--phone" id="hop-end">
+      <picture>
+        <source type="image/webp" srcset="img/screen-phone@1x.webp 1x, img/screen-phone.webp 2x">
+        <img src="img/screen-phone.png" width="600" height="1305" alt="One Song on an iPhone: a song in the middle, the songs that come before it above, and the songs that follow it below." decoding="async">
+      </picture>
+    </figure>
+  </div>
+
+  <svg class="hop" id="hop" aria-hidden="true" focusable="false"><path id="hop-path" d=""></path></svg>
+</section>
+
+<section class="section" aria-labelledby="save-title">
+  <div class="wrap cols">
+    <div class="row-text">
+      <h2 class="feature-title" id="save-title">Save a transition in seconds</h2>
+      <p>Type “Ritual &gt; Saving Up” and both songs fill in. Jot from the app, a widget, Control Center, the Action button, Siri or ⌘N.</p>
+    </div>
+    <div class="pair">
+      <div>
+        <p><strong>Listen.</strong> Hear a great mix out? Tap Listen for each song and Shazam names them.</p>
+      </div>
+      <div>
+        <p><strong>Paste Notes.</strong> Paste the transitions from your notes app. Starhop finds the songs, the links and your 🔥 ratings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="sky-title">
+  <div class="wrap">
+    <div class="row">
+      <div class="row-media">
+        <!-- Stand-in: replace with the store render of the Star Map in Keys (screen-keys, 600x1305). -->
+        <figure class="shot shot--phone">
+          <picture>
+            <source type="image/webp" srcset="img/screen-keys@1x.webp 1x, img/screen-keys.webp 2x">
+            <img src="img/screen-keys.png" width="600" height="1305" alt="The Star Map in Keys on an iPhone: songs laid around the key wheel, each star in its key's colour." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+      </div>
+      <div class="row-text">
+        <h2 class="feature-title" id="sky-title">Your library as a night sky</h2>
+        <p>The Star Map shows every song as a star. <strong>Keys</strong> lays them around the key wheel, <strong>Links</strong> draws the transitions you’ve saved, and <strong>One Song</strong> shows what comes before and after any song.</p>
+        <p><strong>Try Next</strong> suggests what should mix next, with a plain reason, like 126 to 128 BPM, 8A to 9A, energy up 1.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="night" aria-labelledby="request-title">
+  <div class="wrap">
+    <div class="row row--flip">
+      <div class="row-media">
+        <!-- Stand-in: replace with the store render of Booth on an iPhone in landscape (booth, 1300x598). -->
+        <figure class="shot">
+          <picture>
+            <source type="image/webp" srcset="img/booth@1x.webp 1x, img/booth.webp 2x">
+            <img src="img/booth.png" width="1300" height="598" alt="A route lit in gold from the song that's playing to a requested song, through a few songs you've mixed before." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+      </div>
+      <div class="row-text">
+        <h2 class="feature-title" id="request-title">They asked for a song you weren’t planning</h2>
+        <p>Type it into Booth and Starhop finds a way there from what’s playing, proven mixes first. Booth keeps the type big and the screen on, shows your notes on every next song, and sits on your iPhone’s Lock Screen. <span class="pro-tag">Pro</span></p>
+        <p><strong>Find a Path</strong> does the same between any two songs, so you can plan the jump from house to the singalong before the night. <span class="pro-tag">Pro</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-label="BPM and key, and planning a set">
+  <div class="wrap cols">
+    <div class="row-text">
+      <h2 class="feature-title">BPM and key on every song</h2>
+      <p>Read for you from your DJ app, your music files or Starhop’s own reading, and each value says where it came from. Wrong? Tap it and fix it, or use Tap Tempo. Every key shows as a Camelot code in its own color.</p>
+      <ul class="keys" aria-label="Camelot codes, each in its own color">
+        <li class="k8a">8A</li><li class="k9a">9A</li><li class="k10a">10A</li><li class="k11a">11A</li><li class="k12a">12A</li><li class="k12b">12B</li><li class="k1b">1B</li><li class="k2b">2B</li>
+      </ul>
+    </div>
+    <div class="row-text">
+      <h2 class="feature-title">Plan the set, check every mix</h2>
+      <p>Put songs in the order you’ll play them, and Starhop checks every transition between them: saved, or how well it should work. A flow chart shows energy, BPM and key across the night.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section works" aria-labelledby="works-title">
+  <div class="wrap">
+    <h2 class="section-title" id="works-title">Starhop plans. Your DJ app plays.</h2>
+    <p class="lead">Starhop never touches your audio. It brings in what you already have and hands the set back.</p>
+    <ul class="inout">
+      <li><strong>In:</strong> Apple Music search and playlists, your djay library on the Mac, rekordbox collections (XML), playlists exported from Spotify (CSV), music files and your notes.</li>
+      <li><strong>Out:</strong> an Apple Music playlist, free, for DJ apps that read Apple Music. Or a set sheet, CSV, M3U8 or rekordbox XML with Pro.</li>
+      <li><strong>Everywhere:</strong> iPhone, iPad and Mac, with one purchase. <span data-if-sync>iCloud sync keeps your library on every device.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section pricing" id="pricing" aria-labelledby="pricing-title">
+  <div class="wrap">
+    <h2 class="section-title" id="pricing-title">Free to start. Fair after that.</h2>
+    <div class="table-wrap">
+      <table class="plans">
+        <caption class="sr-only">What Free and Starhop Pro include</caption>
+        <thead>
+          <tr><th scope="col"><span class="sr-only">Feature</span></th><th scope="col">Free</th><th scope="col">Pro</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Every Apple Music feature</th>
+            <td><svg class="yes-free" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr><th scope="row">BPM and key on every song</th>
+            <td><svg class="yes-free" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr><th scope="row">The Star Map and Try Next</th>
+            <td><svg class="yes-free" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr><th scope="row">Transitions</th><td>20</td><td class="pro">Unlimited</td></tr>
+          <tr><th scope="row">Sets and chains</th><td>One</td><td class="pro">Unlimited</td></tr>
+          <tr><th scope="row">Find a Path</th><td class="no">No</td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr><th scope="row">Booth</th><td class="no">No</td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr><th scope="row">The flow chart</th><td>One set</td><td class="pro">Every set</td></tr>
+          <tr><th scope="row">Exports: set sheet, CSV, M3U8, rekordbox XML</th><td class="no">No</td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr data-if-sync><th scope="row">iCloud sync</th><td class="no">No</td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+          <tr><th scope="row">Back up your whole library</th>
+            <td><svg class="yes-free" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td>
+            <td class="pro"><svg class="yes-pro" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr-only">Yes</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="prices">
+      <li>$4.99 a month</li>
+      <li class="yearly">$29.99 a year, with two weeks free</li>
+      <li>$79.99 once</li>
+    </ul>
+    <p class="note"><strong>Students:</strong> two weeks free, then $14.99 for your first year. Email <a href="mailto:support@christoforakis.com">support@christoforakis.com</a> for the code.</p>
+    <p class="note">If Pro ends, nothing’s locked. Your library stays visible, playable and exportable.</p>
+    <p class="note small">Prices are US. Other stores set their own.</p>
+    <p class="cta">
+      <a class="badge" href="https://apps.apple.com/app/id6835251078"><img src="img/app-store-badge.svg" width="120" height="40" alt="Download on the App Store" loading="lazy"></a>
+    </p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="made-title">
+  <div class="wrap">
+    <div class="made">
+      <h2 class="section-title" id="made-title">Made by a DJ</h2>
+      <p>Starhop is made by a DJ, for DJs who prep.</p>
+      <p>The name comes from stargazing: you find a faint star by hopping from bright ones you know. Your proven transitions are the bright stars.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="faq-title">
+  <div class="wrap">
+    <div class="faq">
+      <h2 class="section-title" id="faq-title">Questions</h2>
+      <details>
+        <summary>Is Starhop a DJ app?</summary>
+        <div class="answer"><p>No. It’s a planner that works beside the DJ app you already use. It never plays sets, mixes or touches audio.</p></div>
+      </details>
+      <details>
+        <summary>Which DJ apps does it work with?</summary>
+        <div class="answer"><p>Any. Starhop imports from djay on the Mac and from rekordbox collections, and it hands sets back as an Apple Music playlist or as rekordbox XML, M3U8 or CSV files.</p></div>
+      </details>
+      <details>
+        <summary>Do I need Apple Music?</summary>
+        <div class="answer"><p>No. It helps: Starhop can search Apple Music, bring in your playlists and play previews, and subscribers can play full songs. Every Apple Music feature is free. Without it, bring songs in from files, a rekordbox collection, a CSV or your notes.</p></div>
+      </details>
+      <details>
+        <summary>How does Starhop know BPM and key?</summary>
+        <div class="answer"><p>From your DJ app or music files when they have them, or by reading the songs itself. Each value shows where it came from, and you can fix any of them in a tap.</p></div>
+      </details>
+      <details>
+        <summary>Do I pay separately on iPhone, iPad and Mac?</summary>
+        <div class="answer"><p>No. Buy Pro once and it works on all three with the same Apple Account.</p></div>
+      </details>
+      <details>
+        <summary>What does Starhop collect?</summary>
+        <div class="answer"><p>Nothing. No account, no ads, no tracking. Your library stays on your device<span data-if-sync> and in your own iCloud</span>. <a href="privacy/">Read the privacy policy.</a></p></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="section last" aria-labelledby="last-title">
+  <div class="wrap">
+    <img class="last-icon" src="icon-128.png" srcset="icon-128.png 2x, icon-192.png 3x" width="64" height="64" alt="" loading="lazy">
+    <p class="line" id="last-title">Plan your next set.</p>
+    <p class="cta">
+      <a class="badge" href="https://apps.apple.com/app/id6835251078"><img src="img/app-store-badge.svg" width="120" height="40" alt="Download on the App Store" loading="lazy"></a>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="row-line">
+      <p class="copy">© 2026 Nicholas Christoforakis</p>
+      <nav aria-label="Footer">
+        <a href="./">Home</a>
+        <a href="support/">Support</a>
+        <a href="privacy/">Privacy</a>
+        <a href="terms/">Terms</a>
+      </nav>
+    </div>
+    <p class="small">djay, rekordbox, Serato, Spotify and Apple Music are trademarks of their owners. Starhop isn’t affiliated with them.</p>
+  </div>
+</footer>
+
+</div>
+<script src="hop.js" defer></script>
+</body>
+</html>
