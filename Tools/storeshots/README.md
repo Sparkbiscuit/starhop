@@ -8,7 +8,7 @@ passes the files, and only then do they go under `docs/marketing/store/`.
 ```
 Tools/storeshots/run.sh                 # frames, then composition, all of it
 Tools/storeshots/run.sh --no-capture    # compose again from the frames already shot (the quick loop)
-Tools/storeshots/run.sh --device ipad   # shoot one device (phone, ipad, mac, duo, banner), then compose
+Tools/storeshots/run.sh --device ipad   # shoot one device (phone, phonemax, ipad, mac, duo, banner), then compose
 Tools/storeshots/run.sh --only 02-route # shoot one frame by name
 ```
 
@@ -18,7 +18,8 @@ Tools/storeshots/run.sh --only 02-route # shoot one frame by name
 
 | Folder | Files | Size |
 |---|---|---|
-| `iphone/` | `01-sky.png` ... `10-library.png`, `contact.png`, `contact-search.png` | 1206 x 2622 |
+| `iphone/` | `01-sky.png` ... `10-library.png`, `contact.png`, `contact-joined.png`, `contact-search.png` | 1206 x 2622 (the 6.3" slot) |
+| `iphone-69/` | the same ten frames, captions and hop line, `contact.png`, `contact-joined.png`, `contact-search.png` | 1320 x 2868 (the 6.9" slot, APP_IPHONE_67: ASC takes only 1320 x 2868 or 1290 x 2796 there) |
 | `ipad/` | seven frames (no One Song: its cards are too small to read at listing size in portrait), contact sheets | 2064 x 2752 (iPad 13", portrait) |
 | `mac/` | six frames, contact sheets (only from a live window capture, see Devices) | 2880 x 1800 |
 | `duo/` | five frames, contact sheets (when the hinge can be opened) | 2007 x 2853 |
@@ -76,6 +77,9 @@ map's own Fit stops at the zoom that suits a window and leaves the chart small i
 ## Devices
 
 - **iPhone**: `starhop-shots` (iPhone 17 Pro, iOS 27.2). Made once; never deleted.
+- **iPhone 6.9"**: `starhop-shots-max` (iPhone 17 Pro Max, iOS 27.2, 1320 x 2868 native), made once and never deleted. `--device phonemax`
+  takes the phone's lines in `shots.txt` (not the site's) into `raw/phonemax/`, and `config.json`'s `iphone-69` composes them
+  into `out/iphone-69/` with the same layout on the 1320 canvas the spec is written for.
 - **iPad 13"**: `starhop-ipad13` (iPad Pro 13-inch M5, iOS 27.2), shot in portrait (a fresh iPad boots in portrait
   and nothing turns it), so the frames are the native 2064 x 2752.
 - **Mac**: the real app window, 1440 x 900 points (2880 x 1800 pixels). `capture.sh` has the app write its window's
