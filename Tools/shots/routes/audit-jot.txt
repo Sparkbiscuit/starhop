@@ -1,0 +1,25 @@
+# Route sheet, Jot and Listen for the whole-app audit (docs/design/desk/2026-11-28-app-audit.md). Route: docs/design/navigation.md
+# and usability-2.md (Find a Path); Jot: docs/design/desk/2026-11-17-jot.md; Listen: docs/design/listen.md.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+# The route is Wasted to Saving Up (Wasted, Ritual, Saving Up is a chain in the seed); one title opens it with only From
+# filled. Listen has canned answers (-StarhopListen) since the simulator has no microphone: -StarhopLink starhop://listen
+# opens Jot with From listening, and a long -StarhopListenDelay holds the listening state. Listen is not on a Mac without
+# a microphone unless -StarhopListen is passed, which it is here.
+phone|route|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving
+ipad|route|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving
+mac|route|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving
+phone|route-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving
+phone|route-from-only|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted
+phone|route-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|jot-empty|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopJot open
+ipad|jot-empty|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopJot open
+mac|jot-empty|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopJot open
+ipad|jot-both|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopJot Wasted|Messy
+mac|jot-both|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopJot Wasted|Messy
+phone|jot-both-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopJot Wasted|Messy -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|listen-heard|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopLink starhop://listen -StarhopListen match:Ritual
+ipad|listen-heard|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopLink starhop://listen -StarhopListen match:Ritual
+mac|listen-heard|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopLink starhop://listen -StarhopListen match:Ritual
+phone|listen-listening|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopLink starhop://listen -StarhopListen match:Ritual -StarhopListenDelay 60
+phone|listen-nomatch|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopLink starhop://listen -StarhopListen nomatch
+phone|listen-denied|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopLink starhop://listen -StarhopListen denied
