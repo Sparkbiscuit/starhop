@@ -85,4 +85,43 @@ One thing to know: the exception is gone by making the old exception the rule fo
 
 ## Release hygiene
 
-*(Filled in below from the Release build and the checks on the branch.)*
+Checked on branch `m3-presubmit` at the merge of main's 12:40 plans commit. Report only, except where it says fixed.
+
+### Usage strings in the Info.plist
+
+Two, both in project.yml, both plain words and both in the built app's Info.plist:
+
+- `NSAppleMusicUsageDescription`: "Starhop searches Apple Music, plays whole songs if you subscribe, reads your playlists so you can add songs, and saves your sets as playlists when you ask."
+- `NSMicrophoneUsageDescription`: "Starhop listens only when you tap Listen, to name the song that's playing. The sound isn't saved."
+
+Nothing else the app does needs one: no photos, location, contacts, local network, speech, tracking or Bluetooth use anywhere in the code. **Two small untruths on the Mac, not fixed:** the microphone line says "tap" where the Mac clicks, and the Apple Music line says it saves sets as playlists, which the Mac can't (section 4). One string serves both platforms; giving the Mac its own means a per-platform build setting substituted into the plist, which touches project.yml tonight for a line few will read. Worth doing after 1.0 if the Mac prompt reads wrong to Nick.
+
+### The privacy manifest against privacy-uses.json
+
+`App/Resources/PrivacyInfo.xcprivacy` declares no tracking, no collected data, UserDefaults with CA92.1, and file timestamps with 3B52.1 and C617.1, and it's in the built app. It matches the three category and reason pairs in `Tools/release/privacy-uses.json`. **Fixed:** the JSON had 5 entries and had fallen behind the code; it now has 12 (the sidebar, Booth's saved night, Live Activity, Jot's hint, Star Map pins, the rating prompt, and the sync switch, with the AppModel count corrected from 4 to 5). Nothing checks this file automatically (Tools/release/README.md), so the scan was by hand:
+
+- **Boot time** (`systemUptime`, `mach_absolute_time`): none. The Star Map reads `CACurrentMediaTime`, which isn't on Apple's list.
+- **Disk space, active keyboard:** none.
+- **File timestamps:** two Mac-only uses, both listed (the djay snapshot's size and date check, 3B52.1; the sweep of leftover djay copies in the app's own temp folder, C617.1). The 3B52.1 one reads files in the Music folder the sandbox entitlement grants rather than one picked in a panel, which is the reason's nearest fit, not an exact one. The export sweep goes by folder names, not file dates.
+- **UserDefaults:** all the app's own domain. Nothing uses an App Group's defaults (the widget reads files in the group container), so CA92.1 alone is right.
+- **Widget extension:** no manifest, and none of these APIs in its code. **GRDB:** ships its own manifest in `GRDB_GRDB.bundle`, with no required-reason APIs.
+
+### Anything behind a Debug flag, in a Release build
+
+`App/Debug/` is whole-file `#if DEBUG` (the seed and scratch libraries, the soak driver, forced file states, the slow catalog, the import fixtures, the window snapshot). Every other use of `DebugFlags` sits inside `#if DEBUG`, since the type doesn't exist without it. **Proof, not reading:** a Release build for the simulator (unsigned) compiles, and the binary holds none of the harness's flag names or files (checked: Scratch, Reset, Soak driver, Seed, Booth, Demo, Fake, Import, Reanalyze, TouchScreen, NoBackground, FlipLayout, OpenSettings, NetworkSynthetic, ReviewPrompt, SlowCatalog, DebugFlags, DebugLaunch, ImportReviewFixtures, DebugFileStates). What is in it, and is by design:
+
+- **`StarhopSyncOff` and `StarhopSyncOn`** (`SyncLaunch`, in StarhopStore): hidden keys, read from the launch arguments or the app's defaults. Off is a kill switch for sync; On only matters on a simulator. No flag turns sync on in a Release build; `SyncLaunch.isOnInRelease` does, and it's still false.
+- **The soak cleanup** (`SoakCleanup`, run as the library opens on every device): it needs records only the 2026-11-18 soak made. A fresh install returns before it writes anything ("nothing to remove"), so no backup file appears. It ships the soak's record IDs as constants. **Not removed:** it still has work to do on Nick's devices until the cleanup has run on each; after that it can come out.
+- **`UIFileSharingEnabled`:** makes the app's Documents folder show in Files (On My iPhone > Starhop), which the soak cleanup's backup needed. For App Store users it's an empty folder with the app's name. Drop the key once the cleanup has run everywhere.
+
+The Mac in Release wasn't compiled here; the archive does it.
+
+## What only a device or a person can check
+
+Nothing below was run in a simulator tonight (the two Starhop ones were taken); the package tests, the iOS Debug and Release builds, the Mac Debug build and launch (`smoke-mac.sh`) and the strings check were.
+
+- **About Starhop, by eye on each device:** iPhone, the Library's More menu, "About Starhop" at its foot; iPad, the sidebar's foot row and the same menu; Mac, Starhop > About Starhop (the links in the panel are clickable and the last line says where the credits are) and Settings (⌘,), where the second tab is About. On each: the version and build read "Version 0.1.0 (N)", the three links open the pages in the browser, Acknowledgements opens a list of 294 songs that scrolls and whose rows open the Free Music Archive. Look for the row spacing and the dark surface on iPhone and iPad against the transition editor's, the Mac tabs' width (the General tab keeps its old size), and VoiceOver reading each row once.
+- **The rating prompt:** `-StarhopReviewPrompt seeded` on a simulator (the record then looks three days old), end a Booth night after three Mixed Ins, and the system's sheet comes up a few seconds after Booth closes. Without the flag a Debug build never asks. On a real device only a person sees whether the system lets it show (it limits itself to three a year), and TestFlight builds may show it too, which Nick will see.
+- **The Mac's Settings and About panel** under macOS 26 and 27: the tab bar's look, and whether the About panel's credits colour reads on both appearances.
+- **djay's key display:** section 1, ten indexes.
+- **A real rekordbox export with a play history:** section 5.
