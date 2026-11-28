@@ -26,7 +26,7 @@ enum OnboardingPage: Int, CaseIterable, Comparable, Sendable {
 @MainActor
 enum OnboardingSample {
     /// Page 2's route, from Now to Request.
-    static let route = ["demo:tidewater", "demo:glasshouse", "demo:low-orbit", "demo:last-tram-home", "demo:velvet-static"]
+    static let route = ["demo:tidewater", "demo:paper-lanterns", "demo:night-ferry", "demo:ferris-wheel", "demo:satellite-hearts"]
     /// Page 1's selected star.
     static let selected = "demo:tidewater"
     /// Page 3's nameplates, spread round the wheel.
@@ -283,7 +283,7 @@ struct OnboardingSky: View {
     }
 }
 
-/// Page 2's labels over the route's end stars: Now over Tidewater, Request over Velvet Static. They follow
+/// Page 2's labels over the route's end stars: Now over Tidewater, Request over Satellite Hearts. They follow
 /// the stars as the camera frames the route, and show once the route has drawn to them.
 private struct OnboardingRouteLabels: View {
     let network: NetworkModel
