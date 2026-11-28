@@ -1538,13 +1538,13 @@
       }
     },
     "booth.route" : {
-      "comment" : "Booth's route strip. The first argument is the requested song's title, the second how many hops (\"3 hops\" or \"3 hops, 1 untried\").",
+      "comment" : "Booth's path line. The first argument is the requested song's title, the second how many hops (\"3 hops\" or \"3 hops, 1 untried\").",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Path to %1$@ · %2$@"
+            "value" : "Path to %1$@, %2$@"
           }
         }
       }

@@ -7,7 +7,7 @@ import StarhopStore
 /// Booth's night, for the whole app (docs/design/booth.md): one night at a time, shared by every window and
 /// by the Mac's Booth window, and written down on every change so a crash or a swipe away resumes it
 /// exactly (Resume). The night itself is `BoothNight` (StarhopCore); this model reads the library around it
-/// (`plan`), finds Request's routes off the main actor, keeps Back's pill for five seconds, and saves what
+/// (`plan`), finds Request's routes off the main actor, keeps Back's "Back to" for five seconds, and saves what
 /// End offers.
 @Observable @MainActor
 final class BoothModel {
@@ -16,7 +16,8 @@ final class BoothModel {
         didSet { if night != oldValue { BoothStore.saveOpen(night) } }
     }
 
-    /// Back's pill, for five seconds after Mixed In ("Back to brand new chanel$").
+    /// What Back's own words name for five seconds after Mixed In ("Back to brand new chanel$"). Once a
+    /// pill; since the 2026-11-28 redesign it's Back's label, with no shape of its own.
     private(set) var backPill: BackPill?
 
     struct BackPill: Equatable {
@@ -451,6 +452,15 @@ final class BoothModel {
     /// The debug harness: a night already some way in (`-StarhopBoothMixed`).
     func debugReplace(_ night: BoothNight) {
         replaceNight(with: night)
+    }
+
+    /// `-StarhopBoothHistory <n>`: past nights put straight into Booth's history, as End Night would have,
+    /// so Recent Nights and the end sheet's list have something in them.
+    func debugSeedHistory(_ nights: [BoothStore.Ended]) {
+        for ended in nights.sorted(by: { $0.endedAt < $1.endedAt }) {
+            BoothStore.archive(ended.night, endedAt: ended.endedAt)
+        }
+        recentNights = BoothStore.recent()
     }
     #endif
 }

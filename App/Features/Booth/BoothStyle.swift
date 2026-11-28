@@ -12,19 +12,21 @@ extension Font {
     }
 }
 
-/// Booth's type sizes (docs/design/booth.md, Type and colour): the iPhone's, the iPad's and the Mac's, and
-/// the iPhone's at 1.25 for iPad portrait. Each is scaled with Dynamic Type relative to `.title` (one
-/// `@ScaledMetric` factor), so Booth still follows the user's text size.
+/// Booth's sizes (docs/design/booth.md, Type and colour): the iPhone's, the iPhone's in landscape at 0.82,
+/// the iPad's and the Mac's, and the iPhone's at 1.25 for iPad portrait. Each is scaled with Dynamic Type
+/// relative to `.title` (one `@ScaledMetric` factor), so Booth still follows the user's text size.
 struct BoothMetrics {
     enum Size {
-        /// iPhone, either orientation.
+        /// iPhone portrait, and any window too narrow for two columns.
         case phone
+        /// iPhone landscape: two columns, the type at 0.82 of portrait (Now 32, Up Next 27, cues 24).
+        case phoneLandscape
         /// iPad portrait: the iPhone's layout at 1.25 times.
         case padPortrait
         /// iPad landscape and the Mac window.
         case large
         /// An iPhone Duo half open on the table (docs/design/booth.md, Tabletop): the iPhone's sizes, with
-        /// Now at 44, Mixed In 96pt tall and the options' cards 60.
+        /// Now at 44 and Mixed In 96pt tall.
         case tabletop
     }
 
@@ -33,81 +35,187 @@ struct BoothMetrics {
     let scale: CGFloat
     let increasedContrast: Bool
 
-    private func pick(_ phone: CGFloat, _ large: CGFloat) -> CGFloat {
+    /// The layout's own factor for what the type table doesn't list (the strip, the bar, the stars, the
+    /// space between groups): 0.82 in iPhone landscape, 1.25 on iPad and the Mac.
+    var factor: CGFloat {
+        switch size {
+        case .phone, .tabletop: 1
+        case .phoneLandscape: 0.82
+        case .padPortrait, .large: 1.25
+        }
+    }
+
+    private func pick(_ phone: CGFloat, _ large: CGFloat, landscape: CGFloat) -> CGFloat {
         let base: CGFloat = switch size {
         case .phone, .tabletop: phone
+        case .phoneLandscape: landscape
         case .padPortrait: phone * 1.25
         case .large: large
         }
         return (base * scale).rounded()
     }
 
-    var now: CGFloat { size == .tabletop ? (44 * scale).rounded() : pick(40, 56) }
-    var upNext: CGFloat { pick(32, 44) }
-    var cues: CGFloat { pick(28, 36) }
-    var note: CGFloat { pick(22, 26) }
-    var optionTitle: CGFloat { pick(24, 28) }
+    /// An iPhone length, at this layout's factor and the text size.
+    func length(_ phone: CGFloat) -> CGFloat {
+        (phone * factor * scale).rounded()
+    }
+
+    /// An iPhone length at this layout's factor, whatever the text size: the space between groups.
+    func space(_ phone: CGFloat) -> CGFloat {
+        (phone * factor).rounded()
+    }
+
+    var now: CGFloat { size == .tabletop ? (44 * scale).rounded() : pick(40, 56, landscape: 32) }
+    var upNext: CGFloat { pick(32, 44, landscape: 27) }
+    var cues: CGFloat { pick(28, 36, landscape: 24) }
+    /// Up Next's how (technique, bars, flames) and its note.
+    var note: CGFloat { pick(20, 26, landscape: 17) }
+    var optionTitle: CGFloat { pick(23, 28, landscape: 20) }
     /// Could Work's titles are two smaller than Proven's, so a guess never looks like your own work.
-    var predictedTitle: CGFloat { pick(22, 26) }
-    var facts: CGFloat { pick(22, 28) }
-    var label: CGFloat { pick(13, 15) }
-    var reason: CGFloat { pick(17, 19) }
-    /// Now's artists and the bottom bar's words.
-    var secondary: CGFloat { pick(20, 22) }
-    var button: CGFloat { pick(22, 24) }
-    /// Back and Request. Where their words don't fit one line beside each other, the bar shows their glyphs
-    /// alone (`BoothScreen.foot`), which VoiceOver still reads by name.
-    var barText: CGFloat { secondary }
-    var mixedInHeight: CGFloat {
-        let base: CGFloat = size == .tabletop ? 96 : 72
-        return max(base, (base * scale).rounded())
+    var predictedTitle: CGFloat { pick(21, 26, landscape: 18) }
+    /// An option's key and BPM, in their fixed trailing columns.
+    var facts: CGFloat { pick(18, 20, landscape: 15) }
+    /// Now's and Up Next's key and BPM.
+    var headFacts: CGFloat { pick(20, 22, landscape: 17) }
+    var label: CGFloat { pick(15, 16, landscape: 13) }
+    var reason: CGFloat { pick(16, 19, landscape: 14) }
+    /// Now's artists, and the titles in Booth's sheets.
+    var secondary: CGFloat { pick(20, 24, landscape: 16) }
+    /// Back and Request, as words with their glyphs.
+    var barText: CGFloat { pick(20, 24, landscape: 17) }
+    /// "Mixed In", under the hop.
+    var hopText: CGFloat { pick(24, 30, landscape: 20) }
+    /// End, the clock and the path line.
+    var small: CGFloat { pick(17, 20, landscape: 15) }
+
+    /// The star column on the leading edge: every title starts at its edge.
+    var gutter: CGFloat {
+        let base: CGFloat = switch size {
+        case .phone, .tabletop: 26
+        case .phoneLandscape: 22
+        case .padPortrait, .large: 32
+        }
+        return (base * min(scale, 1.4)).rounded()
     }
-    var barHeight: CGFloat { max(56, (56 * scale).rounded()) }
-    var optionMinHeight: CGFloat {
-        let base: CGFloat = size == .tabletop ? 60 : 72
-        return max(base, (base * scale).rounded())
+
+    /// A star's diameter: Now 11, Up Next 9, the options 7 on iPhone.
+    func star(_ phone: CGFloat) -> CGFloat {
+        phone * factor * min(scale, 1.4)
     }
-    var margin: CGFloat { size == .phone || size == .tabletop ? 16 : 20 }
-    var border: CGFloat { increasedContrast ? 2 : 1 }
+
+    /// Hollow stars' stroke: 2pt with Increase Contrast.
+    var hollowStroke: CGFloat { increasedContrast ? 2 : 1.5 }
+    /// Mixed In's arc: 3pt, 4 with Increase Contrast.
+    var arcWidth: CGFloat { (increasedContrast ? 4 : 3) * factor }
+
+    var margin: CGFloat {
+        switch size {
+        case .phone, .phoneLandscape, .tabletop: 16
+        case .padPortrait: 28
+        case .large: 40
+        }
+    }
+
+    /// An option's least height: 56pt rows on iPhone, never under a 44pt target.
+    var optionMinHeight: CGFloat { max(44, length(size == .tabletop ? 60 : 56)) }
+    /// Back's and Request's least target: 88 by 64 on iPhone. The targets don't grow with the text size (the
+    /// words and glyphs do), so the bottom row still fits an iPhone's width at AX5.
+    var barTarget: CGSize { CGSize(width: max(88, space(88)), height: max(56, space(64))) }
+    /// The hop's field: at least 136 by 84, whatever the layout; larger text grows it from inside.
+    var hopField: CGSize {
+        CGSize(width: max(136, space(136)), height: max(size == .tabletop ? 96 : 84, space(84)))
+    }
+
     /// Section labels go to `boothInk2` with Increase Contrast.
     var labelColor: Color { increasedContrast ? .boothInk2 : .ink3 }
 }
 
-/// A Booth section label: NOW, UP NEXT, IN THE SET, PROVEN, COULD WORK, in capitals with 0.08em tracking.
-/// On a card (Up Next's `surface2`) `ink3` measures 3.6:1, so the label there is `ink2` (7:1); on black it's
-/// `ink3` (4.6:1), as the spec has it.
+/// A Booth section label: Now, Up Next, In the Set, Proven, Could Work, title case as written, semibold, no
+/// tracking, `ink3` on black (4.6:1).
 struct BoothLabel: View {
     let text: LocalizedStringResource
     let metrics: BoothMetrics
-    var onCard = false
 
-    init(_ text: LocalizedStringResource, _ metrics: BoothMetrics, onCard: Bool = false) {
+    init(_ text: LocalizedStringResource, _ metrics: BoothMetrics) {
         self.text = text
         self.metrics = metrics
-        self.onCard = onCard
     }
 
     var body: some View {
         Text(text)
-            .textCase(.uppercase)
             .font(.booth(metrics.label, weight: .semibold))
-            .tracking(metrics.label * 0.08)
-            .foregroundStyle(onCard && !metrics.increasedContrast ? Color.ink2 : metrics.labelColor)
+            .foregroundStyle(metrics.labelColor)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A key at Booth size: the code in its key colour on a 16% tint, monospaced, 8pt corners. With
-/// `played`, the tuning fork says the song is played in this key for the hop, as in the tree (`⑂ 2B`). No
-/// key is the badge's shape in a solid `ink3` outline, empty, never a "?" (docs/design/usability-1.md, 2),
-/// with a small spinner while `songID` waits to be analysed.
-struct BoothKeyBadge: View {
+/// A song's star, as the Star Map draws it (docs/design/booth.md, The look): a dot in its key colour.
+/// Hollow for a guess (the map's "not tried yet"), and with the selection ring for Now (or the option the
+/// Mac's arrow keys are on). No key is `ink3`.
+struct BoothStar: View {
+    let key: MusicalKey?
+    let diameter: CGFloat
+    var hollow = false
+    var ringed = false
+    var stroke: CGFloat = 1.5
+
+    var body: some View {
+        let color = key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink3
+        ZStack {
+            if ringed {
+                Circle()
+                    .stroke(Color.boothInk, lineWidth: 1.5)
+                    .frame(width: diameter * 1.9, height: diameter * 1.9)
+            }
+            if hollow {
+                Circle()
+                    .strokeBorder(color, lineWidth: stroke)
+                    .frame(width: diameter, height: diameter)
+            } else {
+                Circle()
+                    .fill(color)
+                    .frame(width: diameter, height: diameter)
+            }
+        }
+        .frame(width: diameter * 2, height: diameter * 2)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A line led by its star in the gutter: the star sits on the first line's capitals, and the content starts
+/// at the gutter's edge, so Now, Up Next and the options share one left line. With no star the gutter is
+/// left empty.
+struct BoothGutterRow<Content: View>: View {
+    let star: BoothStar?
+    let gutter: CGFloat
+    /// The first line's font size, to sit the star on its capitals.
+    let lineSize: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        // SF Pro's capitals are about 0.7 of the size: the star's centre at half their height.
+        let lift = lineSize * 0.35
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ZStack {
+                if let star { star }
+            }
+            // Every star's centre at 30% of the gutter, so they make one column.
+            .frame(width: gutter * 0.6)
+            .frame(width: gutter, alignment: .leading)
+            .alignmentGuide(.firstTextBaseline) { [lift] d in d[VerticalAlignment.center] + lift }
+            content
+        }
+    }
+}
+
+/// A key at Booth size: its code in its key colour, monospaced semibold, and nothing round it. With
+/// `played`, the tuning fork says the song is played in this key for the hop (`⑂ 2B`). No key is empty
+/// (never a "?"; docs/design/usability-1.md, 2), with a small spinner while `songID` waits to be analysed.
+struct BoothKeyCode: View {
     let key: MusicalKey?
     let size: CGFloat
     var played = false
     var songID: String?
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 8, style: .continuous) }
 
     var body: some View {
         HStack(spacing: size * 0.2) {
@@ -116,24 +224,33 @@ struct BoothKeyBadge: View {
                     .font(.booth(size * 0.75, weight: .semibold))
                     .accessibilityHidden(true)
             }
-            // "12B" sets an empty badge's size, so it's as big as a full one.
-            Text(verbatim: key.map(KeyName.code) ?? "12B")
-                .font(.booth(size, weight: .semibold, design: .monospaced))
-                .opacity(key == nil ? 0 : 1)
-                // "8A, A minor", as every other key badge says it, not the bare code.
-                .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
-        }
-        .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.boothInk2)
-        .padding(.horizontal, size * 0.35)
-        .padding(.vertical, size * 0.1)
-        .background(key.map { KeyPalette.base($0).opacity(0.16) } ?? .clear, in: shape)
-        .overlay {
-            if key == nil {
-                shape.strokeBorder(Color.ink3, style: EmptyKeyBadge.outline)
-                if let songID { KeyFindingSpinner(songID: songID, diameter: size * 0.8) }
+            if let key {
+                Text(verbatim: KeyName.code(key))
+                    .font(.booth(size, weight: .semibold, design: .monospaced))
+                    // "8A, A minor", as every other key says it, not the bare code.
+                    .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
+            } else if let songID {
+                KeyFindingSpinner(songID: songID, diameter: size * 0.8)
             }
         }
+        .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.boothInk2)
         .fixedSize()
+    }
+}
+
+/// A BPM at Booth size: monospaced digits in `boothInk2`.
+struct BoothBPM: View {
+    let bpm: Double?
+    let size: CGFloat
+
+    var body: some View {
+        if let bpm {
+            Text(verbatim: BPMText.whole(bpm))
+                .font(.booth(size))
+                .monospacedDigit()
+                .foregroundStyle(Color.boothInk2)
+                .fixedSize()
+        }
     }
 }
 
@@ -195,6 +312,11 @@ enum BoothText {
         if let fixed = DebugFlags.string("StarhopBoothClock") { return fixed }
         #endif
         return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    /// Facts said as a list, "Echo out, 8 bars": commas, never a chain joined by " · " (art-bar.md, 13).
+    static func list(_ words: [String]) -> String {
+        words.formatted(.list(type: .and, width: .narrow))
     }
 
     /// Now, read as one element: "Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM", and the

@@ -7,8 +7,9 @@ import XCTest
 /// landscape.
 final class BoothTests: StarhopUITestCase {
     /// From the set page's toolbar: Booth opens on the set's first song with In the Set leading the
-    /// options. An option becomes Up Next, Mixed In makes it Now (Back's pill shows), Back takes it back,
-    /// and End Night closes Booth.
+    /// options, and Mixed In (the hop) there but disabled. An option becomes Up Next and Mixed In wakes, a
+    /// field at least 136 by 84 that never covers Up Next; Mixed In makes it Now and Back's own words read
+    /// "Back to" the song it left; Back takes it back, and End Night closes Booth.
     @MainActor
     func testBoothFromASet() throws {
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest chain")
@@ -20,23 +21,36 @@ final class BoothTests: StarhopUITestCase {
         let now = byID(app, "booth.now")
         waitFor(now, "Booth's Now", settle: 1)
         let option = byID(app, "booth.option.set")
-        waitFor(option, "In the Set's card")
+        waitFor(option, "In the Set's row")
+        let mixedIn = byID(app, "booth.mixedIn")
+        XCTAssertTrue(mixedIn.exists, "Mixed In, the hop, is in the bottom row before anything's picked")
+        XCTAssertFalse(mixedIn.isEnabled, "Mixed In is disabled with no Up Next")
         attachShot("booth-set")
         try audit(app, "Booth, from a set", known: [.boothType, .boothTruncation])
 
         option.tap()
-        let mixedIn = byID(app, "booth.mixedIn")
-        waitFor(mixedIn, "Mixed In, once there's an Up Next", settle: 0.8)
-        XCTAssertTrue(byID(app, "booth.upNext").exists, "Up Next")
+        let upNext = byID(app, "booth.upNext")
+        waitFor(upNext, "Up Next, once an option is picked", settle: 0.8)
+        XCTAssertTrue(mixedIn.isEnabled, "Mixed In, once there's an Up Next")
+        XCTAssertGreaterThanOrEqual(mixedIn.frame.width, 136, "Mixed In's field is at least 136pt wide")
+        XCTAssertGreaterThanOrEqual(mixedIn.frame.height, 84, "Mixed In's field is at least 84pt tall")
+        XCTAssertFalse(mixedIn.frame.intersects(upNext.frame), "Mixed In never covers Up Next: \(mixedIn.frame) over \(upNext.frame)")
         attachShot("booth-upnext")
         try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation, .boothBandLine])
+        try assertHitTargets(app, "Booth, with Up Next")
 
+        // "Now, Wasted by Kiiara, …": the title runs to " by ".
+        let left = now.label.dropFirst("Now, ".count).components(separatedBy: " by ").first ?? ""
         mixedIn.tap()
-        let pill = byID(app, "booth.backPill")
-        waitFor(pill, "Back's pill after Mixed In", settle: 0.5)
+        let back = byID(app, "booth.back")
+        let backTo = app.buttons.matching(NSPredicate(format: "identifier == 'booth.back' AND label BEGINSWITH 'Back to'")).firstMatch
+        waitFor(backTo, "Back's words reading \"Back to …\" after Mixed In", settle: 0.5)
+        XCTAssertTrue(backTo.label.contains(left), "Back reads Back to \(left): \(backTo.label)")
+        XCTAssertFalse(byID(app, "booth.backPill").exists, "no pill: Back's own words say it")
         XCTAssertTrue(byID(app, "booth.pickNext").exists, "Up Next collapses after Mixed In")
+        XCTAssertFalse(mixedIn.isEnabled, "Mixed In is disabled again, with no Up Next")
         attachShot("booth-mixed", settle: 0.3)
-        byID(app, "booth.back").tap()
+        back.tap()
         waitFor(byID(app, "booth.upNext"), "the song mixed in, back as Up Next", settle: 0.8)
 
         byID(app, "booth.end").tap()
@@ -73,7 +87,7 @@ final class BoothTests: StarhopUITestCase {
         waitFor(byID(app, "booth.route"), "the route strip", settle: 1.5)
         waitFor(byID(app, "booth.upNext"), "the route's first song as Up Next", settle: 0.5)
         attachShot("booth-request")
-        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation])
+        try audit(app, "Booth, with a request", known: [.boothType, .boothTruncation, .boothBandLine])
     }
 
     /// With no song on, Booth asks what's playing above its search, and a pick begins the night. Reached as
@@ -121,8 +135,11 @@ extension KnownIssue {
 
     /// Could Work's second line is two colours, the band's word then the reason (usability-2, 8, addendum).
     /// The audit can't name its node and fails its contrast, though both runs carry resolved colours: on
-    /// screen the band's word is 8.2:1 (bandTrick #FF9044 on surface1 #0E1420) and the reason about 11:1
-    /// (boothInk2). It appeared with the two-colour line (2026-11-18) and only on the cards it's on.
+    /// Booth's black the band's word is about 9:1 (bandTrick #FF9044) and the reason 13:1 (boothInk2). It
+    /// appeared with the two-colour line (2026-11-18) and only on the rows it's on. The redesign (booth.md,
+    /// 2026-11-28) added two more lines of two colours, read the same way: an untried Up Next's band and
+    /// reason, and the path line ("Path to" in boothInk2 at 13:1, the song in boothInk). With a request,
+    /// both show, and the audit fails two unnamed nodes it hadn't before.
     static var boothBandLine: KnownIssue {
         KnownIssue(name: "Could Work's two-colour reason line, unnamed to the audit", types: .contrast, place: .unnamed)
     }

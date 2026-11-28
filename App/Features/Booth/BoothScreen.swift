@@ -4,17 +4,19 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Booth (docs/design/booth.md): the screen beside the controller on the night. Pure black, huge type, one
-/// thumb. Now, Up Next (the song picked to mix into, with how), the gold Mixed In, and the options below:
-/// In the Set, Proven, Could Work. Back and Request sit in the thumb's reach; End is top leading, and the
-/// night so far draws a constellation across the top beside the clock.
+/// Booth (docs/design/booth.md): the screen beside the controller on the night. A star chart's page, not a
+/// dashboard: type on black, grouped by space, each song led by its star in the gutter. Now (its star
+/// ringed), Up Next (the song picked to mix into, with how), and the options: In the Set, Proven, Could
+/// Work. Back and Request are words with their glyphs; Mixed In is the hop itself, Now's star to Up Next's
+/// on a gold arc. End is top leading, and the night so far draws a constellation across the top beside the
+/// clock. No card, border, rail, chip, capsule, divider or surface anywhere (art-bar.md, rule 16).
 ///
-/// iPhone portrait is one column with Now and Up Next pinned and the options scrolling under them; iPad and
-/// iPhone landscape, and a Mac window wider than 900pt, are two columns (55% and 45%). iPad portrait is the
-/// iPhone layout at 1.25 times. At accessibility text sizes everything scrolls together, so nothing in Now
-/// or Up Next is cut. An iPhone Duo half open is the tabletop (Now and Up Next standing, the options and
-/// Mixed In flat under the hands) or the book (the two columns split at the fold), behind
-/// `BoothTabletop.isEnabled`.
+/// iPhone portrait is one column with Now and Up Next pinned and the options scrolling under them; iPhone
+/// and iPad landscape, and a Mac window wider than 900pt, are two columns, Now and Up Next leading with
+/// Mixed In at that column's foot, the options trailing with Request at theirs. iPad portrait is the iPhone
+/// layout at 1.25 times. At accessibility text sizes everything scrolls together, so nothing in Now or Up
+/// Next is cut. An iPhone Duo half open is the tabletop (Now and Up Next standing, the options and Mixed In
+/// flat under the hands) or the book (the two columns split at the fold), behind `BoothTabletop.isEnabled`.
 ///
 /// Booth never makes sound: it stops any preview as it appears, and has no play buttons.
 struct BoothScreen: View {
@@ -27,6 +29,7 @@ struct BoothScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.self) private var environment
     @ScaledMetric(relativeTo: .title) private var typeScale: CGFloat = 100
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -38,6 +41,10 @@ struct BoothScreen: View {
     @State private var isNoteExpanded = false
     /// The constellation's newest hop line, drawing in after Mixed In.
     @State private var reveal = 1.0
+    /// How far Mixed In's arc has drawn: at rest it's whole, and Mixed In draws it again, star to star.
+    @State private var hopDrawn = 1.0
+    /// Mixed In's arc is drawing; Up Next moves into Now when it's done.
+    @State private var isHopping = false
     /// The option the Mac's arrow keys are on.
     @State private var keyedOption: String?
     @FocusState private var isFocused: Bool
@@ -68,10 +75,12 @@ struct BoothScreen: View {
             let metrics = BoothMetrics(size: layout.metricsSize, scale: typeScale / 100, increasedContrast: contrast == .increased)
             let plan = booth.plan
             let read = readPosture(size: proxy.size)
+            let edges = Edges(safeArea: proxy.safeAreaInsets, metrics: metrics)
             ZStack {
                 Color.boothBlack.ignoresSafeArea()
                 if booth.night?.played.isEmpty != false {
                     empty(metrics)
+                        .padding(.top, edges.top)
                 } else if case .tabletop(let fold) = posture {
                     tabletop(
                         plan: plan,
@@ -80,13 +89,13 @@ struct BoothScreen: View {
                     )
                     .transition(.opacity)
                 } else if case .book(let fold) = posture {
-                    wide(plan: plan, metrics: metrics, width: proxy.size.width, fold: fold)
+                    wide(plan: plan, metrics: metrics, width: proxy.size.width, edges: edges, fold: fold)
                         .transition(.opacity)
                 } else if layout.isWide {
-                    wide(plan: plan, metrics: metrics, width: proxy.size.width)
+                    wide(plan: plan, metrics: metrics, width: proxy.size.width, edges: edges)
                         .transition(.opacity)
                 } else {
-                    narrow(plan: plan, metrics: metrics)
+                    narrow(plan: plan, metrics: metrics, edges: edges)
                         .transition(.opacity)
                 }
             }
@@ -240,12 +249,32 @@ struct BoothScreen: View {
         }
 
         var metricsSize: BoothMetrics.Size {
-            guard regularWidth else { return .phone }
             #if os(macOS)
-            return .large
+            return isWide ? .large : .padPortrait
             #else
+            // An iPhone on its side, the Max's regular width included: the iPhone's type at 0.82.
+            if isWide, size.height < 500 { return .phoneLandscape }
+            guard regularWidth else { return .phone }
             return isWide ? .large : .padPortrait
             #endif
+        }
+    }
+
+    /// Where Booth's content starts and ends inside the window. The bottom row sits lower than the safe area
+    /// on a phone (the home indicator's strip is touchable), so Up Next and the options keep their room; the
+    /// Mac's window buttons get 40pt over End.
+    private struct Edges {
+        let top: CGFloat
+        let bottom: CGFloat
+
+        init(safeArea: EdgeInsets, metrics: BoothMetrics) {
+            #if os(macOS)
+            top = max(0, 40 - safeArea.top)
+            #else
+            top = metrics.size == .large || metrics.size == .padPortrait ? 12 : 0
+            #endif
+            let roomy = metrics.size == .large || metrics.size == .padPortrait
+            bottom = max(safeArea.bottom - 20, 0) + (roomy ? 12 : 2)
         }
     }
 
@@ -254,80 +283,131 @@ struct BoothScreen: View {
         dynamicTypeSize.isAccessibilitySize
     }
 
-    private func narrow(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+    /// At accessibility sizes Back and Request are their glyphs, named for VoiceOver, so the hop keeps the
+    /// middle of the row.
+    private var barGlyphsOnly: Bool {
+        dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// One column: the top, Now and Up Next pinned, the options scrolling under them and fading into black
+    /// over 40pt above the bottom row (Back, Mixed In, Request).
+    private func narrow(plan: BoothPlan, metrics: BoothMetrics, edges: Edges) -> some View {
         VStack(spacing: 0) {
             topBar(metrics)
-            routeStrip(metrics)
+            routeLine(metrics)
             if scrollsTogether {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        playing(plan: plan, metrics: metrics)
-                        options(plan: plan, metrics: metrics)
+                    VStack(alignment: .leading, spacing: 0) {
+                        playing(plan: plan, metrics: metrics, gap: metrics.space(30))
+                        options(plan: plan, metrics: metrics, firstTop: metrics.space(30))
                     }
+                    .padding(.top, metrics.space(8))
+                    .padding(.bottom, metrics.space(40))
                     .padding(.horizontal, metrics.margin)
-                    .padding(.vertical, 12)
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) { pinnedMixedIn(metrics) }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .bottom) { fade(metrics.space(40)) }
+                // Now's ring reaches past the gutter's star column into the margin: the scroll view runs
+                // to the window's edges, so it doesn't clip the ring, and the words stay where they were.
+                .padding(.horizontal, -metrics.margin)
             } else {
                 // Pinned at its full height: the options' scroll view takes what's left, and never squeezes
                 // the note to one line.
-                playing(plan: plan, metrics: metrics)
-                    .padding(.horizontal, metrics.margin)
-                    .padding(.vertical, 12)
+                playing(plan: plan, metrics: metrics, gap: metrics.space(30))
+                    .padding(.top, metrics.space(8))
                     .fixedSize(horizontal: false, vertical: true)
                 ScrollView {
-                    options(plan: plan, metrics: metrics)
-                        .padding(.horizontal, metrics.margin)
-                        .padding(.bottom, 12)
+                    options(plan: plan, metrics: metrics, firstTop: metrics.space(30))
+                        .padding(.bottom, metrics.space(40))
                 }
                 .scrollIndicators(.hidden)
-                .safeAreaInset(edge: .bottom, spacing: 0) { pinnedMixedIn(metrics) }
+                .overlay(alignment: .bottom) { fade(metrics.space(40)) }
             }
-            foot(metrics)
+            HStack(spacing: 0) {
+                backButton(metrics)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                hop(plan: plan, metrics: metrics, span: hopSpan(metrics, wide: false))
+                requestButton(metrics)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .modifier(BoothFoot())
+            .padding(.bottom, edges.bottom)
         }
+        .padding(.horizontal, metrics.margin)
+        .padding(.top, edges.top)
+        .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    /// Two columns, 55% and 45%; on a Duo half open as a book, split at the fold with nothing across it.
-    private func wide(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, fold: MapRect? = nil) -> some View {
-        let columns = fold.map { BoothFold.bookColumns(window: MapSize(width: width, height: 0), fold: $0) }
-            ?? (leading: Double(width * 0.55), trailing: Double(width * 0.45))
-        return HStack(alignment: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                topBar(metrics, showsClock: false)
-                routeStrip(metrics)
+    /// Two columns: Now and Up Next leading (half on iPhone, 55% on iPad and the Mac) with Mixed In at that
+    /// column's foot and Back leading it, never over Up Next; the options trailing with Request at their
+    /// foot. The night's strip and the path line run across the top, over both. On a Duo half open as a
+    /// book, the columns split at the fold with nothing across it.
+    private func wide(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, fold: MapRect? = nil) -> some View {
+        let inner = width - 2 * metrics.margin
+        let gap = max(metrics.space(40), fold.map { CGFloat($0.width) + 24 } ?? 0)
+        let split: CGFloat = metrics.size == .phoneLandscape ? 0.5 : 0.55
+        let leading = fold.map {
+            CGFloat(BoothFold.bookColumns(window: MapSize(width: Double(width), height: 0), fold: $0).leading)
+                - metrics.margin - gap / 2
+        } ?? (inner * split - gap / 2)
+        return VStack(alignment: .leading, spacing: 0) {
+            topBar(metrics)
+            routeLine(metrics)
+            HStack(alignment: .top, spacing: gap) {
                 ScrollView {
-                    playing(plan: plan, metrics: metrics)
-                        .padding(.horizontal, metrics.margin)
-                        .padding(.vertical, 12)
+                    playing(plan: plan, metrics: metrics, gap: metrics.space(18))
+                        .padding(.top, metrics.space(8))
+                        .padding(.bottom, metrics.space(8))
+                        .padding(.leading, metrics.margin)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
-                .safeAreaInset(edge: .bottom, spacing: 0) { pinnedMixedIn(metrics) }
-            }
-            .frame(width: columns.leading)
-            if let fold {
-                Color.boothBlack
-                    .frame(width: fold.width)
-                    .accessibilityHidden(true)
-            }
-            VStack(spacing: 0) {
-                // The clock keeps the screen's top trailing corner, over the options.
-                HStack {
-                    Spacer(minLength: 0)
-                    clock(metrics)
-                }
-                .padding(.horizontal, metrics.margin - 8)
-                .frame(minHeight: 44)
+                // Into the leading margin, as one column does, so Now's ring isn't clipped.
+                .frame(width: max(0, leading) + metrics.margin)
+                .padding(.leading, -metrics.margin)
                 ScrollView {
-                    options(plan: plan, metrics: metrics, firstTop: 0)
-                        .padding(.horizontal, metrics.margin)
-                        .padding(.vertical, 12)
+                    options(plan: plan, metrics: metrics, firstTop: metrics.space(14))
+                        .padding(.bottom, metrics.space(36))
                 }
                 .scrollIndicators(.hidden)
-                foot(metrics)
+                .overlay(alignment: .bottom) { fade(metrics.space(36)) }
             }
-            .frame(width: columns.trailing)
+            .frame(maxHeight: .infinity, alignment: .top)
+            HStack(spacing: gap) {
+                HStack(spacing: 0) {
+                    backButton(metrics)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    hop(plan: plan, metrics: metrics, span: hopSpan(metrics, wide: true))
+                    // Back's width again, so the hop sits in the middle of its column.
+                    Color.clear
+                        .frame(maxWidth: .infinity, maxHeight: 1)
+                        .accessibilityHidden(true)
+                }
+                .frame(width: max(0, leading))
+                requestButton(metrics)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .modifier(BoothFoot())
+            .padding(.bottom, edges.bottom)
         }
+        .padding(.horizontal, metrics.margin)
+        .padding(.top, edges.top)
+        .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    /// Mixed In's arc, star to star: 112pt in one column and 130 in two on iPhone, at 1.25 on iPad and the
+    /// Mac.
+    private func hopSpan(_ metrics: BoothMetrics, wide: Bool) -> CGFloat {
+        let base: CGFloat = wide ? 130 : 112
+        return metrics.size == .large || metrics.size == .padPortrait ? base * 1.25 : base
+    }
+
+    /// The options fade into black over the bottom of their scroll view.
+    private func fade(_ height: CGFloat) -> some View {
+        LinearGradient(colors: [Color.boothBlack.opacity(0), Color.boothBlack], startPoint: .top, endPoint: .bottom)
+            .frame(height: height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     // MARK: - The tabletop: an iPhone Duo half open on the table
@@ -373,6 +453,7 @@ struct BoothScreen: View {
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 topBar(metrics)
+                    .padding(.horizontal, metrics.margin)
                 // Fits whole, or shrinks its titles; at the largest text sizes it scrolls rather than cut.
                 ViewThatFits(in: .vertical) {
                     standing(plan: plan, metrics: metrics, nowWidth: parts.now.width)
@@ -390,11 +471,12 @@ struct BoothScreen: View {
                 .accessibilityHidden(true)
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    routeStrip(metrics)
+                    routeLine(metrics)
+                        .padding(.leading, metrics.margin)
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 0) {
                             tabletopUpNext(plan: plan, metrics: metrics)
-                            options(plan: plan, metrics: metrics, firstTop: booth.night?.upNext == nil ? 0 : 6, oneLine: true)
+                            options(plan: plan, metrics: metrics, firstTop: booth.night?.upNext == nil ? 0 : metrics.space(14), oneLine: true)
                         }
                         .padding(.leading, metrics.margin)
                         .padding(.trailing, 8)
@@ -403,7 +485,7 @@ struct BoothScreen: View {
                     .scrollIndicators(.hidden)
                 }
                 .frame(width: parts.options.width)
-                tabletopControls(metrics)
+                tabletopControls(plan: plan, metrics: metrics, width: parts.controls.width)
                     .frame(width: parts.controls.width)
             }
             .frame(width: size.width, height: parts.flat.height, alignment: .top)
@@ -431,7 +513,7 @@ struct BoothScreen: View {
             Group {
                 if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
                     let link = plan.upNextLink
-                    BoothUpNextCard(
+                    BoothUpNextBlock(
                         song: song, link: link,
                         untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
                         isOnRoute: next.source == .route && booth.night?.request != nil,
@@ -444,6 +526,7 @@ struct BoothScreen: View {
                         .font(.booth(metrics.cues))
                         .foregroundStyle(Color.boothInk2)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, metrics.gutter)
                         .accessibilityIdentifier("booth.pickNext")
                         .transition(.opacity)
                 }
@@ -456,39 +539,28 @@ struct BoothScreen: View {
         .allowsHitTesting(false)
     }
 
-    /// Up Next at the head of the flat half's options, on `surface2`: a tap shows its whole note under it.
+    /// Up Next at the head of the flat half's options, as a line of type led by its star: a tap shows its
+    /// whole note under it.
     @ViewBuilder
     private func tabletopUpNext(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID) {
             let link = plan.upNextLink
             let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
             Button {
                 guard !note.isEmpty else { return }
                 withAnimation(Motion.standard.animation(reduceMotion: reduceMotion)) { isNoteExpanded.toggle() }
             } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    // One line while UP NEXT, a few letters of the title and the key fit; otherwise (a
-                    // narrow column, the largest text sizes) UP NEXT above the title and its facts.
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 6) {
-                            BoothLabel(.boothLabelUpNext, metrics, onCard: true)
-                                .fixedSize()
-                            upNextTitleAndFacts(song: song, link: link, metrics: metrics)
-                        }
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 10) {
-                                BoothLabel(.boothLabelUpNext, metrics, onCard: true)
-                                    .fixedSize()
-                                upNextTitleAndFacts(song: song, link: link, metrics: metrics)
-                            }
-                            VStack(alignment: .leading, spacing: 6) {
-                                BoothLabel(.boothLabelUpNext, metrics, onCard: true)
-                                    .fixedSize()
-                                upNextTitleAndFacts(song: song, link: link, metrics: metrics)
-                            }
-                        }
+                VStack(alignment: .leading, spacing: metrics.space(4)) {
+                    BoothLabel(.boothLabelUpNext, metrics)
+                        .padding(.leading, metrics.gutter)
+                    BoothGutterRow(
+                        star: BoothStar(
+                            key: link?.nextKey ?? song.effectiveKey, diameter: metrics.star(7),
+                            hollow: link == nil, stroke: metrics.hollowStroke
+                        ),
+                        gutter: metrics.gutter, lineSize: metrics.optionTitle
+                    ) {
+                        upNextTitleAndFacts(song: song, link: link, metrics: metrics)
                     }
                     if isNoteExpanded, !note.isEmpty {
                         Text(verbatim: "\u{201C}\(note)\u{201D}")
@@ -496,14 +568,11 @@ struct BoothScreen: View {
                             .foregroundStyle(Color.boothInk2)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.leading, metrics.gutter)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
-                .background(Color.surface2, in: shape)
-                .overlay { shape.strokeBorder(Color.surface3, lineWidth: metrics.border) }
-                .contentShape(shape)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
@@ -519,10 +588,10 @@ struct BoothScreen: View {
     /// that, not the whole title).
     private func upNextTitleAndFacts(song: Song, link: BoothPlan.Link?, metrics: BoothMetrics) -> some View {
         let least = dynamicTypeSize.isAccessibilitySize ? 0 : metrics.optionTitle * 3.5
-        // At accessibility sizes the facts go under the title, as on the option cards.
+        // At accessibility sizes the facts go under the title, as on the options.
         let row = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
         return row {
             Text(verbatim: song.display.title)
                 .font(.booth(metrics.optionTitle, weight: .semibold))
@@ -531,22 +600,17 @@ struct BoothScreen: View {
                 .frame(minWidth: least, idealWidth: least, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(-1)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    upNextBadge(song: song, link: link, metrics: metrics)
-                    if let bpm = song.effectiveBPM {
-                        Text(verbatim: BPMText.whole(bpm))
-                            .font(.booth(metrics.facts, design: .monospaced))
-                            .foregroundStyle(Color.boothInk2)
-                            .fixedSize()
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    upNextKey(song: song, link: link, metrics: metrics)
+                    BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
                 }
-                upNextBadge(song: song, link: link, metrics: metrics)
+                upNextKey(song: song, link: link, metrics: metrics)
             }
         }
     }
 
-    private func upNextBadge(song: Song, link: BoothPlan.Link?, metrics: BoothMetrics) -> some View {
-        BoothKeyBadge(key: link?.nextKey ?? song.effectiveKey, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
+    private func upNextKey(song: Song, link: BoothPlan.Link?, metrics: BoothMetrics) -> some View {
+        BoothKeyCode(key: link?.nextKey ?? song.effectiveKey, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
     }
 
     private func tabletopUpNextSpoken(song: Song, note: String) -> String {
@@ -555,56 +619,30 @@ struct BoothScreen: View {
         return parts.joined(separator: ", ")
     }
 
-    /// The flat half's trailing 38%: Mixed In, gold, the column's width and 96pt tall, with Back and Request
-    /// under it, all at the edge nearest the DJ, away from the hinge. Back's pill sits above them.
-    private func tabletopControls(_ metrics: BoothMetrics) -> some View {
-        // At the largest text sizes in a short half, Mixed In comes down to the bar's height, and past that
-        // the column scrolls, so Request is never cut off.
-        ViewThatFits(in: .vertical) {
-            tabletopControlStack(metrics, mixedInHeight: nil)
-            tabletopControlStack(metrics, mixedInHeight: metrics.barHeight)
+    /// The flat half's trailing 38%: Mixed In, the hop (the arc at the column's width less 24pt, the field
+    /// 96pt tall), with Back and Request under it as words with their glyphs, all at the edge nearest the
+    /// DJ, away from the hinge. Narrower than 220pt, Back and Request are their glyphs.
+    private func tabletopControls(plan: BoothPlan, metrics: BoothMetrics, width: Double) -> some View {
+        let glyphsOnly = barGlyphsOnly || width < 220
+        // At the largest text sizes in a short half, the column scrolls, so Request is never cut off.
+        return ViewThatFits(in: .vertical) {
+            tabletopControlStack(plan: plan, metrics: metrics, width: width, glyphsOnly: glyphsOnly)
             ScrollView {
-                tabletopControlStack(metrics, mixedInHeight: metrics.barHeight)
+                tabletopControlStack(plan: plan, metrics: metrics, width: width, glyphsOnly: glyphsOnly)
             }
             .scrollIndicators(.hidden)
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.backPill)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("booth.foot")
+        .modifier(BoothFoot())
     }
 
-    private func tabletopControlStack(_ metrics: BoothMetrics, mixedInHeight: CGFloat?) -> some View {
-        VStack(spacing: 12) {
+    private func tabletopControlStack(plan: BoothPlan, metrics: BoothMetrics, width: Double, glyphsOnly: Bool) -> some View {
+        VStack(spacing: 8) {
             Spacer(minLength: 0)
-            if let pill = booth.backPill, let song = library.song(pill.songID) {
-                Button {
-                    booth.back()
-                } label: {
-                    Label {
-                        Text(.boothBackTo(song.display.title))
-                            .lineLimit(1)
-                    } icon: {
-                        Image(systemName: "arrow.uturn.backward")
-                    }
-                    .font(.booth(metrics.reason, weight: .semibold))
-                    .foregroundStyle(Color.boothInk)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(Color.surface3, in: Capsule())
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .transition(.opacity)
-                .accessibilityIdentifier("booth.backPill")
-            }
-            if booth.night?.upNext != nil {
-                mixedIn(metrics, height: mixedInHeight)
-                    .transition(upNextTransition)
-            }
-            ViewThatFits(in: .horizontal) {
-                bar(metrics, glyphsOnly: false, tight: true)
-                bar(metrics, glyphsOnly: true, tight: true)
-                bar(metrics, glyphsOnly: true, tight: true, stacked: true)
+            hop(plan: plan, metrics: metrics, span: max(80, CGFloat(width) - 24 - 16))
+            HStack(spacing: 0) {
+                backButton(metrics, glyphsOnly: glyphsOnly)
+                Spacer(minLength: 0)
+                requestButton(metrics, glyphsOnly: glyphsOnly)
             }
         }
         .padding(.leading, 4)
@@ -614,7 +652,7 @@ struct BoothScreen: View {
 
     // MARK: - The top: End, the constellation, the clock
 
-    private func topBar(_ metrics: BoothMetrics, showsClock: Bool = true) -> some View {
+    private func topBar(_ metrics: BoothMetrics) -> some View {
         let night = BoothConstellation.make(night: booth.night, library: library)
         return HStack(spacing: 12) {
             Button {
@@ -622,9 +660,9 @@ struct BoothScreen: View {
                 if night.stars.isEmpty { endNight() } else { isEnding = true }
             } label: {
                 Text(.boothEnd)
-                    .font(.booth((17 * metrics.scale).rounded(), weight: .semibold))
+                    .font(.booth(metrics.small))
                     .foregroundStyle(Color.boothInk2)
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -634,7 +672,10 @@ struct BoothScreen: View {
                 isNightListShown = true
             } label: {
                 ScrollView(.horizontal) {
-                    BoothConstellation(stars: night.stars, lines: night.lines, reveal: reveal)
+                    BoothConstellation(
+                        stars: night.stars, lines: night.lines, spacing: metrics.space(28),
+                        starSize: metrics.space(6), nowSize: metrics.space(10), height: 44, reveal: reveal
+                    )
                 }
                 .scrollIndicators(.hidden)
                 .defaultScrollAnchor(.trailing)
@@ -646,9 +687,8 @@ struct BoothScreen: View {
             .disabled(night.stars.isEmpty)
             .accessibilityLabel(Text(.boothSpokenConstellation(String(localized: .boothEndSongs(night.stars.count)))))
             .accessibilityIdentifier("booth.constellation")
-            if showsClock { clock(metrics) }
+            clock(metrics)
         }
-        .padding(.horizontal, metrics.margin - 8)
         .frame(minHeight: 44)
     }
 
@@ -656,53 +696,34 @@ struct BoothScreen: View {
     private func clock(_ metrics: BoothMetrics) -> some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             Text(verbatim: BoothText.clock(context.date))
-                .font(.booth((17 * metrics.scale).rounded(), weight: .medium))
+                .font(.booth(metrics.small))
                 .monospacedDigit()
                 .foregroundStyle(Color.boothInk2)
                 .fixedSize()
         }
     }
 
-    /// "Route to Levels · 3 hops", with ✕, while a request is open.
+    /// The path line while a request is open: plain text on black, no box. The path glyph, "Path to
+    /// **Levels**, 3 hops" (the song in `boothInk` semibold, the rest `boothInk2`), and ✕ (`ink3`, a 44pt
+    /// target).
     @ViewBuilder
-    private func routeStrip(_ metrics: BoothMetrics) -> some View {
+    private func routeLine(_ metrics: BoothMetrics) -> some View {
         if let request = booth.night?.request, let song = library.song(request.songID) {
-            HStack(spacing: 10) {
+            HStack(alignment: .center, spacing: metrics.space(10)) {
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
-                    .font(.booth(metrics.reason, weight: .semibold))
+                    .font(.booth(metrics.small))
                     .foregroundStyle(Color.boothInk2)
                     .accessibilityHidden(true)
-                Group {
-                    if let hops = request.hops {
-                        let count = hopsText(hops: hops, path: request.path ?? [])
-                        // One line when it fits; on a narrow phone the count goes under the song, whole,
-                        // rather than ending in an ellipsis.
-                        ViewThatFits(in: .horizontal) {
-                            Text(.boothRoute(song.display.title, count))
-                                .fixedSize()
-                            // Two lines that may each wrap, so nothing is ever cut (a long title, AX sizes).
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(.boothRouteFinding(song.display.title))
-                                Text(verbatim: count)
-                                    .font(.booth(metrics.reason, weight: .medium))
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                        }
-                    } else {
-                        Text(.boothRouteFinding(song.display.title))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .font(.booth(metrics.reason, weight: .semibold))
-                .foregroundStyle(Color.boothInk2)
-                .padding(.vertical, 6)
-                Spacer(minLength: 8)
+                routeText(request, title: song.display.title, metrics: metrics)
+                    .font(.booth(metrics.small))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button {
                     booth.dropRequest()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.booth(metrics.reason, weight: .semibold))
-                        .foregroundStyle(Color.boothInk2)
+                        .font(.booth((metrics.small * 0.88).rounded(), weight: .semibold))
+                        .foregroundStyle(metrics.increasedContrast ? Color.boothInk2 : Color.ink3)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -710,15 +731,28 @@ struct BoothScreen: View {
                 .accessibilityLabel(Text(.boothRouteClear))
                 .help(Text(.boothRouteClear))
                 .accessibilityIdentifier("booth.route.clear")
+                Spacer(minLength: 0)
             }
-            .padding(.leading, 14)
-            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .padding(.horizontal, metrics.margin)
-            .padding(.bottom, 4)
+            .padding(.leading, metrics.gutter)
             .transition(.opacity)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("booth.route")
         }
+    }
+
+    /// "Path to Levels, 3 hops, 1 untried" with the song picked out, or "Path to Levels" while it's found.
+    private func routeText(_ request: BoothNight.Request, title: String, metrics: BoothMetrics) -> Text {
+        let whole = request.hops.map { hops in
+            String(localized: .boothRoute(title, hopsText(hops: hops, path: request.path ?? [])))
+        } ?? String(localized: .boothRouteFinding(title))
+        var text = AttributedString(whole)
+        // Resolved colours, so the audit reads what's drawn (`BoothBandLine`).
+        text.foregroundColor = Color(Color.boothInk2.resolve(in: environment))
+        if let range = text.range(of: title) {
+            text[range].foregroundColor = Color(Color.boothInk.resolve(in: environment))
+            text[range].font = .booth(metrics.small, weight: .semibold)
+        }
+        return Text(text)
     }
 
     /// "3 hops", or "3 hops, 1 untried".
@@ -730,7 +764,8 @@ struct BoothScreen: View {
 
     // MARK: - Now, Up Next, Mixed In
 
-    private func playing(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+    /// Now, then Up Next `gap` under it (30pt on iPhone).
+    private func playing(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
                 BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
@@ -738,9 +773,7 @@ struct BoothScreen: View {
                     .transition(nowTransition)
             }
             upNext(plan: plan, metrics: metrics)
-        }
-        .overlayPreferenceValue(BoothHopAnchors.self) { anchors in
-            hopLine(plan: plan, anchors: anchors)
+                .padding(.top, gap)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
@@ -764,77 +797,29 @@ struct BoothScreen: View {
             : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .move(edge: .bottom).combined(with: .opacity))
     }
 
-    /// The hop line from just under Now's key badge, centred on it, to Up Next's card edge (desk
-    /// 2026-11-17-booth, 35). Only while both are there and the run is long enough to read as a line.
-    @ViewBuilder
-    private func hopLine(plan: BoothPlan, anchors: BoothHopAnchors.Value) -> some View {
-        if let badge = anchors.badge, let card = anchors.card, let nowID = plan.nowID,
-           let next = booth.night?.upNext, let song = library.song(next.songID) {
-            GeometryReader { proxy in
-                let from = proxy[badge]
-                let to = proxy[card]
-                let top = from.maxY + 3
-                if to.minY - top > 8 {
-                    let link = plan.upNextLink
-                    BoothHopLine(
-                        from: link?.nowKey ?? booth.nowPlayedKey ?? library.song(nowID)?.effectiveKey,
-                        to: link?.nextKey ?? song.effectiveKey,
-                        untried: link == nil
-                    )
-                    .frame(height: to.minY - top)
-                    .position(x: from.midX, y: (top + to.minY) / 2)
-                }
-            }
-            .allowsHitTesting(false)
-            .transition(.opacity)
-        }
-    }
-
+    /// Up Next, or with nothing picked one line, "Pick what's next" (28pt, `boothInk2`), and the options rise.
     @ViewBuilder
     private func upNext(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
-            // The hop line's room: `hopLine` draws it over this gap, from Now's badge to the card.
-            Color.clear
-                .frame(height: 36)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 12) {
-                BoothUpNextCard(
-                    song: song, link: link,
-                    untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
-                    isOnRoute: next.source == .route && booth.night?.request != nil,
-                    metrics: metrics, isNoteExpanded: $isNoteExpanded
-                )
-            }
-            .anchorPreference(key: BoothHopAnchors.self, value: .bounds) { BoothHopAnchors.Value(card: $0) }
+            BoothUpNextBlock(
+                song: song, link: link,
+                untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
+                isOnRoute: next.source == .route && booth.night?.request != nil,
+                metrics: metrics, isNoteExpanded: $isNoteExpanded
+            )
             .id(next.songID)
             .transition(upNextTransition)
         } else {
-            HStack(spacing: 8) {
-                BoothLabel(.boothLabelUpNext, metrics)
-                Text(.boothPickNext)
-                    .font(.booth(metrics.note))
-                    .foregroundStyle(Color.boothInk2)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            }
-            .padding(.top, 16)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("booth.pickNext")
-            .transition(.opacity)
-        }
-    }
-
-    /// Mixed In, pinned above the bottom bar whenever there's an Up Next, at every text size: at the
-    /// largest ones Now wraps and the cues stack, and Mixed In had scrolled below the fold (desk
-    /// 2026-11-17-booth, the blocker). On black, so options scrolling under it don't show through.
-    @ViewBuilder
-    private func pinnedMixedIn(_ metrics: BoothMetrics) -> some View {
-        if booth.night?.upNext != nil {
-            mixedIn(metrics)
-                .padding(.horizontal, metrics.margin)
-                .padding(.vertical, 10)
-                .background(Color.boothBlack)
-                .transition(upNextTransition)
+            Text(.boothPickNext)
+                .font(.booth(metrics.cues))
+                .foregroundStyle(Color.boothInk2)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
+                .padding(.leading, metrics.gutter)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("booth.pickNext")
+                .transition(.opacity)
         }
     }
 
@@ -847,39 +832,70 @@ struct BoothScreen: View {
         ).post()
     }
 
-    /// - Parameter height: its least height, when not `metrics.mixedInHeight`.
-    private func mixedIn(_ metrics: BoothMetrics, height: CGFloat? = nil) -> some View {
-        Button {
-            booth.mixIn()
-            announceNow()
+    /// Mixed In, the hop: Now's star to Up Next's on the gold arc, "Mixed In" under it, and the whole field
+    /// the target (at least 136 by 84). Disabled with no Up Next: the trailing star a hollow ring, the arc
+    /// and words at 40%.
+    private func hop(plan: BoothPlan, metrics: BoothMetrics, span: CGFloat) -> some View {
+        let next = booth.night?.upNext.flatMap { library.song($0.songID) }
+        let link = plan.upNextLink
+        let nowKey = link?.nowKey ?? booth.nowPlayedKey ?? plan.nowID.flatMap { library.song($0) }?.effectiveKey
+        return Button {
+            mixIn()
         } label: {
-            Text(.boothMixedIn)
-                .font(.booth(metrics.button, weight: .semibold))
-                .foregroundStyle(Color.goldInk)
-                .frame(maxWidth: .infinity, minHeight: height ?? metrics.mixedInHeight)
-                .background(Color.starGold, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            BoothHop(
+                from: nowKey, to: link?.nextKey ?? next?.effectiveKey, hasUpNext: next != nil,
+                untried: link == nil, span: span, metrics: metrics, drawn: hopDrawn
+            )
         }
-        .buttonStyle(PressableButtonStyle())
+        .buttonStyle(BoothHopButtonStyle())
+        // The bottom row's room goes to the hop first; Back and Request keep their least targets.
+        .layoutPriority(1)
+        .disabled(next == nil)
         .keyboardShortcut(.return, modifiers: .command)
+        .accessibilityLabel(Text(.boothMixedIn))
         // First in the rotor: it's what you reach for mid-mix.
         .accessibilitySortPriority(10)
         .accessibilityIdentifier("booth.mixedIn")
     }
 
+    /// Mixed In: the arc draws gold from Now's star to Up Next's (0.3s), then Up Next moves up into Now and
+    /// the strip gains its star. Under Reduce Motion there's no drawing, and Now and Up Next crossfade.
+    private func mixIn() {
+        guard !isHopping, booth.night?.upNext != nil else { return }
+        guard !reduceMotion else {
+            booth.mixIn()
+            announceNow()
+            return
+        }
+        isHopping = true
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { hopDrawn = 0 }
+        Task { @MainActor in
+            // A frame with the arc gone, so the draw starts from Now's star.
+            try? await Task.sleep(for: .milliseconds(16))
+            withAnimation(.easeOut(duration: 0.3)) { hopDrawn = 1 }
+            try? await Task.sleep(for: .milliseconds(300))
+            booth.mixIn()
+            announceNow()
+            isHopping = false
+        }
+    }
+
     // MARK: - Options
 
-    /// - Parameter firstTop: the space over the first label. Two columns pass 0, so it lines up with Now's
-    ///   label across the screen.
-    ///   `oneLine` makes each card one line, 60pt (the tabletop's flat half).
-    private func options(plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat = 12, oneLine: Bool = false) -> some View {
+    /// In the Set, Proven and Could Work: each label 14pt under the group before it (on iPhone), and the
+    /// rows under it with no dividers.
+    /// - Parameter firstTop: the space over the first label.
+    /// - Parameter oneLine: each row one line (the tabletop's flat half).
+    private func options(plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, oneLine: Bool = false) -> some View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
         let hasSetNext = plan.setNext.flatMap { library.song($0.songID) } != nil
-        return VStack(alignment: .leading, spacing: 10) {
+        let between = metrics.space(14)
+        return VStack(alignment: .leading, spacing: 0) {
             if let next = plan.setNext, let song = library.song(next.songID) {
-                BoothLabel(.boothLabelInTheSet, metrics)
-                    .padding(.top, firstTop)
-                BoothOptionCard(
+                optionLabel(.boothLabelInTheSet, metrics, top: firstTop)
+                BoothOptionRow(
                     song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID,
                     oneLine: oneLine
                 ) {
@@ -888,11 +904,10 @@ struct BoothScreen: View {
                 .accessibilityIdentifier("booth.option.set")
             }
             if !plan.proven.isEmpty {
-                BoothLabel(.boothLabelProven, metrics)
-                    .padding(.top, hasSetNext ? 12 : firstTop)
+                optionLabel(.boothLabelProven, metrics, top: hasSetNext ? between : firstTop)
                 ForEach(plan.proven) { link in
                     if let song = library.song(link.songID) {
-                        BoothOptionCard(
+                        BoothOptionRow(
                             song: song, link: link, prediction: nil, metrics: metrics, isKeyed: keyedOption == link.songID,
                             oneLine: oneLine
                         ) {
@@ -903,11 +918,10 @@ struct BoothScreen: View {
                 }
             }
             if !couldWork.isEmpty {
-                BoothLabel(.boothLabelCouldWork, metrics)
-                    .padding(.top, hasSetNext || !plan.proven.isEmpty ? 12 : firstTop)
+                optionLabel(.boothLabelCouldWork, metrics, top: hasSetNext || !plan.proven.isEmpty ? between : firstTop)
                 ForEach(couldWork) { prediction in
                     if let song = library.song(prediction.songID) {
-                        BoothOptionCard(
+                        BoothOptionRow(
                             song: song, link: nil, prediction: prediction, metrics: metrics,
                             isKeyed: keyedOption == prediction.songID, oneLine: oneLine
                         ) {
@@ -918,94 +932,95 @@ struct BoothScreen: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
-    // MARK: - The foot: Back's pill, Back and Request
-
-    private func foot(_ metrics: BoothMetrics) -> some View {
-        VStack(spacing: 8) {
-            if let pill = booth.backPill, let song = library.song(pill.songID) {
-                Button {
-                    booth.back()
-                } label: {
-                    Label {
-                        Text(.boothBackTo(song.display.title))
-                            .lineLimit(1)
-                    } icon: {
-                        Image(systemName: "arrow.uturn.backward")
-                    }
-                    .font(.booth(metrics.reason, weight: .semibold))
-                    .foregroundStyle(Color.boothInk)
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 44)
-                    .background(Color.surface3, in: Capsule())
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-                .accessibilityIdentifier("booth.backPill")
-            }
-            // Words and glyphs on one line; where the words don't fit beside each other (the largest text
-            // sizes), the glyphs alone, named for VoiceOver.
-            ViewThatFits(in: .horizontal) {
-                bar(metrics, glyphsOnly: false)
-                bar(metrics, glyphsOnly: true)
-            }
-        }
-        .padding(.horizontal, metrics.margin)
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.backPill)
-        .background(Color.boothBlack)
-        // A container VoiceOver walks into, named so the UI tests know Booth's own bottom bar.
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("booth.foot")
+    private func optionLabel(_ text: LocalizedStringResource, _ metrics: BoothMetrics, top: CGFloat) -> some View {
+        BoothLabel(text, metrics)
+            .padding(.leading, metrics.gutter)
+            .padding(.top, top)
+            .padding(.bottom, metrics.space(2))
     }
 
-    /// Back leading, Request trailing and filled. Back with nothing to take back stays where it is in `ink3`
-    /// (4.6:1, where the system's disabled dimming measured 1.9:1) and does nothing.
-    /// - Parameter tight: less room round the words, for the tabletop's narrower column.
-    /// - Parameter stacked: Request under Back, when the two can't sit side by side.
-    private func bar(_ metrics: BoothMetrics, glyphsOnly: Bool, tight: Bool = false, stacked: Bool = false) -> some View {
+    // MARK: - Back and Request
+
+    /// Back: `arrow.uturn.backward` and the word, `boothInk2`, no fill. For 5 seconds after Mixed In its own
+    /// words read "Back to brand new chanel$" (the title truncating), swapping in sequence (art-bar.md, 8).
+    /// With nothing to take back it stays where it is in `ink3` (4.6:1, where the system's disabled dimming
+    /// measured 1.9:1) and does nothing.
+    private func backButton(_ metrics: BoothMetrics, glyphsOnly: Bool? = nil) -> some View {
         let canGoBack = booth.night?.canGoBack == true
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: tight ? 6 : 12))
-        return layout {
-            Button {
-                if canGoBack { booth.back() }
-            } label: {
-                Label { Text(.boothBack) } icon: { Image(systemName: "arrow.uturn.backward") }
-                    .labelStyle(BarLabelStyle(glyphsOnly: glyphsOnly, trailingIcon: false))
-                    .font(.booth(metrics.barText, weight: .semibold))
-                    .foregroundStyle(canGoBack ? Color.boothInk : Color.ink3)
-                    .padding(.horizontal, tight ? 8 : 16)
-                    .frame(minWidth: metrics.barHeight, minHeight: metrics.barHeight)
-                    .contentShape(Rectangle())
+        let to = booth.backPill.flatMap { pill in library.song(pill.songID).map { (id: pill.id, title: $0.display.title) } }
+        let glyphsOnly = glyphsOnly ?? barGlyphsOnly
+        return Button {
+            if canGoBack { booth.back() }
+        } label: {
+            HStack(spacing: metrics.space(8)) {
+                Image(systemName: "arrow.uturn.backward")
+                    .accessibilityHidden(true)
+                if !glyphsOnly {
+                    ZStack(alignment: .leading) {
+                        if let to {
+                            Text(.boothBackTo(to.title))
+                                .id(to.id)
+                                .transition(Self.swap)
+                        } else {
+                            Text(.boothBack)
+                                .transition(Self.swap)
+                        }
+                    }
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.85)
+                }
             }
-            .buttonStyle(.plain)
-            .keyboardShortcut("z", modifiers: .command)
-            .accessibilityHidden(!canGoBack)
-            .accessibilityIdentifier("booth.back")
-            if !stacked {
-                Spacer(minLength: 0)
-            }
-            Button {
-                isRequesting = true
-            } label: {
-                Label { Text(.boothRequest) } icon: { Image(systemName: "magnifyingglass") }
-                    .labelStyle(BarLabelStyle(glyphsOnly: glyphsOnly, trailingIcon: true))
-                    .font(.booth(metrics.barText, weight: .semibold))
-                    .foregroundStyle(Color.boothInk)
-                    .padding(.horizontal, tight ? 14 : 22)
-                    .frame(minWidth: metrics.barHeight, minHeight: metrics.barHeight)
-                    .background(Color.surface3, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut("f", modifiers: .command)
-            .accessibilityIdentifier("booth.request")
+            .font(.booth(metrics.barText, weight: .medium))
+            .foregroundStyle(canGoBack ? Color.boothInk2 : Color.ink3)
+            .frame(minWidth: metrics.barTarget.width, minHeight: metrics.barTarget.height, alignment: .leading)
+            .contentShape(Rectangle())
+            .animation(.easeInOut(duration: 0.3), value: booth.backPill)
         }
+        .buttonStyle(.plain)
+        .keyboardShortcut("z", modifiers: .command)
+        .accessibilityLabel(to.map { Text(.boothBackTo($0.title)) } ?? Text(.boothBack))
+        .accessibilityHidden(!canGoBack)
+        .accessibilityIdentifier("booth.back")
+    }
+
+    /// Words swap in sequence: the old fades out before the new fades in, so no frame shows both.
+    private static let swap = AnyTransition.asymmetric(
+        insertion: .opacity.animation(.easeIn(duration: 0.15).delay(0.15)),
+        removal: .opacity.animation(.easeOut(duration: 0.15))
+    )
+
+    /// Request: the word and `magnifyingglass`, `boothInk`, no fill. It's brighter than Back because it's
+    /// used more, and that's the whole difference.
+    private func requestButton(_ metrics: BoothMetrics, glyphsOnly: Bool? = nil) -> some View {
+        let glyphsOnly = glyphsOnly ?? barGlyphsOnly
+        return Button {
+            isRequesting = true
+        } label: {
+            HStack(spacing: metrics.space(8)) {
+                if !glyphsOnly {
+                    Text(.boothRequest)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                Image(systemName: "magnifyingglass")
+                    .accessibilityHidden(true)
+            }
+            .font(.booth(metrics.barText, weight: .medium))
+            .foregroundStyle(Color.boothInk)
+            .frame(minWidth: metrics.barTarget.width, minHeight: metrics.barTarget.height, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("f", modifiers: .command)
+        .accessibilityLabel(Text(.boothRequest))
+        .help(Text(.boothRequest))
+        .accessibilityIdentifier("booth.request")
     }
 
     // MARK: - The empty state
@@ -1023,8 +1038,8 @@ struct BoothScreen: View {
                 BoothSearch(metrics: metrics, hint: .boothStartHint, onPick: { booth.begin(with: $0) }, showsRecentNights: true)
             }
             .frame(maxWidth: 640)
-            .padding(.horizontal, metrics.margin)
         }
+        .padding(.horizontal, metrics.margin)
         .frame(maxWidth: .infinity)
         // A container, so its name stays its own: on a plain stack it named every element inside, the search
         // field too.
@@ -1083,24 +1098,12 @@ struct BoothScreen: View {
     #endif
 }
 
-/// The bottom bar's labels: "↶ Back" and "Request ⌕" on one line each, or the glyphs alone. The words stay
-/// the label VoiceOver reads either way.
-private struct BarLabelStyle: LabelStyle {
-    let glyphsOnly: Bool
-    let trailingIcon: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        if glyphsOnly {
-            Label(configuration)
-                .labelStyle(.iconOnly)
-        } else {
-            HStack(spacing: 8) {
-                if !trailingIcon { configuration.icon }
-                configuration.title
-                    .lineLimit(1)
-                    .fixedSize()
-                if trailingIcon { configuration.icon }
-            }
-        }
+/// Booth's bottom row, Back, Mixed In and Request: a container VoiceOver walks into, named so the UI tests
+/// know it. Nothing behind it but the night.
+private struct BoothFoot: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("booth.foot")
     }
 }

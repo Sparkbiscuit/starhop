@@ -13,3 +13,10 @@ phone|booth-6-empty|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth em
 phone|booth-7-end|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothSheet end
 phone|booth-set-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven
 ipad|booth-portrait|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven
+# Booth's history and the replace question (shoot.sh has no demo store; the store pipeline installs that):
+# Recent Nights under the empty state's search, the end sheet with three past nights, the question a second
+# night asks, and iPhone landscape. -StarhopReset clears Booth's history, so each route's nights are its own.
+phone|booth-8-recent|dark|-StarhopReset YES -StarhopImport @seed -StarhopBooth empty -StarhopBoothHistory 3
+phone|booth-9-end-history|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 3 -StarhopBoothHistory 3 -StarhopBoothSheet end
+phone|booth-10-replace|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothMixed 2 -StarhopBoothReplace YES
+phone|booth-11-landscape|dark|-StarhopReset YES -StarhopImport @seed -StarhopDemoSet YES -StarhopOrientation landscape -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven

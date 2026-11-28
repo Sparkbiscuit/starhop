@@ -185,7 +185,12 @@ import SwiftUI
 ///   `-StarhopBoothTabletop tabletop|book[,<seconds>]` turns the iPhone Duo's half-open Booth on and stands in for the
 ///   hinge: half open at 110° with the fold across the middle of the window (or down it), on any device;
 ///   any other value turns it on with the real hinge (read by `BoothTabletop`).
-///   `-StarhopBoothPillSeconds <seconds>` keeps Back's pill up that long instead of five seconds.
+///   `-StarhopBoothPillSeconds <seconds>` keeps Back's "Back to" up that long instead of five seconds.
+///   `-StarhopBoothHistory <n>` seeds n nights ended in the last week (on the library's songs, the newest last
+///   night), so Recent Nights and the end sheet's list have some; on its own it leaves Booth closed.
+///   `-StarhopBoothReplace YES` asks the replace-night question over the window, as starting Booth from a set
+///   page or a song does while a night is open (on the `-StarhopBooth` night, or the first set's, with a song
+///   mixed in if none was).
 ///   `-StarhopBoothDemo YES` adds three made-up transitions out of Now (the best with cues, a technique,
 ///   bars, a played key and a note), and `-StarhopBoothUpNext proven` makes the best of them Up Next;
 ///   `-StarhopBoothDemo after` adds them out of the Now the mixes leave instead, and `-StarhopBoothUpNext

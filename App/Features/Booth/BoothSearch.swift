@@ -64,11 +64,7 @@ struct BoothSearch: View {
                     }
                     if results.isEmpty, catalog.query == trimmed, !catalog.results.isEmpty {
                         HStack {
-                            Text(.jotAppleMusic)
-                                .textCase(.uppercase)
-                                .font(.booth(metrics.label, weight: .semibold))
-                                .tracking(metrics.label * 0.08)
-                                .foregroundStyle(metrics.labelColor)
+                            BoothLabel(.jotAppleMusic, metrics)
                             Spacer()
                         }
                         .padding(.top, 8)
@@ -117,20 +113,24 @@ struct BoothSearch: View {
             }
             .accessibilityIdentifier("booth.search")
         }
-        .padding(.horizontal, 16)
         .frame(minHeight: max(64, fieldSize * 2.2))
-        .background(Color.surface1, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.surface3, lineWidth: metrics.border)
-        }
     }
 
+    /// A result: a library song led by its star, as Booth's options are; an Apple Music one by its cover,
+    /// since it has no key yet. Type on black, no box.
     private func row(
         title: String, artists: String, key: MusicalKey?, bpm: Double?, art: String?, action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        let isCatalog = key == nil && bpm == nil
+        return Button(action: action) {
             HStack(spacing: 12) {
-                ArtworkView(template: art, size: 44, key: key, cornerRadius: 6)
+                if isCatalog {
+                    ArtworkView(template: art, size: 44, key: key, cornerRadius: 6)
+                } else {
+                    BoothStar(key: key, diameter: 7)
+                        .frame(width: 26 * 0.6)
+                        .frame(width: 26 - 12, alignment: .leading)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: title)
                         .font(.booth((22 * metrics.scale).rounded(), weight: .semibold))
@@ -143,18 +143,11 @@ struct BoothSearch: View {
                 }
                 Spacer(minLength: 8)
                 if let key {
-                    BoothKeyBadge(key: key, size: (17 * metrics.scale).rounded())
+                    BoothKeyCode(key: key, size: (17 * metrics.scale).rounded())
                 }
-                if let bpm {
-                    Text(verbatim: BPMText.whole(bpm))
-                        .font(.booth((17 * metrics.scale).rounded(), design: .monospaced))
-                        .foregroundStyle(Color.boothInk2)
-                        .fixedSize()
-                }
+                BoothBPM(bpm: bpm, size: (17 * metrics.scale).rounded())
             }
-            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: max(64, 64 * metrics.scale), alignment: .leading)
-            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
