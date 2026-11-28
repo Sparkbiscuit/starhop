@@ -44,8 +44,13 @@ struct MapScreen: View {
     /// windows that remembered Linked Songs show every song once after the update; Show Unlinked Songs in
     /// More still turns them off.
     @SceneStorage("starMapShow") private var networkShow: NetworkShow = .all
-    @State private var model = MapModel(device: .current)
-    @State private var network = NetworkModel(device: .current)
+    /// The window's tree and sky (`WindowMap`): they outlive this screen, so the map stays as it was when
+    /// the window folds, opens out or comes back to the Map.
+    @Environment(WindowMap.self) private var map
+    /// The sizes this window's map takes: the iPhone's while it's compact, the iPad's while it's regular.
+    @WindowDevice private var device
+    /// A touchscreen MacBook: the sky takes a finger's taps and long presses.
+    @Environment(\.isTouchScreen) private var isTouchScreen
     /// The Network is in the window: while it shows, and as it fades in or out.
     @State private var isNetworkPresent = false
     /// The tree's opacity: 0 while the Network shows.
@@ -58,6 +63,9 @@ struct MapScreen: View {
     @State private var safeFrame: CGRect = .zero
     @State private var fullFrame: CGRect = .zero
 
+    private var model: MapModel { map.tree }
+    private var network: NetworkModel { map.sky }
+
     /// The full-bleed canvas and the bars' insets, from the two frames.
     private var viewport: MapViewport {
         guard fullFrame.width > 0, safeFrame.width > 0 else { return MapViewport() }
@@ -68,6 +76,25 @@ struct MapScreen: View {
                 bottom: max(0, fullFrame.maxY - safeFrame.maxY), trailing: max(0, fullFrame.maxX - safeFrame.maxX)
             )
         )
+    }
+
+    /// The visible area or the window's sizes changed (the bars settling, the inspector, a rotation, an
+    /// iPhone Duo folding or opening out). The models keep the last area they were given, so a screen made
+    /// again for the same window (the other root after a fold, the Map section coming back) starts from it
+    /// rather than from nothing: the camera keeps its framing instead of fitting afresh. A screen that hasn't
+    /// measured itself yet has nothing to give.
+    private func stageChanged(to stage: MapStage) {
+        guard !stage.viewport.isEmpty else { return }
+        let previous = model.viewport
+        if previous != stage.viewport || model.device != stage.device || network.device != stage.device {
+            model.setDevice(stage.device)
+            network.device = stage.device
+            model.viewport = stage.viewport
+            model.viewportChanged(from: previous, focus: app.focusID)
+            if !model.isPlaced { model.place(focus: app.focusID) }
+            networkViewportChanged(to: stage.viewport)
+        }
+        handlePendingRequest()
     }
 
     /// The visible area changed: the Network takes the same one as the tree's camera and the edge fade
@@ -173,6 +200,9 @@ struct MapScreen: View {
             .onAppear {
                 model.appeared()
                 if mode == .network { network.appeared() }
+                // The window's map outlives this screen (`WindowMap`): a focus that moved while it was away
+                // (Show in Star Map from another section) is placed as a first look would be.
+                if model.isPlaced, app.focusID != model.focusID { model.place(focus: app.focusID) }
                 // Show in Star Map made while the Map wasn't there (another tab or section): the sky takes it
                 // now. Only the sky's: the tree's requests wait for its camera (`viewport`).
                 if case .showStar = app.mapRequest?.kind { handlePendingRequest() }
@@ -181,12 +211,8 @@ struct MapScreen: View {
                 model.disappeared()
                 if mode == .network { network.disappeared() }
             }
-            .onChange(of: viewport) { old, new in
-                model.viewport = new
-                model.viewportChanged(from: old, focus: app.focusID)
-                if !model.isPlaced { model.place(focus: app.focusID) }
-                networkViewportChanged(to: new)
-                handlePendingRequest()
+            .onChange(of: MapStage(viewport: viewport, device: device), initial: true) { _, stage in
+                stageChanged(to: stage)
             }
         .environment(\.colorScheme, .dark)
         .navigationTitle(Text(verbatim: navigationTitle))
@@ -234,6 +260,9 @@ struct MapScreen: View {
         .modifier(SkyLibraryWork(network: network))
         .onChange(of: networkShow, initial: true) { _, show in
             network.setShow(show)
+        }
+        .onChange(of: isTouchScreen, initial: true) { _, touch in
+            network.isTouchScreen = touch
         }
         .focusedSceneValue(\.mapView, viewBinding)
         .focusedSceneValue(\.networkShow, $networkShow)
@@ -316,6 +345,13 @@ struct MapScreen: View {
         switch new {
         case .network:
             guard !isNetworkPresent else { return }
+            if old == new, network.isEntered {
+                // The window's sky is already up (`WindowMap`), made again for the other root or the Map
+                // section coming back: it shows as it was, its camera and selection kept.
+                treeOpacity = 0
+                isNetworkPresent = true
+                return
+            }
             if old == new { openOnLinksWhileNoKeys() }
             // The arrangement the window chose while the sky was away (Keys or Links, Show in Star Map):
             // the sky opens in it rather than morphing there.
@@ -845,12 +881,39 @@ private struct MapTitle: ViewModifier {
 }
 
 extension MapDevice {
-    /// The kind of screen this runs on.
-    @MainActor static var current: MapDevice {
+    /// The sizes a window gets, from the room it has rather than the hardware: on iOS, `.pad` while it's
+    /// regular across and `.phone` while it's compact, so an iPhone Duo opened out gets the iPad's map, an
+    /// iPad in a narrow split gets the iPhone's, and either changes as the window does. Always `.mac` on the
+    /// Mac. Views read it with `@WindowDevice`.
+    static func window(regularWidth: Bool) -> MapDevice {
         #if os(macOS)
         .mac
         #else
-        UIDevice.current.userInterfaceIdiom == .pad ? .pad : .phone
+        regularWidth ? .pad : .phone
+        #endif
+    }
+}
+
+/// What the map is laid out for: the visible area and the window's sizes, which change together when a
+/// window folds or opens out.
+private struct MapStage: Equatable {
+    let viewport: MapViewport
+    let device: MapDevice
+}
+
+/// The window's `MapDevice` for a view, from its horizontal size class, so it follows a fold, a split or a
+/// resize as the rest of the layout does.
+@propertyWrapper
+struct WindowDevice: DynamicProperty {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    var wrappedValue: MapDevice {
+        #if os(iOS)
+        MapDevice.window(regularWidth: sizeClass == .regular)
+        #else
+        MapDevice.window(regularWidth: true)
         #endif
     }
 }
@@ -860,6 +923,9 @@ extension MapDevice {
 /// centre in glass. "starMap.view" for the tests and the concept tip's anchor.
 struct StarMapViewControl: View {
     @Binding var view: MapViewKind
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     var body: some View {
         control
@@ -870,7 +936,7 @@ struct StarMapViewControl: View {
         // The app's one tip, what the map means (usability-1, 6): above the control on iPhone, below it in
         // the iPad and Mac toolbar.
         #if os(iOS)
-        .popoverTip(StarMapTip(), arrowEdge: UIDevice.current.userInterfaceIdiom == .phone ? .bottom : .top)
+        .popoverTip(StarMapTip(), arrowEdge: sizeClass == .compact ? .bottom : .top)
         #else
         .popoverTip(StarMapTip(), arrowEdge: .top)
         #endif

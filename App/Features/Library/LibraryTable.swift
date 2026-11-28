@@ -179,6 +179,19 @@ struct LibraryTable: View {
                 try? await Task.sleep(for: .milliseconds(300))
                 proxy.scrollTo(id, anchor: .center)
             }
+            #if os(iOS)
+            // Folded and opened out again (an iPhone Duo): the table starts where the list was, unless a
+            // song is selected, which the table shows instead.
+            .task(id: app.libraryScrollTarget) {
+                guard let target = app.libraryScrollTarget else { return }
+                guard app.selection.isEmpty else { app.libraryScrollTarget = nil; return }
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                app.libraryScrollTarget = nil
+                guard let id = songs.first(where: { target.contains($0.id) })?.id else { return }
+                proxy.scrollTo(id, anchor: .top)
+            }
+            #endif
         }
     }
 
@@ -517,6 +530,12 @@ struct LibraryTable: View {
         // into that padding keeps the row at 52pt. Past the default text size the row grows with its names.
         .frame(minHeight: rowHeight - 10, maxHeight: growsWithText ? nil : rowHeight - 10)
         .padding(.vertical, -6)
+        // Where the table is, for the iPhone's list to open at when the window folds (an iPhone Duo).
+        .onScrollVisibilityChange(threshold: 0.5) { shown in
+            app.libraryRow(song.id, isShown: shown, compact: false)
+        }
+        // A row scrolled far off gives its cell to another without saying it went.
+        .onDisappear { app.libraryRow(song.id, isShown: false, compact: false) }
         #else
         .frame(minHeight: rowHeight - 8)
         #endif

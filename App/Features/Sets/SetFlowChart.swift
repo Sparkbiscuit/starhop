@@ -101,7 +101,7 @@ private struct FlowCard: View {
         return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
     }
 
-    private var device: MapDevice { MapDevice.current }
+    @WindowDevice private var device
 
     private var height: CGFloat {
         switch device {

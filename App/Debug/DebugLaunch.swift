@@ -104,6 +104,8 @@ import SwiftUI
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
 ///   (read by `SongDetail`).
 /// - `-StarhopFits <title text>`: the Library filtered to the songs that fit after that one.
+/// - `-StarhopLibraryScroll <title text>` (iOS): the Library's list or table scrolls to that song, as it does
+///   to where the other layout was when an iPhone Duo folds or opens out.
 /// - `-StarhopDrop YES`: show the drop overlay.
 /// - `-StarhopAppearance dark|light`
 /// - `-StarhopDemoLinks <title text>`: add made-up transitions around that song (and a step further), so
@@ -140,6 +142,10 @@ import SwiftUI
 ///   free plan's 20. `-StarhopPlans <reason>` opens the plans sheet once the library is in, with that reason
 ///   (`onboarding`, `transitionLimit`, `setLimit`, `paths`, `booth`, `export`, `sync`, `upgrade`, or
 ///   `bigImport:<n>`).
+/// - `-StarhopFlipLayout <seconds>[,<seconds>...]` (iOS): the window swaps compact and regular at each time,
+///   as an iPhone Duo folding or opening out does, without moving a hinge (read by `RootView`).
+/// - `-StarhopTouchScreen YES` (Mac): act as if the window were on a touchscreen MacBook (read by
+///   `TouchScreenWatch`).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
@@ -193,7 +199,7 @@ enum DebugLaunch {
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
         "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
-        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
+        "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
         "StarhopPlans",
     ]
@@ -382,6 +388,10 @@ enum DebugLaunch {
             } else {
                 app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)
             }
+        case "StarhopLibraryScroll":
+            await waitForLibrary(library, songs: 1)
+            try? await Task.sleep(for: .milliseconds(800))
+            if let song = library.song(titleContaining: value) { app.libraryScrollTarget = [song.id] }
         case "StarhopFits":
             // `-StarhopFits <title text>`: the Library's Fits filter on that song.
             await waitForLibrary(library, songs: 1)

@@ -1,0 +1,179 @@
+# The plans screen
+
+Starhop Pro's paywall, everywhere it appears. Written 2026-11-28 for track A2 (branch `m3-onboarding`), on top of track A1's `ProStore` and `presentPlans(_ reason: PlansReason, onPro:)` (branch `m3-storekit`; `onPro` runs when the sheet closes with Pro on). Products, prices, gating and the 3.1.2 rules are docs/spec/monetization.md; this is how it looks and what it says. Onboarding, which ends on it, is [onboarding.md](onboarding.md).
+
+## The idea
+
+A quiet sheet that says what Pro adds, for the moment that brought the DJ here, with Apple's own purchase controls under it. No countdowns, no struck-out prices and no per-day maths. The DJ should leave either paying or reassured that nothing they made is locked.
+
+## Decisions
+
+Art director's calls; Nick may overrule.
+- **StoreKit's own controls** (`SubscriptionStoreView`) do the plans, the prices, the trial wording and the buttons. They're localized, they read eligibility, and they meet 3.1.2 as Apple draws it. We add a header and lifetime; we don't redraw prices.
+- **No per-month figure anywhere.** The yearly plan is "$29.99 a year", never "$2.50 a month". The billed amount is then the only price, so it's the most prominent by definition.
+- **The headline follows the reason.** A DJ who hit the 21st transition reads about transitions, not about Booth.
+- **"Continue Free" only in onboarding.** Everywhere else, `.upgrade` included, the close is the system's close button: the DJ came to do one thing and knows how to leave.
+- **The reassurance line is always there:** free keeps what you made. It's the most persuasive sentence on the screen for a DJ who's worried about lock-in.
+
+## Layout
+
+A sheet on every device: iPhone `.presentationDetents([.large])`, so a swipe down also closes it; iPad and the Duo open `.presentationSizing(.form)`; the Mac a sheet 540 × 760. Always night (nightNavy, dark scheme), like the rest of the app.
+
+From the top:
+1. **The close** (top trailing). In onboarding, a text button **Continue Free** (`.body.weight(.semibold)`, ink1, glass capsule). Elsewhere, the system close button (`Button(role: .close)`, the glass ×). On the Mac it's a bottom-leading bordered button, "Continue Free" or "Not Now", with Esc.
+2. **The mark.** `StarhopMark(animated: true, size: 64)`, lit; its hop draws on once (Reduce Motion: shown drawn). 28pt from the top.
+3. **The headline.** `.largeTitle.bold()`, ink1, centred, up to two lines, 16pt under the mark.
+4. **The line under it.** `.body`, ink2, centred, at most 340pt wide, 8pt under.
+5. **What Pro adds.** Five rows, 24pt under the line, in a column at most 360pt wide, leading-aligned: a 28pt-wide gold glyph (`.starGold`, `.body` scale), then the words in `.body` ink1. 12pt between rows. The reason's own row goes first and its words are `.semibold`; the others keep their order.
+6. **The reassurance.** `.footnote`, ink2, centred, 20pt under the rows.
+7. **Lifetime.** A hairline, then `ProductView(id: lifetimeID)` with `.productViewStyle(.compact)`: its name, its description and its price button, from StoreKit. 16pt padding, on surface1 with 12pt corners. A lifetime owner never sees this screen.
+8. **The plans** (the store view's controls, pinned at the bottom by `SubscriptionStoreView` itself): Yearly then Monthly, yearly selected.
+
+Items 2 to 7 are the store view's marketing content (`SubscriptionStoreView(groupID:) { … }`), so they scroll together above the pinned controls.
+
+### The store view's settings
+
+- `SubscriptionStoreView(groupID: ProStore.groupID)` with the marketing content above.
+- `.subscriptionStoreControlStyle(.prominentPicker)` where available, else `.picker`: the two plans as cards.
+- **Yearly pre-selected.** Use StoreKit's selection API for the group if the SDK has one (check the docs; don't guess a name). If it doesn't, order the products so yearly comes first, which the picker selects.
+- `.storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)`. Restore and Redeem Code show as the store view draws them, under the plans.
+- `.subscriptionStorePolicyDestination(url: termsURL, for: .termsOfService)` and `(url: privacyURL, for: .privacyPolicy)`, with `https://christoforakis.com/starhop/terms` and `https://christoforakis.com/starhop/privacy` (track E publishes both).
+- **The subscribe button is the screen's one gold fill:** starGold with goldInk words. Set `.tint(.starGold)` and check the label. If StoreKit draws white on gold (a blocker under art-bar.md), give it a button style that draws goldInk on starGold, as `.glassProminent` does elsewhere in the app. Keep StoreKit's own button words ("Try It Free", "Subscribe"); don't override them.
+- `.subscriptionStoreControlBackground` plain: surface1, no gradient mask.
+- **Trial eligibility** is StoreKit's: an eligible DJ sees two weeks free, then $29.99 a year; a DJ who has had the trial sees $29.99 a year. Our own copy never states a price or a trial, so it can't disagree with StoreKit's.
+
+### Not on this screen
+
+- No Apple Music, Spotify or SoundCloud, in words or glyphs (App Review 4.5.2; monetization.md).
+- No trial toggle, no "most popular" badge, no struck-out price, no timer.
+- No feature that's free shown as Pro. The map, BPM and key, the mix check, Apple Music, the JSON backup and one set are free, and stay out of the rows.
+
+## Headlines
+
+| Reason | Headline | Line under it | First row |
+|---|---|---|---|
+| `.onboarding` | Starhop Pro | Every transition, every set, and the way to any request. | (the usual order) |
+| `.transitionLimit` | Save your 21st transition. | Free holds 20. Pro holds every one you jot. | Unlimited… |
+| `.setLimit` | Make your second set. | Free holds one set. Pro holds as many sets and chains as you make. | Unlimited… |
+| `.paths` | Find the way to any request. | Pro finds the hops from what's playing to what they asked for. | Paths… |
+| `.booth` | Take Starhop to the decks. | Booth shows what can follow, with your notes, in type you can read in the dark. | Booth… |
+| `.export` | Take your set anywhere. | Print it, or open it in rekordbox or any app that reads a playlist. | Exports… |
+| `.sync` | Your library, on every device. | iPhone, iPad and Mac, kept in step through iCloud. | iCloud sync… |
+| `.bigImport(transitions: n)` | Keep all n transitions. | Free holds 20. Pro keeps everything you brought in, and everything after. | Unlimited… |
+| `.upgrade` (Starhop Pro… in the menus, the locked flow chart) | Starhop Pro | Every transition, every set, and the way to any request. | (the usual order) |
+
+**The rows**, in their usual order:
+
+| Glyph | Row |
+|---|---|
+| `infinity` | Unlimited transitions, sets and chains |
+| `point.topleft.down.to.point.bottomright.curvepath` | Paths to any request |
+| `headphones` | Booth, for the night itself |
+| `square.and.arrow.up` | Set sheets, CSV, M3U8 and rekordbox exports |
+| `icloud` | iCloud sync across iPhone, iPad and Mac |
+
+The glyphs are the ones those features already use in the app (Find a Path, Booth, Share).
+
+**The reassurance:** "Free keeps 20 transitions and one set. Nothing you make is ever locked away."
+
+## What happens after
+
+- **A purchase** closes the sheet with the store's own confirmation, then a success haptic. If a gate brought the DJ here, what they were doing carries on: the 21st transition saves, the second set is made, the path opens, Booth opens, the export runs, sync turns on. That's A1's `presentPlans` completion; A2 wires each caller.
+- **The close** returns the DJ to where they were. The blocked action doesn't happen and nothing else changes; the gate can be hit again.
+- **Restore** that finds Pro closes the sheet as a purchase does.
+- **Onboarding's** plans screen closes onto the DJ's map (onboarding.md, How it ends).
+
+## Ways in, besides the gates
+
+- **The Mac:** Starhop ▸ Starhop Pro…, under About. **iPhone and iPad:** the Library's More menu, "Starhop Pro…", after Tempo Range. Both open it as `.upgrade`: onboarding's words, the system close.
+- **A Pro DJ** who opens it sees the store view's own current-plan state, which offers Manage Subscription. A lifetime owner sees a short page instead: the mark, "You have Starhop Pro for good.", and Done.
+
+## The free plan's own surfaces
+
+Where Free meets a Pro feature without a gate's sheet in the way (A1 made these; this is how they look).
+
+### The locked flow chart (every set but the first)
+
+- **The same card** the chart lives in, at the chart's own height, so the set page doesn't jump between a free and a Pro set.
+- **Inside it:** the set's real chart drawn at 20% opacity with no points, labels or interaction, so the DJ sees the shape their set would have; over it, centred, one line in `.subheadline` ink1, "See this set's energy, BPM and key with Starhop Pro.", and 12pt under it a **See Plans** button in the secondary style (surface2, ink1 words, a gold `chart.xyaxis.line` glyph). Not a gold fill: the set page keeps its own.
+- **VoiceOver:** the card is one element, "Flow chart, with Starhop Pro", with See Plans as its action. The dimmed chart isn't read.
+- See Plans opens `presentPlans(.upgrade)`; `onPro` draws the chart in place with `Motion.standard`.
+
+### Sync's status line
+
+- Where the status line says iCloud sync is off or paused for a free DJ, a **See Plans** text button follows it on the same line (wrapping under it if it must), in `goldText`, `.subheadline.weight(.semibold)`. Gold words, not a fill. It opens `presentPlans(.sync)`; `onPro` turns sync on, as the gate does.
+
+### "Keep all N transitions" after an import
+
+- No new surface: when the import's last sheet has closed and the library is over 20, `presentPlans(.bigImport(transitions: n))` opens 0.6s later, once. It never comes up mid-review and never blocks the import, which has already landed.
+
+### Strings for these
+
+| Key | Text |
+|---|---|
+| `plans.locked.flowChart` | See this set's energy, BPM and key with Starhop Pro. |
+| `plans.locked.flowChart.spoken` | Flow chart, with Starhop Pro |
+| `plans.seePlans` | See Plans |
+
+(If A1 already added a See Plans key, use it and drop `plans.seePlans`.)
+
+## App Store Connect text
+
+For the lead to enter (track F). Display names at most 30 characters, descriptions at most 45.
+
+| Product | Display name | Description |
+|---|---|---|
+| Group | Starhop Pro | |
+| Monthly | Starhop Pro Monthly | Every Pro feature, billed monthly. |
+| Yearly | Starhop Pro Yearly | Every Pro feature, billed yearly. |
+| Lifetime | Starhop Pro Lifetime | Pay once. Every Pro feature, for good. |
+
+## Strings
+
+All approved (sprint-2026-11-28). A2 adds them to the catalog and to `Tools/strings/approved.txt` under "# The plans screen, 2026-11-28 (docs/design/plans-screen.md)". `plans.headline.bigImport` takes the count (`%lld`); it's always over 20, but give it the catalog's plural variations anyway.
+
+| Key | Text |
+|---|---|
+| `plans.headline.onboarding` | Starhop Pro |
+| `plans.line.onboarding` | Every transition, every set, and the way to any request. |
+| `plans.headline.transitionLimit` | Save your 21st transition. |
+| `plans.line.transitionLimit` | Free holds 20. Pro holds every one you jot. |
+| `plans.headline.setLimit` | Make your second set. |
+| `plans.line.setLimit` | Free holds one set. Pro holds as many sets and chains as you make. |
+| `plans.headline.paths` | Find the way to any request. |
+| `plans.line.paths` | Pro finds the hops from what's playing to what they asked for. |
+| `plans.headline.booth` | Take Starhop to the decks. |
+| `plans.line.booth` | Booth shows what can follow, with your notes, in type you can read in the dark. |
+| `plans.headline.export` | Take your set anywhere. |
+| `plans.line.export` | Print it, or open it in rekordbox or any app that reads a playlist. |
+| `plans.headline.sync` | Your library, on every device. |
+| `plans.line.sync` | iPhone, iPad and Mac, kept in step through iCloud. |
+| `plans.headline.bigImport` | Keep all %lld transitions. |
+| `plans.line.bigImport` | Free holds 20. Pro keeps everything you brought in, and everything after. |
+| `plans.row.unlimited` | Unlimited transitions, sets and chains |
+| `plans.row.paths` | Paths to any request |
+| `plans.row.booth` | Booth, for the night itself |
+| `plans.row.exports` | Set sheets, CSV, M3U8 and rekordbox exports |
+| `plans.row.sync` | iCloud sync across iPhone, iPad and Mac |
+| `plans.reassurance` | Free keeps 20 transitions and one set. Nothing you make is ever locked away. |
+| `plans.continueFree` | Continue Free |
+| `plans.notNow` | Not Now |
+| `plans.lifetimeOwned` | You have Starhop Pro for good. |
+| `command.starhopPro` | Starhop Pro… |
+
+## Shots that prove it
+
+With the `.storekit` file in the scheme (A1's) and a debug flag `-StarhopPlans <reason>` that opens the sheet at launch (`bigImport:143` for the big import):
+- `phone|plans-onboarding|dark|-StarhopPlans onboarding`, and the same for `transitionLimit`, `booth` and `bigImport:143`.
+- `phone|plans-onboarding-ax5|dark|…` at AX5: the headline wraps whole, the rows wrap under their glyph, the pinned controls stay usable.
+- `ipad|plans-paths|dark|-StarhopPlans paths`.
+- `mac|plans-sync|dark|-StarhopPlans sync` (a hand check if the Mac is asleep).
+- One shot after the trial is used (StoreKit Transaction Manager, or a second `.storekit` configuration), to show "$29.99 a year" with no trial.
+
+Each must show: the billed amount as the only price on the plans; the trial and the price after it on yearly when eligible; Restore, Redeem Code, Terms and Privacy visible without hunting; goldInk on gold; the close where this doc puts it; no clipped words.
+
+## What a person checks
+
+- A sandbox purchase of each product on a device, and Restore on a second device.
+- Redeem Code opens Apple's sheet (codes only work once the app is live; a sandbox code before that).
+- That the Terms and Privacy links open the published pages.

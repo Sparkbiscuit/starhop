@@ -171,7 +171,7 @@ private struct SongScroll: View {
             // glowed through the ‹ glass as the page scrolled, so ‹ read as gold and selected, and Show in Star
             // Map ghosted under the title. Elsewhere a hard edge at accessibility sizes only, so the big inline
             // title never sits on the actions beneath.
-            .scrollEdgeEffectStyle(layout == .page && (UIDevice.current.userInterfaceIdiom == .phone || dynamicTypeSize.isAccessibilitySize) ? .hard : .automatic, for: .top)
+            .scrollEdgeEffectStyle(layout == .page && (sizeClass == .compact || dynamicTypeSize.isAccessibilitySize) ? .hard : .automatic, for: .top)
             #endif
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top

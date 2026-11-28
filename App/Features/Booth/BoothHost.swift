@@ -258,6 +258,8 @@ struct BoothWindowRoot: View {
     var body: some View {
         BoothScreen { dismissWindow(id: BoothWindow.id) }
             .environment(actions)
+            // A touchscreen MacBook: Booth's targets are a finger's.
+            .modifier(TouchScreenWatch())
             .frame(minWidth: 640, minHeight: 560)
             .background(Color.boothBlack)
             .onAppear {
