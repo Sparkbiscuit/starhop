@@ -86,6 +86,9 @@ final class PlansScreenTests: StarhopUITestCase {
             waitFor(title, "the plans screen for \(reason)", settle: 1)
             XCTAssertEqual(title.label, headline, "\(reason)'s headline")
             XCTAssertTrue(byID(app, "plans.close").exists, "\(reason) has the system's close")
+            // Sync's own reason leads with its row, which only the sync line's See Plans asks for; so the
+            // query that finds it missing on the other reasons finds it here.
+            XCTAssertEqual(syncRow(app).exists, reason == "sync", "iCloud sync is listed for \(reason)'s screen only if that's the reason")
             // plans-screen.md's own shots: booth on iPhone, paths on iPad.
             if reason == "booth" || reason == "paths" { attachShot("plans-\(reason)") }
             app.terminate()
@@ -105,6 +108,13 @@ final class PlansScreenTests: StarhopUITestCase {
 
     // MARK: -
 
+    /// The plans screen's iCloud sync row, by its words (the iPad sidebar's "iCloud sync is off" line shows
+    /// beside the sheet).
+    @MainActor
+    private func syncRow(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "iCloud sync across iPhone, iPad and Mac")).firstMatch
+    }
+
     /// Opens the plans screen for `reason` and checks what every one has; returns the app with it up.
     @MainActor
     private func openPlans(_ reason: String, headline: String, file: StaticString = #filePath, line: UInt = #line) throws -> XCUIApplication {
@@ -115,8 +125,7 @@ final class PlansScreenTests: StarhopUITestCase {
         waitForPrices(app, file: file, line: line)
         XCTAssertTrue(byID(app, "plans.reassurance").exists, "the reassurance", file: file, line: line)
         XCTAssertTrue(byID(app, "plans.lifetime").exists, "Lifetime under the rows", file: file, line: line)
-        let sync = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "iCloud sync")).firstMatch
-        XCTAssertFalse(sync.exists, "iCloud sync isn't listed on a launch that doesn't sync", file: file, line: line)
+        XCTAssertFalse(syncRow(app).exists, "iCloud sync isn't listed on a launch that doesn't sync", file: file, line: line)
         for words in ["Restore", "Redeem", "Terms", "Privacy"] {
             let control = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
             XCTAssertTrue(control.exists, "the plans screen has \(words)", file: file, line: line)

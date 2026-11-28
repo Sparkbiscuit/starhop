@@ -137,9 +137,13 @@ struct KnownIssue {
     /// measures its name and price through the glass, though on screen above it they read white and gold on
     /// surface1. On iPad the Terms and Privacy line under it, measured the same way. And Lifetime's buy
     /// button, which StoreKit labels with its price alone: some runs the audit calls that not human-readable.
+    /// On iPad, some runs, the pinned controls themselves (the plans' names, the trial line, Try It Free,
+    /// Redeem Code) read as partial Dynamic Type and the trial line as clipped, three looks running; the
+    /// iPad's AX5 shot (`plans-onboarding-ax5`) has every one of them at AX5 size, whole.
     static var storeKitControls: KnownIssue {
-        KnownIssue(name: "StoreKit's own plans and Lifetime under them, as the audit reads them", types: [.textClipped, .contrast, .sufficientElementDescription],
-                   place: .labelsOrUnnamed("^(Starhop Pro Lifetime|\\$79\\.99|Every Pro feature, paid once\\.|Terms of Service|Privacy Policy| and )$"))
+        KnownIssue(name: "StoreKit's own plans and Lifetime under them, as the audit reads them",
+                   types: [.textClipped, .contrast, .sufficientElementDescription, .dynamicType],
+                   place: .labelsOrUnnamed("^(Starhop Pro Lifetime|Starhop Pro Yearly|Starhop Pro Monthly|\\$79\\.99|Every Pro feature, paid once\\.|Terms of Service|Privacy Policy| and |Try It Free|Redeem Code|14 days free, then \\$29\\.99 per year)$"))
     }
 
     /// Onboarding's sky (OnboardingTests): a picture VoiceOver reads as one line (`onboarding.sky`), its stars
