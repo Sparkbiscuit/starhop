@@ -16,20 +16,14 @@ struct FlameRating: View {
     let onChange: (Int) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// iPhone, iPad and a touchscreen MacBook: each flame a finger's 44pt.
+    @Environment(\.isTouchScreen) private var isTouchScreen
     /// How many times each flame has been tapped, so only the tapped one bounces.
     @State private var bounces = [Int](repeating: 0, count: 5)
 
     private static let glyph: CGFloat = 26
-    #if os(iOS)
-    private static let height: CGFloat = 44
-    #else
-    private static let height: CGFloat = 32
-    #endif
-    #if os(iOS)
-    private static let pitch: CGFloat = 44
-    #else
-    private static let pitch: CGFloat = glyph + 10
-    #endif
+    private var height: CGFloat { isTouchScreen ? 44 : 32 }
+    private var pitch: CGFloat { isTouchScreen ? 44 : Self.glyph + 10 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -38,7 +32,7 @@ struct FlameRating: View {
                     tap(number)
                 } label: {
                     flame(number)
-                        .frame(width: Self.pitch, height: Self.height)
+                        .frame(width: pitch, height: height)
                         .contentShape(Rectangle())
                 }
                 // Not the row's button: each flame is its own target inside the list row.
@@ -46,7 +40,7 @@ struct FlameRating: View {
             }
         }
         // The first glyph lines up with the row's text, not 9pt in.
-        .padding(.leading, -(Self.pitch - Self.glyph) / 2)
+        .padding(.leading, -(pitch - Self.glyph) / 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Motion.standard, value: rating)
         .accessibilityElement(children: .ignore)

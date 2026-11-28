@@ -49,6 +49,8 @@ struct MapScreen: View {
     @Environment(WindowMap.self) private var map
     /// The sizes this window's map takes: the iPhone's while it's compact, the iPad's while it's regular.
     @WindowDevice private var device
+    /// A touchscreen MacBook: the sky takes a finger's taps and long presses.
+    @Environment(\.isTouchScreen) private var isTouchScreen
     /// The Network is in the window: while it shows, and as it fades in or out.
     @State private var isNetworkPresent = false
     /// The tree's opacity: 0 while the Network shows.
@@ -258,6 +260,9 @@ struct MapScreen: View {
         .modifier(SkyLibraryWork(network: network))
         .onChange(of: networkShow, initial: true) { _, show in
             network.setShow(show)
+        }
+        .onChange(of: isTouchScreen, initial: true) { _, touch in
+            network.isTouchScreen = touch
         }
         .focusedSceneValue(\.mapView, viewBinding)
         .focusedSceneValue(\.networkShow, $networkShow)

@@ -367,7 +367,14 @@ final class NetworkModel {
     /// 24 on iPhone, 40 on iPad and the Mac.
     var fitMargin: Double { device == .phone ? 24 : 40 }
 
-    private var isTouchDevice: Bool { device != .mac }
+    /// The window's screen takes touch (a touchscreen MacBook; `isTouchScreen`), so the Mac's sky reaches
+    /// for a finger as the iPad's does.
+    var isTouchScreen = false
+
+    /// A finger may be working the sky: iPhone and iPad, and a Mac on a touchscreen. Taps reach further, a
+    /// long press selects a star (its nameplate holds the menu a finger can't right-click for), and a pan
+    /// carries on.
+    private var isTouchDevice: Bool { device != .mac || isTouchScreen }
 
     // MARK: - The library
 

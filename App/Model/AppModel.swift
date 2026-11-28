@@ -259,7 +259,14 @@ final class AppModel {
             // The root's first word is the window's launch layout, not a change.
             let changed = hasLayout && isCompact != oldValue
             hasLayout = true
-            if changed { hasChangedLayout = true }
+            if changed {
+                hasChangedLayout = true
+                // The Library opens where it was: the other layout's list starts at the first song that
+                // was showing.
+                if section == .library, let shown = libraryShownIDs[oldValue], !shown.isEmpty {
+                    libraryScrollTarget = shown
+                }
+            }
             if isCompact {
                 switch section {
                 case .ideas: showIdeas()
@@ -278,6 +285,22 @@ final class AppModel {
 
     /// The root has said which layout the window has (`isCompact`).
     @ObservationIgnored private var hasLayout = false
+
+    /// The Library's songs on screen, in the iPhone's list (`true`) and in the table (`false`), each kept
+    /// by its own rows so the one going away when the window folds or opens out still says where it was.
+    @ObservationIgnored private var libraryShownIDs: [Bool: Set<String>] = [:]
+    /// Songs that were showing in the Library's other layout: the list or table that shows next scrolls to
+    /// the first of them in its own order, then clears this.
+    var libraryScrollTarget: Set<String>?
+
+    /// A Library row came on screen or went off it (`libraryShownIDs`).
+    func libraryRow(_ id: String, isShown: Bool, compact: Bool) {
+        if isShown {
+            libraryShownIDs[compact, default: []].insert(id)
+        } else {
+            libraryShownIDs[compact]?.remove(id)
+        }
+    }
     /// The window has changed between compact and regular since it opened, so a root appearing now is the
     /// window folding or opening out, not launching (`RegularRoot` brings its upright sidebar in only at a
     /// launch).

@@ -29,6 +29,11 @@ struct RootView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
+    #if DEBUG && os(iOS)
+    /// `-StarhopFlipLayout` (App/Debug/DebugLaunch.swift): the size class the window acts as if it had, to
+    /// swap the roots as a fold would where the hinge can't be moved.
+    @State private var debugSizeClass: UserInterfaceSizeClass?
+    #endif
     #if DEBUG && os(macOS)
     /// For `-StarhopOpenSettings` (App/Debug/DebugLaunch.swift).
     @Environment(\.openSettings) private var openSettings
@@ -41,20 +46,38 @@ struct RootView: View {
 
     private var isCompact: Bool {
         #if os(iOS)
-        sizeClass == .compact
+        windowSizeClass == .compact
         #else
         false
         #endif
     }
 
+    #if os(iOS)
+    /// The window's horizontal size class (or the debug harness's stand-in for it).
+    private var windowSizeClass: UserInterfaceSizeClass? {
+        #if DEBUG
+        debugSizeClass ?? sizeClass
+        #else
+        sizeClass
+        #endif
+    }
+    #endif
+
     var body: some View {
-        Group {
+        // One view the window's modifiers hang on, not a `Group`: a group hands each modifier to the root
+        // inside it, so a root swapped for the other (an iPhone Duo folding or opening out) would take the
+        // window's sheets and tasks with it. Jot's sheet, an import's review and the launch task stay put.
+        ZStack {
             if isCompact {
                 CompactRoot(dropTarget: $dropTarget)
             } else {
                 RegularRoot(dropTarget: $dropTarget)
             }
         }
+        #if DEBUG && os(iOS)
+        .environment(\.horizontalSizeClass, windowSizeClass)
+        .task { await flipLayoutForDebug() }
+        #endif
         #if os(macOS)
         // Edit > Delete and ⌫ in a focused list: the selected set song or idea. The Mac's own Delete item
         // does it, so the Edit menu doesn't list two.
@@ -133,6 +156,9 @@ struct RootView: View {
         }
         #if os(macOS)
         .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+        // A touchscreen MacBook (macOS 27): the window's screen says whether a finger works it, and every
+        // screen, sheet and the inspector sizes its targets for one (`isTouchScreen`).
+        .modifier(TouchScreenWatch())
         #endif
         #if os(iOS)
         // From UIKit, not `.sensoryFeedback`: SwiftUI's sends its feedback from the view's place on screen,
@@ -183,6 +209,23 @@ struct RootView: View {
             #endif
         }
     }
+
+    #if DEBUG && os(iOS)
+    /// `-StarhopFlipLayout <seconds>[,<seconds>...]`: at each time after launch the window swaps between
+    /// compact and regular as an iPhone Duo folding or opening out does, for checking what survives the
+    /// swap on a simulator whose hinge can't be moved. The window keeps its size, so only the roots and the
+    /// sizes they read change.
+    private func flipLayoutForDebug() async {
+        guard let raw = DebugFlags.string("StarhopFlipLayout") else { return }
+        var elapsed = 0.0
+        for at in raw.split(separator: ",").compactMap({ Double($0) }) {
+            try? await Task.sleep(for: .seconds(max(0, at - elapsed)))
+            elapsed = at
+            let current = debugSizeClass ?? sizeClass
+            debugSizeClass = current == .compact ? .regular : .compact
+        }
+    }
+    #endif
 
     /// Jots and links asked for from outside a window wait in `JotRequests` and `LinkRequests` for a window to
     /// take them. Every window looks, so with several (iPad's, the Mac's) the first to see one took it,
