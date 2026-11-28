@@ -156,6 +156,9 @@ import SwiftUI
 ///   `empty` opens the empty state. Then `-StarhopBoothMixed <n>` mixes in the first option n times,
 ///   `-StarhopBoothUpNext YES` makes the first option Up Next, `-StarhopBoothRequest <title text>` requests
 ///   that song, and `-StarhopBoothSheet end|night|request` opens that sheet (read by `BoothScreen`).
+///   `-StarhopBoothTabletop tabletop|book[,<seconds>]` turns the iPhone Duo's half-open Booth on and stands in for the
+///   hinge: half open at 110° with the fold across the middle of the window (or down it), on any device;
+///   any other value turns it on with the real hinge (read by `BoothTabletop`).
 ///   `-StarhopBoothPillSeconds <seconds>` keeps Back's pill up that long instead of five seconds.
 ///   `-StarhopBoothDemo YES` adds three made-up transitions out of Now (the best with cues, a technique,
 ///   bars, a played key and a note), and `-StarhopBoothUpNext proven` makes the best of them Up Next;
