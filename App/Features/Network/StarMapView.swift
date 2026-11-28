@@ -150,6 +150,7 @@ struct StarMapCanvas: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.starMapShowcase) private var showcase
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
     @FocusState private var keyboardFocused: Bool
     @GestureState private var isTouching = false
@@ -179,7 +180,7 @@ struct StarMapCanvas: View {
         .accessibilityLabel(Text(.networkSpoken(NetworkText.counts(
             songs: model.looks.count - model.visitorIndices.count, transitions: model.lines.count
         ))))
-        .focusable()
+        .focusable(!showcase)
         .focused($keyboardFocused)
         .focusEffectDisabled()
         .onKeyPress(.upArrow) { arrow(.up) }
@@ -231,7 +232,7 @@ struct StarMapCanvas: View {
         .onAppear {
             model.appeared()
             #if os(macOS)
-            keyboardFocused = true
+            if !showcase { keyboardFocused = true }
             #endif
         }
         .onDisappear {
@@ -454,21 +455,23 @@ private struct StarAccessibilityLayer: View {
 }
 
 /// The selected star's nameplate, following the star as the camera moves; hidden during a drag, a pinch
-/// and the morph.
+/// and the morph. In a showcase sky (onboarding), the featured stars' nameplates too, each beside its star.
 private struct StarNameplateLayer: View {
     let model: NetworkModel
 
     @Environment(LibraryModel.self) private var library
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.starMapShowcase) private var showcase
     @State private var nameplateSize = CGSize(width: 240, height: 64)
+    @State private var featuredSizes: [String: CGSize] = [:]
 
     var body: some View {
         if let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
             let dock = dock(star: point)
             StarNameplate(
                 info: info, song: library.song(id), maximumWidth: dock.maximumWidth,
-                playedKey: model.hopPlayedKey(into: id),
+                playedKey: model.hopPlayedKey(into: id), showcase: showcase,
                 onShowSong: { app.showSong(id) },
                 onPathFromHere: { app.findPath(from: id) },
                 onShowInTree: { model.onShowInTree?(id) }
@@ -485,6 +488,62 @@ private struct StarNameplateLayer: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
                 .id(id)
         }
+        if showcase, !model.isBusy {
+            ForEach(featuredSpots()) { spot in
+                if let info = model.songs[spot.id] {
+                    StarNameplate(
+                        info: info, song: library.song(spot.id), maximumWidth: Self.featuredWidth, showcase: true,
+                        onShowSong: {}, onPathFromHere: {}, onShowInTree: {}
+                    )
+                        .fixedSize()
+                        .onGeometryChange(for: CGSize.self) { proxy in
+                            proxy.size
+                        } action: { size in
+                            featuredSizes[spot.id] = size
+                        }
+                        .position(spot.point)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
+                }
+            }
+        }
+    }
+
+    /// A featured nameplate's widest.
+    private static let featuredWidth: CGFloat = 188
+
+    private struct Spot: Identifiable {
+        let id: String
+        let point: CGPoint
+    }
+
+    /// Where each featured star's nameplate goes: out from the middle of the sky past its star, 14pt clear of
+    /// it, kept inside the visible area and clear of the ones placed before it.
+    private func featuredSpots() -> [Spot] {
+        _ = model.frame
+        let visible = model.clearRect.insetBy(dx: 8, dy: 8)
+        let middle = model.origin
+        var placed: [CGRect] = []
+        var spots: [Spot] = []
+        for id in model.featured {
+            guard let star = model.screenPoint(of: id) else { continue }
+            let size = featuredSizes[id] ?? CGSize(width: 150, height: 66)
+            let hw = size.width / 2, hh = size.height / 2
+            var dx = star.x - middle.x, dy = star.y - middle.y
+            let length = hypot(dx, dy)
+            if length < 1 { dx = 0; dy = -1 } else { dx /= length; dy /= length }
+            let toEdge = min(abs(dx) > 0.01 ? hw / abs(dx) : .infinity, abs(dy) > 0.01 ? hh / abs(dy) : .infinity)
+            var x = star.x + dx * (toEdge + 14), y = star.y + dy * (toEdge + 14)
+            x = min(max(x, visible.minX + hw), max(visible.minX + hw, visible.maxX - hw))
+            y = min(max(y, visible.minY + hh), max(visible.minY + hh, visible.maxY - hh))
+            var rect = CGRect(x: x - hw, y: y - hh, width: size.width, height: size.height)
+            for other in placed where rect.insetBy(dx: -4, dy: -4).intersects(other) {
+                let up = other.minY - 6 - rect.maxY, down = other.maxY + 6 - rect.minY
+                rect = rect.offsetBy(dx: 0, dy: abs(up) < abs(down) && rect.minY + up >= visible.minY ? up : down)
+            }
+            placed.append(rect)
+            spots.append(Spot(id: id, point: CGPoint(x: rect.midX, y: rect.midY)))
+        }
+        return spots
     }
 
     private struct Dock {
@@ -607,6 +666,8 @@ private struct StarNameplate: View {
     let maximumWidth: CGFloat
     /// The key it's played in on the hop the card is about (a route step), when that differs from its own.
     var playedKey: MusicalKey?
+    /// A showcase sky's card (`starMapShowcase`): the song, its key and BPM, and nothing to press.
+    var showcase = false
     let onShowSong: () -> Void
     let onPathFromHere: () -> Void
     let onShowInTree: () -> Void
@@ -617,14 +678,17 @@ private struct StarNameplate: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             songRow
-            Rectangle()
-                .fill(Color.hairline)
-                .frame(height: 1)
-                .padding(.top, 8)
-            pathFromHere
+            if !showcase {
+                Rectangle()
+                    .fill(Color.hairline)
+                    .frame(height: 1)
+                    .padding(.top, 8)
+                pathFromHere
+            }
         }
         .padding(.horizontal, 10)
         .padding(.top, 10)
+        .padding(.bottom, showcase ? 10 : 0)
         .frame(width: min(width, maximumWidth), alignment: .leading)
         // Opaque: it's content, and the dial mustn't show through it.
         .background(Color.surface2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -660,7 +724,7 @@ private struct StarNameplate: View {
 
     private var songRow: some View {
         HStack(spacing: 10) {
-            if let song {
+            if let song, !showcase {
                 PreviewButton(song: song, style: .artwork, artSize: min(artSize, 56))
             }
             Button(action: onShowSong) {
@@ -692,11 +756,13 @@ private struct StarNameplate: View {
                         .padding(.top, 2)
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color.ink2)
-                        .frame(minWidth: 24, minHeight: 44)
+                    if !showcase {
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Color.ink2)
+                            .frame(minWidth: 24, minHeight: 44)
+                    }
                 }
                 .contentShape(Rectangle())
             }
@@ -841,6 +907,13 @@ struct StarMapAction {
 extension FocusedValues {
     /// Tidy Up, while the window's Star Map has stars placed by hand.
     @Entry var starMapTidyUp: StarMapAction?
+}
+
+extension EnvironmentValues {
+    /// The sky as a picture, not a place (onboarding's sample sky, App/Onboarding): it takes no keyboard focus,
+    /// and its nameplates show the song, its key and its BPM without their actions (no artwork button, no ›,
+    /// no Path From Here). Hit testing is the caller's to turn off.
+    @Entry var starMapShowcase = false
 }
 
 /// The words the Star Map says, mostly to VoiceOver. Every piece comes from the string catalog.

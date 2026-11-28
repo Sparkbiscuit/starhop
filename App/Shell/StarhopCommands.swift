@@ -138,6 +138,17 @@ struct StarhopCommands: Commands {
             }
             .disabled(app == nil)
         }
+        #if os(macOS)
+        // Help ▸ Show Welcome: onboarding again in the key window, without the plans screen at its end.
+        CommandGroup(after: .help) {
+            Button {
+                app?.showsWelcome = true
+            } label: {
+                Text(.commandShowWelcome)
+            }
+            .disabled(app == nil)
+        }
+        #endif
         // Every way in, in the Add Songs page's order (docs/design/usability-1.md, 8): Jot a Transition takes
         // ⌘N, as a new note does in Notes, since it's the thing Starhop is for; then Apple Music, Paste Notes,
         // a file and djay. New Window moves to ⌥⌘N on the Mac, after them with New Set and New Chain.

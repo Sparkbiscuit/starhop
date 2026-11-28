@@ -779,6 +779,9 @@ about.ack.keyModel.title
 about.ack.keyModel.body
 about.ack.songs
 about.ack.licences
+about.restorePurchases
+about.restore.nothing
+about.restore.failed
 settings.tab.general
 settings.tab.about
 
@@ -815,9 +818,37 @@ plans.row.exports
 plans.row.sync
 plans.reassurance
 plans.notNow
+plans.continueFree
 plans.lifetimeOwned
 plans.see
 plans.locked.flowChart
 plans.locked.flowChart.spoken
 pro.lifetimeNote.message
 pro.manageSubscriptions
+
+# Onboarding, 2026-11-28 (docs/design/onboarding.md)
+onboarding.map.title
+onboarding.map.message
+onboarding.path.title
+onboarding.path.message
+onboarding.keys.title
+onboarding.keys.message
+onboarding.bring.title
+onboarding.bring.message
+onboarding.bring.jot
+onboarding.bring.appleMusic
+onboarding.bring.pasteNotes
+onboarding.bring.file
+onboarding.bring.djay
+onboarding.label.now
+onboarding.label.request
+onboarding.continue
+onboarding.skip
+onboarding.back
+onboarding.notNow
+onboarding.sky.map
+onboarding.sky.path
+onboarding.sky.keys
+onboarding.tip.jot.title
+onboarding.tip.jot.message
+command.showWelcome

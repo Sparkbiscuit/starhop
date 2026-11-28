@@ -100,6 +100,8 @@ struct StarMapScene: Sendable {
     var appear: [Double] = []
     var wheelness: [Double] = []
     var lineAlpha: [Double] = []
+    /// How far each line has drawn on (onboarding's intro, `NetworkModel.playIntro`); empty: every line whole.
+    var lineDraw: [Double] = []
     var labels: [Label] = []
     /// The Wheel's radius R in layout points, while the dial shows.
     var wheelRadius: Double?
@@ -300,10 +302,18 @@ enum StarMapRenderer {
             let box = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(dx: -40, dy: -40)
             guard box.intersects(cull) else { continue }
             let w = (s.wheelness[line.from] + s.wheelness[line.to]) / 2
-            guard let curve = StarMapGeometry.line(
+            guard let whole = StarMapGeometry.line(
                 a: a, b: b, ra: cores[line.from], rb: cores[line.to], wheelness: w, dial: dial,
                 fromKey: line.fromKey, toKey: line.toKey
             ) else { continue }
+            // Drawing on (the intro): the part drawn so far, de Casteljau at `drawn`, as a route's hop draws.
+            let drawn = l < s.lineDraw.count ? s.lineDraw[l] : 1
+            guard drawn > 0.001 else { continue }
+            let curve = drawn >= 1 ? whole : StarMapGeometry.Curve(
+                start: whole.start,
+                control: CGPoint(x: whole.start.x + (whole.control.x - whole.start.x) * drawn, y: whole.start.y + (whole.control.y - whole.start.y) * drawn),
+                end: whole.point(at: drawn)
+            )
             let alpha = (l < s.lineAlpha.count ? s.lineAlpha[l] : line.restOpacity)
                 * min(s.appear[line.from], s.appear[line.to]) * s.chartAlpha
             guard alpha > 0.003 else { continue }
@@ -326,8 +336,8 @@ enum StarMapRenderer {
                 path.addQuadCurve(to: curve.end, control: curve.control)
                 context.stroke(path, with: gradient, style: StrokeStyle(lineWidth: max(width, 1.6), lineCap: .round, dash: [0.01, 4.5]))
             }
-            // The arrival dot, in the to-star's colour.
-            guard line.style != .dotted else { continue }
+            // The arrival dot, in the to-star's colour, once the line has arrived.
+            guard line.style != .dotted, drawn >= 1 else { continue }
             let dot = 2.5
             context.fill(
                 Path(ellipseIn: CGRect(x: curve.end.x - dot, y: curve.end.y - dot, width: dot * 2, height: dot * 2)),

@@ -13,6 +13,8 @@ options:
   deploymentTarget:
     iOS: "26.0"
     macOS: "26.0"
+  # The StarhopUITests scheme's test action gets the Run action's StoreKit configuration (schemes, below).
+  postGenCommand: python3 -I Tools/uitests/scheme-storekit.py
 
 settings:
   base:
@@ -53,6 +55,14 @@ schemes:
       config: Debug
       targets:
         - StarhopUITests
+      # The test action takes the same local test store as the Starhop scheme's Run action (the Starhop
+      # target's scheme, below), so the app the UI tests launch loads Starhop Pro's products and the plans
+      # screen shows real prices, in the tests and in the shots they take. XcodeGen writes a StoreKit
+      # configuration only into a Run action, so Tools/uitests/scheme-storekit.py adds the test action's after
+      # every generate (options.postGenCommand, above).
+    run:
+      config: Debug
+      storeKitConfiguration: App/Supporting/Starhop.storekit
 
 targets:
   # iOS Simulator only. It launches the Debug app with the -Starhop* flags (App/Debug/DebugLaunch.swift),

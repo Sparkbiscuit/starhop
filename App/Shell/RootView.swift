@@ -98,6 +98,8 @@ struct RootView: View {
         .modifier(BoothHost())
         // The plans sheet, outside the hosts above so their sheets inherit `presentPlans` (App/Pro).
         .modifier(PlansHost())
+        // The first run, once per install, and the plans screen once after it (App/Onboarding).
+        .modifier(OnboardingHost())
         // iCloud sync's two questions, when a pause waits on an answer (App/Sync).
         .modifier(SyncQuestionHost())
         .environment(app)

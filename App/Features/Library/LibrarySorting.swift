@@ -143,6 +143,17 @@ struct LibrarySortMenu: View {
                     }
                 }
                 .accessibilityIdentifier("library.about")
+                // Onboarding again, without the plans screen at its end (App/Onboarding).
+                Button {
+                    app.showsWelcome = true
+                } label: {
+                    Label {
+                        Text(.commandShowWelcome)
+                    } icon: {
+                        Image(systemName: "sparkles")
+                    }
+                }
+                .accessibilityIdentifier("library.showWelcome")
             }
         } label: {
             Label {

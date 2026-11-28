@@ -145,6 +145,9 @@ import SwiftUI
 ///   free plan's 20. `-StarhopPlans <reason>` opens the plans sheet once the library is in, with that reason
 ///   (`onboarding`, `transitionLimit`, `setLimit`, `paths`, `booth`, `export`, `sync`, `upgrade`, or
 ///   `bigImport:<n>`).
+/// - Onboarding (App/Onboarding, read by `OnboardingState`): off under any `-Starhop…` flag unless
+///   `-StarhopOnboarding YES` (shown at launch whatever the library) or `auto` (the real rules: once, on an
+///   empty library). `-StarhopOnboardingPage <1-4>` opens it on that page with its sky settled.
 /// - `-StarhopFlipLayout <seconds>[,<seconds>...]` (iOS): the window swaps compact and regular at each time,
 ///   as an iPhone Duo folding or opening out does, without moving a hinge (read by `RootView`).
 /// - `-StarhopTouchScreen YES` (Mac): act as if the window were on a touchscreen MacBook (read by
@@ -172,6 +175,10 @@ enum DebugLaunch {
             UserDefaults.standard.removeObject(forKey: BoothStore.openKey)
             UserDefaults.standard.removeObject(forKey: BoothStore.historyKey)
             UserDefaults.standard.removeObject(forKey: RegularRoot.sidebarKey)
+            // Onboarding as on a fresh install: not done, and no plans screen owed from a test before. A
+            // second launch without the reset reads whether it was done (OnboardingTests).
+            UserDefaults.standard.removeObject(forKey: OnboardingState.doneKey)
+            UserDefaults.standard.removeObject(forKey: OnboardingState.plansPendingKey)
         }
         #if os(macOS)
         WindowSnapshot.scheduleIfRequested()

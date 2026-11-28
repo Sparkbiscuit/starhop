@@ -1,0 +1,236 @@
+import StarhopCore
+import SwiftUI
+
+/// When onboarding shows, and how it ends (docs/design/onboarding.md, When it shows and How it ends). On every
+/// window's root (`RootView`), outside the plans host's reach of its cover: one window shows it.
+///
+/// - **Shows** on the first launch with an empty library, once per install (`OnboardingState.doneKey`). A
+///   launch onto a library that has songs (an update) marks it done and never shows it. Help ▸ Show Welcome on
+///   the Mac and the Library's More menu, Show Welcome, open it again (`AppModel.showsWelcome`); it then ends
+///   without the plans screen.
+/// - **Ends** the moment page 4 is left, by a way in, Not Now or Esc. A way in opens once the cover has gone
+///   (iPhone and iPad: 0.35s; the Mac's sheet the same), over the Star Map. Cancelling it leaves the empty map.
+/// - **The plans screen comes once** (`OnboardingState.plansPendingKey`): 1.2s after the Star Map is on screen
+///   with the first songs and nothing over it, or right after Not Now lands on the empty map. It's
+///   `.bigImport(n)` when the library holds more than 20 transitions on the free plan, else `.onboarding`.
+///   Pending survives a quit, so a DJ who quits mid-import sees it on the next launch's map, never in the
+///   middle of a review. Another plans sheet coming up first (the import's own "Keep all n") takes its place.
+///   A Pro DJ never gets it.
+/// - **Debug builds** under the UI tests and shots (any `-Starhop…` flag) never show it unless
+///   `-StarhopOnboarding YES` (shown whatever the library, and with `-StarhopOnboardingPage N` on that page,
+///   settled) or `auto` (the real rules).
+struct OnboardingHost: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @Environment(ImportModel.self) private var importer
+    @Environment(ProStore.self) private var pro
+    @Environment(\.scenePhase) private var scenePhase
+
+    @AppStorage(OnboardingState.doneKey) private var isDone = false
+    @AppStorage(OnboardingState.plansPendingKey) private var plansPending = false
+    @State private var isPresented = false
+    /// Show Welcome: it ends without the plans screen.
+    @State private var isReplay = false
+    /// The way in to open once the cover has gone.
+    @State private var wayIn: OnboardingWayIn?
+    /// Onboarding ended this launch through a way in: the plans wait for the first songs.
+    @State private var waitsForSongs = false
+    /// Not Now: the plans come as soon as the cover has gone.
+    @State private var plansRightAway = false
+
+    func body(content: Content) -> some View {
+        @Bindable var app = app
+        content
+            .onChange(of: library.phase, initial: true) { _, phase in
+                guard phase == .ready else { return }
+                decide()
+            }
+            .onChange(of: app.showsWelcome) { _, shows in
+                guard shows else { return }
+                app.showsWelcome = false
+                guard !isPresented, !OnboardingState.isOnScreen else { return }
+                isReplay = true
+                present()
+            }
+            #if os(iOS)
+            .fullScreenCover(isPresented: $isPresented, onDismiss: didDismiss) {
+                onboarding
+            }
+            #else
+            .sheet(isPresented: $isPresented, onDismiss: didDismiss) {
+                onboarding
+            }
+            #endif
+            // A plans sheet that comes up for another reason while the onboarding one waits takes its place.
+            .onChange(of: app.plans.request?.id) { _, id in
+                if id != nil, plansPending, !isPresented { plansPending = false }
+            }
+            .task(id: plansMoment) {
+                await showPlansWhenTheMomentComes()
+            }
+    }
+
+    private var onboarding: some View {
+        OnboardingView(startPage: OnboardingState.debugStartPage ?? .map, opensSettled: OnboardingState.debugStartPage != nil) { exit in
+            end(exit)
+        }
+        .interactiveDismissDisabled()
+        .onAppear { OnboardingState.isOnScreen = true }
+        .onDisappear { OnboardingState.isOnScreen = false }
+    }
+
+    // MARK: - Showing
+
+    /// The library is open: show onboarding if this is the first run. One window shows it.
+    private func decide() {
+        guard !isPresented, !OnboardingState.isOnScreen, !OnboardingState.didDecide else { return }
+        OnboardingState.didDecide = true
+        switch OnboardingState.mode {
+        case .off:
+            return
+        case .forced:
+            present()
+        case .normal:
+            guard !isDone else { return }
+            if library.isEmpty {
+                present()
+            } else {
+                // An update onto a library that has songs: nothing to teach.
+                isDone = true
+            }
+        }
+    }
+
+    private func present() {
+        OnboardingState.isOnScreen = true
+        // The first launch opens straight onto it; the cover's rise would show the empty map first.
+        var transaction = Transaction()
+        transaction.disablesAnimations = !isReplay
+        withTransaction(transaction) { isPresented = true }
+    }
+
+    // MARK: - Ending
+
+    private func end(_ exit: OnboardingExit) {
+        isDone = true
+        if !isReplay, !pro.isPro {
+            plansPending = true
+        }
+        switch exit {
+        case .notNow:
+            plansRightAway = true
+        case let .bring(way):
+            wayIn = way
+            waitsForSongs = true
+        }
+        isPresented = false
+    }
+
+    /// The cover has gone: the way in opens over the Star Map.
+    private func didDismiss() {
+        OnboardingState.isOnScreen = false
+        isReplay = false
+        app.mapPath.removeAll()
+        app.section = .map
+        guard let way = wayIn else { return }
+        wayIn = nil
+        switch way {
+        case .jot: app.jot()
+        case .appleMusic: app.isPlaylistImportPresented = true
+        case .pasteNotes: app.isPasteNotesPresented = true
+        case .file: importer.presentImporter()
+        case .djay:
+            #if os(macOS)
+            importer.importFromDjay()
+            #endif
+        }
+    }
+
+    // MARK: - The plans, once
+
+    /// What the plans' moment waits on: a new value starts the wait again.
+    private struct PlansMoment: Hashable {
+        var pending: Bool
+        var clear: Bool
+        var songs: Bool
+        var transitions: Int
+    }
+
+    private var plansMoment: PlansMoment {
+        PlansMoment(pending: plansPending && OnboardingState.mode != .off, clear: isClear, songs: !library.isEmpty, transitions: library.transitions.count)
+    }
+
+    /// Nothing over the Star Map: no onboarding, import, review, picker, Jot, Paste Notes, playlist, Booth
+    /// or plans sheet, and the app in front.
+    private var isClear: Bool {
+        !isPresented && !OnboardingState.isOnScreen && wayIn == nil && scenePhase == .active
+            && library.phase == .ready && app.section == .map && app.mapPath.isEmpty
+            && !importer.isSheetPresented && importer.review == nil && !importer.isImporterPresented && !importer.isBusy
+            && app.jotRequest == nil && !app.isPasteNotesPresented && !app.isPlaylistImportPresented
+            && !app.isBoothPresented && app.pickerIntent == nil && app.plans.request == nil && app.routeRequest == nil
+    }
+
+    private func showPlansWhenTheMomentComes() async {
+        let moment = plansMoment
+        guard moment.pending, moment.clear else { return }
+        // After a way in, the plans wait for the first songs (a cancelled import leaves the empty map quiet).
+        if waitsForSongs, !moment.songs { return }
+        // Right after Not Now; otherwise once the map has had a moment with its songs.
+        let wait: Duration = plansRightAway ? .milliseconds(150) : .milliseconds(1200)
+        try? await Task.sleep(for: wait)
+        guard !Task.isCancelled, plansPending, isClear else { return }
+        plansPending = false
+        plansRightAway = false
+        waitsForSongs = false
+        guard !pro.isPro else { return }
+        let transitions = library.transitions.count
+        app.presentPlans(transitions > FreePlan.transitionLimit ? .bigImport(transitions: transitions) : .onboarding)
+    }
+}
+
+/// Onboarding's stored state and the launch's view of it.
+@MainActor
+enum OnboardingState {
+    /// Set once onboarding has been seen and left, or skipped by an update onto a library with songs.
+    static let doneKey = "onboarding.done"
+    /// The plans screen is owed once, from onboarding's end.
+    static let plansPendingKey = "onboarding.plansPending"
+
+    /// One window shows it: a second Mac window or iPad scene opened meanwhile shows the app.
+    static var isOnScreen = false
+    /// The first window to open its library decided for the launch.
+    static var didDecide = false
+
+    enum Mode {
+        /// The real rules: the first launch with an empty library.
+        case normal
+        /// Shown at launch whatever the library (`-StarhopOnboarding YES`).
+        case forced
+        /// Never at launch (UI tests and shots without the flag).
+        case off
+    }
+
+    static var mode: Mode {
+        #if DEBUG
+        switch DebugFlags.string("StarhopOnboarding")?.lowercased() {
+        case "yes", "1", "true": return .forced
+        case "auto": return .normal
+        case "no", "0", "false": return .off
+        default:
+            // A launch with any -Starhop flag is a UI test, a shot or a soak: onboarding stays out of its way.
+            return ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-Starhop") } ? .off : .normal
+        }
+        #else
+        return .normal
+        #endif
+    }
+
+    /// `-StarhopOnboardingPage N`: open on page N (1 to 4) with its sky settled, for the shots.
+    static var debugStartPage: OnboardingPage? {
+        #if DEBUG
+        DebugFlags.double("StarhopOnboardingPage").flatMap { OnboardingPage(rawValue: Int($0)) }
+        #else
+        nil
+        #endif
+    }
+}
