@@ -117,7 +117,7 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 
 ## The sky banner (Header, Search Results, the site's hero)
 
-- **What:** the demo library's Star Map, drawn by the app's own renderer, with no chrome: no toolbar, no view control, no nameplates except one (Velvet Static's, for the route version). Two versions: **Links** with the route lit gold (default and Transitions page) and **Keys** (Harmonic page).
+- **What:** the demo library's Star Map, drawn by the app's own renderer, with no chrome: no toolbar, no view control, no nameplates except one (Velvet Static's, for the route version). Three versions: **Links** with the route lit gold (the App Store header, default and Transitions page), **Keys** (Harmonic page), and **plain Links** with no route and no nameplate (the site's hero, where the drawn hop line is the one gold; site.md).
 - **How:** a debug flag `-StarhopSkyBanner <png> <W>x<H> links|keys` that renders `StarMapCanvas` offscreen at that size with `ImageRenderer` (the Mac build is easiest) and quits. If the canvas won't render offscreen, the fallback is the Mac app at its largest window with the chrome hidden by flags, scaled up by no more than 1.5×; tell me which you used.
 - **Composition:** the chart fills the middle 70% of the width; the gold route crosses the middle third. No text in the asset: the store sets the app's name and icon over it, so keep the bottom 30% and the left 25% quiet (the stars may continue there, but no route, no nameplate).
 - **Sizes:** 5244 × 2950, 3840 × 1646 and 1920 × 1280, each composed for its own shape, not cropped from another.
