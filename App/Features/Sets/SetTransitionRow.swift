@@ -239,8 +239,10 @@ struct SetTransitionRow: View {
 
     /// The small down arrow the line starts with: from the song above to the one below.
     private var arrow: some View {
+        // 11pt at the default size, growing with the words beside it.
         Image(systemName: "arrow.down")
-            .font(.system(size: 11, weight: .semibold))
+            .font(.footnote.weight(.semibold))
+            .imageScale(.small)
             .foregroundStyle(Color.ink3)
     }
 

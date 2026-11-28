@@ -21,6 +21,7 @@ struct RelationWords: View {
     var font: Font
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         from: Song, to: Song, wraps: Bool = false, fromKey: MusicalKey? = nil, toKey: MusicalKey? = nil,
@@ -43,7 +44,12 @@ struct RelationWords: View {
         let key = Camelot.keyRelation(fromKey ?? from.effectiveKey, toKey ?? to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
         let words = Self.words(key: key, tempo: tempo, estimate: tempoIsEstimate)
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        // At accessibility sizes "⑂ 2B" takes its own line above the words, which would otherwise wrap a
+        // word to a line beside it (the set page at AX5).
+        let layout = dynamicTypeSize.isAccessibilitySize && wraps
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+        layout {
             if let played = playedKey {
                 // "⑂ 2B": Into is played in another key for this hop, in that key's colour; the tuning fork
                 // means "played in" everywhere (desk 2026-11-17-keys).
