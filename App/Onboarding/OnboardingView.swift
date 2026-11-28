@@ -149,10 +149,17 @@ struct OnboardingView: View {
             // Tabletop: B. The iPhone Duo half open puts the sky on the upper screen and the words on the lower
             // one, split at the hinge's rect from track B's posture signal (branch duo-tabletop). Until that's on
             // main, a half-open Duo gets the layout its window's size calls for, Stacked when closed.
-            switch OnboardingLayout(window: window) {
-            case .stacked: stacked(window: window, safe: safe)
-            case .sideBySide: sideBySide(window: window, safe: safe)
-            case .overAndUnder: overAndUnder(window: window, safe: safe)
+            if typeSize.isAccessibilitySize {
+                // No sky at accessibility sizes, on any device: the words scroll in one column.
+                stackedAccessible
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
+            } else {
+                switch OnboardingLayout(window: window) {
+                case .stacked: stacked(window: window, safe: safe)
+                case .sideBySide: sideBySide(window: window, safe: safe)
+                case .overAndUnder: overAndUnder(window: window, safe: safe)
+                }
             }
         }
         #endif
