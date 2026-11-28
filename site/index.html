@@ -44,11 +44,11 @@
 <section class="hero" aria-labelledby="top-title">
   <div class="hero-words">
     <div class="sky" aria-hidden="true">
-      <!-- Stand-in sky (Tools/site/make-art.py). The real one is the store pipeline's sky banner, Links with the route lit: sky-wide at 2400px and sky-narrow at 1200px, same names. -->
+      <!-- Stand-in sky (Tools/site/make-art.py). The real one is the store pipeline's sky banner in plain Links, no route lit (the hop line is the first view's one gold): sky-wide at 2400x1250 and sky-narrow at 1200x1300, same names. The chart sits in the top 45%; the page fades the rest to night behind the words. -->
       <picture>
         <source media="(max-width: 700px)" type="image/webp" srcset="img/sky-narrow@1x.webp 600w, img/sky-narrow.webp 1200w" sizes="100vw">
         <source type="image/webp" srcset="img/sky-wide@1x.webp 1200w, img/sky-wide.webp 2400w" sizes="100vw">
-        <img src="img/sky-wide.png" alt="" width="2400" height="1100" fetchpriority="high" decoding="async">
+        <img src="img/sky-wide.png" alt="" width="2400" height="1250" fetchpriority="high" decoding="async">
       </picture>
     </div>
 
@@ -64,11 +64,11 @@
   </div>
 
   <div class="stage">
-    <!-- Stand-ins. Replace with the store render's raw frames (Star Map in Links on the Mac, One Song on the iPhone): screen-mac at 2200x1375 and screen-phone at 600x1305, same names. -->
+    <!-- Stand-ins. Replace with the store render's raw frames (the Star Map in plain Links on the Mac, no route lit; One Song on the iPhone): screen-mac at 2200x1375 and screen-phone at 600x1305, same names. -->
     <figure class="shot shot--mac">
       <picture>
         <source type="image/webp" srcset="img/screen-mac@1x.webp 1x, img/screen-mac.webp 2x">
-        <img src="img/screen-mac.png" width="2200" height="1375" alt="The Star Map in Links on a Mac: every song a star in its key's colour, the transitions you've saved drawn between them, and one route lit in gold across the sky." decoding="async">
+        <img src="img/screen-mac.png" width="2200" height="1375" alt="The Star Map in Links on a Mac: every song a star in its key's colour, with the transitions you've saved drawn between them." decoding="async">
       </picture>
     </figure>
     <figure class="shot shot--phone" id="hop-end">
@@ -107,13 +107,13 @@
         <figure class="shot shot--phone">
           <picture>
             <source type="image/webp" srcset="img/screen-keys@1x.webp 1x, img/screen-keys.webp 2x">
-            <img src="img/screen-keys.png" width="600" height="1305" alt="The Star Map in Keys on an iPhone: songs laid round the key wheel, each star in its key's colour." loading="lazy" decoding="async">
+            <img src="img/screen-keys.png" width="600" height="1305" alt="The Star Map in Keys on an iPhone: songs laid around the key wheel, each star in its key's colour." loading="lazy" decoding="async">
           </picture>
         </figure>
       </div>
       <div class="row-text">
         <h2 class="feature-title" id="sky-title">Your library as a night sky</h2>
-        <p>The Star Map shows every song as a star. <strong>Keys</strong> lays them round the key wheel, <strong>Links</strong> draws the transitions you’ve saved, and <strong>One Song</strong> shows what comes before and after any song.</p>
+        <p>The Star Map shows every song as a star. <strong>Keys</strong> lays them around the key wheel, <strong>Links</strong> draws the transitions you’ve saved, and <strong>One Song</strong> shows what comes before and after any song.</p>
         <p><strong>Try Next</strong> suggests what should mix next, with a plain reason, like 126 to 128 BPM, 8A to 9A, energy up 1.</p>
       </div>
     </div>
@@ -166,7 +166,6 @@
       <li><strong>Out:</strong> an Apple Music playlist, free, for DJ apps that read Apple Music. Or a set sheet, CSV, M3U8 or rekordbox XML with Pro.</li>
       <li><strong>Everywhere:</strong> iPhone, iPad and Mac, with one purchase. <span data-if-sync>iCloud sync keeps your library on every device.</span></li>
     </ul>
-    <p class="small">djay is a trademark of Algoriddim, rekordbox of AlphaTheta and Spotify of Spotify AB. Starhop isn’t affiliated with any of them.</p>
   </div>
 </section>
 
@@ -211,7 +210,7 @@
       <li class="yearly">$29.99 a year, with two weeks free</li>
       <li>$79.99 once</li>
     </ul>
-    <p class="note"><strong>Students:</strong> two weeks free, then $14.99 for your first year with code <strong>STUDENTDJ</strong>.</p>
+    <p class="note"><strong>Students:</strong> two weeks free, then $14.99 for your first year. Email <a href="mailto:support@christoforakis.com">support@christoforakis.com</a> for the code.</p>
     <p class="note">If Pro ends, nothing’s locked. Your library stays visible, playable and exportable.</p>
     <p class="note small">Prices are US. Other stores set their own.</p>
     <p class="cta">
@@ -224,7 +223,7 @@
   <div class="wrap">
     <div class="made">
       <h2 class="section-title" id="made-title">Made by a DJ</h2>
-      <p>Starhop is made by Nick Christoforakis, a college DJ who built the tool he wanted.</p>
+      <p>Starhop is made by a DJ, for DJs who prep.</p>
       <p>The name comes from stargazing: you find a faint star by hopping from bright ones you know. Your proven transitions are the bright stars.</p>
     </div>
   </div>

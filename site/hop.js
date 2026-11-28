@@ -42,7 +42,7 @@
       var right = Math.max(
         textRight(".hero-title"), textRight(".lead"), mac.getBoundingClientRect().right
       ) - h.left;
-      var xr = Math.min(Math.max(right + 14, xt + 40), h.width - 12);
+      var xr = Math.min(Math.max(right + 12, xt + 40), h.width - 12);
       var drop = 90;
       d = "M" + x0 + " " + y0 +
         " C" + (x0 + (xr - x0) * 0.55) + " " + y0 + " " + xr + " " + y0 + " " + xr + " " + (y0 + drop) +

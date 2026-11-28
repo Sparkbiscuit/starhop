@@ -188,17 +188,17 @@ h2.feature-title,
 .site { isolation: isolate; }
 .hero {
   position: relative;
-  /* The sky is as tall as its picture is wide-ish; the words start 58% of the way down it, over the fade. */
-  --sky-h: min(45.8vw, 760px);
+  /* The sky starts under the bar (which stays on plain night) and is this tall; the words start 60% of the way
+     down it, where the fade has made it solid night. */
+  --sky-h: min(45vw, 650px);
 }
 @media (max-width: 700px) {
   .hero { --sky-h: 108vw; }
 }
 
-/* The sky banner sits behind the bar and the top of the words, and fades to night under the words. */
 .sky {
   position: absolute;
-  top: -64px;
+  top: 0;
   left: 0;
   right: 0;
   height: var(--sky-h);
@@ -212,16 +212,19 @@ h2.feature-title,
   object-fit: cover;
   object-position: top center;
 }
+/* A plain fade from clear to night, and a short one at the top so the banner doesn't start on a hard edge. */
 .sky::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgb(6 9 17 / 0) 0%, rgb(6 9 17 / 0) 55%, var(--night) 96%);
+  background:
+    linear-gradient(to bottom, var(--night) 0, rgb(6 9 17 / 0) 40px),
+    linear-gradient(to bottom, rgb(6 9 17 / 0) 22%, var(--night) 58%);
 }
 
 .hero-words {
   position: relative;
-  padding: calc(var(--sky-h) * 0.58 - 64px) var(--gutter) 40px;
+  padding: calc(var(--sky-h) * 0.6) var(--gutter) 40px;
   text-align: center;
 }
 .hero-words .inner { max-width: 1000px; margin: 0 auto; }
@@ -268,11 +271,16 @@ h2.feature-title,
   .stage .shot--mac { display: block; }
   .stage .shot--phone {
     position: absolute;
-    right: calc(var(--gutter) - 2%);
+    right: var(--gutter);
     bottom: 0;
     width: 22%;
     margin: 0;
   }
+}
+/* Only once the viewport has room beside the Mac shot (its 1100px, a 24px gutter each side and a little more) does
+   the phone hang past the shot's right edge. Below that it stays inside it, and so inside the gutter. */
+@media (min-width: 1200px) {
+  .stage .shot--phone { right: calc(var(--gutter) - 20px); }
 }
 
 .hop {
@@ -456,6 +464,14 @@ h2.feature-title,
   color: var(--ink-2);
 }
 .pricing .note.small { margin-top: 12px; }
+.pricing .note a {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.pricing .note a:hover { color: var(--gold); }
 .pricing .cta { margin-top: 32px; }
 
 /* Made by */

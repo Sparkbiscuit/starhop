@@ -28,6 +28,7 @@ const dpr = Number(option('--dpr', '1'));
 const noJS = flag('--no-js');
 const reduced = flag('--reduced');
 const suffix = option('--suffix', '');
+const evalExpr = option('--eval', ''); // JS to run on each page after it settles; its result goes in the report
 const tile = Number(option('--tile', '0')); // also write slices this many CSS pixels tall, for looking closely
 const pages = option('--pages', '/starhop/,/starhop/support/,/starhop/privacy/,/starhop/terms/').split(',');
 const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -144,6 +145,7 @@ for (const page of pages) {
         return { vw, scrollWidth: document.documentElement.scrollWidth, wide: wide.slice(0, 8), title: document.title, images };
       })()`,
     });
+    const extra = evalExpr ? (await cmd('Runtime.evaluate', { returnByValue: true, expression: evalExpr })).result.value : undefined;
     const shot = await cmd('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     const name = (page.replace(/^\/starhop\/?/, '').replace(/\/$/, '') || 'home').replace(/\//g, '-');
     const file = path.join(outDir, `${name}-${width}${suffix}.png`);
@@ -156,7 +158,7 @@ for (const page of pages) {
     }
     const outside = [...new Set(requests.filter((u) => !u.startsWith(origin) && !u.startsWith('data:') && !u.startsWith('about:')))];
     const info = probe.result.value;
-    report.push({ file: path.relative(process.cwd(), file), width, height, overflowX: info.scrollWidth > info.vw, scrollWidth: info.scrollWidth, sticking: info.wide, brokenImages: info.images, outside, problems: [...new Set(problems)], title: info.title });
+    report.push({ file: path.relative(process.cwd(), file), width, height, overflowX: info.scrollWidth > info.vw, scrollWidth: info.scrollWidth, clientWidth: info.vw, sticking: info.wide, brokenImages: info.images, eval: extra, outside, problems: [...new Set(problems)], title: info.title });
   }
 }
 console.log(JSON.stringify(report, null, 1));

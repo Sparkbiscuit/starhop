@@ -110,7 +110,8 @@ def layout(count, edges, seed=11, iterations=500):
         temperature *= 0.992
     xs, ys = [p[0] for p in pos], [p[1] for p in pos]
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    return [((p[0] - x0) / (x1 - x0), (p[1] - y0) / (y1 - y0)) for p in pos]
+    # y runs 0 to 1 and x 0 to the chart's own aspect, so a box can stretch it or fit it without bending it.
+    return [((p[0] - x0) / (y1 - y0), (p[1] - y0) / (y1 - y0)) for p in pos]
 
 
 # ---- drawing -----------------------------------------------------------------------------------------------
@@ -207,15 +208,26 @@ def energy_radius(canvas, energy):
     return canvas.u(7 + (energy - 4) * 1.3)
 
 
-def draw_links(canvas, demo, slugs, index, edges, positions, box, rng, route=True, selected=None, dust=260, quiet=None):
-    """The Star Map in Links: dust, saved transitions as hairlines, songs as key-coloured stars, a gold route."""
+def draw_links(canvas, demo, slugs, index, edges, positions, box, rng, route=True, selected=None, dust=260, quiet=None,
+               fit=False):
+    """The Star Map in Links: dust, saved transitions as hairlines, songs as key-coloured stars, and (route=True)
+    a gold route. `fit` keeps the chart's own shape, centred in the box; otherwise it fills the box."""
     colors = [key_color(row[3]) for row in demo.SONGS]
     rows = demo.SONGS
     canvas.dust(rng, dust, colors, quiet=quiet)
     x0, y0, x1, y1 = box
+    width, height = x1 - x0, y1 - y0
+    aspect = max(p[0] for p in positions)
 
-    def place(i):
-        return (x0 + positions[i][0] * (x1 - x0), y0 + positions[i][1] * (y1 - y0))
+    if fit:
+        scale = min(width / aspect, height)
+        ox, oy = x0 + (width - aspect * scale) / 2, y0 + (height - scale) / 2
+
+        def place(i):
+            return (ox + positions[i][0] * scale, oy + positions[i][1] * scale)
+    else:
+        def place(i):
+            return (x0 + positions[i][0] / aspect * width, y0 + positions[i][1] * height)
 
     for a, b, status in edges:
         if status == "idea":
@@ -235,7 +247,7 @@ def draw_links(canvas, demo, slugs, index, edges, positions, box, rng, route=Tru
 
 
 def draw_keys(canvas, demo, rng, center, radius):
-    """The Star Map in Keys: songs laid round the key wheel, minor inside, major outside."""
+    """The Star Map in Keys: songs laid around the key wheel, minor inside, major outside."""
     colors = [key_color(row[3]) for row in demo.SONGS]
     canvas.dust(rng, 220, colors)
     cx, cy = center
@@ -361,26 +373,26 @@ def main():
     positions = layout(len(slugs), edges)
     work = tempfile.mkdtemp(prefix="starhop-site-art-")
 
-    # The hero's sky banner, wide: the chart fills the middle 70% of the width, the route crosses the middle
-    # third, and the bottom 30% and the left quarter stay quiet (docs/marketing/store/visual-system.md).
-    c = Canvas(2400, 1100)
+    # The hero's sky banner, wide: plain Links with no route lit (the hop line is the first view's one gold). The
+    # chart sits in the top part, because the page fades the banner to night behind the icon and headline.
+    c = Canvas(2400, 1250)
     rng = random.Random(3)
-    draw_links(c, demo, slugs, index, edges, positions, (2400 * 0.15, 1100 * 0.07, 2400 * 0.85, 1100 * 0.7), rng,
-               dust=620, quiet=(0, 770, 2400, 1100, 0.35))
+    draw_links(c, demo, slugs, index, edges, positions, (2400 * 0.08, 1250 * 0.04, 2400 * 0.92, 1250 * 0.42), rng,
+               route=False, dust=620, quiet=(0, 780, 2400, 1250, 0.35))
     render(c.svg(), "sky-wide", workdir=work)
 
     # The same for phones, taller and narrower, composed for its own shape.
     c = Canvas(1200, 1300)
     rng = random.Random(4)
-    draw_links(c, demo, slugs, index, edges, positions, (1200 * 0.08, 1300 * 0.06, 1200 * 0.92, 1300 * 0.66), rng,
-               dust=380, quiet=(0, 900, 1200, 1300, 0.35))
+    draw_links(c, demo, slugs, index, edges, positions, (1200 * 0.05, 1300 * 0.04, 1200 * 0.95, 1300 * 0.42), rng,
+               route=False, dust=380, quiet=(0, 900, 1200, 1300, 0.35))
     render(c.svg(), "sky-narrow", workdir=work)
 
-    # The Mac window in the hero: the Star Map in Links, 16:10.
+    # The Mac window in the hero: the Star Map in Links, 16:10, nothing lit.
     c = Canvas(2200, 1375)
     rng = random.Random(5)
     draw_links(c, demo, slugs, index, edges, positions, (2200 * 0.07, 1375 * 0.09, 2200 * 0.93, 1375 * 0.91), rng,
-               dust=420, selected=index["glasshouse"])
+               route=False, dust=420, selected=index["glasshouse"])
     render(c.svg(), "screen-mac", workdir=work)
 
     # The iPhone shot in the hero: One Song on Glasshouse.
@@ -404,7 +416,7 @@ def main():
     # The Open Graph card's sky (og.png is composed from it by Tools/site/make-og.mjs).
     c = Canvas(1200, 630)
     rng = random.Random(9)
-    draw_links(c, demo, slugs, index, edges, positions, (1200 * 0.36, 630 * 0.1, 1200 * 0.96, 630 * 0.9), rng, dust=220)
+    draw_links(c, demo, slugs, index, edges, positions, (1200 * 0.36, 630 * 0.1, 1200 * 0.96, 630 * 0.9), rng, dust=220, fit=True)
     build = os.path.join(ROOT, "build", "site")
     os.makedirs(build, exist_ok=True)
     with open(os.path.join(work, "og-sky.svg"), "w") as f:
