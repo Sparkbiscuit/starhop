@@ -85,7 +85,7 @@ final class PlansScreenTests: StarhopUITestCase {
             XCTAssertTrue(control.exists, "the plans screen has \(words)", file: file, line: line)
         }
         attachShot("plans-\(reason.replacingOccurrences(of: ":143", with: ""))", settle: 0.3)
-        try audit(app, "the plans screen, \(reason)", modal: true, file: file, line: line)
+        try audit(app, "the plans screen, \(reason)", known: [.storeKitControls], modal: true, file: file, line: line)
         return app
     }
 }

@@ -130,6 +130,17 @@ struct KnownIssue {
     /// from Apple Music…", clipped at larger sizes. Shot and measured at XXXL, AX-L and AX5 (a probe,
     /// 2026-11-18), both stayed whole: one line at XXXL, then they wrap and grow, and the empty state
     /// scrolls. On iPad, where the column needn't wrap, it passes.
+    /// The plans screen's StoreKit controls (PlansScreenTests): `SubscriptionStoreView` draws the plans,
+    /// their prices and the buttons pinned at the foot, and the audit predicts one of its texts clipped
+    /// without naming it. Not ours to size; the AX5 shot (`plans-onboarding-ax5`) shows them whole. And
+    /// Lifetime's `ProductView`, which at the default size scrolls under that pinned glass: the audit
+    /// measures its name and price through the glass, though on screen above it they read white and gold on
+    /// surface1.
+    static var storeKitControls: KnownIssue {
+        KnownIssue(name: "StoreKit's own plans and Lifetime under them, as the audit reads them", types: [.textClipped, .contrast],
+                   place: .labelsOrUnnamed("^(Starhop Pro Lifetime|\\$79\\.99|Every Pro feature, paid once\\.)$"))
+    }
+
     static var firstLaunchButtons: KnownIssue {
         KnownIssue(name: "the iPhone's first-launch Add buttons as the audit predicts them", types: .textClipped,
                    place: .labels("^(Jot a Transition|Add from Apple Music…)$"))

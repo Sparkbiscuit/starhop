@@ -31,6 +31,8 @@ struct PlansSheet: View {
 
     @Environment(ProStore.self) private var pro
     @Environment(\.dismiss) private var dismiss
+    /// The rows' glyph column: 28pt at the default size, growing with the text.
+    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 28
 
     var body: some View {
         NavigationStack {
@@ -81,6 +83,8 @@ struct PlansSheet: View {
         // and in the scroll view it sat under Lifetime, below the fold (tried 2026-11-28).
         .subscriptionStoreControlStyle(.compactPicker, placement: .bottomBar)
         .subscriptionStoreControlBackground(Color.surface1)
+        // The cards are solid, so the words scrolling under the pinned glass don't show through them.
+        .subscriptionStorePickerItemBackground(Color.surface2, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)
         // The close is ours, in the toolbar.
         .storeButton(.hidden, for: .cancellation)
@@ -124,7 +128,7 @@ struct PlansSheet: View {
                         Image(systemName: row.glyph)
                             .font(.body)
                             .foregroundStyle(Color.starGold)
-                            .frame(width: 28, alignment: .leading)
+                            .frame(width: glyphWidth, alignment: .leading)
                             .accessibilityHidden(true)
                         Text(row.words)
                             .font(row.isTheReason ? .body.weight(.semibold) : .body)

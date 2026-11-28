@@ -467,6 +467,7 @@ struct StarNameplateLayer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.starMapShowcase) private var showcase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var nameplateSize = CGSize(width: 240, height: 64)
     @State private var featuredSizes: [String: CGSize] = [:]
 
@@ -492,7 +493,9 @@ struct StarNameplateLayer: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
                 .id(id)
         }
-        if showcase, !model.isBusy {
+        // At accessibility sizes a showcase sky (a picture VoiceOver reads as one line) shows its stars alone:
+        // its nameplates would outgrow it and cover the words beside it.
+        if showcase, !model.isBusy, !typeSize.isAccessibilitySize {
             ForEach(featuredSpots()) { spot in
                 if let info = model.songs[spot.id] {
                     StarNameplate(

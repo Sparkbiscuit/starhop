@@ -96,13 +96,21 @@ final class OnboardingTests: StarhopUITestCase {
         XCTAssertFalse(byID(app, "onboarding").exists, "onboarding shows once per install")
     }
 
-    /// An update onto a library that has songs: nothing to teach, so no onboarding.
+    /// An update onto a library that has songs: nothing to teach, so no onboarding. The first launch imports
+    /// the library (onboarding off) and the second opens onto it with the real rules, as an update does.
     @MainActor
     func testNotOverALibrary() throws {
-        let app = try launch(.madeUp, "-StarhopOnboarding", "auto", "-StarhopSection", "library")
+        let app = try launch(.madeUp, "-StarhopSection", "library")
+        waitForLibrary(app)
+        app.terminate()
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES",
+                               "-StarhopSyncOff", "YES", "-StarhopPro", "free", "-StarhopOnboarding", "auto",
+                               "-StarhopSection", "library"]
+        app.launch()
         waitForLibrary(app)
         pause(1.5)
         XCTAssertFalse(byID(app, "onboarding").exists, "no onboarding over a library with songs")
+        XCTAssertFalse(byID(app, "plans").exists, "and no plans screen")
     }
 
     /// The largest text: page 1's words scroll under a shorter sky and page 4's rows scroll under the title.

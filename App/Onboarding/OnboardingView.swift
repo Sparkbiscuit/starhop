@@ -188,16 +188,14 @@ struct OnboardingView: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .scrollDisabled(!typeSize.isAccessibilitySize)
-                    // The dots, then 16pt, then Continue.
+                    // The dots, then about 16pt, then Continue (the dots' own element is 44pt tall).
                     dots
-                        .padding(.top, 12)
                     controls
                         .padding(.horizontal, 20)
                 }
                 if page == .bring {
                     dots
-                        .padding(.top, 16)
-                        .padding(.bottom, 4)
+                        .padding(.bottom, -14)
                 }
             }
             .padding(.bottom, 8)
@@ -264,11 +262,11 @@ struct OnboardingView: View {
             .id(page)
             .transition(wordsTransition)
             Spacer(minLength: 24)
-            VStack(spacing: 16) {
+            VStack(spacing: 0) {
                 dots
                 if page < .bring { continueButton }
             }
-            .padding(.bottom, 24)
+            .padding(.bottom, page < .bring ? 24 : 6)
         }
         .frame(maxWidth: maxWidth)
     }
@@ -283,9 +281,17 @@ struct OnboardingView: View {
                     .frame(width: 7, height: 7)
             }
         }
+        .accessibilityHidden(true)
+        // 18pt above and below make the element VoiceOver lands on 44pt tall; the layouts count them in.
+        .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(.onboardingPage(page.rawValue, OnboardingPage.allCases.count)))
+        .overlay {
+            Color.clear
+                .frame(width: 88)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(.onboardingPage(page.rawValue, OnboardingPage.allCases.count)))
+        }
     }
 
     /// Pages 1 to 3: Continue, full width.
@@ -293,7 +299,6 @@ struct OnboardingView: View {
     private var controls: some View {
         if page < .bring {
             continueButton
-                .padding(.top, 16)
         }
     }
 
@@ -499,6 +504,10 @@ struct OnboardingBring<NotNow: View>: View {
     let onPick: (OnboardingWayIn) -> Void
     let notNow: NotNow
 
+    /// The glyph column: 22pt at the default size, growing with the text so a large glyph never runs into
+    /// the words.
+    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 22
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
@@ -514,15 +523,23 @@ struct OnboardingBring<NotNow: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 20)
-            ViewThatFits(in: .vertical) {
+            // One scroll view, as tall as the rows or the room, whichever is less: it scrolls only when they
+            // don't fit. (A ViewThatFits swapped in a second copy of the rows at larger text, and the audit
+            // read them as not growing with the text size.)
+            ScrollView {
                 choices
-                ScrollView {
-                    choices
-                }
-                .scrollBounceBehavior(.basedOnSize)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { height in
+                        choicesHeight = height
+                    }
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: choicesHeight)
         }
     }
+
+    @State private var choicesHeight: CGFloat?
 
     private var choices: some View {
         VStack(spacing: 8) {
@@ -543,7 +560,7 @@ struct OnboardingBring<NotNow: View>: View {
                 Image(systemName: way.glyph)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Color.goldText)
-                    .frame(width: 22)
+                    .frame(width: glyphWidth)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(way.title)
                         .font(.body.weight(.semibold))
