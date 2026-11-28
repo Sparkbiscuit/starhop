@@ -1,6 +1,174 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "about.ack.grdb" : {
+      "comment" : "Acknowledgements: the database library. The licence text follows it, as the MIT licence asks.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GRDB.swift, by Gwendal Roué, keeps your library on this device. MIT licence."
+          }
+        }
+      }
+    },
+    "about.ack.intro" : {
+      "comment" : "Acknowledgements: the opening line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop uses the work below."
+          }
+        }
+      }
+    },
+    "about.ack.keyModel.body" : {
+      "comment" : "Acknowledgements: what the key model learned from (Creative Commons asks for the credit). The argument is how many songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model that reads keys from music files learned from %lld songs on the Free Music Archive, shared under Creative Commons licences. Their keys come from FMAK, by Stella Wong and Gandalf Hernandez, and FMAKv2, by Yuexuan Kong and others, under CC BY 4.0."
+          }
+        }
+      }
+    },
+    "about.ack.keyModel.title" : {
+      "comment" : "Acknowledgements: the heading for the key model's credits.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key reading"
+          }
+        }
+      }
+    },
+    "about.ack.licences" : {
+      "comment" : "Acknowledgements: the heading over the links to the Creative Commons licences the songs use.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licences"
+          }
+        }
+      }
+    },
+    "about.ack.songs" : {
+      "comment" : "Acknowledgements: the heading over the list of songs, artist and title with each one's licence.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs it learned from"
+          }
+        }
+      }
+    },
+    "about.acknowledgements" : {
+      "comment" : "About: the row that opens the open-source and Creative Commons credits, and that screen's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acknowledgements"
+          }
+        }
+      }
+    },
+    "about.notAffiliated" : {
+      "comment" : "About, and the Mac's About panel: the non-affiliation line (docs/spec/legal.md). It names the products the app mentions: Import from djay, rekordbox collections, Listen with Shazam, Apple Music.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "djay, rekordbox, Shazam and Apple Music are trademarks of their owners. Starhop isn't affiliated with them."
+          }
+        }
+      }
+    },
+    "about.panel.settings" : {
+      "comment" : "The Mac's About panel, its last line: where the credits are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acknowledgements are in Settings."
+          }
+        }
+      }
+    },
+    "about.privacy" : {
+      "comment" : "About: the link to the privacy policy.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        }
+      }
+    },
+    "about.support" : {
+      "comment" : "About: the link to the support page.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support"
+          }
+        }
+      }
+    },
+    "about.terms" : {
+      "comment" : "About: the link to the terms of use.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        }
+      }
+    },
+    "about.title" : {
+      "comment" : "The About screen's title, the Library More menu's entry, the iPad sidebar's foot and the Mac's app menu item.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Starhop"
+          }
+        }
+      }
+    },
+    "about.version" : {
+      "comment" : "About: the app's version, then its build number in brackets (\"Version 0.1.0 (758)\"). The arguments are the two numbers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "action.cancel" : {
       "comment" : "A button that stops what's under way: the file-reading sheet's Cancel.",
       "extractionState" : "manual",
@@ -7069,6 +7237,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chains"
+          }
+        }
+      }
+    },
+    "settings.tab.about" : {
+      "comment" : "The Mac's Settings window: the tab with the version, the links, the non-affiliation line and the acknowledgements.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        }
+      }
+    },
+    "settings.tab.general" : {
+      "comment" : "The Mac's Settings window: the first tab, with iCloud sync and the tempo range.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
           }
         }
       }

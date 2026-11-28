@@ -760,6 +760,24 @@ settings.tempoRange.other
 settings.tempoRange.78.suits
 settings.tempoRange.100.suits
 
+# Added 2026-11-28 (m3-presubmit): About Starhop, on every device (version, links, the non-affiliation line, acknowledgements), and the Mac Settings' two tabs.
+about.title
+about.version
+about.support
+about.privacy
+about.terms
+about.notAffiliated
+about.acknowledgements
+about.panel.settings
+about.ack.intro
+about.ack.grdb
+about.ack.keyModel.title
+about.ack.keyModel.body
+about.ack.songs
+about.ack.licences
+settings.tab.general
+settings.tab.about
+
 # Added 2026-11-25 (into-tempo): the Library inspector's empty state, the sky's in the Library's words.
 inspector.library.empty.title
 inspector.library.empty.several

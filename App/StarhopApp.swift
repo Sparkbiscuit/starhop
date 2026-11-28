@@ -131,6 +131,10 @@ struct StarhopApp: App {
         .commands {
             StarhopCommands(library: library, player: player, booth: booth, fileReading: fileReading)
             NetworkCommands()
+            #if os(macOS)
+            // Starhop > About Starhop: the system panel with the links and the non-affiliation line (App/About).
+            AboutCommands()
+            #endif
         }
         #if os(macOS)
         // Booth on the Mac: its own window, which can go full screen (docs/design/booth.md, Calls).
@@ -147,9 +151,9 @@ struct StarhopApp: App {
         // window: the night is kept, so asking again picks it up where it was.
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
-        // Starhop > Settings… (⌘,): iCloud sync's status, and the tempo range.
+        // Starhop > Settings… (⌘,): General (iCloud sync's status, the tempo range) and About (App/About).
         Settings {
-            SyncSettingsView()
+            StarhopSettingsView()
                 .environment(sync)
                 .environment(library)
                 .preferredColorScheme(.dark)
