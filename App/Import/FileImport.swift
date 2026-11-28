@@ -94,28 +94,8 @@ enum FileImportReader {
         }
     }
 
-    /// The file's bytes, or nil when it can't be read or takes more than `readTimeLimit`. The coordinated read
-    /// blocks, so it runs on a thread of its own, not one of the cooperative pool's.
+    /// The file's bytes, or nil when it can't be read or takes more than `readTimeLimit` (`FileData`).
     private static func readData(_ url: URL) async -> Data? {
-        let read = await TimeLimit.run(readTimeLimit) {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
-                DispatchQueue.global(qos: .userInitiated).async {
-                    continuation.resume(returning: readDataBlocking(url))
-                }
-            }
-        }
-        return read ?? nil
-    }
-
-    /// The file's bytes, read in its security scope.
-    private static func readDataBlocking(_ url: URL) -> Data? {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        var data: Data?
-        var coordinationError: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { readURL in
-            data = try? Data(contentsOf: readURL)
-        }
-        return data ?? (try? Data(contentsOf: url))
+        await FileData.read(url, within: readTimeLimit)
     }
 }

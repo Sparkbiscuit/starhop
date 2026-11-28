@@ -362,12 +362,12 @@ final class ImportModel {
     }
 
     /// Reads the file inside its security scope (coordinated, so a file in iCloud Drive downloads first)
-    /// and imports it. Off the main actor.
+    /// and imports it. Off the main actor. A backup's reading has no Cancel, so the read has the review files'
+    /// time limit (`FileData`): one in iCloud Drive that won't download, or on a drive that stopped answering,
+    /// held the sheet on "Reading the file…" for good, and every import after it waited behind it.
     @concurrent
     private nonisolated static func read(_ url: URL, into database: StarhopDatabase) async -> Result<BackupOpeningReport, BackupOpeningFailure> {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = coordinatedRead(url) else { return .failure(.unreadable) }
+        guard let data = await FileData.read(url, within: FileImportReader.readTimeLimit) else { return .failure(.unreadable) }
         #if !DEBUG
         // Segue was the web prototype and never shipped, so a release build opens Starhop backups only
         // (Nick, 2026-11-17: "Nobody's ever going to use that"). Debug builds keep it for the seed and tests.
@@ -384,14 +384,5 @@ final class ImportModel {
     nonisolated static func isSegueBackup(_ data: Data) -> Bool {
         struct Header: Decodable { let app: String? }
         return (try? JSONDecoder().decode(Header.self, from: data))?.app == BackupApp.segue.rawValue
-    }
-
-    private nonisolated static func coordinatedRead(_ url: URL) -> Data? {
-        var data: Data?
-        var coordinationError: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: url, options: .withoutChanges, error: &coordinationError) { readURL in
-            data = try? Data(contentsOf: readURL)
-        }
-        return data ?? (try? Data(contentsOf: url))
     }
 }
