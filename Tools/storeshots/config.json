@@ -37,16 +37,15 @@
       "captionWidth": 0.84,
       "stars": 190,
       "dip": 0.035,
-      "line": [0.62, 0.50, 0.70, 0.48, 0.66, 0.54, 0.72, 0.52, 0.64],
+      "line": [0.62, 0.50, 0.70, 0.48, 0.66, 0.54, 0.72, 0.64],
       "shots": [
         { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
         { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
         { "name": "03-set", "caption": "Plan the set, check every mix", "starX": 0.40 },
         { "name": "04-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.66 },
-        { "name": "05-onesong", "caption": "See where every song leads", "starX": 0.36 },
-        { "name": "06-keys", "caption": "Your library on the key wheel", "starX": 0.60 },
-        { "name": "07-library", "caption": "Every song gets its BPM and key", "starX": 0.42 },
-        { "name": "08-paste", "caption": "Paste the notes you already have", "starX": 0.64 }
+        { "name": "05-keys", "caption": "Your library on the key wheel", "starX": 0.60 },
+        { "name": "06-library", "caption": "Every song gets its BPM and key", "starX": 0.42 },
+        { "name": "07-paste", "caption": "Paste the notes you already have", "starX": 0.64 }
       ]
     },
     "mac": {

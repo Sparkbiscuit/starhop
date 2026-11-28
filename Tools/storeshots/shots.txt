@@ -30,10 +30,9 @@ ipad|01-sky|10|-sidebarVisibility hidden -StarhopMapMode links -StarhopSong Glas
 ipad|02-route|14|-sidebarVisibility hidden -StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopNetworkRoute "Tidewater|Glasshouse|Low Orbit|Last Tram Home|Velvet Static" -StarhopMapZoom 1.2
 ipad|03-set|10|-StarhopSet "Friday at Kiln" -StarhopTransition "Glasshouse|Low Orbit"
 ipad|04-booth|14|-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothDemo after -StarhopBoothDemoPlayedKey YES -StarhopBoothDemoSongs "Kalimba Rain|Ferris Wheel|Firelight" -StarhopBoothUpNext proven -StarhopBoothClock "11:41 PM"
-ipad|05-onesong|12|-sidebarVisibility hidden -StarhopMapMode onesong -StarhopFocus Glasshouse -StarhopMapZoom 0.65
-ipad|06-keys|10|-sidebarVisibility hidden -StarhopMapMode keys -StarhopSong "Velvet Static"
-ipad|07-library|10|-StarhopSection library -StarhopSort bpm -StarhopSong Glasshouse
-ipad|08-paste|11|-StarhopMapMode links -StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll transitions -StarhopPasteNotesText "Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
+ipad|05-keys|10|-sidebarVisibility hidden -StarhopMapMode keys -StarhopSong "Velvet Static"
+ipad|06-library|10|-StarhopSection library -StarhopSort bpm -StarhopSong Glasshouse
+ipad|07-paste|11|-StarhopMapMode links -StarhopPasteNotes YES -StarhopPasteNotesRead YES -StarhopPasteNotesScroll song:2 -StarhopPasteNotesText "Iron Bloom > Strobe Garden 🔥🔥🔥🔥🔥|> Signal Fire 🔥🔥🔥🔥|Cherry Lights x Weekender 🔥🔥🔥|Room Tone > Sundial 🔥🔥"
 
 # --- Mac (six; 1440x900 points, 2880x1800 pixels) ---------------------------------------------------------------
 # -StarhopWindowSize 1440x900 is added by capture.sh. site-links is the website's screen-mac: plain Links, nothing selected.

@@ -19,7 +19,7 @@ Tools/storeshots/run.sh --only 02-route # shoot one frame by name
 | Folder | Files | Size |
 |---|---|---|
 | `iphone/` | `01-sky.png` ... `10-library.png`, `contact.png`, `contact-search.png` | 1206 x 2622 |
-| `ipad/` | eight frames, contact sheets | 2064 x 2752 (iPad 13", portrait) |
+| `ipad/` | seven frames (no One Song: its cards are too small to read at listing size in portrait), contact sheets | 2064 x 2752 (iPad 13", portrait) |
 | `mac/` | six frames, contact sheets (only from a live window capture, see Devices) | 2880 x 1800 |
 | `duo/` | five frames, contact sheets (when the hinge can be opened) | 2007 x 2853 |
 | `header/` | `header-5244x2950`, `header-3840x1646`, and the Keys versions | as named |

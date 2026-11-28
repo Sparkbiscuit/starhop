@@ -13,12 +13,19 @@ struct NotesReview: View {
     var body: some View {
         #if DEBUG
         // `-StarhopPasteNotesScroll transitions` (the store screenshots): the list scrolls to its Transitions.
+        // `song:<n>` scrolls the nth song's row (from 0) to the top of the list, which rests it just under the pinned
+        // Songs header, so no half row shows under the header. (The list can't scroll past its end, so a row too far down
+        // stops short of the top, mid-row; pick one the list can reach.)
         ScrollViewReader { proxy in
             list
                 .task {
-                    guard DebugFlags.string("StarhopPasteNotesScroll") == "transitions", let first = parsed.links.first else { return }
+                    guard let value = DebugFlags.string("StarhopPasteNotesScroll") else { return }
                     try? await Task.sleep(for: .milliseconds(1500))
-                    proxy.scrollTo(first.id, anchor: .top)
+                    if value == "transitions", let first = parsed.links.first {
+                        proxy.scrollTo(first.id, anchor: .top)
+                    } else if value.hasPrefix("song:"), let n = Int(value.dropFirst(5)), parsed.refs.indices.contains(n) {
+                        proxy.scrollTo(parsed.refs[n].id, anchor: .top)
+                    }
                 }
         }
         #else
@@ -37,6 +44,7 @@ struct NotesReview: View {
                         onSearch: { onSearch(reference.id) }
                     )
                     .noteListRow()
+                    .id(reference.id)
                 }
             } header: {
                 header(.pasteNotesSectionSongs)
