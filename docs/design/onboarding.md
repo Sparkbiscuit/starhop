@@ -1,0 +1,167 @@
+# Onboarding
+
+The first run, on iPhone, iPad, the Mac and the iPhone Duo. Written 2026-11-28 for track A2 (branch `m3-onboarding`) to build tonight. Sources: docs/spec/product.md, Flows, First run; docs/spec/design.md, Copy; the first-use walk (desk/2026-11-24-first-use-walk.md), which found the first minute had nothing on the map to learn from. The plans screen it ends on is [plans-screen.md](plans-screen.md).
+
+## The idea
+
+Show a real map before asking for anything. Three pages teach what Starhop is on a small sample sky drawn by the real Star Map renderer: a star is a song, a line is a mix you've played, a path is the way to a request, and every star has a key and a BPM. The fourth page asks for the DJ's own songs. The sample then leaves, the DJ's own sky arrives, and the plans screen follows once.
+
+It isn't a tour of controls. No coach marks or arrows, and nothing on these pages needs to be remembered to use the app.
+
+## Decisions
+
+Art director's calls; Nick may overrule.
+- **No separate "Connect Apple Music" step.** Product.md's flow had one. Apple Music access is asked for when the DJ picks Add from Apple Music, as it is today, because a permission makes sense when the DJ can see why it's needed (HIG, Requesting permission). A DJ who starts from notes is never asked.
+- **The sample sky is the store's demo library.** It's the same fictional songs as the store screenshots (docs/marketing/store/visual-system.md), cut to 18 songs. They exist only inside onboarding, never in the DJ's library.
+- **Map, path and keys, not map, transition and Booth.** Product.md listed a transition and Booth. The spec's three drafts are the map, the request and BPM and key, and a request is what Booth is for, so page 2 carries Booth's idea without its screen.
+- **Bring has no gold button.** Notes, a playlist and a file are equal ways in, and the right one depends on the DJ. Pages 1 to 3 have the gold Continue; page 4's choice is the action.
+
+## The pages
+
+| # | Title | Line | The sky | Teaches |
+|---|---|---|---|---|
+| 1 | Your transitions, mapped. | Each star is a song. Each line is a mix you've played. | Links. The stars come in, then the lines draw on. | The map's nouns: star, line. |
+| 2 | Find the way to any request. | From what's playing to what they asked for, through mixes you know. | Same sky. A route lights gold, hop by hop, from Now to Request. | Paths, and why saving transitions pays. |
+| 3 | Every song gets its BPM and key. | Read from each song's preview or music file, and yours to correct. | The sky morphs to Keys. Three nameplates show a key badge and a BPM. | The Keys view; BPM and key come for free. |
+| 4 | Bring your songs. | Start from your notes, a playlist or a file. You can add more any time. | The sample fades to 25% and drifts apart. | Where songs come from, and that it can wait. |
+
+### The sky
+
+One `OnboardingSky` sits behind all four pages and never reloads. The pages change over it; the sky changes with them.
+- **Real renderer.** `StarMapCanvas` on its own `NetworkModel`, over a `LibraryModel(database: try StarhopDatabase.inMemory())` with the sample restored into it (`BackupImporter`). It gets its own `PreviewPlayer` that plays nothing, and its own `AppModel` if the canvas needs one. Hit testing is off (`.allowsHitTesting(false)`): no taps, pans or zoom. No toolbar, no view control, no nameplate ›.
+- **The sample** is `App/Resources/Onboarding/sample.segue.json`, a copy of `Tools/storeshots/demo/onboarding-sample.segue.json` (18 songs, 21 transitions, IDs `demo:<slug>`; made by `make_demo.py`). A2 copies it in and adds it to the target. No artwork, preview URLs or Apple IDs, so nothing loads or plays. Nothing may match, find or analyze these songs either: keep the sample's model away from the backfill, the analyzer and the catalog, or they'll go looking for songs that don't exist.
+- **Page 1.** `.constellations`. The stars fade in over 0.6s in order of their link count, most first, 30ms apart. The lines then draw on with `Motion.drawOn` stepping, as after a hop. At 1.4s one star is selected, Tidewater, and its nameplate shows title and artist. The camera fits the chart with 24pt to spare.
+- **Page 2.** `setRoute(["demo:tidewater", "demo:glasshouse", "demo:low-orbit", "demo:last-tram-home", "demo:velvet-static"])`. The route draws as Find a Path's does, gold, a hop each 0.35s, the rest of the sky dimming to its route level. Two small labels in `.caption.weight(.semibold)` sit over the end stars: **Now** (ink1 on surface3 capsule) over Tidewater, **Request** (goldText on surface3 capsule) over Velvet Static. Continue stays the page's one gold fill; the route's gold is line, not fill.
+- **Page 3.** Route cleared (`setRoute(nil)`), then `setArrangement(.wheel)`: the real morph. When it settles, three nameplates show at once, on Glasshouse, Satellite Hearts and Kopf hoch, Kiez, spread round the wheel. Each shows the key badge and the BPM in monospaced digits, as the selected star's nameplate does. If the canvas can show only one nameplate, show one (Glasshouse) and say so in the report; don't build a second nameplate system.
+- **Page 4.** Nameplates go. The stars' alpha falls to 0.25 over 0.6s and the camera eases out 15%, so the sample leaves room. It stays behind the choices as texture, not as content.
+- **Going back** plays each step in reverse: page 3 to 2 morphs back to Links and redraws the route.
+- **Reduce Motion:** no camera moves, no morph and no draw-on. Each page's sky state crossfades in 0.2s; the route appears whole.
+- **VoiceOver:** the sky is one element, `.accessibilityElement()` with a label per page (Strings) and the hidden trait off. Its stars aren't stops.
+- **Increase Contrast:** the canvas already handles it; nothing extra.
+
+### Layout
+
+The layout follows the window, never the device idiom (the app-resizability skill; track B's work on the Duo). Three arrangements, by the window's size and the Duo's posture:
+
+**Stacked** (width under 600pt: iPhone, the Duo closed, iPad Slide Over, narrow Mac windows never happen because the Mac uses a sheet):
+- The sky fills the top 56% of the window, edge to edge, under the status bar (ignores the top safe area).
+- Below it, in a 20pt-margin column: the title (`.title.bold()`, ink1), 10pt, the line (`.body`, ink2), both leading-aligned.
+- At the bottom, above the home indicator: the page dots centred, 16pt, then Continue, full width, 50pt tall.
+- **Skip** at the top trailing corner over the sky, a plain text button in ink1 with a surface1 glass capsule behind it so it reads over stars. Pages 1 to 3 only.
+- At accessibility sizes the sky shrinks to 34% and the words scroll; Continue stays pinned.
+
+**Side by side** (width 600pt or more and height under width: iPad landscape, the Duo open in landscape):
+- The sky takes the leading 58%, full height, edge to edge.
+- The trailing 42% is nightNavy, with the words and buttons in a column at most 420pt wide, centred vertically, 40pt from the trailing edge.
+- Continue is the column's width, not the window's. The page dots sit above it.
+- Skip at the top trailing corner of the window.
+
+**Over and under** (width 600pt or more and height at least width: iPad portrait, the Duo open and upright):
+- The sky takes the top 55%. The words column below is at most 520pt wide, centred, leading-aligned text.
+
+**Tabletop** (the Duo half open, when track B's posture signal says so):
+- The sky fills the upper screen. The words and buttons fill the lower one, which the hand reaches. Nothing sits across the fold: the hinge's rect comes from B's API, and the split is there, not at 50%.
+- If B hasn't merged when A2 builds this, fall back to Stacked and leave a `// Tabletop: B` marker; I'll gate it with B's shots.
+
+**Mac:**
+- A sheet on the first window, 760 × 540, not resizable. Side by side: the sky leading 440pt, the column trailing.
+- Continue is the default button (Return). Back appears on pages 2 to 4, to Continue's leading side, as a bordered button (← also works). Esc is Skip on pages 1 to 3 and Not Now on page 4.
+- No page dots; the Back and Continue pair says where you are. The sheet has no close button; Skip and Not Now are the ways out.
+- A touch Mac (track B): pages also swipe, as on iPad.
+
+### Moving between pages
+
+- **iOS:** a horizontal paging scroll (`TabView` with `.page`, index display hidden; draw our own dots so they sit where the layout says). Swipe or Continue. The words slide 24pt and crossfade with `Motion.standard`; the sky does its own step.
+- **Page dots:** 4 dots, 7pt, 9pt apart; the current one ink1, the others ink3. Not tappable. VoiceOver reads "Page 2 of 4" from the paging view.
+- **Continue:** `.glassProminent`, starGold tint, goldInk "Continue" in `.body.weight(.semibold)`. Pages 1 to 3.
+- **Skip** goes straight to page 4, not out: the songs are what the DJ needs either way.
+
+## Page 4: Bring
+
+The title and line, then five rows, then Not Now.
+
+| Row | Glyph | Subtitle | Opens |
+|---|---|---|---|
+| Jot a Transition | `square.and.pencil` | Start with one mix you know. | Jot |
+| Add from Apple Music… | `music.note.list` | A playlist's songs, with BPM and key. | the playlist import (asks for Apple Music access first, as now) |
+| Paste Notes… | `note.text` | Lines like "Song A > Song B" become transitions. | Paste Notes |
+| Import a File… | `doc` | rekordbox, a CSV, a backup or music files. | the file picker |
+| Import from djay (Mac only) | `dial.medium` | Your djay library and what you've played. | the djay import |
+
+- The order is the house order (Jot, Apple Music, Paste Notes, a file, djay), as in File and the empty state.
+- **Rows** are the empty state's secondary buttons (surface2, gold glyph) grown to two lines: the title in `.body.weight(.semibold)` ink1, the subtitle in `.subheadline` ink2 under it, 14pt vertical padding, 12pt corners, 8pt apart. The glyph is 22pt wide, centred on the two lines. No chevron.
+- **Not Now** under the rows, a plain text button in ink2, centred. It closes onboarding onto the empty map.
+- In Stacked the rows scroll if they must; the title stays.
+- **Picking a row** closes onboarding and opens that flow over the app, in that order: the cover goes down (0.35s), and the sheet or picker presents once it's gone. The Star Map is the place underneath on every device.
+- **Cancelling that flow** (Cancel in its sheet, or the picker dismissed) leaves the DJ on the empty map. Onboarding doesn't come back; the empty state has the same ways in.
+
+## How it ends
+
+1. **Onboarding is done** the moment page 4 is left by any route: a row, Not Now, or Esc. `@AppStorage("onboarding.done") = true`.
+2. **The DJ's map arrives.** The import or Jot finishes as it does today: the import review, then Show in Star Map; Jot's save puts the star on the map.
+3. **The plans screen comes once,** 1.2s after the Star Map is on screen with the first songs, or right after Not Now lands on the empty map. It's `presentPlans(.onboarding)`, or `presentPlans(.bigImport(transitions: n))` when that import brought more than 20 transitions (it then leads with "Keep all n transitions"). It's set as pending when onboarding ends and cleared once shown, so a DJ who quits mid-import sees it on the next launch's map, not in the middle of the review.
+4. **After a playlist with no transitions,** the map has stars and no lines, which the walk found teaches nothing. A one-off TipKit tip on the Jot button: "Mixed two of these?" / "Jot it, and the line appears on the map." It shows once the plans screen has gone, and never again after the first Jot.
+
+## When it shows
+
+- **First launch with an empty library** and `onboarding.done` false. An update onto a library that has songs sets `onboarding.done` and never shows it.
+- **Under UI tests it's off** unless `-StarhopOnboarding YES`. Every existing UI test must keep passing untouched; that's the first thing to check.
+- **Help ▸ Show Welcome** (Mac) and the Library's More menu, "Show Welcome" (iPhone and iPad), open it again; it then ends without the plans screen.
+- One window shows it. A second Mac window or iPad scene opened during onboarding shows the app.
+
+## Strings
+
+All approved (sprint-2026-11-28: the art director decides copy). A2 adds them to the catalog and to `Tools/strings/approved.txt` under a line "# Onboarding, 2026-11-28 (docs/design/onboarding.md)".
+
+| Key | Text |
+|---|---|
+| `onboarding.map.title` | Your transitions, mapped. |
+| `onboarding.map.message` | Each star is a song. Each line is a mix you've played. |
+| `onboarding.path.title` | Find the way to any request. |
+| `onboarding.path.message` | From what's playing to what they asked for, through mixes you know. |
+| `onboarding.keys.title` | Every song gets its BPM and key. |
+| `onboarding.keys.message` | Read from each song's preview or music file, and yours to correct. |
+| `onboarding.bring.title` | Bring your songs. |
+| `onboarding.bring.message` | Start from your notes, a playlist or a file. You can add more any time. |
+| `onboarding.bring.jot` | Start with one mix you know. |
+| `onboarding.bring.appleMusic` | A playlist's songs, with BPM and key. |
+| `onboarding.bring.pasteNotes` | Lines like "Song A > Song B" become transitions. |
+| `onboarding.bring.file` | rekordbox, a CSV, a backup or music files. |
+| `onboarding.bring.djay` | Your djay library and what you've played. |
+| `onboarding.label.now` | Now |
+| `onboarding.label.request` | Request |
+| `onboarding.continue` | Continue |
+| `onboarding.skip` | Skip |
+| `onboarding.back` | Back |
+| `onboarding.notNow` | Not Now |
+| `onboarding.sky.map` | A star map of 18 songs, joined by the mixes between them. |
+| `onboarding.sky.path` | A gold path of four mixes, from the song that's playing to a request. |
+| `onboarding.sky.keys` | The same songs arranged by key around a wheel. |
+| `onboarding.tip.jot.title` | Mixed two of these? |
+| `onboarding.tip.jot.message` | Jot it, and the line appears on the map. |
+| `command.showWelcome` | Show Welcome |
+
+Row titles reuse the existing keys (`jot.title`, `add.fromAppleMusic`, `add.pasteNotes`, `add.importFile`, `add.fromDjay`). Use the curly quotes in `onboarding.bring.pasteNotes` as written.
+
+## Shots that prove it
+
+Through `Tools/shots/shoot.sh` with `-StarhopOnboarding YES -StarhopOnboardingPage N` (N from 1 to 4; the page shown with its sky settled):
+- `phone|onboarding-N|dark|…` for N 1 to 4, and page 4 at AX5 (`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`).
+- `ipad|onboarding-N|dark|…` landscape for N 1 to 4, plus page 1 portrait if the shoot can turn it.
+- `mac|onboarding-N|dark|…` for N 1 to 4 (needs Nick's Mac awake; a hand check otherwise).
+- The Duo closed, open and half open, page 2, from track B's simulator (`starhop-duo`).
+- One short screen recording of pages 1 to 3 on the phone, for the motion.
+
+What each must show: the title on one or two lines with no clipping; Continue's words goldInk on gold; Skip readable over the sky; the route gold and whole on page 2; Keys settled with the badges legible on page 3; page 4's five or four rows with no truncated subtitle at the default size.
+
+## Tests
+
+- `OnboardingTests` (UI, phone and iPad): forced on, Continue three times reaches Bring; Skip from page 1 reaches Bring; Not Now lands on the map's empty state and then the plans screen; picking Paste Notes opens Paste Notes; a second launch doesn't show it. Add it to `Tools/uitests/batches.sh` at about 90 seconds a device.
+- The audit's Dynamic Type and hit-target checks on each page (Audit.swift's usual pass).
+- A unit test that the sample backup restores into an in-memory database with 18 songs and the route's five songs linked in order.
+
+## What a person checks
+
+- The motion on a device: the stars arriving, the route's hops, the morph. The simulator drops frames on the sky.
+- The Duo's tabletop split on real hardware, if anyone has one.
+- That nothing of the sample is left in the library after a real import (search for "Tidewater").

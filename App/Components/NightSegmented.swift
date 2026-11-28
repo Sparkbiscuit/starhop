@@ -12,7 +12,10 @@ struct NightSegmented<Value: Hashable>: View {
     /// What VoiceOver calls the whole control.
     let label: Text
 
-    private let height: CGFloat = 24
+    /// A touchscreen MacBook: each segment is a finger's height, the control 44pt with its track.
+    @Environment(\.isTouchScreen) private var isTouchScreen
+
+    private var height: CGFloat { isTouchScreen ? 40 : 24 }
 
     var body: some View {
         HStack(spacing: 2) {
