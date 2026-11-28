@@ -219,6 +219,35 @@ struct SyncEdgeCaseTests {
         }
     }
 
+    @Test("Two devices re-keying two songs into each other settle, with the transitions on the song that's left")
+    func opposingRekeys() async throws {
+        let (phone, mac) = try await devices()
+        let album = catalogSong(1, title: "Ritual", at: clock.now), single = catalogSong(2, title: "Ritual (Single)", at: clock.now)
+        try phone.editor.addSongs([album, single, catalogSong(3, title: "Saving Up", at: clock.now)], at: clock.tick())
+        try phone.editor.addTransition(from: "am:1", to: "am:3", at: clock.tick())
+        try phone.editor.addTransition(from: "am:3", to: "am:2", at: clock.tick())
+        try await settle(phone, mac)
+
+        // Both offline, each device picks the other version as the right match: aliases 1 to 2 and 2 to 1.
+        try phone.database.songs.replace("am:1", with: single, at: clock.tick())
+        try mac.database.songs.replace("am:2", with: album, at: clock.tick())
+        try await settle(phone, mac)
+        try await settle(phone, mac)
+
+        let writes = await cloud.writes
+        for _ in 0..<3 {
+            try await phone.sync()
+            try await mac.sync()
+        }
+        #expect(await cloud.writes == writes, "settled: nothing moves back and forth")
+        for device in [phone, mac] {
+            let live = Set(try device.liveSongIDs())
+            let transitions = try device.database.transitions.all()
+            #expect(transitions.count == 2, "\(device.name)")
+            #expect(transitions.allSatisfy { live.contains($0.from) && live.contains($0.to) }, "\(device.name): on live songs")
+        }
+    }
+
     @Test("Switching back to the library's own account isn't another account: sync goes on, with the merge bases")
     func switchBackToOwnAccount() async throws {
         let (phone, mac) = try await devices()

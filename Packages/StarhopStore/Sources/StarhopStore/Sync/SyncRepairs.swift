@@ -23,8 +23,9 @@ enum SyncRepairs {
     }
 
     static func followAliases(_ db: Database, at date: Date) throws {
-        let aliases = try SongAliasRepository.all(db)
-        guard !aliases.isEmpty else { return }
+        let all = try SongAliasRepository.all(db)
+        guard !all.isEmpty else { return }
+        let aliases = try retiringCycles(all, db, at: date)
         let map = SongAliasMap(aliases)
 
         for alias in aliases {
@@ -73,6 +74,33 @@ enum SyncRepairs {
             changed.updatedAt = date
             try SetlistRecord(changed).save(db)
         }
+    }
+
+    /// `aliases` without the ones that close a cycle, which are retired. Two devices offline can re-key two
+    /// songs into each other (each picks the other version as the match): with both aliases live, every
+    /// fetch moved the transitions from one ID to the other, on both devices, for ever, and left them on the
+    /// deleted song half the time. The later re-key wins: newest first (ties by old ID, so every device picks
+    /// the same), an alias whose new ID already leads back to its old one is retired, as recording a re-key
+    /// here retires an alias away from a song that's live again (`SongAliasRepository.record`).
+    static func retiringCycles(_ aliases: [SongAlias], _ db: Database, at date: Date) throws -> [SongAlias] {
+        let newestFirst = aliases.sorted { a, b in
+            a.createdAt != b.createdAt ? a.createdAt > b.createdAt : a.oldID > b.oldID
+        }
+        var kept: [SongAlias] = []
+        var map = SongAliasMap([])
+        for alias in newestFirst {
+            if map.resolve(alias.newID) == alias.oldID {
+                let stamp = EpochMilliseconds.milliseconds(date)
+                try SongAliasRepository.live.filter(key: alias.oldID).updateAll(
+                    db, StoreColumn.deletedAt.set(to: stamp), StoreColumn.updatedAt.set(to: stamp),
+                    StoreColumn.v.set(to: StarhopSchema.recordVersion)
+                )
+                continue
+            }
+            kept.append(alias)
+            map = SongAliasMap(kept)
+        }
+        return kept
     }
 
     /// The details a person gives a song, which a re-key carries to its new ID (`SongRekey`).
