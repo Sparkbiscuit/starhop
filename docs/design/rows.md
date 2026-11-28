@@ -49,6 +49,20 @@ Written 2026-11-28 evening, after Booth's redesign ([booth.md](booth.md)) and th
 
 One Song's node cards (audit item 3: drop the key-colour bar along each card's bottom edge) and the nameplate (item 10) get the new KeyBadge for free; their bottom bar goes in the next change, with Jot (item 4). The Library (item 6) needs nothing beyond KeyBadge.
 
+## 6. The change after (audit items 3, 4, 5, 7, 8 and 9)
+
+Ready for whichever agent takes it once sections 1 to 4 land. Same rule, same language.
+
+- **One Song and the map's node cards** (`SongCard.swift`, the `rail` inset and its `edge`, around lines 74 to 91 and 273): remove the key-colour bar along the edge that faces the focus. The card stays a card (it's an object you tap and move), the line into it already arrives in the key's colour, and its key is now the code. Keep the card's 16pt continuous corners and hairline; give back the rail's inset to the content.
+- **The nameplate** gets the code from section 1 and nothing else.
+- **Jot** (`JotSheet.swift`): From and Into lose their bordered boxes. Each is one song line, as a Booth option is: the song's star in its key colour in a 26pt gutter (a hollow ring while the field is empty), the field's text or the picked song's title and artists, the key code and BPM trailing. Between them, where the vertical key-colour connector and its chip were, the relation in words under From's title column ("Relative, +0.8%", as section 3). The played key and Mashup controls become words with their glyphs (`⑂ 12B`, `Mashup`), `ink1` when on and `ink2` when off, no pills. The flames row, the note field (the system's field style) and Listen stay. The fields keep their 56pt minimum, so nothing moves (rule 4).
+- **Onboarding page 4** (`docs/design/onboarding.md`, "Bring your songs"): the five rows lose their `surface1` cards. Each row is its gold glyph, the title 17 semibold `ink1` and the line under it 14 `ink2`, 64pt tall, grouped by space, a `chevron.right` in `ink3` trailing. Not Now as before.
+- **The plans screen** (`plans-screen.md`): the five rows' glyphs go to `ink2`; only Try It Free is gold (with StoreKit's own selected ring on the picker, which is the system's). The plan cards' gold titles are StoreKit's styling of the product name; set the picker's tint so the names are `ink1`.
+- **The store frames' Pro tag** (docs/marketing/store/visual-system.md, "Pro tag"): the capsule goes. "Pro" is set in the caption's own New York Bold at 60% of the caption size in `goldText`, on its own line centred under the caption, 12px below it on the 1320 canvas, with no shape around it. The screen keeps its place (the caption block is the same height with or without it, so frames don't jump in the listing).
+- **The site** (`site/styles.css`): `.keys li` loses its border, fill and radius and becomes the code in its key colour with 16px between; `.pro-tag` becomes `goldText` with no border or fill; `.table-wrap` loses its fill, border and radius, and the table keeps hairline rules between rows only.
+
+The template test, then each device, then AX5.
+
 ## The gate
 
 The template test first (art-bar.md rule 16): on the set page and the Song page, on iPhone, iPad (portrait and landscape) and the Mac, no box, rail, chip, capsule or filled tile; the key everywhere as its code. Then: a set page with an unsaved pair and a starred one; the free plan's locked chart; a song with no key (blank column, spinner while it's found); AX5 on both pages; Increase Contrast; the Mac's selected row (white code).
