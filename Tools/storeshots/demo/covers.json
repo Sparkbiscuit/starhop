@@ -1,0 +1,398 @@
+[
+ {
+  "slug": "tidewater",
+  "title": "Tidewater",
+  "artist": "Juno Ardell",
+  "camelot": "8A",
+  "genre": "House",
+  "year": 2025,
+  "style": "tide"
+ },
+ {
+  "slug": "glasshouse",
+  "title": "Glasshouse",
+  "artist": "Mara Lindqvoss",
+  "camelot": "9A",
+  "genre": "House",
+  "year": 2026,
+  "style": "grid"
+ },
+ {
+  "slug": "low-orbit",
+  "title": "Low Orbit",
+  "artist": "Halcyon Tramway",
+  "camelot": "10A",
+  "genre": "Melodic House",
+  "year": 2025,
+  "style": "orbit"
+ },
+ {
+  "slug": "last-tram-home",
+  "title": "Last Tram Home",
+  "artist": "Neon Vestry",
+  "camelot": "11A",
+  "genre": "House",
+  "year": 2026,
+  "style": "type"
+ },
+ {
+  "slug": "velvet-static",
+  "title": "Velvet Static",
+  "artist": "Ines Ofori-Lahn",
+  "camelot": "12A",
+  "genre": "Tech House",
+  "year": 2026,
+  "style": "bars"
+ },
+ {
+  "slug": "dovetail",
+  "title": "Dovetail",
+  "artist": "Sami Adeyolu",
+  "camelot": "12B",
+  "genre": "House",
+  "year": 2025,
+  "style": "fold"
+ },
+ {
+  "slug": "saltwater-radio",
+  "title": "Saltwater Radio",
+  "artist": "Wren & Hollisby",
+  "camelot": "1B",
+  "genre": "Nu Disco",
+  "year": 2024,
+  "style": "type"
+ },
+ {
+  "slug": "copper-sun",
+  "title": "Copper Sun",
+  "artist": "Kito Amarelo",
+  "camelot": "7A",
+  "genre": "Afro House",
+  "year": 2026,
+  "style": "sun"
+ },
+ {
+  "slug": "undertow",
+  "title": "Undertow",
+  "artist": "Kassia Molnar",
+  "camelot": "6A",
+  "genre": "Deep House",
+  "year": 2025,
+  "style": "tide"
+ },
+ {
+  "slug": "morning-platform",
+  "title": "Morning Platform",
+  "artist": "Tomas Wildbrook",
+  "camelot": "5A",
+  "genre": "Deep House",
+  "year": 2024,
+  "style": "grid"
+ },
+ {
+  "slug": "paper-lanterns",
+  "title": "Paper Lanterns",
+  "artist": "Elodie Fenwright",
+  "camelot": "8B",
+  "genre": "Pop",
+  "year": 2026,
+  "style": "dots"
+ },
+ {
+  "slug": "night-ferry",
+  "title": "Night Ferry",
+  "artist": "Oskar Brandvold",
+  "camelot": "9B",
+  "genre": "House",
+  "year": 2025,
+  "style": "orbit"
+ },
+ {
+  "slug": "ferris-wheel",
+  "title": "Ferris Wheel",
+  "artist": "Dario Mendelo",
+  "camelot": "10B",
+  "genre": "House",
+  "year": 2026,
+  "style": "wheel"
+ },
+ {
+  "slug": "satellite-hearts",
+  "title": "Satellite Hearts",
+  "artist": "Lila Corvane",
+  "camelot": "11B",
+  "genre": "Pop",
+  "year": 2026,
+  "style": "dots"
+ },
+ {
+  "slug": "blue-hour-drive",
+  "title": "Blue Hour Drive",
+  "artist": "Celeste Ardoyne",
+  "camelot": "2A",
+  "genre": "Melodic House",
+  "year": 2025,
+  "style": "sun"
+ },
+ {
+  "slug": "firelight",
+  "title": "Firelight",
+  "artist": "Arlo Pennick",
+  "camelot": "3A",
+  "genre": "House",
+  "year": 2026,
+  "style": "bars"
+ },
+ {
+  "slug": "kopf-hoch-kiez",
+  "title": "Kopf hoch, Kiez",
+  "artist": "Bolle & Matz",
+  "camelot": "4A",
+  "genre": "Deutschrap",
+  "year": 2026,
+  "style": "type"
+ },
+ {
+  "slug": "zehn-nach-zwei",
+  "title": "Zehn nach Zwei",
+  "artist": "Lenny Kranzberg",
+  "camelot": "5A",
+  "genre": "Deutschrap",
+  "year": 2025,
+  "style": "type"
+ },
+ {
+  "slug": "treppenhaus",
+  "title": "Treppenhaus",
+  "artist": "Kaya Brix",
+  "camelot": "6A",
+  "genre": "Deutschrap",
+  "year": 2026,
+  "style": "grid"
+ },
+ {
+  "slug": "bis-die-sonne-kommt",
+  "title": "Bis die Sonne kommt",
+  "artist": "Juri Falk & DJ Molle",
+  "camelot": "7A",
+  "genre": "Deutschrap",
+  "year": 2026,
+  "style": "sun"
+ },
+ {
+  "slug": "spaetkauf-romantik",
+  "title": "Spätkauf Romantik",
+  "artist": "Nele Sander",
+  "camelot": "8A",
+  "genre": "Deutschrap",
+  "year": 2025,
+  "style": "dots"
+ },
+ {
+  "slug": "gold-on-your-collar",
+  "title": "Gold on Your Collar",
+  "artist": "Romy Hale",
+  "camelot": "9B",
+  "genre": "Pop",
+  "year": 2026,
+  "style": "fold"
+ },
+ {
+  "slug": "parking-lot-prom",
+  "title": "Parking Lot Prom",
+  "artist": "The Lemon Coast",
+  "camelot": "10B",
+  "genre": "Pop",
+  "year": 2025,
+  "style": "wheel"
+ },
+ {
+  "slug": "say-it-slower",
+  "title": "Say It Slower",
+  "artist": "Ava Merriden",
+  "camelot": "4B",
+  "genre": "Pop",
+  "year": 2026,
+  "style": "type"
+ },
+ {
+  "slug": "cherry-lights",
+  "title": "Cherry Lights",
+  "artist": "Pia Novak",
+  "camelot": "5B",
+  "genre": "Dance Pop",
+  "year": 2026,
+  "style": "dots"
+ },
+ {
+  "slug": "holiday-mode",
+  "title": "Holiday Mode",
+  "artist": "Max Beauclair",
+  "camelot": "6B",
+  "genre": "Dance Pop",
+  "year": 2025,
+  "style": "sun"
+ },
+ {
+  "slug": "iron-bloom",
+  "title": "Iron Bloom",
+  "artist": "Vossgarde",
+  "camelot": "1A",
+  "genre": "Techno",
+  "year": 2026,
+  "style": "bars"
+ },
+ {
+  "slug": "overpass",
+  "title": "Overpass",
+  "artist": "Hana Kurose",
+  "camelot": "2A",
+  "genre": "Tech House",
+  "year": 2025,
+  "style": "grid"
+ },
+ {
+  "slug": "signal-fire",
+  "title": "Signal Fire",
+  "artist": "Rook & Lantern",
+  "camelot": "3A",
+  "genre": "Tech House",
+  "year": 2026,
+  "style": "orbit"
+ },
+ {
+  "slug": "strobe-garden",
+  "title": "Strobe Garden",
+  "artist": "Mika Satoyama",
+  "camelot": "4A",
+  "genre": "Techno",
+  "year": 2026,
+  "style": "bars"
+ },
+ {
+  "slug": "lemonade-lido",
+  "title": "Lemonade Lido",
+  "artist": "Pablo Serrat",
+  "camelot": "7B",
+  "genre": "Nu Disco",
+  "year": 2025,
+  "style": "sun"
+ },
+ {
+  "slug": "sundial",
+  "title": "Sundial",
+  "artist": "Etta Moreau",
+  "camelot": "8B",
+  "genre": "Nu Disco",
+  "year": 2026,
+  "style": "wheel"
+ },
+ {
+  "slug": "slow-motion-summer",
+  "title": "Slow Motion Summer",
+  "artist": "Cass Delgado",
+  "camelot": "9B",
+  "genre": "Nu Disco",
+  "year": 2024,
+  "style": "tide"
+ },
+ {
+  "slug": "room-tone",
+  "title": "Room Tone",
+  "artist": "Felix Amsel",
+  "camelot": "6A",
+  "genre": "Deep House",
+  "year": 2025,
+  "style": "grid"
+ },
+ {
+  "slug": "golden-mile",
+  "title": "Golden Mile",
+  "artist": "The Marlowe Club",
+  "camelot": "7B",
+  "genre": "Disco House",
+  "year": 2026,
+  "style": "fold"
+ },
+ {
+  "slug": "mare-alta",
+  "title": "Maré Alta",
+  "artist": "Lua Batista",
+  "camelot": "9A",
+  "genre": "Afro House",
+  "year": 2026,
+  "style": "tide"
+ },
+ {
+  "slug": "kalimba-rain",
+  "title": "Kalimba Rain",
+  "artist": "Tunde Akin",
+  "camelot": "10A",
+  "genre": "Afro House",
+  "year": 2025,
+  "style": "dots"
+ },
+ {
+  "slug": "calor-de-abril",
+  "title": "Calor de Abril",
+  "artist": "Rafa Ortezuela",
+  "camelot": "11A",
+  "genre": "Latin House",
+  "year": 2026,
+  "style": "sun"
+ },
+ {
+  "slug": "long-way-back",
+  "title": "Long Way Back",
+  "artist": "The Pinehollow",
+  "camelot": "1B",
+  "genre": "Melodic House",
+  "year": 2024,
+  "style": "orbit"
+ },
+ {
+  "slug": "everything-after",
+  "title": "Everything After",
+  "artist": "June Callowell",
+  "camelot": "12B",
+  "genre": "Pop",
+  "year": 2025,
+  "style": "type"
+ },
+ {
+  "slug": "arrivals-hall",
+  "title": "Arrivals Hall",
+  "artist": "Oren Vey",
+  "camelot": "2B",
+  "genre": "House",
+  "year": 2026,
+  "style": "grid"
+ },
+ {
+  "slug": "northern-line",
+  "title": "Northern Line",
+  "artist": "Smilla Berg",
+  "camelot": "3B",
+  "genre": "House",
+  "year": 2025,
+  "style": "wheel"
+ },
+ {
+  "slug": "weekender",
+  "title": "Weekender",
+  "artist": "Nico Valentrei",
+  "camelot": "11B",
+  "genre": "Dance Pop",
+  "year": 2026,
+  "style": "bars"
+ },
+ {
+  "slug": "afterparty-rules",
+  "title": "Afterparty Rules",
+  "artist": "Joni Kessler",
+  "camelot": "12A",
+  "genre": "Tech House",
+  "year": 2026,
+  "style": "fold"
+ }
+]
