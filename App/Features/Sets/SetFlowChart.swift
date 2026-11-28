@@ -25,6 +25,41 @@ struct SetFlowChart: View {
     }
 }
 
+/// In place of the flow chart on the free plan, for every set but its one (`PlanAllowance.showsFlowChart`):
+/// a library with more sets than the free plan holds (an import, or Pro that lapsed) keeps the chart on its
+/// first set. The same card, quiet, with a line and See Plans.
+struct LockedFlowChart: View {
+    let onSeePlans: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(.setFlowChartPro)
+                .font(.subheadline)
+                .foregroundStyle(Color.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: onSeePlans) {
+                Text(.plansSee)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.goldText)
+            .accessibilityIdentifier("set.flow.seePlans")
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.surface1, in: .rect(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.hairline, lineWidth: 1)
+        }
+        .accessibilityIdentifier("set.flow.locked")
+    }
+}
+
 // MARK: - The card
 
 private struct FlowCard: View {

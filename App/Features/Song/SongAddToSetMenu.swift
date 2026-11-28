@@ -10,16 +10,17 @@ import UIKit
 ///
 /// It's the submenu in the song context menus (the Library, the map's cards) and the iPhone Song page's
 /// toolbar button, which shows the glyph alone. The models come in as values: the Mac builds a table's menu
-/// where the scene's models can't be found.
+/// where the scene's models can't be found. New Set asks the free plan (`gate`, the window's).
 struct SongAddToSetMenu: View {
     let songID: String
     let library: LibraryModel
     let actions: LibraryActions
+    let gate: ProGate
 
     var body: some View {
         Menu {
             Button {
-                SongAddToSet.addToNewSet(songID, using: actions)
+                SongAddToSet.addToNewSet(songID, using: actions, gate: gate)
             } label: {
                 Label { Text(.commandNewSet) } icon: { Image(systemName: "plus") }
             }
@@ -52,8 +53,10 @@ enum SongAddToSet {
         actions.addSongs([songID], toSet: setID)
     }
 
-    /// Makes "Untitled Set" holding the song, with a light tap.
-    static func addToNewSet(_ songID: String, using actions: LibraryActions) {
+    /// Makes "Untitled Set" holding the song, with a light tap, unless the free plan's one set is taken (the
+    /// plans sheet comes up instead).
+    static func addToNewSet(_ songID: String, using actions: LibraryActions, gate: ProGate) {
+        guard gate(.newSet) else { return }
         lightImpact()
         actions.newSet(kind: .set, songIDs: [songID])
     }

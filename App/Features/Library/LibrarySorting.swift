@@ -113,6 +113,22 @@ struct LibrarySortMenu: View {
                 BackupShareLink()
                 TempoRangeMenu(range: $tempoRange)
             }
+            // Starhop Pro… after Tempo Range (docs/design/plans-screen.md, Ways in), and Redeem Code…: the
+            // Mac's are in the Starhop menu.
+            Section {
+                Button {
+                    app.presentPlans(.upgrade)
+                } label: {
+                    Label { Text(.commandStarhopPro) } icon: { Image(systemName: "star") }
+                }
+                .accessibilityIdentifier("library.starhopPro")
+                Button {
+                    app.isRedeemCodePresented = true
+                } label: {
+                    Label { Text(.commandRedeemCode) } icon: { Image(systemName: "giftcard") }
+                }
+                .accessibilityIdentifier("library.redeemCode")
+            }
         } label: {
             Label {
                 Text(.mapMenuMore)

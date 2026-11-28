@@ -17,6 +17,7 @@ struct BoothRecentNights: View {
     @Environment(BoothModel.self) private var booth
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    @Environment(\.proGate) private var proGate
     /// The nights saved as sets from this list, so their button says so.
     @State private var saved: Set<String> = []
 
@@ -106,10 +107,10 @@ struct BoothRecentNights: View {
     @ViewBuilder
     private func buttons(_ ended: BoothStore.Ended, isSaved: Bool) -> some View {
         Button {
-            if booth.saveAsSet(ended, using: actions) != nil {
-                saved.insert(ended.id)
-                BoothHaptics.success()
-            }
+            // A new set, so the free plan's one may be taken.
+            guard proGate(.newSet), booth.saveAsSet(ended, using: actions) != nil else { return }
+            saved.insert(ended.id)
+            BoothHaptics.success()
         } label: {
             Label {
                 Text(isSaved ? .boothSaveTransitionsSaved : .boothEndSaveSet)

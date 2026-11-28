@@ -124,7 +124,7 @@ struct FreePlanTests {
         #expect(free.check(.feature(.paths)) == .paths)
         #expect(free.check(.feature(.booth)) == .booth)
         #expect(free.check(.feature(.exports)) == .export)
-        #expect(free.check(.feature(.setFlowChart)) == .flowChart)
+        #expect(free.check(.feature(.setFlowChart)) == .upgrade)
         #expect(free.check(.feature(.sync)) == .sync)
         #expect(Set(ProFeature.allCases.map(PlanAllowance.reason(for:))).count == ProFeature.allCases.count, "no two features share a reason")
     }

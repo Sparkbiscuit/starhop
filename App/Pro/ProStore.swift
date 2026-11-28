@@ -1,0 +1,321 @@
+import Foundation
+import Observation
+import os
+import StarhopCore
+import StoreKit
+import SwiftUI
+
+/// Starhop Pro (docs/spec/monetization.md): the products, the entitlement, buying, restoring and offer codes.
+/// One for the app, made at launch so `Transaction.updates` is heard from the first moment (a purchase
+/// finished on another device, Ask to Buy approved, a renewal, a refund), and in every window's environment.
+///
+/// - **Pro** is an active or grace-period subscription in the Starhop Pro group, or the lifetime purchase,
+///   read from `Transaction.currentEntitlements`. StoreKit keeps those on the device, so it works offline.
+///   Family-shared transactions count.
+/// - **Lapsed** is no Pro now after having had it on this Apple Account: a subscription that ended or was
+///   refunded, or a refunded lifetime. Nothing is locked when Pro lapses: the free plan's limits apply again
+///   (`PlanAllowance`), and iCloud sync pauses (`SyncModel`).
+/// - **Gates never live here.** Each screen asks at its entry point (`AppModel.allows(_:)`), so imports, sync
+///   from another device and undo always pass.
+///
+/// Debug builds: `-StarhopPro free|pro|lapsed` forces a state for UI tests and shots, and StoreKit isn't
+/// asked; a sync soak launch (`-StarhopSoak`) is Pro, so the soak's devices sync (App/Debug/DebugLaunch.swift
+/// lists both). A Debug run from Xcode buys from App/Supporting/Starhop.storekit (project.yml).
+@Observable @MainActor
+final class ProStore {
+    enum Plan: String, Sendable, Hashable, CaseIterable {
+        case monthly
+        case yearly
+        case lifetime
+    }
+
+    enum Status: Sendable, Hashable {
+        /// Never had Pro on this Apple Account.
+        case free
+        case pro(Plan)
+        /// Had Pro, and doesn't now.
+        case lapsed
+
+        var isPro: Bool {
+            if case .pro = self { true } else { false }
+        }
+
+        var plan: Plan? {
+            if case let .pro(plan) = self { plan } else { nil }
+        }
+    }
+
+    /// What a purchase came to.
+    enum PurchaseOutcome: Sendable, Hashable {
+        /// Bought, verified and finished: Pro now.
+        case purchased
+        /// Waiting on Ask to Buy or a payment problem; `Transaction.updates` brings it when it's settled.
+        case pending
+        case cancelled
+    }
+
+    // MARK: - Products (App Store Connect's IDs; App/Supporting/Starhop.storekit has the same)
+
+    static let monthlyID = "com.christoforakis.starhop.pro.monthly"
+    static let yearlyID = "com.christoforakis.starhop.pro.yearly"
+    static let lifetimeID = "com.christoforakis.starhop.pro.lifetime"
+    /// The Starhop Pro subscription group, as App Store Connect numbered it. App/Supporting/Starhop.storekit
+    /// gives its group the same ID, so `SubscriptionStoreView(groupID:)` works in a Debug run from Xcode too.
+    /// Yearly ranks above monthly in it.
+    static let groupID = "22635809"
+    /// The group's subscriptions, yearly first: the one the plans screen leads with.
+    static let subscriptionIDs = [yearlyID, monthlyID]
+    static let productIDs = subscriptionIDs + [lifetimeID]
+
+    /// Where to manage a subscription on the Mac, where macOS 26 has no `manageSubscriptionsSheet`.
+    static let manageSubscriptionsURL = URL(string: "https://apps.apple.com/account/subscriptions")!
+    /// The plans screen's policy links (App Review 3.1.2), on the public pages (track E publishes them).
+    static let termsURL = URL(string: "https://christoforakis.com/starhop/terms/")!
+    static let privacyURL = URL(string: "https://christoforakis.com/starhop/privacy/")!
+
+    // MARK: - State
+
+    private(set) var status: Status
+    /// The products, in `productIDs` order; empty until they load or if they couldn't.
+    private(set) var products: [Product] = []
+    /// The products didn't load: no network, or a build whose products App Store Connect doesn't have yet.
+    private(set) var productsFailed = false
+    /// The lifetime purchase is owned while a subscription this Apple Account pays for still renews: tell
+    /// the person how to cancel it (`manageSubscriptionsSheet` on iOS, `manageSubscriptionsURL` on the Mac).
+    private(set) var hasRedundantSubscription = false
+    /// A purchase or restore is under way.
+    private(set) var isBusy = false
+
+    var isPro: Bool { status.isPro }
+
+    var monthly: Product? { product(Self.monthlyID) }
+    var yearly: Product? { product(Self.yearlyID) }
+    var lifetime: Product? { product(Self.lifetimeID) }
+
+    @ObservationIgnored private var listener: Task<Void, Never>?
+    @ObservationIgnored private var firstCheck: Task<Void, Never>?
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    /// The debug flag's state, when one is forced: StoreKit isn't asked then.
+    @ObservationIgnored private let forced: Status?
+    @ObservationIgnored private let defaults: UserDefaults
+
+    private static let log = Logger(subsystem: "com.christoforakis.starhop", category: "pro")
+    /// The last status seen, so a gate asked in the first moments of a launch, before StoreKit answers, reads
+    /// what the last launch knew. StoreKit's answer replaces it at once.
+    static let lastStatusKey = "pro.lastStatus"
+    /// Set once Pro has been seen on this device, so a subscription that ends reads as lapsed even if its
+    /// transactions are gone (Family Sharing turned off).
+    static let hadProKey = "pro.hadPro"
+
+    init(defaults: UserDefaults = .standard, forced: Status? = ProStore.debugStatus()) {
+        self.defaults = defaults
+        self.forced = forced
+        status = forced ?? Self.rememberedStatus(defaults: defaults)
+        guard forced == nil else { return }
+        // Transactions that arrive outside a purchase call: Ask to Buy approved, a renewal, a refund, a purchase
+        // on another device, and any left unfinished when the app last quit (StoreKit sends those first).
+        listener = Task { [weak self] in
+            for await update in Transaction.updates {
+                if case let .verified(transaction) = update { await transaction.finish() }
+                await self?.refresh()
+            }
+        }
+        firstCheck = Task { [weak self] in await self?.refresh() }
+    }
+
+    /// What a launch knows before StoreKit answers: the debug flag's state, else the last status seen, else
+    /// free. iCloud sync decides from it at startup too, and again once StoreKit answers.
+    static func rememberedStatus(defaults: UserDefaults = .standard) -> Status {
+        debugStatus() ?? defaults.string(forKey: lastStatusKey).flatMap(Status.init(storageValue:)) ?? .free
+    }
+
+    /// Waits for the first look at the entitlements, so a decision that mustn't guess (starting iCloud sync)
+    /// starts from StoreKit's answer, not the remembered one.
+    func ready() async {
+        await firstCheck?.value
+    }
+
+    // MARK: - The entitlement
+
+    /// Reads the entitlements again: at launch, after every update, purchase and restore, and when the app
+    /// comes to the front (a subscription can end while it's away, with no update).
+    func refresh() async {
+        if let forced {
+            status = forced
+            return
+        }
+        var subscription: Plan?
+        var ownsLifetime = false
+        var renewingGroup: String?
+        for await result in Transaction.currentEntitlements {
+            guard case let .verified(transaction) = result, transaction.revocationDate == nil else { continue }
+            switch transaction.productID {
+            case Self.lifetimeID:
+                ownsLifetime = true
+            case Self.yearlyID, Self.monthlyID:
+                // StoreKit lists active and grace-period subscriptions here, family-shared ones too; an
+                // upgraded one has been replaced by another in the group.
+                guard !transaction.isUpgraded else { continue }
+                let plan: Plan = transaction.productID == Self.yearlyID ? .yearly : .monthly
+                if subscription != .yearly { subscription = plan }
+                if transaction.ownershipType == .purchased { renewingGroup = transaction.subscriptionGroupID }
+            default:
+                continue
+            }
+        }
+        let plan: Plan? = ownsLifetime ? .lifetime : subscription
+        let next: Status
+        if let plan {
+            next = .pro(plan)
+            defaults.set(true, forKey: Self.hadProKey)
+        } else {
+            next = await hadPro() ? .lapsed : .free
+        }
+        if next != status { status = next }
+        defaults.set(next.storageValue, forKey: Self.lastStatusKey)
+        let redundant: Bool
+        if ownsLifetime, let renewingGroup {
+            redundant = await ownSubscriptionRenews(inGroup: renewingGroup)
+        } else {
+            redundant = false
+        }
+        if redundant != hasRedundantSubscription { hasRedundantSubscription = redundant }
+    }
+
+    /// Pro was seen here before, or this Apple Account has a Starhop Pro transaction that's no longer an
+    /// entitlement (an ended subscription, a refund).
+    private func hadPro() async -> Bool {
+        if defaults.bool(forKey: Self.hadProKey) { return true }
+        let ids = Set(Self.productIDs)
+        for await result in Transaction.all {
+            if case let .verified(transaction) = result, ids.contains(transaction.productID) { return true }
+        }
+        return false
+    }
+
+    /// A subscription in `groupID` that this Apple Account pays for (not one shared by family) will renew.
+    private func ownSubscriptionRenews(inGroup groupID: String) async -> Bool {
+        guard let statuses = try? await Product.SubscriptionInfo.status(for: groupID) else { return false }
+        return statuses.contains { status in
+            guard case let .verified(renewal) = status.renewalInfo, case let .verified(transaction) = status.transaction else {
+                return false
+            }
+            return transaction.ownershipType == .purchased && renewal.willAutoRenew && status.state != .expired
+                && status.state != .revoked
+        }
+    }
+
+    // MARK: - Products
+
+    /// Loads the products once (again after a failure). The plans sheet calls it as it opens.
+    func loadProducts() async {
+        if !products.isEmpty { return }
+        if let loading { return await loading.value }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let loaded = try await Product.products(for: Self.productIDs)
+                products = Self.productIDs.compactMap { id in loaded.first { $0.id == id } }
+                productsFailed = products.isEmpty
+            } catch {
+                Self.log.error("Couldn't load the products: \(String(describing: error), privacy: .public)")
+                productsFailed = true
+            }
+        }
+        loading = task
+        await task.value
+        loading = nil
+    }
+
+    private func product(_ id: String) -> Product? {
+        products.first { $0.id == id }
+    }
+
+    // MARK: - Buying and restoring
+
+    /// Buys `product` (the lifetime button; `SubscriptionStoreView` buys subscriptions itself and hands its
+    /// result to `handle(_:)`). With SwiftUI's `purchase` action from the environment, StoreKit shows its
+    /// sheet over the right window; without one, over the active window.
+    @discardableResult
+    func purchase(_ product: Product, using action: PurchaseAction? = nil) async throws -> PurchaseOutcome {
+        isBusy = true
+        defer { isBusy = false }
+        let result: Product.PurchaseResult
+        if let action {
+            result = try await action(product)
+        } else {
+            result = try await product.purchase()
+        }
+        return try await handle(result)
+    }
+
+    /// Settles a purchase's result: a verified transaction is finished and Pro read again. A transaction
+    /// that fails verification is never trusted, and throws.
+    @discardableResult
+    func handle(_ result: Product.PurchaseResult) async throws -> PurchaseOutcome {
+        switch result {
+        case let .success(verification):
+            switch verification {
+            case let .verified(transaction):
+                await transaction.finish()
+                await refresh()
+                return .purchased
+            case let .unverified(_, error):
+                Self.log.error("A purchase failed verification: \(String(describing: error), privacy: .public)")
+                throw error
+            }
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .cancelled
+        @unknown default:
+            return .cancelled
+        }
+    }
+
+    /// Restore Purchases: asks the App Store for this Apple Account's transactions (it may ask the person to
+    /// sign in), then reads Pro again.
+    func restore() async throws {
+        isBusy = true
+        defer { isBusy = false }
+        try await AppStore.sync()
+        await refresh()
+    }
+
+    // MARK: - Debug
+
+    /// `-StarhopPro free|pro|lapsed` (Debug builds), or Pro for a sync soak launch. Nil: ask StoreKit.
+    nonisolated static func debugStatus() -> Status? {
+        #if DEBUG
+        switch DebugFlags.string("StarhopPro")?.lowercased() {
+        case "free": return .free
+        case "pro": return .pro(.yearly)
+        case "lapsed": return .lapsed
+        default: return DebugFlags.string("StarhopSoak") != nil ? .pro(.yearly) : nil
+        }
+        #else
+        return nil
+        #endif
+    }
+}
+
+extension ProStore.Status {
+    /// How the last status is remembered between launches.
+    var storageValue: String {
+        switch self {
+        case .free: "free"
+        case let .pro(plan): "pro." + plan.rawValue
+        case .lapsed: "lapsed"
+        }
+    }
+
+    init?(storageValue: String) {
+        switch storageValue {
+        case "free": self = .free
+        case "lapsed": self = .lapsed
+        default:
+            guard storageValue.hasPrefix("pro."), let plan = ProStore.Plan(rawValue: String(storageValue.dropFirst(4))) else { return nil }
+            self = .pro(plan)
+        }
+    }
+}

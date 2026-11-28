@@ -112,6 +112,7 @@ private struct SetPageContent: View {
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
+    @Environment(\.proGate) private var proGate
     @State private var isRenaming = false
     @State private var draftName = ""
     @State private var nameSelection: TextSelection?
@@ -325,10 +326,17 @@ private struct SetPageContent: View {
                 .transition(.opacity)
         }
         if SetFlow(songs: songs).isChartable {
-            SetFlowChart(songs: songs)
-                .setRowInsets(margin: margin, top: 4, bottom: 14)
-                .listRowSeparator(.hidden)
-                .setClearRowBackground()
+            Group {
+                // The free plan's flow chart is its one set's: the first made.
+                if proGate.allowance.showsFlowChart(for: setlist.id, among: library.setlists) {
+                    SetFlowChart(songs: songs)
+                } else {
+                    LockedFlowChart { proGate.present(.upgrade) }
+                }
+            }
+            .setRowInsets(margin: margin, top: 4, bottom: 14)
+            .listRowSeparator(.hidden)
+            .setClearRowBackground()
         }
         ForEach(entries) { entry in
             SetEntryRow(
@@ -567,9 +575,7 @@ private struct SetPageContent: View {
 
     /// Duplicate: a copy named "Friday Late Copy", opened, so there's something to see.
     private func duplicate() {
-        if let copy = actions.duplicateSet(setlist.id) {
-            app.showSet(copy.id)
-        }
+        app.duplicateSet(setlist.id, using: actions)
     }
 
     private func confirmDelete() {

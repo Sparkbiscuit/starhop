@@ -110,7 +110,9 @@ public struct PlanAllowance: Sendable, Hashable {
         case .paths: .paths
         case .booth: .booth
         case .exports: .export
-        case .setFlowChart: .flowChart
+        // Only a library with more than one set meets this (an import, or Pro that lapsed), so it has no
+        // headline of its own: the plans sheet says what Pro is, as from a menu.
+        case .setFlowChart: .upgrade
         case .sync: .sync
         }
     }
@@ -147,9 +149,10 @@ public struct PlanAllowance: Sendable, Hashable {
     }
 }
 
-/// Why the plans sheet is up: what the person was doing, so it can lead with that.
+/// Why the plans sheet is up: what the person was doing, so it can lead with that (docs/design/plans-screen.md,
+/// Headlines).
 public enum PlansReason: Sendable, Hashable {
-    /// The end of onboarding, after the map appears, with "Continue free".
+    /// The end of onboarding, after the map appears, with Continue Free.
     case onboarding
     /// The 21st transition (Jot, Add Next, Save Transition, Paste Notes at the limit).
     case transitionLimit
@@ -160,12 +163,11 @@ public enum PlansReason: Sendable, Hashable {
     case booth
     /// The set sheet, CSV, M3U8 or rekordbox XML.
     case export
-    /// A set's flow chart beyond the one set.
-    case flowChart
     /// Turning on iCloud sync (the sync status line's See Plans).
     case sync
     /// An import that brought the library over the limit: "Keep all N transitions", N the library's count.
     case bigImport(transitions: Int)
-    /// Asked for, not stopped: a Starhop Pro menu item or row.
+    /// Asked for rather than stopped: Starhop Pro… in the Mac's app menu or the Library's More menu, and a
+    /// set's flow chart beyond the one set. Onboarding's words, with the system close rather than Continue Free.
     case upgrade
 }

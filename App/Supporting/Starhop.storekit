@@ -42,7 +42,7 @@
   },
   "subscriptionGroups" : [
     {
-      "id" : "24611688",
+      "id" : "22635809",
       "localizations" : [
         {
           "description" : "",
@@ -91,7 +91,7 @@
           "productID" : "com.christoforakis.starhop.pro.yearly",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Starhop Pro Yearly",
-          "subscriptionGroupID" : "24611688",
+          "subscriptionGroupID" : "22635809",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
 
@@ -118,7 +118,7 @@
           "productID" : "com.christoforakis.starhop.pro.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Starhop Pro Monthly",
-          "subscriptionGroupID" : "24611688",
+          "subscriptionGroupID" : "22635809",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
 

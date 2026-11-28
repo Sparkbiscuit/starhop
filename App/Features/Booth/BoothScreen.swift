@@ -65,18 +65,22 @@ struct BoothScreen: View {
                     #if os(iOS)
                     .presentationDetents([.large])
                     #endif
+                    .presentsPlans()
             }
             .sheet(isPresented: $isEnding) {
                 BoothEndSheet(metrics: metrics, onEnd: endNight)
+                    .presentsPlans()
             }
             .sheet(isPresented: $isNightListShown) {
                 BoothNightList(metrics: metrics)
+                    .presentsPlans()
             }
         }
         #if os(iOS)
         .sheet(item: jotRequest) { request in
             JotSheet(request: request)
                 .preferredColorScheme(.dark)
+                .presentsPlans()
                 .presentationDetents([.large])
                 .presentationSizing(.form)
         }

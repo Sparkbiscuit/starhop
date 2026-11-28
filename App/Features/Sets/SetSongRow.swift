@@ -311,6 +311,8 @@ struct SetSongMenuItems: View {
         StartBoothHereButton(start: .slot(setlist, entry.id))
         Menu {
             Button {
+                // A new set, so the free plan's one may be taken (the plans sheet comes up instead).
+                guard app.allows(.newSet) else { return }
                 actions.newSet(kind: .set, songIDs: [song.id])
                 onAdded()
             } label: {

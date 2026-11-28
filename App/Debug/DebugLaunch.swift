@@ -131,7 +131,15 @@ import SwiftUI
 ///   many songs instead of the real one, for timing, and `-StarhopNetworkSyntheticLinked <count>` links only
 ///   that many of them (the rest show in the Keys rim, the Links belt and the "No key yet" cluster).
 /// - `-StarhopSoak <step>`: one step of the two-device iCloud sync soak (docs/plans/sync.md, The soak),
-///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps).
+///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps). A soak launch is
+///   Starhop Pro, since sync is.
+/// - Starhop Pro (App/Pro): `-StarhopPro free|pro|lapsed` forces that state and StoreKit isn't asked (read by
+///   `ProStore.debugStatus`); the UI tests pass `pro` unless a test says otherwise, and Tools/shots/shoot.sh
+///   does too. `-StarhopDemoTransitions <n>` leaves the library holding exactly n transitions: made-up ones
+///   top it up (between made-up songs once its own run out of pairs), and the last go if it has more, for the
+///   free plan's 20. `-StarhopPlans <reason>` opens the plans sheet once the library is in, with that reason
+///   (`onboarding`, `transitionLimit`, `setLimit`, `paths`, `booth`, `export`, `sync`, `upgrade`, or
+///   `bigImport:<n>`).
 /// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
 ///   (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
@@ -183,10 +191,11 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
+        "StarhopPlans",
     ]
 
     /// The whole-file queue, for `-StarhopDemoFiles`.
@@ -287,6 +296,10 @@ enum DebugLaunch {
             }
         case "StarhopDemoLinks":
             await addDemoLinks(around: value, library: library)
+        case "StarhopDemoTransitions":
+            if let count = Int(value) { await setDemoTransitions(count, library: library) }
+        case "StarhopPlans":
+            if let reason = plansReason(value) { app.presentPlans(reason) }
         case "StarhopDemoSet":
             if DebugFlags.bool(flag) { await addDemoSet(library: library) }
         case "StarhopDemoChain":
@@ -465,6 +478,57 @@ enum DebugLaunch {
         for link in links { try? database.transitions.save(link) }
         for _ in 0..<50 where library.transitions.count < count + links.count {
             try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoTransitions <n>`: exactly n live transitions, for the free plan's limit. Made-up ones go in
+    /// between the library's songs, in order, and between made-up songs once those run out of pairs; past n,
+    /// the last ones listed are deleted. Debug builds only.
+    private static func setDemoTransitions(_ target: Int, library: LibraryModel) async {
+        guard target >= 0, let database = library.database, let live = try? database.transitions.all() else { return }
+        if live.count > target {
+            for transition in live.suffix(live.count - target) { _ = try? database.transitions.delete(id: transition.id) }
+        } else if live.count < target {
+            var songIDs = ((try? database.songs.songs()) ?? []).map(\.id)
+            var taken = Set(live.map(\.id))
+            var made: [StarhopCore.Transition] = []
+            var extra = 0
+            while live.count + made.count < target {
+                let open = songIDs.lazy.flatMap { from in songIDs.lazy.map { (from, $0) } }
+                    .first { $0.0 != $0.1 && !taken.contains(TransitionID.make(from: $0.0, to: $0.1, kind: .transition)) }
+                guard let (from, to) = open else {
+                    extra += 1
+                    let song = Song(id: "debug-limit-\(extra)", title: "Made-up Song \(extra)", artist: "Starhop Demo", addedAt: Date())
+                    guard (try? database.songs.save(song)) != nil else { return }
+                    songIDs.append(song.id)
+                    continue
+                }
+                let transition = StarhopCore.Transition(from: from, to: to, status: .idea)
+                taken.insert(transition.id)
+                made.append(transition)
+            }
+            for transition in made { try? database.transitions.save(transition) }
+        }
+        for _ in 0..<100 where library.transitions.count != target {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopPlans <reason>`'s reason.
+    private static func plansReason(_ value: String) -> PlansReason? {
+        if value.hasPrefix("bigImport:"), let count = Int(value.dropFirst("bigImport:".count)) {
+            return .bigImport(transitions: count)
+        }
+        switch value {
+        case "onboarding": return .onboarding
+        case "transitionLimit": return .transitionLimit
+        case "setLimit": return .setLimit
+        case "paths": return .paths
+        case "booth": return .booth
+        case "export": return .export
+        case "sync": return .sync
+        case "upgrade": return .upgrade
+        default: return nil
         }
     }
 

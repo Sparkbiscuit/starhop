@@ -163,7 +163,8 @@ struct SetTransitionRow: View {
     private func activate() {
         if let transition = shown.transition {
             app.editTransition(transition.id)
-        } else if let created = actions.addTransition(from: shown.from.id, to: shown.to.id) {
+        } else if app.proGate.allowsTransition(from: shown.from.id, to: shown.to.id),
+                  let created = actions.addTransition(from: shown.from.id, to: shown.to.id) {
             Haptics.lightImpact()
             app.editTransition(created.id)
         }

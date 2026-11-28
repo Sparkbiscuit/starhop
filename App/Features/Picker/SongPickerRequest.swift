@@ -86,6 +86,8 @@ extension View {
                 .presentationDetents([.large])
                 .presentationSizing(.form)
                 #endif
+                // A pick that saves a transition asks the free plan, over the picker.
+                .presentsPlans()
         }
     }
 }

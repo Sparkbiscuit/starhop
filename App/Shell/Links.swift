@@ -27,7 +27,7 @@ extension AppModel {
             if listening { jotListenNudge = UUID() }
             return
         }
-        jotRequest = JotRequest(fromSongID: nil, listens: listening)
+        requestJot(JotRequest(fromSongID: nil, listens: listening))
     }
 
     /// Opens what the link names: Jot, empty or with Try Next's pair filled; Booth, on the night in
@@ -49,7 +49,7 @@ extension AppModel {
                 return
             }
             guard jotRequest == nil else { return }
-            jotRequest = JotRequest(fromSongID: from, toSongID: into)
+            requestJot(JotRequest(fromSongID: from, toSongID: into))
         case .booth:
             // As the Home Screen's quick action does: `BoothHost` resumes the night or opens the empty
             // state, and on the Mac marks Booth as asked for before it opens the Booth window.

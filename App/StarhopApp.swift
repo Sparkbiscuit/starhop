@@ -21,6 +21,8 @@ struct StarhopApp: App {
     @State private var spotlight: SpotlightIndexer
     /// iCloud sync: one engine for every window, started once the library opens (App/Sync).
     @State private var sync = SyncModel.shared
+    /// Starhop Pro: the products and the entitlement, listening for transactions from launch (App/Pro).
+    @State private var pro: ProStore
     @Environment(\.scenePhase) private var scenePhase
     /// The Try Next widget's pairs, kept in step with the library (App/Model/TryNextWriter.swift).
     @State private var tryNext: TryNextWriter
@@ -38,6 +40,9 @@ struct StarhopApp: App {
         DebugLaunch.prepare()
         #endif
         StarhopTips.configure()
+        // First, so StoreKit's transactions are heard from the start of the launch.
+        let pro = ProStore()
+        _pro = State(initialValue: pro)
         let library = LibraryModel()
         _library = State(initialValue: library)
         let appleMusic = AppleMusic()
@@ -83,8 +88,9 @@ struct StarhopApp: App {
 
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
-            RootView(library: library)
+            RootView(library: library, pro: pro)
                 .environment(library)
+                .environment(pro)
                 .environment(player)
                 .environment(appleMusic)
                 .environment(analysis)
@@ -101,11 +107,25 @@ struct StarhopApp: App {
                 .task { if runsBackgroundWork { await fileReadingLaunch.start(library: library) } }
                 // Share and export files older than a day, left in the temporary folder (a backup each).
                 .task { await ExportFileWriter.sweepOldFolders() }
-                // After the library opens; nothing waits on it. Off on simulators and with -StarhopSyncOff.
-                .task { await sync.start(library: library) }
+                // After the library opens and StoreKit has said whether this is Pro (sync is Pro); nothing
+                // waits on it. Off on simulators and with -StarhopSyncOff.
+                .task {
+                    await pro.ready()
+                    await sync.proChanged(pro.status)
+                    await sync.start(library: library)
+                }
+                // Pro bought, restored or lapsed: sync starts, or pauses with its changes kept on the device.
+                .onChange(of: pro.status) { _, status in
+                    Task {
+                        await sync.proChanged(status)
+                        await sync.start(library: library)
+                    }
+                }
                 // Back in front: a full iCloud tries again, and the status is read afresh.
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        // A subscription can end, renew or be refunded while the app is away.
+                        Task { await pro.refresh() }
                         sync.appBecameActive(library: library)
                         // A file that was missing or in iCloud may be back.
                         fileReadingLaunch.appBecameActive(library: library)
@@ -137,6 +157,7 @@ struct StarhopApp: App {
         Window(Text(.boothTitle), id: BoothWindow.id) {
             BoothWindowRoot(library: library)
                 .environment(library)
+                .environment(pro)
                 .environment(player)
                 .environment(appleMusic)
                 .environment(booth)
@@ -152,6 +173,7 @@ struct StarhopApp: App {
             SyncSettingsView()
                 .environment(sync)
                 .environment(library)
+                .environment(pro)
                 .preferredColorScheme(.dark)
         }
         #endif
