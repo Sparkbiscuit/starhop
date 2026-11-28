@@ -47,8 +47,15 @@ enum SyncRepairs {
             _ = try TransitionRepository.tombstone(db, ids: [transition.id], at: date)
             guard from != to else { continue }
             var moved = transition.moved(from: from, to: to)
-            if let existing = try TransitionRepository.transition(db, id: moved.id) {
-                moved = existing.merged(with: moved)
+            if let existing = try TransitionRepository.row(db, id: moved.id) {
+                if let deleted = existing.deletedAt {
+                    // Deleted at its new ID after this one last changed: the later delete stands, as in a merge
+                    // (`SyncMerge`, rule 3). A tie isn't a delete: a re-key stamps the transition it moves away
+                    // and the one it makes with the same date, and following an alias back undoes that move.
+                    guard deleted <= transition.updatedAt else { continue }
+                } else {
+                    moved = existing.merged(with: moved)
+                }
             }
             moved.updatedAt = date
             moved.deletedAt = nil

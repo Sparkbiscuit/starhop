@@ -196,6 +196,29 @@ struct SyncEdgeCaseTests {
         }
     }
 
+    @Test("Following a re-key doesn't bring back a moved transition the other device deleted later")
+    func followsAliasesKeepsLaterDelete() async throws {
+        let (phone, mac) = try await devices()
+        let placeholder = Song(id: "local:ritual", title: "ritual tiesto", artist: "", addedAt: clock.now)
+        try phone.editor.addSongs([placeholder, catalogSong(2, title: "Saving Up", at: clock.now)], at: clock.tick())
+        let old = try phone.editor.addTransition(from: "local:ritual", to: "am:2", at: clock.tick()).transition.id
+        try await settle(phone, mac)
+
+        // The phone re-keys; the Mac, before hearing, rates the old transition; then the phone deletes the
+        // moved one. The delete is the later change, so it stands.
+        try phone.database.songs.replace("local:ritual", with: catalogSong(1440, title: "Ritual", artist: "Tiësto", at: clock.now), at: clock.tick())
+        try mac.editor.updateTransition(id: old, at: clock.tick()) { $0.rating = 5 }
+        let moved = TransitionID.make(from: "am:1440", to: "am:2", kind: .transition)
+        try phone.editor.deleteTransition(id: moved, at: clock.tick())
+        try await phone.sync()
+        try await settle(mac, phone)
+
+        for device in [phone, mac] {
+            #expect(try device.database.transitions.count() == 0, "\(device.name)")
+            #expect(try device.transition(moved)?.isDeleted == true, "\(device.name): the later delete stands")
+        }
+    }
+
     @Test("Switching back to the library's own account isn't another account: sync goes on, with the merge bases")
     func switchBackToOwnAccount() async throws {
         let (phone, mac) = try await devices()
