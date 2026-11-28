@@ -575,9 +575,11 @@ private struct PlayingRing: View {
 
 // MARK: - Pieces at fixed sizes
 
-/// A key badge at the map's fixed sizes, scaled by the zoom: the Library's `KeyBadge` follows Dynamic
-/// Type, map cards don't. Same colours: key-colour text on the key colour's fill, with a stroke (70% with
-/// Increase Contrast).
+/// A key at the map's fixed sizes, scaled by the zoom: the Library's `KeyBadge` follows Dynamic Type, map
+/// cards don't. The same look (docs/design/rows.md, 1): the code alone in its key colour, monospaced
+/// semibold, with no box; 12pt on a node card, 20 on the focus card, each in the line height the badge had,
+/// so a card's rows sit where they did. No key keeps the code's room and shows nothing, never a "?"
+/// (docs/design/usability-1.md, 2).
 struct MapKeyBadge: View {
     enum Size {
         case small
@@ -589,50 +591,21 @@ struct MapKeyBadge: View {
     let scale: CGFloat
 
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.colorSchemeContrast) private var contrast
 
-    private var metrics: (height: CGFloat, minWidth: CGFloat, font: CGFloat) {
-        size == .small ? (18, 30, 11) : (30, 52, 17)
-    }
-
-    private var text: Color {
-        guard let key else { return .ink2 }
-        return KeyPalette.color(key, scheme: colorScheme)
-    }
-
-    private var fill: Color {
-        guard let key else { return .clear }
-        return KeyPalette.base(key).opacity(KeyPalette.fillOpacity(colorScheme))
-    }
-
-    private var stroke: Color {
-        guard let key else { return contrast == .increased ? .ink3 : .clear }
-        return KeyPalette.base(key).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased))
+    private var metrics: (height: CGFloat, font: CGFloat) {
+        size == .small ? (18, 12) : (30, 20)
     }
 
     var body: some View {
         let m = metrics
-        let shape = RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
-        if let key {
-            Text(verbatim: KeyName.code(key))
-                .font(.system(size: m.font * scale, weight: .semibold, design: .monospaced))
-                .foregroundStyle(text)
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, m.height * 0.28 * scale)
-                .frame(minWidth: m.minWidth * scale)
-                .frame(height: m.height * scale)
-                .background(fill, in: shape)
-                .overlay(shape.strokeBorder(stroke, lineWidth: 1))
-                .accessibilityHidden(true)
-        } else {
-            // No key yet: the badge's shape, a blank chip, never a "?" (docs/design/usability-1.md, 2).
-            EmptyKeyBadge.fill
-                .clipShape(shape)
-                .frame(width: m.minWidth * scale, height: m.height * scale)
-                .overlay(shape.strokeBorder(stroke, style: EmptyKeyBadge.outline))
-                .accessibilityHidden(true)
-        }
+        // "12B" sets an empty key's room, so nothing moves when the key arrives.
+        Text(verbatim: key.map(KeyName.code) ?? "12B")
+            .font(.system(size: m.font * scale, weight: .semibold, design: .monospaced))
+            .foregroundStyle(key.map { KeyPalette.color($0, scheme: colorScheme) } ?? .clear)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(height: m.height * scale)
+            .accessibilityHidden(true)
     }
 }
 
@@ -764,24 +737,21 @@ struct MapArtwork: View {
 }
 
 
-/// "⑂ 2B" on a tree card: the key a hop plays the song in, in that key's colour on its 16% tint, as the
-/// "in 2B" chip and Jot's capsule (the tuning fork means "played in" everywhere).
+/// "⑂ 2B" on a tree card: the key a hop plays the song in, the tuning fork and the code in that key's
+/// colour with no capsule, as the key beside it (the tuning fork means "played in" everywhere).
 struct MapPlayedKeyBadge: View {
     let key: MusicalKey
     let scale: CGFloat
 
     var body: some View {
-        let colour = KeyPalette.color(key, scheme: ColorScheme.dark)
         HStack(spacing: 2 * scale) {
             Image(systemName: "tuningfork")
-                .font(.system(size: 9 * scale, weight: .semibold))
+                .font(.system(size: 10 * scale, weight: .semibold))
             Text(verbatim: KeyName.code(key))
-                .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
+                .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
         }
-        .foregroundStyle(colour)
-        .padding(.horizontal, 5 * scale)
+        .foregroundStyle(KeyPalette.color(key, scheme: ColorScheme.dark))
         .frame(height: 18 * scale)
-        .background(colour.opacity(0.16), in: Capsule())
         .accessibilityHidden(true)
     }
 }

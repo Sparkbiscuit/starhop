@@ -1,17 +1,18 @@
 import Testing
 @testable import StarhopCore
 
-/// The key colours against docs/design/m0-screens.md: every badge's text is 4.5:1 or better on its own
-/// fill, on every background a badge sits on.
+/// The key colours against docs/design/m0-screens.md and rows.md: every key's code, drawn with no fill,
+/// is 4.5:1 or better on every background a code sits on.
 @Suite("KeyPalette")
 struct KeyPaletteTests {
-    /// Where badges sit, per scheme: the window and lists (`nightNavy`), node cards and grouped rows
-    /// (`surface1`) and the focus card (`surface2`). The map is always dark.
+    /// Where codes sit, per scheme: the window and lists (`nightNavy`), node cards (`surface1`), the focus
+    /// card (`surface2`) and, on dark, a selected row (`surface3`, the iPad's tables). The map is always dark.
     static let backgrounds: [KeyPalette.Scheme: [(name: String, color: SRGBColor)]] = [
         .dark: [
             ("nightNavy", SRGBColor(hex: 0x060911)),
             ("surface1", SRGBColor(hex: 0x0E1420)),
             ("surface2", SRGBColor(hex: 0x171E2C)),
+            ("surface3", SRGBColor(hex: 0x232B3C)),
         ],
         .light: [
             ("nightNavy", SRGBColor(hex: 0xF5F7FB)),
@@ -37,13 +38,12 @@ struct KeyPaletteTests {
         #expect(KeyPalette.color(key, scheme: scheme) == SRGBColor(hex: hex))
     }
 
-    @Test("Every key's text is 4.5:1 or better on its badge fill", arguments: CamelotKey.all)
-    func badgeContrast(key: CamelotKey) {
+    @Test("Every key's code is 4.5:1 or better on every background it sits on", arguments: CamelotKey.all)
+    func codeContrast(key: CamelotKey) {
         for scheme in KeyPalette.Scheme.allCases {
             let text = KeyPalette.color(key, scheme: scheme)
             for background in Self.backgrounds[scheme] ?? [] {
-                let fill = KeyPalette.fillBase(key).composited(alpha: KeyPalette.fillOpacity(scheme), over: background.color)
-                let ratio = text.contrastRatio(with: fill)
+                let ratio = text.contrastRatio(with: background.color)
                 #expect(ratio >= 4.5, "\(key.code) \(scheme) on \(background.name): \(ratio)")
             }
         }
@@ -64,13 +64,5 @@ struct KeyPaletteTests {
         // The spec's measured pairs.
         #expect(SRGBColor(hex: 0x261704).contrastRatio(with: SRGBColor(hex: 0xF7B83D)) > 9.7)
         #expect(SRGBColor(hex: 0x8D5E04).contrastRatio(with: white) > 5.5)
-    }
-
-    @Test("Opacity steps follow the spec")
-    func opacities() {
-        #expect(KeyPalette.fillOpacity(.dark) == 0.16)
-        #expect(KeyPalette.fillOpacity(.light) == 0.14)
-        #expect(KeyPalette.strokeOpacity(highContrast: false) == 0.35)
-        #expect(KeyPalette.strokeOpacity(highContrast: true) == 0.70)
     }
 }
