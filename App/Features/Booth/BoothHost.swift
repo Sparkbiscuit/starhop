@@ -42,6 +42,9 @@ struct BoothHost: ViewModifier {
             // behind (iPad's, the Mac's) leaves it be, and with none in front it waits for one.
             .onChange(of: BoothRequests.shared.pending, initial: true) { takeBoothRequest() }
             .onChange(of: scenePhase) { takeBoothRequest() }
+            // The rating prompt (App/Model/ReviewPrompt.swift) waits for Booth to close: a night's end is one of
+            // its moments. It sits here because this modifier already wraps every window.
+            .modifier(ReviewPromptHost())
             // A night is open and another was asked for (a set page's Booth, Start Booth Here): the open one
             // goes to Recent Nights, and Booth says so before it happens.
             .confirmationDialog(Text(.boothReplaceTitle), isPresented: replaceQuestion, titleVisibility: .visible) {

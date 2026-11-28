@@ -24,6 +24,9 @@ import SwiftUI
 ///   line and ring can be seen and tested without Apple Music (read by `CatalogBackfillQueue`).
 /// - `-StarhopNoBackground YES`: the analyzer, the Apple Music backfill, Spotlight, the whole-file reading and
 ///   the Try Next widget don't start, so nothing writes to the library but the test (read by `StarhopApp`).
+/// - `-StarhopReviewPrompt on|seeded`: the App Store rating prompt (`ReviewPrompt`) is off in Debug builds, so
+///   no test meets the system's sheet; `on` turns it on with the record as it is, `seeded` with a record that has
+///   been around three days (a night with three transitions, or the tenth transition saved, then asks).
 /// - `-StarhopRekey <title text>[|<title text>...]`: those songs move to `am:` IDs `-StarhopRekeyDelay <seconds>` (5)
 ///   after launch, as the Apple Music backfill moves them (or a sync from another device), so a night or a page
 ///   showing them can be seen to follow.
