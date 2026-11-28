@@ -20,6 +20,8 @@ struct KnownIssue {
         /// The same, or an element the audit couldn't name: it names one text on one run and not on the
         /// next, as it does for a chip's artists (JotChip).
         case labelsOrUnnamed(String)
+        /// An element whose accessibility identifier matches the regular expression, wherever it is.
+        case identifiers(String)
         /// An issue the audit can't tie to an element.
         case unnamed
         case anywhere
@@ -162,7 +164,7 @@ struct KnownIssue {
                    place: .labels("^(Jot a Transition|Add from Apple Music…)$"))
     }
 
-    func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, label: String? = nil, on screen: Screen) -> Bool {
+    func matches(_ type: XCUIAccessibilityAuditType, frame: CGRect?, label: String? = nil, identifier: String? = nil, on screen: Screen) -> Bool {
         guard types.contains(type) else { return false }
         switch place {
         case .anywhere:
@@ -173,6 +175,9 @@ struct KnownIssue {
         case let .labelsOrUnnamed(pattern):
             guard let label else { return true }
             return label.range(of: pattern, options: .regularExpression) != nil
+        case let .identifiers(pattern):
+            guard let identifier else { return false }
+            return identifier.range(of: pattern, options: .regularExpression) != nil
         case .unnamed:
             return label == nil
         case .table:
@@ -224,7 +229,7 @@ extension StarhopUITestCase {
                 ignored[why, default: 0] += 1
                 return true
             }
-            if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, on: screen) }) {
+            if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, identifier: element?.identifier, on: screen) }) {
                 knownHits[index, default: []].append(what)
                 return true
             }
@@ -257,7 +262,7 @@ extension StarhopUITestCase {
                 let what = "\(issue.compactDescription) on '\(element?.label ?? "an unnamed element")'"
                 if self.falsePositive(issue, element: element, frame: frame, on: settled, modal: modal,
                                       checkedAtAX5: checkedAtAX5, unreadable: nil) != nil
-                    || known.contains(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, on: settled) }) {
+                    || known.contains(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, identifier: element?.identifier, on: settled) }) {
                     return true
                 }
                 if !last {

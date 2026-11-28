@@ -139,8 +139,10 @@ extension KnownIssue {
     /// appeared with the two-colour line (2026-11-18) and only on the rows it's on. The redesign (booth.md,
     /// 2026-11-28) added two more lines of two colours, read the same way: an untried Up Next's band and
     /// reason, and the path line ("Path to" in boothInk2 at 13:1, the song in boothInk). With a request,
-    /// both show, and the audit fails two unnamed nodes it hadn't before.
+    /// both show, and the audit fails two nodes it hadn't before. The exception is scoped by identifier to
+    /// those three (`booth.option.predicted`, `booth.upNext`, `booth.route.line`), never the whole screen.
     static var boothBandLine: KnownIssue {
-        KnownIssue(name: "Could Work's two-colour reason line, unnamed to the audit", types: .contrast, place: .unnamed)
+        KnownIssue(name: "The two-colour lines (Could Work's rows, an untried Up Next, the path line), by identifier", types: .contrast,
+                   place: .identifiers(#"^booth\.(option\.predicted|upNext(\.flat)?|route\.line)$"#))
     }
 }

@@ -35,7 +35,8 @@ struct BoothEndSheet: View {
                     .accessibilityAddTraits(.isHeader)
                 GeometryReader { proxy in
                     let count = max(constellation.stars.count - 1, 1)
-                    let spacing = min(56, max(14, (proxy.size.width - 24) / CGFloat(count)))
+                    // The night's whole width, first star to Now: the stars spread to fill the sheet.
+                    let spacing = max(14, (proxy.size.width - 14 - 16) / CGFloat(count))
                     BoothConstellation(
                         stars: constellation.stars, lines: constellation.lines, spacing: spacing,
                         starSize: 9, nowSize: 14, height: 72
@@ -56,6 +57,7 @@ struct BoothEndSheet: View {
                     }
                     .font(.booth(metrics.secondary))
                     .foregroundStyle(Color.boothInk2)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Button {
@@ -67,7 +69,7 @@ struct BoothEndSheet: View {
                         BoothWordsLabel(
                             text: savedSet ? .boothSaveTransitionsSaved : .boothEndSaveSet,
                             glyph: savedSet ? "checkmark" : "list.number",
-                            size: metrics.secondary, weight: .semibold, color: .boothInk
+                            size: metrics.secondary, weight: .semibold, color: .goldText
                         )
                     }
                     .buttonStyle(PressableButtonStyle())
