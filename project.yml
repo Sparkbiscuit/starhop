@@ -88,6 +88,11 @@ targets:
         excludes:
           - Supporting/Info.plist
           - Supporting/*.entitlements
+          - Supporting/*.storekit
+      # In the project for editing, in no build phase: XcodeGen would otherwise copy it into the app's
+      # resources, and a Release build must not carry it. The Run action reads it from here (scheme, below).
+      - path: App/Supporting/Starhop.storekit
+        buildPhase: none
       # Jot a Transition's intent and the starhop:// links, which the widget extension compiles too.
       - path: Widgets/Shared
     dependencies:
@@ -241,7 +246,12 @@ targets:
           - CFBundleURLName: com.christoforakis.starhop
             CFBundleURLSchemes:
               - starhop
-    scheme: {}
+    # Starhop Pro's products for local testing (docs/spec/monetization.md): a Debug run from Xcode buys from
+    # App/Supporting/Starhop.storekit, StoreKit's local test store, instead of the sandbox. Only the Run action
+    # reads it, and only when Xcode launches the app; the file is in no build phase (sources, above), so no
+    # build copies it and the archive (Release) never sees it. The product IDs match App Store Connect's.
+    scheme:
+      storeKitConfiguration: App/Supporting/Starhop.storekit
 
   # Jot a Transition from anywhere (docs/plans/sprint-2026-11-17.md, item D): a Control Center control on
   # iOS and the Mac (ControlWidget, macOS 26 has them in Control Center and the menu bar) and a Lock Screen
