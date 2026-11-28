@@ -5,8 +5,8 @@ import SwiftUI
 /// song the mix check suggests, so the card has somewhere to go. A tap saves the transition and opens it,
 /// as picking that song in the Song Picker would.
 ///
-/// It reads as a suggestion, not a song on the map: a node card's size and corners, but no fill, no key
-/// rail and no line to it, the add slot's dashed edge (it's a button, art bar rule 11), the art dimmed and
+/// It reads as a suggestion, not a song on the map: a node card's size and corners, but no fill and no
+/// line to it, the add slot's dashed edge (it's a button, art bar rule 11), the art dimmed and
 /// the title in `ink2`. Where a node card has its artists, it says the mix check's verdict in its band's
 /// colour ("Should work", "Needs a trick: pitch"); the key and tempo sit where a node card's do (under the
 /// names top to bottom, trailing left to right), so every song shows both in the same place. Fixed sizes

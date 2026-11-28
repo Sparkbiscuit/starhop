@@ -10,9 +10,8 @@ import SwiftUI
 /// card, its one picture and its names grow out of the tapped card, or shrink into their slot, together:
 /// the title is drawn in every frame. What only one role has (the stats rows) swaps over the first 120ms,
 /// the old row out before the new one comes in; the play glyph grows with the art, and the focus's glass
-/// button takes over as the card lands. A
-/// card taking the focus drops its key rail at once; an old focus gets its rail back as it settles into
-/// its slot.
+/// button takes over as the card lands. No key-colour bar along any edge (docs/design/rows.md, 6): the line
+/// into a card already arrives in its key's colour, and the key is its code.
 ///
 /// `scale` is the committed zoom and animates too, so a zoom change redraws the card at each step, crisp all
 /// the way.
@@ -71,27 +70,10 @@ struct SongCard: View, Animatable {
     /// node's scrim play glyph grows with the art in its place.
     private var glassParts: CGFloat { card.isFocus ? ramp(0.8, 1) : 1 - ramp(0, 0.2) }
 
-    /// The rail faces the focus: leading or trailing on a horizontal map, top or bottom on a vertical one.
-    private var railEdge: Edge {
-        switch (axis, card.side) {
-        case (.horizontal, .before): .trailing
-        case (.horizontal, _): .leading
-        case (.vertical, .before): .bottom
-        case (.vertical, _): .top
-        }
-    }
-
     private var morph: CardMorph {
         let s = CGFloat(scale)
-        let rail = 3 * s
-        let insets: EdgeInsets = switch railEdge {
-        case .leading: EdgeInsets(top: 0, leading: rail, bottom: 0, trailing: 0)
-        case .trailing: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: rail)
-        case .top: EdgeInsets(top: rail, leading: 0, bottom: 0, trailing: 0)
-        case .bottom: EdgeInsets(top: 0, leading: 0, bottom: rail, trailing: 0)
-        }
         return CardMorph(
-            size: size, t: t, scale: s, focusStyle: metrics.focusStyle, nodeAxis: axis, rail: insets,
+            size: size, t: t, scale: s, focusStyle: metrics.focusStyle, nodeAxis: axis,
             nodeArt: metrics.nodeArt * s, focusArt: metrics.focusArt * s
         )
     }
@@ -139,30 +121,13 @@ struct SongCard: View, Animatable {
 
     // MARK: Pieces
 
-    /// `surface1` turning `surface2`, the hairline, the focus card's shadow, and a node's key rail.
+    /// `surface1` turning `surface2`, the hairline and the focus card's shadow.
     private func background(shape: RoundedRectangle, t: CGFloat, s: CGFloat) -> some View {
-        // A card taking the focus drops its rail at once; one becoming a node gets it back over the last
-        // quarter of the hop, when it's nearly its own size, so it never stretches across a focus card.
-        let railOpacity = card.isFocus ? 0 : min(max((0.25 - t) / 0.25, 0), 1)
-        return shape
+        shape
             .fill(Color.surface1)
             .overlay { shape.fill(Color.surface2).opacity(t) }
-            .overlay {
-                // One shape the card's size, so it goes where the card goes, frame by frame; only its edge
-                // (which changes at once when a card changes sides) and its opacity skip the hop's spring.
-                // (Gate final check: a rail laid out with no animation at all was left where its card would
-                // land, a coloured bar across the gliding cards' titles.)
-                CardRail(edge: railEdge, thickness: 3 * s)
-                    .fill(railColor)
-                    .animation(nil) { $0.opacity(railOpacity) }
-            }
-            .clipShape(shape)
             .overlay(shape.strokeBorder(Color.hairline, lineWidth: 1))
             .shadow(color: .black.opacity(0.5 * t), radius: t > 0.001 ? 30 * s : 0, y: 16 * s * t)
-    }
-
-    private var railColor: Color {
-        song.effectiveKey.map(KeyPalette.base) ?? Color.ink3
     }
 
     /// The title and artists: one block in both roles, its type growing from the node's to the focus's.
@@ -260,22 +225,6 @@ private struct FocusCardChevron: View {
     }
 }
 
-/// A node card's key rail: a bar `thickness` thick along one edge of the card.
-private struct CardRail: Shape {
-    var edge: Edge
-    var thickness: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        let bar: CGRect = switch edge {
-        case .leading: CGRect(x: rect.minX, y: rect.minY, width: thickness, height: rect.height)
-        case .trailing: CGRect(x: rect.maxX - thickness, y: rect.minY, width: thickness, height: rect.height)
-        case .top: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: thickness)
-        case .bottom: CGRect(x: rect.minX, y: rect.maxY - thickness, width: rect.width, height: thickness)
-        }
-        return Path(bar)
-    }
-}
-
 // MARK: - The morph
 
 /// Where a card's art, names and stats sit at `t` (0 a node, 1 the focus) in a box of `size`: each is
@@ -289,8 +238,6 @@ struct CardMorph: Equatable {
     var focusStyle: MapMetrics.FocusStyle
     /// How the node card is arranged: names and stats beside the art (vertical) or stats trailing.
     var nodeAxis: MapAxis
-    /// The node's rail, as padding on the edge facing the focus.
-    var rail: EdgeInsets
     var nodeArt: CGFloat
     var focusArt: CGFloat
 
@@ -298,13 +245,14 @@ struct CardMorph: Equatable {
     /// than it grows wide before the art fits; the compact card's keeps pace.
     var artEase: CGFloat { focusStyle == .hero ? pow(t, 1.5) : t }
 
-    /// The node's content area: inside the rail and its 6pt padding.
+    /// The node's content area: inside its 6pt padding. (The key rail's 3pt went back to the content with
+    /// the rail, docs/design/rows.md, 6.)
     var nodeContent: CGRect {
         let p = 6 * scale
         return CGRect(
-            x: rail.leading + p, y: rail.top + p,
-            width: max(0, size.width - rail.leading - rail.trailing - 2 * p),
-            height: max(0, size.height - rail.top - rail.bottom - 2 * p)
+            x: p, y: p,
+            width: max(0, size.width - 2 * p),
+            height: max(0, size.height - 2 * p)
         )
     }
 
