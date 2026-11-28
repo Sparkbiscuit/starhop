@@ -117,6 +117,9 @@ final class ReviewPrompt {
 
     private func put(_ moment: Moment, at date: Date) {
         guard isEnabled else { return }
+        // A night that qualified stays waiting: a save in the seconds after it (a Jot from the end sheet's
+        // Save New Transitions) mustn't replace it with a moment the library's count may not meet.
+        if case .nightEnded? = pending, moment == .transitionSaved { return }
         pending = moment
         pendingAt = date
         signal += 1
