@@ -21,21 +21,45 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
                                           the group as above, then set "What to Test" on the build and
                                           make the build available to the group
 
+  screenshots --platform ios|macos --display-type TYPE --dir DIR [--locale en-US] [--glob PATTERN]
+              [--replace] [--dry-run]
+                                          upload every PNG in DIR (or those matching --glob, default
+                                          *.png), in filename order, to that display type's screenshot
+                                          set on the platform's editable 1.0 App Store version (the one in
+                                          Prepare for Submission). Makes the set when it's missing, sets
+                                          the order to the filename order (after any frames already there),
+                                          and waits until every frame reads COMPLETE, or prints Apple's
+                                          error for a FAILED one. --replace first deletes the frames
+                                          already in that one set. --dry-run prints the version, set, files
+                                          and sizes and changes nothing
+  iap-review-screenshot --product PRODUCT_ID --file FILE [--dry-run]
+                                          upload the App Review screenshot of an in-app purchase (v2
+                                          inAppPurchaseAppStoreReviewScreenshots) or an auto-renewable
+                                          subscription (subscriptionAppStoreReviewScreenshots), replacing
+                                          the one there if there is one
+
+Header and Search Results product page assets have no API: the app screenshot set display types the API
+accepts (read from its own error for an unknown value, 2026-11-28) are device frames only, and there is
+no header or search results type in them or in appPreviewSets. Those two go in by hand in App Store
+Connect.
+
 Every command finds the app the way check does, by bundle ID, so no app ID is written down anywhere,
 and each stops with the same message and exit 2 when there's no record. (argparse also exits 2 on bad
 usage; the release scripts check the message too.) check, builds, wait-build, users and feedback
-only read.
+only read. screenshots and iap-review-screenshot write App Store metadata: screenshots only.
 
 The key ID and issuer ID come from ASC_KEY_ID and ASC_ISSUER_ID, or from
 ~/.appstoreconnect/lagoonair.env (the same team key as Lagoon Air). Tokens are made with
 `altool --generate-jwt` (the .p8 stays where it is) and are never printed. Nothing here touches
-external TestFlight groups, App Store versions or metadata.
+external TestFlight groups, submits for review, or changes any App Store text, price or availability.
 """
 
 import argparse
 import base64
 import binascii
 import datetime
+import glob
+import hashlib
 import json
 import math
 import os
@@ -536,6 +560,194 @@ def cmd_feedback(_):
             print(f"  screenshots: {s['screenshots']} (App Store Connect, {APP_NAME}, TestFlight, Feedback)")
 
 
+# --- App Store screenshots ----------------------------------------------------------------------
+
+# The display types the API accepts for an app screenshot set (the App ones; read from its own error
+# for an unknown value). There is no APP_IPHONE_69: the 6.9 inch frames go in APP_IPHONE_67.
+DISPLAY_TYPES = (
+    "APP_IPHONE_67", "APP_IPHONE_65", "APP_IPHONE_61", "APP_IPHONE_58", "APP_IPHONE_55",
+    "APP_IPHONE_47", "APP_IPHONE_40", "APP_IPHONE_35", "APP_IPHONE_DUO",
+    "APP_IPAD_PRO_3GEN_129", "APP_IPAD_PRO_3GEN_11", "APP_IPAD_PRO_129", "APP_IPAD_105", "APP_IPAD_97",
+    "APP_DESKTOP", "APP_APPLE_TV", "APP_APPLE_VISION_PRO",
+    "APP_WATCH_ULTRA", "APP_WATCH_SERIES_10", "APP_WATCH_SERIES_7", "APP_WATCH_SERIES_4",
+    "APP_WATCH_SERIES_3")
+EDITABLE_STATES = ("PREPARE_FOR_SUBMISSION",)
+UPLOAD_WAIT = 300   # seconds to wait for Apple to process an uploaded frame
+
+
+def png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n" or head[12:16] != b"IHDR":
+        return None
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def send_parts(path, operations):
+    """PUT each piece of the file to the URL Apple gave for it. These URLs are pre-signed: no token."""
+    with open(path, "rb") as f:
+        data = f.read()
+    for op in operations:
+        chunk = data[op["offset"]:op["offset"] + op["length"]]
+        for attempt in range(4):
+            req = urllib.request.Request(op["url"], data=chunk, method=op["method"])
+            for h in op.get("requestHeaders") or []:
+                req.add_header(h["name"], h["value"])
+            try:
+                with urllib.request.urlopen(req, timeout=120):
+                    break
+            except (urllib.error.HTTPError, urllib.error.URLError) as err:
+                if attempt == 3:
+                    die(f"uploading {os.path.basename(path)} failed ({getattr(err, 'code', err)})")
+                time.sleep(2 * (attempt + 1))
+
+
+def reserve_and_upload(collection, rtype, relationship, path):
+    """Reserve an asset under `collection` (a /v1 path), send the bytes and commit. Returns its id."""
+    with open(path, "rb") as f:
+        md5 = hashlib.md5(f.read()).hexdigest()
+    body = {"data": {"type": rtype,
+                     "attributes": {"fileName": os.path.basename(path), "fileSize": os.path.getsize(path)},
+                     "relationships": relationship}}
+    made = call("POST", collection, body)["data"]
+    send_parts(path, made["attributes"]["uploadOperations"])
+    call("PATCH", f"{collection}/{made['id']}", {"data": {
+        "type": rtype, "id": made["id"], "attributes": {"uploaded": True, "sourceFileChecksum": md5}}})
+    return made["id"]
+
+
+def wait_asset(collection, asset_id):
+    """Poll until Apple has processed the asset. Returns (state, error text)."""
+    deadline = time.time() + UPLOAD_WAIT
+    while True:
+        a = call("GET", f"{collection}/{asset_id}")["data"]["attributes"]
+        st = a.get("assetDeliveryState") or {}
+        state = st.get("state", "?")
+        if state == "COMPLETE":
+            return state, ""
+        if state == "FAILED":
+            errs = "; ".join(f"{e.get('code')}: {e.get('description')}" for e in st.get("errors") or [])
+            return state, errs or "no error given"
+        if time.time() > deadline:
+            return state, f"still {state} after {UPLOAD_WAIT} seconds"
+        time.sleep(3)
+
+
+def editable_version(platform):
+    versions = get_all(f"/v1/apps/{app_id()}/appStoreVersions",
+                       {"filter[platform]": PLATFORMS[platform]})
+    found = [v for v in versions if v["attributes"].get("appStoreState") in EDITABLE_STATES]
+    if len(found) != 1:
+        die(f"expected one {platform} App Store version in {'/'.join(EDITABLE_STATES)}, found {len(found)}")
+    return found[0]
+
+
+def cmd_screenshots(args):
+    files = sorted(glob.glob(os.path.join(args.dir, args.glob)), key=os.path.basename)
+    files = [f for f in files if f.lower().endswith(".png") and os.path.isfile(f)]
+    if not files:
+        die(f"no PNG files matching {args.glob} in {args.dir}")
+    version = editable_version(args.platform)
+    vstr = f"{version['attributes']['versionString']} ({version['attributes']['appStoreState']})"
+    locs = get_all(f"/v1/appStoreVersions/{version['id']}/appStoreVersionLocalizations")
+    loc = next((l for l in locs if l["attributes"]["locale"] == args.locale), None)
+    if loc is None:
+        die(f"the {args.platform} version has no {args.locale} localization")
+    sets = get_all(f"/v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")
+    shot_set = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == args.display_type), None)
+    existing = get_all(f"/v1/appScreenshotSets/{shot_set['id']}/appScreenshots") if shot_set else []
+
+    print(f"{APP_NAME} {args.platform} {vstr}, {args.locale}, {args.display_type}")
+    print(f"set: {'exists, ' + str(len(existing)) + ' frame(s)' if shot_set else 'would be created'}"
+          + (f"; --replace deletes those {len(existing)}" if args.replace and existing else ""))
+    for i, f in enumerate(files, 1):
+        size = png_size(f)
+        print(f"  {i:2}. {os.path.basename(f)}  {os.path.getsize(f)} bytes  "
+              f"{'%dx%d' % size if size else 'not a PNG?'}")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+
+    if shot_set is None:
+        shot_set = call("POST", "/v1/appScreenshotSets", {"data": {
+            "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": args.display_type},
+            "relationships": {"appStoreVersionLocalization": {
+                "data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
+        print("set: created")
+    if args.replace:
+        for e in existing:
+            call("DELETE", f"/v1/appScreenshots/{e['id']}")
+        print(f"deleted {len(existing)} existing frame(s) from the set")
+        existing = []
+    rel = {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": shot_set["id"]}}}
+    ids = []
+    for f in files:
+        name = os.path.basename(f)
+        ids.append((reserve_and_upload("/v1/appScreenshots", "appScreenshots", rel, f), name))
+        print(f"uploaded {name}", flush=True)
+    failed, good = 0, []
+    for aid, name in ids:
+        state, why = wait_asset("/v1/appScreenshots", aid)
+        print(f"  {name}: {state}" + (f" ({why})" if why else ""))
+        if state == "COMPLETE":
+            good.append(aid)
+        else:
+            failed += 1
+    order = [e["id"] for e in existing] + good
+    if good and not failed:
+        # Apple refuses a reorder while a failed frame is in the set, so only a clean set is reordered.
+        call("PATCH", f"/v1/appScreenshotSets/{shot_set['id']}/relationships/appScreenshots",
+             {"data": [{"type": "appScreenshots", "id": i} for i in order]})
+        print(f"order set to filename order ({len(good)} frame(s))")
+    if failed:
+        die(f"{failed} frame(s) did not process; run again with --replace")
+
+
+def cmd_iap_review_screenshot(args):
+    if not os.path.isfile(args.file):
+        die(f"no such file: {args.file}")
+    pid, a = args.product, app_id()
+    subs = [s for g in get_all(f"/v1/apps/{a}/subscriptionGroups")
+            for s in get_all(f"/v1/subscriptionGroups/{g['id']}/subscriptions")]
+    sub = next((s for s in subs if s["attributes"].get("productId") == pid), None)
+    if sub:
+        kind, parent = "subscription", sub["id"]
+        coll, rtype = "/v1/subscriptionAppStoreReviewScreenshots", "subscriptionAppStoreReviewScreenshots"
+        rel = {"subscription": {"data": {"type": "subscriptions", "id": parent}}}
+        current = f"/v1/subscriptions/{parent}/appStoreReviewScreenshot"
+    else:
+        iaps = get_all(f"/v1/apps/{a}/inAppPurchasesV2", {"filter[productId]": pid})
+        iap = next((i for i in iaps if i["attributes"].get("productId") == pid), None)
+        if iap is None:
+            die(f"no subscription or in-app purchase with the product ID {pid}")
+        kind, parent = "in-app purchase", iap["id"]
+        coll = "/v1/inAppPurchaseAppStoreReviewScreenshots"
+        rtype = "inAppPurchaseAppStoreReviewScreenshots"
+        rel = {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": parent}}}
+        current = f"/v2/inAppPurchases/{parent}/appStoreReviewScreenshot"
+    try:
+        old = (call("GET", current).get("data") or {}).get("id")
+    except ApiError as err:
+        if err.status != 404:
+            raise
+        old = None
+    size = png_size(args.file)
+    print(f"{pid}: {kind}, review screenshot {'exists, would be replaced' if old else 'none yet'}; "
+          f"{os.path.basename(args.file)} {os.path.getsize(args.file)} bytes "
+          f"{'%dx%d' % size if size else 'not a PNG?'}")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    if old:
+        call("DELETE", f"{coll}/{old}")
+        print("deleted the old review screenshot")
+    aid = reserve_and_upload(coll, rtype, rel, args.file)
+    state, why = wait_asset(coll, aid)
+    print(f"{pid}: {state}" + (f" ({why})" if why else ""))
+    if state != "COMPLETE":
+        die("the review screenshot did not process")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -566,6 +778,22 @@ def main(argv=None):
     g.add_argument("--notes")
     g.add_argument("--notes-file")
     t.set_defaults(fn=cmd_testflight)
+
+    sc = sub.add_parser("screenshots")
+    sc.add_argument("--platform", choices=PLATFORMS, required=True)
+    sc.add_argument("--display-type", choices=DISPLAY_TYPES, required=True)
+    sc.add_argument("--dir", required=True)
+    sc.add_argument("--locale", default="en-US")
+    sc.add_argument("--glob", default="*.png")
+    sc.add_argument("--replace", action="store_true")
+    sc.add_argument("--dry-run", action="store_true")
+    sc.set_defaults(fn=cmd_screenshots)
+
+    ir = sub.add_parser("iap-review-screenshot")
+    ir.add_argument("--product", required=True)
+    ir.add_argument("--file", required=True)
+    ir.add_argument("--dry-run", action="store_true")
+    ir.set_defaults(fn=cmd_iap_review_screenshot)
 
     args = p.parse_args(argv)
     try:
