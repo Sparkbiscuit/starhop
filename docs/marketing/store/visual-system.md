@@ -47,8 +47,10 @@ Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB. ASC takes 
 - **Type:** New York, the system serif (`.serif` design), Bold, in ink1 `#E8ECF4`. A serif caption over a night sky reads like a star atlas's plate titles, and nothing else on the store looks like it.
 - **Size:** 104px on the 1320 iPhone canvas, 1.08 line height, −0.5% tracking; iPad 128px; the Duo scaled from iPhone by width; Mac 112px.
 - **At most two lines,** centred, balanced (break the line where it reads best, not where it overflows; the pipeline takes a manual break from the caption file with `\n`).
-- **No second line of smaller text.** The caption has to read at search-result size, where a subline is mush.
+- **No second line of smaller text,** apart from the Pro tag. The caption has to read at search-result size, where a subline is mush.
 - **Place:** iPhone and iPad, centred in the top 21% of the canvas; Mac, the top 19%.
+- **The Pro tag.** A frame showing a Pro feature says so (App Review 2.3.2), but not as "(Pro)" set in the serif headline, which reads as an afterthought. A caption in screenshots.md that ends in " (Pro)" is drawn without those words, and with a tag 28px under the caption, centred: "Pro" in SF Pro Text Semibold, 40px on the 1320 canvas, ink1, on a surface3 `#232B3C` capsule with 14px × 30px padding and a 2px hairline (white at 12%). Not gold: the hop line is the frame's one gold. The caption area grows to fit; the screen moves down by the tag's height only on those frames, and the line's heights are set so it still clears both.
+- The App Preview's band takes the same tag on its Pro beats.
 
 ### The screen
 
@@ -68,7 +70,7 @@ The first three carry the listing: search shows them, so each must make sense al
 |---|---|---|---|
 | 1 | Star Map, Links, nothing selected, the whole sky in view | `-StarhopMapMode links` | Your transitions, mapped. |
 | 2 | Star Map, Links, a route from Tidewater to Velvet Static lit gold, the nameplate on Velvet Static | `-StarhopMapMode links -StarhopNetworkRoute "Tidewater\|Glasshouse\|Low Orbit\|Last Tram Home\|Velvet Static"` | Find the way to any request. |
-| 3 | Song page, Glasshouse: artwork, BPM, key, energy, Mixes Into, Could Work Next | `-StarhopSong "Glasshouse"` (or the pipeline's way to push it) | Every song gets its BPM and key. |
+| 3 | Song page, Glasshouse: artwork, BPM, key, energy, Mixes Into, Try Next | `-StarhopSong "Glasshouse"` (or the pipeline's way to push it) | Every song gets its BPM and key. |
 | 4 | Booth mid-night: Now is Low Orbit, three proven options with notes and cues | `-StarhopBooth … -StarhopBoothDemo YES` | Booth slot |
 | 5 | One Song on Glasshouse, four steps each way | `-StarhopMapMode onesong` focused on Glasshouse | One Song slot |
 | 6 | The set "Friday at Kiln" with its flow chart | the set's page | Sets slot |
@@ -109,7 +111,7 @@ Each gets its own order of shots and its own header asset. Same frame, same line
 
 **Transitions** (for DJs who keep notes; "save the mixes that work"): 7 Jot, 1 Star Map, 5 One Song, 9 Paste Notes, 4 Booth, 6 Sets. Header: the sky banner in Links.
 
-**Harmonic mixing** (for DJs who search "key", "Camelot", "BPM"): 8 Keys, 3 Song page, the Song page's Could Work Next close up (a new shot: the mix check list with bands), 6 Sets with the key line on the chart, 2 the route. Header: the sky banner on the Keys wheel.
+**Harmonic mixing** (for DJs who search "key", "Camelot", "BPM"): 8 Keys, 3 Song page, the Song page's Try Next close up (a new shot: the mix check list with bands), 6 Sets with the key line on the chart, 2 the route. Header: the sky banner on the Keys wheel.
 
 The captions for these are screenshots.md's; if it has none, the default set's captions serve.
 
@@ -132,7 +134,7 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 | 0 to 4s | The sky in Links arriving: the stars fade in, then the lines draw on (onboarding's page 1, or a relaunch of the map) | Your transitions, mapped. |
 | 4 to 9s | Tap Tidewater, then double tap: One Song opens on it; tap a card, the map refocuses | 1 tap to see what follows |
 | 9 to 15s | Find a Path from Tidewater to Velvet Static: the route lights hop by hop | Find the way to any request. |
-| 15 to 20s | The Song page of Glasshouse: BPM, key, energy, Could Work Next | Every song gets its BPM and key. |
+| 15 to 20s | The Song page of Glasshouse: BPM, key, energy, Try Next | Every song gets its BPM and key. |
 | 20 to 25s | Booth: Mixed In on Low Orbit, Up Next changes | Booth slot |
 
 - **Poster frame:** at 12s, the route lit.
