@@ -29,10 +29,16 @@ enum SyncRepairs {
 
         for alias in aliases {
             let target = map.resolve(alias.oldID)
-            guard target != alias.oldID, try SongRepository.song(db, id: alias.oldID) != nil,
+            guard target != alias.oldID, let old = try SongRepository.song(db, id: alias.oldID),
                   let survivor = try SongRepository.song(db, id: target)
             else { continue }
-            _ = try SongRepository.replace(db, oldID: alias.oldID, with: survivor, at: date)
+            // The re-key keeps the new song's own corrections and notes (`SongRekey`), so an edit this device
+            // made to the old song after the re-key (which won over its tombstone) goes onto the new one first.
+            let carried = try carryingEdits(of: old, onto: survivor, db) ?? survivor
+            if carried != survivor {
+                try SongRecord(carried).save(db)
+            }
+            _ = try SongRepository.replace(db, oldID: alias.oldID, with: carried, at: date)
         }
 
         for transition in try TransitionRepository.all(db) {
@@ -60,6 +66,35 @@ enum SyncRepairs {
             changed.updatedAt = date
             try SetlistRecord(changed).save(db)
         }
+    }
+
+    /// The details a person gives a song, which a re-key carries to its new ID (`SongRekey`).
+    static var personalFields: [MergeField<SongRecord>] { [
+        .lines(\.song.notes), .higher(\.song.rating), .tags(\.song.tags),
+        .newer(\.song.cues.mixIn), .newer(\.song.cues.mixOut),
+        .newer(\.song.bpmOverride), .newer(\.song.keyOverride), .newer(\.song.energyOverride),
+    ] }
+
+    /// `survivor` with what this device changed on the live song `old` since the re-key, field by field by the
+    /// merge rules (`SyncMerge`), or nil when that can't be told.
+    ///
+    /// It can be told when iCloud's last copy of `old` here (its merge base) is a tombstone: the re-key's,
+    /// which this device's later edit won over in a fetch. That's the old song as the re-key carried it onto
+    /// the new one, so a field this device changed since takes its value, and one it didn't keeps the new
+    /// song's, the other device's corrections since included. When the base is live (this device sent its
+    /// edit before it heard of the re-key, and the base is now its own copy), a field that differs can't be
+    /// told from the other device's later change, so the re-key's own rule stands.
+    static func carryingEdits(of old: Song, onto survivor: Song, _ db: Database) throws -> Song? {
+        let name = SyncRecordName.make(.song, id: old.id)
+        guard let fields = try SyncStore.known(name, db)?.base,
+              let base = try? SongRecord.decode(fields, id: old.id, db), base.song.deletedAt != nil
+        else { return nil }
+        let local = SongRecord(old), server = SongRecord(survivor)
+        var result = server
+        for field in personalFields {
+            field.merge(local, server, base, old.updatedAt > survivor.updatedAt, &result)
+        }
+        return result.song
     }
 
     static func foldDuplicates(_ db: Database, among ids: Set<String>, at date: Date) throws {

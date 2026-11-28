@@ -166,6 +166,36 @@ struct SyncEdgeCaseTests {
         #expect(try await ipad.coordinator.status == .paused(.accountChanged(newAccountID: "user-2")))
     }
 
+    @Test("A re-key on one device carries the other's later corrections to the song itself onto the new song")
+    func followsAliasesWithSongEdits() async throws {
+        let (phone, mac) = try await devices()
+        let aMinor = MusicalKey(tonic: 9, mode: .minor), cMinor = MusicalKey(tonic: 0, mode: .minor)
+        var placeholder = Song(id: "local:ritual", title: "ritual tiesto", artist: "", addedAt: clock.now)
+        placeholder.bpmOverride = 128
+        placeholder.keyOverride = aMinor
+        try phone.editor.addSongs([placeholder], at: clock.tick())
+        try await settle(phone, mac)
+
+        // The phone matches it to the catalog, which carries the corrections, then corrects the key; the Mac,
+        // before hearing, corrects the BPM again and adds an energy. It fetches first, as at launch or coming
+        // to the front (`SyncScheduler.syncNow()`).
+        try phone.database.songs.replace("local:ritual", with: catalogSong(1440, title: "Ritual", artist: "Tiësto", at: clock.now), at: clock.tick())
+        try phone.editor.editSong(id: "am:1440", at: clock.tick()) { $0.keyOverride = cMinor }
+        try mac.editor.editSong(id: "local:ritual", at: clock.tick()) { $0.bpmOverride = 126; $0.energyOverride = 8 }
+        try await phone.sync()
+        try await mac.engine.fetchChanges()
+        try await settle(mac, phone)
+
+        for device in [phone, mac] {
+            #expect(try device.liveSongIDs() == ["am:1440"], "\(device.name)")
+            let song = try #require(try device.song("am:1440"), "\(device.name)")
+            #expect(song.bpmOverride == 126, "\(device.name): the Mac's later correction")
+            #expect(song.energyOverride == 8, "\(device.name)")
+            #expect(song.keyOverride == cMinor, "\(device.name): the phone's own correction, which the Mac didn't touch")
+            #expect(song.title == "Ritual", "\(device.name): the catalog's details stay")
+        }
+    }
+
     @Test("Switching back to the library's own account isn't another account: sync goes on, with the merge bases")
     func switchBackToOwnAccount() async throws {
         let (phone, mac) = try await devices()
