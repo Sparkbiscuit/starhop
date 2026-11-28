@@ -135,10 +135,10 @@ struct KnownIssue {
     /// without naming it. Not ours to size; the AX5 shot (`plans-onboarding-ax5`) shows them whole. And
     /// Lifetime's `ProductView`, which at the default size scrolls under that pinned glass: the audit
     /// measures its name and price through the glass, though on screen above it they read white and gold on
-    /// surface1.
+    /// surface1. On iPad the Terms and Privacy line under it, measured the same way.
     static var storeKitControls: KnownIssue {
         KnownIssue(name: "StoreKit's own plans and Lifetime under them, as the audit reads them", types: [.textClipped, .contrast],
-                   place: .labelsOrUnnamed("^(Starhop Pro Lifetime|\\$79\\.99|Every Pro feature, paid once\\.)$"))
+                   place: .labelsOrUnnamed("^(Starhop Pro Lifetime|\\$79\\.99|Every Pro feature, paid once\\.|Terms of Service|Privacy Policy| and )$"))
     }
 
     /// Onboarding's sky (OnboardingTests): a picture VoiceOver reads as one line (`onboarding.sky`), its stars

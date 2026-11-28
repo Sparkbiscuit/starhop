@@ -64,7 +64,7 @@ struct PlansSheet: View {
         .preferredColorScheme(.dark)
         #if os(iOS)
         .presentationDetents([.large])
-        .presentationSizing(.form)
+        .presentationSizing(.page)
         #else
         .frame(minWidth: 480, idealWidth: 540, minHeight: 640, idealHeight: 760)
         #endif
