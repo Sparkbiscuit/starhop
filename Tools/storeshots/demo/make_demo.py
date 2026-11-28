@@ -8,6 +8,7 @@ Every artist and title here is made up, and none is a real artist (checked again
 Writes, next to this script:
 - `Starhop Demo.segue.json`: the whole library (44 songs, transitions, a set, two ideas), a web backup
   (version 1) that `-StarhopImport` or the `-StarhopDemoStore YES` loader brings in.
+- `covers.json`: each song's slug, words and cover style, for `make_covers.swift`.
 - `onboarding-sample.segue.json`: the first 18 songs and the transitions among them, for
   App/Resources/Onboarding/sample.segue.json.
 
@@ -268,6 +269,11 @@ def main():
     sample_ids = {"demo:" + s for s in slugs[:SAMPLE]}
     sample_links = [l for l in links if l["from"] in sample_ids and l["to"] in sample_ids]
     write("onboarding-sample.segue.json", bundle(tracks[:SAMPLE], sample_links, [], []))
+    covers = [
+        {"slug": r[0], "title": r[1], "artist": r[2], "camelot": r[3], "genre": r[7], "year": r[8], "style": r[9]}
+        for r in SONGS
+    ]
+    write("covers.json", covers)
     print(f"{len(tracks)} songs, {len(links)} transitions; sample {SAMPLE} songs, {len(sample_links)} transitions")
 
 

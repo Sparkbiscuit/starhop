@@ -20,17 +20,18 @@ Every screen shows the demo library, never Nick's: `Tools/storeshots/demo/Starho
 
 | Device | Canvas (portrait unless noted) | ASC slot |
 |---|---|---|
-| iPhone 6.9" | 1320 × 2868 | iPhone 6.9" display |
-| iPhone Duo | ASC's sizes for the Duo (read them from ASC's screenshot specifications when the lead opens it; build every layout below from fractions of the canvas, so any size works) | iPhone Duo |
+| iPhone | **1206 × 2622** (6.3", the size ASC asks for at 1.0); also 1320 × 2868 (6.9") from the same config | iPhone |
+| iPhone Duo | **2007 × 2853** portrait (the open inner screen; ASC also takes 2853 × 2007, and 1398 × 2034 or 2034 × 1398 for the outer screen) | iPhone Duo |
 | iPad 13" | 2064 × 2752 | iPad 13" display |
-| Mac | 2880 × 1800, landscape | Mac |
-| Header and Search Results | 5244 × 2950, and 3840 × 1646 | the product page's header |
+| Mac | 2880 × 1800, landscape (the Mac's own listing; it has no Header assets) | Mac |
+| Header | 5244 × 2950, and 3840 × 1646 | the iOS product page's header |
+| Search Results | 5244 × 2950 (the Header's 5244 file serves both) and 1920 × 1280 | search results; without it ASC uses the screenshots |
 | App Preview, iPhone | 886 × 1920 | 6.9" App Preview |
 | App Preview, iPad | 1200 × 1600 | 13" App Preview |
 | App Preview, Mac | 1920 × 1080 | Mac App Preview |
 | Open Graph | 1200 × 630 | the site's share card |
 
-Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB.
+Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB. ASC takes up to 10 screenshots and 3 previews per size. Sizes are the lead's reading of ASC on 2026-11-28. Every layout below is in fractions of the canvas, and every number given "on the 1320 canvas" scales with width, so the 1206 set comes from the same config.
 
 ## The frame
 
@@ -112,12 +113,12 @@ Each gets its own order of shots and its own header asset. Same frame, same line
 
 The captions for these are screenshots.md's; if it has none, the default set's captions serve.
 
-## The sky banner (Header and Search Results; the site's hero)
+## The sky banner (Header, Search Results, the site's hero)
 
 - **What:** the demo library's Star Map, drawn by the app's own renderer, with no chrome: no toolbar, no view control, no nameplates except one (Velvet Static's, for the route version). Two versions: **Links** with the route lit gold (default and Transitions page) and **Keys** (Harmonic page).
 - **How:** a debug flag `-StarhopSkyBanner <png> <W>x<H> links|keys` that renders `StarMapCanvas` offscreen at that size with `ImageRenderer` (the Mac build is easiest) and quits. If the canvas won't render offscreen, the fallback is the Mac app at its largest window with the chrome hidden by flags, scaled up by no more than 1.5×; tell me which you used.
 - **Composition:** the chart fills the middle 70% of the width; the gold route crosses the middle third. No text in the asset: the store sets the app's name and icon over it, so keep the bottom 30% and the left 25% quiet (the stars may continue there, but no route, no nameplate).
-- **Sizes:** 5244 × 2950 and 3840 × 1646, each composed for its own shape, not cropped from the other.
+- **Sizes:** 5244 × 2950, 3840 × 1646 and 1920 × 1280, each composed for its own shape, not cropped from another.
 
 ## The App Preview (iPhone first; iPad and Mac if time)
 
