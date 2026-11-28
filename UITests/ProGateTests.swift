@@ -47,4 +47,13 @@ final class ProGateTests: StarhopUITestCase {
         waitFor(byID(app, "jot.from"), "Jot's From field, on the free plan at 19 transitions")
         XCTAssertFalse(byID(app, "plans.close").exists, "no plans sheet under the limit")
     }
+
+    /// Free with two sets: the flow chart is the first set's, and the second's is locked, with See Plans.
+    @MainActor
+    func testFreeLocksTheFlowChartPastTheFirstSet() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopDemoMixSet", "YES", "-StarhopSet", "Mix check", "-StarhopPro", "free")
+        waitFor(byID(app, "set.flow.locked"), "the locked flow chart on the free plan's second set", settle: 1)
+        attachShot("set-flow-locked")
+        XCTAssertFalse(byID(app, "set.flow").exists, "the second set doesn't draw the chart on the free plan")
+    }
 }
