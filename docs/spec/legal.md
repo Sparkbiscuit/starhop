@@ -8,7 +8,7 @@ Research: `docs/research/licensing.md`, `companion-direction.md`, `platform-fact
 - Stream previews only. Show each one with an Apple Music link, and keep play one tap away wherever artwork or song text appears (Apple's text and artwork may only be used with playback or playlist management).
 - Link every ShazamKit result that's on Apple Music to Apple Music (DPLA 3.3.6(E)).
 - Read the user's own files and other DJ apps' data only after they ask, read-only.
-- Name other products only to say what we import from: "Import from djay", "Import a rekordbox collection", "Import a playlist exported from Spotify". Add a non-affiliation line in Settings and on the store page.
+- Name other products only to say what we import from: "Import from djay", "Import a rekordbox collection", "Import a playlist exported from Spotify". Add a non-affiliation line in Settings and on the store page. (Built 2026-11-28: About Starhop says it on every device, and the import pages keep their own lines for djay and rekordbox.)
 - Credit SoundCloud uploaders and link back wherever a SoundCloud URL shows.
 
 ## Don't
@@ -50,6 +50,6 @@ BPM/key estimates from Apple previews:
 
 ## Before App Store submission
 
-1. Read Algoriddim's EULA; the djay importer depends on it.
-2. Email GetSongBPM about using it in a paid app, or leave it out.
+1. ~~Read Algoriddim's EULA; the djay importer depends on it.~~ Read 2026-11-28: reading a copy of the user's own library, with their consent, conflicts with nothing in it (docs/research/2026-11-28-presubmission.md).
+2. ~~Email GetSongBPM about using it in a paid app, or leave it out.~~ Left out of 1.0 (2026-11-28): nothing in the app uses it.
 3. A US trademark filing for STARHOP in classes 9 and 42 is optional, at about $350 a class. Get a lawyer's view before any EU filing, because of the French STARHOPE marks (research/naming-final.md).

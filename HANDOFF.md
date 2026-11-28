@@ -141,9 +141,10 @@ Keep it plain: names and facts, a recommendation rather than a survey.
 Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer. Settled 2026-11-16: testers, the departures from the spec, the importer rules, the copy pass, the Network view in M1, one-line artists, the model routing and the art director.
 
 **Agents, before App Store submission:**
-1. Calibrate djay's key mapping.
-2. Read Algoriddim's EULA.
-3. Email GetSongBPM, or leave it out.
-4. Spike Apple Music playlist creation on Mac.
-5. Check whether rekordbox XML exports include histories.
-6. Remove the enriched-seed exception (preview estimates from `.enriched.` files) before external TestFlight.
+Done 2026-11-28 (branch m3-presubmit; findings in docs/research/2026-11-28-presubmission.md):
+1. Calibrate djay's key mapping: checked against every offline source; stays provisional until a person reads djay's display for about ten indexes.
+2. Read Algoriddim's EULA: read; reading the user's own library copy, with consent, conflicts with nothing.
+3. GetSongBPM: left out of 1.0 (nothing uses it).
+4. Apple Music playlist creation on Mac: the macOS 27.2 SDK marks it unavailable; the Mac hides the action. The web API route is a 1.1 spike.
+5. rekordbox XML histories: the format has none and nothing says the export carries them; one real export would tell.
+6. The enriched-seed exception: gone since 789b250; `importData` no longer takes a file name.
