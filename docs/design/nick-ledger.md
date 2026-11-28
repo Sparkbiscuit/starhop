@@ -23,6 +23,7 @@ The overall question, in his words: the app should work "just exactly the way th
 | N8 | One line over a wrap. Names, artists and labels take one line and end in an ellipsis; only a focus card's title and the user's own notes may take two. | layout | 2026-11-16 (65) | words (art-bar.md rule 1); DynamicTypeTests catch overlap only |
 | N9 | Where two layouts both work, the intentional one: a clean edge over a squeeze, siblings on one line, nothing default-looking left in (system blue, a stock control left unstyled). | look | 2026-11-16 | the art director's gate (art-bar.md) |
 | N10 | Nothing looks generic or AI-made. Art, icons and glyphs show a hand and an intent. No DJ clichés: decks, crossfaders, waveforms as mixers, 90s hip-hop styling. | look, icon | 2026-11-15, 2026-11-17 | the art director's gate |
+| N41 | No template furniture (the N10 case, made checkable). No coloured rail down the side of anything, no bordered rounded card around every row of a list, no tinted box around every key or fact, no stock gold slab or filled pill as the default button. A list is type and stars on the night, grouped by space. His words, 2026-11-28 16:35, on Booth's store frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side. I'm quite shocked and displeased that the art director passed it all the way through, and he needs to take another look at our standards and design guidelines" | look, Booth | 2026-11-28 (store frames) | the art director's gate: art-bar.md rule 16 and the template test, run on the spec and the shots |
 | N11 | The app icon is the full-bleed stained-glass hop Nick picked. Any change to it goes to him. | icon | 2026-11-17 | words |
 | N12 | The Star Map is the headline and the most beautiful screen: at rest a night sky of key-coloured stars, not a chart. A clipped or overlapping label, a blank sky or stars piled in one spot is a finding. | map | 2026-11-17 (143) | the art director's gate |
 | N13 | Every song in the Library is in the Star Map, and the Star Map's song count matches the Library's. A song with no key yet sits under "No key yet"; it's never missing. | map | 2026-11-17 (playlist import) | test (EverySongTests) |
@@ -54,7 +55,7 @@ The overall question, in his words: the app should work "just exactly the way th
 | N39 | Starhop plans; it never mixes. No decks, beatmatching, crossfades or audio export anywhere. | look | 2026-11-15 | words |
 | N40 | The Mac is a Mac app, not a phone app in a window: every feature reachable from the sidebar, the toolbar and the menus, in the app's night and gold. | Mac | 2026-11-17 (143) | words (art-bar.md rule 12) |
 
-**39 rules** (N3 was withdrawn: see "Open questions for Nick"). **By area** (a rule with two areas counts in each): map 8, import 7, navigation 5, wording 4, look 4, Mac 4, interaction 3, Library 3, layout 2, icon 2, iPad 2, data 2, Jot 2, Song 2, iPhone 1, onboarding 1, Find a Path 1.
+**40 rules** (N3 was withdrawn: see "Open questions for Nick"). **By area** (a rule with two areas counts in each): map 8, import 7, navigation 5, wording 4, look 5, Mac 4, interaction 3, Library 3, layout 2, icon 2, iPad 2, data 2, Jot 2, Song 2, iPhone 1, onboarding 1, Find a Path 1.
 
 ## Kept: don't undo these
 
@@ -76,6 +77,7 @@ The kinds of things Nick has caught that the tests, the gates and the agents did
 5. **Builders' words.** "Network", "Map", "Constellations", "Segue" all made it to the screen because they were the code's names. Check every word against N4.
 6. **The Mac.** It's shot least (its screen was locked for whole nights), it shares a sandbox with the TestFlight app, and it shipped a launch crash in build 245 that no simulator could show. Nick found adding songs hidden behind a chevron there. He uses it; give it real attention whenever a change can reach it.
 7. **What a DJ hears.** Energy came out a few points off on songs he knows: the analyzer agreed with its own tests, but a DJ knows the songs. Ask whether a value or a suggestion is plausible, not only whether it's drawn right.
+8. **The look as a whole.** Booth passed gate after gate on details (truncation, contrast, key clashes) while every row was a bordered card with a coloured rail. Nick saw a template in one glance. Before any detail, look at the whole frame and ask whether it could be anyone's AI-built app.
 
 ## Open questions for Nick
 
