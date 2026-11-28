@@ -23,11 +23,8 @@ import SwiftUI
 /// lists both). A Debug run from Xcode buys from App/Supporting/Starhop.storekit (project.yml).
 @Observable @MainActor
 final class ProStore {
-    enum Plan: String, Sendable, Hashable, CaseIterable {
-        case monthly
-        case yearly
-        case lifetime
-    }
+    /// Monthly, yearly or lifetime (StarhopCore, where the entitlement's rules are tested).
+    typealias Plan = ProEntitlement.Plan
 
     enum Status: Sendable, Hashable {
         /// Never had Pro on this Apple Account.
@@ -56,9 +53,9 @@ final class ProStore {
 
     // MARK: - Products (App Store Connect's IDs; App/Supporting/Starhop.storekit has the same)
 
-    static let monthlyID = "com.christoforakis.starhop.pro.monthly"
-    static let yearlyID = "com.christoforakis.starhop.pro.yearly"
-    static let lifetimeID = "com.christoforakis.starhop.pro.lifetime"
+    static let monthlyID = ProEntitlement.monthlyID
+    static let yearlyID = ProEntitlement.yearlyID
+    static let lifetimeID = ProEntitlement.lifetimeID
     /// The Starhop Pro subscription group, as App Store Connect numbered it. App/Supporting/Starhop.storekit
     /// gives its group the same ID, so `SubscriptionStoreView(groupID:)` works in a Debug run from Xcode too.
     /// Yearly ranks above monthly in it.
@@ -162,28 +159,23 @@ final class ProStore {
 
     /// One look at the entitlements (`refresh()` runs them one at a time).
     private func readEntitlements() async {
-        var subscription: Plan?
-        var ownsLifetime = false
-        var renewingGroup: String?
+        // StoreKit lists the lifetime purchase and each subscription that's active or in its billing grace
+        // period, family-shared ones too, and leaves out one in billing retry. `ProEntitlement` takes the list
+        // as it is, and never trusts one that failed verification (StarhopCore, ProEntitlementTests).
+        var entries: [ProEntitlement.Entry] = []
         for await result in Transaction.currentEntitlements {
-            guard case let .verified(transaction) = result, transaction.revocationDate == nil else { continue }
-            switch transaction.productID {
-            case Self.lifetimeID:
-                ownsLifetime = true
-            case Self.yearlyID, Self.monthlyID:
-                // StoreKit lists active and grace-period subscriptions here, family-shared ones too; an
-                // upgraded one has been replaced by another in the group.
-                guard !transaction.isUpgraded else { continue }
-                let plan: Plan = transaction.productID == Self.yearlyID ? .yearly : .monthly
-                if subscription != .yearly { subscription = plan }
-                if transaction.ownershipType == .purchased { renewingGroup = transaction.subscriptionGroupID }
-            default:
-                continue
-            }
+            let isVerified = if case .verified = result { true } else { false }
+            let transaction = result.unsafePayloadValue
+            entries.append(ProEntitlement.Entry(
+                productID: transaction.productID, isVerified: isVerified, revocationDate: transaction.revocationDate,
+                isUpgraded: transaction.isUpgraded, isFamilyShared: transaction.ownershipType != .purchased,
+                subscriptionGroupID: transaction.subscriptionGroupID, expirationDate: transaction.expirationDate
+            ))
         }
-        let plan: Plan? = ownsLifetime ? .lifetime : subscription
+        let reading = ProEntitlement.read(entries)
+        let ownsLifetime = reading.ownsLifetime, renewingGroup = reading.renewingGroupID
         let next: Status
-        if let plan {
+        if let plan = reading.plan {
             next = .pro(plan)
             defaults.set(true, forKey: Self.hadProKey)
         } else {
