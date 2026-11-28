@@ -312,7 +312,7 @@ final class SidebarTests: StarhopUITestCase {
     @MainActor
     private func relaunch(section: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES",
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopPro", "pro",
                                "-StarhopMapMode", "keys", "-StarhopSection", section]
         app.launch()
         return app

@@ -49,7 +49,7 @@ final class JotAnywhereTests: StarhopUITestCase {
         app.terminate()
         XCTAssertTrue(app.wait(for: .notRunning, timeout: 10), "Starhop quit")
 
-        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES",
+        app.launchArguments = ["-StarhopAppearance", "dark", "-StarhopMute", "YES", "-StarhopNoTips", "YES", "-StarhopPro", "pro",
                                "-StarhopSection", "library"]
         app.launch()
         waitForLibrary(app)

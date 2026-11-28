@@ -164,7 +164,6 @@ extension AppModel {
 struct PlansHost: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(ProStore.self) private var pro
-    @Environment(LibraryModel.self) private var library
     @Environment(\.openURL) private var openURL
     @State private var isNoteShown = false
     @State private var isManaging = false
