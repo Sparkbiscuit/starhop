@@ -41,7 +41,7 @@ import SwiftUI
 ///   (`-StarhopBoothDemoPlayedKey YES` plays the best one a semitone up, so Up Next shows a played key),
 ///   `-StarhopJotRating <0-5>`, `-StarhopJotNote <text>` and `-StarhopJotFocus notes` fill Jot's rating and note
 ///   and put the cursor in the note, `-StarhopPasteNotesText "line|line|..."` fills Paste Notes (`-StarhopPasteNotesRead
-///   YES` then reads it, `-StarhopPasteNotesScroll transitions` scrolls its review to the transitions), and with
+///   YES` then reads it, `-StarhopPasteNotesScroll transitions` scrolls its review to the transitions, `song:<n>` to rest on that song's row), and with
 ///   the demo store the Song page leaves out its Preview and Apple Music tiles.
 /// - `-StarhopSkyBanner <png>` (with the demo store): renders the sky with no chrome to that file and quits, for the
 ///   store's Header art, the site and the Open Graph card (`SkyBanner` lists its size, view, scale, insets and route flags).

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Raw frames for the store screenshots: the app on the demo library, one PNG per line of shots.txt.
 #
-#   Tools/storeshots/capture.sh [--no-build] [--device phone|ipad|mac|duo]... [--only NAME[,NAME...]]
+#   Tools/storeshots/capture.sh [--no-build] [--device phone|phonemax|ipad|mac|duo]... [--only NAME[,NAME...]]
 #
 # Output: build/storeshots/raw/<device>/<nn>-<slug>.png (gitignored). With no --device it shoots every device
 # shots.txt has lines for; a device that can't be shot (the Mac locked, no Duo hinge) is skipped with a line
@@ -41,6 +41,14 @@ while IFS= read -r line || [[ -n $line ]]; do
   [[ -z ${line// } || $line == \#* ]] && continue
   IFS='|' read -r device name wait args <<<"$line"
   [[ -n $only && $only != *",$name,"* ]] && continue
+  # "phonemax" (the 6.9" iPhone, 1320 x 2868, on starhop-shots-max) takes the phone's own lines, but not the site's.
+  if [[ $device == phone && $name != site-* ]]; then
+    want_max=1
+    if (( ${#devices[@]} )); then
+      want_max=0; for d in "${devices[@]}"; do [[ $d == phonemax ]] && want_max=1; done
+    fi
+    (( want_max )) && routes+=("phonemax|$name|$wait|$args")
+  fi
   if (( ${#devices[@]} )); then
     match=0; for d in "${devices[@]}"; do [[ $d == "$device" ]] && match=1; done
     (( match )) || continue
@@ -51,7 +59,7 @@ done < "${SHOTS_FILE:-$here/shots.txt}"
 
 # "banner" lines run on the phone simulator (the sky banner renders in the app and quits; see App/Debug/SkyBanner.swift).
 has_device() { local r; for r in "${routes[@]}"; do [[ ${r%%|*} == "$1" ]] && return 0; done; return 1; }
-has_phone_work() { has_device phone || has_device banner; }
+has_phone_work() { has_device phone || has_device banner || has_device phonemax; }
 
 # --- Demo library, project and build ---------------------------------------------------------------------
 ss_make_demo
@@ -80,6 +88,7 @@ failures=0
 expected_size() {
   case $1 in
     phone) echo "1206 2622" ;;
+    phonemax) echo "1320 2868" ;;
     ipad) echo "2064 2752" ;;
     mac) echo "2880 1800" ;;
     duo) echo "2007 2853" ;;
@@ -244,6 +253,7 @@ shoot_mac_device() {
 }
 
 has_phone_work && shoot_ios_device phone starhop-shots
+has_device phonemax && shoot_ios_device phonemax starhop-shots-max
 has_device ipad && shoot_ios_device ipad starhop-ipad13
 has_device duo && shoot_ios_device duo starhop-duo
 has_device mac && shoot_mac_device
