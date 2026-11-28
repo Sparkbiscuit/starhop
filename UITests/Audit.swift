@@ -70,7 +70,7 @@ struct KnownIssue {
 
     /// The key badge and the relation chips. Their sizes are set in points and scaled with Dynamic Type by
     /// `@ScaledMetric` (KeyBadge), or are `.caption2`, which keeps 11pt from the smallest size to the default
-    /// (RelationChips); both grow at every larger size, and the audit reads either as partial Dynamic Type,
+    /// (RelationWords); both grow at every larger size, and the audit reads either as partial Dynamic Type,
     /// as it reads Booth's (BoothTests). VoiceOver reads each as words ("2B, F sharp major", "down 1 on the
     /// wheel, up 15 percent"). A key step's chip says "Key +1" (usability-2, 7), and a tempo from a preview estimate starts "≈" ("≈+15%").
     static var chips: KnownIssue {

@@ -52,7 +52,7 @@ enum MapText {
             parts.append(status(transition))
             if transition.rating.value > 0 { parts.append(String(localized: .ratingSpoken(transition.rating.value))) }
             if let from, let to {
-                let relation = RelationChips.accessibilityLabel(
+                let relation = RelationWords.accessibilityLabel(
                     key: Camelot.keyRelation(from.effectiveKey, to.effectiveKey),
                     tempo: Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
                 )

@@ -42,7 +42,7 @@ struct MapEdgePill: View {
         case .full:
             HStack(spacing: 6) {
                 if let glyph = MapEdgeLabelSizing.statusGlyph(transition, always: false) { glyphView(glyph) }
-                RelationChips(from: from, to: to, transition: transition, proven: MapText.isProven(transition))
+                RelationWords(from: from, to: to, transition: transition, font: .caption2)
                 Flames(transition.rating.value)
             }
         case .compact:
@@ -109,24 +109,20 @@ enum MapEdgeLabelSizing {
         let glyph = 13 * s
         func glyphs(_ always: Bool) -> Double { statusGlyph(transition, always: always) == nil ? 0 : glyph }
 
-        // The chips: each its text plus 12, 4 apart.
-        let key = Camelot.keyRelation(from.effectiveKey, to.effectiveKey)
-        let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
-        var chips: [Double] = []
-        if key.kind != .unknown { chips.append(chipWidth(RelationChips.chipKeyLabel(key))) }
-        if let tempo { chips.append(chipWidth(RelationChips.tempoLabel(tempo))) }
-        let chipRow = chips.reduce(0, +) + 4 * Double(max(0, chips.count - 1))
+        // How the keys and tempos relate, in words ("Key +1, +0.9%"), as the pill draws them.
+        let words = RelationWords.words(from: from, to: to, transition: transition)
+        let relation = words.isEmpty ? 0 : wordsWidth(words)
 
         func row(_ parts: [Double], spacing: Double) -> Double {
             let present = parts.filter { $0 > 0 }
             return present.reduce(0, +) + spacing * Double(max(0, present.count - 1))
         }
-        let fullWidth = 20 + row([glyphs(false), chipRow, flames], spacing: 6)
+        let fullWidth = 20 + row([glyphs(false), relation, flames], spacing: 6)
         let compactWidth = 16 + row([glyphs(transition.rating.value == 0), flames], spacing: 4)
         let digit = 7 * s
         let markWidth = 16 + (rating > 0 ? 11 * s * 0.95 + 2 + digit : glyph)
 
-        let full = MapSize(width: ceil(max(fullWidth, 44)), height: ceil(14 + chipHeight))
+        let full = MapSize(width: ceil(max(fullWidth, 44)), height: ceil(14 + wordsHeight))
         let compact = MapSize(width: ceil(max(compactWidth, 28)), height: ceil(12 + 11 * s))
         let mark = MapSize(width: ceil(max(markWidth, 26)), height: ceil(8 + 11 * s))
         // Each style is never wider or taller than the one above it, so a tighter fit never needs more room.
@@ -145,26 +141,27 @@ enum MapEdgeLabelSizing {
 
     // MARK: Measuring
 
-    private static var chipFont: PlatformFont {
+    /// The words' font: `.caption2` with aligned digits, as `RelationWords` draws them in the pill.
+    private static var wordsFont: PlatformFont {
         #if canImport(UIKit)
-        UIFont.monospacedSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption2).pointSize, weight: .medium)
+        UIFont.monospacedDigitSystemFont(ofSize: UIFont.preferredFont(forTextStyle: .caption2).pointSize, weight: .regular)
         #else
-        NSFont.monospacedSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption2).pointSize, weight: .medium)
+        NSFont.monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption2).pointSize, weight: .regular)
         #endif
     }
 
-    /// A chip's width: its text in the chip font, and 6 of padding each side.
-    private static func chipWidth(_ text: String) -> Double {
-        NSAttributedString(string: text, attributes: [.font: chipFont])
+    /// The words' width in their font, with 2 to spare each side.
+    private static func wordsWidth(_ text: String) -> Double {
+        NSAttributedString(string: text, attributes: [.font: wordsFont])
             .boundingRect(
                 with: CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin], context: nil
             )
-            .width.rounded(.up) + 12
+            .width.rounded(.up) + 4
     }
 
-    /// A chip's height: a line of the chip font and 2 above and below.
-    private static var chipHeight: Double { Double(chipFont.ascender - chipFont.descender + chipFont.leading).rounded(.up) + 4 }
+    /// A line of the words' font and 2 above and below: the pill keeps the height the chips gave it.
+    private static var wordsHeight: Double { Double(wordsFont.ascender - wordsFont.descender + wordsFont.leading).rounded(.up) + 4 }
 
     #if canImport(UIKit)
     private typealias PlatformFont = UIFont

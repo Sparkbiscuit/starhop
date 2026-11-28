@@ -4,9 +4,38 @@ import SwiftUI
 
 /// The mix check in words (docs/spec/mix-check.md): the band ("Should work", "Needs a trick: key shift") and
 /// one plain line of reasons ("126 to 128 BPM (+1.6%), 8A to 9A, energy up one"). Suggestions are hints,
-/// never verdicts, so they stay small and quiet: a caption, a capsule in the band's colour, and the words
-/// always carry the meaning (art-bar rule 10).
+/// never verdicts, so they stay small and quiet: the band's word in its colour, then the reason in `ink2`,
+/// with no capsule (docs/design/rows.md, 3), and the words always carry the meaning (art-bar rule 10).
 enum MixCheckText {
+    /// The band alone, "Should work", "Needs a trick", "Worth a try", "Hard": the word that leads a band
+    /// line, whose reason then names the trick. Nil for proven and unknown pairs.
+    static func bandWord(_ result: MixCheckResult) -> LocalizedStringResource? {
+        switch result.band {
+        case .shouldWork: .mixcheckBandShouldWork
+        case .needsTrick: .mixcheckBandNeedsTrick
+        case .worthATry: .mixcheckBandWorthATry
+        case .hard: .mixcheckBandHard
+        case .unlikely: .mixcheckBandUnlikely
+        case .proven, .unknown: nil
+        }
+    }
+
+    /// What follows the band's word and its colon, as Booth's line has it: for Needs a trick the trick leads
+    /// ("ride the pitch, 126 to 133 BPM (+5.5%), …"; a key shift's clause already leads the line), then the
+    /// reasons, starting in lower case.
+    static func reason(_ result: MixCheckResult, from: Song, to: Song) -> String {
+        let line = line(result, from: from, to: to, capitalized: false)
+        guard result.band == .needsTrick else { return line }
+        let trick: LocalizedStringResource? = switch result.trick {
+        case .pitch?: .boothMixTrickPitch
+        case .cut?: .boothMixTrickCut
+        case .keyShift?, nil: nil
+        }
+        guard let trick else { return line }
+        let words = String(localized: trick)
+        return line.isEmpty ? words : words + ", " + line
+    }
+
     /// The band's words, with the trick for "Needs a trick" (which always has one). Nil for proven and
     /// unknown pairs, which say nothing here.
     static func band(_ result: MixCheckResult) -> LocalizedStringResource? {
@@ -45,8 +74,9 @@ enum MixCheckText {
     /// The spec's order (tempo, key, energy, then the shift and genre), except that for Needs a trick and
     /// Worth a try the clause that set the band comes first (`MixCheckResult.lead`): the tempo for pitch, the
     /// shift for a key shift, the clash or the leap for a cut, genre and era for Worth a try. When the line
-    /// is cut off, the part still showing explains the band (desk 2026-11-18-mixcheck).
-    static func line(_ result: MixCheckResult, from: Song, to: Song) -> String {
+    /// is cut off, the part still showing explains the band (desk 2026-11-18-mixcheck). Its first letter is a
+    /// capital unless `capitalized` is false (after a band's colon).
+    static func line(_ result: MixCheckResult, from: Song, to: Song, capitalized: Bool = true) -> String {
         let reasons = result.reasons
         var clauses: [(lead: MixCheckResult.Lead, text: String)] = []
         if let tempo = reasons.tempo {
@@ -105,7 +135,7 @@ enum MixCheckText {
             parts.append(String(localized: .mixcheckReasonKeysEstimated))
         }
         let line = parts.joined(separator: ", ")
-        return line.prefix(1).uppercased() + line.dropFirst()
+        return capitalized ? line.prefix(1).uppercased() + line.dropFirst() : line
     }
 
     /// "another genre, 10 years apart", for a pair in Needs a trick, Worth a try or Hard whose genre and era
@@ -134,7 +164,7 @@ enum MixCheckText {
 
     /// "+1.6%", "−12%", "±0.0%": the chips' sign and decimals.
     private static func percent(_ tempo: MixReasons.Tempo) -> String {
-        let sign = tempo.percent > 0.05 ? "+" : tempo.percent < -0.05 ? RelationChips.minus : "±"
+        let sign = tempo.percent > 0.05 ? "+" : tempo.percent < -0.05 ? RelationWords.minus : "±"
         let digits = tempo.pitch < 10 ? 1 : 0
         return sign + tempo.pitch.formatted(.number.precision(.fractionLength(digits)).grouping(.never)) + "%"
     }
@@ -166,76 +196,75 @@ extension LibraryModel {
     }
 }
 
-/// The band as a capsule, the chips' size and shape: "Should work" in green on a green wash. At accessibility
-/// sizes it wraps inside a rounded rectangle instead: one line of "Needs a trick: key shift" at AX5 was wider
-/// than the row, and pushed the whole Song page and Find a Path past the screen's edges (audit 2026-11-18
-/// night).
-struct MixBandBadge: View {
+/// The band as a word (docs/design/rows.md, 3): "Should work" semibold in the band's colour, with no capsule
+/// or tint at any size. At accessibility sizes it wraps rather than run past the row's edge (audit
+/// 2026-11-18 night: one line of "Needs a trick: key shift" at AX5 pushed the Song page past the screen).
+struct MixBandWord: View {
     let result: MixCheckResult
+    var font: Font = .caption
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if let title = MixCheckText.band(result) {
-            let color = MixCheckText.color(result.band)
             let wraps = dynamicTypeSize.isAccessibilitySize
             Text(title)
-                .font(.caption2.weight(.semibold))
+                .font(font.weight(.semibold))
                 .lineLimit(wraps ? nil : 1)
                 .fixedSize(horizontal: !wraps, vertical: true)
-                .padding(.horizontal, wraps ? 8 : 6)
-                .padding(.vertical, wraps ? 4 : 2)
-                .foregroundStyle(color)
-                .background(
-                    color.opacity(result.band == .unlikely ? 0.1 : 0.14),
-                    in: RoundedRectangle(cornerRadius: wraps ? 10 : 100, style: .continuous)
-                )
+                .foregroundStyle(MixCheckText.color(result.band))
         }
     }
 }
 
-/// The band, and the reason line under it, as the set page's between line draws them: the line has the row's
-/// whole width and takes up to `lines` lines (two by default, whatever the device: on a wide row it fits in
-/// one; Jot gives it three), ending in an ellipsis past that. Read by VoiceOver as one element.
+/// The band line, as Booth draws it (docs/design/booth.md; rows.md, 2 and 3): the band's word semibold in its
+/// colour, ": ", then the reason in `ink2`, "Should work: 125 to 126 BPM (+0.8%), 10A to 10A". Up to `lines`
+/// lines (at least three at accessibility sizes), ending in an ellipsis past that, and asking for its full
+/// height, so a row that proposes one line's height can't clip it (desk 2026-11-18-mixcheck). Read by
+/// VoiceOver as one element: "Should work. 125 to 126 BPM …".
 struct MixCheckSummary: View {
     let result: MixCheckResult
     let from: Song
     let to: Song
     var lines = 2
+    var font: Font = .footnote
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.self) private var environment
 
     var body: some View {
-        let line = MixCheckText.line(result, from: from, to: to)
-        VStack(alignment: .leading, spacing: dynamicTypeSize.isAccessibilitySize ? 4 : 3) {
-            MixBandBadge(result: result)
-            MixCheckReason(line: line, lines: lines)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))
-    }
-}
-
-/// The reason line: a caption in `ink2`, up to `lines` lines (at least three at accessibility sizes). It
-/// asks for its full height, so a row that proposes one line's height can't clip it to one (desk
-/// 2026-11-18-mixcheck: the set page and Jot drew one line of two).
-struct MixCheckReason: View {
-    let line: String
-    var lines = 2
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        Text(verbatim: line)
-            .font(.caption)
-            .setSecondaryText()
+        Text(Self.text(result, from: from, to: to, font: font, in: environment))
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? max(3, lines) : lines)
             .truncationMode(.tail)
             .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))
+    }
+
+    /// The line's two runs. Both carry their colour resolved in the row's own environment: an asset colour
+    /// inside an attributed string read as its light variant to the accessibility audit (Booth's band line
+    /// found it), and a run without one read as the default label colour.
+    static func text(
+        _ result: MixCheckResult, from: Song, to: Song, font: Font, in environment: EnvironmentValues
+    ) -> AttributedString {
+        let reason = MixCheckText.reason(result, from: from, to: to)
+        guard let word = MixCheckText.bandWord(result) else {
+            var plain = AttributedString(MixCheckText.line(result, from: from, to: to))
+            plain.font = font
+            plain.foregroundColor = Color(Color.ink2.resolve(in: environment))
+            return plain
+        }
+        var band = AttributedString(String(localized: word))
+        band.font = font.weight(.semibold)
+        band.foregroundColor = Color(MixCheckText.color(result.band).resolve(in: environment))
+        var rest = AttributedString(reason.isEmpty ? "" : ": " + reason)
+        rest.font = font
+        rest.foregroundColor = Color(Color.ink2.resolve(in: environment))
+        return band + rest
     }
 }
 
-/// A row's mark in the Library's Fits filter, after the artist: the band's capsule, or for a proven link its
+/// A row's mark in the Library's Fits filter, after the artist: the band as a word, or for a proven link its
 /// flames (its status, "Idea", while it has none).
 struct LibraryFitMark: View {
     let result: MixCheckResult
@@ -252,7 +281,7 @@ struct LibraryFitMark: View {
                     .fixedSize()
             }
         } else {
-            MixBandBadge(result: result)
+            MixBandWord(result: result)
         }
     }
 }

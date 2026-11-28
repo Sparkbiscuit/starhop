@@ -472,11 +472,11 @@ private struct RouteHopRow: View {
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
                 : AnyLayout(HStackLayout(spacing: 10))) {
             if let from, let to {
-                RelationChips(from: from, to: to, proven: saved != nil, wraps: true)
+                RelationWords(from: from, to: to, wraps: true)
             }
             if let step = energyStep {
                 // A neutral chip beside the relation chips, in their font (desk 2026-11-17-whole-app, item 4).
-                Text(.routeEnergyStep(step > 0 ? "+\(step)" : RelationChips.minus + "\(-step)"))
+                Text(.routeEnergyStep(step > 0 ? "+\(step)" : RelationWords.minus + "\(-step)"))
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .lineLimit(1)
                     .fixedSize()

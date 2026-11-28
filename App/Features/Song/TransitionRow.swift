@@ -2,7 +2,7 @@ import StarhopCore
 import SwiftUI
 
 /// A saved transition on the Song screen (docs/design/m0-screens.md, Components, TransitionRow): the other
-/// song's art (it previews), title and artists, its key badge and BPM, how the two relate (RelationChips),
+/// song's art (it previews), title and artists, its key badge and BPM, how the two relate (RelationWords),
 /// and the flames at the trailing edge, a gold star before them when it's starred. An idea shows a bulb and
 /// "Idea", one heard out shows an ear, a mashup the merge arrows.
 ///
@@ -176,8 +176,8 @@ struct TransitionRow: View {
     private func chips(wrapping: Bool) -> some View {
         if let this {
             switch direction {
-            case .into: RelationChips(from: this, to: other, transition: transition, proven: isProven, wraps: wrapping)
-            case .from: RelationChips(from: other, to: this, transition: transition, proven: isProven, wraps: wrapping)
+            case .into: RelationWords(from: this, to: other, transition: transition, wraps: wrapping)
+            case .from: RelationWords(from: other, to: this, transition: transition, wraps: wrapping)
             }
         }
     }
@@ -195,7 +195,7 @@ struct TransitionRow: View {
         if transition.starred { parts.append(String(localized: .transitionStarred)) }
         if let this {
             let (from, to) = direction == .into ? (this, other) : (other, this)
-            let relation = RelationChips.accessibilityLabel(
+            let relation = RelationWords.accessibilityLabel(
                 key: Camelot.keyRelation(from.effectiveKey, to.effectiveKey),
                 tempo: Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
             )

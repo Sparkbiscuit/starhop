@@ -412,7 +412,7 @@ struct SongPicker: View {
 // MARK: - Rows
 
 /// One song in the picker (docs/design/m1-screens.md, PickerRow): the art, which plays the preview, then
-/// the title and artists and, under them, how the pair mixes (RelationChips, neutral with "Saved" once the
+/// the title and artists and, under them, how the pair mixes (RelationWords, neutral with "Saved" once the
 /// pair is saved), then the key badge and BPM in the Library's columns. At least 60pt tall. Adding to a set,
 /// a gold check at the end marks a song that's in the set. Past the largest standard text size the badge and
 /// BPM move under the artists, as the Library's rows do.
@@ -507,18 +507,18 @@ private struct PickerRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The chips for the pair in the picker's direction, then "Saved" once the pair is a transition. Where
+    /// How the pair relates in the picker's direction, in words, then "Saved" once the pair is a transition. Where
     /// the names' column is too narrow for them side by side (a large text size), "Saved" goes under them
-    /// rather than the chips running into the key badge.
+    /// rather than the words running into the key.
     private func relation(_ reference: Song, wrapping: Bool) -> some View {
         let isSaved = saved != nil
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                chips(reference, isSaved: isSaved, wrapping: wrapping)
+                chips(reference, wrapping: wrapping)
                 if isSaved { savedMark }
             }
             VStack(alignment: .leading, spacing: 4) {
-                chips(reference, isSaved: isSaved, wrapping: wrapping)
+                chips(reference, wrapping: wrapping)
                 if isSaved { savedMark }
             }
         }
@@ -526,10 +526,10 @@ private struct PickerRow: View {
     }
 
     @ViewBuilder
-    private func chips(_ reference: Song, isSaved: Bool, wrapping: Bool) -> some View {
+    private func chips(_ reference: Song, wrapping: Bool) -> some View {
         switch direction {
-        case .next: RelationChips(from: reference, to: song, proven: isSaved, wraps: wrapping)
-        case .before: RelationChips(from: song, to: reference, proven: isSaved, wraps: wrapping)
+        case .next: RelationWords(from: reference, to: song, wraps: wrapping)
+        case .before: RelationWords(from: song, to: reference, wraps: wrapping)
         }
     }
 
@@ -567,7 +567,7 @@ private struct PickerRow: View {
         ]
         if let reference {
             let (from, to) = direction == .next ? (reference, song) : (song, reference)
-            let relation = RelationChips.accessibilityLabel(
+            let relation = RelationWords.accessibilityLabel(
                 key: Camelot.keyRelation(from.effectiveKey, to.effectiveKey),
                 tempo: Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
             )

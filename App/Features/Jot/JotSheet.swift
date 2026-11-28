@@ -574,7 +574,7 @@ struct JotSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if let from, let into, !from.isSame(as: into) {
                         // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
-                        RelationChips(from: from.song, to: into.song, proven: false, wraps: true, toKey: toKey)
+                        RelationWords(from: from.song, to: into.song, wraps: true, toKey: toKey)
                             .transition(.opacity)
                     }
                     if savesAsHeard {
@@ -1401,7 +1401,7 @@ private struct JotRowView: View {
             if let reference {
                 HStack(spacing: 6) {
                     Text(verbatim: song.display.artists).lineLimit(1)
-                    RelationChips(from: reference, to: song, proven: false)
+                    RelationWords(from: reference, to: song)
                 }
                 .font(.subheadline)
                 .foregroundStyle(.ink2)

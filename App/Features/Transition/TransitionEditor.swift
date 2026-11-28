@@ -399,6 +399,6 @@ struct PlayedKeyRow: View {
         var shift = ((target.tonic - own.tonic) % 12 + 12) % 12
         if shift > 6 { shift -= 12 }
         guard shift != 0 else { return nil }
-        return (shift > 0 ? "+" : RelationChips.minus) + String(abs(shift))
+        return (shift > 0 ? "+" : RelationWords.minus) + String(abs(shift))
     }
 }
