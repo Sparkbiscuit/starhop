@@ -23,7 +23,13 @@ enum SetLayout {
     /// own insets say (measured from a shot, 2026-11-17).
     static let macListInset: CGFloat = 16
 
-    private static var isMac: Bool { MapDevice.current == .mac }
+    private static var isMac: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
 
     /// A song's line: 60pt, 44 on the Mac.
     static var songLine: CGFloat { isMac ? 44 : 60 }
@@ -34,9 +40,9 @@ enum SetLayout {
     /// A set's row in the Sets list: 72pt at least, 64 on the Mac.
     static var setRow: CGFloat { isMac ? 64 : 72 }
 
-    /// The set mosaic: 56pt, 60 on iPad, 40 on the Mac.
-    static var mosaic: CGFloat {
-        switch MapDevice.current {
+    /// The set mosaic: 56pt, 60 in a window regular across (iPad, an iPhone Duo opened out), 40 on the Mac.
+    static func mosaic(_ device: MapDevice) -> CGFloat {
+        switch device {
         case .phone: 56
         case .pad: 60
         case .mac: 40

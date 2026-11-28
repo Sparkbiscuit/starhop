@@ -78,7 +78,8 @@ final class MapModel {
     /// Counts the libraries `setLibrary` has stored, so a cached layout is never one of an older library.
     private(set) var libraryRevision = 0
     var show: MapTree.Show = .both
-    let device: MapDevice
+    /// The window's sizes (`setDevice`): the iPhone's in a compact window, the iPad's in a regular one.
+    private(set) var device: MapDevice
     var viewport = MapViewport()
     var accessibilitySize = false
 
@@ -186,8 +187,28 @@ final class MapModel {
     /// Which songs lead to which (`topology(of:)`), for the ghost cards' cache.
     @ObservationIgnored private var suggestionTopology = 0
 
+    /// The sizes changed since the map was last placed (`setDevice`): the next visible area frames it again
+    /// for them.
+    @ObservationIgnored private var deviceChanged = false
+    /// How many screens show this map: the window's map outlives its screen (`WindowMap`), and while a window
+    /// swaps roots the new screen can appear before the old one has gone.
+    @ObservationIgnored private var screens = 0
+
     init(device: MapDevice) {
         self.device = device
+    }
+
+    /// The window became compact or regular (an iPhone Duo folded or opened out, an iPad split resized): the
+    /// map takes the other sizes. Nothing it laid out for the old ones is kept, and the next visible area
+    /// (`viewportChanged`) frames it again on the same focus: Fit if it was fitted, else at the zoom it had,
+    /// with the focus where a refocus puts it. The cards are other sizes now, so the old middle means nothing.
+    func setDevice(_ new: MapDevice) {
+        guard new != device else { return }
+        device = new
+        layoutCache.removeAll()
+        heroLineCache.removeAll()
+        suggestionCache.removeAll()
+        if isPlaced { deviceChanged = true }
     }
 
     // MARK: - Layout
@@ -404,6 +425,7 @@ final class MapModel {
     /// The first look, or after the window changes shape enough to turn the axis: Fit, without animation.
     func place(focus: String?) {
         guard let focus, !viewport.isEmpty else { return }
+        deviceChanged = false
         focusID = focus
         expanded = []
         claim = nil
@@ -430,6 +452,13 @@ final class MapModel {
     /// it was once it's been moved by hand.
     func viewportChanged(from old: MapViewport, focus: String?) {
         guard !viewport.isEmpty else { return }
+        if isPlaced, deviceChanged, let focus = focusID {
+            // Other sizes (`setDevice`): fitted stays fitted; a zoom the person chose stays.
+            deviceChanged = false
+            if framing == .moved { framing = .focused }
+            reframe(focus: focus, center: .zero)
+            return
+        }
         guard isPlaced, !old.isEmpty, MapAxis.forCanvasWidth(old.safeSize.width) == axis else {
             place(focus: focus ?? focusID)
             return
@@ -751,6 +780,8 @@ final class MapModel {
     /// acts on nothing and reports nothing there, so what the camera is owed is held, not re-sent or given
     /// up on: the backstop logged a false "never reached" about 0.8s after every jump made off screen.
     func disappeared() {
+        screens = max(0, screens - 1)
+        guard screens == 0 else { return }
         scroll.hide()
     }
 
@@ -761,6 +792,8 @@ final class MapModel {
     /// out. Before, that was all there was: the backstop had given up on the point by then, and the only
     /// send of our own came from `setLibrary`'s reframe on appearing, which sent again only because it had.
     func appeared() {
+        screens += 1
+        guard screens == 1 else { return }
         guard scroll.show(live: MapPoint(liveOffset)) == .nextTurn, let owed = scroll.pending else { return }
         Self.log.debug("Map camera: back on screen, asking again for \(owed.x), \(owed.y)")
         scheduleFlush()
