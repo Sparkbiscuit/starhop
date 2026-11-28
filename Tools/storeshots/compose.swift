@@ -536,6 +536,8 @@ for name in config.devices.keys.sorted() where (mode == "sets" || mode == "all")
     if made.count == device.shots.count {
         writePNG(contactSheet(made, thumbWidth: 260), to: URL(fileURLWithPath: "\(outDir)/\(name)/contact.png"))
         writePNG(contactSheet(Array(made.prefix(3)), thumbWidth: 230), to: URL(fileURLWithPath: "\(outDir)/\(name)/contact-search.png"))
+        // The frames butted edge to edge, to follow the hop line across the joins.
+        writePNG(contactSheet(made, thumbWidth: 260, gap: 0), to: URL(fileURLWithPath: "\(outDir)/\(name)/contact-joined.png"))
         print("\(outDir)/\(name)/contact.png")
     } else {
         print("\(name): \(made.count) of \(device.shots.count) frames; no contact sheet")

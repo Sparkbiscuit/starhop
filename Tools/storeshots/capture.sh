@@ -90,6 +90,8 @@ check_size() {   # check_size <device> <png> [name]: a "-booth" frame is landsca
   local want got
   want=$(expected_size "$1")
   [[ ${3:-} == site-booth* ]] && want="${want#* } ${want% *}"
+  # The Mac's Booth window opens at its own size (1280x800 points), not the main window's.
+  [[ $1 == mac && ${3:-} == *booth ]] && want="2560 1600"
   got=$(sips -g pixelWidth -g pixelHeight "$2" 2>/dev/null | awk '/pixelWidth/{w=$2} /pixelHeight/{h=$2} END{print w" "h}')
   if [[ $got != "$want" ]]; then
     log "$2 is ${got/ /x}, wanted ${want/ /x}"
@@ -148,22 +150,49 @@ shoot_ios_device() {   # shoot_ios_device <device> <simulator name>
 }
 
 # --- The Mac: the real app window ----------------------------------------------------------------------------
-# Live mode (the screen awake and unlocked): the app (a Debug build, CODE_SIGN_IDENTITY=-, sandboxed) comes to
-# the front after a delay and writes its window's rect and whether it is in front (App/Debug/WindowSnapshot.swift);
-# screencapture then takes what's on screen there, Liquid Glass and the sidebar included, and the shot is thrown
-# away if anything covered the window.
-# Snapshot mode (the screen locked, or MAC_MODE=snapshot): the app draws its own window into a PNG (-StarhopSnapshot).
-# It needs no screen, but it can't draw the window server's Liquid Glass, so the toolbar and sidebar come out
-# flatter than the real thing. The run says which mode it used; the Mac set from snapshot mode is a stand-in.
-mac_screen_locked() { ioreg -n Root -d 1 2>/dev/null | grep -q 'CGSSessionScreenIsLocked"=Yes'; }
+# Window mode: the app (a Debug build, CODE_SIGN_IDENTITY=-, sandboxed) writes its window's number after a delay
+# (App/Debug/WindowSnapshot.swift) and `screencapture -l` takes that one window from the window server, Liquid
+# Glass and the sidebar included, whatever is over it. It needs Screen Recording for whoever runs this and, with the
+# screen locked or asleep, may come back empty: then the first shot says so and the run goes to snapshot mode.
+# Snapshot mode (or MAC_MODE=snapshot): the app draws its own window into a PNG (-StarhopSnapshot). It needs no
+# screen, but it can't draw the Liquid Glass (the sidebar comes out blank, the toolbar flat) and the Star Map's
+# Canvas comes out as it was first drawn, so a snapshot is a layout stand-in, never a store picture: its frames go
+# to raw/mac-snapshot/, not raw/mac/, and the composer doesn't make a Mac set from them.
+mac_one_shot() {   # mac_one_shot <name> <mode> <wait> <png> <args...>
+  local name=$1 mode=$2 wait=$3 png=$4; shift 4
+  local container="$HOME/Library/Containers/$ss_bundle/Data"
+  local binary="$ss_mac_app/Contents/MacOS/Starhop"
+  local size=(-StarhopWindowSize 1440x900)
+  [[ " $* " == *" -StarhopWindowSize "* ]] && size=()
+  local common=(-ApplePersistenceIgnoreState YES -StarhopAppearance dark -StarhopNoTips YES -StarhopDemoStore YES -StarhopPro pro)
+  rm -f "$png"
+  if [[ $mode == snapshot ]]; then
+    local inside="$container/tmp/snapshot-$name.png"
+    rm -f "$inside"
+    tmo 90 "$binary" "${common[@]}" -sidebarVisibility hidden ${size[@]+"${size[@]}"} -StarhopSnapshotDelay "$wait" \
+      -StarhopSnapshot "$inside" "$@" >/dev/null 2>&1 || true
+    [[ -f $inside ]] && mv "$inside" "$png"
+  else
+    local id_file="$container/tmp/starhop-window-id-$name.txt"
+    rm -f "$id_file"
+    "$binary" "${common[@]}" ${size[@]+"${size[@]}"} -StarhopSnapshotDelay "$wait" -StarhopSnapshotWindowID "$id_file" "$@" >/dev/null 2>&1 &
+    local pid=$! t=0
+    until [[ -s $id_file ]] || (( t >= (wait + 25) * 2 )); do sleep 0.5; t=$((t + 1)); done
+    if [[ -s $id_file ]]; then
+      sleep 2
+      tmo 30 screencapture -x -o -l "$(cat "$id_file")" "$png" || true
+    fi
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  fi
+  [[ -f $png ]]
+}
 
 shoot_mac_device() {
   local container="$HOME/Library/Containers/$ss_bundle/Data"
   local binary="$ss_mac_app/Contents/MacOS/Starhop"
   [[ -x $binary ]] || { log "no Mac build at $binary; skipping the Mac"; return 0; }
-  local mode=live
-  if [[ ${MAC_MODE:-} == snapshot ]] || mac_screen_locked; then mode=snapshot; fi
-  log "the Mac set, in $mode mode"
+  local mode=${MAC_MODE:-window}
   if [[ ! -d $container ]]; then
     # The first launch makes the sandbox container.
     "$binary" -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
@@ -173,47 +202,39 @@ shoot_mac_device() {
     wait "$first" 2>/dev/null || true
   fi
   ss_install_demo "$container"
-  mkdir -p "$ss_raw/mac" "$container/tmp"
-  echo "$mode" > "$ss_raw/mac/MODE.txt"
-  local route name wait args
+  mkdir -p "$container/tmp"
+  local route name wait args first_shot=1
   for route in "${routes[@]}"; do
     [[ ${route%%|*} == mac ]] || continue
     IFS='|' read -r _ name wait args <<<"$route"
     local words=()
     eval "words=($args)"
-    local png="$ss_raw/mac/$name.png"
-    rm -f "$png"
-    local size=(-StarhopWindowSize 1440x900)
-    [[ " $args " == *" -StarhopWindowSize "* ]] && size=()
-    local common=(-ApplePersistenceIgnoreState YES -StarhopAppearance dark -StarhopNoTips YES -StarhopDemoStore YES -StarhopPro pro)
-    local ok=0
-    if [[ $mode == snapshot ]]; then
-      local inside="$container/tmp/snapshot-$name.png"
-      rm -f "$inside"
-      tmo 90 "$binary" "${common[@]}" ${size[@]+"${size[@]}"} -StarhopSnapshotDelay "${wait:-6}" -StarhopSnapshot "$inside" \
-        ${words[@]+"${words[@]}"} >/dev/null 2>&1 || true
-      [[ -f $inside ]] && mv "$inside" "$png" && ok=1
-    else
-      local rect_file="$container/tmp/starhop-window-rect.txt"
-      rm -f "$rect_file" "$rect_file.front"
-      "$binary" "${common[@]}" ${size[@]+"${size[@]}"} -StarhopSnapshotDelay "${wait:-6}" -StarhopSnapshotRectFile "$rect_file" \
-        ${words[@]+"${words[@]}"} >/dev/null 2>&1 &
-      local pid=$! t=0
-      until [[ -s $rect_file ]] || (( t >= (${wait:-6} + 25) * 2 )); do sleep 0.5; t=$((t + 1)); done
-      front() { [[ $(cat "$rect_file.front" 2>/dev/null) == 1 ]]; }
-      if [[ $(cat "$rect_file" 2>/dev/null) == obscured ]]; then
-        log "the window wasn't in front for mac/$name; no shot taken"
-      elif [[ -s $rect_file ]] && front; then
-        tmo 30 screencapture -x -R "$(cat "$rect_file")" "$png" || true
-        sleep 0.3
-        if front; then ok=1; else rm -f "$png"; log "the window was covered while mac/$name was taken; shot deleted"; fi
-      else
-        log "no window in front for mac/$name"
-      fi
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
+    local dir="$ss_raw/mac"
+    [[ $mode == snapshot ]] && dir="$ss_raw/mac-snapshot"
+    mkdir -p "$dir"
+    local png="$dir/$name.png"
+    if [[ $mode == snapshot && " $args " == *" -StarhopMapMode "* ]]; then
+      log "mac/$name: the Star Map's canvas can't be snapshotted; not taken"
+      continue
     fi
-    if (( ok )) && [[ -f $png ]] && check_size mac "$png"; then echo "$png"; else failures=$((failures + 1)); fi
+    mac_one_shot "$name" "$mode" "${wait:-6}" "$png" ${words[@]+"${words[@]}"}
+    if (( first_shot )) && [[ $mode == window ]]; then
+      first_shot=0
+      # A window capture that came back empty (the screen locked or asleep, or no Screen Recording): a PNG that small
+      # holds no window.
+      if [[ ! -f $png || $(stat -f %z "$png") -lt 200000 ]]; then
+        log "the Mac's window couldn't be captured (the screen is locked or asleep, or Screen Recording isn't allowed); using snapshot mode, whose frames are stand-ins in build/storeshots/raw/mac-snapshot"
+        rm -f "$png"; mode=snapshot; dir="$ss_raw/mac-snapshot"; mkdir -p "$dir"; png="$dir/$name.png"
+        if [[ " $args " == *" -StarhopMapMode "* ]]; then continue; fi
+        mac_one_shot "$name" snapshot "${wait:-6}" "$png" ${words[@]+"${words[@]}"}
+      fi
+    fi
+    echo "$mode" > "$ss_raw/mac/MODE.txt" 2>/dev/null || { mkdir -p "$ss_raw/mac"; echo "$mode" > "$ss_raw/mac/MODE.txt"; }
+    if [[ -f $png ]] && check_size mac "$png" "$name"; then
+      echo "$png"
+    else
+      [[ $mode == snapshot ]] || failures=$((failures + 1))
+    fi
   done
 }
 

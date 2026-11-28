@@ -20,7 +20,7 @@ Tools/storeshots/run.sh --only 02-route # shoot one frame by name
 |---|---|---|
 | `iphone/` | `01-sky.png` ... `10-library.png`, `contact.png`, `contact-search.png` | 1206 x 2622 |
 | `ipad/` | eight frames, contact sheets | 2064 x 2752 (iPad 13", portrait) |
-| `mac/` | six frames, contact sheets | 2880 x 1800 |
+| `mac/` | six frames, contact sheets (only from a live window capture, see Devices) | 2880 x 1800 |
 | `duo/` | five frames, contact sheets (when the hinge can be opened) | 2007 x 2853 |
 | `header/` | `header-5244x2950`, `header-3840x1646`, and the Keys versions | as named |
 | `search-results/` | `search-results-1920x1280` (the 5244 header serves the large slot) | 1920 x 1280 |
@@ -73,10 +73,14 @@ with its size, view, scale, insets, route and select flags (`App/Debug/SkyBanner
 - **iPhone**: `starhop-shots` (iPhone 17 Pro, iOS 27.2). Made once; never deleted.
 - **iPad 13"**: `starhop-ipad13` (iPad Pro 13-inch M5, iOS 27.2), shot in portrait (a fresh iPad boots in portrait
   and nothing turns it), so the frames are the native 2064 x 2752.
-- **Mac**: the real app window, 1440 x 900 points. With the screen awake and unlocked, `capture.sh` has the app
-  come to the front and takes the window with `screencapture` (Liquid Glass and the sidebar are the window
-  server's). With the screen locked, or `MAC_MODE=snapshot`, it has the app draw its own window into a PNG instead,
-  which needs no screen but can't draw the glass. The mode used is in `build/storeshots/raw/mac/MODE.txt`.
+- **Mac**: the real app window, 1440 x 900 points (2880 x 1800 pixels). `capture.sh` has the app write its window's
+  number and takes that one window with `screencapture -l`, so the window server draws it (Liquid Glass and the
+  sidebar included). That needs Screen Recording for whoever runs it and an unlocked screen. With the screen locked
+  (the Mac is locked whenever Nick is away) the capture comes back empty, and the run falls back to a snapshot: the
+  app draws its own window into a PNG. A snapshot can't draw the Liquid Glass (the sidebar comes out blank) and the
+  Star Map's Canvas comes out as first drawn, so snapshot frames go to `build/storeshots/raw/mac-snapshot/` as
+  layout stand-ins and the Star Map frames aren't taken; the composer makes no Mac set from them. `MAC_MODE=snapshot`
+  forces that mode. To get the real set: unlock the Mac, leave it awake and run `Tools/storeshots/run.sh --device mac`.
 - **iPhone Duo**: `starhop-duo`, with the hinge opened through the iOS Simulator tool's `set_posture`. That needs
   device access a person grants, so a run with nobody there skips the Duo set and says so.
 

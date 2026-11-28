@@ -17,7 +17,8 @@ import UniformTypeIdentifiers
 ///   clear, so Fit puts the chart in the rest (default 0.05,0.15,0.30,0.15: the middle 70% of the width, the top
 ///   65%, which leaves the bottom 30% for the store's name and icon).
 /// - `-StarhopSkyBannerRoute "<title>|<title>|..."` lights a route; `-StarhopSkyBannerSelect <title>` puts one
-///   star's nameplate up. Without them the sky is plain.
+///   star's nameplate up (and `-StarhopSkyBannerPan "<dx>,<dy>"` moves the chart, as fractions of the picture, to
+///   give it room). Without them the sky is plain.
 ///
 /// It runs through the demo store (`-StarhopDemoStore YES`), after the library is in, and uses `ImageRenderer`, so
 /// no window is needed.
@@ -65,6 +66,12 @@ enum SkyBanner {
             model.setRoute(text.split(separator: "|").compactMap { model.songID(matching: String($0)) })
             // The route draws on hop by hop, and the camera frames it.
             try? await Task.sleep(for: .seconds(4))
+        }
+        // `-StarhopSkyBannerPan "<dx>,<dy>"`: the chart moves that far (fractions of the picture), so a nameplate has
+        // room under it instead of over the chart's last labels.
+        if let pan = DebugFlags.string("StarhopSkyBannerPan")?.split(separator: ",").compactMap({ Double($0) }), pan.count == 2 {
+            model.pan(by: CGSize(width: pan[0] * logical.width, height: pan[1] * logical.height))
+            try? await Task.sleep(for: .milliseconds(500))
         }
         if let title = DebugFlags.string("StarhopSkyBannerSelect"), let id = model.songID(matching: title) {
             model.select(id)
