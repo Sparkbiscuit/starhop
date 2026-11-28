@@ -135,7 +135,7 @@ SAVE WHAT WORKS
 • Rate every transition, and add the technique, cue points and a note. Mashups get their own kind.
 
 SEE WHERE IT LEADS
-• The Star Map shows every song as a star. Keys lays them round the key wheel, Links draws the transitions you've saved, and One Song shows what comes before and after any song.
+• The Star Map shows every song as a star. Keys lays them around the key wheel, Links draws the transitions you've saved, and One Song shows what comes before and after any song.
 • Try Next suggests what should mix next, with a plain reason, like 126 to 128 BPM, 8A to 9A, energy up 1.
 
 BPM AND KEY ON EVERY SONG
@@ -354,7 +354,7 @@ SAVE WHAT WORKS
 • Rate with 1 to 5, add the technique, cue points and a note. Mashups get their own kind.
 
 SEE WHERE IT LEADS
-• The Star Map shows every song as a star. Keys lays them round the key wheel, Links draws the transitions you've saved, and One Song shows what comes before and after any song.
+• The Star Map shows every song as a star. Keys lays them around the key wheel, Links draws the transitions you've saved, and One Song shows what comes before and after any song.
 • Try Next suggests what should mix next, with a plain reason, like 126 to 128 BPM, 8A to 9A, energy up 1.
 
 PLAN THE SET

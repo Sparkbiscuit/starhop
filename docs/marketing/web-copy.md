@@ -50,7 +50,7 @@ The words for christoforakis.com/starhop (track E builds the pages; the art dire
 ### Section 2: See where it leads
 
 > ## Your library as a night sky
-> The Star Map shows every song as a star. **Keys** lays them round the key wheel, **Links** draws the transitions you've saved, and **One Song** shows what comes before and after any song.
+> The Star Map shows every song as a star. **Keys** lays them around the key wheel, **Links** draws the transitions you've saved, and **One Song** shows what comes before and after any song.
 >
 > **Try Next** suggests what should mix next, with a plain reason, like 126 to 128 BPM, 8A to 9A, energy up 1.
 >

@@ -49,7 +49,7 @@ Space them out: one subreddit a day in launch week, never the same text twice. S
 >
 > When I started DJing, every blend that worked went in my notes app, and I could never find them again or tell why they worked.
 >
-> So I built Starhop. You jot "A > B" and it saves the pair. Every song gets its BPM and key, and for any song it shows what should mix next and why ("works if you pitch it down a semitone", "8A to 9A, energy up 1"). The Keys view lays your whole library round the key wheel, which made harmonic mixing click for me.
+> So I built Starhop. You jot "A > B" and it saves the pair. Every song gets its BPM and key, and for any song it shows what should mix next and why ("works if you pitch it down a semitone", "8A to 9A, energy up 1"). The Keys view lays your whole library around the key wheel, which made harmonic mixing click for me.
 >
 > It's free for your first 20 transitions and one set, which is plenty to learn on. iPhone, iPad and Mac.
 >
@@ -203,7 +203,7 @@ Schedule it a week ahead for Wednesday, Dec 9, 12:01am PT. Never ask for upvotes
 >
 > Starhop is what I wanted instead:
 > 1. **Save what works.** Jot "A > B" from a widget, Control Center or the Action button, tap Listen at a party, or paste your old notes.
-> 2. **See where it leads.** The Star Map lays your library round the key wheel or draws the transitions you've saved, and Try Next suggests what should mix next with a plain reason.
+> 2. **See where it leads.** The Star Map lays your library around the key wheel or draws the transitions you've saved, and Try Next suggests what should mix next with a plain reason.
 > 3. **Get to any request.** Someone asks for a song miles from your set; Booth finds a route from what's playing, through mixes you trust first.
 >
 > A few things I cared about: every Apple Music feature is free, nothing gets locked if you stop paying, there's no account and no tracking, and it's a real app on iPhone, iPad and Mac.
@@ -219,7 +219,7 @@ Schedule it a week ahead for Wednesday, Dec 9, 12:01am PT. Never ask for upvotes
 1. The Star Map in Links, the whole sky. "Your transitions, mapped"
 2. The route lit gold. "Find the way to any request (Pro)"
 3. Jot with "Velvet Static > Dovetail". "Save a transition in seconds"
-4. The Star Map in Keys, the wheel full. "Your library, round the key wheel"
+4. The Star Map in Keys, the wheel full. "Your library on the key wheel"
 5. Glasshouse's Song page with Try Next. "Every song gets its BPM and key"
 6. The set "Friday at Kiln" with its flow chart. "Plan the set, check every mix"
 7. The Mac's Star Map with the sidebar and inspector. "On iPhone, iPad and Mac"

@@ -65,7 +65,7 @@ Scripts Nick can shoot on his phone or as screen recordings. Each runs 12 to 30 
   2. 0:05 to 0:09: tap a star; its nameplate shows with its key and BPM.
   3. 0:09 to 0:12: switch to Links; the constellations draw. Text: **"And every transition I've saved."**
 - **Art:** none on screen (the Star Map has no covers), so no blurring needed.
-- **Caption:** My whole library as a night sky, sorted round the key wheel. Neighbors on the wheel mix. Starhop, link in bio.
+- **Caption:** My whole library as a night sky, sorted around the key wheel. Neighbors on the wheel mix. Starhop, link in bio.
 - **Hashtags:** #harmonicmixing #camelotwheel #djtips #mixinkey #djing
 
 ## 5. Will these two mix?

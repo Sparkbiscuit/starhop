@@ -25,7 +25,7 @@ Sizes, canvases and the pipeline are in the visual system.
 | 5 | One Song on Glasshouse, four steps each way | See where every song leads | 26 |
 | 6 | The set "Friday at Kiln" with its flow chart | Plan the set, check every mix | 29 |
 | 7 | Jot with "Velvet Static > Dovetail" typed, both ends picked | Save a transition in seconds | 28 |
-| 8 | Star Map, Keys, the wheel full | Your library, round the key wheel | 33 |
+| 8 | Star Map, Keys, the wheel full | Your library on the key wheel | 29 |
 | 9 | Paste Notes with five lines read into transitions | Paste the notes you already have | 32 |
 | 10 | The Library sorted by BPM | Your library, sorted your way | 29 |
 
@@ -40,7 +40,7 @@ Why this order works for the search thumbnail: frame 1 is the picture nobody els
 | 3 | The set page, flow chart, inspector on a transition | Plan the set, check every mix |
 | 4 | Booth, portrait | Know your next mix, mid-set (Pro) |
 | 5 | One Song | See where every song leads |
-| 6 | Keys with the inspector | Your library, round the key wheel |
+| 6 | Keys with the inspector | Your library on the key wheel |
 | 7 | The Library table with the inspector | Every song gets its BPM and key |
 | 8 | Paste Notes over the Star Map | Paste the notes you already have |
 
@@ -52,7 +52,7 @@ Why this order works for the search thumbnail: frame 1 is the picture nobody els
 | 2 | The route | Find the way to any request (Pro) |
 | 3 | The Library table with every column | Your library, read for you |
 | 4 | The set page with the flow chart | Plan the set, check every mix |
-| 5 | Keys | Your library, round the key wheel |
+| 5 | Keys | Your library on the key wheel |
 | 6 | Booth in its own window | Know your next mix, mid-set (Pro) |
 
 ## iPhone Duo (five)
@@ -91,7 +91,7 @@ Two, for iPhone and iPad (Apple offers custom pages there, not on the Mac). Each
 - **Promotional text (170):**
 
   ```text
-  Every song with its BPM and key, read for you or set in a tap. See your library round the key wheel and check any pair before you play it.
+  Every song with its BPM and key, read for you or set in a tap. See your library around the key wheel and check any pair before you play it.
   ```
 
   **138 of 170.**
@@ -99,7 +99,7 @@ Two, for iPhone and iPad (Apple offers custom pages there, not on the Mac). Each
 
   | # | Screen | Caption |
   |---|---|---|
-  | 1 | Keys, the wheel full | Your library, round the key wheel |
+  | 1 | Keys, the wheel full | Your library on the key wheel |
   | 2 | Song page, Glasshouse | Every song gets its BPM and key |
   | 3 | Try Next close up, the bands and reasons (a new shot) | Know if two songs will mix |
   | 4 | The set with the key line on the chart | Keys and BPM across the whole set |

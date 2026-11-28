@@ -19,7 +19,7 @@ Starhop is a planning companion, not a DJ app. It never touches audio. It works 
 **What Starhop does**
 
 - **Save what works.** Jot a Transition by typing "Song A > Song B" from the app, a widget, Control Center, the Action button or Siri. Tap Listen at a party and Shazam names both songs. Or paste the transitions from a notes app, and Starhop finds the songs, the links and the 🔥 ratings.
-- **See where it leads.** The Star Map shows a DJ's whole library as a night sky of key-colored stars, laid round the key wheel or joined by the transitions they've saved. Try Next suggests what should mix next, with a plain reason.
+- **See where it leads.** The Star Map shows a DJ's whole library as a night sky of key-colored stars, laid around the key wheel or joined by the transitions they've saved. Try Next suggests what should mix next, with a plain reason.
 - **BPM and key on every song,** from the DJ's software, their music files or Starhop's own reading, each showing where it came from and fixable in a tap.
 - **Plan the set.** Sets and chains with every transition checked, and a flow chart of energy, BPM and key.
 - **On the night.** Booth shows big type and the DJ's proven next songs with their notes, keeps the screen on, and sits on the iPhone Lock Screen as a Live Activity. Type a request, and Booth finds the way there.
