@@ -320,6 +320,9 @@ final class NetworkModel {
     }
 
     static let logger = Logger(subsystem: "com.christoforakis.starhop", category: "starmap")
+    /// Intervals for Instruments' os_signpost track: "First draw" (from the sky asked to show to the frame
+    /// after its stars are placed), and the steps inside it.
+    nonisolated static let signposter = OSSignposter(subsystem: "com.christoforakis.starhop", category: "starmap")
 
     // MARK: - Geometry
 
@@ -413,6 +416,7 @@ final class NetworkModel {
         // A re-keyed song keeps its place (the Apple Music backfill). Other windows' new pins wait until this
         // sky shows again, so a library change never rearranges the sky on its own.
         refreshPins(takingOthers: false)
+        beginFirstDraw()
         update()
         // A new rating, status or key restyles the chart in place. With the sky away (One Song, or the Map
         // before it first shows) it waits: entering lays the looks out afresh (`rebuild`).
@@ -1137,6 +1141,7 @@ final class NetworkModel {
         refreshPins(takingOthers: true)
         if firstEntered == nil { firstEntered = CACurrentMediaTime() }
         isPlaced = false
+        beginFirstDraw()
         cameraMove = nil
         momentum = nil
         touch = .idle
@@ -1225,6 +1230,7 @@ final class NetworkModel {
         relabel(immediately: true)
         refreshAccessibility()
         bump()
+        endFirstDraw()
         // A route given before the sky was placed frames once it is.
         if routeIndices.count > 1 {
             routeNeedsFraming = false
@@ -1521,6 +1527,32 @@ final class NetworkModel {
     @ObservationIgnored private var hasSeenFocus = false
     /// When the sky first showed.
     @ObservationIgnored private var firstEntered: CFTimeInterval?
+    /// The sky was asked to show and hasn't drawn its stars yet: the "First draw" interval and when it began.
+    @ObservationIgnored private var firstDraw: (state: OSSignpostIntervalState, start: CFTimeInterval)?
+
+    /// Starts "First draw" when the sky is showing, has songs and has no stars placed: as it enters, or as
+    /// the library arrives under it.
+    private func beginFirstDraw() {
+        guard firstDraw == nil, isActive, !songIDs.isEmpty, !isPlaced || looks.isEmpty else { return }
+        firstDraw = (Self.signposter.beginInterval("First draw", id: Self.signposter.makeSignpostID()), CACurrentMediaTime())
+    }
+
+    /// Ends "First draw" once the frame that places the stars has gone to the screen: the main queue runs
+    /// the block after this run loop's update and commit.
+    private func endFirstDraw() {
+        guard let firstDraw, !looks.isEmpty else { return }
+        self.firstDraw = nil
+        let count = looks.count
+        DispatchQueue.main.async {
+            Self.signposter.endInterval("First draw", firstDraw.state, "\(count) stars")
+            let ms = Int((CACurrentMediaTime() - firstDraw.start) * 1000)
+            Self.logger.notice("First draw: \(count) stars in \(ms) ms")
+            #if DEBUG
+            // Unbuffered, so a harness reading the log sees it at once.
+            FileHandle.standardError.write(Data("STARMAP first draw: \(count) stars in \(ms) ms\n".utf8))
+            #endif
+        }
+    }
 
     /// The selected star, for Show in Tree and Space. (`focus` is ignored: the Star Map's ring is its own
     /// selection now.)

@@ -14,6 +14,9 @@ final class NameMemo<Key: Hashable & Sendable, Value: Sendable>: Sendable {
         self.make = make
     }
 
+    /// How many values are remembered now.
+    var count: Int { values.withLock(\.count) }
+
     func callAsFunction(_ key: Key) -> Value {
         if let known = values.withLock({ $0[key] }) { return known }
         // Made outside the lock: two threads may make the same value once each, and agree.
