@@ -42,7 +42,7 @@ final class ShowOnMapTests: StarhopUITestCase {
         if app.state == .runningForeground { waitForPlayer(app) }
     }
 
-    /// iPhone, the Song page's Show in Star Map tile (pushed on the Library).
+    /// iPhone, the Song page's Show in Star Map button (pushed on the Library).
     @MainActor
     func testSongTileWhilePlaying() throws {
         let app = try launchOnPhone("-StarhopSection", "library", "-StarhopSong", "Wayside", "-StarhopPlay", "Wayside")

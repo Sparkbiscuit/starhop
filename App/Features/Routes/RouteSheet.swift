@@ -406,18 +406,23 @@ private struct RouteSongRow: View {
     var body: some View {
         HStack(spacing: 12) {
             PreviewButton(song: song, style: .artwork, artSize: 44)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: song.display.title)
-                    .font(isEnd ? .body.weight(.semibold) : .body)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                // The artists wrap rather than cut beside the key and BPM ("Mr. Polska, Ski Aggu & Natte
-                // Visstick" was clipped, the audit, 2026-11-18).
-                Text(verbatim: song.display.artists)
-                    .font(.subheadline)
-                    .foregroundStyle(.ink2)
+            // The names and the facts read as one element beside the preview button: on its own the key's
+            // code, words now with no badge around them, was an element 19pt wide (the audit, 2026-11-28).
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: song.display.title)
+                        .font(isEnd ? .body.weight(.semibold) : .body)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    // The artists wrap rather than cut beside the key and BPM ("Mr. Polska, Ski Aggu & Natte
+                    // Visstick" was clipped, the audit, 2026-11-18).
+                    Text(verbatim: song.display.artists)
+                        .font(.subheadline)
+                        .foregroundStyle(.ink2)
+                }
+                Spacer(minLength: 8)
+                SongRowFacts(song: song)
             }
-            Spacer(minLength: 8)
-            SongRowFacts(song: song)
+            .accessibilityElement(children: .combine)
         }
         .frame(minHeight: 52)
     }
@@ -467,23 +472,21 @@ private struct RouteHopRow: View {
                 .frame(width: 2, height: 28)
                 .padding(.leading, 21)
                 .accessibilityHidden(true)
-            // At accessibility sizes the chips, the energy step and the flames go one under the other.
+            // At accessibility sizes the words, the energy step and the flames go one under the other.
             (dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-                : AnyLayout(HStackLayout(spacing: 10))) {
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))) {
             if let from, let to {
                 RelationWords(from: from, to: to, wraps: true)
             }
             if let step = energyStep {
-                // A neutral chip beside the relation chips, in their font (desk 2026-11-17-whole-app, item 4).
+                // Words beside the relation's, in their font and ink, with no capsule (docs/design/rows.md, 3;
+                // desk 2026-11-17-whole-app, item 4).
                 Text(.routeEnergyStep(step > 0 ? "+\(step)" : RelationWords.minus + "\(-step)"))
-                    .font(.caption2.weight(.semibold).monospacedDigit())
+                    .font(.footnote.monospacedDigit())
                     .lineLimit(1)
                     .fixedSize()
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
                     .foregroundStyle(.ink2)
-                    .background(Color.surface3, in: Capsule())
             }
             if let saved, saved.flames > 0 {
                 Flames(saved.flames)

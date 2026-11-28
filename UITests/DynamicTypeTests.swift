@@ -56,6 +56,17 @@ final class DynamicTypeTests: StarhopUITestCase {
         try assertReadable(app, "the Library's notice at AX5", known: isPad ? [.libraryTable, .sidebar, .demoBPMCells] : [])
     }
 
+    /// The set page (docs/design/rows.md, 2): at AX5 the line between two songs stacks, the played key over
+    /// the words, and wraps whole, so the one-line truncations the smoke test's audit predicts at the sizes
+    /// under it (`SmokeTests.testOpenSet`, `checkedAtAX5`) are checked here.
+    @MainActor
+    func testSetPageAtLargestText() throws {
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", largestText: true)
+        waitFor(setRows(app).firstMatch, "the set page's first song", settle: 1)
+        let page: [KnownIssue] = [.titleMenu, .chips, .setPageUnnamed, .setPageText]
+        try assertReadable(app, "the set page at AX5", known: isPad ? page + [.sidebar] : page)
+    }
+
     /// Scrolled down to the transitions.
     @MainActor
     func testSongSectionsAtLargestText() throws {
@@ -73,7 +84,11 @@ private extension DynamicTypeTests {
     }
 
     /// No two pieces of text on screen cover each other, outside the system's bars and the map's cards
-    /// (fixed type, scaled by zoom). Overlaps in the iPad table or sidebar are their known issues.
+    /// (fixed type, scaled by zoom). Overlaps in the iPad table or sidebar are their known issues. A text that
+    /// sits inside another is that one's own words, not a second piece over it: the relation's one element
+    /// ("Wasted played in 2B, Same key, down 11 percent") still lists its "2B" and "Same key, ≈−11%" under it
+    /// where the set page hides the line from VoiceOver (2026-11-28). Its parts are still checked against each
+    /// other and against everything else.
     func assertNoOverlappingText(_ app: XCUIApplication, _ name: String, file: StaticString, line: UInt) throws {
         let screen = try screen(app)
         let map = screen.map
@@ -84,7 +99,7 @@ private extension DynamicTypeTests {
         }
         var overlaps: [String: [String]] = [:]
         for (i, a) in texts.enumerated() {
-            for b in texts[(i + 1)...] {
+            for b in texts[(i + 1)...] where !b.isInside(a) && !a.isInside(b) {
                 let shared = a.frame.intersection(b.frame)
                 guard !shared.isNull, shared.width > 1, shared.height > 1 else { continue }
                 let place = [a, b].contains { screen.inside(screen.table, $0.frame) } ? "table"

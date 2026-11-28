@@ -49,8 +49,11 @@ final class SmokeTests: StarhopUITestCase {
         waitFor(byID(app, "set.add.row"), "the set page")
         XCTAssertGreaterThanOrEqual(setRows(app).count, 4, "the songs of the longest chain")
         XCTAssertTrue(byID(app, "set.flow").exists, "the set's flow chart")
-        let page: [KnownIssue] = [.titleMenu, .chips, .setPageRails, .setPageUnnamed, .setPageText]
-        try audit(app, "the set page", known: isPad ? page + [.sidebar] : page)
+        // No rails to forgive since the rows redesign (docs/design/rows.md, 2): the position stands where they
+        // were. The lines between songs keep to one line below accessibility sizes, ending in "…", and wrap
+        // whole above them, which DynamicTypeTests.testSetPageAtLargestText checks.
+        let page: [KnownIssue] = [.titleMenu, .chips, .setPageUnnamed, .setPageText]
+        try audit(app, "the set page", known: isPad ? page + [.sidebar] : page, checkedAtAX5: true)
     }
 
     /// Ideas: pushed from the Library's Ideas row on iPhone, the sidebar's Ideas row on iPad.

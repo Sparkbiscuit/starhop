@@ -25,8 +25,8 @@ final class MixCheckUITests: StarhopUITestCase {
         waitFor(save, "Jot's Save", settle: 1)
         XCTAssertTrue(save.isEnabled, "Save, with both songs in")
         XCTAssertTrue(byID(app, "jot.mixCheck").exists, "the mix check's line under the hop")
-        // No audit here: with both songs in, Jot's chips, key badges, names and Mashup capsule fail it today
-        // (they did before the mix check); SprintTests audits Jot with From alone.
+        // No audit here: with both songs in, Jot's song lines, key codes and names failed it (they did before
+        // the mix check); SprintTests audits Jot with From alone, ListenTests with both songs heard.
     }
 
     /// The Fits filter: the token over the list, and its button shows every song again.
