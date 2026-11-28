@@ -93,6 +93,9 @@ struct RootView: View {
         .onDeleteCommand(perform: actions.deletableSelection(in: app) == nil ? nil : { actions.deleteSelection(in: app) })
         #endif
         .modifier(PickerHost())
+        #if DEBUG
+        .modifier(DebugSurfaceHost())
+        #endif
         .modifier(JotHost())
         .modifier(RouteHost())
         .modifier(BoothHost())
@@ -217,7 +220,7 @@ struct RootView: View {
             #if DEBUG
             await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
             #if os(macOS)
-            if DebugFlags.bool("StarhopOpenSettings") { openSettings() }
+            if DebugLaunch.opensSettings { openSettings() }
             #endif
             #endif
         }
@@ -255,8 +258,8 @@ struct RootView: View {
         }
     }
 
-    /// Dark while the Map shows (on iPhone, the Map tab with nothing pushed on it); otherwise the system's,
-    /// or the debug harness's `-StarhopAppearance`.
+    /// The debug harness's `-StarhopDrop` overlay. (The window is dark everywhere, `.preferredColorScheme(.dark)`
+    /// above.)
     private var debugDropOverlay: Bool {
         #if DEBUG
         DebugLaunch.showsDropOverlay

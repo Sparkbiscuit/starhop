@@ -249,6 +249,11 @@ final class AppModel {
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
     var isGoToSongPresented = false
 
+    #if DEBUG
+    /// The screen a debug launch flag opened over the window (`DebugSurfaceHost`, App/Debug).
+    var debugSurface: DebugSurface?
+    #endif
+
     // MARK: Starhop Pro (App/Pro)
 
     /// The window's plans sheet (`PlansHost`): `presentPlans` and every gate outside a sheet put their
