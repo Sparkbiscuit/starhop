@@ -8,9 +8,9 @@ import Testing
 struct BackupImporterTests {
     let importDate = StoreFixture.importDate
 
-    func imported(_ bundle: WebBundle = StoreFixture.bundle(), fileName: String? = nil) throws -> StarhopDatabase {
+    func imported(_ bundle: WebBundle = StoreFixture.bundle()) throws -> StarhopDatabase {
         let database = try StarhopDatabase.inMemory()
-        try database.importer.importData(StoreFixture.data(bundle), fileName: fileName, at: importDate)
+        try database.importer.importData(StoreFixture.data(bundle), at: importDate)
         return database
     }
 
@@ -39,7 +39,7 @@ struct BackupImporterTests {
 
     @Test("Round trip: import, export, re-import gives the same library and the same file")
     func roundTrip() throws {
-        let first = try imported(fileName: "DJ notes.enriched.segue.json")
+        let first = try imported()
         let exportedAt = StoreFixture.date(200_000)
         let backup = try first.exporter.backup(exportedAt: exportedAt)
         let data = try first.exporter.exportData(exportedAt: exportedAt)
@@ -48,7 +48,7 @@ struct BackupImporterTests {
 
         // Into a fresh library.
         let second = try StarhopDatabase.inMemory()
-        let summary = try second.importer.importData(data, fileName: "Starhop backup.starhop.json", at: importDate)
+        let summary = try second.importer.importData(data, at: importDate)
         #expect(summary.songs.added == 3 && summary.transitions.added == 3 && summary.setlists.added == 1 && summary.ideas.added == 2)
         #expect(try second.exporter.backup(exportedAt: exportedAt) == backup)
         #expect(try second.exporter.exportData(exportedAt: exportedAt) == data)
@@ -62,21 +62,38 @@ struct BackupImporterTests {
         #expect(try first.exporter.exportData(exportedAt: exportedAt) == data)
 
         // And the web bundle again on top: still nothing changes.
-        let web = try first.importer.importData(StoreFixture.data(), fileName: "DJ notes.enriched.segue.json", at: StoreFixture.date(400_000))
+        let web = try first.importer.importData(StoreFixture.data(), at: StoreFixture.date(400_000))
         #expect(web.songs.updated == 0 && web.transitions.updated == 0 && web.setlists.updated == 0)
         #expect(try first.exporter.backup(exportedAt: exportedAt) == backup)
     }
 
-    @Test("A web bundle's analysis is the web analyzer's preview estimates, whatever the file is called")
+    /// M0 read values in a file named ".enriched." as preview estimates and called any other web bundle's
+    /// `web`. That exception is gone: the name reaches nothing, and every web bundle's analysis block is the
+    /// web analyzer's preview estimates (version 1), which any better source replaces.
+    @Test("A web bundle's analysis is the same preview estimates under any file name, '.enriched.' included")
     func analysisIsPreviewEstimates() throws {
-        for name in ["DJ notes.segue.json", "DJ notes.enriched.segue.json", "Library.segue.json"] {
-            let database = try imported(fileName: name)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "starhop-names-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var first: [Song]?
+        for name in ["DJ notes.segue.json", "DJ notes.enriched.segue.json", "Library.ENRICHED.segue.json", "enriched.json"] {
+            let url = folder.appending(path: name)
+            try StoreFixture.data().write(to: url)
+            let database = try StarhopDatabase.inMemory()
+            try database.importer.importFile(at: url, at: importDate)
             let song = try #require(try database.songs.song(id: "am:101"))
             #expect(song.bpm?.source == .previewEstimate && song.bpm?.value == 124.2 && song.bpm?.analyzerVersion == 1)
             #expect(song.key?.source == .previewEstimate && song.key?.value == MusicalKey(tonic: 9, mode: .minor))
             #expect(song.energy?.source == .previewEstimate && song.energy?.analyzerVersion == 1)
             // rekordbox values stay tier 1.
             #expect(try database.songs.song(id: "am:202")?.bpm?.source == .rekordbox)
+            // Nothing else about the library depends on the name either.
+            let songs = try database.exporter.snapshot().songs
+            if let first { #expect(songs == first, "\(name) reads like the first file") } else { first = songs }
+            // Opening it as the app does, with the name for the report, reads the same.
+            let opened = try StarhopDatabase.inMemory()
+            _ = try opened.importer.open(StoreFixture.data(), fileName: name, at: importDate)
+            #expect(try opened.exporter.snapshot().songs == songs)
         }
     }
 
@@ -128,7 +145,7 @@ struct BackupImporterTests {
         sparse.links[0].status = .idea
         let database = try imported(sparse)
 
-        let summary = try database.importer.importData(StoreFixture.data(), fileName: "DJ notes.enriched.segue.json",
+        let summary = try database.importer.importData(StoreFixture.data(),
                                                        at: StoreFixture.date(100_000))
         #expect(summary.songs == .init(updated: 1, unchanged: 2))
         #expect(summary.transitions == .init(updated: 1, unchanged: 2))
@@ -146,7 +163,7 @@ struct BackupImporterTests {
 
     @Test("A bundle's preview estimate doesn't replace a better value, and a better source replaces it")
     func reimportRespectsTiers() throws {
-        let database = try imported(fileName: "segue-backup.segue.json")
+        let database = try imported()
         // A value of unknown origin (`web`, tier 3) stays over the bundle's preview estimate (tier 4).
         var song = try #require(try database.songs.song(id: "am:101"))
         song.bpm = ResolvedValue(value: 123, source: .web, confidence: 0.5, date: StoreFixture.date(50_000))

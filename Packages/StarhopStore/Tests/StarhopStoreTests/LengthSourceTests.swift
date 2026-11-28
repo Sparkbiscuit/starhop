@@ -23,7 +23,7 @@ struct LengthSourceTests {
 
     func imported() throws -> StarhopDatabase {
         let database = try StarhopDatabase.inMemory()
-        try database.importer.importData(StoreFixture.data(Self.bundle()), fileName: "segue-backup.segue.json", at: importDate)
+        try database.importer.importData(StoreFixture.data(Self.bundle()), at: importDate)
         try database.songs.delete(id: "am:404", at: StoreFixture.date(90_000))
         return database
     }
@@ -63,7 +63,7 @@ struct LengthSourceTests {
         #expect(text.components(separatedBy: "durationSource").count - 1 == 1, "only am:101 has a known source among live songs")
 
         let restored = try StarhopDatabase.inMemory()
-        try restored.importer.importData(data, fileName: "Starhop.starhop.json", at: importDate)
+        try restored.importer.importData(data, at: importDate)
         #expect(try restored.songs.song(id: "am:101")?.durationSource == .appleMusic)
         #expect(try restored.songs.song(id: "local:rb1")?.durationSource == nil)
         #expect(try restored.exporter.exportData(exportedAt: exportedAt) == data)
@@ -75,7 +75,7 @@ struct LengthSourceTests {
                         addedAt: StoreFixture.date(0))
         let data = try StarhopBackup(exportedAt: StoreFixture.date(1), songs: [song]).encoded()
         let database = try StarhopDatabase.inMemory()
-        try database.importer.importData(data, fileName: "x.starhop.json", at: importDate)
+        try database.importer.importData(data, at: importDate)
         let stored = try #require(try database.songs.song(id: "am:7"))
         #expect(stored.durationMs == 200_000 && stored.durationSource == nil)
         #expect(LengthCredit(stored) == .backup)

@@ -151,6 +151,8 @@ struct RegularRoot: View {
                     .padding(.trailing, 20)
                     .padding(.vertical, 10)
             }
+            // About Starhop, below it (App/About).
+            .modifier(AboutSidebarFoot())
             #endif
         } detail: {
             NavigationStack(path: detailPath) {

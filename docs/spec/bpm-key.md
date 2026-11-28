@@ -39,7 +39,7 @@ Every value records its source and date.
 | 2 | Community (1.1) | The shared knowledge base, only when two or more independent DJs agree |
 | 2 | Starhop's full-track analysis of local files | |
 | 3 | Bare file tags of unknown origin | ID3 TBPM/TKEY, MP4 `tmpo` (whole numbers only), Vorbis BPM/INITIALKEY; Apple's user-typed `beatsPerMinute` |
-| 4 | GetSongBPM | Free with a required backlink; email them about paid-app use before shipping. A weak vote only |
+| 4 | GetSongBPM | **Left out of 1.0** (2026-11-28): no code calls it, and the source is kept on the ladder only so a stored value would still read (docs/research/2026-11-28-presubmission.md). Free with a required backlink; email them about paid-app use before adding it. A weak vote only |
 | 4 | An estimate from the Apple preview | Last resort, labelled "estimated", in memory only, behind a switch (legal.md) |
 
 **v1 tier 1 readers:** djay, rekordbox XML, and file tags (Mixed In Key and Serato). Traktor NML and Engine are Later. The Serato, Traktor, Engine and iTunesLibrary field details are from memory, so check each against real files when building its reader.

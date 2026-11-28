@@ -13,7 +13,7 @@ import StarhopStore
 ///   missing, or is an estimate from before that measure's current analyzer version
 ///   (`SongRepository.wantingPreviewAnalysis`, `Analyzer.versions`), so a launch, any import, a song added
 ///   by hand and sync all start it with no call from the screen that did it. Version 2 changed only
-///   energy, so the enriched seed's songs get a new energy and keep the web's BPM and key.
+///   energy, so a web bundle's songs get a new energy and keep the web's BPM and key.
 /// - **How.** One or two at a time, at utility priority, starting a few seconds after the library opens so
 ///   it never competes with the first screen. Each preview is fetched into memory over an ephemeral
 ///   session with no cache, decoded in memory (`PreviewDecoder`), analyzed (`Analyzer`) and dropped:

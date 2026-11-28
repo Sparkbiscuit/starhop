@@ -9,7 +9,8 @@
 /// - Each 🔥 rates the transition it follows, up to 5 (the count is kept).
 /// - "in Gflat" at the end of a song becomes a key note, "(...)" a note, "(> song?)" a tentative
 ///   transition, a trailing "?" a tentative one, and "mix " or "/mix" a mix note.
-/// - A first line with no separators, in a note of several lines, is the note's title and is skipped.
+/// - A first line with no separators, in a note of several lines, is the note's title and is skipped, unless
+///   it reads as a song: a list marker, or "Title - Artist" in a note with no chains (`titleLineIndex`).
 /// - Repeats merge: the same text, or a short form that's a word-prefix of a longer form in the same note
 ///   ("ritual" and "ritual tiesto").
 ///
@@ -70,14 +71,16 @@ public enum NotesParser {
         }
 
         for (noteIndex, text) in notes.enumerated() {
-            let lines = NotePatterns.splitLines(text.scalars).map { line -> Scalars in
+            let rawLines = NotePatterns.splitLines(text.scalars)
+            let lines = rawLines.map { line -> Scalars in
                 let unbulleted = NotePatterns.bulletEnd(line).map { Array(line[$0...]) } ?? line
                 return JSText.trim(unbulleted)
             }
             let nonEmpty = lines.indices.filter { !lines[$0].isEmpty }
             var previousExit: String?
-            // A note's first line with no separators, in a note with more lines, is its title.
-            let titleLine = nonEmpty.count > 1 && !hasSeparators(lines[nonEmpty[0]]) ? nonEmpty[0] : -1
+            let titleLine = titleLineIndex(
+                lines: lines, nonEmpty: nonEmpty, firstWasBulleted: nonEmpty.first.map { NotePatterns.bulletEnd(rawLines[$0]) != nil } ?? false
+            )
             // Notes repeat the title as the first body line; drop exact repeats.
             var seenLines: Set<String> = []
 
@@ -321,6 +324,21 @@ public enum NotesParser {
     /// `hasSeparators`: arrows, a mashup separator or a 🔥.
     private static func hasSeparators(_ line: Scalars) -> Bool {
         NotePatterns.containsArrow(line) || NotePatterns.containsMashup(line) || line.contains(NotePatterns.fire)
+    }
+
+    /// The index of a note's title line, or -1. The web's rule is that a first line with no separators, in a
+    /// note of several lines, is the title. Swift narrows it so a pasted list's first song isn't lost: a line
+    /// that reads as a song is a song, so a bulleted or numbered first line, and one written "Title -
+    /// Artist" or "Artist - Title" (a dash with a space beside it), stay in the list. The exception is a
+    /// note that chains songs with arrows or slashes somewhere else (the notes this rule was written for,
+    /// a title and then the chains): there a dashed first line is still a title, as on the web.
+    private static func titleLineIndex(lines: [Scalars], nonEmpty: [Int], firstWasBulleted: Bool) -> Int {
+        guard nonEmpty.count > 1, let first = nonEmpty.first, !hasSeparators(lines[first]) else { return -1 }
+        if firstWasBulleted { return -1 }
+        if NotePatterns.dashHints(lines[first]) != nil, !nonEmpty.dropFirst().contains(where: { hasSeparators(lines[$0]) }) {
+            return -1
+        }
+        return first
     }
 
     /// `EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu`.
