@@ -623,7 +623,8 @@ struct BoothHop: View {
                 .foregroundStyle(Color.starGold)
                 .opacity(hasUpNext ? 1 : 0.4)
                 .lineLimit(1)
-                .fixedSize()
+                // At the largest text sizes the word shrinks to the room between Back and Request.
+                .minimumScaleFactor(0.6)
         }
         .frame(minWidth: metrics.hopField.width, minHeight: metrics.hopField.height)
         .contentShape(Rectangle())

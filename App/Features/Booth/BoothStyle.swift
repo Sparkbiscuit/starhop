@@ -118,11 +118,12 @@ struct BoothMetrics {
 
     /// An option's least height: 56pt rows on iPhone, never under a 44pt target.
     var optionMinHeight: CGFloat { max(44, length(size == .tabletop ? 60 : 56)) }
-    /// Back's and Request's least target: 88 by 64 on iPhone.
-    var barTarget: CGSize { CGSize(width: max(88, length(88)), height: max(56, length(64))) }
-    /// The hop's field: at least 136 by 84, whatever the layout.
+    /// Back's and Request's least target: 88 by 64 on iPhone. The targets don't grow with the text size (the
+    /// words and glyphs do), so the bottom row still fits an iPhone's width at AX5.
+    var barTarget: CGSize { CGSize(width: max(88, space(88)), height: max(56, space(64))) }
+    /// The hop's field: at least 136 by 84, whatever the layout; larger text grows it from inside.
     var hopField: CGSize {
-        CGSize(width: max(136, length(136)), height: max(size == .tabletop ? 96 : 84, length(84)))
+        CGSize(width: max(136, space(136)), height: max(size == .tabletop ? 96 : 84, space(84)))
     }
 
     /// Section labels go to `boothInk2` with Increase Contrast.

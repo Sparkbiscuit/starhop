@@ -841,6 +841,8 @@ struct BoothScreen: View {
             )
         }
         .buttonStyle(BoothHopButtonStyle())
+        // The bottom row's room goes to the hop first; Back and Request keep their least targets.
+        .layoutPriority(1)
         .disabled(next == nil)
         .keyboardShortcut(.return, modifiers: .command)
         .accessibilityLabel(Text(.boothMixedIn))
