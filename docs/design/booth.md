@@ -4,6 +4,14 @@ The app on the night. The phone or iPad sits beside the controller in a dark roo
 
 Sources: docs/spec/design.md ("Booth (Pro)"), docs/spec/product.md item 8, docs/spec/mix-check.md. The language is the Star Map's (docs/design/star-map.md), turned down to what survives a dark booth.
 
+**Redesigned 2026-11-28 evening** after Nick's note on the store frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side." The first version (2026-11-17) put a bordered card round every option, a coloured rail down each card's side, a tinted box round every key, a gold slab for Mixed In and a filled pill for Request. All of that is gone. What it's for hasn't changed: a dark booth, one glance, one thumb. The mocks and the before and after are in [booth-redesign/](booth-redesign/); `mocks.swift` there draws them.
+
+## The look, in one paragraph
+
+Booth is a star chart's page, not a dashboard. Type on black, grouped by space, with each song led by its star: a dot in its key colour, as the Star Map draws it. Now's star wears the selection ring. A proven option's star is filled, a predicted one is hollow (the map's "not tried yet"). Keys are their code in the key colour, never a box. There is no card, no border, no rail, no tinted chip and no filled pill anywhere on the screen. The one gold thing is Mixed In, and it's drawn as the hop itself: Now's star and Up Next's star joined by a gold arc, the words under it.
+
+![Before and after, iPhone](booth-redesign/before-after-iphone-portrait.png)
+
 ## Calls
 
 | Question | Call | Why |
@@ -32,7 +40,7 @@ Sources: docs/spec/design.md ("Booth (Pro)"), docs/spec/product.md item 8, docs/
 1. **Now:** what's playing. Advanced only by hand.
 2. **Up Next:** the one song you've picked to mix into, with how: cues, technique, notes, the played key. This is the screen's reason to exist; it's what you read while your hands are busy.
 3. **Options:** what could follow Now, in this order:
-   1. **In the set** (only with a set): the set's next song, one card.
+   1. **In the set** (only with a set): the set's next song, one row.
    2. **Proven:** your saved transitions from Now, best rating first.
    3. **Could work:** Mix check's predictions, at most five. "Unlikely" is never shown.
 
@@ -44,43 +52,55 @@ Why two steps and not one: you choose the next song while the current one plays,
 
 ```
 ┌──────────────────────────────────┐
-│ End   ·─●─·─·─◉         11:42 PM │  the constellation, the clock
+│ End          ·───·───◉  11:41 PM │  the night so far, the clock
 │                                  │
-│ NOW                              │
-│ brand new chanel$                │  40pt bold
-│ Slayyyter                        │  20pt
-│ [2B]  126           ≈ 2:58 / 3:41│  key, BPM; position estimate
-│ ┃                                │  the hop line, 2B into 2B
-│ UP NEXT                    ⑂ 2B  │
-│ Wasted                           │  32pt bold
-│ Out 3:12  →  In 0:32             │  28pt mono
-│ Echo out · 8 bars · 🔥🔥🔥🔥        │
-│ "drop the vocal before the hook" │  22pt, two lines, then more
-│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-│ ┃          Mixed In            ┃ │  gold, 72pt tall
-│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
-│ IN THE SET                       │
-│ │ Ritual        [2B] 115  🔥🔥🔥 │  option cards, 72pt min
-│ PROVEN                           │
-│ │ Saving Up     [2A] 130  🔥🔥   │
-│ COULD WORK                       │
-│ ┆ Levels  [3B] 126  Should work  │  dashed rule, dimmer
-│ ┆ 126 to 126 BPM, 2B to 3B        │
-│ ↶ Back                 Request ⌕ │  bottom bar, in the thumb's reach
+│ Now                              │  15pt label, ink3
+│ ◉ Paper Lanterns                 │  Now's star, ringed, in the gutter; 40pt bold
+│   Elodie Fenwright               │  20pt, boothInk2
+│   8B  122            ≈ 0:12/3:34 │  key code in its colour, BPM, the position
+│                                  │
+│   Up Next                7B  120 │
+│ • Golden Mile                    │  its star (filled: proven); 32pt bold
+│   Out 3:12 → In 0:32             │  28pt semibold mono
+│   Echo out, 8 bars  🔥🔥🔥🔥       │  20pt
+│   "drop the vocal before the     │  20pt, two lines
+│   hook, then ride the filter…"   │
+│                                  │
+│   In the Set                     │
+│ • Night Ferry          9B 124 🔥🔥🔥│  23pt semibold; 56pt rows, no dividers
+│   Proven                         │
+│ • Tidewater            8A 124 🔥🔥 │
+│ • Lemonade Lido        7B 115 🔥  │
+│   Could Work                     │
+│ ○ Gold on Your Collar  9B 118    │  hollow star: predicted; 21pt
+│   Needs a trick: ride the pitch… │  band word in its colour, then the reason
+│                                  │
+│ ↶ Back     •⌒⌒⌒•      Request ⌕ │  the hop: Now's star to Up Next's, gold arc
+│            Mixed In              │  24pt semibold gold
 └──────────────────────────────────┘
 ```
 
+![iPhone portrait](booth-redesign/after-iphone-portrait.png)
+
+- **The star column.** A 26pt gutter on the leading edge holds each song's star; every title starts at the gutter's edge, so Now, Up Next and the options share one left line. The stars are discrete dots, never joined by a line down the side.
 - Now and Up Next stay pinned at the top. The options scroll under them.
-- **With no Up Next,** its block collapses to one line, "Pick what's next", and the options rise.
-- **The bottom bar:** Back (`arrow.uturn.backward`) leading, Request (`magnifyingglass`) trailing. Both are 56pt tall and Request is filled (`surface3`), because it's the second most used.
+- **With no Up Next,** its block collapses to one line, "Pick what's next" (28pt, `boothInk2`), and the options rise. Mixed In's arc then runs from Now's star to a hollow ring, and the control is disabled (the words at 40%).
+- **The bottom row:** Back (`arrow.uturn.backward` and the word, `boothInk2`, 20pt medium) leading, Mixed In centred, Request (the word and `magnifyingglass`, `boothInk`, 20pt medium) trailing. No fills, no pills, no borders: Request is brighter than Back because it's used more, and that's the whole difference. Each target is at least 88 by 64pt. The options scroll under the row and fade into black over 40pt above it.
 - **End** (top leading, text button, ink2) opens the end sheet. The cover can't be swiped away (`interactiveDismissDisabled`), so a pocket can't end the night.
-- **Landscape on iPhone:** two columns, as on iPad.
+- **Landscape on iPhone:** two columns, as on iPad, with the type at 0.82 of portrait (Now 32, Up Next 27, cues 24, note one line). Now and Up Next keep the left half, top to bottom, and Mixed In sits at the foot of that half, under Up Next; it never covers it. The options and Request take the right half. Fixes the old landscape, where Mixed In hid Up Next.
+
+![iPhone landscape, before and after](booth-redesign/before-after-iphone-landscape.png)
 
 ## iPad and the Mac window
 
 Landscape (and any Mac window wider than 900pt) is two columns:
-- **Left, 55%:** the constellation, Now, Up Next and Mixed In, larger: Now 56pt, Up Next 44pt, cues 36pt.
-- **Right, 45%:** the options, with Request and Back at the column's foot.
+- **Left, 55%:** Now, Up Next, and Mixed In at the column's foot with Back leading it. Larger: Now 56pt, Up Next 44pt, cues 36pt, the gutter 32pt.
+- **Right, 45%:** the options, with Request at the column's foot, trailing.
+- The night's strip and the path line run across the top, over both columns.
+
+![iPad, before and after](booth-redesign/before-after-ipad.png)
+
+The Mac window is the same at 1.1 (mock: [after-mac-window.png](booth-redesign/after-mac-window.png)), with the title bar hidden and 40pt of top inset for the window buttons.
 
 iPad portrait is the iPhone layout at 1.25× the type sizes.
 
@@ -107,21 +127,31 @@ The one place the night goes fully black, because the room is.
 | Up Next title | 32 | 44 | Bold, `boothInk` |
 | Cues | 28 | 36 | Semibold, monospaced digits, `boothInk` |
 | Note | 22 | 26 | Regular, `boothInk2` #C9CED8 |
-| Option title | 24 | 28 | Semibold, `boothInk` |
-| Option facts (key, BPM) | 20 | 22 | Monospaced, key colour and `boothInk2` |
-| Section labels (NOW, UP NEXT, IN THE SET, PROVEN, COULD WORK) | 13 | 15 | Semibold, tracking 0.08em, `ink3` #6F7581 |
-| Reason line (predicted) | 17 | 19 | Regular, `boothInk2` |
+| Option title | 23 (predicted 21, at 85%) | 28 (26) | Semibold, `boothInk` |
+| Option facts (key, BPM) | 18 | 20 | Key: monospaced semibold in the key colour, no box. BPM: monospaced digits, `boothInk2`. Both in fixed trailing columns (key 40pt, BPM 36pt, flames 52pt) |
+| Section labels (Now, Up Next, In the Set, Proven, Could Work) | 15 | 16 | Semibold, title case as written, no tracking, no capitals, `ink3` #6F7581 |
+| Reason line (predicted) | 16 | 19 | The band word semibold in its band colour, then ": " and the reason in `boothInk2`, one line |
+| Stars | Now 11, Up Next 9, options 7 | ×1.25 | Filled in the key colour; predicted ones hollow (1.5pt stroke); Now's with a 1.5pt `boothInk` ring at 1.9× |
 
-- **Background** `boothBlack` #000000. **Cards** `surface1` #0E1420, 1pt `surface3` border, 16pt corners. Up Next's card is `surface2` #171E2C, so it reads as chosen.
-- All sizes are `@ScaledMetric` relative to `.title`, so Dynamic Type still scales them. At accessibility sizes, titles wrap to two lines rather than truncate.
-- **Contrast:** `boothInk` on black is 21:1, `boothInk2` 13:1, and `ink3` 4.6:1 (only on labels, which are never the only cue).
-- **Gold** is the Mixed In button (`starGold` fill, `goldInk` label, 22pt semibold) and nothing else, apart from the cue nearing (below). Mixed In is the hop, and gold means the hop.
-- **Key badges** at Booth size: the code in its key colour on a 16% tint, 20pt mono, 8pt corners. The played key shows as `⑂ 2B` beside Up Next's title when the transition shifts it, as in the tree.
+- **Background** `boothBlack` #000000, and nothing else: **no cards, no borders, no surfaces, no rails, no tinted chips, no capsules, no dividers.** Groups are made by space (30pt between Now, Up Next and the options; 14pt above each option label) and by type size. This is the rule that broke last time; the gate checks it first (art-bar.md rule 16).
+- All sizes are `@ScaledMetric` relative to `.title`, so Dynamic Type still scales them. At accessibility sizes, titles wrap to two lines rather than truncate, and the trailing key and BPM columns move under the title.
+- **Contrast:** `boothInk` on black is 21:1, `boothInk2` 13:1, and `ink3` 4.6:1 (only on labels, which are never the only cue). Every key colour is above 4.5:1 on black.
+- **Gold** is Mixed In (the arc and its words) and the flames, and nothing else, apart from the cue nearing (below). Mixed In is the hop, and gold means the hop.
+- **Keys** at Booth size: the code alone in its key colour, monospaced semibold. The played key shows as `⑂ 2B` beside Up Next's key when the transition shifts it.
+
+## Mixed In, the hop
+
+The one control that matters at the decks, so it's Starhop's own and not a template's:
+- **What it is:** Now's star (its key colour, 9pt) on the leading end and Up Next's star on the trailing end, joined by a gold arc (3pt, round caps, rising 22pt over a 112pt span on iPhone, 130pt in landscape, ×1.25 on iPad), with "Mixed In" under it in 24pt semibold `starGold`. No fill, no border, no shape behind it.
+- **The target** is the whole field round it, 136 by 84pt on iPhone (at least), centred in the bottom row and in the thumb's reach. Its press state lifts the field to `surface1` for the press only (the 0.2s press to 97%).
+- **On Mixed In:** the arc draws gold from Now's star to Up Next's (0.3s, `.drawOn`), Up Next's star travels up into Now's place, and the strip at the top gains the star. Then the arc resets between the new Now and the new Up Next.
+- **Disabled** (no Up Next): the trailing star is a hollow ring and the words are at 40%.
+- **VoiceOver:** "Mixed In, button", first in the rotor, as before. **Increase Contrast:** the arc goes to 4pt.
 
 ## Carrying the sky
 
 - **The constellation strip** (top, 44pt): the night so far, as stars on one line. Each played song is a 6pt star in its key colour, joined by the hop lines (the Star Map's line language: weight by rating, dashed if untried). Now is 10pt with the selection ring. It scrolls to keep Now at the right edge. Tap it for the night's list, where Back can go further.
-- **The hop line** between Now and Up Next: a 2pt vertical line on the left margin, from Now's key colour into Up Next's (the played key if shifted), like Jot's connector. Solid for proven, dashed for untried.
+- **No line down the side.** The old vertical hop line between Now and Up Next was a rail; the hop now lives in Mixed In, between the same two stars.
 - **Nothing moves at rest.** The clock and the position estimate change once a second, and that's all.
 
 ## Up Next in detail
@@ -130,21 +160,19 @@ What you need mid-mix, largest first:
 1. **The song,** with `⑂ key` if shifted.
 2. **The cues:** "Out 3:12 → In 0:32" from `outAt` and `inAt`. A missing cue is left out ("In 0:32" alone), never a guessed time. With neither, the line is left out.
 3. **How:** the technique, bars and flames on one line ("Echo out · 8 bars"), each left out when empty.
-4. **Your note,** in quotes, two lines, with the rest one tap away (the card expands in place).
+4. **Your note,** in quotes, two lines, with the rest one tap away (the note expands in place; nothing else moves but the options under it).
 5. **Untried** (a predicted pick): the band and the reason line in place of flames and note.
 
 **The position estimate** ("≈ 2:58 / 3:41" under Now) is Now's in cue (zero if none) plus the time since Mixed In. It's labelled ≈ because it's an estimate. When it comes within 30 seconds of Up Next's out cue, the out cue turns gold: the hop is coming. With no out cue, nothing turns gold. Hide the estimate entirely for the first song of the night, since nothing was mixed in.
 
 ## Predicted under proven
 
-Could Work cards are deliberately quieter than proven ones, so a guess never looks like your own work:
-- **A dashed 2pt left rule** in the band's colour (`bandGood` #61DA92, `bandTrick` #FF9044, `bandHard` #D68D98), where proven cards have a solid rule in the key colour. That's the map's dashed "untried" line.
-- **The title at 22pt** (two smaller than proven), in `boothInk` at 85%.
-- **The band word** as a capsule on the right ("Should work", "Needs a trick", "Hard"), 15pt semibold in the band colour on a 16% tint.
-- **The reason line** under the title, verbatim from Mix check, one line, ending at the last whole clause that fits ("126 to 128 BPM (+1.6%), 8A to 9A" rather than "…8A to 9A, ene…"); only a first clause too long for the line truncates. At accessibility sizes, two lines.
-- **Two columns line up at the top:** Now's label and the first option label sit on one line across the screen.
-- **"Needs a trick"** names the trick in the line ("works if you pitch B down a semitone").
-- **No flames,** since nothing was rated.
+Could Work rows are deliberately quieter than proven ones, so a guess never looks like your own work:
+- **A hollow star** in the key colour where a proven row's is filled. That's the map's untried.
+- **The title at 21pt** (two smaller than proven), in `boothInk` at 85%.
+- **The band and the reason** on a second line under the title: the band word ("Should work", "Needs a trick", "Hard") semibold in its band colour (`bandGood` #61DA92, `bandTrick` #FF9044, `bandHard` #D68D98), then ": " and the reason verbatim from Mix check in `boothInk2`. One line, ending at the last whole clause that fits ("126 to 128 BPM (+1.6%), 8A to 9A" rather than "…8A to 9A, ene…"); only a first clause too long for the line truncates. At accessibility sizes, two lines. No capsule, no tint.
+- **"Needs a trick"** names the trick ("ride the pitch", "pitch it down two semitones").
+- **No flames,** since nothing was rated; the flames column stays empty, keeping its width.
 
 A predicted pick that gets Mixed In is drawn dashed in the constellation, and it's offered at End.
 
@@ -153,21 +181,21 @@ A predicted pick that gets Mixed In is drawn dashed in the constellation, and it
 Request opens a sheet with a 28pt search field, focused. It searches the library first, then Apple Music if there are no library results. Rows are 64pt, title 22pt.
 
 Picking a song runs RouteFinder from Now to it:
-- **A route found:** a route strip appears under the constellation, "Route to Levels · 3 hops" with ✕, and the route's first song becomes Up Next with a small `point.topleft.down.to.point.bottomright.curvepath` mark. Each Mixed In along the route advances it. The strip clears on arrival, and "Levels" gets the route mark in the constellation.
-- **No proven route:** predicted hops are used, dashed, as Find a Path does. The strip says "Route to Levels · 3 hops, 1 untried".
+- **A route found:** a path line appears under the constellation, plain text on black with no box: the path glyph, "Path to **Levels**, 3 hops" (the song in `boothInk` semibold, the rest `boothInk2`, 17pt), and ✕ (`ink3`, a 44pt target). Then and the route's first song becomes Up Next with a small `point.topleft.down.to.point.bottomright.curvepath` mark. Each Mixed In along the route advances it. The strip clears on arrival, and "Levels" gets the route mark in the constellation.
+- **No proven route:** predicted hops are used, dashed, as Find a Path does. The line says "Path to Levels, 3 hops, 1 untried".
 - **No route at all:** the requested song becomes Up Next on its own, marked untried, with the band for Now into it. The DJ might just play it.
 - Picking an option other than the route's next song **keeps the route** and recomputes it from the new Now after Mixed In. ✕ drops it.
 
 ## Back and End
 
-- **Back** undoes the last Mixed In: Now returns to the previous song, and the song you'd mixed in returns to Up Next. It goes one step at a time; the night's list goes further. Up to 5 seconds after Mixed In, a pill above the bottom bar says "Back to brand new chanel$" for one tap.
+- **Back** undoes the last Mixed In: Now returns to the previous song, and the song you'd mixed in returns to Up Next. It goes one step at a time; the night's list goes further. Up to 5 seconds after Mixed In, Back's own words read "Back to brand new chanel$" (truncating the title, and swapping in sequence, rule 8), then return to "Back". No pill, no toast.
 - **End** opens a sheet:
   - The night's constellation, large, with the count: "14 songs, 2h 10m".
   - "Save as a Set" (primary): a set named with the date ("Nov 17 night"), in played order.
   - "Save New Transitions" when untried pairs were played (pick from a list; each saved with status Played).
   - "End Night" ends it; "Keep Going" returns.
   - Ending without saving keeps the night in Booth's history for 7 days, so nothing is lost.
-  - **Recent Nights** (2026-11-24) lists those nights under Booth's search while nothing is typed, and under the End sheet's buttons. Each card reads "Tonight, 9:40 PM" for a night that started today, "Last night, 11:05 PM" for yesterday, else "Sat, Nov 22, 9:40 PM", over "14 songs, 2h 10m", with Save as a Set and Resume (the End sheet offers Save as a Set only). A night where nothing was mixed in isn't kept, and doesn't ask before a new night replaces it.
+  - **Recent Nights** (2026-11-24) lists those nights under Booth's search while nothing is typed, and under the End sheet's buttons. Each night reads "Tonight, 9:40 PM" for a night that started today, "Last night, 11:05 PM" for yesterday, else "Sat, Nov 22, 9:40 PM", over "14 songs, 2h 10m", with Save as a Set and Resume (the End sheet offers Save as a Set only). A night where nothing was mixed in isn't kept, and doesn't ask before a new night replaces it.
 
 ## The empty state
 
@@ -180,14 +208,14 @@ When Booth opens with no song: the constellation strip is empty, and the centre 
 - **Orientation:** all. **Reduce Motion:** Mixed In crossfades instead of sliding.
 - **Haptics:** `.success` on Mixed In, `.selection` on making an option Up Next, and none elsewhere.
 - **VoiceOver:** Now and Up Next read as one element each ("Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM"; "Up next, Wasted, played in 2B, out at 3 12, in at 0 32, echo out, 8 bars, 4 flames, note: ..."). Mixed In is the first action in the rotor.
-- **Increase Contrast:** `ink3` labels go to `boothInk2`, and the borders go to 2pt.
+- **Increase Contrast:** `ink3` labels go to `boothInk2`, hollow stars to a 2pt stroke, and Mixed In's arc to 4pt.
 
 ## Motion
 
 | Moment | Motion |
 |---|---|
-| Making an option Up Next | The option's card lifts into Up Next's slot. Spring 0.35s, damping 0.85. |
-| Mixed In | Up Next slides up into Now (0.4s, the same spring), the old Now fades out, the new star draws its hop line into the strip over 0.3s, and the options crossfade. |
+| Making an option Up Next | The option's star and title move up into Up Next's place (matched geometry), growing to Up Next's size; the old Up Next fades. Spring 0.35s, damping 0.85. |
+| Mixed In | The arc draws gold star to star (0.3s), then Up Next slides up into Now (0.4s, the same spring), the old Now fades out, the new star joins the strip, and the options crossfade. |
 | Back | Mixed In in reverse. |
 | Entering and leaving | The system's full-screen cover. |
 
@@ -202,18 +230,18 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 ```
 ┌────────────────────────────────────────────────────────────┐
 │ End   ·─●─·─·─◉                                   11:42 PM │  standing half
-│ NOW                              UP NEXT              ⑂ 2B │
+│ Now                              Up Next              ⑂ 2B │
 │ brand new chanel$                Wasted                    │  44pt / 32pt bold
 │ Slayyyter                        Out 3:12  →  In 0:32      │  20pt / 28pt mono
-│ [2B]  126      ≈ 2:58 / 3:41     Echo out · 8 bars · 🔥🔥🔥🔥 │
+│ ◉ 2B  126      ≈ 2:58 / 3:41     Echo out, 8 bars  🔥🔥🔥🔥    │
 │                                  "drop the vocal before…"  │  one line
 ├────────────────────────────────────────────────────────────┤  the fold: plain black
-│ IN THE SET                         ┏━━━━━━━━━━━━━━━━━━━━━┓ │  flat half
-│ │ Ritual         [2B] 115  🔥🔥🔥  ┃      Mixed In       ┃ │
-│ PROVEN                             ┗━━━━━━━━━━━━━━━━━━━━━┛ │
-│ │ Saving Up      [2A] 130  🔥🔥    │                       │
-│ COULD WORK                         │ ↶ Back     Request ⌕  │
-│ ┆ Levels  [3B] 126  Should work    │                       │
+│   In the Set                                               │  flat half
+│ • Ritual           2B 115 🔥🔥🔥          •⌒⌒⌒⌒⌒⌒⌒⌒•          │
+│   Proven                                  Mixed In         │
+│ • Saving Up        2A 130 🔥🔥                              │
+│   Could Work                          ↶ Back    Request ⌕  │
+│ ○ Levels           3B 126                                  │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -224,8 +252,8 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 - No scrolling: both blocks fit or shrink their type to 85% before anything truncates, and titles then go to two lines.
 
 **The flat half** is for the hands:
-- The options in the leading 62%, scrolling, as cards 60pt tall (the one-column cards, one line each: title, key badge, BPM, flames or band). With an Up Next, its card is first and `surface2`, so tapping it opens the full note.
-- The trailing 38%, anchored to the bottom edge: Mixed In, gold, the column's width and 96pt tall, then Back and Request side by side under it, 56pt, Request filled `surface3`. The group sits at the near edge, by the DJ's hand and away from the fold, so a tap never presses on the hinge. (Built so on 2026-11-28; it was the right reading of "away from the hinge".)
+- The options in the leading 62%, scrolling, as the one-line rows above (star, title, key, BPM, flames or band), 56pt tall. Tapping Up Next's note on the standing half isn't possible, so the flat half's first row is "Up Next's note", which opens the full note.
+- The trailing 38%, anchored to the bottom edge: Mixed In, the hop (the arc at the column's width less 24pt, the field 96pt tall), then Back and Request side by side under it as words with their glyphs, 56pt, no fills. The group sits at the near edge, by the DJ's hand and away from the fold, so a tap never presses on the hinge. (Built so on 2026-11-28; it was the right reading of "away from the hinge".)
 - Back and Request keep their words where the column is 220pt or wider (the inner screen); narrower, they go to glyphs with their words as VoiceOver labels and tooltips.
 - At accessibility sizes the standing half scrolls and Mixed In may drop to its text's height, never under 56pt.
 
@@ -237,18 +265,19 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **No new strings.**
 
-**Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, and the swap clean in a screen recording of the fold opening from 180° to 110°.
+**Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
 ## What the gate checks
 
-1. iPhone portrait, from a set: Now, Up Next with cues and a note, In the Set, Proven, and Could Work all on screen at the default text size.
-2. iPhone after Mixed In twice: the constellation strip has three stars, and Back's pill shows.
-3. Request with a route, then the strip and the route mark on Up Next.
-4. iPad landscape, two columns.
-5. iPhone at AX3 text size: nothing truncates in Now or Up Next.
-6. The empty state.
-7. The end sheet.
-8. A Mac window frame (the lead's).
+0. **The template test first** (art-bar.md rule 16), on every frame: no card, border, rail, tinted chip, capsule, divider or filled pill anywhere. Gold only on Mixed In, the flames and a nearing cue. Then cover the name and ask whether it could be anyone's AI-built app.
+1. iPhone portrait, from a set: Now, Up Next with cues and a note, In the Set, Proven, and Could Work all on screen at the default text size; every title on the gutter's line.
+2. iPhone landscape: Up Next whole, with Mixed In under it and never over it.
+3. iPhone after Mixed In twice: the strip has three stars, Back reads "Back to …" for 5 seconds, and a recording shows the arc drawing and Up Next moving into Now.
+4. Request with a path: the path line (no box) and the path mark on Up Next.
+5. iPad landscape, two columns; the Mac window.
+6. iPhone at AX3: nothing truncates in Now or Up Next, and the option facts move under the titles.
+7. No Up Next: "Pick what's next", the disabled hop.
+8. The empty state and the end sheet, held to the same rule (no cards round Recent Nights: each night is its date line over its count, grouped by space, with its two actions as words).
 
 ## Strings (new, DRAFT)
 
@@ -260,8 +289,8 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 | Primary button | Mixed In |
 | Up Next empty | Pick what's next |
 | Bottom bar | Back · Request |
-| Back pill | Back to %@ |
-| Route strip | Route to %@ · %d hops · %d untried |
+| Back, for 5 seconds after Mixed In | Back to %@ |
+| Path line | Path to %@ · %d hops · %d untried (now `booth.route*`, "Path to" since the copy pass) |
 | Position (VoiceOver) | About %@ of %@ |
 | Top leading | End |
 | End sheet title | Your Night (was Tonight, which Recent Nights now uses for a night that started today) |
