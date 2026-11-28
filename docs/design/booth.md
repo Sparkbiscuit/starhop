@@ -126,7 +126,7 @@ The one place the night goes fully black, because the room is.
 | Now title | 40 | 56 | Bold, `boothInk` #FFFFFF |
 | Up Next title | 32 | 44 | Bold, `boothInk` |
 | Cues | 28 | 36 | Semibold, monospaced digits, `boothInk` |
-| Note | 22 | 26 | Regular, `boothInk2` #C9CED8 |
+| Note | 20 (ruled at the gate, 2026-11-28: 22 took a third line) | 26 | Regular, `boothInk2` #C9CED8 |
 | Option title | 23 (predicted 21, at 85%) | 28 (26) | Semibold, `boothInk` |
 | Option facts (key, BPM) | 18 | 20 | Key: monospaced semibold in the key colour, no box. BPM: monospaced digits, `boothInk2`. Both in fixed trailing columns (key 40pt, BPM 36pt, flames 52pt) |
 | Section labels (Now, Up Next, In the Set, Proven, Could Work) | 15 | 16 | Semibold, title case as written, no tracking, no capitals, `ink3` #6F7581 |
@@ -304,3 +304,19 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 - Reading what's playing from djay or rekordbox (there's no API on iOS). Advanced by hand is the spec, and an honest one.
 - A dim or red-light mode. The system brightness does it, and black plus white is already easy on dark eyes.
 - Requests from the crowd. That's another product.
+
+## The redesign's gate (2026-11-28 evening)
+
+Main 644445f, shots in shots/booth-redesign. The template test passes on every frame: type on black, stars in the gutter, codes bare, the hop as the one gold control, no box, rail, chip or pill. Rulings on where the build differs from this doc:
+
+- **Up Next's note at 20pt on iPhone:** kept (the table says so now).
+- **The disabled hop dims its arc** as well as its words: kept.
+- **Up Next into Now** as a move and fade, not a shared-element transition: kept.
+- **The Mac at the table's sizes,** not the mock's: kept.
+- **"Mixed In" shrinking to 60% at AX5:** kept; it stays on one line.
+- **`booth.route` with a comma:** kept.
+- **The replace-night question** stays the system alert.
+- **The audit test's contrast exception** on the untried Up Next band and the path line: kept, scoped to those elements by identifier, never the whole screen.
+- **iPhone landscape's bottom row in the home indicator area:** not kept. Back, Mixed In and Request sit above the bottom safe area, so Mixed In's 44pt target never meets the home gesture.
+
+Still to do (the audit's group E, 04:00): "Back to Wasted" stays on one line, truncating the title, as "Back and End" says (portrait wraps it to two); the End sheet's constellation runs the sheet's width with the count centred under it, and "Save as a Set" is `goldText`, the sheet's primary; the landscape bottom row above. Recent Nights passes as built.
