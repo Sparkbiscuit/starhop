@@ -39,7 +39,7 @@ Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB. ASC takes 
 
 - **Ground:** nightNavy `#060911`, flat.
 - **Stars:** a field drawn by the pipeline (CoreGraphics), seeded so every render is the same. About 140 per iPhone canvas, scaled by area elsewhere. Each is a round dot, 2 to 7px on the 1320 canvas, in a key colour (the app's `keyColor`: hue `(175 − (n − 1) × 30) mod 360`, minor `oklch(74% 0.15 h)`, major `oklch(85% 0.115 h)`), at 18% to 55% opacity. Fewer and fainter behind the caption, so it reads. No twinkle shapes, no spikes, no blur: dots, as the Star Map draws far stars.
-- **The hop line:** starGold `#F7B83D`, 6px on the 1320 canvas (scale with width elsewhere), round caps, 100% opacity. Each frame N has an entry height and an exit height on its left and right edges; frame N's exit height equals frame N+1's entry height, so the line runs on across the set in the order ASC shows it. Between them the line is one smooth cubic curve that dips under the caption and passes behind the screenshot (hidden by it). Where it leaves the caption area, a small gold star sits on it: a filled eight-point star (the icon's heart; never a four-point sparkle), 26px across on the 1320 canvas. One star per frame. Frame 1's line starts at its star; the last frame's line ends at its star.
+- **The hop line:** starGold `#F7B83D`, 6px on the 1320 canvas (scale with width elsewhere), round caps, 100% opacity. Each frame N has an entry height and an exit height on its left and right edges; frame N's exit height equals frame N+1's entry height, so the line runs on across the set in the order ASC shows it. Between them the line is one smooth cubic curve that dips under the caption and passes behind the screenshot (hidden by it). Where it leaves the caption area, a small gold star sits on it: a filled eight-point star (the icon's heart; never a four-point sparkle), 44px across on the 1320 canvas, its inner points at 45% of the outer radius so all eight read at listing size (26px read as a tick, gate of 2026-11-28). One star per frame. Frame 1's line starts at its star; the last frame's line ends at its star.
 - The heights come from a list in the pipeline's config, not chance, so the curve can be tuned by eye.
 
 ### The caption
@@ -69,7 +69,7 @@ The first three carry the listing: search shows them, so each must make sense al
 | # | Screen and state | Launch arguments, on top of `-StarhopDemoStore YES` | Caption slot |
 |---|---|---|---|
 | 1 | Star Map, Links, nothing selected, the whole sky in view | `-StarhopMapMode links` | Your transitions, mapped. |
-| 2 | Star Map, Links, a route from Tidewater to Velvet Static lit gold, the nameplate on Velvet Static | `-StarhopMapMode links -StarhopNetworkRoute "Tidewater\|Glasshouse\|Low Orbit\|Last Tram Home\|Velvet Static"` | Find the way to any request. |
+| 2 | Star Map, Links, a route from Tidewater to Velvet Static lit (in key colours, as the app lights it; the hop line stays the listing's only gold), the nameplate on Velvet Static | `-StarhopMapMode links -StarhopNetworkRoute "Tidewater\|Glasshouse\|Low Orbit\|Last Tram Home\|Velvet Static"` | Find the way to any request. |
 | 3 | Song page, Glasshouse: artwork, BPM, key, energy, Mixes Into, Try Next | `-StarhopSong "Glasshouse"` (or the pipeline's way to push it) | Every song gets its BPM and key. |
 | 4 | Booth mid-night: Now is Low Orbit, three proven options with notes and cues | `-StarhopBooth … -StarhopBoothDemo YES` | Booth slot |
 | 5 | One Song on Glasshouse, four steps each way | `-StarhopMapMode onesong` focused on Glasshouse | One Song slot |
@@ -117,9 +117,9 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 
 ## The sky banner (Header, Search Results, the site's hero)
 
-- **What:** the demo library's Star Map, drawn by the app's own renderer, with no chrome: no toolbar, no view control, no nameplates except one (Velvet Static's, for the route version). Three versions: **Links** with the route lit gold (the App Store header, default and Transitions page), **Keys** (Harmonic page), and **plain Links** with no route and no nameplate (the site's hero, where the drawn hop line is the one gold; site.md).
+- **What:** the demo library's Star Map, drawn by the app's own renderer, with no chrome: no toolbar, no view control, no nameplates except one (Velvet Static's, for the route version). Three versions: **Links** with the route lit (key colours, as the app draws it) (the App Store header, default and Transitions page), **Keys** (Harmonic page), and **plain Links** with no route and no nameplate (the site's hero, where the drawn hop line is the one gold; site.md).
 - **How:** a debug flag `-StarhopSkyBanner <png> <W>x<H> links|keys` that renders `StarMapCanvas` offscreen at that size with `ImageRenderer` (the Mac build is easiest) and quits. If the canvas won't render offscreen, the fallback is the Mac app at its largest window with the chrome hidden by flags, scaled up by no more than 1.5×; tell me which you used.
-- **Composition:** the chart fills the middle 70% of the width; the gold route crosses the middle third. No text in the asset: the store sets the app's name and icon over it, so keep the bottom 30% and the left 25% quiet (the stars may continue there, but no route, no nameplate).
+- **Composition:** the chart fills the middle 70% of the width; the gold route crosses the middle third. No text in the asset: the store sets the app's name and icon over it, so keep the bottom 30% and the left 25% quiet (the stars may continue there, but no route, no nameplate). Labels draw in full at banner sizes (no "Velvet Sta…"), and the nameplate sits beside Velvet Static, clear of every label.
 - **Sizes:** 5244 × 2950, 3840 × 1646 and 1920 × 1280, each composed for its own shape, not cropped from another.
 
 ## The App Preview (iPhone first; iPad and Mac if time)
