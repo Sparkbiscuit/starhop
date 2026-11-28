@@ -31,3 +31,5 @@ xcuserdata/
 .claude/worktrees/
 # Python bytecode (Tools/analysis-train, Tools/icon)
 __pycache__/
+# Onboarding's sample sky: fictional songs, bundled with the app (docs/design/onboarding.md)
+!App/Resources/Onboarding/sample.segue.json

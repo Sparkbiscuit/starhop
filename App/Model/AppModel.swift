@@ -262,6 +262,10 @@ final class AppModel {
     /// Redeem Code: the App Store's offer code sheet (the Library's More menu, the Mac's Starhop menu).
     var isRedeemCodePresented = false
 
+    /// Show Welcome (Help on the Mac, the Library's More menu): onboarding again, ending without the plans
+    /// screen (`OnboardingHost` takes the request and sets this back).
+    var showsWelcome = false
+
     /// A file is being dragged over the window: the drop overlay shows (over the detail column on iPad
     /// and the Mac, over the whole window on iPhone).
     var isDropTargeted = false

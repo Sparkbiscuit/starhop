@@ -31,13 +31,16 @@ public enum NetworkCamera {
     /// labels padded in screen points, at no more than 1.5 and no less than 0.2. Unlike the tree's Fit it may
     /// go right down to 0.2, because the sky is the point: every song shows by default, and a library of 300
     /// with 30 linked needs about 0.29 on an iPhone, 500 about 0.24. `factor` scales the zoom first (1.25 at
-    /// accessibility text sizes).
-    public static func fit(_ bounds: MapRect, visible: MapSize, margin: Double, factor: Double = 1) -> Placement {
+    /// accessibility text sizes). `maximumZoom` raises the 1.5 for a small sky shown for its own sake
+    /// (onboarding's sample), within `zoomRange`.
+    public static func fit(
+        _ bounds: MapRect, visible: MapSize, margin: Double, factor: Double = 1, maximumZoom: Double = fitMaximumZoom
+    ) -> Placement {
         let roomX = max(1, visible.width - 2 * margin - 2 * starPadding)
         let roomY = max(1, visible.height - 2 * margin - 2 * starPadding - labelPadding)
-        let zoomX = bounds.width > 0 ? roomX / bounds.width : fitMaximumZoom
-        let zoomY = bounds.height > 0 ? roomY / bounds.height : fitMaximumZoom
-        let zoom = min(max(min(zoomX, zoomY) * factor, zoomRange.lowerBound), fitMaximumZoom)
+        let zoomX = bounds.width > 0 ? roomX / bounds.width : maximumZoom
+        let zoomY = bounds.height > 0 ? roomY / bounds.height : maximumZoom
+        let zoom = min(max(min(zoomX, zoomY) * factor, zoomRange.lowerBound), min(maximumZoom, zoomRange.upperBound))
         // The label hangs below the lowest stars: the middle sits half of it lower, in layout points.
         let center = MapPoint(x: bounds.midX, y: bounds.midY + labelPadding / 2 / zoom)
         return Placement(zoom: zoom, center: center)

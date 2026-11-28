@@ -43,6 +43,8 @@ ListenTests                165   330
 MapFocusTests                60    60
 MapInspectorTests             5    60
 MixCheckUITests             30    60
+OnboardingTests            240   300
+PlansScreenTests           240   300
 PlaybackTests              100   200
 ProGateTests               120   240
 SetEditRowTests              60    30

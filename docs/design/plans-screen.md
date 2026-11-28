@@ -36,7 +36,7 @@ Items 2 to 7 are the store view's marketing content (`SubscriptionStoreView(grou
 - `SubscriptionStoreView(groupID: ProStore.groupID)` with the marketing content above.
 - `.subscriptionStoreControlStyle(.prominentPicker)` where available, else `.picker`: the two plans as cards.
 - **Yearly pre-selected.** Use StoreKit's selection API for the group if the SDK has one (check the docs; don't guess a name). If it doesn't, order the products so yearly comes first, which the picker selects.
-- `.storeButton(.visible, for: .restorePurchases, .redeemCode, .policies)`. Restore and Redeem Code show as the store view draws them, under the plans.
+- `.storeButton(.visible, for: .redeemCode, .policies)`. Redeem Code shows as the store view draws it, under the plans. **Restore Purchases is ours** (2026-11-28), in the toolbar across from the close (on the Mac, beside Not Now at the foot): StoreKit's Restore hands nothing back, so it couldn't say when there was nothing to restore.
 - `.subscriptionStorePolicyDestination(url: termsURL, for: .termsOfService)` and `(url: privacyURL, for: .privacyPolicy)`, with `https://christoforakis.com/starhop/terms` and `https://christoforakis.com/starhop/privacy` (track E publishes both).
 - **The subscribe button is the screen's one gold fill:** starGold with goldInk words. Set `.tint(.starGold)` and check the label. If StoreKit draws white on gold (a blocker under art-bar.md), give it a button style that draws goldInk on starGold, as `.glassProminent` does elsewhere in the app. Keep StoreKit's own button words ("Try It Free", "Subscribe"); don't override them.
 - `.subscriptionStoreControlBackground` plain: surface1, no gradient mask.
@@ -81,6 +81,8 @@ The glyphs are the ones those features already use in the app (Find a Path, Boot
 - **A purchase** closes the sheet with the store's own confirmation, then a success haptic. If a gate brought the DJ here, what they were doing carries on: the 21st transition saves, the second set is made, the path opens, Booth opens, the export runs, sync turns on. That's A1's `presentPlans` completion; A2 wires each caller.
 - **The close** returns the DJ to where they were. The blocked action doesn't happen and nothing else changes; the gate can be hit again.
 - **Restore** that finds Pro closes the sheet as a purchase does.
+- **When it doesn't work,** an alert says so in one line, and the sheet stays: a failed purchase ("Couldn't finish the purchase. Try again in a moment."), one waiting for approval, Ask to Buy ("Waiting for approval. Starhop Pro turns on once it's approved."), and a restore that finds nothing ("Nothing to restore on this Apple Account.") or can't reach the App Store. A cancelled purchase says nothing.
+- **iCloud sync is listed only when this launch would sync on Pro.** A Release build before sync ships (`SyncLaunch.isOnInRelease`) leaves the row out, so a reviewer never sees a feature that isn't there.
 - **Onboarding's** plans screen closes onto the DJ's map (onboarding.md, How it ends).
 
 ## Ways in, besides the gates

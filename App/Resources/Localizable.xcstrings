@@ -2377,6 +2377,18 @@
         }
       }
     },
+    "command.showWelcome" : {
+      "comment" : "Help menu (Mac) and the Library's More menu (iPhone and iPad): opens onboarding again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Welcome"
+          }
+        }
+      }
+    },
     "command.star" : {
       "comment" : "Transition menu item: star the transition.",
       "extractionState" : "manual",
@@ -5921,6 +5933,306 @@
         }
       }
     },
+    "onboarding.back" : {
+      "comment" : "Onboarding on the Mac: the previous page (pages 2 to 4).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "onboarding.bring.appleMusic" : {
+      "comment" : "Onboarding, page 4: the subtitle under Add from Apple Music.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A playlist's songs, with BPM and key."
+          }
+        }
+      }
+    },
+    "onboarding.bring.djay" : {
+      "comment" : "Onboarding, page 4 (Mac): the subtitle under Import from djay.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your djay library and what you've played."
+          }
+        }
+      }
+    },
+    "onboarding.bring.file" : {
+      "comment" : "Onboarding, page 4: the subtitle under Import a File.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rekordbox, a CSV, a backup or music files."
+          }
+        }
+      }
+    },
+    "onboarding.bring.jot" : {
+      "comment" : "Onboarding, page 4: the subtitle under Jot a Transition.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start with one mix you know."
+          }
+        }
+      }
+    },
+    "onboarding.bring.message" : {
+      "comment" : "Onboarding, page 4's line under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start from your notes, a playlist or a file. You can add more any time."
+          }
+        }
+      }
+    },
+    "onboarding.bring.pasteNotes" : {
+      "comment" : "Onboarding, page 4: the subtitle under Paste Notes. Curly quotes as written.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines like “Song A > Song B” become transitions."
+          }
+        }
+      }
+    },
+    "onboarding.bring.title" : {
+      "comment" : "Onboarding, page 4's title: where the DJ's songs come from.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bring your songs."
+          }
+        }
+      }
+    },
+    "onboarding.continue" : {
+      "comment" : "Onboarding: the gold button that turns to the next page (pages 1 to 3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "onboarding.keys.message" : {
+      "comment" : "Onboarding, page 3's line under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read from each song's preview or music file, and yours to correct."
+          }
+        }
+      }
+    },
+    "onboarding.keys.title" : {
+      "comment" : "Onboarding, page 3's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every song gets its BPM and key."
+          }
+        }
+      }
+    },
+    "onboarding.label.now" : {
+      "comment" : "Onboarding, page 2: the small label over the route's first star, the song playing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now"
+          }
+        }
+      }
+    },
+    "onboarding.label.request" : {
+      "comment" : "Onboarding, page 2: the small label over the route's last star, the song asked for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request"
+          }
+        }
+      }
+    },
+    "onboarding.map.message" : {
+      "comment" : "Onboarding, page 1's line under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each star is a song. Each line is a mix you've played."
+          }
+        }
+      }
+    },
+    "onboarding.map.title" : {
+      "comment" : "Onboarding, page 1's title (docs/design/onboarding.md).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your transitions, mapped."
+          }
+        }
+      }
+    },
+    "onboarding.notNow" : {
+      "comment" : "Onboarding, page 4: closes it onto the empty map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        }
+      }
+    },
+    "onboarding.page" : {
+      "comment" : "Onboarding: what VoiceOver reads for the page dots, as a paging view would. The page's number, then how many pages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "onboarding.path.message" : {
+      "comment" : "Onboarding, page 2's line under the title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From what's playing to what they asked for, through mixes you know."
+          }
+        }
+      }
+    },
+    "onboarding.path.title" : {
+      "comment" : "Onboarding, page 2's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find the way to any request."
+          }
+        }
+      }
+    },
+    "onboarding.skip" : {
+      "comment" : "Onboarding: goes straight to page 4, Bring your songs (pages 1 to 3).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
+    "onboarding.sky.keys" : {
+      "comment" : "Onboarding, VoiceOver: the sample sky on pages 3 and 4.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same songs arranged by key around a wheel."
+          }
+        }
+      }
+    },
+    "onboarding.sky.map" : {
+      "comment" : "Onboarding, VoiceOver: the sample sky on page 1.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A star map of 18 songs, joined by the mixes between them."
+          }
+        }
+      }
+    },
+    "onboarding.sky.path" : {
+      "comment" : "Onboarding, VoiceOver: the sample sky on page 2.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gold path of four mixes, from the song that's playing to a request."
+          }
+        }
+      }
+    },
+    "onboarding.tip.jot.message" : {
+      "comment" : "The Jot tip's line under its title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jot it, and the line appears on the map."
+          }
+        }
+      }
+    },
+    "onboarding.tip.jot.title" : {
+      "comment" : "A one-off tip on the Jot button after a playlist brought songs and no transitions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed two of these?"
+          }
+        }
+      }
+    },
     "pasteNotes.done.ideas" : {
       "comment" : "Paste Notes: under the headline, lines saved to Ideas.",
       "extractionState" : "manual",
@@ -6461,6 +6773,18 @@
         }
       }
     },
+    "plans.continueFree" : {
+      "comment" : "The plans sheet's close in onboarding only (docs/design/plans-screen.md): carries on with the free plan.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue Free"
+          }
+        }
+      }
+    },
     "plans.headline.bigImport" : {
       "comment" : "The plans sheet (docs/design/plans-screen.md): the headline after an import brings the library over the free 20. The number is the library's transitions, always over 20.",
       "extractionState" : "manual",
@@ -6709,6 +7033,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not Now"
+          }
+        }
+      }
+    },
+    "plans.purchase.failed" : {
+      "comment" : "Alert on the plans sheet: a purchase of a plan or Lifetime failed (not cancelled).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't finish the purchase. Try again in a moment."
+          }
+        }
+      }
+    },
+    "plans.purchase.pending" : {
+      "comment" : "Alert on the plans sheet: the purchase waits for approval (Ask to Buy, or the bank). Pro turns on by itself once it's approved.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for approval. Starhop Pro turns on once it's approved."
           }
         }
       }
@@ -7009,6 +7357,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manage Subscriptions"
+          }
+        }
+      }
+    },
+    "pro.restore.failed" : {
+      "comment" : "Restore Purchases didn't get an answer from the App Store. Under About Starhop's purchase rows, or an alert on the plans sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach the App Store. Try again in a moment."
+          }
+        }
+      }
+    },
+    "pro.restore.nothing" : {
+      "comment" : "Restore Purchases found no Starhop Pro on this Apple Account. Under About Starhop's purchase rows, or an alert on the plans sheet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to restore on this Apple Account."
+          }
+        }
+      }
+    },
+    "pro.restorePurchases" : {
+      "comment" : "Restore Purchases, in About Starhop's purchase rows and the plans sheet: asks the App Store for this Apple Account's purchases.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Purchases"
           }
         }
       }

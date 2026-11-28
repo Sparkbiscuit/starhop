@@ -262,6 +262,17 @@ final class NetworkModel {
     /// With a star selected, a long press on another asks for a path between them: (from, to).
     @ObservationIgnored var onPathTo: ((String, String) -> Void)?
 
+    // MARK: Onboarding's sample sky (App/Onboarding/OnboardingSky.swift)
+
+    /// Stars whose nameplates show together, beside the selection's: onboarding's Keys page shows three.
+    var featured: [String] = []
+    /// Fit's closest zoom: 1.5 for a library, more for the 18-song sample so it fills its part of the window.
+    @ObservationIgnored var fitMaximumZoom = NetworkCamera.fitMaximumZoom
+    /// The first look's arrival (`playIntro`): each star's fade-in start, and each line's draw-on.
+    @ObservationIgnored private var intro: Intro?
+    /// How far each line has drawn on, 0 to 1, while the intro runs; empty once every line is whole.
+    @ObservationIgnored private(set) var lineDraw: [Double] = []
+
     // MARK: Motion
 
     @ObservationIgnored let clock = StarMapClock()
@@ -1297,7 +1308,7 @@ final class NetworkModel {
             let bounds = Self.bounds(of: constellation)
             let placement = NetworkCamera.fit(
                 bounds, visible: MapSize(width: safe.width, height: safe.height), margin: fitMargin,
-                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1
+                factor: accessibilitySize ? NetworkCamera.accessibilityFitFactor : 1, maximumZoom: fitMaximumZoom
             )
             return StarMapCamera(zoom: placement.zoom, center: placement.center)
         case .wheel:
@@ -1633,7 +1644,8 @@ final class NetworkModel {
         if selection != nil { area.size.height -= Self.nameplateRoom }
         area.size.height = max(120, area.size.height)
         let placement = NetworkCamera.fit(
-            bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24
+            bounds, visible: MapSize(width: area.width, height: area.height), margin: fitMargin + 24,
+            maximumZoom: fitMaximumZoom
         )
         let z = clampedZoom(placement.zoom)
         let c = viewport.safeCenter
@@ -2572,7 +2584,7 @@ final class NetworkModel {
 
     var isMoving: Bool {
         cameraMove != nil || momentum != nil || morph != nil || pluck != nil || sim != nil || routeStart != nil
-            || leaving != nil || arrival != nil || isEasing
+            || leaving != nil || arrival != nil || intro != nil || isEasing
     }
 
     @ObservationIgnored private var isEasing = false
@@ -2600,6 +2612,7 @@ final class NetworkModel {
         if stepRoute(now) { moving = true }
         if stepLeaving(now) { moving = true }
         if stepArrival(now) { moving = true }
+        if stepIntro(now) { moving = true }
         let easing = stepEasing(dt)
         isEasing = easing
         if easing { moving = true }
@@ -2658,6 +2671,7 @@ final class NetworkModel {
         s.appear = appear
         s.wheelness = wheelness
         s.lineAlpha = lineAlpha
+        s.lineDraw = lineDraw.count == lines.count ? lineDraw : []
         s.labels = labelSpots.compactMap { i, spot in
             i < looks.count ? StarMapScene.Label(index: i, spot: spot, alpha: labelAlpha[i] ?? 0) : nil
         }
@@ -3060,6 +3074,82 @@ final class NetworkModel {
         let index: Int
         let from: MapPoint
         let start: CFTimeInterval
+    }
+}
+
+// MARK: - The intro (onboarding's first page)
+
+extension NetworkModel {
+    /// The first look's arrival: when each star starts to fade in and each line to draw on, after `start`.
+    struct Intro {
+        let start: CFTimeInterval
+        let starDelays: [Double]
+        let lineDelays: [Double]
+
+        /// How long one star takes to fade in, and one line to draw on (`Motion.drawOn`'s 0.35s).
+        static let starFade = 0.25
+        static let lineDraw = 0.35
+        /// The gap between one star and the next, and one line and the next.
+        static let starStagger = 0.03
+        static let lineStagger = 0.04
+
+        var duration: Double {
+            max((starDelays.max() ?? 0) + Self.starFade, (lineDelays.max() ?? 0) + Self.lineDraw)
+        }
+    }
+
+    /// Onboarding's first page (docs/design/onboarding.md, The sky): the stars come in most-linked first, 30ms
+    /// apart, then the lines draw on one after another, as after a hop. A placed sky only; under Reduce Motion
+    /// there's nothing to play and the sky shows whole.
+    func playIntro() {
+        guard isPlaced, !looks.isEmpty, !reduceMotion, !Motion.systemReduceMotion else { return }
+        let order = looks.indices.sorted { (looks[$0].links, -$0) > (looks[$1].links, -$1) }
+        var rank = Array(repeating: 0, count: looks.count)
+        for (r, i) in order.enumerated() { rank[i] = r }
+        let starDelays = rank.map { Double($0) * Intro.starStagger }
+        let starsIn = (starDelays.max() ?? 0) + Intro.starFade
+        // A line draws once both its stars are in, in the order its stars came.
+        let lineOrder = lines.indices.sorted { a, b in
+            let ka = (max(rank[lines[a].from], rank[lines[a].to]), min(rank[lines[a].from], rank[lines[a].to]))
+            let kb = (max(rank[lines[b].from], rank[lines[b].to]), min(rank[lines[b].from], rank[lines[b].to]))
+            return ka == kb ? a < b : ka < kb
+        }
+        var lineDelays = Array(repeating: 0.0, count: lines.count)
+        for (step, l) in lineOrder.enumerated() { lineDelays[l] = starsIn + Double(step) * Intro.lineStagger }
+        appear = Array(repeating: 0, count: looks.count)
+        lineDraw = Array(repeating: 0, count: lines.count)
+        intro = Intro(start: CACurrentMediaTime() + 0.1, starDelays: starDelays, lineDelays: lineDelays)
+        kick()
+    }
+
+    /// Stops the intro where it is and shows the sky whole (a page turned before it finished).
+    func finishIntro() {
+        guard intro != nil else { return }
+        intro = nil
+        appear = Array(repeating: 1, count: appear.count)
+        lineDraw = []
+        bump()
+    }
+
+    fileprivate func stepIntro(_ now: CFTimeInterval) -> Bool {
+        guard let intro else { return false }
+        let t = now - intro.start
+        for i in 0..<min(appear.count, intro.starDelays.count) {
+            let u = min(1, max(0, (t - intro.starDelays[i]) / Intro.starFade))
+            appear[i] = u * u * (3 - 2 * u)
+        }
+        if lineDraw.count == intro.lineDelays.count {
+            for l in lineDraw.indices {
+                let u = min(1, max(0, (t - intro.lineDelays[l]) / Intro.lineDraw))
+                lineDraw[l] = 1 - pow(1 - u, 3)
+            }
+        }
+        guard t >= intro.duration else { return true }
+        self.intro = nil
+        appear = Array(repeating: 1, count: appear.count)
+        lineDraw = []
+        needsRest = true
+        return false
     }
 }
 
