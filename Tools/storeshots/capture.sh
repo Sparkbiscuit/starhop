@@ -46,7 +46,7 @@ while IFS= read -r line || [[ -n $line ]]; do
     (( match )) || continue
   fi
   routes+=("$device|$name|$wait|$args")
-done < "$here/shots.txt"
+done < "${SHOTS_FILE:-$here/shots.txt}"
 [[ ${#routes[@]} -gt 0 ]] || { log "no shots to take"; exit 2; }
 
 # "banner" lines run on the phone simulator (the sky banner renders in the app and quits; see App/Debug/SkyBanner.swift).
@@ -111,6 +111,11 @@ shoot_ios_device() {   # shoot_ios_device <device> <simulator name>
   container=$(tmo 60 xcrun simctl get_app_container "$udid" "$ss_bundle" data)
   ss_install_demo "$container"
   mkdir -p "$ss_raw/$device"
+  # The first launch after a boot is slow, and a Booth launch that starts too early never opens the Booth (the frame
+  # is then the empty Star Map): one throwaway launch first.
+  tmo 60 xcrun simctl launch "$udid" "$ss_bundle" -StarhopAppearance dark -StarhopNoTips YES -StarhopDemoStore YES >/dev/null 2>&1 || true
+  sleep 8
+  tmo 30 xcrun simctl terminate "$udid" "$ss_bundle" >/dev/null 2>&1 || true
   for route in "${routes[@]}"; do
     local kind=${route%%|*}
     [[ $kind == "$device" || ( $device == phone && $kind == banner ) ]] || continue

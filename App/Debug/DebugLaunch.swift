@@ -37,7 +37,8 @@ import SwiftUI
 ///   Music backfill, catalog search, Spotlight, the widget and sync all stay off. `-StarhopDemoStoreDir <path>` says
 ///   where the library and `covers/` are (the app's tmp folder `StarhopDemo` by default).
 ///   The store screenshots' other flags (`Tools/storeshots/shots.txt`): `-StarhopBoothClock "11:41 PM"` fixes Booth's
-///   clock, `-StarhopBoothDemoSongs "<title>|<title>|<title>"` picks the songs `-StarhopBoothDemo` links to,
+///   clock, `-StarhopBoothDemoSongs "<title>|<title>|<title>"` picks the songs `-StarhopBoothDemo` links to
+///   (`-StarhopBoothDemoPlayedKey YES` plays the best one a semitone up, so Up Next shows a played key),
 ///   `-StarhopJotRating <0-5>`, `-StarhopJotNote <text>` and `-StarhopJotFocus notes` fill Jot's rating and note
 ///   and put the cursor in the note, `-StarhopPasteNotesText "line|line|..."` fills Paste Notes (`-StarhopPasteNotesRead
 ///   YES` then reads it, `-StarhopPasteNotesScroll transitions` scrolls its review to the transitions), and with

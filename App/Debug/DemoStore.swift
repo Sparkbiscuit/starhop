@@ -62,6 +62,14 @@ enum DemoStore {
         for _ in 0..<250 where library.songs.count < tracks.count {
             try? await Task.sleep(for: .milliseconds(40))
         }
+        // A web backup records no source for a song's length, so the Song page would credit it "From your backup". An
+        // ordinary analyzed library read its lengths from files, and the page says "From your files".
+        if let database = library.database {
+            for var song in library.songs where song.durationMs != nil && song.durationSource == nil {
+                song.durationSource = .file
+                try? database.songs.save(song)
+            }
+        }
         if let start = report?.chainStartID { app.resetFocus(to: start) }
         if library.songs.count < tracks.count {
             NSLog("StarhopDemoStore: only %d of %d songs came in", library.songs.count, tracks.count)
