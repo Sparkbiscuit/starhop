@@ -1,0 +1,90 @@
+{
+  "_": "The store screenshots' composition (docs/marketing/store/visual-system.md). Every size is a fraction of the canvas, and the type and the hop line scale with the canvas width (the spec's pixel sizes are on a 1320-wide canvas). Captions are docs/marketing/app-store/screenshots.md's, as written; one that ends in ' (Pro)' is drawn without those words and with the Pro tag. 'line' is the hop line's height, as a fraction of the canvas height, at each frame's edge: frame N's exit is frame N+1's entry, so there is one more height than frames. 'dip' is the height of the line's arch under the caption; 'starX' is where along the frame the star sits on it (0 to 1). 'break' is a manual line break (an \\n in the caption works too).",
+  "ink1": "#E8ECF4",
+  "nightNavy": "#060911",
+  "starGold": "#F7B83D",
+  "surface3": "#232B3C",
+  "devices": {
+    "iphone": {
+      "raw": "phone",
+      "canvas": [1206, 2622],
+      "screen": { "width": 0.84, "top": 0.24, "radius": 0.137 },
+      "captionArea": 0.21,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 140,
+      "dip": 0.04,
+      "line": [0.60, 0.52, 0.68, 0.50, 0.64, 0.46, 0.70, 0.54, 0.66, 0.48, 0.62],
+      "shots": [
+        { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
+        { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
+        { "name": "03-song", "caption": "Every song gets its BPM and key", "starX": 0.40 },
+        { "name": "04-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.66 },
+        { "name": "05-onesong", "caption": "See where every song leads", "starX": 0.36 },
+        { "name": "06-set", "caption": "Plan the set, check every mix", "starX": 0.60 },
+        { "name": "07-jot", "caption": "Save a transition in seconds", "starX": 0.42 },
+        { "name": "08-keys", "caption": "Your library on the key wheel", "starX": 0.64 },
+        { "name": "09-paste", "caption": "Paste the notes you already have", "starX": 0.38 },
+        { "name": "10-library", "caption": "Your library, sorted your way", "starX": 0.70 }
+      ]
+    },
+    "ipad": {
+      "raw": "ipad",
+      "canvas": [2064, 2752],
+      "screen": { "width": 0.86, "top": 0.22, "radius": 0.0405 },
+      "captionArea": 0.2,
+      "captionSize": 0.062,
+      "captionWidth": 0.84,
+      "stars": 190,
+      "dip": 0.035,
+      "line": [0.62, 0.50, 0.70, 0.48, 0.66, 0.54, 0.72, 0.52, 0.64],
+      "shots": [
+        { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
+        { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
+        { "name": "03-set", "caption": "Plan the set, check every mix", "starX": 0.40 },
+        { "name": "04-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.66 },
+        { "name": "05-onesong", "caption": "See where every song leads", "starX": 0.36 },
+        { "name": "06-keys", "caption": "Your library on the key wheel", "starX": 0.60 },
+        { "name": "07-library", "caption": "Every song gets its BPM and key", "starX": 0.42 },
+        { "name": "08-paste", "caption": "Paste the notes you already have", "starX": 0.64 }
+      ]
+    },
+    "mac": {
+      "raw": "mac",
+      "canvas": [2880, 1800],
+      "screen": { "width": 0.80, "top": 0.21, "radius": 0.0185 },
+      "captionArea": 0.19,
+      "captionSize": 0.0389,
+      "captionWidth": 0.80,
+      "stars": 150,
+      "dip": 0.04,
+      "line": [0.60, 0.48, 0.66, 0.52, 0.70, 0.50, 0.62],
+      "shots": [
+        { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
+        { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
+        { "name": "03-library", "caption": "Your library, read for you", "starX": 0.40 },
+        { "name": "04-set", "caption": "Plan the set, check every mix", "starX": 0.66 },
+        { "name": "05-keys", "caption": "Your library on the key wheel", "starX": 0.36 },
+        { "name": "06-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.60 }
+      ]
+    },
+    "duo": {
+      "raw": "duo",
+      "canvas": [2007, 2853],
+      "screen": { "width": 0.86, "top": 0.22, "radius": 0.0405 },
+      "captionArea": 0.2,
+      "captionSize": 0.0788,
+      "captionWidth": 0.86,
+      "stars": 150,
+      "dip": 0.035,
+      "line": [0.60, 0.50, 0.68, 0.52, 0.64, 0.56],
+      "shots": [
+        { "name": "01-sky", "caption": "Your transitions, mapped", "starX": 0.30 },
+        { "name": "02-route", "caption": "Find the way to any request (Pro)", "starX": 0.62 },
+        { "name": "03-set", "caption": "Plan the set, check every mix", "starX": 0.40 },
+        { "name": "04-onesong", "caption": "See where every song leads", "starX": 0.60 },
+        { "name": "05-booth", "caption": "Know your next mix, mid-set (Pro)", "starX": 0.50 }
+      ]
+    }
+  }
+}

@@ -11,6 +11,22 @@ struct NotesReview: View {
     let onSearch: (String) -> Void
 
     var body: some View {
+        #if DEBUG
+        // `-StarhopPasteNotesScroll transitions` (the store screenshots): the list scrolls to its Transitions.
+        ScrollViewReader { proxy in
+            list
+                .task {
+                    guard DebugFlags.string("StarhopPasteNotesScroll") == "transitions", let first = parsed.links.first else { return }
+                    try? await Task.sleep(for: .milliseconds(1500))
+                    proxy.scrollTo(first.id, anchor: .top)
+                }
+        }
+        #else
+        list
+        #endif
+    }
+
+    private var list: some View {
         List {
             Section {
                 ForEach(parsed.refs) { reference in
@@ -30,6 +46,7 @@ struct NotesReview: View {
                     ForEach(parsed.links) { link in
                         NoteLinkRow(link: link, from: end(link.from), into: end(link.to))
                             .noteListRow()
+                            .id(link.id)
                     }
                 } header: {
                     header(.pasteNotesSectionTransitions)

@@ -87,7 +87,12 @@ enum BoothDebugLaunch {
     private static func addDemoLinks(from nowID: String, booth: BoothModel, library: LibraryModel) async {
         guard let database = library.database else { return }
         let taken = Set(library.graph.outEdges(nowID).map(\.to)).union([nowID]).union(booth.plan.setNext.map { [$0.songID] } ?? [])
-        let targets = library.songs.filter { !taken.contains($0.id) && $0.effectiveKey != nil }.prefix(3)
+        var targets = Array(library.songs.filter { !taken.contains($0.id) && $0.effectiveKey != nil }.prefix(3))
+        // `-StarhopBoothDemoSongs "<title>|<title>|<title>"` picks the three (the store screenshots'), instead.
+        if let titles = DebugFlags.string("StarhopBoothDemoSongs") {
+            let picked = titles.split(separator: "|").compactMap { library.song(titleContaining: String($0)) }
+            if picked.count == 3 { targets = picked }
+        }
         guard targets.count == 3 else { return }
         let ids = targets.map(\.id)
         let links = [

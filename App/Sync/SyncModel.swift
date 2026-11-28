@@ -275,7 +275,9 @@ final class SyncModel {
         let isDebugBuild = true
         // Debug builds sync only a scratch library: a launch with no arguments (a silent push waking the app
         // in the background) opens the real one, and must not sync it (SyncLaunch.OffReason.realLibraryInDebug).
-        let isScratchLibrary = LibraryModel.opensScratchLibrary
+        // The demo store's library (`-StarhopDemoStore`, the store screenshots) never syncs: it reads as not
+        // scratch here, so the decision is off whatever the signing.
+        let isScratchLibrary = LibraryModel.opensScratchLibrary && !DebugFlags.isDemoStore
         #else
         // Release: off until SyncLaunch.isOnInRelease flips, whatever the flags (the schema isn't in
         // CloudKit's Production environment yet). The entitlement isn't even read.

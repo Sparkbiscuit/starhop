@@ -192,10 +192,12 @@ final class LibraryModel {
     nonisolated static func databaseURL() throws -> URL {
         let url = try StarhopDatabase.defaultURL()
         #if DEBUG
-        if DebugFlags.bool("StarhopScratch") {
+        if DebugFlags.isScratch {
             // `-StarhopScratchName Soak`: Soak.sqlite, a scratch library no other Debug run on this Mac opens
-            // (the sync soak's, App/Debug/SoakDriver.swift).
-            let name = DebugFlags.string("StarhopScratchName").map { $0 + ".sqlite" } ?? "Scratch.sqlite"
+            // (the sync soak's, App/Debug/SoakDriver.swift). `-StarhopDemoStore YES`: Demo.sqlite, the store
+            // screenshots' library (App/Debug/DemoStore.swift), cleared at every launch.
+            let name = DebugFlags.string("StarhopScratchName").map { $0 + ".sqlite" }
+                ?? (DebugFlags.isDemoStore ? "Demo.sqlite" : "Scratch.sqlite")
             return url.deletingLastPathComponent().appending(path: name, directoryHint: .notDirectory)
         }
         #endif
