@@ -151,20 +151,23 @@ struct BoothLabel: View {
 
 /// A song's star, as the Star Map draws it (docs/design/booth.md, The look): a dot in its key colour.
 /// Hollow for a guess (the map's "not tried yet"), and with the selection ring for Now (or the option the
-/// Mac's arrow keys are on). No key is `ink3`.
+/// Mac's arrow keys are on). The tabletop's pick, which keeps its place among the options, wears the ring in
+/// its key colour instead (`keyRing`; booth.md, Booth round 2's gate, 1). No key is `ink3`.
 struct BoothStar: View {
     let key: MusicalKey?
     let diameter: CGFloat
     var hollow = false
     var ringed = false
+    /// The ring in the star's key colour, not `boothInk`: Up Next among the tabletop's options.
+    var keyRing = false
     var stroke: CGFloat = 1.5
 
     var body: some View {
         let color = key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink3
         ZStack {
-            if ringed {
+            if ringed || keyRing {
                 Circle()
-                    .stroke(Color.boothInk, lineWidth: 1.5)
+                    .stroke(keyRing ? color : Color.boothInk, lineWidth: keyRing ? max(1.5, stroke) : 1.5)
                     .frame(width: diameter * 1.9, height: diameter * 1.9)
             }
             if hollow {
@@ -208,7 +211,7 @@ struct BoothGutterRow<Content: View>: View {
     }
 }
 
-/// A key at Booth size: its code in its key colour, monospaced semibold, and nothing round it. With
+/// A key at Booth size: its code in its key colour, semibold with monospaced digits, and nothing round it. With
 /// `played`, the tuning fork says the song is played in this key for the hop (`⑂ 2B`). No key is empty
 /// (never a "?"; docs/design/usability-1.md, 2), with a small spinner while `songID` waits to be analysed.
 struct BoothKeyCode: View {
@@ -225,8 +228,10 @@ struct BoothKeyCode: View {
                     .accessibilityHidden(true)
             }
             if let key {
+                // KeyBadge's face, SF Pro with monospaced digits: SF Mono's slashed zero and seriffed 1 made
+                // 10, 11 and 12 read as another face beside 2B and the BPMs (group B's gate, 2026-11-29).
                 Text(verbatim: KeyName.code(key))
-                    .font(.booth(size, weight: .semibold, design: .monospaced))
+                    .font(.booth(size, weight: .semibold).monospacedDigit())
                     // "8A, A minor", as every other key says it, not the bare code.
                     .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
             } else if let songID {
