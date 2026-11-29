@@ -14,6 +14,8 @@ Two small changes to the demo library (`Tools/storeshots/demo/make_demo.py`), so
 
 ## The music brief
 
+**v3 (2026-11-29), approved.** Nick heard v2 as "super corporate and tinny… no soul" and named his references: "a little John Summit, a little Porter Robinson, a little Fred again… real and professional tracks". v3 is built from human-played Apple Loops and Logic's instruments, chopped and re-sequenced (scripts and notes on branch claude/charming-swirles-a45ce5, `build/music/v3/`). Of three sketches he liked A and C; one song combines them, chill into energetic, with the mid-lows rebuilt around an 808. Nick on the 808 take: "It's good to go as-is." G minor, 126 BPM, 52 s; the drop on bar 13 (22.86 s); re-cut points at bars 9, 13, 17, 21 and 25. The tempo, key and cut points below are v2's and give way to v3's and Nick's storyboard.
+
 **v2 (2026-11-28).** Nick heard v1 as thin and the wrong vibe and asked for deep house; the lead is making v2 in Logic Pro from MIDI parts (`Tools/music/logic/`, branch music-logic). The tempos, keys, chords, cuts, bar counts and the echo out below hold for v2 and are final; the sound and mood lines are v1's.
 
 For the music agent. Both songs are synthesised in code from nothing: oscillators, noise and envelopes rendered by a script (Swift with AVAudioEngine's offline render, or raw samples written to WAV). Use no samples, loops, presets, MIDI files or melodies from anywhere else, and nothing that quotes a known song's hook. Nick checks both songs by ear before anything is cut to them; none of us can listen, so give him the stems as well as the mix.
