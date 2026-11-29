@@ -240,3 +240,18 @@ Every frame passes the template test: no rail, no chip, no fill. The card is Boo
 **Reshoot after the fix:** the Lock Screen proven, untried, and untried with Increase Contrast; the expanded island proven and untried. Nothing else moves.
 
 **Not covered:** StandBy (the Simulator has none) and a real iPhone. Check both by hand on Nick's phone from the TestFlight build, as before. The "Allow Live Activities" prompt under each card is the system's, shown once per install.
+
+## The recheck, 2026-11-29 15:50
+
+**Passes.** Shot from main after 5befb35: `shots/live-activity/gate-fix/` (start at `contact-gate-fix.png`).
+- **The stars have no discs.** Up Next's star is its 7pt dot alone, and Now's ring is a stroke round its dot with the night inside it.
+- **Untried is hollow** everywhere the brief said:
+  - on the Lock Screen, a 7pt ring at the end of the dashed line;
+  - in the expanded island, beside "Up Next";
+  - at Mixed In's trailing end.
+
+  With Increase Contrast the ring's stroke is heavier and the dashes firmer. A proven pick keeps its filled dot and its solid line.
+- **The hop line** leaves Now's ring at its edge and stops at the dot's edge, or at the hollow ring's.
+- **Compact** is unchanged ("2B → 8B" in the key colours). It has no star, so it doesn't show whether the pick was tried, and that's right at its size.
+
+Still not covered: StandBy and a real iPhone, by hand on Nick's phone from TestFlight.
