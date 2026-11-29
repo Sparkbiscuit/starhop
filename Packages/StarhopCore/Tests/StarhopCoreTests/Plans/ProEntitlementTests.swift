@@ -111,4 +111,32 @@ struct ProEntitlementTests {
     func otherProducts() {
         #expect(ProEntitlement.read([Self.entry("com.christoforakis.starhop.tip")]).plan == nil)
     }
+
+    @Test("The period end is the plan's own subscription's, and Lifetime has none")
+    func periodEnd() {
+        let monthly = Self.entry(ProEntitlement.monthlyID, expires: 3 * 86_400)
+        let yearly = Self.entry(ProEntitlement.yearlyID, expires: 200 * 86_400)
+        #expect(ProEntitlement.read([monthly]).periodEnd == Self.now.addingTimeInterval(3 * 86_400))
+        #expect(ProEntitlement.read([monthly, yearly]).periodEnd == Self.now.addingTimeInterval(200 * 86_400), "yearly's, as it's the plan")
+        #expect(ProEntitlement.read([yearly, monthly]).periodEnd == Self.now.addingTimeInterval(200 * 86_400), "in either order")
+        let upgraded = Self.entry(ProEntitlement.monthlyID, upgraded: true, expires: 9 * 86_400)
+        #expect(ProEntitlement.read([upgraded]).periodEnd == nil, "an upgraded-away subscription isn't the plan")
+        #expect(ProEntitlement.read([yearly, Self.entry(ProEntitlement.lifetimeID)]).periodEnd == nil, "Lifetime is for life")
+        #expect(ProEntitlement.read([]).periodEnd == nil)
+    }
+
+    @Test("When Pro ended: the latest expiry or refund, never an unverified one")
+    func lastEnd() {
+        let early = Self.entry(ProEntitlement.monthlyID, expires: -40 * 86_400)
+        let late = Self.entry(ProEntitlement.monthlyID, expires: -9 * 86_400)
+        #expect(ProEntitlement.lastEnd([early, late]) == Self.now.addingTimeInterval(-9 * 86_400))
+        // A refund ends it on the refund's date (`now` in these entries), even before the period would have.
+        let refunded = Self.entry(ProEntitlement.yearlyID, revoked: true, expires: 300 * 86_400)
+        #expect(ProEntitlement.lastEnd([early, refunded]) == Self.now)
+        #expect(ProEntitlement.lastEnd([Self.entry(ProEntitlement.lifetimeID, revoked: true)]) == Self.now, "a refunded Lifetime")
+        let forged = Self.entry(ProEntitlement.yearlyID, verified: false, expires: -1 * 86_400)
+        #expect(ProEntitlement.lastEnd([early, forged]) == Self.now.addingTimeInterval(-40 * 86_400))
+        #expect(ProEntitlement.lastEnd([Self.entry("com.christoforakis.starhop.tip", expires: -1)]) == nil)
+        #expect(ProEntitlement.lastEnd([]) == nil)
+    }
 }

@@ -1571,8 +1571,9 @@ private struct JotKeyMenu: View {
                 // No key yet: the fork and the word, never a "?" (docs/design/usability-1.md, 2). The fork
                 // alone said nothing to someone new (the 2026-11-24 walk).
                 if let played {
+                    // KeyBadge's face: SF Pro with monospaced digits, not SF Mono.
                     Text(verbatim: KeyName.code(played))
-                        .font(.subheadline.monospaced().weight(.semibold))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
                 } else {
                     Text(.statKey)
                         .font(.subheadline.weight(.semibold))

@@ -154,7 +154,7 @@ struct StarhopApp: App {
             NetworkCommands()
             #if os(macOS)
             // Starhop > About Starhop: the system panel with the links and the non-affiliation line (App/About).
-            AboutCommands()
+            AboutCommands(pro: pro, library: library)
             #endif
         }
         #if os(macOS)

@@ -26,6 +26,12 @@ final class StarhopLinkTests: XCTestCase {
         XCTAssertEqual(StarhopLink(string: "starhop://Import"), .addSongs)
     }
 
+    /// The Mac About panel's See Plans.
+    func testPlansLink() throws {
+        XCTAssertEqual(StarhopLink.plans.url.absoluteString, "starhop://plans")
+        XCTAssertEqual(StarhopLink(string: "starhop://Plans"), .plans)
+    }
+
     /// Try Next's pair: Jot with both songs, `starhop://jot?from=&into=`. Half a pair is plain Jot.
     func testJotPairLink() throws {
         let pair = StarhopLink.jotPair(from: "a", into: "b")
@@ -38,7 +44,7 @@ final class StarhopLinkTests: XCTestCase {
     /// Every link reads back as itself from its URL, an ID with a space, a slash and a question mark too.
     func testEveryLinkRoundTrips() {
         let links: [StarhopLink] = [
-            .jot, .jotPair(from: "a b/c?d", into: "e f/g?h"), .booth, .listen, .map, .addSongs, .song("a b/c?d"),
+            .jot, .jotPair(from: "a b/c?d", into: "e f/g?h"), .booth, .listen, .map, .addSongs, .plans, .song("a b/c?d"),
             .transition("t-1"),
         ]
         for link in links {

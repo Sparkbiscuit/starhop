@@ -718,7 +718,6 @@ file.locate
 file.failedCount
 file.show
 file.dismiss
-file.filterToken
 file.reason.notFound
 file.reason.damaged
 file.reason.protected
@@ -863,3 +862,13 @@ route.chainSummary
 route.hop.jot
 route.hop.jotted
 tapTempo.useTempo
+# The Library's Couldn't Read list and About's plan line (desk/2026-11-28-app-audit.md, group G), 2026-11-29.
+library.unread.subtitle
+library.unread.showAll
+about.plan.free
+about.plan.renews
+about.plan.ends
+about.plan.lifetime
+about.plan.pro
+about.plan.lapsed
+about.plan.lapsedUndated

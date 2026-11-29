@@ -10,7 +10,8 @@ import AppKit
 enum WindowSnapshot {
     @MainActor
     static func scheduleIfRequested() {
-        if let size = DebugFlags.size("StarhopWindowSize") {
+        // The About panel keeps its own size: the main window's would stretch it.
+        if let size = DebugFlags.size("StarhopWindowSize"), !DebugLaunch.opensAboutPanel {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 guard let window = mainWindow else { return }
                 window.setContentSize(size)
@@ -102,8 +103,9 @@ enum WindowSnapshot {
     }
 
     @MainActor
-    /// Settings when `-StarhopOpenSettings` or `-StarhopAbout` opened it, Booth's own window when it's open (`-StarhopBooth`),
-    /// else the first: Booth's shots were the Star Map behind it (2026-11-24).
+    /// Settings when `-StarhopOpenSettings` or `-StarhopAbout` opened it, the About panel with `-StarhopAboutPanel`,
+    /// Booth's own window when it's open (`-StarhopBooth`), else the first: Booth's shots were the Star Map behind
+    /// it (2026-11-24).
     private static var mainWindow: NSWindow? {
         let windows = NSApp.windows.filter {
             $0.isVisible && $0.contentView != nil && $0.sheetParent == nil && $0.level == .normal
@@ -111,6 +113,9 @@ enum WindowSnapshot {
         if DebugLaunch.opensSettings,
            let settings = windows.first(where: { $0.identifier?.rawValue.contains("Settings") == true }) {
             return settings
+        }
+        if DebugLaunch.opensAboutPanel, let panel = AboutPanel.window {
+            return panel
         }
         return windows.first { $0.identifier?.rawValue.hasPrefix(BoothWindow.id) == true } ?? windows.first
     }

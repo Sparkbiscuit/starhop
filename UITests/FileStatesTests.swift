@@ -74,8 +74,8 @@ final class FileStatesTests: StarhopUITestCase {
     }
 
     /// The run is over and four files failed (16): one notice heads the Library. Opening it shows those
-    /// songs, each with its reason after the artist, under the Couldn't Read token; leaving the list
-    /// doesn't bring the notice back for the same files.
+    /// songs, each with its reason after the artist, with "4 couldn't be read" as the subtitle and Show All in
+    /// the toolbar (no token); leaving the list doesn't bring the notice back for the same files.
     @MainActor
     func testNoticeOpensTheList() throws {
         let app = try launch(.empty, "-StarhopDemoFiles", "failed", "-StarhopSection", "library")
@@ -90,9 +90,10 @@ final class FileStatesTests: StarhopUITestCase {
         try audit(app, "the Library's notice", known: isPad ? [.libraryTable, .sidebar, .demoBPMCells] : [])
 
         notice.tap()
-        let token = byID(app, "library.unread")
-        waitFor(token, "the Couldn't Read token")
-        XCTAssertTrue(element(app, label: "Couldn't Read · 4").exists, "the token counts them")
+        // No token: Show All in the toolbar, and the subtitle counts them.
+        let clear = byID(app, "library.unread.clear")
+        waitFor(clear, "the Couldn't Read list's Show All")
+        XCTAssertTrue(element(app, label: "4 couldn't be read").exists, "the subtitle counts them")
         for reason in ["File not found", "Damaged", "Copy-protected", "Over 15 minutes"] {
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", reason)).firstMatch
             XCTAssertTrue(row.exists, "a row says \(reason)")
@@ -102,10 +103,9 @@ final class FileStatesTests: StarhopUITestCase {
         attachShot("library-couldnt-read")
         try audit(app, "the Couldn't Read list", known: isPad ? [.libraryTable, .sidebar, .demoBPMCells] : [])
 
-        let clear = byID(app, "library.unread.clear")
         XCTAssertEqual(clear.label, "Show All Songs")
         clear.tap()
-        XCTAssertTrue(token.waitForNonExistence(timeout: 5), "Show All Songs leaves the list")
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5), "Show All Songs leaves the list")
         pause(1)
         XCTAssertFalse(notice.exists, "the notice doesn't come back for the same files")
     }
@@ -120,7 +120,7 @@ final class FileStatesTests: StarhopUITestCase {
         waitFor(notice, "the notice", timeout: 30)
         byID(app, "library.filesNotice.dismiss").tap()
         XCTAssertTrue(notice.waitForNonExistence(timeout: 5), "✕ puts the notice away")
-        XCTAssertFalse(byID(app, "library.unread").exists, "and doesn't open the list")
+        XCTAssertFalse(byID(app, "library.unread.clear").exists, "and doesn't open the list")
         try audit(app, "the Library, its notice put away", known: [.libraryTable, .sidebar, .demoBPMCells])
     }
 

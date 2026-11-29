@@ -68,11 +68,12 @@ import SwiftUI
 /// - `-StarhopFocus <title text>`: that song in the map's focus.
 /// - Screens for the whole-app audit (each opens one surface; `DebugSurfaceHost` presents the three that live in
 ///   a view's own state): `-StarhopAbout YES|acknowledgments` opens About (the sheet on iOS, Settings' About tab
-///   on the Mac) or goes straight to Acknowledgments, and with `-StarhopPro free|pro|lapsed` its purchase rows
-///   show each state. `-StarhopTapTempo YES` opens Tap Tempo for `-StarhopSong`'s song (over its page), and
-///   `-StarhopTapTempoBPM <bpm>` opens it with six taps at that tempo. `-StarhopRouteBetween <0-4>` opens Find a
-///   Path (`-StarhopRoute`) with that many songs between, and `-StarhopRouteNoPicker YES` leaves a missing end
-///   empty instead of opening Go to Song for it.
+///   on the Mac) or goes straight to Acknowledgments, and with `-StarhopPro free|pro|lifetime|lapsed` (and
+///   `-StarhopProDate`) its plan line and purchase rows show each state. `-StarhopAboutPanel YES` (Mac) opens the
+///   app menu's About panel, and the Mac's shot is of the panel. `-StarhopTapTempo YES` opens Tap Tempo for
+///   `-StarhopSong`'s song (over its page), and `-StarhopTapTempoBPM <bpm>` opens it with six taps at that tempo.
+///   `-StarhopRouteBetween <0-4>` opens Find a Path (`-StarhopRoute`) with that many songs between, and
+///   `-StarhopRouteNoPicker YES` leaves a missing end empty instead of opening Go to Song for it.
 ///   `-StarhopPicker after|before` opens the Song Picker (Add Next or Add Before) for `-StarhopFocus`'s song.
 ///   `-StarhopIdeaLookup YES` opens Go to Song for the first idea's words (a sheet on every device, the Mac's
 ///   in the popover's size). A set's share menu has no flag: a `Menu` can't be opened from outside, and what
@@ -164,8 +165,9 @@ import SwiftUI
 /// - `-StarhopSoak <step>`: one step of the two-device iCloud sync soak (docs/plans/sync.md, The soak),
 ///   then the app quits. `-StarhopSoakRun <tag>` names the run (`SoakDriver` has the steps). A soak launch is
 ///   Starhop Pro, since sync is.
-/// - Starhop Pro (App/Pro): `-StarhopPro free|pro|lapsed` forces that state and StoreKit isn't asked (read by
-///   `ProStore.debugStatus`); the UI tests pass `pro` unless a test says otherwise, and Tools/shots/shoot.sh
+/// - Starhop Pro (App/Pro): `-StarhopPro free|pro|lifetime|lapsed` forces that state and StoreKit isn't asked
+///   (read by `ProStore.debugStatus`), and `-StarhopProDate yyyy-MM-dd` gives it About's date (pro: renews then;
+///   lapsed: ended then); the UI tests pass `pro` unless a test says otherwise, and Tools/shots/shoot.sh
 ///   does too. `-StarhopDemoTransitions <n>` leaves the library holding exactly n transitions: made-up ones
 ///   top it up (between made-up songs once its own run out of pairs), and the last go if it has more, for the
 ///   free plan's 20. `-StarhopPlans <reason>` opens the plans sheet once the library is in, with that reason
@@ -261,6 +263,9 @@ enum DebugLaunch {
 
     /// The Mac opens Settings (`-StarhopOpenSettings`, or `-StarhopAbout` for its About tab).
     static var opensSettings: Bool { DebugFlags.bool("StarhopOpenSettings") || aboutMode != nil }
+
+    /// The Mac opens the app menu's About panel (`-StarhopAboutPanel YES`), and its shot is of the panel.
+    static var opensAboutPanel: Bool { DebugFlags.bool("StarhopAboutPanel") }
 
     /// The whole-file queue, for `-StarhopDemoFiles`.
     private static var fileReading: FullTrackQueue?

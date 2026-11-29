@@ -37,6 +37,8 @@ struct RootView: View {
     #if DEBUG && os(macOS)
     /// For `-StarhopOpenSettings` (App/Debug/DebugLaunch.swift).
     @Environment(\.openSettings) private var openSettings
+    /// For `-StarhopAboutPanel`.
+    @Environment(ProStore.self) private var pro
     #endif
 
     init(library: LibraryModel, pro: ProStore) {
@@ -221,6 +223,7 @@ struct RootView: View {
             await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
             #if os(macOS)
             if DebugLaunch.opensSettings { openSettings() }
+            if DebugLaunch.opensAboutPanel { AboutPanel.show(pro: pro, library: library) }
             #endif
             #endif
         }

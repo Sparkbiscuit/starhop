@@ -109,6 +109,90 @@
         }
       }
     },
+    "about.plan.ends" : {
+      "comment" : "About, under the version: a Starhop Pro subscription whose renewal is turned off, and the day it ends (\"Starhop Pro, ends Dec 12\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro, ends %@"
+          }
+        }
+      }
+    },
+    "about.plan.free" : {
+      "comment" : "About, under the version: the free plan, how many transitions are saved, then the free plan's limit (\"Free plan, 12 of 20 transitions.\"). See Plans follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free plan, %1$lld of %2$lld transitions."
+          }
+        }
+      }
+    },
+    "about.plan.lapsed" : {
+      "comment" : "About, under the version: Starhop Pro ended on that day, and nothing was taken away (\"Pro ended Nov 20. Everything you made stays.\"). See Plans follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro ended %@. Everything you made stays."
+          }
+        }
+      }
+    },
+    "about.plan.lapsedUndated" : {
+      "comment" : "About, under the version: Starhop Pro ended (the day isn't known), and nothing was taken away. See Plans follows it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro ended. Everything you made stays."
+          }
+        }
+      }
+    },
+    "about.plan.lifetime" : {
+      "comment" : "About, under the version: Starhop Pro bought once, for good.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro, for life"
+          }
+        }
+      }
+    },
+    "about.plan.pro" : {
+      "comment" : "About, under the version: a Starhop Pro subscription when the App Store hasn't said when it renews.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro"
+          }
+        }
+      }
+    },
+    "about.plan.renews" : {
+      "comment" : "About, under the version: a Starhop Pro subscription and the day it renews (\"Starhop Pro, renews Dec 12\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop Pro, renews %@"
+          }
+        }
+      }
+    },
     "about.privacy" : {
       "comment" : "About: the link to the privacy policy.",
       "extractionState" : "manual",
@@ -2689,18 +2773,6 @@
         }
       }
     },
-    "file.filterToken" : {
-      "comment" : "Library: the filter on screen, over the songs whose music files couldn't be read (\"Couldn't Read · 3\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't Read · %lld"
-          }
-        }
-      }
-    },
     "file.inCloud" : {
       "comment" : "Song page, the line under the numbers: the song's music file is in iCloud and not downloaded yet (state 11).",
       "extractionState" : "manual",
@@ -4681,6 +4753,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Title"
+          }
+        }
+      }
+    },
+    "library.unread.showAll" : {
+      "comment" : "Library, while it shows only the songs whose music files couldn't be read: the word that shows every song again. VoiceOver says \"Show All Songs\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All"
+          }
+        }
+      }
+    },
+    "library.unread.subtitle" : {
+      "comment" : "Library subtitle while it shows only the songs whose music files couldn't be read (\"4 couldn't be read\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld couldn't be read"
           }
         }
       }

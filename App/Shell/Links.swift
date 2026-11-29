@@ -35,7 +35,7 @@ extension AppModel {
     /// as it was left (on iPhone, the Map tab at its root); Add Songs; a song's page (pushed on iPhone, the
     /// inspector on iPad and the Mac), or a transition's editor (a sheet on iPhone, the inspector
     /// elsewhere). A song or transition waits for the library to open, and one that's gone since Spotlight
-    /// indexed it opens nothing. Listen opens Jot with From already listening.
+    /// indexed it opens nothing. Listen opens Jot with From already listening. Plans puts the plans sheet up.
     func open(_ link: StarhopLink, library: LibraryModel) async {
         switch link {
         case .jot:
@@ -61,6 +61,9 @@ extension AppModel {
             jotFromOutside(listening: true)
         case .addSongs:
             showAddSongs()
+        case .plans:
+            // Over whatever is open in the window, as Starhop Pro… in the menu does.
+            presentPlans(.upgrade)
         case let .song(id):
             guard await Self.waitForReady(library), library.song(id) != nil else { return }
             showSong(id)

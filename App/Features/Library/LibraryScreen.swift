@@ -28,8 +28,10 @@ import SwiftUI
 /// Files that couldn't be read (docs/design/analyzer-states.md, 16): when a run ends with failures new to
 /// him, one notice heads the Library (a row on iPhone, a bar over the table on iPad and the Mac). Opening it
 /// shows the Couldn't Read list (`AppModel.showsUnreadFiles`): the Library filtered to those songs in his
-/// sort, each with its reason after the artist, under a token that leaves it as Fits' does. Opening or
-/// dismissing the notice marks those failures seen, so it doesn't come back for them.
+/// sort, each with its reason after the artist. No token (desk/2026-11-28-app-audit.md, G): the subtitle says
+/// "4 couldn't be read", and a `goldText` "Show All" word in the toolbar, in the search field's row on iPad and
+/// the Mac, leaves it. Opening or dismissing the notice marks those failures seen, so it doesn't come back for
+/// them.
 struct LibraryScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -62,8 +64,7 @@ struct LibraryScreen: View {
                 // Ideas is a row at the top; it isn't a song, so it steps aside while a search is on.
                 LibraryPhoneList(
                     songs: songs, showsIdeas: query.isEmpty && fits == nil && !showsUnread, fits: fits,
-                    fitResults: fitResults, unreadCount: showsUnread ? unread.songs.count : nil,
-                    fileReasons: fileReasons, notice: notice, onOpenNotice: { openUnread(unread) },
+                    fitResults: fitResults, fileReasons: fileReasons, notice: notice, onOpenNotice: { openUnread(unread) },
                     catalog: query.isEmpty ? nil : catalog, onAdd: add
                 )
             } else {
@@ -81,8 +82,6 @@ struct LibraryScreen: View {
                             Group {
                                 if let fits {
                                     LibraryFitsToken(song: fits)
-                                } else if showsUnread {
-                                    LibraryUnreadToken(count: unread.songs.count)
                                 } else if let notice {
                                     LibraryFilesNoticeBar(count: notice) {
                                         openUnread(unread)
@@ -134,7 +133,10 @@ struct LibraryScreen: View {
         }
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(subtitle(showing: songs.count, searching: !query.isEmpty || fits != nil || showsUnread, work: work))
+        .navigationSubtitle(subtitle(
+            showing: songs.count, searching: !query.isEmpty || fits != nil, unread: showsUnread ? unread.songs.count : nil,
+            work: work
+        ))
         // The list leaves when its last song has been read or found: there's nothing left in it.
         .onChange(of: unread.songs.isEmpty) { _, isEmpty in
             if isEmpty { app.showsUnreadFiles = false }
@@ -155,6 +157,13 @@ struct LibraryScreen: View {
         .navigationBarTitleDisplayMode(app.isCompact ? .large : .inline)
         #endif
         .toolbar {
+            // The Couldn't Read list's way out: a word, not a token.
+            if showsUnread {
+                ToolbarItem(placement: .primaryAction) {
+                    LibraryShowAllButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             if app.isCompact {
                 ToolbarItem(placement: .primaryAction) {
                     LibrarySortMenu()
@@ -212,7 +221,11 @@ struct LibraryScreen: View {
         if actions.addSongs([song]) != nil { Haptics.lightImpact() }
     }
 
-    private func subtitle(showing shown: Int, searching: Bool, work: LibraryWork?) -> Text {
+    /// "4 couldn't be read" in the Couldn't Read list (`unread` is how many), "2 of 4 songs" with a search in it.
+    private func subtitle(showing shown: Int, searching: Bool, unread: Int?, work: LibraryWork?) -> Text {
+        if let unread {
+            return searching ? Text(.libraryCountFiltered(shown, total: unread)) : Text(.libraryUnreadSubtitle(unread))
+        }
         if searching { return Text(.libraryCountFiltered(shown, total: library.songs.count)) }
         guard let work else { return Text(.libraryCount(library.songs.count)) }
         // Two facts, the count and what's happening: "271 songs · finding 240 in Apple Music".
@@ -253,8 +266,7 @@ private struct LibraryPhoneList: View {
     let fits: Song?
     /// While it is, what the mix check says about each song after it, for the rows' bands.
     let fitResults: [String: MixCheckResult]
-    /// In the Couldn't Read list: how many, for its token, and each row's reason.
-    let unreadCount: Int?
+    /// In the Couldn't Read list: each row's reason.
     let fileReasons: [String: LocalizedStringResource]
     /// Files that couldn't be read, new since he last looked: the notice's count.
     let notice: Int?
@@ -292,14 +304,6 @@ private struct LibraryPhoneList: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                 }
             }
-            if let unreadCount {
-                Section {
-                    LibraryUnreadToken(count: unreadCount)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                }
-            }
             if showsIdeas {
                 Section {
                     if let notice {
@@ -328,7 +332,7 @@ private struct LibraryPhoneList: View {
                     SongRow(song: song, fit: fitResults[song.id], fileReason: fileReasons[song.id])
                         // No line between the search field and the first song, when it is the first row.
                         .listRowSeparator(
-                            !showsIdeas && fits == nil && unreadCount == nil && song.id == songs.first?.id ? .hidden : .automatic,
+                            !showsIdeas && fits == nil && song.id == songs.first?.id ? .hidden : .automatic,
                             edges: .top
                         )
                         .listRowBackground(Color.clear)
