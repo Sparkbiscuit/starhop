@@ -5,7 +5,9 @@ App Store Connect, Featuring, Nominations. Apple's help (nominate-your-app-for-f
 - Everything stays editable after submission except the type and the related apps, so a date that moves can be fixed later.
 - Apple asks for at least 3 weeks' notice. The launch is under that, so this nomination is a long shot, but it's free. The January update gets the full notice (launch-plan.md).
 
-**Submitting sends it to Apple's editors, so it needs Nick's yes.** Claude saves it as a draft.
+**Nick said yes** (2026-11-29: "yes I do plan to try for nomination", and to mention he's a student developer). The lead submits it once the sync soak's result is in, since the description names iCloud sync.
+
+**In App Store Connect as a draft** (2026-11-29, ID abc27a18-997b-4a73-8dbc-2eeb903840c7): name, type, the 927-character description below (the form allows 1,000), Dec 8 to 15, platforms iPhone, iPad and macOS, the site as supplemental material, and the helpful details below. Related Apps lists only Starhop, though the dashboard reads "(1 more)".
 
 ## Fields
 
@@ -13,16 +15,14 @@ App Store Connect, Featuring, Nominations. Apple's help (nominate-your-app-for-f
 
 **Type:** App Launch
 
-**Description:**
+**Description (1,000), as entered:**
 
 ```text
-Starhop is a new planning app for DJs on iPhone, iPad and Mac, made by an independent developer who DJs.
+Starhop is a new planning app for DJs on iPhone, iPad and Mac, made by a student developer who DJs.
 
-DJs keep the transitions that work in notes apps and screenshots. Starhop turns them into a map. Save a transition in seconds, from the app, a widget, Control Center, the Action button or Siri, and Starhop draws the library as a night sky of songs: every song a star in the color of its key, with the transitions you've proven drawn between them. Find a Path finds the way from what's playing to a request through mixes you trust. Booth is the screen for the night: big type, the screen stays on, and a Live Activity on the Lock Screen and in the Dynamic Island shows what's playing and what's next.
+DJs keep the transitions that work in notes apps and screenshots. Starhop turns them into a map. Save a transition in seconds, from the app, a widget, Control Center, the Action button or Siri, and the library becomes a night sky of songs: each star in the color of its key, with the transitions you've proven drawn between them. Find a Path finds the way from what's playing to a request. Booth is the screen for the night, with a Live Activity on the Lock Screen and in the Dynamic Island.
 
-It's native on all three platforms in SwiftUI: a Liquid Glass design and icon, widgets and Controls, App Intents and Siri, Live Activities, Mac menus, windows and keyboard shortcuts, the iPad sidebar and drag and drop, layouts for iPhone Duo, Listen (ShazamKit) to name the songs in a mix you hear out, Apple Music search, previews and playback (all free), and iCloud sync. No account, no ads, and no data collected.
-
-Starhop never touches audio. It works beside the DJ app you already use.
+Native in SwiftUI on all three: Liquid Glass, widgets and Controls, App Intents, Live Activities, Mac menus and shortcuts, the iPad sidebar, iPhone Duo layouts, ShazamKit, free Apple Music search and playback, and iCloud sync. No account, no ads, no data collected. It never touches audio; it works beside the DJ app you already use.
 ```
 
 **Publish date:** a range, Tuesday Dec 8 to Tuesday Dec 15, 2026. Edit it once App Review clears.
@@ -38,11 +38,10 @@ Starhop never touches audio. It works beside the DJ app you already use.
 - the TestFlight public link, once Nick opens external testing
 - the trailer, once Nick approves it
 
-**Helpful details:**
+**Helpful details (500), as entered:**
 
 ```text
-Accessibility: [fill from the App Accessibility labels once they're checked on the release build].
-Starhop is a one-person project: designed, built and tested by a DJ for the way DJs actually prep.
+Starhop is a one-person project by a student developer who DJs: designed, built and tested for the way DJs actually prep. It's free to start, every Apple Music feature is free for everyone, and if Starhop Pro ends nothing is locked away: the library stays visible, playable and exportable.
 ```
 
-Add "student developer" only if Nick wants it there: it's his detail to share.
+Add an accessibility line once the App Accessibility labels are checked (211 characters are left).
