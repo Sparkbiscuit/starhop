@@ -54,16 +54,22 @@ def space(sp, drawn):
     for n, (u, path) in drawn.items():
         b = path.bounds
         l0, r0 = b[0], b[2]
-        if len(n) == 1 and n.isalpha():
-            t, top, depth = tl["lower" if n.islower() else "upper"]
+        figure = n in getattr(sp, "figures", ())
+        if (len(n) == 1 and n.isalpha()) or figure:
+            t, top, depth = tl["lower" if n.islower() and not figure else "upper"]
             li, ri, l0, r0 = _inside(path, top, depth, band)
             lsb, rsb = t - li, t - ri
-            if sp.floor is not None:
+            floor = getattr(sp, "fig_floor", None) if figure else None
+            floor = sp.floor if floor is None else floor
+            if floor is not None:
                 # Open shapes (v, w, x, y, the s, the c) get little side from area alone: none comes nearer its
-                # edge than this.
-                lsb, rsb = max(lsb, sp.floor), max(rsb, sp.floor)
+                # edge than this. Figures (the face's) have a floor of their own: open ones (2, 4, 7) sit among
+                # rounds and stems in a number and want more room than a letter does among letters.
+                lsb, rsb = max(lsb, floor), max(rsb, floor)
         else:
-            lsb, rsb = {"period": (50, 50), "comma": (44, 50)}.get(n, (40, 40))
+            sides = {"period": (50, 50), "comma": (44, 50)}
+            sides.update(getattr(sp, "sides", {}))
+            lsb, rsb = sides.get(n, (40, 40))
         a = adj.get(n, (0, 0))
         lsb, rsb = lsb + a[0], rsb + a[1]
         out[n] = (int(round(r0 - l0 + lsb + rsb)), lsb - l0, path)
@@ -75,10 +81,11 @@ KERN = [("Y", list("aceosdgq"), -70), ("Y", list("mnprtuvwxyz"), -44), ("Y", ["c
         ("S", ["t"], -6)]
 
 
-def build(key, specs=r4.SPECS):
+def build(key, specs=r4.SPECS, glyph_fn=None, family=None, ps=None, out=None, style="Regular", version=None):
+    """One Spec to an OTF. The rounds' sheets take the defaults; the finished face (full.py) names its own."""
     sp = specs[key]
-    out = os.path.join(HERE, "fonts", f"r{sp.rnd}")
-    drawn = r4.glyphs(sp)
+    out = out or os.path.join(HERE, "fonts", f"r{sp.rnd}")
+    drawn = (glyph_fn or r4.glyphs)(sp)
     metrics = space(sp, drawn)
     order = [".notdef", "space"] + list(drawn)
     fb = FontBuilder(1000, isTTF=False)
@@ -103,13 +110,15 @@ def build(key, specs=r4.SPECS):
         cs[n] = pen.getCharString()
         b = path.bounds
         hmtx[n] = (adv, int(round(b[0] + dx)))
-    family = f"Starhop R{sp.rnd} " + sp.name
-    ps = f"StarhopR{sp.rnd}-" + sp.name
+    family = family or f"Starhop R{sp.rnd} " + sp.name
+    ps = ps or f"StarhopR{sp.rnd}-" + sp.name
+    version = version or f"0.{sp.rnd}"
     fb.setupCFF(ps, {"FullName": family, "FamilyName": family, "Weight": "Semibold"}, cs, {})
     fb.setupHorizontalMetrics(hmtx)
     fb.setupHorizontalHeader(ascent=920, descent=-280)
-    fb.setupNameTable({"familyName": family, "styleName": "Regular", "uniqueFontIdentifier": ps + f"-0.{sp.rnd}",
-                       "fullName": family, "psName": ps, "version": f"Version 0.{sp.rnd}",
+    fb.setupNameTable({"familyName": family, "styleName": style, "uniqueFontIdentifier": ps + f"-{version}",
+                       "fullName": family if style == "Regular" else f"{family} {style}", "psName": ps,
+                       "version": f"Version {version}",
                        "copyright": "Copyright 2026 Nicholas Christoforakis. Drawn for Starhop."})
     fb.setupOS2(sTypoAscender=920, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=980, usWinDescent=320,
                 sxHeight=sp.X, sCapHeight=sp.C, usWeightClass=600, achVendID="STHP", fsType=0)

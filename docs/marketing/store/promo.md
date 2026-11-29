@@ -180,6 +180,18 @@ Tried and not shown (`r6.TRIED`):
 
 **After the pick.** The face has only what the captions use: lowercase, H, S and Y, the comma and the period. Before it goes into anything else, it needs the remaining capitals, the figures and the punctuation, drawn by the same rules and proofed the same way.
 
+### The finished face: Starhop Semibold
+
+Nick picked F2 ("F2 is perfect. Let's carry it forward."). It's now a whole face: every capital, the figures and the punctuation, drawn by F2's rules (docs/design/face.md, "The finished face"). The sheet is `promo/fonts/face-starhop.png`. It shows the character set, store frames 1 and 2 set in it, and eight of the store's captions.
+
+- **The capitals** take the lowercase's parts at cap height. The C, G, J and S end on the slant, and B, D, P and R share one bowl, flat off the stem and then F2's round.
+- **The figures** sit at cap height, a touch lighter than the capitals, spaced so a number like 2026.11.29 or 128 BPM reads evenly.
+- **The marks** cover what the store, the site and the trailer's titles use: quotes curly and straight, three dashes, brackets, arrows, the middle dot, %, $, & and @.
+
+Proofed at 300 to 600 points glyph by glyph, then in the captions. Fixed on the way: A's counter (it was closing at this weight), Q's tail, slivers left beside the 2's, the 3's and the ?'s ends, the 1's flag, the 5's joint, the 2's foot, the & and the @ (both redrawn), and figures spaced too tight.
+
+Not yet in it: accents, ©, ™. Next: fold it in where the captions are drawn (visual-system.md, drawCaption, and the store compositor after telling the lead), then Frame B.
+
 ## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
 
 Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
@@ -207,6 +219,6 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29; Nick: combine all three, slightly nearer SF. Round 6 (`fonts6-store-01`, the three in one at 30% and 60% toward SF) made 2026-11-29. **Nick picked F2** (2026-11-29, "F2 is perfect"). Next: the rest of the face (the other capitals, the figures, the punctuation), then Frame B. |
+| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29; Nick: combine all three, slightly nearer SF. Round 6 (`fonts6-store-01`, the three in one at 30% and 60% toward SF) made 2026-11-29. **Nick picked F2** (2026-11-29, "F2 is perfect"). Finished 2026-11-29 as Starhop Semibold (`face-starhop`: every capital, the figures, the punctuation); with Nick. Next: Frame B. |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
