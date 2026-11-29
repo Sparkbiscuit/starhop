@@ -1,0 +1,131 @@
+// The store screenshots in the final style: visual-system.md's frame (the real screen at 84%, the caption in
+// New York Bold, the hop running on across the set) on the promo sky (kit.swift: far stars, the app's nebula, the
+// route's light). The sky is one panorama the width of the whole set, cut into frames, so the clouds and the hop
+// run on from each frame into the next as you swipe.
+import SwiftUI
+
+/// The raw frames from Tools/storeshots/capture.sh. They live in the main checkout's build/, so worktrees find them
+/// through PROMO_RAW (run.sh sets it).
+let rawRoot = ProcessInfo.processInfo.environment["PROMO_RAW"] ?? "build/storeshots/raw"
+
+struct StoreShot {
+    var raw: String            // e.g. "phone/01-sky.png"
+    var caption: [String]      // the lines, as screenshots.md breaks them
+    var pro: Bool
+}
+
+/// The iPhone set's sky, in panorama coordinates (x in frame widths, y in frame heights).
+enum StoreSky {
+    static let frames = 2
+    /// Clouds in the colours of the screens they sit beside: the whole wheel's cool side round the sky, the route's
+    /// blues and teals round the route. Placed in the margins and the band above the screens, where they show,
+    /// and kept off the captions' middles.
+    static let clouds: [(Double, Double, String, Double)] = [
+        (-0.04, 0.10, "9A", 1.2), (0.10, 0.30, "10A", 0.9), (-0.02, 0.62, "7A", 0.9), (0.04, 0.90, "6A", 0.7),
+        (0.82, 0.08, "10A", 1.1), (0.96, 0.32, "11A", 1.0), (1.02, 0.52, "11A", 1.0), (1.00, 0.80, "10B", 0.8),
+        (1.22, 0.30, "12A", 0.8), (1.70, 0.24, "1A", 0.9), (1.98, 0.12, "2A", 0.8), (2.02, 0.56, "12A", 0.9),
+        (1.96, 0.86, "9A", 0.8), (0.50, 0.26, "9B", 0.35), (1.50, 0.27, "11B", 0.35),
+    ]
+    /// The hop: cubic segments (start, control, control, end). Frame 1 starts at its star; each frame's star is
+    /// where its line crosses the band between caption and screen.
+    static let thread: [[(Double, Double)]] = [
+        [(0.28, 0.212), (0.50, 0.150), (0.80, 0.500), (1.00, 0.505)],
+        [(1.00, 0.505), (1.20, 0.510), (1.24, 0.200), (1.56, 0.214)],
+        [(1.56, 0.214), (1.76, 0.222), (1.84, 0.600), (2.00, 0.620)],
+    ]
+    static let stars: [(Double, Double)] = [(0.28, 0.212), (1.56, 0.214)]
+}
+
+struct StoreFrame: View {
+    var index: Int
+    var shot: StoreShot
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height, k = w / 1320  // spec numbers are on the 1320 canvas
+            let ox = -Double(index) * w
+            func P(_ p: (Double, Double)) -> CGPoint { CGPoint(x: p.0 * w + ox, y: p.1 * h) }
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Ink.night))
+            drawFarStars(&ctx, size: size, seed: 200 + UInt64(index), boost: 2.2, density: 1.1)
+            // The panorama's clouds, rendered for the whole set and placed so this frame shows its slice.
+            let clouds = skyClouds(StoreSky.clouds, unit: size, sigma: w * 0.16, peak: 0.16)
+            var pano = ctx
+            pano.translateBy(x: ox, y: 0)
+            drawNebula(&pano, clouds: clouds, in: CGRect(x: 0, y: 0, width: w * Double(StoreSky.frames), height: h), noisePeriod: w * 0.35)
+            // The hop, in the route's light: the three halo strokes and the core, gold.
+            var path = Path()
+            for seg in StoreSky.thread {
+                path.move(to: P(seg[0]))
+                path.addCurve(to: P(seg[3]), control1: P(seg[1]), control2: P(seg[2]))
+            }
+            drawGoldThread(&ctx, path, core: 6 * k)
+            // The screen: 84% wide, its top at 24%, the device's corner radius, a hairline edge.
+            if let img = loadImage("\(rawRoot)/\(shot.raw)") {
+                let sw = w * 0.84, sh = sw * Double(img.height) / Double(img.width)
+                drawScreen(&ctx, img, in: CGRect(x: (w - sw) / 2, y: h * 0.24, width: sw, height: sh), radius: 152 * k, edge: 2 * k)
+            }
+            // The frame's star, over the line, in the app's own drawing.
+            for st in StoreSky.stars {
+                let p = P(st)
+                if p.x > -100 && p.x < w + 100 {
+                    drawStar(&ctx, at: p, color: Ink.gold, magnitude: .first, scale: 2.0 * k / 0.914, glow: 1.6)
+                }
+            }
+            // The caption: New York Bold, centred in the top 21%, the Pro tag under it in ink2.
+            drawCaption(&ctx, shot.caption, size: 104 * k, pro: shot.pro, centerX: w / 2, centerY: h * 0.21 / 2, gap: 12 * k)
+        }
+    }
+}
+
+// MARK: - The frame's parts, shared with the site and social pieces
+
+/// The hop in the route's light: Find a Path's three halo strokes (14, 9, 5 at 5%, 8%, 12%, lifted half again for
+/// a still) and its core, in gold, at `core` wide.
+func drawGoldThread(_ ctx: inout GraphicsContext, _ path: Path, core: Double) {
+    let s = core / 3.2
+    var glow = ctx
+    glow.blendMode = .plusLighter
+    for (lw, a) in [(14.0, 0.05), (9.0, 0.08), (5.0, 0.12)] {
+        glow.stroke(path, with: .color(Ink.gold.opacity(a * 1.5)), style: StrokeStyle(lineWidth: lw * s, lineCap: .round))
+    }
+    ctx.stroke(path, with: .color(Ink.gold.opacity(0.95)), style: StrokeStyle(lineWidth: core, lineCap: .round))
+}
+
+/// A real screen, no device: the screen's own corner radius and a hairline edge, white at 12%.
+func drawScreen(_ ctx: inout GraphicsContext, _ img: CGImage, in rect: CGRect, radius: Double, edge: Double) {
+    let shape = Path(roundedRect: rect, cornerRadius: radius, style: .continuous)
+    ctx.fill(shape, with: .color(Ink.night))
+    var screen = ctx
+    screen.clip(to: shape)
+    screen.draw(Image(decorative: img, scale: 1), in: rect)
+    ctx.stroke(shape, with: .color(.white.opacity(0.12)), lineWidth: edge)
+}
+
+/// The caption: New York Bold in ink1, 1.08 line height, centred on `centerY` as a block that always leaves room
+/// for the Pro tag (so frames with and without it line up); the tag in ink2 at 60%.
+func drawCaption(_ ctx: inout GraphicsContext, _ lines: [String], size fs: Double, pro: Bool, centerX: Double, centerY: Double, gap: Double, reserveTag: Bool = true) {
+    let lh = fs * 1.08, proSize = fs * 0.6
+    let block = Double(lines.count) * lh + (reserveTag ? gap + proSize * 1.1 : 0)
+    var y = centerY - block / 2 + lh / 2
+    for line in lines {
+        let t = Text(line).font(.system(size: fs, weight: .bold, design: .serif)).tracking(-0.005 * fs).foregroundColor(Ink.ink1)
+        ctx.draw(t, at: CGPoint(x: centerX, y: y))
+        y += lh
+    }
+    if pro {
+        let t = Text("Pro").font(.system(size: proSize, weight: .bold, design: .serif)).foregroundColor(Ink.ink2)
+        ctx.draw(t, at: CGPoint(x: centerX, y: y - lh / 2 + gap + proSize * 0.55))
+    }
+}
+
+/// Clouds from a list of (x, y, key, strength) in fractions of `unit`.
+func skyClouds(_ list: [(Double, Double, String, Double)], unit: CGSize, sigma: Double, peak: Double, seed: UInt64 = 0) -> [Cloud] {
+    list.flatMap { c -> [Cloud] in
+        cloudsAround([(CGPoint(x: c.0 * unit.width, y: c.1 * unit.height), Key(c.2))], sigma: sigma, peak: peak * c.3, satellites: 3, spread: 1.5,
+                     seed: seed &+ UInt64(abs(Int(c.0 * 1000 + c.1 * 100))))
+    }
+}
+
+let storeShots: [StoreShot] = [
+    StoreShot(raw: "phone/01-sky.png", caption: ["Your transitions,", "mapped"], pro: false),
+    StoreShot(raw: "phone/02-route.png", caption: ["Find the way", "to any request"], pro: true),
+]

@@ -12,4 +12,10 @@ if [[ ! -x $bin || $newest -nt $bin ]]; then
   swiftc -O -swift-version 5 -module-name Promo -o "$bin" "${srcs[@]}"
 fi
 cd "$root"
+# The raw store frames live in the main checkout's build/ (a worktree has none of its own).
+if [[ -z ${PROMO_RAW:-} ]]; then
+  PROMO_RAW="$root/build/storeshots/raw"
+  [[ -d $PROMO_RAW ]] || PROMO_RAW="$(cd "$(git -C "$root" rev-parse --git-common-dir)/.." && pwd)/build/storeshots/raw"
+  export PROMO_RAW
+fi
 "$bin" "${1:-all}" "${2:-build/promo}"

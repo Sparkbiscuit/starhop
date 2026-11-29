@@ -17,5 +17,13 @@ MainActor.assumeIsolated {
     render("iap-lifetime") { writePNG(LifetimeArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-lifetime.png")) }
     render("iap-monthly") { writePNG(MonthlyArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-monthly.png")) }
     render("retention-3840") { writePNG(RetentionArt(), points: CGSize(width: 1920, height: 1080), scale: 2, to: out.appending(path: "retention-3840.png")) }
+    for (i, shot) in storeShots.enumerated() {
+        let name = "store-" + (shot.raw as NSString).lastPathComponent.replacingOccurrences(of: ".png", with: "")
+        render(name) { writePNG(StoreFrame(index: i, shot: shot), points: CGSize(width: 1206, height: 2622), scale: 1, to: out.appending(path: name + ".png")) }
+    }
+    render("site-sky-wide") { writePNG(SiteHero(preview: false), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-sky-wide.png")) }
+    render("site-hero-preview") { writePNG(SiteHero(preview: true), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-hero-preview.png")) }
+    render("social-still") { writePNG(SocialPost(tall: false), points: CGSize(width: 1080, height: 1350), scale: 1, to: out.appending(path: "social-still.png")) }
+    render("social-cover") { writePNG(SocialPost(tall: true), points: CGSize(width: 1080, height: 1920), scale: 1, to: out.appending(path: "social-cover.png")) }
     render("retention-5244") { writePNG(RetentionArt(), points: CGSize(width: 2622, height: 1475), scale: 2, to: out.appending(path: "retention-5244.png")) }
 }
