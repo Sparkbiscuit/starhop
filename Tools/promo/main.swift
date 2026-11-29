@@ -31,6 +31,7 @@ MainActor.assumeIsolated {
         }
     }
     renderFontSheets(which, out: out)
+    renderLookdevSheet(which, out: out)
     renderIconLayers(which, root: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
     render("site-sky-wide") { writePNG(SiteHero(preview: false), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-sky-wide.png")) }
     render("site-hero-preview") { writePNG(SiteHero(preview: true), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-hero-preview.png")) }
