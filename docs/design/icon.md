@@ -43,6 +43,33 @@ M3 step 5 asks for the icon "with Nick's eye". Three finished directions, each r
 
 Whichever Nick picks, `make-icon.py` (for 1) or a one-line change to its direction (for 2 or 3) writes App/Resources/AppIcon.icon.
 
+## Alternatives, 2026-11-28 night (for Nick's pick at the cut)
+
+Nick, on the first Yearly art: it "reads as almost a religious symbol... (that's my gripe with the current app icon as well. Idk why. Food for thought.)" His instinct is right about the source: the Rose Window is a cathedral's rose window, a radial wheel of glass with a gold star at its heart, and its runner-up, Gilded Sky, is a chapel vault. The three eight-pointed gold stars of the hop add to it: an eight-pointed radiant gold star is the Star of Bethlehem.
+
+Two alternatives keep the icon's identity (the key colours, a hop, the night) and lose the window, the radial panes and the haloed centre. Both are the Star Map's own drawing (the app's nebula renderer, the map's round white-hot stars, Find a Path's route light), so the icon, the promo and the app are one look. Sheets:
+
+- [icon-alternatives/sizes.png](icon-alternatives/sizes.png): now and both alternatives at the 1024 and at 64pt (Home Screen, App Store search), 40pt (Spotlight) and 29pt (Settings), on dark and light.
+- [icon-alternatives/alt-three.png](icon-alternatives/alt-three.png) and [alt-one.png](icon-alternatives/alt-one.png): each on an iPhone Home Screen, dark and light, and in the Mac's Dock.
+
+| | What it is |
+|---|---|
+| **Now: Rose Window** | The shipping icon. |
+| **A. Three Stars** (my pick) | The mark's two hops arching between three round stars, a key colour, another, then gold, over a full tile of nebula in the wheel's colours. |
+| **B. One Hop** | A key star to the gold, close. The boldest at 29pt. |
+
+**My pick is A.** It's the mark (hop, hop), it reads at every size, and it looks like nothing else on a Home Screen while looking like everything else of ours. The Rose Window is still the most distinctive at 29pt; it's Nick's to keep if the church read doesn't bother him once it's named.
+
+What a pick moves:
+- **A or B** changes `StarhopMark` (first launch, About) from three eight-pointed gold stars to the icon's round stars: an App/ change for an agent that may touch it.
+- **B** is too close to the Monthly purchase art (one hop to a gold star). Apple won't take the app icon as a purchase image, so Monthly would be redrawn.
+- **Either** is written to `App/Resources/AppIcon.icon` from its layers: `Tools/promo/run.sh icon` draws them into build/icon/, `Tools/icon/alternatives.py` builds and renders the bundles; make-icon.py gets a line to copy the picked one.
+
+How it got here (three rounds, all in `Tools/promo/icon.swift`'s header):
+1. **Illustration, not icon.** A comet-like hop, three stars on a thin rising line, the ring of stars tipped. Mostly black with thin lines: a scratch on a dark tile at 29pt. The rising line read as a stock chart.
+2. **Bold glass.** Glossy balls on thick pipes read as a molecule model; the wheel's rings as tipped glass read as a 3D pie chart, or a roulette wheel with its ball.
+3. **The Star Map's own drawing** on a full tile of nebula. A teal-and-violet cloud was every astronomy app's palette, so the nebula now runs across the wheel: greens high left, blues by the first star, violet behind the gold, magentas and reds low right.
+
 ## What the process taught (keep this)
 
 - **Glow is the tell.** Lens flares, fog blooms, perfect gradients and gradient comets read as generated art. Round 1 had all four.
@@ -50,3 +77,6 @@ Whichever Nick picks, `make-icon.py` (for 1) or a one-line change to its directi
 - **Start from a craft with a source, then draw its material:** glass that light passes through, leaf that catches it, ink on paper. A direction with no source is decoration.
 - **Code is honest at geometry and at light on a surface, and dishonest at imitating a hand.** One Stroke, a brushed circle, failed for that reason. Its open circle with a star in the gap also read as a crescent and star, which a mark must never echo. It stays in the script (`directions.py stroke`) as a record.
 - **Test the silhouette at 29pt** before the detail. A ring of colour, a gold star or a blue field each has to stand alone.
+- **An icon fills its tile.** A drawing on black with thin lines is an illustration; at 29pt it's a scratch. Colour has to cover the tile and the shapes have to be bold.
+- **No spikes, no eight points.** Four hairline spikes become the AI sparkle at 29pt, and an eight-pointed radiant gold star is the Star of Bethlehem. The Star Map's own round star is ours.
+- **Check what a 3D object reads as.** A tipped segmented ring is a pie chart; balls on sticks are a molecule.

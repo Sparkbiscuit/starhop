@@ -31,7 +31,7 @@ Tools/promo/run.sh iap
 
 | Piece | File | The picture |
 |---|---|---|
-| Pro Yearly (1024) | `promo/iap-yearly.png` | **One turn of the wheel.** The 24 keys as the Wheel lays them out, each in its cloud with the hub quiet. A route runs once round the twelve majors in their colours and starts and ends at a gold first-magnitude star at the top. |
+| Pro Yearly (1024) | `promo/iap-yearly.png` | **One turn of the Wheel, without the emblem** (redone 2026-11-28 night; before and after in `promo/iap-yearly-sheet.png`). The first version was the Wheel face on, a gold star at its crown, and Nick read it as "almost a religious symbol". Now the Wheel is tipped back and turned, as look-board C shows it, large enough to leave the frame on the right, so it's a place the eye is in, not an object on a plate. The route goes once round the majors from a gold star on the near left: gold is a point on the year, not its crown. Stars vary in brightness and the route has no arrival dots, since evenly spaced beads in a ring are the rosary again. Tried and dropped on the way: the same Wheel from low across its plane, one open turn of a spiral, twelve stars in a loose loop, and a filled-in sky (too close to Lifetime at 60pt). |
 | Pro Lifetime (1024) | `promo/iap-lifetime.png` | **The road that doesn't end.** A sky of small constellations with one long route across it, entering bottom left and leaving top right, a gold star partway. |
 | Pro Monthly (1024) | `promo/iap-monthly.png` | **One hop.** 8A to a gold star, large, with their clouds between. |
 | Retention (3840 × 2160, 5244 × 2950) | `promo/retention-3840.png`, `promo/retention-5244.png` | **Your sky, waiting.** Eight stars and their saved lines in key colours, in their clouds, composed in the middle so either shape crops cleanly. Nothing gold: gold is for buying, not leaving. |
@@ -70,8 +70,8 @@ The in-app nebula mocks, with the reasons, are in `docs/design/nebula-moments.md
 
 ## Batch 4: the storyboard sheet and the preview board
 
-- **The storyboard sheet** (`promo/storyboard-sheet.pdf`, US Letter landscape, six pages): four panels a page, each a 16:9 sketch box with its shot number, bars and time, what's on screen, the camera move and the caption, pre-filled from video.md's trailer beat map (14 shots). The camera moves are in grey as suggestions. The last two pages are blank for shots Nick adds. It prints, or takes a pencil in any PDF app on the iPad.
-- **The App Store preview board** (`promo/preview-board.png`, with each frame as `promo/preview-bar<N>.png` at the iPhone preview's 886 × 1920): video.md's preview beat map as frames, nine of its fourteen bars (the held bars repeat their frame). Each frame is a real screen at 84% under the caption band on the promo sky, as the preview will be, with no gold line. The screens are today's store shots and gate shots standing in for the takes; Booth's two are the redesigned Booth from the gate shots, from the app's seed data rather than the demo library, so the takes replace them.
+- **The storyboard sheet** (`promo/storyboard-sheet.pdf`, US Letter landscape, six pages): four panels a page, each a 16:9 sketch box with its shot number, bars and time, what's on screen, the camera move and the caption, pre-filled from video.md's trailer beat map (14 shots). Every panel is one fixed size on every page (fixed 2026-11-28 night: a long "On screen" line used to shrink its box, so boxes on a page differed; now each box is 326 × 183pt, measured on all six pages). The camera moves are in grey as suggestions. The last two pages are blank for shots Nick adds. It prints, or takes a pencil in any PDF app on the iPad.
+- **The App Store preview board** (`promo/preview-board.png`, with each frame as `promo/preview-bar<N>.png` at the iPhone preview's 886 × 1920): video.md's preview beat map as frames, nine of its fourteen bars (the held bars repeat their frame). Each frame is a real screen at 84% under the caption band on the promo sky, as the preview will be, with no gold line. The screens are today's store shots and gate shots standing in for the takes; Booth's two (bars 5 and 7) were gate shots, which are **Nick's real library**, not seed data; that was wrong for anything promotional. They're now "shot pending" panels until the store capture's two preview-booth lines run with `-StarhopDemoStore YES`, and the board re-renders with them. Every take, and everything that ships, comes from the fictional demo library: no real artist or song name.
 - The preview stays real app footage throughout (App Review 2.3.4). The nebula is only in the band, never over the screen.
 
 ## Batch 5: the title face (for Nick's pick)
@@ -98,13 +98,14 @@ Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default an
 
 | Piece | Status |
 |---|---|
-| Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28. **Held for Nick.** |
+| Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28; Yearly redone that night. **Held for Nick.** |
 | Retention image (both sizes) | Made 2026-11-28. **Held for Nick.** |
 | Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
 | Site hero sky | Made 2026-11-28. **Held for Nick.** |
 | Social still and cover | Made 2026-11-28. **Held for Nick.** |
 | Trailer look board | Made 2026-11-28. **For Nick to pick.** |
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
-| Storyboard sheet | Made 2026-11-28. **For Nick to sketch into.** |
-| Preview board (iPhone) | Draft 2026-11-28. **For Nick.** |
+| Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
+| Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
 | Title-face sheets | Made 2026-11-28 night. **For Nick to pick** (my pick C, SF Pro Display Semibold). |
+| Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |

@@ -229,7 +229,7 @@ func drawLine(_ ctx: inout GraphicsContext, _ c: Curve, from: Color, to: Color, 
 /// A route's hop as Find a Path lights it: three widening strokes of light added under the taper (14, 9 and 5pt
 /// at 5%, 8% and 12%), then the 3.2pt taper at 95%, then the arrival dot. `haloBoost` lifts the halo for a
 /// picture seen small.
-func drawRouteHop(_ ctx: inout GraphicsContext, _ c: Curve, from: Color, to: Color, scale: Double = 1, haloBoost: Double = 1, core: Double = 3.2) {
+func drawRouteHop(_ ctx: inout GraphicsContext, _ c: Curve, from: Color, to: Color, scale: Double = 1, haloBoost: Double = 1, core: Double = 3.2, arrival: Bool = true) {
     var glow = ctx
     glow.blendMode = .plusLighter
     for (w, a) in [(14.0, 0.05), (9.0, 0.08), (5.0, 0.12)] {
@@ -237,6 +237,7 @@ func drawRouteHop(_ ctx: inout GraphicsContext, _ c: Curve, from: Color, to: Col
                     style: StrokeStyle(lineWidth: w * scale, lineCap: .round))
     }
     ctx.fill(taper(c, width: core * scale), with: .linearGradient(Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]), startPoint: c.start, endPoint: c.end))
+    guard arrival else { return }
     let d = 3.0 * scale
     ctx.fill(Path(ellipseIn: CGRect(x: c.end.x - d, y: c.end.y - d, width: d * 2, height: d * 2)), with: .color(to))
 }
