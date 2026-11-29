@@ -319,6 +319,24 @@ def report(song: Song, l=None, r=None):
         "limiterMaxGrDb": round(song.limiter_gr, 2), "limiterOver1dBPct": round(song.limiter_over1, 2),
         "glueMaxGrDb": round(song.glue_gr, 2),
     }
+    out["b150_500_minus_2to6k"] = round(band_energy(L, R, 150, 500) - harsh, 1)
+    out["b150_500_minus_30to120"] = round(band_energy(L, R, 150, 500) - band_energy(L, R, 30, 120), 1)
+    # a phone-speaker stand-in: nothing below ~300 Hz survives; how loud is the bass still?
+    phone = lambda x: eq(x, butter_hp(300), butter_hp(300), butter_hp(300), butter_hp(300))  # noqa: E731
+    bass_names = [k for k in song.stems if k in ("bass", "sub", "808", "midbass", "reese", "pbass")]
+    if bass_names:
+        a, z = song.sections[-2][1] if len(song.sections) > 1 else 0, song.end
+        for lab, pos in song.sections:
+            if lab == "drop":
+                a = pos
+        bl = sum(song.stems[k][0][a:z] for k in bass_names)
+        br = sum(song.stems[k][1][a:z] for k in bass_names)
+        ml, mr = l[a:z], r[a:z]
+        pb = 10 * np.log10(np.mean(phone(bl) ** 2 + phone(br) ** 2) + 1e-20)
+        pm = 10 * np.log10(np.mean(phone(ml) ** 2 + phone(mr) ** 2) + 1e-20)
+        fb = 10 * np.log10(np.mean(bl ** 2 + br ** 2) + 1e-20)
+        out["dropBassOnPhoneVsMixOnPhoneDb"] = round(pb - pm, 1)
+        out["dropBassHarmonicsDb"] = round(pb - fb, 1)
     secs = []
     marks = song.sections + [("end", song.end)]
     for (lab, a), (_, z) in zip(marks[:-1], marks[1:]):
