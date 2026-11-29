@@ -86,4 +86,4 @@ Rulings on the lead's three:
 - **The iPad Paste Notes portrait shot** predates the alignment fix; landscape shows it fixed. Reshoot portrait with fix 1's reshoots.
 - **The phone list sitting above centre with night below:** keep it. The block's middle sits at about 43% of the screen, the optical centre, and the Map's and Library's empty states put their title and message above the same list, so the three line up as you move between them. Moving the list down would leave Add Songs alone at a different height; top-aligning it under the title would read as a settings list, not a choice.
 
-Not this change's: the Mac sidebar's selection takes the system accent (blue) where iPad's is gold; that's the user's accent setting on macOS, and it stays.
+Not this change's: the Mac sidebar's selection is blue where iPad's is gold. macOS uses the app's accent there only when the system accent is Multicolor, so it may be this Mac's setting; worth one check that the Mac target gets the asset catalogue's AccentColor, with group E.
