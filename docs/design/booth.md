@@ -267,6 +267,17 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### The tabletop's gate (2026-11-28, 20:15)
+
+Shots in `shots/duo-tabletop/` (branch `duo-tabletop-on`). It passes the template test and the gate's core: nothing on or across the fold, no box or rail, the swap keeps Now and Up Next in place, book posture splits at the fold, and the open flat and closed layouts are unchanged. It goes on once 1, 3 and 4 land and 5 is measured; 2 and 6 can go in the same pass (all in Booth's files, the booth-fixes agent).
+
+1. **The standing half is half empty because its type shrinks too far.** Now renders near 27pt and Up Next near 22pt, against this section's 44 and 32. Set it at this section's sizes (Now 44 bold, artist 20, Up Next 32 bold, cues 28 mono, Now's column 52%), shrinking no further than 85%, then two lines. That fills the half and is what makes it readable from a step back. At AX3 it's already right.
+2. **The flat half's first row** stays, as built, but reads as the note's row: under "Golden Mile", the note's start on one line, 15 `boothInk2`, ending in an ellipsis; a tap opens the whole note, as now. With no note there's no row (it does nothing then).
+3. **The options list ends under the home indicator, cutting a row.** Fade it to `boothBlack` over its last 24pt and give it a bottom inset, so the last row scrolls clear of the edge.
+4. **"Back to Paper Lant..." on two lines, 5pt from Request.** On the tabletop it reads "Back" alone, one line, with the song in its VoiceOver label and tooltip, and at least 16pt to Request.
+5. **The hop's target:** read the Mixed In element's frame from the accessibility tree on `starhop-duo`. It must be at least the column's width less 24 by 96pt, and the largest target on the flat half. Under that, it's a fix.
+6. **Titles cut at six letters** ("Night Fe...", "Lemona...") in book posture and open flat landscape, where key, BPM and flames hold fixed columns. A title wraps to two lines before it's cut. This also goes for iPhone and iPad landscape.
+
 ## What the gate checks
 
 0. **The template test first** (art-bar.md rule 16), on every frame: no card, border, rail, tinted chip, capsule, divider or filled pill anywhere. Gold only on Mixed In, the flames and a nearing cue. Then cover the name and ask whether it could be anyone's AI-built app.
