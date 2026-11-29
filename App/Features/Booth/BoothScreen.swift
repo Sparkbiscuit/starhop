@@ -602,7 +602,8 @@ struct BoothScreen: View {
             Text(verbatim: song.display.title)
                 .font(.booth(metrics.optionTitle, weight: .semibold))
                 .foregroundStyle(Color.boothInk)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: least, idealWidth: least, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(-1)
             ViewThatFits(in: .horizontal) {
