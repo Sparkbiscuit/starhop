@@ -18,4 +18,9 @@ if [[ -z ${PROMO_RAW:-} ]]; then
   [[ -d $PROMO_RAW ]] || PROMO_RAW="$(cd "$(git -C "$root" rev-parse --git-common-dir)/.." && pwd)/build/storeshots/raw"
   export PROMO_RAW
 fi
+# The gate shots (shots/ in the main checkout) for the in-app mocks.
+if [[ -z ${PROMO_SHOTS:-} ]]; then
+  PROMO_SHOTS="$(cd "$(dirname "$PROMO_RAW")/../.." && pwd)/shots"
+  export PROMO_SHOTS
+fi
 "$bin" "${1:-all}" "${2:-build/promo}"
