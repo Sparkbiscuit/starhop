@@ -141,7 +141,7 @@ Development builds on Nick's iPhone and this Mac, both signed in to his iCloud, 
 
 ## Soak run, 2026-11-29
 
-**Lines 1 to 12 pass on both devices. Line 13 (about an hour, shortened by Nick's call) is running.**
+**Passed: all 13 lines on both devices, with nothing pending once both were online and idle, no duplicates from the run and one conflict copy (line 8's). Line 13 was the hour-long version, by Nick's call. Next: Nick deploys the schema to Production (step 7), then `SyncLaunch.isOnInRelease` flips.**
 
 - **The run:** tag `r20261129a`, scripted with `-StarhopSoak` (App/Debug/SoakDriver.swift), on the Development environment. Debug builds from 037db81, signed with the project's Apple Development identity and automatic signing. `codesign -d --entitlements` shows the iCloud container, CloudKit and development push on both. The phone was Nicholas' iPhone over the cable (`devicectl device process launch --console`), and the Mac ran the Debug executable directly. Every launch passed `-StarhopScratch YES -StarhopScratchName Soak1129`, a fresh scratch library on each device. Offline is `-StarhopSyncOff YES`.
 - **Before:** the Mac's container went to `build/soak-backup/mac-20261129-163302/` in the main checkout (Library.sqlite lives in `Containers/com.christoforakis.starhop/Data/Library/Application Support/Starhop/`). Nick backed up the phone's library himself and AirDropped it to this Mac.
@@ -161,11 +161,12 @@ Development builds on Nick's iPhone and this Mac, both signed in to his iCloud, 
 | 10 | Pass | Key notation Open Key on both (it was Musical) |
 | 11 | Pass | Mac: all three offline jots (14 to 16, 16 to 18, 18 to 20) |
 | 12 | Pass | Phone, while the Mac held: songs 5 to 24 gone with 12 transitions and their set slots. After the undo, all 20 back, set orders as they were |
-| 13 | Running | About an hour with both closed, by Nick's earlier call |
+| 13 | Pass | Closed from 16:44 to 17:44, then the phone first and the Mac second: both still 352 songs, 46 transitions, 5 sets and 15 ideas, 0 pending. Every snapshot field matches between the two (all 16 soak transitions, both sets, ideas, key notation), with one conflict copy and the same 3 old duplicate titles as before line 1 |
 
 - **Every step** ended with 0 pending, status `on` and no last error. Each took 1 to 8 seconds. The launch fetch arrived within 3.5 seconds every time, so the driver's 25-second fetch fallback and 45-second send fallback never ran.
 - **The phone auto-locked after line 8** (`devicectl`: "device was not, or could not be, unlocked"). Nick turned Auto-Lock off and lines 9 to 12 ran on the same tag. Turn Auto-Lock off before the next soak.
 - **Line 9 can't race the real import anymore.** All of djay's songs on this Mac were already in the Development zone (the 2026-11-18 soak's `9m`), so Import from djay brings almost nothing new. So the phone, offline, added a new catalog song with Apple's artwork (`9bp`), and the Mac added the same ID with djay's BPM and title ID (`9bm`), as the import would. Then the real `9m` ran as a no-duplicates check: 1 song added (one new in djay since 11-18), 2 updated, 279 unchanged, still 3 duplicate titles and nothing pending on either device.
+- **Not checked here:** the CloudKit Console's record counts (Nick's to look at, if he wants). Silent pushes: every step fetches at launch, and the driver's `watch` step wasn't run. Line 9's Apple Music side: `9bp` passes the catalog details in rather than asking MusicKit.
 - **Evidence:** `build/soak/r20261129a/` in this worktree, also copied to `build/soak-backup/evidence-r20261129a/` in the main checkout. Each step has a log, its SOAK-JSON as `<run>-<step>-<device>-<phase>.json`, and there's a `timeline.txt`. The phone keeps its own copies in Documents/soak.
 
 ## Known limits
