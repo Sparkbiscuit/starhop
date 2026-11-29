@@ -350,12 +350,15 @@ private struct SongArt: View {
         .accessibilityHidden(true)
     }
 
-    /// The star's colour: the key's B colour ("8A" draws 8B's), white when the system tints the widget, and nil
-    /// with no key (the star in `ink2`).
+    /// The star's colour: the key's B colour on dark ("8A" draws 8B's, from `KeyPalette`, which the extension
+    /// compiles on iOS and the Mac), white when the system tints the widget, and nil with no key or one that
+    /// doesn't read (the star in `ink2`).
     private var starColor: Color? {
-        guard let code = song.key, code.count > 1 else { return nil }
+        guard let code = song.key, let letter = code.last, letter == "A" || letter == "B",
+              let number = Int(code.dropLast()), (1...12).contains(number) else { return nil }
         guard renderingMode == .fullColor else { return .white }
-        return BoothActivityStyle.keyColor(String(code.dropLast()) + "B")
+        let srgb = KeyPalette.color(camelotNumber: number, b: true, scheme: .dark)
+        return Color(.sRGB, red: srgb.red, green: srgb.green, blue: srgb.blue)
     }
 
     private static func load(_ url: URL) -> CGImage? {
