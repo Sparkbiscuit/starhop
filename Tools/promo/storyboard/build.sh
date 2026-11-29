@@ -2,6 +2,8 @@
 # Builds the storyboards (board.swift) into docs/marketing/store/storyboard/: the blank templates for Nick, and the
 # AD's version filled in from the demo store's raw shots.
 #   Tools/promo/storyboard/build.sh [outdir]
+# The App Preview also uses the raw frames in shots.txt here (Jot with the keyboard down); shoot them first if missing.
+# FRAMES=<dir> also writes every v2 frame alone at its real size, for checking captions against the picture.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../.." && pwd)

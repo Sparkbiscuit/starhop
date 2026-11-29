@@ -151,9 +151,9 @@ class Galaxy:
 # --- The camera --------------------------------------------------------------------------------------------------
 
 class Cam:
-    def __init__(self, pos, look, fov=40.0, w=960, h=540, roll=0.0, shift=None):
+    def __init__(self, pos, look, fov=40.0, w=960, h=540, roll=0.0, shift=None, raise_tall=True):
         dist = norm(sub(look, pos))
-        if h > w and math.asin(max(-1.0, min(1.0, (pos[2] - look[2]) / dist))) < math.radians(28):
+        if raise_tall and h > w and math.asin(max(-1.0, min(1.0, (pos[2] - look[2]) / dist))) < math.radians(28):
             # A tall frame from a low camera looks down more steeply, so the disc fills its height rather than a
             # band across it. Wide views of the whole galaxy keep their distance.
             pos = add(pos, (0, 0, 0.5 * dist))

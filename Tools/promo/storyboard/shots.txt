@@ -1,0 +1,6 @@
+# The App Preview board's own raw frames, beyond the store's (Tools/storeshots/shots.txt). Same format; shoot with
+#   SHOTS_FILE=Tools/promo/storyboard/shots.txt Tools/storeshots/capture.sh --device phone
+# They land in build/storeshots/raw/phone/ beside the store's, where board.swift reads them.
+#
+# Jot with both songs picked, four flames and the note, the keyboard down: the sheet's lower half is clear for the caption.
+phone|07-jot-down|10|-StarhopJot "Velvet Static|Dovetail" -StarhopJotRating 4 -StarhopJotNote "Swap the hats first, then the bass on the drop"

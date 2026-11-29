@@ -2,6 +2,8 @@
 
 The working record for Starhop's icon. The pictures live on the design canvas, **Starhop Design** (https://claude.ai/artifact/RnPL5CD8f1tFrBAi444Rs2, private to Nick): its "App icon" row has round 2 and the process. That canvas is also the standing home of the design language (principles, colour and type, Star Map anatomy) and grows as features land.
 
+**Now (2026-11-29):** Nick picked round 4's One hop ("Round 4 icon 2 is my favorite"). The finished icon is [icon-round4/final/](icon-round4/final/) ("Round 4 final" below), waiting on Nick's look before it goes into the app. Until then the app ships the Rose Window.
+
 ## Where it stands (2026-11-17, evening)
 
 Nick turned down round 1 ("very generic and AI... I really need this to look passionate and gorgeous in a human way"). Round 2 is three directions, each from a human craft, rendered by `Tools/icon/directions.py` into `build/icon/`:
@@ -119,11 +121,37 @@ Three ways to say what it's for, on one figure, from least to most:
 
 If 2 is picked, the layers for Liquid Glass: the plate takes the nebula, the sand is flat, the gold hop is the glass layer, and the heaps' light sits on top (plus-lighter).
 
+## Round 4 final, 2026-11-29: One hop
+
+Nick picked 2 ("Round 4 icon 2 is my favorite"). `Tools/icon/sand_icon.py sheets` builds it as an Icon Composer document, [icon-round4/final/AppIcon.icon](icon-round4/final/AppIcon.icon), and renders it with `ictool` into two sheets:
+
+- [home.png](icon-round4/final/home.png): on an iPhone Home Screen in dark and light, and in the Mac's Dock.
+- [looks.png](icon-round4/final/looks.png): every iOS 26 look (Light, Dark, Tinted, Clear) and the Mac's two, the four layers apart, and 29pt to 60pt at real pixels.
+
+Same figure, framing and hop as the sketch Nick picked. Four layers, front to back:
+
+| Layer | What | Settings |
+|---|---|---|
+| Light | A soft round light over the hop's heaps: gold and strong for the song that's playing, quiet and blue where the hop leaves | plus-lighter |
+| Hop | The gold sand itself | Liquid Glass, neutral shadow |
+| Sand | The rest of the figure, with half the sketch's stray sand (over the nebula, more read as static) | Flat; 25% opacity in the tinted appearance |
+| Plate | The nebula: a cloud bank drifting along the rise, magenta to violet to blue to teal, a little brighter where the plate shakes | Flat; 55% opacity in the tinted appearance |
+
+What was tried and dropped:
+- A smooth gold glass ribbon along the run, alone or as a thread through the gold sand. It read as paint laid on the figure. The grain is what makes it sand, so the grain is the glass.
+- Value noise for the nebula left a grid in the cloud. Twice-warped noise made the marbled swirl that reads as a generated shader. Gradient noise, warped gently, with faint dust lanes, reads as gas.
+
+Tinted and Clear turn every line one colour, and the hop vanished into the figure. The sand layer's tinted opacity (`opacity-specializations`, appearance `tinted`, which covers Clear too) steps it back, so the hop still leads. At 42% with a full plate, Tinted Dark still sank the hop into the paths' dim purple, so the sand is at 25% and the plate at 55% there: the hop is the brightest stroke in every look and the map still shows. Light and Dark render the same: the icon is night on both.
+
+Wiring, once Nick is happy, is the lead's step: `python3 -I Tools/icon/sand_icon.py --app` writes the same document to `App/Resources/AppIcon.icon` (the build is deterministic). That retires `make-icon.py`, which writes the Rose Window there.
+
 ## What the process taught (keep this)
 
 - **Intricacy is what Nick answers to.** The Rose Window and the knot are many parts crossing over and under with colour moving through them. A few flat shapes read as generic, however good their source.
 - **Concepts before craft.** Show a sketch and a credited source per idea, and let Nick pick before any final is built.
 - **Break symmetry with the frame, not the figure.** Random unequal mixes of a plate's modes lose the crossings and read as contour maps. A turned window onto a real figure, with its mirror pair slightly unequal, keeps the crossings and still lines up with nothing.
+- **Keep the material's grain in the glass.** Liquid Glass on the gold sand kept it sand and gave it an edge; a smooth glass stroke over it read as paint.
+- **Check Tinted and Clear for the meaning, not only the shape.** They flatten colour, so a mark carried by colour (gold among blue) disappears. Step the rest back there with a tinted opacity.
 - **Watch the double crossing.** Where two crossings nearly meet, the sand heaps into an eight-armed burst. Keep it out of the frame.
 
 - **Glow is the tell.** Lens flares, fog blooms, perfect gradients and gradient comets read as generated art. Round 1 had all four.
