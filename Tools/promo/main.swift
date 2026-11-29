@@ -1,0 +1,21 @@
+// Tools/promo/run.sh <piece|all> [outdir]: renders the promo pieces (kit.swift, and one file per family).
+import Foundation
+import SwiftUI
+
+let args = CommandLine.arguments
+let which = args.count > 1 ? args[1] : "all"
+let out = URL(fileURLWithPath: args.count > 2 ? args[2] : "build/promo", isDirectory: true)
+try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+
+@MainActor
+func render(_ name: String, _ make: () -> Void) {
+    if which == "all" || which == name || name.hasPrefix(which + "-") { make() }
+}
+
+MainActor.assumeIsolated {
+    render("iap-yearly") { writePNG(YearlyArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-yearly.png")) }
+    render("iap-lifetime") { writePNG(LifetimeArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-lifetime.png")) }
+    render("iap-monthly") { writePNG(MonthlyArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-monthly.png")) }
+    render("retention-3840") { writePNG(RetentionArt(), points: CGSize(width: 1920, height: 1080), scale: 2, to: out.appending(path: "retention-3840.png")) }
+    render("retention-5244") { writePNG(RetentionArt(), points: CGSize(width: 2622, height: 1475), scale: 2, to: out.appending(path: "retention-5244.png")) }
+}

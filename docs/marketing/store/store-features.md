@@ -48,17 +48,16 @@ The App Preview is the main one; a Keys-first 15-second cut can come after launc
 
 The App Store can show a purchase on the product page and in search, with its own image. Apple asks for 1024 × 1024, PNG or JPEG, RGB, flattened with no transparency, and square corners (the store rounds them). The image mustn't be the app icon or a screenshot, so these are drawn, not shot. **No text in the image:** the store sets the purchase's name and description beside it.
 
-The three plans as three lengths of a journey on the same sky (night `#060911`, a faint star field at 18% to 40% in key colours, seeded):
+The three plans as three lengths of a journey on the same sky, drawn with the Star Map's own code and its nebula behind (promo.md has the bar and the kit). **Held until Nick has seen them.**
 
-| Purchase | The picture | Promote? |
-|---|---|---|
-| **Pro Yearly** | **One turn of the wheel.** Twelve stars in a ring, one at each Camelot position, each in its minor key's colour (12 months, 12 keys). The gold hop line runs once around through all twelve, starting and ending at the top star, with a filled gold eight-point star at the centre. The ring is 70% of the canvas. | Yes |
-| **Pro Lifetime** | **The spiral that keeps going.** The gold eight-point star at the centre; the hop line spirals out from it through 24 stars (the 12 minors close in, the 12 majors further out, in their colours) and leaves the canvas at the lower right, so it never ends. | Yes |
-| Pro Monthly | **One hop.** Two stars in adjacent key colours and one gold arc between them, the second star gold. | Only if a third slot is wanted |
+| Purchase | The picture | Image | Promote? |
+|---|---|---|---|
+| **Pro Yearly** | **One turn of the wheel.** The 24 keys on the Wheel in their clouds; a route runs once round the twelve majors in their colours, starting and ending at a gold star at the top. | `promo/iap-yearly.png` | Yes |
+| **Pro Lifetime** | **The road that doesn't end.** Small constellations, and one long route entering bottom left and leaving top right, a gold star partway. | `promo/iap-lifetime.png` | Yes |
+| Pro Monthly | **One hop.** 8A to a gold star, with their clouds. | `promo/iap-monthly.png` | Only if a third slot is wanted |
 
-- The two must read apart at 60pt: a ring against a spiral. They mustn't read as the Rose Window icon: dots and a line, never panes.
-- Line weight is 3.2% of the canvas, with round caps. The centre star is 22% across, its inner points at 45%, as the store star is.
-- I render them with a Swift ImageRenderer script (`docs/marketing/store/iap/iap.swift`, output beside it), and gate them at 1024 and at 60pt.
+- They read apart at 60pt as a ring, a road and a hop, and none reads as the icon.
+- They're rendered by `Tools/promo/run.sh iap` and gated at 1024 and at 60pt.
 
 ## Retention messaging (when someone cancels)
 
@@ -71,12 +70,12 @@ One message, the same on Pro Monthly and Pro Yearly (Lifetime isn't a subscripti
 | Reference name | Cancel: everything stays |
 | Header | Everything you made stays yours (31) |
 | Body | Your transitions, sets and notes stay in Starhop. Booth, paths and sync pause when this period ends. (100) |
-| Image | `iap/retention-3840.png` (3840 × 2160), or `iap/retention-5244.png` (5244 × 2950) |
+| Image | `promo/retention-3840.png` (3840 × 2160), or `promo/retention-5244.png` (5244 × 2950). Held until Nick has seen it |
 | Offer | none for 1.0 |
 
 - No guilt and no countdowns: the true thing (nothing is lost) is the strongest argument. The line is checked against the app: lapsed users keep everything visible, playable, editable and deletable, and sync pauses (sprint plan, Free and Pro).
-- **The image:** the person's map waiting. A small constellation of seven stars in key colours joined by hop lines in their key colours (the Star Map's language), centred on night, with nothing gold. The gold belongs to buying, not leaving. It's rendered by `iap/iap.swift`, as the purchase art is.
-- **Win-back offers** come after launch: they need an approved subscription, and the price (which can't be edited after creation) is Nick's call. They have no art field of their own. They use the subscription's own 1024 × 1024 image, the one promoted purchases and offer-code redemptions use too. So Pro Monthly's image is `iap/monthly.png` (one hop) and Pro Yearly's is `iap/yearly.png` (the ring). Neither is the icon or a screenshot.
+- **The image:** the person's map waiting. A small constellation of eight stars and their saved lines in key colours, in their clouds (the Star Map's own drawing), centred on night, with nothing gold. The gold belongs to buying, not leaving. It's rendered by `Tools/promo/run.sh retention`, as the purchase art is.
+- **Win-back offers** come after launch: they need an approved subscription, and the price (which can't be edited after creation) is Nick's call. They have no art field of their own. They use the subscription's own 1024 × 1024 image, the one promoted purchases and offer-code redemptions use too. So Pro Monthly's image is `promo/iap-monthly.png` (one hop) and Pro Yearly's is `promo/iap-yearly.png` (the ring). Neither is the icon or a screenshot.
 
 ## Product Page Optimization (after launch)
 
@@ -111,7 +110,7 @@ This is for the Major Update event in launch-plan.md, for whichever update ships
 |---|---|---|
 | Booth page frames b2 and b5, Harmonic frames h3 and h4 | the store-shots agent, after group E | The 09:00 reshoot |
 | Custom pages in App Store Connect (frames, text, keywords) | the lead | After the reshoot |
-| Purchase images (Yearly, Lifetime, Monthly) and the retention image | me | Done 2026-11-28 (`iap/`) |
+| Purchase images (Yearly, Lifetime, Monthly) and the retention image | me | Made 2026-11-28 (`promo/`), held for Nick |
 | The retention message in App Store Connect | the lead | When App Store Connect allows it (it may need the subscriptions approved first) |
 | The PPO tests | the lead | After launch |
 | The event art | me | When the update's scope is final |
