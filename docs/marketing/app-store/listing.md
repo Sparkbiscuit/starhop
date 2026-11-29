@@ -398,7 +398,7 @@ bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,libra
 
 **98 of 100.** Same core as iOS. "library" and "crate" replace "notes", "gig" and "set": Mac DJs search for library tools, and "crate" is how they talk about prepping. As in App Store Connect on 2026-11-29, unchanged.
 
-**Changed 2026-11-29:** "set" took "cue"'s place (98 of 100), since the new subtitle reaches the Mac too and "dj set planner" needs "set" here as well. "library" and "crate" stay. "cue" goes because Mac DJs search cue tools by their app names, which we can't use.
+**Changed 2026-11-29:** "set" took "cue"'s place (98 of 100), since the new subtitle reaches the Mac too and "dj set planner" needs "set" here as well. "library" and "crate" stay. "cue" went rather than the Mac list's own two words. Check its rank in the daily rank check; if "cue" searches turn out to matter, revisit.
 
 ### What's New (4,000)
 
