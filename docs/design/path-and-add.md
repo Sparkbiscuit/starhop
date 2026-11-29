@@ -42,6 +42,24 @@ New: `route.hop.jot` "Jot", `route.hop.jotted` "Jotted", `route.chainSummary` "%
 
 `UITests/SprintTests.swift` taps `route.saveChain` and `route.another`; keep both identifiers, and `route.showInSky` on the toolbar glyph, `route.from` and `route.to` on the ends' words. Each Jot gets `route.hop.jot.<index>`.
 
+### The gate (group B, 2026-11-29, 00:15)
+
+**Send back three fixes (two in the sheet, one in KeyBadge), then it passes.** Shot from main at 88de08d (routes-redesign, b32bb0e and aa0e24a): `shots/routes-redesign/path/`, phone (Any and 3 between, contrast, AX5, From only, the same song twice), Tap Tempo (empty, at 128, contrast, AX5), iPad both ways and the Mac. Nick's real library: a gate only.
+
+The whole frame passes. The sheet is the path: one line of stars in key colour with the hop line between, the songs as type, the hop in words, Jot in gold on each new link, Save as Chain in words at the foot with the path fading under it. From only and the same song read as specified, and AX5 stacks the controls onto three lines. Tap Tempo is the pad: the prompt, then 128 at its size over BPM and the eight dots, Cancel and Use 128 as words, stacked at AX5 with the song's title no longer overprinted. The Mac's sheet holds a 3-between path whole, with Close leading and Save as Chain trailing.
+
+1. **Fix: on iPad the To row is under the fade** (`ipad-path-3.png`, `-landscape.png`): the form sheet is about 647pt, so a 3-between path ends below the foot and its destination takes a scroll. The sheet is as tall as its path, up to the window less its margins: 540pt wide, the height fitted to the content (a 3-between path is about 720pt), so To shows without scrolling up to 3 between in both orientations. Longer paths scroll, as on the phone.
+2. **Fix: an idea doesn't say it's an idea.** Wasted to Ritual is jotted as an idea: the line is dashed and there's no Jot, but the words ("Clash, ≈+2.7%") read like a proven link's, so the dashed line is the only clue and it reads as new. An idea's hop reads as the set page's relation line does (rows.md 3): the relation, then the `lightbulb` glyph and "Idea" in `ink2`, and its flames if it has any.
+3. **Fix, everywhere a key shows: the code isn't SF Mono** (the lead's catch: "10B" on From looks like another face). KeyBadge sets the code in SF Mono (`.monospaced()`), whose slashed zero and seriffed 1 show only on 10, 11 and 12, so those codes read as a different face from 2B or 8A and from every BPM beside them. The code is SF Pro semibold with monospaced digits (`.monospacedDigit()`); the fixed minimum widths keep the columns' right edges. One change in `KeyBadge` (and RelationWords' code, line 60), so it reaches every screen; group B's agent can take it in this pass. rows.md 1 now says so.
+4. **Polish: Tap Tempo's place on iPad.** In portrait the sheet sits left of centre over the library and inspector, and in landscape low in the window. Present it as Find a Path is: a centred form sheet sized to its content.
+
+Ruled:
+- **The hop word follows the mix check** ("Needs a trick" where the mock had "Should work"): right. The sheet says what the check says; the mock was a picture.
+- **The cloud lane (§2) waits for the 04:00 wave:** agreed.
+- **Fixed along the way** (the search off the main thread, Save as Chain back on iPad, the controls on one line, Jot on the BPM column, `-StarhopRouteNoPicker`): all kept.
+
+Reshoot after 1 to 3: the iPad path both ways, the phone path with Any (the idea hop), and one Library and one set page for the codes.
+
 ## Add Songs (`App/Components/EmptyStates.swift` `AddChoices`, `App/Features/ImportHome/ImportScreen.swift`)
 
 ### The look

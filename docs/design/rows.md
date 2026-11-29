@@ -8,7 +8,7 @@ Written 2026-11-28 evening, after Booth's redesign ([booth.md](booth.md)) and th
 
 `App/Components/KeyBadge.swift`, one change that reaches the Library, the set page, the Song page, the inspector, the map's cards and nameplate, Jot, Go to Song, the route sheet and Booth.
 
-- **The code alone, in its key colour,** monospaced semibold. No fill, no stroke, no corner. `KeyPalette.color(key, scheme:)` as now.
+- **The code alone, in its key colour,** SF Pro semibold with monospaced digits (`.monospacedDigit()`, not SF Mono: its slashed zero and seriffed 1 read as another face on 10, 11 and 12; group B's gate, 2026-11-29). No fill, no stroke, no corner. `KeyPalette.color(key, scheme:)` as now.
 - **Sizes go up a step,** since nothing frames it any more: small 12pt, regular 15pt, large 20pt (the Song page's stat uses 26pt, below). Keep the fixed minimum widths (30, 38, 52 scaled), now trailing-aligned, so a column of codes still lines up on its right edge.
 - **No key:** the column stays its width and shows nothing. While the key is being found, the small `ink3` spinner sits where the code would be. Never "?" (N36). Spoken "Key unknown", as now.
 - **On a selected accent row** (the Mac's table): the code goes white, as now. **Increase Contrast:** the code as is (each key colour is above 4.5:1 on the night); no outline comes back.
