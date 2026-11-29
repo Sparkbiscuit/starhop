@@ -399,12 +399,17 @@ if __name__ == "__main__":
     mode = args[args.index("--bass") + 1] if "--bass" in args else "808"
     chops, sync = "--chops" in args, "--sync" in args
     name = f"starhop-v3-{mode}" + ("-chops" if chops else "") + ("-sync" if sync else "")
+    social = int(args[args.index("--social") + 1]) if "--social" in args else None   # start bar of the short cut
     out_dir = args[args.index("--out") + 1] if "--out" in args else None
     s = build(mode, chops=chops, sync=sync)
     s.mix(**MIX)
     for k, v in report(s).items():
         print(f"{k}: {v}")
     print("drop stems:", stem_table(s, 13, 25))
+    if social:
+        s.crop(social)
+        name = "starhop-v3-social"
+        print(f"social cut from bar {social}: {len(s.l) / SR:.2f} s, drop at {(TURN - social) * 4 * 60 / T:.2f} s")
     if out_dir:
         s.write(f"{out_dir}/{name}.m4a", "/Users/nichris/Desktop/Starhop/build/music/v3/scratch")
         print("wrote", f"{out_dir}/{name}.m4a")

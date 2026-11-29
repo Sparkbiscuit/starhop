@@ -257,13 +257,28 @@ class Song:
         l, r = l[:self.n] * m["g"], r[:self.n] * m["g"]
         fo = m["fo"]
         l[-fo:] *= np.linspace(1, 0, fo); r[-fo:] *= np.linspace(1, 0, fo)
+        if self.crop_at:
+            l, r = self._fade_in(l[self.crop_at:]), self._fade_in(r[self.crop_at:])
         return l, r
+
+    crop_at = 0
+
+    def _fade_in(self, x):
+        fi = int(0.002 * SR)
+        x = x.copy()
+        x[:fi] *= np.linspace(0, 1, fi)
+        return x
+
+    def crop(self, bar, beat=0.0):
+        """An edit of the finished master: start at bar/beat with a 2 ms entry (no slow fade). Stems follow."""
+        self.crop_at = self.at(bar, beat)
+        self.l, self.r = self._fade_in(self.l[self.crop_at:]), self._fade_in(self.r[self.crop_at:])
 
     def write_stems(self, folder, groups):
         """groups: {stem name: [track names]}. Writes 24-bit WAVs and checks they sum to the master."""
         os.makedirs(folder, exist_ok=True)
         used = set()
-        sl, sr = np.zeros(self.n), np.zeros(self.n)
+        sl, sr = np.zeros(len(self.l)), np.zeros(len(self.l))
         for gname, names in groups.items():
             names = [k for k in names if k in self.stems]
             if not names:

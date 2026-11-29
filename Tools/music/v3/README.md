@@ -4,7 +4,7 @@
 - `loops.py`: decodes a loop and fits it to a tempo and key; prints each bar's chord, bass and loudness, and each vocal syllable's pitch.
 - `kit.py`: cuts one-shots (kicks retuned to the key, vocal syllables).
 - `mixer.py`: places loops on a bar grid, runs the channel chain and sends, masters, and measures tilt, low-mids against 2–6 kHz, low width and crest.
-- `sketch_a.py`, `sketch_b.py`, `sketch_c.py`: the three sketches. `song.py --bass 808|reese [--chops|--sync] [--out DIR] [--stems]`: the combined song, its variants, and stems. Run with `--write` to render to build/music/v3/sketches/. The loop cache is cleared after each run unless `--keep-cache` is passed.
+- `sketch_a.py`, `sketch_b.py`, `sketch_c.py`: the three sketches. `song.py --bass 808|reese [--chops|--sync] [--social BAR] [--out DIR] [--stems]`: the combined song, its variants, the social cut, and stems. Run with `--write` to render to build/music/v3/sketches/. The loop cache is cleared after each run unless `--keep-cache` is passed.
 
 
 All three are built from human-played Apple Loops (chopped, layered, re-sequenced) inside our own arrangement, with kick one-shots tuned to each key. Each moves from a quiet opening to a four-on-the-floor drop and ends on a button.
@@ -44,3 +44,11 @@ C's filtered "Pressure Drop" piano and far-off vocal open with no kick. They han
   - Momentary max is −11.0, the same as the master; the limiter peaks at 2.9 dB against the master's 2.4.
   - −14.1 LUFS, −1.1 dB peak.
 - **Stems:** build/music/v3/stems/starhop-v3-808-sync/. `song.SYNC_OFF` drops parts of the variant for A/B checks.
+
+## Sync take locked; the social cut (2026-11-29)
+- **Master:** Nick kept the sync take. It is now build/music/v3/master/starhop-v3-808-sync.m4a, with read-only stems in master/stems/starhop-v3-808-sync/. The old starhop-v3-808.m4a stays beside it as the fallback.
+- **starhop-v3-social.m4a** (`song.py --bass 808 --sync --social 12`) is an edit of the finished master, so it is the same mix:
+  - It starts on bar 12 with a 2 ms entry, the drop lands at 1.9 s, and it runs 31.4 s to the end of the ring-out.
+  - Stems are in build/music/v3/stems/starhop-v3-social/ and are cut identically.
+- **Why bar 12, not bar 11:** at bar 11 the bass swell pushed in an eighth early is already sounding, and the far vocal is mid-word. At bar 12 the bass and vocal are silent before the cut, and the kick, bass and vocal chops all start on the downbeat.
+- **Loudness:** −12.7 LUFS integrated, −1.1 dB peak. It is louder than the full song's −14 only because the quiet intro is gone; platforms turn it down to their own level.
