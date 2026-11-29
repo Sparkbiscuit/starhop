@@ -290,8 +290,8 @@ targets:
       - path: App/Resources/Localizable.xcstrings
       # The app's colour tokens and the hop glyph, so the widgets draw in the app's palette (no retyping).
       - path: App/Resources/Assets.xcassets
-      # The key colours, for Booth's Live Activity: the one table, self-contained, so the extension draws
-      # the app's exact colours without linking StarhopCore.
+      # The key colours, for Booth's Live Activity and Try Next's stars: the one table, self-contained, so
+      # the extension draws the app's exact colours without linking StarhopCore.
       - path: Packages/StarhopCore/Sources/StarhopCore/Design/KeyPaletteTable.swift
     settings:
       base:

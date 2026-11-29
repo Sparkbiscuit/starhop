@@ -318,9 +318,9 @@ private struct HopLine: View {
     }
 }
 
-/// A song's art from the group, or the key-colour tile with a note when it has none (as the map draws it).
-/// Tinted and clear, the art is desaturated and tinted, the system's treatment for pictures (left alone it
-/// came out a flat white square), and the tile is a faint square under the note.
+/// A song's art from the group, or the key-colour tile with the song's star when it has none (as the app's
+/// placeholder draws it). Tinted and clear, the art is desaturated and tinted, the system's treatment for
+/// pictures (left alone it came out a flat white square), and the tile is a faint square under the star.
 private struct SongArt: View {
     let song: TryNextSnapshot.Song
     let size: CGFloat
@@ -340,15 +340,25 @@ private struct SongArt: View {
                 ZStack {
                     if renderingMode == .fullColor { Color.surface2 }
                     LinearGradient(colors: [tint.opacity(renderingMode == .fullColor ? 0.55 : 0.2), tint.opacity(0.18)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Image(systemName: "music.note")
-                        .font(.system(size: size * 0.34, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
+                    // The song's star, as the app's placeholder draws it (ArtworkStar).
+                    ArtworkStar(color: starColor, code: song.key, size: size)
                 }
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.18, style: .continuous))
         .accessibilityHidden(true)
+    }
+
+    /// The star's colour: the key's B colour on dark ("8A" draws 8B's, from `KeyPalette`, which the extension
+    /// compiles on iOS and the Mac), white when the system tints the widget, and nil with no key or one that
+    /// doesn't read (the star in `ink2`).
+    private var starColor: Color? {
+        guard let code = song.key, let letter = code.last, letter == "A" || letter == "B",
+              let number = Int(code.dropLast()), (1...12).contains(number) else { return nil }
+        guard renderingMode == .fullColor else { return .white }
+        let srgb = KeyPalette.color(camelotNumber: number, b: true, scheme: .dark)
+        return Color(.sRGB, red: srgb.red, green: srgb.green, blue: srgb.blue)
     }
 
     private static func load(_ url: URL) -> CGImage? {

@@ -120,6 +120,20 @@ struct RegularRoot: View {
                 } header: {
                     SidebarSetsHeader()
                 }
+                #if os(iOS)
+                // At accessibility sizes sync's status and About Starhop are the list's last rows, scrolling
+                // with the rest: pinned to the foot they took most of the sidebar's height and the places
+                // went under them (the app audit, 2026-11-28).
+                if dynamicTypeSize.isAccessibilitySize {
+                    Section {
+                        SyncStatusFooter(alignment: .leading)
+                            .padding(.vertical, 6)
+                            .listRowBackground(Color.clear)
+                        AboutSidebarButton()
+                            .listRowBackground(Color.clear)
+                    }
+                }
+                #endif
             }
             // 280 so set names stay whole ("Longest chain", desk 2026-11-17-whole-app, item 10); at
             // accessibility sizes wider again, so "Star Map" and "Library" stay whole words.
@@ -144,15 +158,20 @@ struct RegularRoot: View {
             // The selected row's label: goldText was 4.0:1 on iPadOS's light selection.
             .tint(.sidebarGold)
             // iCloud sync's quiet status at the foot of the sidebar, as Mail keeps its own (App/Sync). The
-            // Mac's is in Settings. Its glyph lines up with the places' glyphs above.
-            .safeAreaInset(edge: .bottom) {
-                SyncStatusFooter(alignment: .leading)
-                    .padding(.leading, 31)
-                    .padding(.trailing, 20)
-                    .padding(.vertical, 10)
+            // Mac's is in Settings. Its glyph lines up with the places' glyphs above. A bar, not a plain inset:
+            // a sidebar with more sets than fit scrolled its rows under the words with nothing between them;
+            // the bar's scroll edge effect keeps them from showing through. At accessibility sizes it's the
+            // list's last rows instead (above).
+            .safeAreaBar(edge: .bottom) {
+                if !dynamicTypeSize.isAccessibilitySize {
+                    SyncStatusFooter(alignment: .leading)
+                        .padding(.leading, 31)
+                        .padding(.trailing, 20)
+                        .padding(.vertical, 10)
+                }
             }
             // About Starhop, below it (App/About).
-            .modifier(AboutSidebarFoot())
+            .modifier(AboutSidebarFoot(isPinned: !dynamicTypeSize.isAccessibilitySize))
             #endif
         } detail: {
             NavigationStack(path: detailPath) {

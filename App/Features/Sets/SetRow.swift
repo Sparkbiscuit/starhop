@@ -59,7 +59,8 @@ struct SetMosaic: View {
                     .font(.system(size: size * 0.38, weight: .medium))
                     .foregroundStyle(.ink3)
             case 1:
-                ArtworkView(template: songs[0].artworkURL, size: size, key: songs[0].effectiveKey, cornerRadius: 0)
+                // A set's cover, not a song's: its star with no code.
+                ArtworkView(template: songs[0].artworkURL, size: size, key: songs[0].effectiveKey, cornerRadius: 0, showsCode: false)
             default:
                 VStack(spacing: 0) {
                     HStack(spacing: 0) {
@@ -82,7 +83,7 @@ struct SetMosaic: View {
     private func quarter(_ index: Int) -> some View {
         let half = size / 2
         if index < songs.count {
-            ArtworkView(template: songs[index].artworkURL, size: half, key: songs[index].effectiveKey, cornerRadius: 0)
+            ArtworkView(template: songs[index].artworkURL, size: half, key: songs[index].effectiveKey, cornerRadius: 0, showsCode: false)
         } else {
             // The colour of a song already shown, round the grid, so the quarter reads as part of the art.
             let key = songs[index % songs.count].effectiveKey

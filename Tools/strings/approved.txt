@@ -216,7 +216,6 @@ menu.set
 menu.transition
 network.count.transitions
 network.empty.showAll
-network.empty.title
 network.spoken
 network.subtitle
 network.view.network
@@ -871,5 +870,8 @@ about.plan.lifetime
 about.plan.pro
 about.plan.lapsed
 about.plan.lapsedUndated
+
+# Group F (the app audit's placeholder art, empty states and the empty sky), 2026-11-29.
+network.empty.line
 # The transition editor's energy caption (desk/2026-11-28-app-audit.md, the gate on group G), 2026-11-29.
 transition.fact.energyChange

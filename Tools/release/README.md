@@ -28,6 +28,7 @@ If the app record is ever missing, `archive.sh` and `upload-testflight.sh` stop 
 | 6. Make sure `Internal` exists with Nick on it | `python3 -I Tools/release/asc.py group` | the app record and the key. No build needed |
 | 7. See builds and their state | `python3 -I Tools/release/asc.py builds` | the key |
 | 8. Read TestFlight feedback | `python3 -I Tools/release/asc.py feedback` | the key. Read only |
+| 9. Read the subtitle and keywords | `python3 -I Tools/release/asc.py metadata` | the key. Read only. `--subtitle` and `--keywords` (with `--platform`) set them and read them back; only at Nick's yes |
 
 `check` prints the app ID. With no record it prints `no app record for com.christoforakis.starhop` and exits 2.
 

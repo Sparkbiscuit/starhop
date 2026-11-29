@@ -37,6 +37,14 @@ Run it as `python3 -I Tools/release/asc.py <command>`; the shell scripts call it
                                           inAppPurchaseAppStoreReviewScreenshots) or an auto-renewable
                                           subscription (subscriptionAppStoreReviewScreenshots), replacing
                                           the one there if there is one
+  metadata [--subtitle TEXT] [--keywords TEXT] [--platform ios|macos|all] [--locale en-US]
+                                          with no flags, print the subtitle (the app info in Prepare
+                                          for Submission, shared by every platform) and each platform's
+                                          keywords (its editable App Store version), with counts, and any
+                                          keyword that repeats a word of the name or subtitle. --subtitle
+                                          and --keywords set them (keywords on every platform asked for,
+                                          default all), then read back and print what App Store Connect
+                                          holds. Nothing is written unless every target exists
 
 Header and Search Results product page assets have no API: the app screenshot set display types the API
 accepts (read from its own error for an unknown value, 2026-11-28) are device frames only, and there is
@@ -45,13 +53,15 @@ Connect.
 
 Every command finds the app the way check does, by bundle ID, so no app ID is written down anywhere,
 and each stops with the same message and exit 2 when there's no record. (argparse also exits 2 on bad
-usage; the release scripts check the message too.) check, builds, wait-build, users and feedback
-only read. screenshots and iap-review-screenshot write App Store metadata: screenshots only.
+usage; the release scripts check the message too.) check, builds, wait-build, users, feedback and
+metadata without flags only read. screenshots and iap-review-screenshot write screenshots only;
+metadata with --subtitle or --keywords writes those two fields only.
 
 The key ID and issuer ID come from ASC_KEY_ID and ASC_ISSUER_ID, or from
 ~/.appstoreconnect/lagoonair.env (the same team key as Lagoon Air). Tokens are made with
 `altool --generate-jwt` (the .p8 stays where it is) and are never printed. Nothing here touches
-external TestFlight groups, submits for review, or changes any App Store text, price or availability.
+external TestFlight groups, submits for review, or changes any price, availability or App Store text
+other than the subtitle and keywords.
 """
 
 import argparse
@@ -633,10 +643,14 @@ def wait_asset(collection, asset_id):
         time.sleep(3)
 
 
-def editable_version(platform):
+def editable_versions(platform):
     versions = get_all(f"/v1/apps/{app_id()}/appStoreVersions",
                        {"filter[platform]": PLATFORMS[platform]})
-    found = [v for v in versions if v["attributes"].get("appStoreState") in EDITABLE_STATES]
+    return [v for v in versions if v["attributes"].get("appStoreState") in EDITABLE_STATES]
+
+
+def editable_version(platform):
+    found = editable_versions(platform)
     if len(found) != 1:
         die(f"expected one {platform} App Store version in {'/'.join(EDITABLE_STATES)}, found {len(found)}")
     return found[0]
@@ -701,6 +715,113 @@ def cmd_screenshots(args):
         print(f"order set to filename order ({len(good)} frame(s))")
     if failed:
         die(f"{failed} frame(s) did not process; run again with --replace")
+
+
+# --- App Store text: the subtitle and keywords --------------------------------------------------
+
+SUBTITLE_LIMIT = 30
+KEYWORDS_LIMIT = 100
+
+
+def editable_app_info():
+    """The app info in Prepare for Submission, which holds the name and subtitle the next version
+    ships with. App Store Connect calls its state `state` now and `appStoreState` before."""
+    infos = get_all(f"/v1/apps/{app_id()}/appInfos")
+    found = [i for i in infos
+             if (i["attributes"].get("state") or i["attributes"].get("appStoreState")) in EDITABLE_STATES]
+    if len(found) != 1:
+        die(f"expected one app info in {'/'.join(EDITABLE_STATES)}, found {len(found)}")
+    return found[0]
+
+
+def localization(path, locale, what):
+    loc = next((l for l in get_all(path) if l["attributes"].get("locale") == locale), None)
+    if loc is None:
+        die(f"{what} has no {locale} localization")
+    return loc
+
+
+def metadata_targets(args):
+    """Only reads. The app info's localization, and (platform, version or None, localization or None)
+    for each platform asked for; None when the platform has no editable version."""
+    info = editable_app_info()
+    info_loc = localization(f"/v1/appInfos/{info['id']}/appInfoLocalizations", args.locale, "the app info")
+    rows = []
+    for platform in (PLATFORMS if args.platform == "all" else (args.platform,)):
+        found = editable_versions(platform)
+        if len(found) != 1:
+            rows.append((platform, None, None))
+            continue
+        loc = localization(f"/v1/appStoreVersions/{found[0]['id']}/appStoreVersionLocalizations",
+                           args.locale, f"the {platform} version")
+        rows.append((platform, found[0], loc))
+    return info, info_loc, rows
+
+
+def words(text):
+    return set(re.findall(r"[a-z0-9]+", (text or "").lower()))
+
+
+def show_metadata(info, info_loc, rows, locale):
+    a = info_loc["attributes"]
+    state = info["attributes"].get("state") or info["attributes"].get("appStoreState")
+    subtitle = a.get("subtitle") or ""
+    print(f"{APP_NAME} App Store text, {locale}")
+    print(f"name      app info ({state}): {a.get('name') or '(empty)'}")
+    print(f"subtitle  app info ({state}): {subtitle or '(empty)'}  [{len(subtitle)} of {SUBTITLE_LIMIT}]")
+    taken = words(a.get("name")) | words(subtitle)
+    for platform, version, loc in rows:
+        if version is None:
+            print(f"keywords  {platform}: no version in {'/'.join(EDITABLE_STATES)}")
+            continue
+        v = version["attributes"]
+        keywords = loc["attributes"].get("keywords") or ""
+        print(f"keywords  {platform} {v.get('versionString')} ({v.get('appStoreState')}): "
+              f"{keywords or '(empty)'}  [{len(keywords)} of {KEYWORDS_LIMIT}]")
+        repeats = sorted(words(keywords.replace(",", " ")) & taken)
+        if repeats:
+            print(f"          repeats a word from the name or subtitle: {', '.join(repeats)}")
+
+
+def cmd_metadata(args):
+    wanted = {}
+    for field, text, limit in (("subtitle", args.subtitle, SUBTITLE_LIMIT),
+                               ("keywords", args.keywords, KEYWORDS_LIMIT)):
+        if text is None:
+            continue
+        text = text.strip()
+        if not text or len(text) > limit:
+            die(f"the {field} must be 1 to {limit} characters; this one is {len(text)}")
+        wanted[field] = text
+
+    info, info_loc, rows = metadata_targets(args)
+    show_metadata(info, info_loc, rows, args.locale)
+    if not wanted:
+        return
+    missing = [p for p, v, _ in rows if v is None]
+    if "keywords" in wanted and missing:
+        die(f"no editable {' or '.join(missing)} version, so no keywords were set; nothing changed")
+
+    # Reads are done and every target exists; now the writes, the subtitle first.
+    if "subtitle" in wanted:
+        call("PATCH", f"/v1/appInfoLocalizations/{info_loc['id']}", {"data": {
+            "type": "appInfoLocalizations", "id": info_loc["id"],
+            "attributes": {"subtitle": wanted["subtitle"]}}})
+    if "keywords" in wanted:
+        for _, _, loc in rows:
+            call("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {
+                "type": "appStoreVersionLocalizations", "id": loc["id"],
+                "attributes": {"keywords": wanted["keywords"]}}})
+
+    print()
+    print("App Store Connect now holds:")
+    info, info_loc, rows = metadata_targets(args)
+    show_metadata(info, info_loc, rows, args.locale)
+    held = {"subtitle": [info_loc["attributes"].get("subtitle") or ""],
+            "keywords": [loc["attributes"].get("keywords") or "" for _, _, loc in rows if loc]}
+    off = [field for field, text in wanted.items() if any(h != text for h in held[field])]
+    if off:
+        die(f"App Store Connect doesn't hold the {' or the '.join(off)} that was sent; see above")
 
 
 def cmd_iap_review_screenshot(args):
@@ -788,6 +909,13 @@ def main(argv=None):
     sc.add_argument("--replace", action="store_true")
     sc.add_argument("--dry-run", action="store_true")
     sc.set_defaults(fn=cmd_screenshots)
+
+    md = sub.add_parser("metadata")
+    md.add_argument("--subtitle")
+    md.add_argument("--keywords")
+    md.add_argument("--platform", choices=(*PLATFORMS, "all"), default="all")
+    md.add_argument("--locale", default="en-US")
+    md.set_defaults(fn=cmd_metadata)
 
     ir = sub.add_parser("iap-review-screenshot")
     ir.add_argument("--product", required=True)

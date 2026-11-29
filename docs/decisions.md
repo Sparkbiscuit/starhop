@@ -45,6 +45,7 @@ Newest last. Nick's own words in quotes where they set the rule. If a spec disag
   - App Store Connect record "Starhop: DJ Transition Map" for iOS and macOS, English (U.S.), SKU `starhop`, Full Access, Apple ID 6835251078
   - Primary category Music
 - **Subtitle:** "Plan sets from mixes that work". Nick: "Your call, and you can feel free to write a different one if it'd work better." It says the payoff, and the keyword field can carry the search terms (harmonic, Camelot, BPM, key, set planner). Saved in App Information.
+- **Subtitle, 2026-11-29:** "Know what to play next" replaces it. The rebuilt strategy (docs/marketing/strategy-2026-11-29.md) found DJs don't say "proven" or "mixes that work"; what to play next is the pain they write about most. Nick: "Sure, app store subtitle can change". Keywords: "set" in for "tap" (iOS) and "cue" (macOS), so "dj set planner" still matches.
 - **Student offer:** two weeks free, then $14.99 for the first year, then $29.99 (Nick picked the recommended option). Everyone else keeps the 14-day trial.
 - **Push Notifications** isn't on the App ID yet. CKSyncEngine needs it in M2; turn it on then.
 

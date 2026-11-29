@@ -83,7 +83,9 @@ struct PreviewButton: View {
     // MARK: - Styles
 
     private var artworkLabel: some View {
-        ArtworkView(template: song.artworkURL, size: artSize, key: song.effectiveKey, cornerRadius: artCornerRadius)
+        // No code on the placeholder's star: the play badge takes the corner it would reach, and every row
+        // with this art has the key in its own column.
+        ArtworkView(template: song.artworkURL, size: artSize, key: song.effectiveKey, cornerRadius: artCornerRadius, showsCode: false)
             .overlay(alignment: .bottomTrailing) {
                 if showsArtworkGlyph {
                     let badge = Self.badgeSize(artSize)

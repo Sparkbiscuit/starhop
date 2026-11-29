@@ -16,7 +16,9 @@ import SwiftUI
 /// - **New Idea** puts a draft row at the top with a focused field (`AppModel.isEditingText` while it has
 ///   focus, so Space types a space). Return keeps it (`LibraryActions.newIdea(text:)`), as does leaving the
 ///   field; an empty one goes away, and Esc drops it. The saved row takes the draft's place in one frame.
-/// - **Empty:** the unlit hop, "No ideas yet" and a line on what goes here.
+/// - **Empty:** three hollow stars (`UnchartedStars`), "No ideas yet" and a line on what goes here.
+/// - **The look:** the list sits on the night on iPhone and iPad alike, with no card round it (the app audit,
+///   2026-11-28, finding 14).
 struct IdeasScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -111,8 +113,8 @@ struct IdeasScreen: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
-                StarhopMark(animated: false, size: 56, lit: false)
+                // Stars not joined yet: nothing charted here yet (docs/design/desk/2026-11-28-app-audit.md, F).
+                UnchartedStars()
             }
         } description: {
             // What goes here, before there's anything in it (usability-2, 5).
@@ -184,6 +186,10 @@ struct IdeasScreen: View {
             .padding(.top, 4)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+            #if os(iOS)
+            // On the rows' 20pt margins on iPad; iPhone's default already is the rows' 16.
+            .listRowInsets(app.isCompact ? nil : IdeasListStyle.rowInsets(isCompact: false))
+            #endif
             .accessibilityIdentifier("ideas.footer")
     }
 
@@ -477,9 +483,10 @@ private struct IdeaDraftRow: View {
     }
 }
 
-/// The list's row look, by device: iPhone's rows are clear on the night with 16pt margins; iPad's grouped
-/// rows are `surface1`, `surface3` while selected, since the system's selection would be the tint. The
-/// Mac's rows are the system's, with the user's accent for the selection.
+/// The list's row look, by device: iPhone's and iPad's rows are clear on the night, with 16pt margins on
+/// iPhone and 20 on iPad (no `surface1` card on iPad: the app audit, 2026-11-28, finding 14). iPad's
+/// selected row is `surface3`, since the system's selection would be the tint. The Mac's rows are the
+/// system's, with the user's accent for the selection.
 private struct IdeaRowChrome: ViewModifier {
     let isCompact: Bool
     let isSelected: Bool
@@ -487,8 +494,8 @@ private struct IdeaRowChrome: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS)
         content
-            .listRowBackground(isCompact ? Color.clear : (isSelected ? Color.surface3 : Color.surface1))
-            .listRowInsets(isCompact ? EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16) : nil)
+            .listRowBackground(isSelected ? Color.surface3 : Color.clear)
+            .listRowInsets(IdeasListStyle.rowInsets(isCompact: isCompact))
             .listRowSeparatorTint(Color.hairline)
         #else
         content
@@ -580,7 +587,8 @@ extension Idea.Kind {
 
 // MARK: - Style
 
-/// `.plain` on iPhone, `.insetGrouped` on iPad and `.inset` on the Mac, with no alternating rows.
+/// `.plain` on iPhone and iPad, so the rows sit on the night, and `.inset` on the Mac, with no alternating
+/// rows.
 private struct IdeasListStyle: ViewModifier {
     let isCompact: Bool
 
@@ -590,12 +598,14 @@ private struct IdeasListStyle: ViewModifier {
             .listStyle(.inset)
             .alternatingRowBackgrounds(.disabled)
         #else
-        if isCompact {
-            content.listStyle(.plain)
-        } else {
-            content.listStyle(.insetGrouped)
-        }
+        content.listStyle(.plain)
         #endif
+    }
+
+    /// The page's margins: 16pt on iPhone, 20 on iPad (art-bar rule 2).
+    static func rowInsets(isCompact: Bool) -> EdgeInsets {
+        let side: CGFloat = isCompact ? 16 : 20
+        return EdgeInsets(top: 4, leading: side, bottom: 4, trailing: side)
     }
 }
 

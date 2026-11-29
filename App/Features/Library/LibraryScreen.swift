@@ -330,6 +330,14 @@ private struct LibraryPhoneList: View {
             Section {
                 ForEach(songs) { song in
                     SongRow(song: song, fit: fitResults[song.id], fileReason: fileReasons[song.id])
+                        // On the row itself, under its list modifiers: after them, the visibility wrapper
+                        // became the row and the clear row background never reached the cell (black behind
+                        // every song).
+                        .onScrollVisibilityChange(threshold: 0.5) { shown in
+                            app.libraryRow(song.id, isShown: shown, compact: true)
+                        }
+                        // A row scrolled far off gives its cell to another without saying it went.
+                        .onDisappear { app.libraryRow(song.id, isShown: false, compact: true) }
                         // No line between the search field and the first song, when it is the first row.
                         .listRowSeparator(
                             !showsIdeas && fits == nil && song.id == songs.first?.id ? .hidden : .automatic,
@@ -338,11 +346,6 @@ private struct LibraryPhoneList: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                         .listRowSeparatorTint(.hairline)
-                        .onScrollVisibilityChange(threshold: 0.5) { shown in
-                            app.libraryRow(song.id, isShown: shown, compact: true)
-                        }
-                        // A row scrolled far off gives its cell to another without saying it went.
-                        .onDisappear { app.libraryRow(song.id, isShown: false, compact: true) }
                 }
             }
             if let catalog {

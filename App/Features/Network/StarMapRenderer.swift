@@ -127,6 +127,8 @@ struct StarMapScene: Sendable {
     var wheelFieldAlpha: Double = 0
     var constellationFieldAlpha: Double = 0
     var litFields: [Lit] = []
+    /// Find a Path's lane of cloud along the lit route, and how far each shows.
+    var laneFields: [Lit] = []
     /// 1, 0.5 with Reduce Transparency, 0 with Increase Contrast (thin arcs instead).
     var nebulaStrength: Double = 1
     /// The Wheel's A codes (iPhone: from zoom 1.2).
@@ -210,6 +212,8 @@ enum StarMapRenderer {
         draw(s.constellationField, s.constellationFieldAlpha)
         draw(s.wheelField, s.wheelFieldAlpha)
         for lit in s.litFields { draw(lit.field, lit.alpha * s.wheelFieldAlpha) }
+        // The route's lane, in the same additive layer, so it lies under the route's halo and line.
+        for lane in s.laneFields { draw(lane.field, lane.alpha) }
     }
 
     /// Draws the dial and returns where its codes sit on screen, for the lines' knockout.
