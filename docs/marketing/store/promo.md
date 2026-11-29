@@ -94,6 +94,18 @@ Tried in the probe and dropped: SF Pro Rounded (too friendly for a tool used in 
 
 Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default and `Tools/storeshots/compose.swift`, then the six batch 2 fixes. `Tools/promo/run.sh fonts` rebuilds the sheets (`fonts.swift`; `CaptionFace` in store.swift).
 
+### Round 2: C with a little of A (Nick's ask)
+
+Nick on the sheets: "If there was a way to take C, but stylize the text to just slightly be more like A, that'd be phenomenal." Three sheets, the same three pieces: `promo/fonts/fonts2-store-01.png`, `fonts2-store-02.png` and `fonts2-social-cover.png`. Each shows A and C as they were, then C carrying a little of A three ways, every one on SF Pro's own axes (weight, width, optical size), so it stays the app's own type:
+
+- **C1, denser:** weight 690 (between Semibold and Bold), set tight (tracking -2.4%, leading 1.0). A's colour on the page.
+- **C2, with New York's contrast:** Medium, drawn across 3% of an em so the stems gain weight and the bars don't. That's a broad nib's vertical stress, New York's contrast in a sans. The tracking gives the width back.
+- **C3, all three, lightly:** weight 560, width 94, the stress at 2.6%, leading 1.03.
+
+**My pick is C3.** At full size it's the nearest to A's density and warmth, and it's still plainly the app's SF. At 230px it reads as well as C. C1 is the safe step, a heavier Apple headline. C2 alone is a little wide. A narrower cut on its own (width 91) was tried and dropped: beside C it was hard to tell apart.
+
+The custom wordmark Nick asked about comes next, in the identity exploration. If one direction's hand suits the captions, they can share it then.
+
 ## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
 
 Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
@@ -121,6 +133,6 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night. **For Nick to pick** (my pick C, SF Pro Display Semibold). |
+| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night. **For Nick to pick** (my pick C3). |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |

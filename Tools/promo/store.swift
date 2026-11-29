@@ -111,12 +111,12 @@ func drawCaption(_ ctx: inout GraphicsContext, _ lines: [String], size: Double, 
     var y = centerY - block / 2 + lh / 2
     for line in lines {
         let t = Text(line).font(face.font(fs)).tracking(face.tracking * fs).foregroundColor(Ink.ink1)
-        ctx.draw(t, at: CGPoint(x: centerX, y: y))
+        drawFaced(&ctx, t, at: CGPoint(x: centerX, y: y), smear: face.smear * fs)
         y += lh
     }
     if pro {
-        let t = Text("Pro").font(face.font(proSize)).foregroundColor(Ink.ink2)
-        ctx.draw(t, at: CGPoint(x: centerX, y: y - lh / 2 + gap + proSize * 0.55))
+        let t = Text("Pro").font(face.font(proSize)).tracking(face.tracking * proSize).foregroundColor(Ink.ink2)
+        drawFaced(&ctx, t, at: CGPoint(x: centerX, y: y - lh / 2 + gap + proSize * 0.55), smear: face.smear * proSize)
     }
 }
 
@@ -127,6 +127,12 @@ enum CaptionFace: String, CaseIterable {
     case newYorkBold = "ny-bold", newYorkSemibold = "ny-semibold", newYorkRegular = "ny-regular"
     case sfBold = "sf-bold", sfSemibold = "sf-semibold", sfMedium = "sf-medium"
     case roundedSemibold = "rounded-semibold", compactSemibold = "compact-semibold"
+    // Nick on the sheets: "take C, but stylize the text to just slightly be more like A". Three ways to carry a
+    // little of New York Bold into SF Pro Display Semibold, on SF's own axes (weight, width, optical size). A
+    // narrower cut alone (width 91) was tried and dropped: beside C it was hard to tell apart.
+    case sfDense = "sf-dense"           // A's density: heavier, set tight
+    case sfBlend = "sf-blend"           // all of it, lightly: a little heavier, a touch narrower, with the stress
+    case sfContrast = "sf-contrast"     // A's contrast: thick verticals, thin horizontals (a broad nib's stress)
 
     var label: String {
         switch self {
@@ -138,6 +144,9 @@ enum CaptionFace: String, CaseIterable {
         case .sfMedium: "SF Pro Display Medium"
         case .roundedSemibold: "SF Pro Rounded Semibold"
         case .compactSemibold: "SF Compact Display Semibold"
+        case .sfDense: "C, denser"
+        case .sfBlend: "C, all three, lightly"
+        case .sfContrast: "C, with New York's contrast"
         }
     }
     var scale: Double {
@@ -146,10 +155,16 @@ enum CaptionFace: String, CaseIterable {
         default: 0.94   // SF's x-height is taller than New York's
         }
     }
-    var leading: Double { 1.08 }
+    var leading: Double { self == .sfDense ? 1.0 : self == .sfBlend ? 1.03 : 1.08 }
+    /// A horizontal smear, in ems: drawn several times across this distance, a stem gains it and a horizontal stroke
+    /// doesn't, which gives a sans New York's vertical stress. The tracking gives most of it back between letters.
+    var smear: Double { self == .sfContrast ? 0.03 : self == .sfBlend ? 0.026 : 0 }
     var tracking: Double {
         switch self {
         case .newYorkBold, .newYorkSemibold, .newYorkRegular: -0.005
+        case .sfDense: -0.024
+        case .sfBlend: -0.018 + 0.026 * 0.75
+        case .sfContrast: -0.012 + 0.03 * 0.75
         default: -0.012
         }
     }
@@ -163,7 +178,30 @@ enum CaptionFace: String, CaseIterable {
         case .sfMedium: .system(size: s, weight: .medium)
         case .roundedSemibold: .system(size: s, weight: .semibold, design: .rounded)
         case .compactSemibold: compactFont(s, name: ".SFCompact-Semibold")
+        case .sfDense: sfVariable(s, weight: 690, width: 100)
+        case .sfBlend: sfVariable(s, weight: 560, width: 94)
+        case .sfContrast: sfVariable(s, weight: 500, width: 97)
         }
+    }
+}
+
+/// SF Pro at any point on its axes (weight: Semibold is 590, Bold 700; width 100 is normal; optical size 96 is the
+/// Display cut at its tightest), from the system font's own descriptor.
+func sfVariable(_ size: Double, weight: Double, width: Double, opsz: Double = 96) -> Font {
+    var d = CTFontCopyFontDescriptor(CTFontCreateUIFontForLanguage(.system, size, nil)!)
+    d = CTFontDescriptorCreateCopyWithVariation(d, 2003265652 as CFNumber, weight)   // 'wght'
+    d = CTFontDescriptorCreateCopyWithVariation(d, 2003072104 as CFNumber, width)    // 'wdth'
+    d = CTFontDescriptorCreateCopyWithVariation(d, 1869640570 as CFNumber, opsz)     // 'opsz'
+    return Font(CTFontCreateWithFontDescriptor(d, size, nil))
+}
+
+/// Text drawn once, or for a face with a smear, drawn across the smear in small steps (centred on the point).
+func drawFaced(_ ctx: inout GraphicsContext, _ t: Text, at p: CGPoint, smear: Double, anchor: UnitPoint = .center) {
+    guard smear > 0.5 else { ctx.draw(t, at: p, anchor: anchor); return }
+    let steps = max(2, Int(smear.rounded(.up)) * 2)
+    let resolved = ctx.resolve(t)
+    for k in 0...steps {
+        ctx.draw(resolved, at: CGPoint(x: p.x - smear / 2 + smear * Double(k) / Double(steps), y: p.y), anchor: anchor)
     }
 }
 
