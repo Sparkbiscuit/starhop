@@ -58,13 +58,13 @@ final class DynamicTypeTests: StarhopUITestCase {
 
     /// The set page (docs/design/rows.md, 2): at AX5 the line between two songs stacks, the played key over
     /// the words, and wraps whole, so the one-line truncations the smoke test's audit predicts at the sizes
-    /// under it (`SmokeTests.testOpenSet`, `checkedAtAX5`) are checked here.
+    /// under it (`SmokeTests.testOpenSet`, `checkedAtAX5`) are checked here. The iPhone's page has no known
+    /// issue at AX5; the iPad's has one unnamed text the audit can't place, and the sidebar's.
     @MainActor
     func testSetPageAtLargestText() throws {
         let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest", largestText: true)
         waitFor(setRows(app).firstMatch, "the set page's first song", settle: 1)
-        let page: [KnownIssue] = [.titleMenu, .chips, .setPageUnnamed, .setPageText]
-        try assertReadable(app, "the set page at AX5", known: isPad ? page + [.sidebar] : page)
+        try assertReadable(app, "the set page at AX5", known: isPad ? [.setPageUnnamed, .sidebar] : [])
     }
 
     /// Scrolled down to the transitions.

@@ -9,6 +9,10 @@ import SwiftUI
 ///
 /// On a selected row in the accent colour (the Mac's table with the keyboard) the code goes white. Increase
 /// Contrast leaves it as it is: every key colour is above 4.5:1 on the night.
+///
+/// The code keeps the room the badge had, its column's width by the badge's height, and VoiceOver's frame
+/// is that room: the text alone was an element 19pt wide, which the audit read as too small a hit region
+/// in the iPad's table and in Find a Path (2026-11-28).
 struct KeyBadge: View {
     enum Size: Sendable {
         /// 12pt, in a 30pt column: the flow chart, Jot's rows, the route sheet.
@@ -39,19 +43,23 @@ struct KeyBadge: View {
 
     @ScaledMetric(relativeTo: .caption) private var smallFont: CGFloat = 12
     @ScaledMetric(relativeTo: .caption) private var smallWidth: CGFloat = 30
+    @ScaledMetric(relativeTo: .caption) private var smallHeight: CGFloat = 18
     @ScaledMetric(relativeTo: .subheadline) private var regularFont: CGFloat = 15
     @ScaledMetric(relativeTo: .subheadline) private var regularWidth: CGFloat = 38
+    @ScaledMetric(relativeTo: .subheadline) private var regularHeight: CGFloat = 22
     @ScaledMetric(relativeTo: .title3) private var largeFont: CGFloat = 20
     @ScaledMetric(relativeTo: .title3) private var largeWidth: CGFloat = 52
+    @ScaledMetric(relativeTo: .title3) private var largeHeight: CGFloat = 30
     @ScaledMetric(relativeTo: .title) private var statFont: CGFloat = 26
     @ScaledMetric(relativeTo: .title) private var statWidth: CGFloat = 52
 
-    private var metrics: (font: CGFloat, width: CGFloat) {
+    /// The font, and the room the code keeps: the badge's old width and height (the stat's is its line).
+    private var metrics: (font: CGFloat, width: CGFloat, height: CGFloat) {
         switch size {
-        case .small: (smallFont, smallWidth)
-        case .regular: (regularFont, regularWidth)
-        case .large: (largeFont, largeWidth)
-        case .stat: (statFont, statWidth)
+        case .small: (smallFont, smallWidth, smallHeight)
+        case .regular: (regularFont, regularWidth, regularHeight)
+        case .large: (largeFont, largeWidth, largeHeight)
+        case .stat: (statFont, statWidth, 0)
         }
     }
 
@@ -68,12 +76,13 @@ struct KeyBadge: View {
             .foregroundStyle(textStyle)
             .lineLimit(1)
             .fixedSize()
-            .frame(minWidth: metrics.width, alignment: alignment)
+            .frame(minWidth: metrics.width, minHeight: metrics.height, alignment: alignment)
             .overlay(alignment: alignment) {
                 if key == nil, let songID {
                     KeyFindingSpinner(songID: songID, diameter: (metrics.font * 0.8).rounded())
                 }
             }
+            .contentShape(.accessibility, Rectangle())
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
     }

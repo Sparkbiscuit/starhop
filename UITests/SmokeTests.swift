@@ -49,10 +49,11 @@ final class SmokeTests: StarhopUITestCase {
         waitFor(byID(app, "set.add.row"), "the set page")
         XCTAssertGreaterThanOrEqual(setRows(app).count, 4, "the songs of the longest chain")
         XCTAssertTrue(byID(app, "set.flow").exists, "the set's flow chart")
-        // No rails to forgive since the rows redesign (docs/design/rows.md, 2): the position stands where they
-        // were. The lines between songs keep to one line below accessibility sizes, ending in "…", and wrap
-        // whole above them, which DynamicTypeTests.testSetPageAtLargestText checks.
-        let page: [KnownIssue] = [.titleMenu, .chips, .setPageUnnamed, .setPageText]
+        // No rails or chips to forgive since the rows redesign (docs/design/rows.md, 2 and 3): the position
+        // stands where the rails were, and the relation is one element in words. The lines between songs keep
+        // to one line below accessibility sizes, ending in "…", and wrap whole above them, which
+        // DynamicTypeTests.testSetPageAtLargestText checks.
+        let page: [KnownIssue] = [.titleMenu, .setPageUnnamed, .setPageText]
         try audit(app, "the set page", known: isPad ? page + [.sidebar] : page, checkedAtAX5: true)
     }
 
