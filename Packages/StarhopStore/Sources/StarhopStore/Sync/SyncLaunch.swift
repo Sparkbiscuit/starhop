@@ -3,15 +3,14 @@ import Foundation
 /// Whether the app starts iCloud sync at launch, and what its quiet status row says (docs/plans/sync.md,
 /// What's wired). Plain values, so the app's wiring is tested here with the engine.
 public enum SyncLaunch {
-    /// **The one switch for Release builds** (TestFlight and the App Store). False until the CloudKit
-    /// schema is deployed to Production, after the two-device soak (docs/plans/sync.md, steps 6 and 7):
-    /// TestFlight builds only ever talk to Production, where the record types don't exist yet. While it's
-    /// false a Release build never makes a `CloudSyncEngine`, never touches CloudKit (so no account
-    /// check), never registers for pushes, and the status line says sync is coming soon. Debug builds
-    /// sync either way, for the soak, but only a scratch library (`OffReason.realLibraryInDebug`). To ship
-    /// sync: set it to true, and change the pin in SyncLaunchTests ("Release builds keep sync off") in the
-    /// same commit.
-    public static let isOnInRelease = false
+    /// **The one switch for Release builds** (TestFlight and the App Store). On since 2026-11-29: the
+    /// two-device soak passed and the CloudKit schema is deployed to Production (docs/plans/sync.md, steps 6
+    /// and 7), which is the only environment TestFlight and App Store builds talk to. Turned off, a Release
+    /// build never makes a `CloudSyncEngine`, never touches CloudKit (so no account check), never registers
+    /// for pushes, and the status line says sync is coming soon. Debug builds sync either way, but only a
+    /// scratch library (`OffReason.realLibraryInDebug`). It's pinned in SyncLaunchTests ("Release builds
+    /// sync"): change both in one commit.
+    public static let isOnInRelease = true
 
     /// `-StarhopSyncOff YES`, or the same key in UserDefaults (`defaults write com.christoforakis.starhop
     /// StarhopSyncOff -bool YES`): the engine never starts on this launch, in any build. The UI tests pass

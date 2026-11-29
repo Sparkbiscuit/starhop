@@ -27,7 +27,8 @@ Newest at the top.
   - both versions' App Review notes;
   - the review notes on Pro Monthly, Yearly and Lifetime.
 - **TestFlight beta review notes won't save** until the contact fields are filled (Nick's), the same as App Review's did.
-- **Still Nick's:** deploying the CloudKit schema to Production. After that, a session flips `SyncLaunch.isOnInRelease` with its test pin, runs a default verify and uploads a sync-on build.
+- **Sync is on in Release** (Nick: "go ahead and enable sync"). The Development schema was missing the Alias type and 15 fields the soak never saved with a value; the lead added them, deployed the schema to Production and read Production back against the library (six types, 87 fields, all matching). `SyncLaunch.isOnInRelease` is `true` with its pin, and the next internal TestFlight build is the first that syncs (docs/plans/sync.md, step 7).
+- **Still for the release:** redeploy the site without `STARHOP_SYNC=off`.
 
 **Downloads:** Nick gave a blanket yes (memory). Apple's official badges are in docs/marketing/store/badges/ with Apple's rules.
 

@@ -12,19 +12,34 @@ private func withDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
 
 @Suite("Sync: the app's launch switch and status row")
 struct SyncLaunchTests {
-    @Test("Release builds keep sync off: the one switch is off until the schema is in Production (pinned)")
+    @Test("Release builds sync: the one switch is on, with the schema in Production since 2026-11-29 (pinned)")
     func releaseDefault() {
-        // Pinned on purpose. Flipping it ships sync in TestFlight, which talks only to CloudKit's Production
-        // environment: deploy the schema there first (docs/plans/sync.md, step 7), then change both lines.
-        #expect(SyncLaunch.isOnInRelease == false)
+        // Pinned on purpose. TestFlight and the App Store talk only to CloudKit's Production environment, so
+        // the switch stays on only while the schema there matches the app (docs/plans/sync.md, step 7). Turn
+        // it off in the same commit as this line, never alone.
+        #expect(SyncLaunch.isOnInRelease == true)
         withDefaults { defaults in
+            // A Release build on Pro, signed with the entitlement, on a device: sync starts.
             let release = SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro)
+            #expect(release == .start)
+            #expect(SyncDisplay(decision: release, status: .on) == .on)
+            // Without Pro it offers the plans, never "coming soon".
+            let free = SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .free)
+            #expect(SyncDisplay(decision: free, status: nil) == .needsPro)
+        }
+    }
+
+    @Test("With the switch off, Release builds keep sync off and say it's coming soon, whatever the flags")
+    func releaseSwitchedOff() {
+        withDefaults { defaults in
+            let release = SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro, isOnInRelease: false)
             #expect(release == .off(.notYetInRelease))
             #expect(SyncDisplay(decision: release, status: nil) == .comingSoon)
             // No flag turns a Release build on.
             let asked = SyncLaunch.decide(
                 arguments: ["-StarhopSyncOn", "YES", "-StarhopSyncOff", "NO"], defaults: defaults,
-                isSimulator: true, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro
+                isSimulator: true, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro,
+                isOnInRelease: false
             )
             #expect(asked == .off(.notYetInRelease))
             // A Debug build of the same device syncs a scratch library, for the soak.
@@ -153,9 +168,9 @@ struct SyncLaunchTests {
                     isScratchLibrary: false, plan: .pro, isOnInRelease: true
                 ) == .start
             )
-            // Until then a Release build still says "coming soon", not this.
+            // With the switch off a Release build says "coming soon" instead.
             #expect(
-                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro)
+                SyncLaunch.decide(arguments: [], defaults: defaults, isSimulator: false, isEntitled: true, isDebugBuild: false, isScratchLibrary: false, plan: .pro, isOnInRelease: false)
                     == .off(.notYetInRelease)
             )
         }
@@ -164,10 +179,10 @@ struct SyncLaunchTests {
     @Test("Sync is Pro: it starts only on Pro, says so when it isn't, and says paused once Pro lapses")
     func syncIsPro() {
         withDefaults { defaults in
-            func decide(_ plan: SyncLaunch.Plan, arguments: [String] = [], isSimulator: Bool = false, isDebugBuild: Bool = true) -> SyncLaunch.Decision {
+            func decide(_ plan: SyncLaunch.Plan, arguments: [String] = [], isSimulator: Bool = false, isDebugBuild: Bool = true, isOnInRelease: Bool = true) -> SyncLaunch.Decision {
                 SyncLaunch.decide(
                     arguments: arguments, defaults: defaults, isSimulator: isSimulator, isEntitled: true,
-                    isDebugBuild: isDebugBuild, isScratchLibrary: true, plan: plan
+                    isDebugBuild: isDebugBuild, isScratchLibrary: true, plan: plan, isOnInRelease: isOnInRelease
                 )
             }
             #expect(decide(.pro) == .start)
@@ -175,12 +190,15 @@ struct SyncLaunchTests {
             #expect(decide(.lapsed) == .off(.notPro(lapsed: true)))
             #expect(SyncDisplay(decision: decide(.free), status: nil) == .needsPro)
             #expect(SyncDisplay(decision: decide(.lapsed), status: .on) == .proEnded, "a status can't turn it on without Pro")
-            // Pro is asked last: every other reason still says why first, and Release before sync ships still
-            // says coming soon, so Pro is offered only when it's the one thing missing.
+            // Pro is asked last: every other reason still says why first, and a Release build with the switch
+            // off still says coming soon, so Pro is offered only when it's the one thing missing.
             #expect(decide(.free, arguments: ["-StarhopSyncOff", "YES"]) == .off(.turnedOff))
             #expect(decide(.free, isSimulator: true) == .off(.simulator))
-            #expect(decide(.lapsed, isDebugBuild: false) == .off(.notYetInRelease))
-            #expect(SyncDisplay(decision: decide(.free, isDebugBuild: false), status: nil) == .comingSoon)
+            #expect(decide(.lapsed, isDebugBuild: false, isOnInRelease: false) == .off(.notYetInRelease))
+            #expect(SyncDisplay(decision: decide(.free, isDebugBuild: false, isOnInRelease: false), status: nil) == .comingSoon)
+            // With it on, a Release build on the free plan offers Pro, and a lapsed one says paused.
+            #expect(SyncDisplay(decision: decide(.free, isDebugBuild: false), status: nil) == .needsPro)
+            #expect(SyncDisplay(decision: decide(.lapsed, isDebugBuild: false), status: nil) == .proEnded)
         }
     }
 

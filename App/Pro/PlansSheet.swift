@@ -578,7 +578,7 @@ struct PlansSheet: View {
     }
 
     /// What Pro adds: the reason's row first, the others in their usual order. iCloud sync only when this
-    /// launch would sync on Pro (`SyncModel.syncsOnPro`): a Release build before sync ships
+    /// launch would sync on Pro (`SyncModel.syncsOnPro`): a Release build with sync switched off
     /// (`SyncLaunch.isOnInRelease`) never lists it, so a reviewer never sees a feature that isn't there. Its
     /// own reason only comes from the sync line's See Plans, which sync that can't run never shows.
     private var rows: [Row] {
