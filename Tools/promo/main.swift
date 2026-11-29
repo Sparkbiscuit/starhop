@@ -14,6 +14,8 @@ func render(_ name: String, _ make: () -> Void) {
 
 MainActor.assumeIsolated {
     render("iap-yearly") { writePNG(YearlyArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-yearly.png")) }
+    render("iap-yearly-ring") { writePNG(YearlyRingArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-yearly-ring.png")) }
+    render("iap-yearly-sheet") { writePNG(YearlySheet(dir: out), points: CGSize(width: 2 * 520 + 3 * 48, height: 1000), scale: 1, to: out.appending(path: "iap-yearly-sheet.png")) }
     render("iap-lifetime") { writePNG(LifetimeArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-lifetime.png")) }
     render("iap-monthly") { writePNG(MonthlyArt(), points: CGSize(width: 1024, height: 1024), scale: 1, to: out.appending(path: "iap-monthly.png")) }
     render("retention-3840") { writePNG(RetentionArt(), points: CGSize(width: 1920, height: 1080), scale: 2, to: out.appending(path: "retention-3840.png")) }
@@ -29,6 +31,7 @@ MainActor.assumeIsolated {
         }
     }
     renderFontSheets(which, out: out)
+    renderIconLayers(which, root: URL(fileURLWithPath: FileManager.default.currentDirectoryPath))
     render("site-sky-wide") { writePNG(SiteHero(preview: false), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-sky-wide.png")) }
     render("site-hero-preview") { writePNG(SiteHero(preview: true), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-hero-preview.png")) }
     render("social-still") { writePNG(SocialPost(tall: false), points: CGSize(width: 1080, height: 1350), scale: 1, to: out.appending(path: "social-still.png")) }

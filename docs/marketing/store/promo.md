@@ -31,7 +31,7 @@ Tools/promo/run.sh iap
 
 | Piece | File | The picture |
 |---|---|---|
-| Pro Yearly (1024) | `promo/iap-yearly.png` | **One turn of the wheel.** The 24 keys as the Wheel lays them out, each in its cloud with the hub quiet. A route runs once round the twelve majors in their colours and starts and ends at a gold first-magnitude star at the top. |
+| Pro Yearly (1024) | `promo/iap-yearly.png` | **One turn of the Wheel, without the emblem** (redone 2026-11-28 night; before and after in `promo/iap-yearly-sheet.png`). The first version was the Wheel face on, a gold star at its crown, and Nick read it as "almost a religious symbol". Now the Wheel is tipped back and turned, as look-board C shows it, large enough to leave the frame on the right, so it's a place the eye is in, not an object on a plate. The route goes once round the majors from a gold star on the near left: gold is a point on the year, not its crown. Stars vary in brightness and the route has no arrival dots, since evenly spaced beads in a ring are the rosary again. Tried and dropped on the way: the same Wheel from low across its plane, one open turn of a spiral, twelve stars in a loose loop, and a filled-in sky (too close to Lifetime at 60pt). |
 | Pro Lifetime (1024) | `promo/iap-lifetime.png` | **The road that doesn't end.** A sky of small constellations with one long route across it, entering bottom left and leaving top right, a gold star partway. |
 | Pro Monthly (1024) | `promo/iap-monthly.png` | **One hop.** 8A to a gold star, large, with their clouds between. |
 | Retention (3840 × 2160, 5244 × 2950) | `promo/retention-3840.png`, `promo/retention-5244.png` | **Your sky, waiting.** Eight stars and their saved lines in key colours, in their clouds, composed in the middle so either shape crops cleanly. Nothing gold: gold is for buying, not leaving. |
@@ -98,7 +98,7 @@ Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default an
 
 | Piece | Status |
 |---|---|
-| Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28. **Held for Nick.** |
+| Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28; Yearly redone that night. **Held for Nick.** |
 | Retention image (both sizes) | Made 2026-11-28. **Held for Nick.** |
 | Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
 | Site hero sky | Made 2026-11-28. **Held for Nick.** |
@@ -108,3 +108,4 @@ Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default an
 | Storyboard sheet | Made 2026-11-28. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28. **For Nick.** |
 | Title-face sheets | Made 2026-11-28 night. **For Nick to pick** (my pick C, SF Pro Display Semibold). |
+| Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |

@@ -5,9 +5,10 @@ import SwiftUI
 /// Where key n sits on the Wheel: 12 at the top, clockwise, 30° a step.
 func wheelAngle(_ n: Int) -> Double { -Double.pi / 2 + Double(n % 12) * .pi / 6 }
 
-// MARK: Pro Yearly: one turn of the wheel
+// MARK: Pro Yearly, before: the ring (Nick, batch 1: it "reads as almost a religious symbol"). Kept as the sheet's
+// "before" only.
 
-struct YearlyArt: View {
+struct YearlyRingArt: View {
     var body: some View {
         Canvas { ctx, size in
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -164,6 +165,102 @@ struct RetentionArt: View {
             }
             for (i, s) in stars.enumerated() { drawStar(&ctx, at: pt(i), color: Key(s.2).color, magnitude: s.3, scale: scale, glow: 1.3) }
             drawVignette(&ctx, size: size, strength: 0.4)
+        }
+    }
+}
+
+// MARK: Pro Yearly, the redo (Nick, batch 1: the ring "reads as almost a religious symbol")
+
+// MARK: Pro Yearly: one turn of the Wheel, without the emblem
+
+/// No perfect radial symmetry, no star at the crown, gold a point on the route: the Wheel seen tipped back and
+/// turned, as look-board C (which Nick liked) shows it. Tried and dropped on the way to it: the same Wheel from
+/// low across its plane (the gold left the frame; a streak at 60pt), one open turn of a spiral (read as a "6"),
+/// twelve stars in a loose loop (a blob), and a year of nights as a filled-in sky (too close to Lifetime at 60pt).
+struct YearlyArt: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width, h = size.height, full = CGRect(origin: .zero, size: size)
+            ctx.fill(Path(full), with: .color(Ink.night))
+            drawFarStars(&ctx, size: size, seed: 7, boost: 1.6)
+            // The 24 keys in the Wheel's plane, large enough to leave the frame, so it's a place the eye is in
+            // rather than an object on a plate. Stars vary in brightness as real ones do, and the route has no
+            // arrival dots: evenly spaced beads in a ring are the rosary again. The route goes once round the
+            // majors from a gold star on the near left, so the gold is a place on the year, not its crown.
+            let (rf, cf, turn, squash, gain) = (0.74, CGPoint(x: 0.60, y: 0.52), -0.30, 0.38, 0.7)
+            let R = w * rf, c = CGPoint(x: w * cf.x, y: h * cf.y)
+            let t = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: turn).scaledBy(x: 1, y: squash)
+            var clouds: [Cloud] = []
+            var r = Seeded(61)
+            for n in 1...12 { for b in [false, true] {
+                let rad = b ? R * 0.8 : R * 0.56, an = wheelAngle(n)
+                clouds.append(Cloud(x: cos(an) * rad, y: sin(an) * rad, sigma: R * 0.13, color: Key(n, b).srgb, peak: (b ? 0.24 : 0.19) * r.range(0.75, 1.15)))
+            } }
+            var plane = ctx
+            plane.concatenate(t)
+            drawNebula(&plane, clouds: clouds, in: CGRect(x: -R * 1.2, y: -R * 1.2, width: R * 2.4, height: R * 2.4), noisePeriod: R * 0.5, quiet: (.zero, R * 0.36))
+            func Q(_ n: Int, _ b: Bool) -> CGPoint { let rad = b ? R * 0.8 : R * 0.56; return CGPoint(x: cos(wheelAngle(n)) * rad, y: sin(wheelAngle(n)) * rad).applying(t) }
+            // Near is lower on screen: 1 at the front, -1 at the back.
+            func depth(_ p: CGPoint) -> Double { max(-1, min(1, (p.y - c.y) / (R * 0.8 * squash * 1.05))) }
+            func sm(_ p: CGPoint) -> Double { 2.0 * (1 + 0.32 * gain * depth(p)) }
+            for n in 1...12 {
+                let s = sm(Q(n, false))
+                if let cv = curve(from: Q(n, false), to: Q(n, true), ra: 6 * s, rb: 7 * s, scale: s) { drawLine(&ctx, cv, from: Key(n, false).color, to: Key(n, true).color, alpha: 0.32, scale: s, dot: false) }
+                if let cv = curve(from: Q(n, false), to: Q(n + 1, false), ra: 6 * s, rb: 6 * s, bend: -0.1, scale: s) { drawLine(&ctx, cv, from: Key(n, false).color, to: Key(n + 1, false).color, alpha: 0.28, scale: s, dot: false) }
+            }
+            let start = 8   // 8B sits on the near left once the wheel is tipped and turned
+            for k in 0..<12 {
+                let a = (start + k - 1) % 12 + 1, b = a % 12 + 1
+                let s = sm(Q(a, true)) * 1.1
+                if let cv = curve(from: Q(a, true), to: Q(b, true), ra: 7 * s, rb: 7 * s, bend: -0.12, scale: s) {
+                    drawRouteHop(&ctx, cv, from: k == 0 ? Ink.gold : Key(a, true).color, to: k == 11 ? Ink.gold : Key(b, true).color, scale: s, haloBoost: 1.1, core: 2.4, arrival: false)
+                }
+            }
+            let minorMag: [Magnitude] = [.third, .fourth, .third, .fourth, .fourth, .third, .fourth, .third, .fourth, .fourth, .third, .fourth]
+            let majorMag: [Magnitude] = [.second, .third, .second, .third, .second, .second, .third, .second, .third, .second, .third, .third]
+            for n in 1...12 { let p = Q(n, false); drawStar(&ctx, at: p, color: Key(n, false).color, magnitude: minorMag[n - 1], scale: sm(p), glow: 1.3) }
+            for n in 1...12 where n != start { let p = Q(n, true); drawStar(&ctx, at: p, color: Key(n, true).color, magnitude: majorMag[n - 1], scale: sm(p) * 1.1, glow: 1.4) }
+            let g = Q(start, true)
+            drawStar(&ctx, at: g, color: Ink.gold, magnitude: .first, scale: sm(g) * 1.35, glow: 2.0)
+            drawVignette(&ctx, size: size, strength: 0.5)
+        }
+    }
+}
+
+/// The Yearly ideas beside the old one, large, then all of them at 60pt (120px) next to Lifetime and Monthly, as a
+/// product page shows purchases.
+struct YearlySheet: View {
+    var dir: URL
+    var body: some View {
+        Canvas { ctx, size in
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(.sRGB, red: 0.075, green: 0.08, blue: 0.095)))
+            ctx.draw(Text("Pro Yearly, before and after").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1), at: CGPoint(x: 48, y: 70), anchor: .leading)
+            let names = ["iap-yearly-ring", "iap-yearly"]
+            let labels = ["Before: the ring", "After: the Wheel, tipped back"]
+            let cw = 520.0, gap = 48.0
+            for (i, n) in names.enumerated() {
+                let x = gap + Double(i) * (cw + gap)
+                if let img = loadImage(dir.appending(path: n + ".png").path) {
+                    var c = ctx
+                    if i == 0 { c.opacity = 0.55 }
+                    c.draw(Image(decorative: img, scale: 1), in: CGRect(x: x, y: 130, width: cw, height: cw))
+                }
+                ctx.draw(Text(labels[i]).font(.system(size: 28, weight: .semibold)).foregroundColor(i == 0 ? Ink.ink2 : Ink.ink1), at: CGPoint(x: x, y: 130 + cw + 40), anchor: .leading)
+            }
+            // At 60pt: each idea in a row with Lifetime and Monthly, rounded as the store shows them.
+            let y0 = 130 + cw + 110
+            ctx.draw(Text("At 60pt, beside Lifetime and Monthly").font(.system(size: 26, weight: .semibold)).foregroundColor(Ink.ink2), at: CGPoint(x: gap, y: y0), anchor: .leading)
+            for (i, n) in names.enumerated() {
+                let x = gap + Double(i) * (cw + gap)
+                for (j, m) in [n, "iap-lifetime", "iap-monthly"].enumerated() {
+                    guard let img = loadImage(dir.appending(path: m + ".png").path) ?? loadImage("docs/marketing/store/promo/\(m).png") else { continue }
+                    let r = CGRect(x: x + Double(j) * 150, y: y0 + 40, width: 120, height: 120)
+                    var c = ctx
+                    if i == 0 { c.opacity = 0.55 }
+                    c.clip(to: Path(roundedRect: r, cornerRadius: 26, style: .continuous))
+                    c.draw(Image(decorative: img, scale: 1).interpolation(.high), in: r)
+                }
+            }
         }
     }
 }
