@@ -889,6 +889,18 @@
         }
       }
     },
+    "booth.close" : {
+      "comment" : "Booth's sheets: closes the sheet (Request, Your Night).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
     "booth.cue.in" : {
       "comment" : "Booth, Up Next's cues: where the mix lands in Up Next (\"In 0:32\").",
       "extractionState" : "manual",
@@ -957,18 +969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "End Night"
-          }
-        }
-      }
-    },
-    "booth.close" : {
-      "comment" : "Booth's sheets: closes the sheet (Request, Your Night).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Close"
           }
         }
       }
@@ -7577,6 +7577,40 @@
         }
       }
     },
+    "route.chainSummary" : {
+      "comment" : "Find a Path, under Save as Chain: what the chain will hold (\"5 songs, Paper Lanterns to Last Tram Home\"). The first argument is the number of songs, the others the first and last song titles.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@songs@, %2$@ to %3$@"
+          },
+          "substitutions" : {
+            "songs" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg songs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "route.clear" : {
       "comment" : "Star Map: clears the path shown in the sky (VoiceOver).",
       "extractionState" : "manual",
@@ -7589,26 +7623,26 @@
         }
       }
     },
-    "route.energyStep" : {
-      "comment" : "Find a Path, between two songs: how the energy moves (\"Energy +1\"). The argument is the signed step.",
+    "route.hop.jot" : {
+      "comment" : "Find a Path, on a link between two songs that isn't saved yet: jots that one link as an idea.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Energy %@"
+            "value" : "Jot"
           }
         }
       }
     },
-    "route.jotLinks" : {
-      "comment" : "Find a Path: saves each hop that isn't a transition yet as an idea.",
+    "route.hop.jotted" : {
+      "comment" : "Find a Path: what Jot says once the link is jotted as an idea, beside a checkmark.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jot the Links"
+            "value" : "Jotted"
           }
         }
       }
@@ -9317,14 +9351,14 @@
         }
       }
     },
-    "tapTempo.use" : {
-      "comment" : "Tap Tempo: sets the counted BPM as the song's. The argument is the BPM.",
+    "tapTempo.useTempo" : {
+      "comment" : "Tap Tempo, at the foot: sets the counted tempo as the song's BPM (\"Use 128\"). The argument is the BPM, empty until four taps.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use %@ BPM"
+            "value" : "Use %@"
           }
         }
       }

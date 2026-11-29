@@ -69,7 +69,10 @@ import SwiftUI
 /// - Screens for the whole-app audit (each opens one surface; `DebugSurfaceHost` presents the three that live in
 ///   a view's own state): `-StarhopAbout YES|acknowledgments` opens About (the sheet on iOS, Settings' About tab
 ///   on the Mac) or goes straight to Acknowledgments, and with `-StarhopPro free|pro|lapsed` its purchase rows
-///   show each state. `-StarhopTapTempo YES` opens Tap Tempo for `-StarhopSong`'s song (over its page).
+///   show each state. `-StarhopTapTempo YES` opens Tap Tempo for `-StarhopSong`'s song (over its page), and
+///   `-StarhopTapTempoBPM <bpm>` opens it with six taps at that tempo. `-StarhopRouteBetween <0-4>` opens Find a
+///   Path (`-StarhopRoute`) with that many songs between, and `-StarhopRouteNoPicker YES` leaves a missing end
+///   empty instead of opening Go to Song for it.
 ///   `-StarhopPicker after|before` opens the Song Picker (Add Next or Add Before) for `-StarhopFocus`'s song.
 ///   `-StarhopIdeaLookup YES` opens Go to Song for the first idea's words (a sheet on every device, the Mac's
 ///   in the popover's size). A set's share menu has no flag: a `Menu` can't be opened from outside, and what
