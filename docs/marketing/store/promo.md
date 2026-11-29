@@ -213,7 +213,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 - **The spine.** A DJ's question in the first second ("What do you play next?"), the app's answer (Try Next, with its reasons), a mix played, then saved in seconds. **The drop is the save:** the gold hop snaps between two stars and the Saved card lands with five flames. It reads with the sound off. After the drop, what the map does with what you saved: the whole map, a request found across it, Booth mid-set, a set checked. One idea a beat, one caption at a time.
 - **Pieces of the app in the galaxy.** Drawn from the demo store's own screens and words, floating as glass (`Tools/promo/storyboard/frames.py`): the song card, Try Next, Jot a Transition with its Relative and flames, Saved, Booth's Request and "Path to Tidewater, 4 hops", Booth's big Now and Up Next with cue points and Mixed In, a set's mix chips ("Key +1 · ≈+0.9%"). Names on the stars, with key chips where the key is the point: the route to the request steps 12A, 11A, 10A, 9A, 8A. Never a phone, never a screenshot in the ads.
 - **The cast**, all the demo library's: Velvet Static (12A, 127) into Dovetail (12B, 128), the note "Swap the hats first, then the bass on the drop"; the request Tidewater, by Last Tram Home, Low Orbit and Glasshouse; the set Friday at Kiln. The lead's example pair named two real songs, so it isn't used.
-- **Captions on the picture.** Big, in Starhop Semibold, with a soft dark glow shaped to the words and gone at its edge, never a band. 16:9: the lower fifth. 9:16: just under the apps' top bar; the bottom fifth and the right edge stay clear for their buttons, a rule, not black. App Preview: wherever the screen is quietest (the Jot sheet's empty half with the keyboard put away, the song page's nav bar, the sky).
+- **Captions on the picture.** Big, in Starhop Semibold, with a soft dark glow shaped to the words and gone at its edge, never a band. 16:9: the lower fifth. 9:16: just under the apps' top bar; the bottom fifth and the right edge stay clear for their buttons, a rule, not black. App Preview: only where the screen is clear of its own text. The Jot sheet's empty half (the keyboard down), the sky's own top. Where a screen has no clear area (the song page, One Song, Find a Path, Booth, a set), the status bar goes and the screen sits a tenth smaller on the bottom edge, on its own background, and the caption takes the clear top, well above the nav buttons, Booth's End and its clock. A flat colour where the screen's edges are flat; One Song's blurred sky is carried outward from its own edges, so there's no seam. No bands.
 - **The App Preview** is the clearest of the three: the app itself, full screen. Save a mix (Jot), know what's next (a song page and Mixes Into), the drop on the whole Star Map, then One Song, Find a Path (Pro), Booth (Pro), a set, and Starhop with "Know what to play next". No 3D lift-off; the ring-out is a straight pull back on the sky.
 
 | Trailer, 16:9, 52 s | |
@@ -227,7 +227,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | 17 to 18 | Request Tidewater; the path lights, keys stepping down. "Find the way to any request" |
 | 19 to 20 | Booth, then Mixed In. "Your next mix, mid-set" |
 | 21 to 22 | Friday at Kiln lifts out; every mix checked. "Plan the set, check every mix" |
-| 23 to 28 | Orbit ("On iPhone, iPad and Mac"), rise, wordmark, end card: Starhop, "Know what to play next", the badge |
+| 23 to 28 | Orbit ("On iPhone, iPad and Mac, in sync": sync ships in 1.0), rise, wordmark, end card: Starhop, "Know what to play next", the badge, "Free to start, on iPhone, iPad and Mac" |
 
 | Social, 9:16, 23.8 s | |
 |---|---|
@@ -237,9 +237,11 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | 7.6 s | Try Next. "Know what to play next" |
 | 9.5 s, the vocal | Request, then the path. "Find the way to any request" |
 | 13.3 s | Booth, then Mixed In on the fill. "Your next mix, mid-set" |
-| 17.1 s, the button | End card |
+| 17.1 s, the button | End card, "Free to start, on iPhone, iPad and Mac" under the badge |
 
-**Open:** the App Preview wants two more demo captures, the Jot sheet with the keyboard down and its Saved state. The ads' Booth and Pro features aren't marked "(Pro)"; only the App Preview needs that. **For the lead, then Nick; Eevee previews after his yes, with the full key-wheel wash.**
+**The lead's fixes (2026-11-29):** every App Preview caption in clear space (above); the trailer's bar 23 says sync; both end cards say "Free to start" under the badge, Apple's clear space kept (a quarter of the badge's height above, half below). The Jot sheet with the keyboard down is a real demo capture now (`Tools/promo/storyboard/shots.txt`).
+
+**Open:** Jot's Saved state (Save turned to a checkmark, for half a second) needs one tap on the shots simulator, and Claude's access to it hasn't been granted; bar 9 shows the tap on Save until then. The ads' Booth and Pro features aren't marked "(Pro)"; only the App Preview needs that, as App Review asks. **For the lead, then Nick; Eevee previews after his yes, with the full key-wheel wash.**
 
 ## Status
 
@@ -259,4 +261,4 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
 | Storyboard templates (music v3) | Made 2026-11-29, `storyboard/trailer.pdf` (52 s) and `app-preview.pdf` (bars 7 to 20 and a ring-out, 28.2 s), blank. **With Nick, drawing his.** |
 | Storyboards, merged (Nick's and the AD's) | Made 2026-11-29; Nick: too abstract, text on bars, the drop doesn't show the app. Replaced by v2 (in git history). |
-| Storyboards v2 | Made 2026-11-29, `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`: the app's pieces in the galaxy, the drop a mix being saved, captions on the picture (see above). **For the lead, then Nick; Eevee previews after his yes.** |
+| Storyboards v2 | Made 2026-11-29, `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`: the app's pieces in the galaxy, the drop a mix being saved, captions on the picture (see above). The lead approved them with three fixes, made that evening: App Preview captions in clear space, sync in the trailer, "Free to start" on the end cards. **With the lead, then Nick; Eevee previews after his yes.** |
