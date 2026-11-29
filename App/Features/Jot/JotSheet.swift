@@ -598,6 +598,8 @@ struct JotSheet: View {
                     .font(.footnote.weight(.semibold))
                     .imageScale(.small)
                     .foregroundStyle(Color.ink2)
+                    // Kept to the gutter it marks: at AX5 it grew into the words beside it.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: Self.gutter)
                     .padding(.leading, labelsAbove ? 0 : labelWidth + 12)
                     .accessibilityHidden(true)
@@ -621,19 +623,20 @@ struct JotSheet: View {
                         .accessibilityIdentifier("jot.listen.savesAsHeard")
                     }
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 Button {
                     swap()
                 } label: {
                     Label { Text(.jotSwap) } icon: { Image(systemName: "arrow.up.arrow.down") }
                         .labelStyle(.iconOnly)
                         .font(.footnote.weight(.semibold))
-                        .frame(width: 44, height: 28)
+                        .frame(minWidth: 44, minHeight: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.ink2)
-                .padding(.trailing, -12)
+                // On the margin, as Clear is; not at accessibility sizes, where the glyph fills its room.
+                .padding(.trailing, labelsAbove ? 0 : -12)
                 .disabled((from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty) || listeningSlot != nil)
                 .help(Text(.jotSwap))
             }
@@ -1334,11 +1337,13 @@ private struct JotChip: View {
             Image(systemName: "xmark.circle.fill")
                 .font(.body)
                 .foregroundStyle(.ink3)
-                .frame(width: 32, height: 32)
+                .frame(minWidth: 32, minHeight: 32)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.trailing, -7)
+        // Its glyph on the margin; at accessibility sizes the glyph outgrows the 32pt room, and the pull
+        // would put it past the screen's edge (Jot at AX5, 2026-11-28).
+        .padding(.trailing, dynamicTypeSize.isAccessibilitySize ? 0 : -7)
         .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
         .accessibilityLabel(Text(.jotClear))
     }
