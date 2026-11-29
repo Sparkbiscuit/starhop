@@ -8,6 +8,8 @@ let comparedFaces: [CaptionFace] = [.newYorkBold, .newYorkRegular, .sfSemibold, 
 /// Round 2 (Nick: "take C, but stylize the text to just slightly be more like A"): plain A and C, then C carrying
 /// a little of A three ways.
 let blendFaces: [CaptionFace] = [.newYorkBold, .sfSemibold, .sfDense, .sfContrast, .sfBlend]
+/// Round 3: A and C3 as they were, then Starhop's own face in its three cuts.
+let ownFaces: [CaptionFace] = [.newYorkBold, .sfBlend, .shFlare, .shWedge, .shCut]
 
 func faceNote(_ f: CaptionFace) -> String {
     switch f {
@@ -18,6 +20,9 @@ func faceNote(_ f: CaptionFace) -> String {
     case .sfDense: "Bolder and set tight: A's density."
     case .sfContrast: "Thick stems, thin bars: A's contrast."
     case .sfBlend: "A's density, rhythm and contrast, each lightly."
+    case .shFlare: "Ours. Stems widen into their ends."
+    case .shWedge: "Ours. New York's serifs as small wedges."
+    case .shCut: "Ours. Plain stems; New York in the cuts."
     default: ""
     }
 }
@@ -49,9 +54,16 @@ struct FontSheet: View {
     var piece: FontPiece
     var dir: URL
     var faces: [CaptionFace] = comparedFaces
-    var heading: String { faces == comparedFaces ? "the title in four faces" : "C with a little of A" }
-    var subheading: String { faces == comparedFaces ? "The same caption at the same apparent size. Only the face changes."
-        : "A and C as they were, then C carrying a little of A three ways, all on SF Pro's own axes." }
+    var heading: String {
+        faces == comparedFaces ? "the title in four faces" : faces == ownFaces ? "Starhop's own face" : "C with a little of A"
+    }
+    var subheading: String {
+        if faces == comparedFaces { return "The same caption at the same apparent size. Only the face changes." }
+        if faces == ownFaces {
+            return "A and C3 as they were, then Starhop Display: drawn for us from nothing, one skeleton in three finishes."
+        }
+        return "A and C as they were, then C carrying a little of A three ways, all on SF Pro's own axes."
+    }
     static func size(_ piece: FontPiece, count: Int = 4) -> CGSize {
         let cw = piece == .socialCover ? 470.0 : 520.0
         let big = cw * piece.canvas.height / piece.canvas.width
@@ -82,7 +94,8 @@ struct FontSheet: View {
                         ctx.draw(Image(decorative: img, scale: 1).interpolation(.high), in: CGRect(x: x, y: sy, width: sw, height: sw * piece.canvas.height / piece.canvas.width))
                     }
                 }
-                let letter = faces == comparedFaces ? ["A", "B", "C", "D"][i] : ["A", "C", "C1", "C2", "C3"][i]
+                let letter = faces == comparedFaces ? ["A", "B", "C", "D"][i]
+                    : faces == ownFaces ? ["A", "C3", "S1", "S2", "S3"][i] : ["A", "C", "C1", "C2", "C3"][i]
                 ctx.draw(Text("\(letter)  \(face.label)").font(.system(size: 30, weight: .semibold)).foregroundColor(Ink.ink1),
                          at: CGPoint(x: x, y: top + big + 46), anchor: .leading)
                 ctx.draw(Text(faceNote(face)).font(.system(size: 24)).foregroundColor(Ink.ink2),
@@ -113,6 +126,16 @@ struct FontSheet: View {
             writePNG(piece.view(face), points: piece.canvas, scale: 1, to: dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png"))
         }
         writePNG(FontSheet(piece: piece, dir: dir, faces: blendFaces), points: FontSheet.size(piece, count: blendFaces.count), scale: 1,
+                 to: out.appending(path: name + ".png"))
+    }
+    for piece in FontPiece.allCases {
+        let name = "fonts3-" + piece.rawValue
+        guard which == "fonts3" || which == name else { continue }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for face in ownFaces {
+            writePNG(piece.view(face), points: piece.canvas, scale: 1, to: dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png"))
+        }
+        writePNG(FontSheet(piece: piece, dir: dir, faces: ownFaces), points: FontSheet.size(piece, count: ownFaces.count), scale: 1,
                  to: out.appending(path: name + ".png"))
     }
 }

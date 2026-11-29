@@ -106,6 +106,18 @@ Nick on the sheets: "If there was a way to take C, but stylize the text to just 
 
 The custom wordmark Nick asked about comes next, in the identity exploration. If one direction's hand suits the captions, they can share it then.
 
+### Round 3: Starhop's own face (Nick's ask)
+
+Nick on round 2: "C3 would be good if it was less 'jumbled-looking' and had just a bit more of the serif-y elements from New York." Then: "I like the idea of a custom font." So round 3 is Starhop Display, a display face drawn for us from nothing (docs/design/face.md), on the same three sheets: `promo/fonts/fonts3-store-01.png`, `fonts3-store-02.png` and `fonts3-social-cover.png`. Each shows A and C3 as they were, then the face in its three finishes:
+
+- **S1, Flare:** the stems widen into their ends, as if carved.
+- **S2, Wedge:** New York's serifs cut down to small bracketed wedges.
+- **S3, Cut:** plain stems; New York only in the angled cuts of the terminals.
+
+All three share one skeleton: SF's plain proportions and open shapes, New York's vertical stress, upright terminal cuts, slanted t and tail-flicked y. C3's unevenness came from pushing SF where it isn't drawn to go (weight, width and a sideways smear at once), which closes some gaps more than others. This face is spaced by area for display and kerned for the caption pairs, so the rhythm is even.
+
+**My pick is S2, Wedge.** It's the one where the New York Nick asked for is still visible at caption size (the F, i, n, d and h all show their spurs), and it stays clean. S1 is the quieter alternative: more elegant up close, but at caption size it reads close to a plain humanist sans. S3 is nearest to C3 and the least ours. At 230px the three read alike; the face's identity there is its rhythm, which all three share.
+
 ## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
 
 Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
@@ -133,6 +145,6 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night. **For Nick to pick** (my pick C3). |
+| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night. **For Nick to pick** (my pick S2, Wedge). |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
