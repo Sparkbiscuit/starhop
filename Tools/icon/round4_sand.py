@@ -164,9 +164,10 @@ def route(plate, a, b, u=None, g=None):
 
 # Sand -------------------------------------------------------------------------------------------------------
 
-def sand(plate, colour_at, width=11.0, heap=2.4, grains=900000, dust=0.0035, seed=7, gold=None):
+def sand(plate, colour_at, width=11.0, heap=2.4, grains=900000, dust=0.0035, seed=7, gold=None, part=None):
     """Grains strewn on the plate, kept where it's still. width: the line's half-width in pixels; heap: how much
-    wider the sand piles where lines cross. gold: (points, radius), grains near that run are gold."""
+    wider the sand piles where lines cross. gold: (points, radius), grains near that run are gold. part: "gold" or
+    "plain" keeps only those grains (the icon's layers), with the same strewing."""
     rnd = random.Random(seed)
     floor = None
     out = []
@@ -182,10 +183,13 @@ def sand(plate, colour_at, width=11.0, heap=2.4, grains=900000, dust=0.0035, see
             continue
         pile = min(1.0, floor / max(gm, 1e-9))  # 1 in a heap, small on a plain line
         colour = colour_at(X, Y)
-        if gold and min(math.dist((X, Y), q) for q in gold[0][::3]) < gold[1]:
+        golden = bool(gold) and min(math.dist((X, Y), q) for q in gold[0][::3]) < gold[1]
+        if golden:
             colour = r2.GOLD
         colour = r2.mix(colour, "#FFFFFF", rnd.random() * 0.25 + 0.3 * pile * pile)
         r = 1.5 + rnd.random() * 0.9
+        if part and (part == "gold") != golden:
+            continue
         out.append(f'<circle cx="{X:.1f}" cy="{Y:.1f}" r="{r:.2f}" fill="{colour}" '
                    f'fill-opacity="{0.55 + 0.45 * p:.2f}"/>')
     return "".join(out)
