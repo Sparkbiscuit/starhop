@@ -59,10 +59,13 @@ def space(sp, drawn):
             t, top, depth = tl["lower" if n.islower() and not figure else "upper"]
             li, ri, l0, r0 = _inside(path, top, depth, band)
             lsb, rsb = t - li, t - ri
-            if sp.floor is not None:
+            floor = getattr(sp, "fig_floor", None) if figure else None
+            floor = sp.floor if floor is None else floor
+            if floor is not None:
                 # Open shapes (v, w, x, y, the s, the c) get little side from area alone: none comes nearer its
-                # edge than this.
-                lsb, rsb = max(lsb, sp.floor), max(rsb, sp.floor)
+                # edge than this. Figures (the face's) have a floor of their own: open ones (2, 4, 7) sit among
+                # rounds and stems in a number and want more room than a letter does among letters.
+                lsb, rsb = max(lsb, floor), max(rsb, floor)
         else:
             sides = {"period": (50, 50), "comma": (44, 50)}
             sides.update(getattr(sp, "sides", {}))

@@ -146,6 +146,9 @@ enum CaptionFace: String, CaseIterable {
     // Round 6 (Nick: "If all of the round 5 typefaces were combined and also slightly closer to sf pro and ny bold,
     // we could have a winner (but more sf than ny)"): one face, 30% and 60% of the way (Tools/promo/face/r6.py).
     case r6F1 = "r6-f1", r6F2 = "r6-f2"
+    // The face, finished (Nick on round 6: "F2 is perfect. Let's carry it forward."): F2 with its whole character
+    // set (Tools/promo/face/full.py).
+    case starhop = "starhop"
 
     var label: String {
         switch self {
@@ -172,6 +175,7 @@ enum CaptionFace: String, CaseIterable {
         case .r5Display: "Display"
         case .r6F1: "Combined, 30% to SF"
         case .r6F2: "Combined, 60% to SF"
+        case .starhop: "Starhop Semibold"
         }
     }
     var scale: Double {
@@ -180,7 +184,7 @@ enum CaptionFace: String, CaseIterable {
         case .shFlare, .shWedge, .shCut: 0.97   // its x-height sits between the two
         // Matched to New York Bold's x-height (about 0.495 em): each face's own x-height sets it.
         case .r4Orbit: 0.99
-        case .r4Vega, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2: 0.952
+        case .r4Vega, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2, .starhop: 0.952
         case .r4Atlas: 1.03
         default: 0.94   // SF's x-height is taller than New York's
         }
@@ -190,7 +194,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: 1.0
         case .sfBlend: 1.03
         case .shFlare, .shWedge, .shCut: 1.04
-        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2: 1.04
+        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2, .starhop: 1.04
         default: 1.08
         }
     }
@@ -204,7 +208,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfBlend: -0.018 + 0.026 * 0.75
         case .sfContrast: -0.012 + 0.03 * 0.75
         case .shFlare, .shWedge, .shCut: 0     // spaced and kerned for display in the font itself
-        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2: 0
+        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2, .starhop: 0
         default: -0.012
         }
     }
@@ -233,6 +237,7 @@ enum CaptionFace: String, CaseIterable {
         case .r5Display: starhopRoundFont(s, "Display", round: 5)
         case .r6F1: starhopRoundFont(s, "F1", round: 6)
         case .r6F2: starhopRoundFont(s, "F2", round: 6)
+        case .starhop: starhopFaceFont(s)
         }
     }
 }
@@ -263,6 +268,15 @@ func starhopRoundFont(_ size: Double, _ name: String, round: Int = 4) -> Font {
         .appending(path: "Tools/promo/face/fonts/r\(round)/StarhopR\(round)-\(name).otf")
     let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
     guard let d = descs.first else { fatalError("Round \(round)'s \(name) isn't built: run Tools/promo/face/build.sh --r\(round)") }
+    return Font(CTFontCreateWithFontDescriptor(d, size, nil))
+}
+
+/// Starhop Semibold, the finished face (Tools/promo/face/build.sh --full), from its built OTF in the repo.
+func starhopFaceFont(_ size: Double) -> Font {
+    let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        .appending(path: "Tools/promo/face/fonts/Starhop-Semibold.otf")
+    let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+    guard let d = descs.first else { fatalError("Starhop Semibold isn't built: run Tools/promo/face/build.sh --full") }
     return Font(CTFontCreateWithFontDescriptor(d, size, nil))
 }
 

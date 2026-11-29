@@ -193,7 +193,73 @@ struct Round4Sheet: View {
     }
 }
 
+/// The finished face for Nick: its whole character set, the first two store frames set in it, and the store's
+/// captions as a list.
+struct FaceSheet: View {
+    var dir: URL
+    static let gap = 64.0, colW = 1380.0, fw = 560.0, fgap = 40.0
+    static var fh: Double { fw * 2622 / 1206 }
+    static let size = CGSize(width: gap * 3 + colW + fw * 2 + fgap, height: 2110)
+    static let letters = ["ABCDEFGHIJKLM", "NOPQRSTUVWXYZ", "abcdefghijklm", "nopqrstuvwxyz"]
+    /// The figures set solid; the marks a space apart, as a specimen shows them (the three dashes otherwise read as one rule).
+    static let marks = ["0123456789", ". , : ; ! ? ' \" ‘ ’ “ ”", "- – — ( ) [ ] { } / \\ | _", "+ = × < > * · • … → ←", "≈ # % $ & @"]
+    static let captions = ["Your transitions, mapped", "Every song gets its BPM and key", "Know your next mix, mid-set",
+                           "See where every song leads", "Plan the set, check every mix", "Save a transition in seconds",
+                           "Your library on the key wheel", "Paste the notes you already have"]
+    var body: some View {
+        Canvas { ctx, size in
+            let gap = Self.gap, face = CaptionFace.starhop
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(.sRGB, red: 0.075, green: 0.08, blue: 0.095)))
+            ctx.draw(Text("Starhop, the face").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
+                     at: CGPoint(x: gap, y: 70), anchor: .leading)
+            ctx.draw(Text("Round 6's F2, finished: every capital, the figures and the punctuation, drawn by its rules. Semibold, 105 characters.")
+                        .font(.system(size: 26)).foregroundColor(Ink.ink2), at: CGPoint(x: gap, y: 116), anchor: .leading)
+            func label(_ t: String, _ x: Double, _ y: Double) {
+                ctx.draw(Text(t).font(.system(size: 26, weight: .semibold)).foregroundColor(Ink.ink2), at: CGPoint(x: x, y: y), anchor: .leading)
+            }
+            let top = 200.0
+            label("The character set", gap, top)
+            var y = top + 36
+            for line in Self.letters {
+                ctx.draw(Text(line).font(face.font(150)).foregroundColor(Ink.ink1), at: CGPoint(x: gap, y: y), anchor: .topLeading)
+                y += 172
+            }
+            y += 28
+            for line in Self.marks {
+                ctx.draw(Text(line).font(face.font(104)).foregroundColor(Ink.ink1), at: CGPoint(x: gap, y: y), anchor: .topLeading)
+                y += 122
+            }
+            // The first two store frames, set in it.
+            let fx = gap * 2 + Self.colW
+            label("Store frames 1 and 2", fx, top)
+            for k in 0..<2 {
+                if let img = loadImage(dir.appending(path: "store-0\(k + 1)-\(face.rawValue).png").path) {
+                    ctx.draw(Image(decorative: img, scale: 1).interpolation(.high),
+                             in: CGRect(x: fx + Double(k) * (Self.fw + Self.fgap), y: top + 36, width: Self.fw, height: Self.fh))
+                }
+            }
+            // The store's captions, at about the size a store frame sets them on a phone.
+            let cy = max(y, top + 36 + Self.fh) + 90
+            label("The store's captions", gap, cy)
+            let half = (size.width - gap * 3) / 2
+            for (i, c) in Self.captions.enumerated() {
+                let x = gap + Double(i / 4) * (half + gap)
+                ctx.draw(Text(c).font(face.font(64)).foregroundColor(Ink.ink1),
+                         at: CGPoint(x: x, y: cy + 40 + Double(i % 4) * 92), anchor: .topLeading)
+            }
+        }
+    }
+}
+
 @MainActor func renderFontSheets(_ which: String, out: URL) {
+    if which == "face" || which == "face-sheet" {
+        let dir = out.appending(path: "fonts")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for piece in [FontPiece.store01, .store02] {
+            writePNG(piece.view(.starhop), points: piece.canvas, scale: 1, to: dir.appending(path: "\(piece.rawValue)-starhop.png"))
+        }
+        writePNG(FaceSheet(dir: dir), points: FaceSheet.size, scale: 1, to: out.appending(path: "face-sheet.png"))
+    }
     if which == "fonts4" || which == "fonts4-store-01" {
         let dir = out.appending(path: "fonts")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

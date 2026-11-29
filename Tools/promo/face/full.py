@@ -861,7 +861,7 @@ KERN_FULL = [
     ("f", QUOTES_R, 24), ("r", ["a", "o", "e", "c"], -6),
 ]
 
-FACE = r6.SPECS["f2"].but(name="Starhop", figures=set(FIGS), sides=SIDES, kern=KERN_FULL)
+FACE = r6.SPECS["f2"].but(name="Starhop", figures=set(FIGS), fig_floor=30, sides=SIDES, kern=KERN_FULL)
 
 
 if __name__ == "__main__":
