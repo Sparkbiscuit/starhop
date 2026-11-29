@@ -60,6 +60,8 @@ Ruled:
 
 Reshoot after 1 to 3: the iPad path both ways, the phone path with Any (the idea hop), and one Library and one set page for the codes.
 
+**Confirmed, 2026-11-29 00:45** (dd58d09, routes-gate b9133df; `shots/routes-gate/gate/`): **passes.** The iPad sheet is 540pt and as tall as its path: To shows at 3 between both ways and at 4 in portrait, and 4 between scrolls in landscape, as ruled. The idea hop reads "Clash, ≈+2.7%" then the lightbulb and "Idea". The codes are SF Pro with monospaced digits in the sheet, the Library and the set page (10B has no slashed zero). Tap Tempo on iPad is a centred 420 by 460 sheet both ways. Still in SF Mono outside KeyBadge, and queued for the 04:00 wave: the codes in Booth, the Star Map, the map's song cards and Jot's played-in key.
+
 ## Add Songs (`App/Components/EmptyStates.swift` `AddChoices`, `App/Features/ImportHome/ImportScreen.swift`)
 
 ### The look
