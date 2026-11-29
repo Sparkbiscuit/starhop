@@ -393,12 +393,12 @@ djay is a trademark of Algoriddim. rekordbox is a trademark of AlphaTheta. Spoti
 ### Keywords (100)
 
 ```text
-bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,library,crate,cue,wheel
+bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,library,crate,set,wheel
 ```
 
 **98 of 100.** Same core as iOS. "library" and "crate" replace "notes", "gig" and "set": Mac DJs search for library tools, and "crate" is how they talk about prepping. As in App Store Connect on 2026-11-29, unchanged.
 
-**Open:** the new subtitle reaches the Mac too, so "dj set planner" no longer completes here. Adding ",set" needs 102 characters. Swapping "cue" for "set" fits (98) and keeps "library" and "crate"; it waits for a yes, since it's more than the approved "tap" to "set".
+**Changed 2026-11-29:** "set" took "cue"'s place (98 of 100), since the new subtitle reaches the Mac too and "dj set planner" needs "set" here as well. "library" and "crate" stay. "cue" goes because Mac DJs search cue tools by their app names, which we can't use.
 
 ### What's New (4,000)
 

@@ -24,7 +24,7 @@ Everything for the 1.0 launch, written 2026-11-28 (sprint track D). Files only: 
 ## The decisions in one place
 
 - **Name:** Starhop: DJ Transition Map (kept).
-- **Subtitle:** Plan sets from mixes that work (picked over "Song-to-song mix planner").
+- **Subtitle:** Know what to play next (2026-11-29, Nick's yes on the rebuilt strategy; was "Plan sets from mixes that work").
 - **Keywords (iOS):** `camelot,bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,tap`
 - **Categories:** Music, then Productivity.
 - **Launch:** external TestFlight Nov 30 to Dec 6, release Tuesday, Dec 8, a second wave at the spring semester start.

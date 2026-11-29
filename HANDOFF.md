@@ -89,7 +89,7 @@ These come from Nick, and from his standing rules on Lagoon Air, which apply her
 - **Identifiers:**
   - bundle ID `com.christoforakis.starhop`
   - iCloud container `iCloud.com.christoforakis.starhop`
-  - App Store name "Starhop: DJ Transition Map", subtitle "Plan sets from mixes that work"
+  - App Store name "Starhop: DJ Transition Map", subtitle "Know what to play next" (was "Plan sets from mixes that work" until 2026-11-29)
   - App Store Connect Apple ID 6835251078 (SKU `starhop`)
 - **The App Store Connect key** has the App Manager role. Exports sign through the Apple Account Xcode is signed in to, as in Lagoon Air (docs/release.md).
 - **djay Pro is installed,** with its library at `~/Music/djay/djay Media Library.djayMediaLibrary/` (spec/sources.md). Never open the live database; copy it first.
