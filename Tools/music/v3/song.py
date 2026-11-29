@@ -36,7 +36,7 @@ OCT1 = {"Eb": "Eb1", "F#": "F#1", "G": "G1", "D": "D2", "F": "F1"}
 BB_SECOND = {2, 4, 6, 7}
 
 
-def build(bass_mode="808"):
+def build(bass_mode="808", chops=False):
     rng = np.random.default_rng(7)
     s = Song(T, BARS, tail_beats=6)
     L = lambda n, semis=0: loops.load(n, T, semis)  # noqa: E731
@@ -101,6 +101,9 @@ def build(bass_mode="808"):
                                  duck=3.0, gain=-3.0))
     s.track("claps", Channel(hp=180, eqs=[("peak", 2500, -1.5, 1.0)], rev=0.18, gain=1.0))
     s.track("fx", Channel(hp=180, rev=0.3, width=1.3, gain=-6.0))
+    if chops:
+        s.track("chordchops", Channel(hp=380, lp=7000, eqs=[("peak", 3000, -2.5, 1.0)], sat=0.2, duck=8.0,
+                                      duck_release=0.12, width=1.5, rev=0.12, dly=0.08, gain=7.0))
 
     # ---------------------------------------------------------------- bass writers
     x808 = kit.sample("Drums/Single Samples/unconventional_808.caf")
@@ -224,20 +227,84 @@ def build(bass_mode="808"):
             hook(b, lb, gain_db=-2 if b < 21 else 0)
     s.place("drums", fill, 24, beats=4, gain_db=-3)
 
+    if chops:
+        # chord chops: the progression an octave up, gated into eighth-note triplets (12 a bar)
+        hi = L("The Way Piano Progression", 12)
+        src = hi.slice(16, 32)              # bars 17-24 are loop bars 5-8, 1-4
+        step = s.spb / 3.0
+        gate = np.zeros(len(src.l))
+        crng = np.random.default_rng(23)
+        base = (-6.0, -1.0, -2.5)           # on the beat (under the kick) quieter; the lift is on the offbeats
+        for i in range(32 * 3):
+            bar_i, beat_i, pos = i // 12, (i // 3) % 4, i % 3
+            if bar_i % 2 == 1 and beat_i == 3:
+                continue                    # breathe on the last beat of every other bar
+            if crng.random() < 0.14:
+                continue                    # a few random gaps
+            vel = base[pos] + crng.normal(0, 1.5) + (-6 + 6 * min(1, i / 12) if bar_i == 0 else 0)
+            a = int(round(i * step))
+            n = int(step * 0.8)
+            t = np.arange(n) / SR
+            env = np.exp(-t / 0.045) * np.minimum(1, t / 0.0015)
+            env[-int(0.004 * SR):] *= np.linspace(1, 0, int(0.004 * SR))
+            gate[a:a + n] = np.maximum(gate[a:a + n], env[:len(gate[a:a + n])] * 10 ** (vel / 20))
+        s.place("chordchops", loops.Loop(src.l * gate, src.r * gate, 32, T, "chordchops"), 17, beats=32)
+
     # ================================================================ 25-26: button on G minor
     s.section("end", 25)
     s.kicks.append(s.at(25))
     s.hit("kick", kick, 25, 0)
-    bass_note(25, 0.0, "G", 2.5)
-    s.place("piano", piano, 25, beats=4, src_beat=4, fade_out=1.5)
-    s.place("fx", cym, 25, beats=8, gain_db=-2, fade_out=2.0)
-    s.hit("hook", d5, 25, 0.0)
-    s.place("harm", harm, 25, beats=4, src_beat=4, gain_db=-3, fade_out=1.5)
+    if not chops:   # the approved master's button, kept exactly
+        bass_note(25, 0.0, "G", 2.5)
+        s.place("piano", piano, 25, beats=4, src_beat=4, fade_out=1.5)
+        s.place("fx", cym, 25, beats=8, gain_db=-2, fade_out=2.0)
+        s.hit("hook", d5, 25, 0.0)
+        s.place("harm", harm, 25, beats=4, src_beat=4, gain_db=-3, fade_out=1.5)
+    else:           # the once-over: let the button ring out instead of stopping
+        f = kit.hz("G1")
+        dur = 4.5 * 60.0 / T
+        tail = np.exp(-np.arange(int(dur * SR)) / SR / 0.9)
+        s.hit("808", kit.note(x808, 50.5, f, dur, release=0.3) * tail, 25, 0.0)
+        s.hit("midbass", kit.note(xmid, 65.2, 2 * f, dur, release=0.3) * tail, 25, 0.0)
+        s.place("piano", piano, 25, beats=7, src_beat=4, fade_out=3.0)
+        s.place("fx", cym, 25, beats=8, gain_db=-2, fade_out=3.2)
+        s.hit("hook", d5, 25, 0.0)
+        s.place("harm", harm, 25, beats=6, src_beat=4, gain_db=-3, fade_out=2.5)
     return s
 
 
+STEM_GROUPS = {
+    "kick": ["kick"],
+    "bass": ["808", "midbass", "sub", "reese", "bass"],
+    "drums": ["drums", "open_hats", "claps"],
+    "keys": ["piano", "piano_lo", "pd_piano"],
+    "chord-chops": ["chordchops"],
+    "vocals": ["vox", "lyric", "harm"],
+    "vocal-chops": ["chops", "hook"],
+    "fx": ["fx"],
+    "reverb-delay": ["_reverb", "_delay"],
+}
+MIX = dict(master_db=-14.0, ceiling_dbtp=-1.5, rev_t60=2.0, dly_beats=0.75,
+           master_eq=(("low", 220, 0.5, 0), ("high", 9000, 1.5, 0)), glue=(-1.0, 2.0, 30.0, 200.0))
+
+
 if __name__ == "__main__":
-    mode = sys.argv[sys.argv.index("--bass") + 1] if "--bass" in sys.argv else "808"
-    main(lambda: build(mode), f"starhop-v3-{mode}", drop=(13, 25), intro=(1, 9), master_db=-14.0,
-         ceiling_dbtp=-1.5, rev_t60=2.0, dly_beats=0.75,
-         master_eq=(("low", 220, 0.5, 0), ("high", 9000, 1.5, 0)), glue=(-1.0, 2.0, 30.0, 200.0))
+    from mixer import report, stem_table
+    args = sys.argv
+    mode = args[args.index("--bass") + 1] if "--bass" in args else "808"
+    chops = "--chops" in args
+    name = f"starhop-v3-{mode}" + ("-chops" if chops else "")
+    out_dir = args[args.index("--out") + 1] if "--out" in args else None
+    s = build(mode, chops=chops)
+    s.mix(**MIX)
+    for k, v in report(s).items():
+        print(f"{k}: {v}")
+    print("drop stems:", stem_table(s, 13, 25))
+    if out_dir:
+        s.write(f"{out_dir}/{name}.m4a", "/Users/nichris/Desktop/Starhop/build/music/v3/scratch")
+        print("wrote", f"{out_dir}/{name}.m4a")
+    if "--stems" in args:
+        err = s.write_stems(f"/Users/nichris/Desktop/Starhop/build/music/v3/stems/{name}", STEM_GROUPS)
+        print(f"stems written; sum vs master max error {err:.1f} dBFS")
+    if "--keep-cache" not in args:
+        loops.clear_cache()

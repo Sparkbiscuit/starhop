@@ -203,8 +203,8 @@ class Song:
             out.l += dl; out.r += dr
             self.stems["_delay"] = (dl, dr)
         l, r = out.l, out.r
+        st = []
         if master_eq:
-            st = []
             for e in master_eq:
                 st.append(peaking(e[1], e[2], e[3]) if e[0] == "peak" else shelf(e[1], e[2], high=(e[0] == "high")))
             l, r = eq(l, *st), eq(r, *st)
@@ -240,7 +240,47 @@ class Song:
         fo = int(0.25 * SR)
         l2[-fo:] *= np.linspace(1, 0, fo); r2[-fo:] *= np.linspace(1, 0, fo)
         self.l, self.r = l2, r2
+        # the master chain is linear filters times per-sample gains, so stems can follow it exactly
+        self._mst = {"stages": st, "gg": gg, "g": db(gain_db) * gl, "fo": fo, "sat": sat}
         return l2, r2
+
+    def master_stem(self, l, r):
+        """A stem (or group sum) through the same master chain, so the stems sum to the master."""
+        m = self._mst
+        if m["sat"]:
+            raise ValueError("stems don't sum through master saturation")
+        if m["stages"]:
+            l, r = eq(l, *m["stages"]), eq(r, *m["stages"])
+        mid, side = 0.5 * (l + r), 0.5 * (l - r)
+        side = eq(side, butter_hp(120), butter_hp(120))
+        l, r = (mid + side) * m["gg"], (mid - side) * m["gg"]
+        l, r = l[:self.n] * m["g"], r[:self.n] * m["g"]
+        fo = m["fo"]
+        l[-fo:] *= np.linspace(1, 0, fo); r[-fo:] *= np.linspace(1, 0, fo)
+        return l, r
+
+    def write_stems(self, folder, groups):
+        """groups: {stem name: [track names]}. Writes 24-bit WAVs and checks they sum to the master."""
+        os.makedirs(folder, exist_ok=True)
+        used = set()
+        sl, sr = np.zeros(self.n), np.zeros(self.n)
+        for gname, names in groups.items():
+            names = [k for k in names if k in self.stems]
+            if not names:
+                continue
+            used.update(names)
+            l = sum(self.stems[k][0] for k in names)
+            r = sum(self.stems[k][1] for k in names)
+            l, r = self.master_stem(l, r)
+            sl += l; sr += r
+            a = np.stack([l, r], axis=1).astype("<f4")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                            "-c:a", "pcm_s24le", os.path.join(folder, f"{gname}.wav")], input=a.tobytes(), check=True)
+        missing = set(self.stems) - used
+        if missing:
+            raise ValueError(f"tracks in no stem: {sorted(missing)}")
+        err = np.max(np.abs(np.concatenate([sl - self.l, sr - self.r])))
+        return 20 * np.log10(err + 1e-20)
 
     # ------------------------------------------------ output
     def write(self, path_m4a, scratch_dir):
