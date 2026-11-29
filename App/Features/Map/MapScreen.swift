@@ -547,6 +547,12 @@ struct MapScreen: View {
     /// the sky and its star from any view.
     private func handlePendingRequest() {
         guard let request = app.mapRequest else { return }
+        #if DEBUG
+        // The view -StarhopMapMode opens the window in comes first: a Show in Star Map made from another section
+        // is taken by whichever of this screen's first hooks runs first, and the mode set after it put One Song
+        // over the sky it had just landed in (ShowOnMapTests.testInspectorWhilePlaying, iPad, 2026-11-29).
+        applyDebugMode()
+        #endif
         if case let .showStar(id) = request.kind {
             app.mapRequest = nil
             showStar(id)

@@ -48,8 +48,17 @@ struct KnownIssue {
     /// screens count here too. With the inspector open beside the Library, the audit also reads the
     /// sidebar's system type ("Ideas", the "Sets" header, "All Sets") as partial Dynamic Type, as the column
     /// re-lays out between sizes (2026-11-18); the same words pass on the Map and the Library.
+    ///
+    /// Two more the audit can't name, since group F (31d9641) moved sync's status and About Starhop. At
+    /// accessibility sizes they're the list's last rows and otherwise bars at the foot, so the rows the audit
+    /// predicts clipped at larger sizes don't exist at the size it reports from: "Text clipped" with no
+    /// element, on the Star Map's screens (2026-11-29; gone with group F's sidebar reverted, and with the
+    /// bars kept at every size). And the Debug-only sync lines ("Sync: …", "Pending", "Last error") in the
+    /// bar read as four "potentially inaccessible" texts with no element (Song; gone with either the bar or
+    /// those lines taken away), so those count only while the lines are on screen.
     static var sidebar: KnownIssue {
-        KnownIssue(name: "the iPad sidebar's words as the audit predicts them", types: [.textClipped, .contrast, .dynamicType], place: .sidebar)
+        KnownIssue(name: "the iPad sidebar's words as the audit predicts them",
+                   types: [.textClipped, .contrast, .dynamicType, .elementDetection], place: .sidebar)
     }
 
     /// The iPad inspector's song title (SongHeader, `.title3`, up to four lines, then unlimited at
@@ -187,7 +196,12 @@ struct KnownIssue {
             return frame.map { screen.inside(table, $0) && !screen.inside(screen.sidebar, $0) } ?? true
         case .sidebar:
             guard let sidebar = screen.sidebar else { return false }
-            return frame.map { screen.inside(sidebar, $0) } ?? (type == .contrast)
+            if let frame { return screen.inside(sidebar, frame) }
+            switch type {
+            case .contrast, .textClipped: return true
+            case .elementDetection: return screen.elements.contains { $0.identifier == "sync.debug" && screen.inside(sidebar, $0.frame) }
+            default: return false
+            }
         case .inspector:
             guard let minX = screen.inspectorMinX, let frame else { return false }
             return frame.minX >= minX
@@ -218,6 +232,14 @@ extension StarhopUITestCase {
         var dynamicTypeFindings: [String] = []
         continueAfterFailure = true
         defer { continueAfterFailure = false }
+        // By the time the audit reports them, the map's cards can sit a point or two from where the snapshot
+        // above saw them (its camera easing in, or placing the focus again after the audit's own text-size
+        // changes). The map's checks match frames within a point, so on 2026-11-29 (iPad, the map after the
+        // import, three runs in thirteen) none of its texts were recognised, and its hidden stats and fixed-size
+        // words failed as defects. So an issue with a frame the snapshot can't explain is tried again against
+        // one taken after the audit, where the frames it reports are.
+        var afterAudit: Screen?
+        var explainedAfter = 0
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             let frame = element?.frame
@@ -225,14 +247,23 @@ extension StarhopUITestCase {
             if issue.auditType == .hitRegion && element == nil && screen.table != nil {
                 unnamedHitRegions += 1
             }
-            if let why = self.falsePositive(issue, element: element, frame: frame, on: screen, modal: modal,
-                                            checkedAtAX5: checkedAtAX5, unreadable: unreadable) {
-                ignored[why, default: 0] += 1
-                return true
+            var screens = [screen]
+            if frame != nil, screen.map != nil {
+                if afterAudit == nil { afterAudit = try? self.screen(app) }
+                if let afterAudit { screens.append(afterAudit) }
             }
-            if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, identifier: element?.identifier, on: screen) }) {
-                knownHits[index, default: []].append(what)
-                return true
+            for (look, screen) in screens.enumerated() {
+                if let why = self.falsePositive(issue, element: element, frame: frame, on: screen, modal: modal,
+                                                checkedAtAX5: checkedAtAX5, unreadable: unreadable) {
+                    ignored[why, default: 0] += 1
+                    explainedAfter += look
+                    return true
+                }
+                if let index = known.firstIndex(where: { $0.matches(issue.auditType, frame: frame, label: element?.label, identifier: element?.identifier, on: screen) }) {
+                    knownHits[index, default: []].append(what)
+                    explainedAfter += look
+                    return true
+                }
             }
             if issue.auditType == .dynamicType {
                 dynamicTypeFindings.append(what)
@@ -274,6 +305,9 @@ extension StarhopUITestCase {
                 print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "") \(element.map { "\($0.elementType.rawValue)" } ?? ""): \(issue.detailedDescription) (on the third look)")
                 return false
             }
+        }
+        if explainedAfter > 0 {
+            print("AUDIT SNAPSHOT AFTER [\(name)] \(explainedAfter)× explained only by the snapshot taken after the audit")
         }
         if lookAgain > 0, !cameBack {
             print("AUDIT LOOKED AGAIN [\(name)] the Dynamic Type findings didn't come back (look \(lookAgain))")
