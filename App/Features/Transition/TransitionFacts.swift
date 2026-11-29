@@ -5,11 +5,12 @@ import SwiftUI
 /// desk/2026-11-28-app-audit.md, G): three columns on the night, Key, Tempo and Energy, with no tile and no
 /// dividers. Each is the change at 22pt, semibold with aligned digits, in the band colour the relation words
 /// use (or `ink1` once the pair is proven, rated, tested or played; energy always `ink1`): "Clash", "+2.7%",
-/// "+2". Under it in 13pt `ink2`, the two songs' own values: "10B → 2B", "112 → 115", "6 → 8". A change with
-/// nothing to compare is the strip's en dash (`StatUnknown`), never a "?" (docs/design/usability-1.md, 2), over
-/// the values it has ("10B → Unknown"), or the fact's name when neither song has one. VoiceOver reads each
-/// column whole with its name ("Tempo, up 2.7 percent. 112 to 115."). At accessibility sizes the three stack,
-/// centred, grouped by space. Never glass: it's content, not a control.
+/// "+2". Under it in 13pt `ink2`, the two songs' own values: "10B → 2B", "112 → 115", and "Energy 6 → 8"
+/// (energy shows nowhere else on the screen, so its column says what it is). A change with nothing to compare
+/// is the strip's en dash (`StatUnknown`), never a "?" (docs/design/usability-1.md, 2), over the values it has
+/// ("10B → Unknown"), or the fact's name when neither song has one. VoiceOver reads each column whole with its
+/// name ("Tempo, up 2.7 percent. 112 to 115."). At accessibility sizes the three stack, centred, grouped by
+/// space. Never glass: it's content, not a control.
 struct TransitionFacts: View {
     let from: Song
     let to: Song
@@ -149,7 +150,9 @@ struct TransitionFacts: View {
             value: value ?? Self.unknown,
             isUnknown: value == nil,
             tone: nil,
-            change: Self.change(fromText, toText),
+            // "Energy 6 → 8": the header shows each song's key and BPM, so those columns are anchored, but
+            // energy shows nowhere else here (desk/2026-11-28-app-audit.md, the gate on G).
+            change: Self.change(fromText, toText).map { String(localized: .transitionFactEnergyChange($0)) },
             spoken: value.map { Self.spoken(.energy, $0, from: fromText, to: toText) } ?? String(localized: .energyUnknown)
         )
     }

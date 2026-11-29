@@ -10,10 +10,11 @@ import SwiftUI
 /// - `.pushed`: iPhone, pushed in place inside the Song Picker's sheet after a pick. The picker hides the
 ///   back button and brings its own Done.
 ///
-/// Top to bottom: the two songs and the hop between them with the star, the facts strip (on the night, as the
-/// Song page's), How It Went (flames, status, technique, on the night too), Cue Points, Notes, and Delete
-/// Transition, which asks once with a confirmation dialog. A deleted transition closes its sheet or inspector
-/// (`AppModel.closeTransition`).
+/// Top to bottom: the two songs and the hop between them with the star, the facts strip (as the Song page's),
+/// How It Went (flames, status, technique), Keys, Cue Points, Notes, and Delete Transition, a red word at the
+/// foot that asks once with a confirmation dialog. On iPhone and iPad all of it is on the night, with no boxes;
+/// the Mac's rows under the strip are the system's grouped rows. A deleted transition closes its sheet or
+/// inspector (`AppModel.closeTransition`).
 struct TransitionEditor: View {
     enum Layout: Sendable {
         case sheet
@@ -160,88 +161,107 @@ private struct TransitionForm: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                TransitionHeader(
-                    from: from, to: to, kind: transition.kind, status: status, artSize: layout == .inspector ? 64 : 88,
-                    isStarred: starred, onToggleStar: toggleStar, onOpenSong: open
-                )
-                .padding(.vertical, 4)
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-
-            Section {
-                TransitionFacts(from: from, to: to, isProven: isProven, fromKey: transition.fromKey, toKey: transition.toKey)
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-
-            // On the night, no box (desk/2026-11-28-app-audit.md, G): the flames, the status and the technique
-            // grouped by space under their header, with no lines between them.
-            Section {
-                FlameRating(rating: rating, onChange: setRating)
-                StatusPicker(status: status, onChange: setStatus)
-                TechniquePicker(technique: technique, onChange: setTechnique)
-            } header: {
-                Text(.transitionSectionHowItWent)
-            }
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-
-            // Playing a song in another key for this hop (Nick, 2026-11-17: "Wasted in G flat rather than D").
-            // The songs keep their own keys everywhere else.
-            Section {
-                PlayedKeyRow(song: from, key: transition.fromKey) { actions.setPlayedKey($0, into: false, for: id) }
-                PlayedKeyRow(song: to, key: transition.toKey) { actions.setPlayedKey($0, into: true, for: id) }
-            } header: {
-                Text(.transitionSectionKeys)
-            }
-            .rowSurface()
-
-            Section {
-                CuePointRow(transitionID: id, end: .out, song: from, seconds: transition.outAt, focus: $focus)
-                CuePointRow(transitionID: id, end: .into, song: to, seconds: transition.inAt, focus: $focus)
-                // Hear where you'd bring the second song in: whole songs only (a preview is 30 seconds from
-                // somewhere else in the song), so only for an Apple Music subscriber, and only with a cue.
-                if let cue = transition.inAt ?? to.cues.mixIn, player.playsInFull(to) {
-                    CuePlayRow(song: to, seconds: cue)
+        ScrollViewReader { proxy in
+            Form {
+                #if os(macOS)
+                // The Mac's grouped Form boxes a section's rows whatever their background, so the songs and the strip
+                // are a section's header, which sits on the night (desk/2026-11-28-app-audit.md, the gate on G).
+                Section {
+                } header: {
+                    VStack(spacing: 12) {
+                        songs
+                        facts
+                    }
                 }
-            } header: {
-                Text(.transitionSectionCues)
-            }
-            .rowSurface()
+                #else
+                Section {
+                    songs
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
 
-            Section {
-                TransitionNotes(transitionID: id, stored: transition.notes, focus: $focus)
-            } header: {
-                Text(.songSectionNotes)
-            }
-            .rowSurface()
+                Section {
+                    facts
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                #endif
 
-            Section {
-                deleteRow
+                // On the night, no box (desk/2026-11-28-app-audit.md, G): the flames, the status and the technique
+                // grouped by space under their header, with no lines between them.
+                Section {
+                    FlameRating(rating: rating, onChange: setRating)
+                    StatusPicker(status: status, onChange: setStatus)
+                    TechniquePicker(technique: technique, onChange: setTechnique)
+                } header: {
+                    Text(.transitionSectionHowItWent)
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+
+                // Playing a song in another key for this hop (Nick, 2026-11-17: "Wasted in G flat rather than D").
+                // The songs keep their own keys everywhere else.
+                Section {
+                    PlayedKeyRow(song: from, key: transition.fromKey) { actions.setPlayedKey($0, into: false, for: id) }
+                    PlayedKeyRow(song: to, key: transition.toKey) { actions.setPlayedKey($0, into: true, for: id) }
+                } header: {
+                    Text(.transitionSectionKeys)
+                }
+                .onTheNight()
+
+                Section {
+                    CuePointRow(transitionID: id, end: .out, song: from, seconds: transition.outAt, focus: $focus)
+                    CuePointRow(transitionID: id, end: .into, song: to, seconds: transition.inAt, focus: $focus)
+                    // Hear where you'd bring the second song in: whole songs only (a preview is 30 seconds from
+                    // somewhere else in the song), so only for an Apple Music subscriber, and only with a cue.
+                    if let cue = transition.inAt ?? to.cues.mixIn, player.playsInFull(to) {
+                        CuePlayRow(song: to, seconds: cue)
+                    }
+                } header: {
+                    Text(.transitionSectionCues)
+                }
+                .onTheNight()
+
+                Section {
+                    TransitionNotes(transitionID: id, stored: transition.notes, focus: $focus)
+                } header: {
+                    Text(.songSectionNotes)
+                }
+                .onTheNight()
+
+                Section {
+                    deleteRow
+                        .id(Self.deleteRowID)
+                }
+                .onTheNight()
             }
-            .rowSurface()
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.nightNavy)
+            #if os(iOS)
+            .scrollDismissesKeyboard(.interactively)
+            #endif
+            .accessibilityIdentifier("transition.editor")
+            .onChange(of: transition.rating.value) { _, new in rating = new }
+            .onChange(of: transition.status) { _, new in status = new }
+            .onChange(of: transition.technique) { _, new in technique = new }
+            .onChange(of: transition.starred) { _, new in starred = new }
+            // While a field has the keyboard the plain-key shortcuts (Space, N, 0 to 5) leave the keys to it.
+            .onChange(of: focus) { _, new in
+                setEditingText(new != nil)
+            }
+            // The editor going away (a swipe, another row chosen) can take a focused field with it without the
+            // focus change being seen, so what this editor set it puts back.
+            .onDisappear { setEditingText(false) }
+            #if DEBUG
+            // `-StarhopTransitionScroll end`: down to Delete Transition, for shots of the lower sections.
+            .task {
+                guard DebugLaunch.transitionScrollsToEnd else { return }
+                try? await Task.sleep(for: .milliseconds(700))
+                proxy.scrollTo(Self.deleteRowID, anchor: .bottom)
+            }
+            #endif
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(Color.nightNavy)
-        #if os(iOS)
-        .scrollDismissesKeyboard(.interactively)
-        #endif
-        .accessibilityIdentifier("transition.editor")
-        .onChange(of: transition.rating.value) { _, new in rating = new }
-        .onChange(of: transition.status) { _, new in status = new }
-        .onChange(of: transition.technique) { _, new in technique = new }
-        .onChange(of: transition.starred) { _, new in starred = new }
-        // While a field has the keyboard the plain-key shortcuts (Space, N, 0 to 5) leave the keys to it.
-        .onChange(of: focus) { _, new in
-            setEditingText(new != nil)
-        }
-        // The editor going away (a swipe, another row chosen) can take a focused field with it without the
-        // focus change being seen, so what this editor set it puts back.
-        .onDisappear { setEditingText(false) }
     }
 
     /// Tells the window a text field here has the keyboard, and only ever takes back what this editor set:
@@ -257,6 +277,23 @@ private struct TransitionForm: View {
     }
 
     // MARK: - Delete
+
+    /// Delete Transition's row, for `-StarhopTransitionScroll end` to scroll to.
+    private static let deleteRowID = "transition.deleteRow"
+
+    /// The two songs and the hop between them, with the star.
+    private var songs: some View {
+        TransitionHeader(
+            from: from, to: to, kind: transition.kind, status: status, artSize: layout == .inspector ? 64 : 88,
+            isStarred: starred, onToggleStar: toggleStar, onOpenSong: open
+        )
+        .padding(.vertical, 4)
+    }
+
+    /// The strip: key, tempo and energy, as the Song page's.
+    private var facts: some View {
+        TransitionFacts(from: from, to: to, isProven: isProven, fromKey: transition.fromKey, toKey: transition.toKey)
+    }
 
     private var deleteRow: some View {
         Button(role: .destructive) {
@@ -323,11 +360,12 @@ private struct TransitionForm: View {
 }
 
 private extension View {
-    /// The rows' own surface over the night, as the Song page's groups have: `surface1`. The Mac's grouped
-    /// rows are the system's, like System Settings.
-    func rowSurface() -> some View {
+    /// Keys, Cue Points, Notes and Delete on iPhone and iPad: rows on the night with no box, as the Song page's
+    /// Notes are (rows.md 4), keeping the hairline between two rows (desk/2026-11-28-app-audit.md, G). The
+    /// Mac's grouped rows are the system's, like System Settings.
+    func onTheNight() -> some View {
         #if os(iOS)
-        listRowBackground(Color.surface1)
+        listRowBackground(Color.clear)
         #else
         self
         #endif
