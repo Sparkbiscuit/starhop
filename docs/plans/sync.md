@@ -139,6 +139,32 @@ Development builds on Nick's iPhone and this Mac, both signed in to his iCloud, 
 
 **Passes when** every line matches on both devices, the debug row shows no pending changes once both are online and idle, and the Console shows one record per song, transition and set (no duplicates, no stray conflict copies). Anything else gets fixed and the failing lines run again. Then Nick deploys the schema to Production (step 7 above), and the next TestFlight build syncs.
 
+## Soak run, 2026-11-29
+
+**Lines 1 to 8 pass on both devices. Lines 9 to 12 didn't run: the phone auto-locked after line 8. Line 13 is still owed.**
+
+- **The run:** tag `r20261129a`, scripted with `-StarhopSoak` (App/Debug/SoakDriver.swift), on the Development environment. Debug builds from 037db81, signed with the project's Apple Development identity and automatic signing. `codesign -d --entitlements` shows the iCloud container, CloudKit and development push on both. The phone was Nicholas' iPhone over the cable (`devicectl device process launch --console`), and the Mac ran the Debug executable directly. Every launch passed `-StarhopScratch YES -StarhopScratchName Soak1129`, a fresh scratch library on each device. Offline is `-StarhopSyncOff YES`.
+- **Before:** the Mac's container went to `build/soak-backup/mac-20261129-163302/` in the main checkout (Library.sqlite lives in `Containers/com.christoforakis.starhop/Data/Library/Application Support/Starhop/`). Nick backed up the phone's library himself and AirDropped it to this Mac.
+- **Setup:** `seed` ran on both with sync off (36 pending each). Then `hello` ran on the phone, then on the Mac: each saw the other's idea within one launch. The Mac's identical seed merged into the phone's with nothing sent again. Both fresh libraries also pulled the zone's older records (348 songs, 43 transitions). Three duplicate titles came with them, each a pair of distinct catalog IDs (album and single, which never fold). They were there before line 1 and didn't change, so they aren't from this run.
+
+| Line | Result | Evidence (both devices unless named) |
+|---|---|---|
+| 1 | Pass | Mac: the jotted transition and both new songs (26 soak songs) |
+| 2 | Pass | Phone: rating 3, Tested, "Mac note" |
+| 3 | Pass | Echo, 16 bars, notes "Mac note / Mac line / Phone line" |
+| 4 | Pass | Rating 4 |
+| 5 | Pass | The transition is back with "Mac notes after the delete" |
+| 6 | Pass | Deleted |
+| 7 | Pass | Mac, while the phone held: song 3, its two transitions and its slot gone (set 01, 02, 04, 05, 06). After the undo, all of it back |
+| 8 | Pass | The Mac's later order 06, 01, 02, 03, 04, 05, and one "Soak Set r20261129a (conflict copy)" with the phone's 02, 03, 04, 05, 06, 01 |
+| 9 | Not run | The phone locked. See below: it can't run as written anymore |
+| 10 to 12 | Not run | The phone locked (`devicectl`: "device was not, or could not be, unlocked") |
+| 13 | Owed | About an hour with both closed, by Nick's earlier call |
+
+- **Every step** ended with 0 pending, status `on` and no last error. Each took 1 to 8 seconds. The launch fetch arrived within 3.5 seconds every time, so the driver's 25-second fetch fallback and 45-second send fallback never ran.
+- **Line 9 as written can't race anymore.** All 281 of djay's songs on this Mac are already in the Development zone (the 2026-11-18 soak's `9m`), so Import from djay brings nothing new. Next time, run `9bp` (phone, offline: a new catalog ID with Apple's artwork) against `9bm` (Mac: the same ID with djay's BPM and title ID), plus the real `9m` as a no-duplicates check.
+- **Evidence:** `build/soak/r20261129a/` in this worktree, also copied to `build/soak-backup/evidence-r20261129a/` in the main checkout. Each step has a log, its SOAK-JSON as `<run>-<step>-<device>-<phase>.json`, and there's a `timeline.txt`. The phone keeps its own copies in Documents/soak.
+
 ## Known limits
 
 - **An automatic change counts as an edit.** If the analyzer fills in a song's BPM on one device after the other deleted the song, and before the delete arrived, the song comes back (its change is later). Rare, since deletes usually arrive within seconds; worth watching in the soak.
