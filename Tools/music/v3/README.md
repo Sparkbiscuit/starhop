@@ -4,7 +4,7 @@
 - `loops.py`: decodes a loop and fits it to a tempo and key; prints each bar's chord, bass and loudness, and each vocal syllable's pitch.
 - `kit.py`: cuts one-shots (kicks retuned to the key, vocal syllables).
 - `mixer.py`: places loops on a bar grid, runs the channel chain and sends, masters, and measures tilt, low-mids against 2–6 kHz, low width and crest.
-- `sketch_a.py`, `sketch_b.py`, `sketch_c.py`: the three sketches. `song.py --bass 808|reese [--chops] [--out DIR] [--stems]`: the combined song, the chops variant, and stems. Run with `--write` to render to build/music/v3/sketches/. The loop cache is cleared after each run unless `--keep-cache` is passed.
+- `sketch_a.py`, `sketch_b.py`, `sketch_c.py`: the three sketches. `song.py --bass 808|reese [--chops|--sync] [--out DIR] [--stems]`: the combined song, its variants, and stems. Run with `--write` to render to build/music/v3/sketches/. The loop cache is cleared after each run unless `--keep-cache` is passed.
 
 
 All three are built from human-played Apple Loops (chopped, layered, re-sequenced) inside our own arrangement, with kick one-shots tuned to each key. Each moves from a quiet opening to a four-on-the-floor drop and ends on a button.
@@ -25,3 +25,22 @@ C's filtered "Pressure Drop" piano and far-off vocal open with no kick. They han
 - **Master (approved by Nick):** build/music/v3/master/starhop-v3-808.m4a, a read-only copy; source at commit 7f8496c. `song.py --bass 808` still reproduces it sample for sample. Stems: build/music/v3/stems/starhop-v3-808/.
 - **Variant, starhop-v3-808-chops.m4a:** from bar 17 (30.5 s), the song's own chords (The Way piano an octave up) are gated into eighth-note triplets. Offbeats are accented, levels vary, some steps drop out, and the chops are ducked under the kick, wide, and about 6 dB under the piano and hooks. The once-over found no clicks and nothing poking out (drop momentary max 1.4 LU over median); its one fix is that the final G minor hit now rings out over about 3 s instead of stopping. Stems: build/music/v3/stems/starhop-v3-808-chops/.
 - Stems run through the master chain and sum back to the mix exactly (24-bit WAV).
+
+## The syncopation variant (Nick passed on the chops, 2026-11-29)
+- **starhop-v3-808-sync.m4a** (`song.py --bass 808 --sync`). The kick stays four-on-the-floor, and nothing else changes from the master.
+- **Drop:**
+  - Bass and piano push in a sixteenth early at 26.6 s (bar 15), 29.5 s (mid-bar 16), 34.3 s (bar 19) and 41.9 s (bar 23).
+  - They push an eighth early into the bar-21 lift at 38.1 s; at 41.0 s (mid-bar 22) only the bass pushes.
+  - Pushed bass notes tie over the kick, with their sub pulled down where the kick lands. The piano either runs ahead and rejoins the grid at its next gap, or, where it is too busy, strikes the next chord early as a short stab.
+  - Ghost claps on offbeat sixteenths are placed by hand (bars 14, 15, 17–20, 22, 23). Each drop bar gets one to three hat accents on the sixteenths the open-hat loop leaves empty, never the same pattern twice running.
+  - Six vocal chops slide a sixteenth off their spots (bars 11, 14, 16, 18, 20, 22).
+- **Before the drop:**
+  - The first vocal phrase leans in a sixteenth early (3.7 s), and its answer lays back a sixteenth (5.8 s).
+  - The second vocal enters an eighth late (11.7 s).
+  - The bass swell into bar 11 comes an eighth early (18.8 s).
+- **Ending:** the chops variant's ring-out, about 3 s.
+- **Checks:**
+  - The only new transients are two of the intended ghost claps, and the piano edits are click-free.
+  - Momentary max is −11.0, the same as the master; the limiter peaks at 2.9 dB against the master's 2.4.
+  - −14.1 LUFS, −1.1 dB peak.
+- **Stems:** build/music/v3/stems/starhop-v3-808-sync/. `song.SYNC_OFF` drops parts of the variant for A/B checks.
