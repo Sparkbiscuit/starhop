@@ -353,7 +353,7 @@ struct LibraryTable: View {
                     .ownCellColors()
                     .columnProbe(.dateAdded, report: reportEdges)
             }
-            .tableWidth(ios: Self.fixedWidths.added * k, mac: (60, 76, 110))
+            .tableWidth(ios: Self.fixedWidths.added * k, mac: (100, 104, 120))
         }
     }
 
