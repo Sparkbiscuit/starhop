@@ -1,0 +1,98 @@
+// The title-font comparison (batch 2, Nick: "I don't adore the font on the promo titles... let's try a couple other
+// versions and compare"). Four faces as a two-by-two, serif or sans by heavier or lighter, so the sheet answers
+// whether it's the serif or the weight he doesn't like. All Apple's own families. Rounded (too friendly for a night
+// tool) and SF Compact (no different from SF Pro at this size) were tried in the probe and dropped.
+import SwiftUI
+
+let comparedFaces: [CaptionFace] = [.newYorkBold, .newYorkRegular, .sfSemibold, .sfMedium]
+
+func faceNote(_ f: CaptionFace) -> String {
+    switch f {
+    case .newYorkBold: "Serif, heavier. What we have."
+    case .newYorkRegular: "Serif, lighter: a star atlas's plate title."
+    case .sfSemibold: "Sans, heavier. The app's own type."
+    case .sfMedium: "Sans, lighter. The app's own type, quieter."
+    default: ""
+    }
+}
+
+enum FontPiece: String, CaseIterable {
+    case store01 = "store-01", store02 = "store-02", socialCover = "social-cover"
+    var title: String {
+        switch self {
+        case .store01: "Store frame 1"
+        case .store02: "Store frame 2"
+        case .socialCover: "Social cover (9:16)"
+        }
+    }
+    var canvas: CGSize { self == .socialCover ? CGSize(width: 1080, height: 1920) : CGSize(width: 1206, height: 2622) }
+    @MainActor func view(_ face: CaptionFace) -> AnyView {
+        switch self {
+        case .store01: AnyView(StoreFrame(index: 0, shot: storeShots[0], face: face))
+        case .store02: AnyView(StoreFrame(index: 1, shot: storeShots[1], face: face))
+        case .socialCover: AnyView(SocialPost(tall: true, face: face))
+        }
+    }
+    /// What people see of it: a search result's 230px for a store frame; a profile grid's tile (the middle 4:5,
+    /// about 130pt wide, so 260px) for the cover.
+    var smallWidth: Double { self == .socialCover ? 260 : 230 }
+    var smallLabel: String { self == .socialCover ? "As a profile grid shows it (the middle 4:5, 130pt)" : "At search-result size (230px wide)" }
+}
+
+struct FontSheet: View {
+    var piece: FontPiece
+    var dir: URL
+    static func size(_ piece: FontPiece) -> CGSize {
+        let cw = piece == .socialCover ? 470.0 : 520.0
+        let big = cw * piece.canvas.height / piece.canvas.width
+        let small = piece == .socialCover ? piece.smallWidth * 1350 / 1080 : piece.smallWidth * piece.canvas.height / piece.canvas.width
+        return CGSize(width: 4 * cw + 5 * 48, height: 150 + big + 130 + 90 + small + 70)
+    }
+    var body: some View {
+        Canvas { ctx, size in
+            let cw = piece == .socialCover ? 470.0 : 520.0, gap = 48.0
+            let big = cw * piece.canvas.height / piece.canvas.width
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(.sRGB, red: 0.075, green: 0.08, blue: 0.095)))
+            ctx.draw(Text("\(piece.title): the title in four faces").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
+                     at: CGPoint(x: gap, y: 70), anchor: .leading)
+            ctx.draw(Text("The same caption at the same apparent size. Only the face changes.").font(.system(size: 26)).foregroundColor(Ink.ink2),
+                     at: CGPoint(x: gap, y: 116), anchor: .leading)
+            let top = 150.0
+            for (i, face) in comparedFaces.enumerated() {
+                let x = gap + Double(i) * (cw + gap)
+                if let img = loadImage(dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png").path) {
+                    ctx.draw(Image(decorative: img, scale: 1), in: CGRect(x: x, y: top, width: cw, height: big))
+                    // Small: the store frame whole at search size; the cover's middle 4:5 at grid size.
+                    let sw = piece.smallWidth
+                    let sy = top + big + 130 + 90
+                    if piece == .socialCover {
+                        let crop = img.cropping(to: CGRect(x: 0, y: (1920 - 1350) / 2, width: 1080, height: 1350))!
+                        ctx.draw(Image(decorative: crop, scale: 1), in: CGRect(x: x, y: sy, width: sw, height: sw * 1350 / 1080))
+                    } else {
+                        ctx.draw(Image(decorative: img, scale: 1).interpolation(.high), in: CGRect(x: x, y: sy, width: sw, height: sw * piece.canvas.height / piece.canvas.width))
+                    }
+                }
+                let letter = ["A", "B", "C", "D"][i]
+                ctx.draw(Text("\(letter)  \(face.label)").font(.system(size: 30, weight: .semibold)).foregroundColor(Ink.ink1),
+                         at: CGPoint(x: x, y: top + big + 46), anchor: .leading)
+                ctx.draw(Text(faceNote(face)).font(.system(size: 24)).foregroundColor(Ink.ink2),
+                         at: CGPoint(x: x, y: top + big + 88), anchor: .leading)
+            }
+            ctx.draw(Text(piece.smallLabel).font(.system(size: 26, weight: .semibold)).foregroundColor(Ink.ink2),
+                     at: CGPoint(x: gap, y: top + big + 130 + 48), anchor: .leading)
+        }
+    }
+}
+
+@MainActor func renderFontSheets(_ which: String, out: URL) {
+    let dir = out.appending(path: "fonts")
+    for piece in FontPiece.allCases {
+        let name = "fonts-" + piece.rawValue
+        guard which == "all" || which == "fonts" || which == name else { continue }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for face in comparedFaces {
+            writePNG(piece.view(face), points: piece.canvas, scale: 1, to: dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png"))
+        }
+        writePNG(FontSheet(piece: piece, dir: dir), points: FontSheet.size(piece), scale: 1, to: out.appending(path: name + ".png"))
+    }
+}

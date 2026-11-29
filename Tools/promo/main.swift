@@ -21,6 +21,14 @@ MainActor.assumeIsolated {
         let name = "store-" + (shot.raw as NSString).lastPathComponent.replacingOccurrences(of: ".png", with: "")
         render(name) { writePNG(StoreFrame(index: i, shot: shot), points: CGSize(width: 1206, height: 2622), scale: 1, to: out.appending(path: name + ".png")) }
     }
+    // The title-font probe: frame 2 (it has the Pro tag) in every face, for the art director's own comparison.
+    for face in CaptionFace.allCases {
+        render("fontprobe-" + face.rawValue) {
+            try? FileManager.default.createDirectory(at: out.appending(path: "fontprobe"), withIntermediateDirectories: true)
+            writePNG(StoreFrame(index: 1, shot: storeShots[1], face: face), points: CGSize(width: 1206, height: 2622), scale: 1, to: out.appending(path: "fontprobe/\(face.rawValue).png"))
+        }
+    }
+    renderFontSheets(which, out: out)
     render("site-sky-wide") { writePNG(SiteHero(preview: false), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-sky-wide.png")) }
     render("site-hero-preview") { writePNG(SiteHero(preview: true), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-hero-preview.png")) }
     render("social-still") { writePNG(SocialPost(tall: false), points: CGSize(width: 1080, height: 1350), scale: 1, to: out.appending(path: "social-still.png")) }

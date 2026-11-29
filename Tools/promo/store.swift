@@ -2,6 +2,7 @@
 // New York Bold, the hop running on across the set) on the promo sky (kit.swift: far stars, the app's nebula, the
 // route's light). The sky is one panorama the width of the whole set, cut into frames, so the clouds and the hop
 // run on from each frame into the next as you swipe.
+import CoreText
 import SwiftUI
 
 /// The raw frames from Tools/storeshots/capture.sh. They live in the main checkout's build/, so worktrees find them
@@ -39,6 +40,7 @@ enum StoreSky {
 struct StoreFrame: View {
     var index: Int
     var shot: StoreShot
+    var face: CaptionFace = .newYorkBold
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height, k = w / 1320  // spec numbers are on the 1320 canvas
@@ -71,7 +73,7 @@ struct StoreFrame: View {
                 }
             }
             // The caption: New York Bold, centred in the top 21%, the Pro tag under it in ink2.
-            drawCaption(&ctx, shot.caption, size: 104 * k, pro: shot.pro, centerX: w / 2, centerY: h * 0.21 / 2, gap: 12 * k)
+            drawCaption(&ctx, shot.caption, size: 104 * k, pro: shot.pro, centerX: w / 2, centerY: h * 0.21 / 2, gap: 12 * k, face: face)
         }
     }
 }
@@ -102,19 +104,76 @@ func drawScreen(_ ctx: inout GraphicsContext, _ img: CGImage, in rect: CGRect, r
 
 /// The caption: New York Bold in ink1, 1.08 line height, centred on `centerY` as a block that always leaves room
 /// for the Pro tag (so frames with and without it line up); the tag in ink2 at 60%.
-func drawCaption(_ ctx: inout GraphicsContext, _ lines: [String], size fs: Double, pro: Bool, centerX: Double, centerY: Double, gap: Double, reserveTag: Bool = true) {
-    let lh = fs * 1.08, proSize = fs * 0.6
+func drawCaption(_ ctx: inout GraphicsContext, _ lines: [String], size: Double, pro: Bool, centerX: Double, centerY: Double, gap: Double, reserveTag: Bool = true,
+                 face: CaptionFace = .newYorkBold) {
+    let fs = size * face.scale, lh = fs * face.leading, proSize = fs * 0.6
     let block = Double(lines.count) * lh + (reserveTag ? gap + proSize * 1.1 : 0)
     var y = centerY - block / 2 + lh / 2
     for line in lines {
-        let t = Text(line).font(.system(size: fs, weight: .bold, design: .serif)).tracking(-0.005 * fs).foregroundColor(Ink.ink1)
+        let t = Text(line).font(face.font(fs)).tracking(face.tracking * fs).foregroundColor(Ink.ink1)
         ctx.draw(t, at: CGPoint(x: centerX, y: y))
         y += lh
     }
     if pro {
-        let t = Text("Pro").font(.system(size: proSize, weight: .bold, design: .serif)).foregroundColor(Ink.ink2)
+        let t = Text("Pro").font(face.font(proSize)).foregroundColor(Ink.ink2)
         ctx.draw(t, at: CGPoint(x: centerX, y: y - lh / 2 + gap + proSize * 0.55))
     }
+}
+
+/// The caption's face. New York Bold is visual-system.md's; the rest are the comparison Nick asked for on batch 2
+/// ("I don't adore the font on the promo titles"), all Apple's own families, so the store speaks the app's type.
+/// `scale` evens out x-heights so faces compare at the same apparent size, not the same point size.
+enum CaptionFace: String, CaseIterable {
+    case newYorkBold = "ny-bold", newYorkSemibold = "ny-semibold", newYorkRegular = "ny-regular"
+    case sfBold = "sf-bold", sfSemibold = "sf-semibold", sfMedium = "sf-medium"
+    case roundedSemibold = "rounded-semibold", compactSemibold = "compact-semibold"
+
+    var label: String {
+        switch self {
+        case .newYorkBold: "New York Bold (now)"
+        case .newYorkSemibold: "New York Semibold"
+        case .newYorkRegular: "New York Regular"
+        case .sfBold: "SF Pro Display Bold"
+        case .sfSemibold: "SF Pro Display Semibold"
+        case .sfMedium: "SF Pro Display Medium"
+        case .roundedSemibold: "SF Pro Rounded Semibold"
+        case .compactSemibold: "SF Compact Display Semibold"
+        }
+    }
+    var scale: Double {
+        switch self {
+        case .newYorkBold, .newYorkSemibold, .newYorkRegular: 1.0
+        default: 0.94   // SF's x-height is taller than New York's
+        }
+    }
+    var leading: Double { 1.08 }
+    var tracking: Double {
+        switch self {
+        case .newYorkBold, .newYorkSemibold, .newYorkRegular: -0.005
+        default: -0.012
+        }
+    }
+    func font(_ s: Double) -> Font {
+        switch self {
+        case .newYorkBold: .system(size: s, weight: .bold, design: .serif)
+        case .newYorkSemibold: .system(size: s, weight: .semibold, design: .serif)
+        case .newYorkRegular: .system(size: s, weight: .regular, design: .serif)
+        case .sfBold: .system(size: s, weight: .bold)
+        case .sfSemibold: .system(size: s, weight: .semibold)
+        case .sfMedium: .system(size: s, weight: .medium)
+        case .roundedSemibold: .system(size: s, weight: .semibold, design: .rounded)
+        case .compactSemibold: compactFont(s, name: ".SFCompact-Semibold")
+        }
+    }
+}
+
+/// SF Compact isn't reachable through `.system`; it's loaded from the system's own file at its display size.
+func compactFont(_ size: Double, name: String) -> Font {
+    let url = URL(fileURLWithPath: "/System/Library/Fonts/SFCompact.ttf")
+    let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+    guard let d = descs.first(where: { (CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String) == name }) else { return .system(size: size, weight: .semibold) }
+    let display = CTFontDescriptorCreateCopyWithVariation(d, 1869640570 as CFNumber, 20)   // 'opsz': the Display cut
+    return Font(CTFontCreateWithFontDescriptor(display, size, nil))
 }
 
 /// Clouds from a list of (x, y, key, strength) in fractions of `unit`.
