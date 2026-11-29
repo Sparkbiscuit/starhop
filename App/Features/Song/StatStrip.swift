@@ -7,8 +7,9 @@ import SwiftUI
 /// its value at 26pt (the key as its code in its colour; BPM, the energy number and the length semibold
 /// with aligned digits in `ink1`, the energy's bars beside its number), what it is under it in 13pt `ink2`
 /// ("D major", "BPM", "Energy", "Length"), and where it came from, where it says, in 11pt `ink2`
-/// ("Estimate", "From your backup", or "Apple Music" under a length recorded as Apple's). Two by two at
-/// accessibility sizes. Never glass: it's content, not a control.
+/// ("Estimate", "From your backup", or "Apple Music" under a length recorded as Apple's). An unknown key, BPM
+/// or length is an en dash in `ink3` (`StatUnknown`). Two by two at accessibility sizes. Never glass: it's
+/// content, not a control.
 ///
 /// One line under the strip says what's happening to the song's values, its words swapping in place so the
 /// strip never moves (docs/design/analyzer-states.md, On a song). The first that applies wins:
@@ -327,7 +328,12 @@ struct StatStrip: View {
             spoken: KeyName.accessibilityLabel(key),
             valueHeight: valueHeight
         ) {
-            KeyBadge(key, size: .stat, songID: song.id)
+            // While the key is being found, the badge's spinner holds its place.
+            if key != nil || KeyFinding.isWaiting(song.id, analysis: analysis, backfill: backfill) {
+                KeyBadge(key, size: .stat, songID: song.id)
+            } else {
+                StatUnknown(size: valueSize)
+            }
         }
     }
 
@@ -339,8 +345,12 @@ struct StatStrip: View {
             spoken: BPMText.accessibilityLabel(bpm),
             valueHeight: valueHeight
         ) {
-            BPMText(bpm)
-                .font(.system(size: valueSize, weight: .semibold))
+            if bpm != nil {
+                BPMText(bpm)
+                    .font(.system(size: valueSize, weight: .semibold))
+            } else {
+                StatUnknown(size: valueSize)
+            }
         }
     }
 
@@ -365,13 +375,34 @@ struct StatStrip: View {
                 ?? String(localized: .statLengthUnknown),
             valueHeight: valueHeight
         ) {
-            // Unknown is blank, never a "?" (docs/design/usability-1.md, 2); the space keeps the line's height.
-            Text(verbatim: duration?.formatted(.time(pattern: .minuteSecond)) ?? " ")
-                .font(.system(size: valueSize, weight: .semibold))
-                .monospacedDigit()
-                .foregroundStyle(duration == nil ? AnyShapeStyle(.ink2) : AnyShapeStyle(.primary))
-                .lineLimit(1)
+            if let duration {
+                Text(verbatim: duration.formatted(.time(pattern: .minuteSecond)))
+                    .font(.system(size: valueSize, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+            } else {
+                StatUnknown(size: valueSize)
+            }
         }
+    }
+}
+
+/// An unknown key, BPM or length: an en dash at the value's size in `ink3` (large text, so 3:1 is enough;
+/// `ink2` with Increase Contrast), never a "?" (docs/design/usability-1.md, 2) and never nothing over its
+/// label, which read as broken (rows.md, the rows gate's polish 2). The column says "Key unknown", "BPM
+/// unknown" or "Length unknown" to VoiceOver. Energy keeps its empty bars, which already read as none.
+private struct StatUnknown: View {
+    let size: CGFloat
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        Text(verbatim: "\u{2013}")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(contrast == .increased ? Color.ink2 : Color.ink3)
+            .lineLimit(1)
+            .accessibilityHidden(true)
     }
 }
 
