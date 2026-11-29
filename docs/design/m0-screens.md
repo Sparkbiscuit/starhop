@@ -11,7 +11,7 @@ Quiet system chrome around one owned thing, the map. Liquid Glass on controls on
 3. **On iPhone the map runs top to bottom:** before above, focus in the middle, after below. Wider screens run left to right.
 4. **No "Nothing playing" bar.** The player shows only while a preview is loaded.
 5. **Import is an action in M0** (toolbar, ⌘O, drop, Open In), not a sidebar row.
-6. **Gold isn't the Mac's accent colour.** Selected rows would draw white on gold (1.8:1).
+6. **The Mac's accent is `macAccent`, gold in shadow** (2026-11-29; was "Gold isn't the Mac's accent colour"). `starGold` would draw selected rows white on gold at 1.8:1. Leaving the Mac without an accent didn't keep the user's colour, though: on macOS's default Multicolor setting it drew the system's blue. That was the one blue in a navy-and-gold app, which is what Nick's N9 rules out. `macAccent` is #A36701 (oklch 56% .12 70), and white text on it is 4.7:1. With Increase Contrast it's #865400 (6.4:1). A user who has picked an accent of their own still gets theirs, as macOS intends. The mock is [desk/2026-11-29-mac-accent.png](desk/2026-11-29-mac-accent.png), set against the system blue, a deeper gold (it went mustard) and an amber (it drifts toward Needs a Trick's orange).
 
 ## Tokens
 
@@ -29,6 +29,7 @@ Asset-catalog colour sets (Any, Dark, High Contrast), sRGB, converted from desig
 | `starGold` | #F7B83D, oklch(82% .15 80) | #F7B83D | fills, playing ring, progress, flames |
 | `goldText` | #F7B83D | #8D5E04 | gold text and glyphs |
 | `goldInk` | #261704 | #261704 | labels on gold |
+| `macAccent` | #A36701 (HC #865400) | #A36701 (HC #865400) | the Mac's global accent only (call 6); never on iOS, never drawn by us |
 | `bandGood` | #61DA92 | #03703F | Should work |
 | `bandTrick` | #FF9044 | #A44C04 | Needs a trick (hue 52, clear of gold's 80) |
 | `bandHard` | #D68D98 | #9B4153 | Hard |
@@ -103,7 +104,9 @@ With Reduce Motion, every one is a 0.2s fade.
 | Song | pushed, `navigationDestination(for: SongID.self)` | `.inspector`, width 320 / 360 / 440; never open at launch | same |
 | Player | `.tabViewBottomAccessory(isEnabled:)` | glass capsule in the detail's bottom `safeAreaInset`, max 480, centred | same |
 
-Tint: `.tint(.starGold)` at the root on iOS and iPadOS. On Mac the `AccentColor` asset stays unset, and gold goes only on our own controls. `Table` selection uses `surface3`.
+Tint: `.tint(.starGold)` at the root on iOS and iPadOS. On the Mac the global accent is `macAccent` (call 6). In `project.yml`, `ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME[sdk=macosx*]` changes from "" to `MacAccent`, and the comment says why. macOS draws it wherever the system uses the accent: sidebar and list selection, toggles, checkboxes, focus rings, menu highlights, the system's default buttons and the text selection tint. Gold goes only on our own controls, which keep `starGold` and `goldText`; StoreKit's subscribe button keeps its `.tint(.starGold)`. `Table` selection uses `surface3`.
+
+**The Mac pass checks** with the accent set to Multicolor, on the sidebar's selected row, Settings' toggles, the Plans sheet (Try It Free stays `starGold` with `goldInk` words), a menu's highlighted item, Booth's window and the search field's focus ring. Then it checks again with Increase Contrast. If a selected row anywhere draws `ink1` instead of white on `macAccent`, or a control we tint ourselves turns amber, that's a bug, not the accent.
 
 Each Mac window keeps its own focus.
 
