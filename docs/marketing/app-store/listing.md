@@ -1,10 +1,10 @@
 # App Store listing
 
-**Entered in App Store Connect 2026-11-28** (iOS and macOS 1.0: promotional text, description, keywords, support and marketing URLs, copyright), without the `[if sync ships]` lines. App Store Connect refuses emoji in a description (it rejected the 🔥), so the Paste Notes line says "flame ratings", the app's own word. The review notes wait for Nick's contact details, which App Store Connect requires before it saves them.
+**Entered in App Store Connect 2026-11-28** (iOS and macOS 1.0: promotional text, description, keywords, support and marketing URLs, copyright), at first without the sync lines. **The sync lines went in on 2026-11-29**, after the two-device soak passed: the descriptions, both versions' review notes and the three products' review notes, all read back after a reload, worded as below. App Store Connect refuses emoji in a description (it rejected the 🔥), so the Paste Notes line says "flame ratings", the app's own word. The review notes wait for Nick's contact details, which App Store Connect requires before it saves them.
 
 **Changed in App Store Connect 2026-11-29**, at Nick's yes in chat, with `asc.py metadata`: the subtitle, from "Plan sets from mixes that work" to "Know what to play next", and "tap" to "set" in the iOS keywords. Both read back as sent. The Mac keywords are unchanged: they have no "tap", so the swap doesn't apply as written (see the Mac's Keywords).
 
-Every App Store Connect field for Starhop 1.0, ready to paste. Counts are exact characters against Apple's limits (Apple counts spaces and punctuation). `[if sync ships]` marks text to delete if tonight's iCloud soak fails; each long field gives both counts. Nothing here names a competitor, and third-party names appear only in the description's import and export lines (docs/spec/legal.md).
+Every App Store Connect field for Starhop 1.0, ready to paste. Counts are exact characters against Apple's limits (Apple counts spaces and punctuation). The sync soak passed on 2026-11-29, so the `[if sync ships]` text is now plain text; where a field gives two counts, the larger one (with sync) is the live one. Nothing here names a competitor, and third-party names appear only in the description's import and export lines (docs/spec/legal.md).
 
 Where a field is shared or per platform: the name, subtitle, categories, age rating, privacy and in-app purchases are set once for the app. The promotional text, description, keywords, What's New, screenshots, URLs and App Review notes are set per platform version (iOS, then macOS).
 
@@ -73,7 +73,7 @@ Starhop shows third-party content (Apple Music's catalog through MusicKit, and t
 ### Privacy
 
 - **Privacy Policy URL:** https://christoforakis.com/starhop/privacy/
-- **App privacy label:** Data Not Collected (legal.md: no analytics, no ads, the library lives on the device `[if sync ships]` and in the user's own iCloud, which we can't read).
+- **App privacy label:** Data Not Collected (legal.md: no analytics, no ads, the library lives on the device and in the user's own iCloud, which we can't read).
 - **Privacy choices URL:** leave empty.
 
 ### Accessibility Nutrition Labels
@@ -164,14 +164,14 @@ BRING YOUR MUSIC
 
 IPHONE, IPAD AND MAC
 One app on all three. The iPad and Mac add the sidebar, keyboard shortcuts and drag and drop. Pro bought on one works on all three with the same Apple Account.
-[if sync ships] iCloud sync keeps your library on every device. (Pro)
+iCloud sync keeps your library on every device. (Pro)
 
 FREE AND PRO
 Free: 20 transitions, one set or chain, the Star Map, BPM and key, Try Next, and every Apple Music feature.
-Starhop Pro adds unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set and exports[if sync ships: , and iCloud sync]. Pay monthly, yearly with a two-week free trial for new subscribers, or once for life. If Pro ends, nothing's locked: your library stays visible, playable and exportable.
+Starhop Pro adds unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, exports and iCloud sync. Pay monthly, yearly with a two-week free trial for new subscribers, or once for life. If Pro ends, nothing's locked: your library stays visible, playable and exportable.
 
 PRIVATE BY DESIGN
-No account, no ads, no tracking. Your library stays on your device[if sync ships: and in your own iCloud].
+No account, no ads, no tracking. Your library stays on your device and in your own iCloud.
 
 Terms of Use: https://christoforakis.com/starhop/terms/
 Privacy Policy: https://christoforakis.com/starhop/privacy/
@@ -269,7 +269,7 @@ Every Apple Music feature is free for every user: catalog search, library playli
 
 STARHOP PRO (IN-APP PURCHASES)
 Free: 20 transitions, one set or chain, the Star Map, BPM and key, Try Next and every Apple Music feature.
-Pro: unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, and exports (set sheet, CSV, M3U8, rekordbox XML)[if sync ships: , and iCloud sync].
+Pro: unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, and exports (set sheet, CSV, M3U8, rekordbox XML) and iCloud sync.
 Products: Starhop Pro Monthly, Starhop Pro Yearly (two weeks free for new subscribers) and Starhop Pro Lifetime.
 To reach the plans screen in the sandbox: the plans screen shows once at the end of onboarding; after that, open the Library's ⋯ menu and choose Starhop Pro (on the Mac, the Starhop menu > Starhop Pro…), save a 21st transition, open Booth, or use Find a Path. Restore Purchases and Redeem Code are on the plans screen, with the Terms of Use and Privacy Policy. Over the free limits, or after Pro ends, nothing is locked: the library stays visible, playable, editable and exportable.
 
@@ -277,7 +277,7 @@ OTHER NOTES
 - Import from djay (Mac only) reads a copy of the djay library in the user's Music folder, read-only, and only when the user chooses it. Starhop isn't affiliated with Algoriddim.
 - Listen uses ShazamKit and the microphone only after the user taps Listen. Every match that's on Apple Music links to it.
 - Booth keeps the screen on only while Booth is open, and shows a Live Activity on iPhone.
-- Privacy: no data is collected. The library lives on the device[if sync ships: and in the user's own iCloud].
+- Privacy: no data is collected. The library lives on the device and in the user's own iCloud.
 ```
 
 **3113 of 4,000 with the sync lines, 3068 without.**
@@ -307,7 +307,7 @@ The yearly description leaves the trial out on purpose: not everyone is eligible
 **Review notes for each product (4,000):**
 
 ```text
-Starhop Pro unlocks unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, and exports[if sync ships: , and iCloud sync]. Apple Music features are free and not part of Pro. Reach the plans screen from the Library's ⋯ menu > Starhop Pro (on the Mac, the Starhop menu > Starhop Pro…), or by saving a 21st transition. Restore Purchases and Redeem Code are on the plans screen.
+Starhop Pro unlocks unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, exports and iCloud sync. Apple Music features are free and not part of Pro. Reach the plans screen from the Library's ⋯ menu > Starhop Pro (on the Mac, the Starhop menu > Starhop Pro…), or by saving a 21st transition. Restore Purchases and Redeem Code are on the plans screen.
 ```
 
 **319 of 4,000 with the sync lines, 302 without.**
@@ -373,14 +373,14 @@ BUILT FOR THE MAC
 • Several windows at once, and drag and drop from Finder.
 • Widgets for your desktop.
 • The same app on iPhone and iPad. Pro bought on one works on all three with the same Apple Account.
-[if sync ships] iCloud sync keeps your library on every device. (Pro)
+iCloud sync keeps your library on every device. (Pro)
 
 FREE AND PRO
 Free: 20 transitions, one set or chain, the Star Map, BPM and key, Try Next, and every Apple Music feature.
-Starhop Pro adds unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set and exports[if sync ships: , and iCloud sync]. Pay monthly, yearly with a two-week free trial for new subscribers, or once for life. If Pro ends, nothing's locked: your library stays visible, playable and exportable.
+Starhop Pro adds unlimited transitions, sets and chains, Find a Path, Booth, the flow chart for every set, exports and iCloud sync. Pay monthly, yearly with a two-week free trial for new subscribers, or once for life. If Pro ends, nothing's locked: your library stays visible, playable and exportable.
 
 PRIVATE BY DESIGN
-No account, no ads, no tracking. Your library stays on your Mac[if sync ships: and in your own iCloud].
+No account, no ads, no tracking. Your library stays on your Mac and in your own iCloud.
 
 Terms of Use: https://christoforakis.com/starhop/terms/
 Privacy Policy: https://christoforakis.com/starhop/privacy/
@@ -430,6 +430,6 @@ The same URLs as iOS. The same review notes, plus one line at the top: "On the M
 
 1. The four URLs load.
 2. The plans screen shows each plan's name, length and price, the trial and the price after it, Restore, Redeem Code, Terms and Privacy, and a clear close button (monetization.md, 3.1.2 checklist).
-3. The `[if sync ships]` lines are kept or deleted to match the build.
+3. The sync lines are in (the soak passed 2026-11-29); the build must have `SyncLaunch.isOnInRelease = true`.
 4. The two bracketed lines in the review notes are filled.
 5. Screenshots mark Pro features, show no prices and name no third-party apps in captions.
