@@ -8,8 +8,8 @@ import UIKit
 /// the switch the layout sits behind. `BoothFold` (StarhopCore) turns the hinge and the fold's line into the
 /// tabletop, the book or today's Booth; `BoothScreen` lays each out.
 enum BoothTabletop {
-    /// Off in the cut until the tabletop has been shot half open in the simulator. Debug builds turn it on
-    /// with `-StarhopBoothTabletop`, which also stands in for the hinge (`forced`).
+    /// On since 2026-11-28, when the tabletop was shot half open on the iPhone Duo simulator (shots/duo-tabletop).
+    /// Debug builds also take `-StarhopBoothTabletop`, which stands in for the hinge (`forced`).
     static var isEnabled: Bool {
         #if DEBUG
         if forced != nil { return true }
