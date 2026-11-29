@@ -12,6 +12,8 @@ let blendFaces: [CaptionFace] = [.newYorkBold, .sfSemibold, .sfDense, .sfContras
 let ownFaces: [CaptionFace] = [.newYorkBold, .sfBlend, .shFlare, .shWedge, .shCut]
 /// Round 4: A as the reference, then three directions, each built on one rule.
 let round4Faces: [CaptionFace] = [.newYorkBold, .r4Orbit, .r4Vega, .r4Atlas]
+/// Round 5: A and D2 as they were, then D2 refined three ways, each moving one thing (all three finished alike).
+let round5Faces: [CaptionFace] = [.newYorkBold, .r4Vega, .r5Sheared, .r5RoundA, .r5Display]
 
 func faceNote(_ f: CaptionFace) -> String {
     switch f {
@@ -28,6 +30,10 @@ func faceNote(_ f: CaptionFace) -> String {
     case .r4Orbit: "Circles and straight lines."
     case .r4Vega: "Built on the squircle."
     case .r4Atlas: "A serif, ending in stars."
+    case .r5Base: "D2 with its joins, t and j finished."
+    case .r5Sheared: "Every end cut on the t's slant."
+    case .r5RoundA: "The a drawn like the o and the d."
+    case .r5Display: "Heavier and tighter, nearer A."
     default: ""
     }
 }
@@ -113,22 +119,30 @@ struct FontSheet: View {
 }
 
 /// Round 4's sheet: store frame 1 in each face, at full size and at search size, and the wordmark large and small.
+/// Round 5 uses it too, with its own titles and a last row showing the finish all three refinements share.
 struct Round4Sheet: View {
     var dir: URL
     var faces: [CaptionFace] = round4Faces
+    var title = "Store frame 1: Starhop's own face, round 4"
+    var subtitle = "A as it is, then three directions drawn for us from nothing. Each is built on one rule that every letter follows."
+    var letters = ["A", "D1", "D2", "D3"]
+    var notes: [String?] = []
+    /// Before and after, large: the letters a refinement round finished in every face.
+    var finish: (before: CaptionFace, after: CaptionFace, text: String)? = nil
     static let cw = 520.0, gap = 56.0
     static var big: Double { cw * 2622 / 1206 }
-    static func size(count: Int) -> CGSize {
-        CGSize(width: Double(count) * cw + Double(count + 1) * gap, height: 150 + big + 130 + 70 + 230 * 2622 / 1206 + 70 + 70 + 180 + 60)
+    static let finishHeight = 330.0
+    static func size(count: Int, finish: Bool = false) -> CGSize {
+        CGSize(width: Double(count) * cw + Double(count + 1) * gap,
+               height: 150 + big + 130 + 70 + 230 * 2622 / 1206 + 70 + 70 + 180 + 60 + (finish ? finishHeight : 0))
     }
     var body: some View {
         Canvas { ctx, size in
             let cw = Self.cw, gap = Self.gap, big = Self.big
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(.sRGB, red: 0.075, green: 0.08, blue: 0.095)))
-            ctx.draw(Text("Store frame 1: Starhop's own face, round 4").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
+            ctx.draw(Text(title).font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
                      at: CGPoint(x: gap, y: 70), anchor: .leading)
-            ctx.draw(Text("A as it is, then three directions drawn for us from nothing. Each is built on one rule that every letter follows.")
-                        .font(.system(size: 26)).foregroundColor(Ink.ink2), at: CGPoint(x: gap, y: 116), anchor: .leading)
+            ctx.draw(Text(subtitle).font(.system(size: 26)).foregroundColor(Ink.ink2), at: CGPoint(x: gap, y: 116), anchor: .leading)
             let top = 150.0
             let small = 230 * 2622 / 1206.0
             let sy = top + big + 130 + 70
@@ -143,16 +157,30 @@ struct Round4Sheet: View {
                     ctx.draw(Image(decorative: img, scale: 1), in: CGRect(x: x, y: top, width: cw, height: big))
                     ctx.draw(Image(decorative: img, scale: 1).interpolation(.high), in: CGRect(x: x, y: sy, width: 230, height: small))
                 }
-                let letter = ["A", "D1", "D2", "D3"][i]
+                let letter = letters[i]
                 ctx.draw(Text("\(letter)  \(face.label)").font(.system(size: 30, weight: .semibold)).foregroundColor(Ink.ink1),
                          at: CGPoint(x: x, y: top + big + 46), anchor: .leading)
-                ctx.draw(Text(faceNote(face)).font(.system(size: 24)).foregroundColor(Ink.ink2),
+                let note = i < notes.count ? notes[i] ?? faceNote(face) : faceNote(face)
+                ctx.draw(Text(note).font(.system(size: 24)).foregroundColor(Ink.ink2),
                          at: CGPoint(x: x, y: top + big + 88), anchor: .leading)
                 // The wordmark: large, and at a nav bar's size beside the small frame.
                 let wm = Text("Starhop").font(face.font(92 * face.scale)).foregroundColor(Ink.ink1)
                 ctx.draw(wm, at: CGPoint(x: x, y: wy + 70), anchor: .leading)
                 let wmSmall = Text("Starhop").font(face.font(30 * face.scale)).foregroundColor(Ink.ink1)
                 ctx.draw(wmSmall, at: CGPoint(x: x + 230 + 36, y: sy + 40), anchor: .leading)
+            }
+            if let finish {
+                let fy = wy + 70 + 180
+                ctx.draw(Text(finish.text).font(.system(size: 26, weight: .semibold)).foregroundColor(Ink.ink2),
+                         at: CGPoint(x: gap, y: fy - 34), anchor: .leading)
+                let half = (size.width - gap * 2) / 2
+                for (k, face) in [finish.before, finish.after].enumerated() {
+                    let x = gap + Double(k) * half
+                    ctx.draw(Text("ndatje").font(face.font(190 * face.scale)).foregroundColor(Ink.ink1),
+                             at: CGPoint(x: x, y: fy + 120), anchor: .leading)
+                    ctx.draw(Text(k == 0 ? "D2, round 4" : "Round 5, under all three").font(.system(size: 24)).foregroundColor(Ink.ink2),
+                             at: CGPoint(x: x, y: fy + 262), anchor: .leading)
+                }
             }
         }
     }
@@ -166,6 +194,21 @@ struct Round4Sheet: View {
             writePNG(FontPiece.store01.view(face), points: FontPiece.store01.canvas, scale: 1, to: dir.appending(path: "store-01-\(face.rawValue).png"))
         }
         writePNG(Round4Sheet(dir: dir), points: Round4Sheet.size(count: round4Faces.count), scale: 1, to: out.appending(path: "fonts4-store-01.png"))
+    }
+    if which == "fonts5" || which == "fonts5-store-01" {
+        let dir = out.appending(path: "fonts")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for face in round5Faces {
+            writePNG(FontPiece.store01.view(face), points: FontPiece.store01.canvas, scale: 1, to: dir.appending(path: "store-01-\(face.rawValue).png"))
+        }
+        let sheet = Round4Sheet(
+            dir: dir, faces: round5Faces,
+            title: "Store frame 1: Starhop's own face, round 5",
+            subtitle: "A and D2 as they were, then D2 three ways. Each moves one thing, so the pick says which way to go.",
+            letters: ["A", "D2", "E1", "E2", "E3"],
+            notes: [nil, "Round 4, unchanged."],
+            finish: (.r4Vega, .r5Base, "Under all three: D2 finished, its bowls meeting their stems smoothly and its t and j ending in real curves"))
+        writePNG(sheet, points: Round4Sheet.size(count: round5Faces.count, finish: true), scale: 1, to: out.appending(path: "fonts5-store-01.png"))
     }
     let dir = out.appending(path: "fonts")
     for piece in FontPiece.allCases {

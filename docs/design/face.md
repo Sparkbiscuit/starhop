@@ -52,3 +52,12 @@ Nick passed on round 3's three finishes ("none of them look fantastic... without
 - **Building:** `Tools/promo/face/build.sh --r4` writes `fonts/r4/StarhopR4-{Orbit,Vega,Atlas}.otf`, loaded by the kit as the caption faces `r4-orbit`, `r4-vega` and `r4-atlas`; `Tools/promo/run.sh fonts4` renders the sheet. Each direction is lowercase, H, S, Y, the period and the comma until Nick picks one.
 
 Round 3's `pen.py`, `glyphs.py` and its three OTFs stay in the repo untouched; they build as before with `build.sh`.
+
+## Round 5
+
+Nick on round 4: "None of the 3 title faces are good, we need to keep going. D2 is closest to ok, but not there yet." Round 5 refines D2 Vega three ways, each moving one thing; the diagnosis and the three are in docs/marketing/store/promo.md, "Round 5". What changed in the build:
+
+- **D2 finished, under all three.** Vega's counters ran 12 units past the stems before the stem cut them flat, which left sharp inner corners at every join (n, m, h, d, p, q, a): at display size they read as bites. They now run 2 units past, so a counter meets its stem almost on its tangent. The t's foot and the j's tail were too narrow for their own stroke, so each one's counter was a slit; both are now 74% of n's width (was 62%).
+- **A slant terminal rule.** `cut_end` in `r4.py` takes `term="slant"`: every end is cut on one line at `slant` degrees (Sheared uses 24, the t's top), starting where the level cut would leave the counter and running out across the stroke. The side cut away is the way the stroke would run on, and the cut's own edge stands a little inside the counter so it never leaves a step on the stroke.
+- **Spaced from the ink inside the zone.** `build4.space` measures each side from the ink inside the x-height (or cap height), not the glyph's whole bounds, so the j's tail hangs under its neighbour instead of pushing it away. Round 5 only; round 4's fonts build as before.
+- **Building:** `Tools/promo/face/build.sh --r5` writes `fonts/r5/StarhopR5-{Base,Sheared,RoundA,Display}.otf` from `r5.py`, loaded by the kit as the caption faces `r5-base`, `r5-sheared`, `r5-round-a` and `r5-display`; `Tools/promo/run.sh fonts5` renders the sheet. The four tried and not shown are in `r5.TRIED`.

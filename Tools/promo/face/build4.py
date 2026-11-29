@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Builds round 4's directions (r4.py's Specs) as OTFs for the comparison sheet:
+"""Builds round 4's directions (r4.py's Specs) and round 5's refinements (r5.py's) as OTFs for the comparison sheets:
     Tools/promo/face/build.sh --r4 [spec ...]
-Writes Tools/promo/face/fonts/r4/StarhopR4-<Name>.otf.
+    Tools/promo/face/build.sh --r5 [spec ...]
+Writes Tools/promo/face/fonts/r<round>/StarhopR<round>-<Name>.otf.
 """
 import os
 import sys
@@ -13,42 +14,51 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 
 import r4
+import r5
 from build import oriented, draw
 from spacing import profile
 
-OUT = os.path.join(HERE, "fonts", "r4")
 SPACE = 230
 
 
-def _inside(path, top, depth):
+def _inside(path, top, depth, band=False):
+    """Each side's average white inside the zone, out to depth. band: measured from the ink inside the zone, not the
+    glyph's whole bounds, so a tail below it (the j's) hangs out under its neighbour instead of pushing it away."""
     b = path.bounds
     prof = profile(path, 0, top)
+    l0, r0 = b[0], b[2]
+    if band:
+        l0 = min(l for _, l, _ in prof if l is not None)
+        r0 = max(r for _, _, r in prof if r is not None)
     li = ri = 0.0
     for y, l, r in prof:
-        li += min((l - b[0]) if l is not None else depth, depth)
-        ri += min((b[2] - r) if r is not None else depth, depth)
-    return li / len(prof), ri / len(prof)
+        li += min((l - l0) if l is not None else depth, depth)
+        ri += min((r0 - r) if r is not None else depth, depth)
+    return li / len(prof), ri / len(prof), l0, r0
 
 
 def space(sp, drawn):
-    """Area spacing against n (lowercase) and H (capitals), then the Spec's hand corrections."""
+    """Area spacing against n (lowercase) and H (capitals), then the Spec's hand corrections. From round 5 the sides
+    are measured from the ink inside the zone (`_inside`'s band)."""
+    band = sp.rnd >= 5
     tl = {}
     for kind, ref, sb, top, depth in (("lower", "n", sp.sb, sp.X, 72), ("upper", "H", sp.csb, sp.C, 88)):
-        li, _ = _inside(drawn[ref][1], top, depth)
+        li = _inside(drawn[ref][1], top, depth, band)[0]
         tl[kind] = (sb + li, top, depth)
     out = {}
     adj = getattr(sp, "adjust", {})
     for n, (u, path) in drawn.items():
         b = path.bounds
+        l0, r0 = b[0], b[2]
         if len(n) == 1 and n.isalpha():
             t, top, depth = tl["lower" if n.islower() else "upper"]
-            li, ri = _inside(path, top, depth)
+            li, ri, l0, r0 = _inside(path, top, depth, band)
             lsb, rsb = t - li, t - ri
         else:
             lsb, rsb = {"period": (50, 50), "comma": (44, 50)}.get(n, (40, 40))
         a = adj.get(n, (0, 0))
         lsb, rsb = lsb + a[0], rsb + a[1]
-        out[n] = (int(round(b[2] - b[0] + lsb + rsb)), lsb - b[0], path)
+        out[n] = (int(round(r0 - l0 + lsb + rsb)), lsb - l0, path)
     return out
 
 
@@ -57,8 +67,9 @@ KERN = [("Y", list("aceosdgq"), -70), ("Y", list("mnprtuvwxyz"), -44), ("Y", ["c
         ("S", ["t"], -6)]
 
 
-def build(key):
-    sp = r4.SPECS[key]
+def build(key, specs=r4.SPECS):
+    sp = specs[key]
+    out = os.path.join(HERE, "fonts", f"r{sp.rnd}")
     drawn = r4.glyphs(sp)
     metrics = space(sp, drawn)
     order = [".notdef", "space"] + list(drawn)
@@ -84,13 +95,13 @@ def build(key):
         cs[n] = pen.getCharString()
         b = path.bounds
         hmtx[n] = (adv, int(round(b[0] + dx)))
-    family = "Starhop R4 " + sp.name
-    ps = "StarhopR4-" + sp.name
+    family = f"Starhop R{sp.rnd} " + sp.name
+    ps = f"StarhopR{sp.rnd}-" + sp.name
     fb.setupCFF(ps, {"FullName": family, "FamilyName": family, "Weight": "Semibold"}, cs, {})
     fb.setupHorizontalMetrics(hmtx)
     fb.setupHorizontalHeader(ascent=920, descent=-280)
-    fb.setupNameTable({"familyName": family, "styleName": "Regular", "uniqueFontIdentifier": ps + "-0.4",
-                       "fullName": family, "psName": ps, "version": "Version 0.4",
+    fb.setupNameTable({"familyName": family, "styleName": "Regular", "uniqueFontIdentifier": ps + f"-0.{sp.rnd}",
+                       "fullName": family, "psName": ps, "version": f"Version 0.{sp.rnd}",
                        "copyright": "Copyright 2026 Nicholas Christoforakis. Drawn for Starhop."})
     fb.setupOS2(sTypoAscender=920, sTypoDescender=-280, sTypoLineGap=0, usWinAscent=980, usWinDescent=320,
                 sxHeight=sp.X, sCapHeight=sp.C, usWeightClass=600, achVendID="STHP", fsType=0)
@@ -101,13 +112,17 @@ def build(key):
             if l in drawn and r in drawn:
                 lines.append(f"    pos {l} {r} {v};")
     fb.addOpenTypeFeatures("feature kern {\n" + "\n".join(lines) + "\n} kern;\n")
-    os.makedirs(OUT, exist_ok=True)
-    otf = os.path.join(OUT, ps + ".otf")
+    os.makedirs(out, exist_ok=True)
+    otf = os.path.join(out, ps + ".otf")
     fb.save(otf)
     print("built", otf)
     return otf
 
 
 if __name__ == "__main__":
-    for k in sys.argv[1:] or list(r4.SPECS):
-        build(k)
+    args = sys.argv[1:]
+    specs = r4.SPECS
+    if args[:1] == ["--r5"]:
+        args, specs = args[1:], r5.SPECS
+    for k in args or list(specs):
+        build(k, specs)
