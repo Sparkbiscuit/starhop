@@ -432,6 +432,10 @@ private struct TickRow: View {
     let onTap: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var tickSize: CGFloat = 24
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the words wrap as far as they need, rather than end in "…".
+    private var wraps: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         Button(action: onTap) {
@@ -440,13 +444,14 @@ private struct TickRow: View {
                     title
                         .font(.body)
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .lineLimit(wraps ? nil : 2)
                     caption
                         .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(.ink2)
-                        .lineLimit(1)
+                        .lineLimit(wraps ? nil : 1)
                 }
+                .fixedSize(horizontal: false, vertical: wraps)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: tickSize * 0.92))
@@ -524,41 +529,67 @@ private struct TrackReviewRow: View {
         }
     }
 
+    /// The match's cover and words, side by side with the facts trailing; at accessibility sizes stacked,
+    /// the cover (and the facts) on a line of their own above words that take the full width, so no name
+    /// breaks inside a word (the audit, 2026-11-28: "Ru / m / bl / e").
     private var match: some View {
-        HStack(spacing: 12) {
-            NoteCover(choice: choice, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: title)
-                    .font(.body)
-                    .foregroundStyle(choice == .skip ? Color.ink2 : Color.primary)
-                    .lineLimit(wraps ? nil : 1)
-                Text(verbatim: artists.isEmpty ? " " : artists)
-                    .font(.subheadline)
-                    .foregroundStyle(.ink2)
-                    .lineLimit(wraps ? nil : 1)
-                status
-                // What the file calls it, when the match is called something else ("Studio Edit" matched
-                // to "Radio Edit"): inside the row, quietly (desk 2026-11-17-imports, should-fix 4).
-                if let fileName = fileTitleWhenDifferent {
-                    Text(.fileImportFrom(fileName))
-                        .font(.caption)
-                        .foregroundStyle(.ink2)
-                        .lineLimit(wraps ? nil : 1)
+        Group {
+            if wraps {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 12) {
+                        NoteCover(choice: choice, size: 44)
+                        Spacer(minLength: 0)
+                        facts
+                    }
+                    words
+                }
+            } else {
+                HStack(spacing: 12) {
+                    NoteCover(choice: choice, size: 44)
+                    words
+                    facts
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            // The key and BPM the file brings, where every song row has them; the whole row is the match
-            // menu's label, so it needs no chevrons (should-fix 3).
-            // With neither (a music file before it's read), nothing: an empty key outline alone in the row
-            // read as a checkbox (Nick pass, 504 dry run). The key comes once Starhop reads the file.
-            if choice != .skip, track.key?.value != nil || track.bpm?.value != nil {
-                SongRowFacts(key: track.key?.value, bpm: track.bpm?.value)
-            }
         }
-        .frame(minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: title)
+                .font(.body)
+                .foregroundStyle(choice == .skip ? Color.ink2 : Color.primary)
+                .lineLimit(wraps ? nil : 1)
+            Text(verbatim: artists.isEmpty ? " " : artists)
+                .font(.subheadline)
+                .foregroundStyle(.ink2)
+                .lineLimit(wraps ? nil : 1)
+            status
+            // What the file calls it, when the match is called something else ("Studio Edit" matched
+            // to "Radio Edit"): inside the row, quietly (desk 2026-11-17-imports, should-fix 4).
+            if let fileName = fileTitleWhenDifferent {
+                Text(.fileImportFrom(fileName))
+                    .font(.caption)
+                    .foregroundStyle(.ink2)
+                    .lineLimit(wraps ? nil : 1)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: wraps)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The key and BPM the file brings, where every song row has them; the whole row is the match menu's
+    /// label, so it needs no chevrons (should-fix 3). With neither (a music file before it's read), nothing:
+    /// an empty key outline alone in the row read as a checkbox (Nick pass, 504 dry run). The key comes once
+    /// Starhop reads the file.
+    @ViewBuilder
+    private var facts: some View {
+        if choice != .skip, track.key?.value != nil || track.bpm?.value != nil {
+            SongRowFacts(key: track.key?.value, bpm: track.bpm?.value)
+        }
     }
 
     /// "124 BPM, 8A", as the file has them, for VoiceOver.
@@ -599,24 +630,45 @@ private struct TrackReviewRow: View {
         return [title, artists, String(localized: words), values ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
+    /// A track still being matched: its cover, its title and "Matching…", with a spinner trailing; at
+    /// accessibility sizes the cover and spinner on a line above the words, as the match is.
     private var pending: some View {
-        HStack(spacing: 12) {
-            NoteCover(choice: nil, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: track.title)
-                    .font(.body)
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Text(.pasteNotesRowMatching)
-                    .font(.caption)
-                    .foregroundStyle(.ink2)
+        Group {
+            if wraps {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        NoteCover(choice: nil, size: 44)
+                        Spacer(minLength: 0)
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    pendingWords
+                }
+            } else {
+                HStack(spacing: 12) {
+                    NoteCover(choice: nil, size: 44)
+                    pendingWords
+                    Spacer(minLength: 0)
+                    ProgressView()
+                        .controlSize(.small)
+                }
             }
-            Spacer(minLength: 0)
-            ProgressView()
-                .controlSize(.small)
         }
         .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
+    }
+
+    private var pendingWords: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: track.title)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .lineLimit(wraps ? nil : 1)
+            Text(.pasteNotesRowMatching)
+                .font(.caption)
+                .foregroundStyle(.ink2)
+        }
+        .fixedSize(horizontal: false, vertical: wraps)
     }
 
     @ViewBuilder

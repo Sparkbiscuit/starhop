@@ -3,13 +3,19 @@ import Foundation
 import StarhopCore
 import StarhopSources
 
-/// What `-StarhopFileReview rekordbox|csv|files` opens: a file's review on a small made-up file, read by
-/// the real readers (the music files are made by hand, since no audio ships in the app). Debug builds only.
+/// What `-StarhopFileReview rekordbox|csv|files|longest` opens: a file's review on a small made-up file, read
+/// by the real readers (the music files are made by hand, since no audio ships in the app). `longest` is music
+/// files named for the library's songs with the longest titles and artists, for the review at large text
+/// sizes. Debug builds only.
 enum ImportReviewFixtures {
     @MainActor
-    static func review(_ kind: String) -> FileImportModel? {
+    static func review(_ kind: String, songs: [Song] = []) -> FileImportModel? {
         let date = Date()
         switch kind.lowercased() {
+        case "longest":
+            let batch = longest(from: songs, at: date)
+            guard !batch.tracks.isEmpty else { return nil }
+            return FileImportModel(batch: batch, fileName: String(localized: .fileImportFileCount(batch.tracks.count)))
         case "rekordbox":
             guard let batch = try? RekordboxXMLReader().read(Data(rekordbox.utf8)).batch(at: date) else { return nil }
             return FileImportModel(batch: batch, fileName: "rekordbox.xml")
@@ -73,6 +79,27 @@ enum ImportReviewFixtures {
     "spotify:track:0000000000000000000004","Cola","Cola","CamelPhat,Elderbrook","226000"
     "spotify:track:0000000000000000000005","A Song Nobody Has","Demo","Not A Real Artist","180000"
     """
+
+    /// Music files for the three songs with the longest artists and the three with the longest titles, taken
+    /// in turn, the longest artists first (the first rows are what a shot at the largest text sizes shows).
+    static func longest(from songs: [Song], at date: Date) -> ImportBatch {
+        let byTitle = Array(songs.sorted { $0.title.count > $1.title.count }.prefix(3))
+        let byArtist = Array(songs.sorted { $0.artist.count > $1.artist.count }.prefix(3))
+        var picked: [Song] = []
+        for song in zip(byArtist, byTitle).flatMap({ [$0, $1] }) where !picked.contains(where: { $0.id == song.id }) {
+            picked.append(song)
+        }
+        let tracks = picked.enumerated().map { index, song in
+            let id = "l\(index)"
+            return ImportedTrack(
+                id: id, title: song.title, artist: song.artist, durationMs: 200_000, durationSource: .file,
+                bpm: song.effectiveBPM.map { ResolvedValue(value: $0, source: .fileTags, confidence: 1, date: date) },
+                key: song.effectiveKey.map { ResolvedValue(value: $0, source: .fileTags, confidence: 1, date: date) },
+                refs: SongRefs(fileFingerprint: "200000-" + id), fallbackSongID: SongID.file(fingerprint: "200000-" + id)
+            )
+        }
+        return ImportBatch(source: .audioFiles, tracks: tracks)
+    }
 
     static func files(at date: Date) -> ImportBatch {
         func track(_ id: String, _ title: String, _ artist: String, bpm: Double, key: String, source: ValueSource) -> ImportedTrack {

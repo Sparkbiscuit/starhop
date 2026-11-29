@@ -56,8 +56,9 @@ import SwiftUI
 ///   `-StarhopNoCatalog YES` the review doesn't look them up in Apple Music: each comes in as its tags have it.
 /// - `-StarhopSlowCatalog <ms>`: imports and the backfill ask a stand-in catalog (`SlowCatalog`) that takes that
 ///   long over each request, is rate-limited, and never has the song, so a big import is tried with no network.
-/// - `-StarhopFileReview rekordbox|csv|files`: open a file's review on a small made-up rekordbox collection,
-///   Exportify CSV or three music files (`ImportReviewFixtures`). The CSV and files are matched to Apple
+/// - `-StarhopFileReview rekordbox|csv|files|longest`: open a file's review on a small made-up rekordbox
+///   collection, Exportify CSV or three music files (`ImportReviewFixtures`), or `longest`: music files named
+///   for the library's songs with the longest titles and artists. The CSV and files are matched to Apple
 ///   Music as a real import's are, so their rows fill in as the answers arrive.
 /// - `-StarhopOpenSettings YES` (Mac): Settings (⌘,) opens once the library is in, and the Mac's shot
 ///   (`-StarhopSnapshotRectFile`) is of its window.
@@ -323,7 +324,13 @@ enum DebugLaunch {
             }
             #endif
         case "StarhopSection":
-            if let section = AppSection(rawValue: value.lowercased()) { app.show(section) }
+            if let section = AppSection(rawValue: value.lowercased()) {
+                app.show(section)
+                // The iPhone has no Add Songs tab: it's pushed on the Library, as the Library's row does.
+                if section == .importing, app.isCompact, app.libraryPath.last != .addSongs {
+                    app.libraryPath = [.addSongs]
+                }
+            }
         case "StarhopFocus":
             if let song = library.song(titleContaining: value) {
                 app.resetFocus(to: song.id)
@@ -472,7 +479,13 @@ enum DebugLaunch {
             }
         case "StarhopFileReview":
             try? await Task.sleep(for: .milliseconds(500))
-            importer.review = ImportReviewFixtures.review(value)
+            // `longest` names the library's songs: wait for the import at launch to bring them (10s at most).
+            if value.lowercased() == "longest" {
+                for _ in 0..<40 where library.songs.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
+            }
+            importer.review = ImportReviewFixtures.review(value, songs: library.songs)
         case "StarhopImportMusic":
             try? await Task.sleep(for: .milliseconds(500))
             importer.importFiles(value.split(separator: "|").map { fileURL(String($0)) })
