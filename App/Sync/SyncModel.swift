@@ -279,8 +279,8 @@ final class SyncModel {
         // scratch here, so the decision is off whatever the signing.
         let isScratchLibrary = LibraryModel.opensScratchLibrary && !DebugFlags.isDemoStore
         #else
-        // Release: off until SyncLaunch.isOnInRelease flips, whatever the flags (the schema isn't in
-        // CloudKit's Production environment yet). The entitlement isn't even read.
+        // Release: only when SyncLaunch.isOnInRelease is on (it is since the schema went to CloudKit's
+        // Production environment, 2026-11-29). Off, the entitlement isn't even read.
         let isDebugBuild = false
         let isScratchLibrary = false
         guard SyncLaunch.isOnInRelease else { return .off(.notYetInRelease) }

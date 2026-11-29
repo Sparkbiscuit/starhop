@@ -8,7 +8,7 @@ import Synchronization
 ///
 /// This type only translates: CloudKit's events and errors into `SyncEvent`s, `SyncRecord`s into
 /// `CKRecord`s and back. The app makes one at launch (App/Sync/SyncModel.swift) in Debug builds, and in
-/// Release builds once `SyncLaunch.isOnInRelease` flips after the two-device soak (docs/plans/sync.md).
+/// Release builds while `SyncLaunch.isOnInRelease` is on (since 2026-11-29, docs/plans/sync.md).
 ///
 /// Use: make one per launch with the app's database and a merge context, then `start()`. Nothing else is
 /// needed for local edits; the engine watches `syncPending`.

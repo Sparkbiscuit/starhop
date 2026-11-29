@@ -22,8 +22,9 @@ import StarhopCore
 ///   as a delete at the first iCloud sign-in and take the Mac's own djay songs, which share these IDs, with
 ///   it. The sync bookkeeping is reset to a never-synced library's (`syncState`'s one row back to its
 ///   defaults, `syncPending` and `syncRecord` emptied): it named the Development environment's records, and a
-///   first sign-in marks every record pending anyway (`SyncCoordinator`), so nothing is lost. Release builds
-///   don't sync yet (`SyncLaunch.isOnInRelease`), so nothing reads it meanwhile.
+///   first sign-in marks every record pending anyway (`SyncCoordinator`), so nothing is lost. It runs as the
+///   library opens, before sync starts (`LibraryModel.openDefault`), so a Release build that syncs never
+///   reads the old bookkeeping.
 /// - **Safety.** A full backup (`.starhop.json`, every live record) is written first, only when something
 ///   is to go; if it can't be written, nothing changes and the next launch tries again. The marker that it
 ///   ran is a row in the library itself (`oneTimeJob`), so a copied or restored library carries its own
