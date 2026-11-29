@@ -20,7 +20,7 @@ import UIKit
 ///   Pro adds with the reason's own row first, the reassurance that free keeps what you made, and Lifetime as
 ///   StoreKit's own compact `ProductView`.
 /// - **The close.** Onboarding's is Continue Free; everywhere else the system's close (the glass ×). On the
-///   Mac, a bordered button at the foot, Continue Free or Not Now, with Esc. On iPhone a swipe down closes it.
+///   Mac, the word at the foot's leading edge, Continue Free or Not Now, with Esc. On iPhone a swipe down closes it.
 /// - **Restore Purchases** is ours, across from the close (StoreKit's hands nothing back). A restore that
 ///   finds nothing, a failed purchase and one waiting for approval (Ask to Buy) each say so in an alert;
 ///   anything that turns Pro on closes the sheet.
@@ -52,9 +52,11 @@ struct PlansSheet: View {
                     store
                 }
             }
-            .toolbar { closeButton }
             #if os(iOS)
+            .toolbar { closeButton }
             .navigationBarTitleDisplayMode(.inline)
+            #else
+            .safeAreaInset(edge: .bottom, spacing: 0) { macFoot }
             #endif
         }
         .alert(Text(note?.words ?? .plansPurchaseFailed), isPresented: $showsNote) {}
@@ -86,17 +88,19 @@ struct PlansSheet: View {
     /// button and Redeem Code, with the Terms of Use and Privacy Policy at the end of the scrolling words.
     ///
     /// The bar is solid night, not the store's default blur: `.scrollEdgeEffectStyle(.hard, for: .bottom)` and
-    /// the nightNavy control background keep Lifetime from showing through the cards. Above the bar the words
-    /// fade to night over 32pt (`fadeMask`, a gradient mask on the scroll view's foot, not a drawn bar), so no
-    /// row ever shows cut flat; the scroll content ends 32pt higher to match, so at the end of the scroll
-    /// nothing sits in the fade. At the top the words dissolve under Restore Purchases and Continue Free (the
-    /// `.soft` edge, and the mask's top 32pt) rather than showing between them. The controls' text stops growing at accessibility1
-    /// (`storeModifiers`), which keeps a price whole; the words above them keep the real size
-    /// (`marketing.dynamicTypeSize`).
+    /// the nightNavy control background keep Lifetime from showing through the cards. The words fade to night
+    /// at both ends (`fadeMask`, a gradient mask, not a drawn bar), measured from the controls rather than the
+    /// scroll view's frame, which runs under them (the group A gate, 2026-11-28): above the plans the words are
+    /// night by the cards' top edge (the Mac: the bar's), over the 32pt above it, so nothing meets a card
+    /// half-drawn; the scroll content ends 32pt higher to match, so at the end of the scroll nothing sits in the
+    /// fade. At the top (iOS) the mask is clear across Restore Purchases and the close, so no word shows between
+    /// them, and the words fade in under them over 32pt once they've scrolled that far. The controls' text stops
+    /// growing at accessibility1 (`storeModifiers`), which keeps a price whole; the words above them keep the
+    /// real size (`marketing.dynamicTypeSize`).
     ///
     /// On the Mac the hard edge draws the bar a shade lighter than the night, and nothing we set reaches it
     /// (2026-11-28: a nightNavy presentation background and the soft style leave it; hiding the edge lets
-    /// Lifetime and the Terms show between the cards), so there the words fade to the night just above it.
+    /// Lifetime and the Terms show between the cards), so there the words are night by the bar's top edge.
     ///
     /// At accessibility sizes the controls aren't pinned: even capped they take most of the screen, so they
     /// scroll with the words (the store's own picker, Terms and Privacy included).
@@ -108,10 +112,8 @@ struct PlansSheet: View {
                     .subscriptionStoreControlStyle(.picker)
             )
             .scrollEdgeEffectStyle(.soft, for: .top)
-            .onScrollGeometryChange(for: EdgeInsets.self) { geometry in
-                geometry.contentInsets
-            } action: { _, insets in
-                scrollInsets = insets
+            .onScrollGeometryChange(for: ScrollFrame.self, of: ScrollFrame.init) { _, frame in
+                scrollFrame = frame
             }
             .mask { fadeMask(pinned: false) }
             .background(Color.nightNavy.ignoresSafeArea())
@@ -123,54 +125,116 @@ struct PlansSheet: View {
             .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollEdgeEffectStyle(.hard, for: .bottom)
             .contentMargins(.bottom, Self.fade, for: .scrollContent)
-            .onScrollGeometryChange(for: EdgeInsets.self) { geometry in
-                geometry.contentInsets
-            } action: { _, insets in
-                scrollInsets = insets
+            .onScrollGeometryChange(for: ScrollFrame.self, of: ScrollFrame.init) { _, frame in
+                scrollFrame = frame
+            }
+            .onScrollGeometryChange(for: CGFloat.self, of: { -$0.contentOffset.y }) { _, top in
+                contentTop.y = top
             }
             .mask { fadeMask(pinned: true) }
             .background(Color.nightNavy.ignoresSafeArea())
+            #if DEBUG
+            .modifier(StartsScrolled())
+            #endif
         }
     }
 
     /// How far the words fade to night, under the toolbar and above the pinned plans.
-    private static let fade: CGFloat = 32
+    nonisolated private static let fade: CGFloat = 32
 
-    /// The store's scroll view's insets, as it reports them: at the top the toolbar; at the foot the pinned
-    /// plans, the home indicator's room and, on iOS, the fade's 32pt of content margin (the Mac reports the
-    /// plans' room alone: 270pt in a 643pt sheet, 2026-11-28). Zero until it reports.
-    @State private var scrollInsets = EdgeInsets()
+    /// The store's scroll view as it reports itself, which the fades are measured from. Zero until it reports.
+    @State private var scrollFrame = ScrollFrame()
 
-    /// Clear under the toolbar, then a 32pt gradient to opaque that ends where the words start, so a title
-    /// scrolled up dissolves before it reaches Restore Purchases and the close; opaque over the words; and,
-    /// with the plans pinned, a 32pt gradient back to clear just above them, so the words fade into the night
-    /// (the sheet's nightNavy), with the plans themselves opaque.
+    /// The top of the scroll's content, down from the scroll view's top: under the top inset at rest, higher as
+    /// it scrolls. Apart from `scrollFrame`, which settles once the words have scrolled the fade's depth, so a
+    /// scroll redraws only the words' cut (`WordsCut`), not the sheet.
+    @Observable
+    fileprivate final class ContentTop {
+        var y: CGFloat = 0
+    }
+
+    @State private var contentTop = ContentTop()
+
+    /// What the fades are measured from (`fadeMask`).
+    private struct ScrollFrame: Equatable {
+        /// At the top, the bar Restore Purchases and the close sit in (iOS); at the foot, the pinned plans from
+        /// the top edge of their cards (the Mac: of their bar) down.
+        var insets = EdgeInsets()
+        /// How far the words have scrolled up from where they rest, up to the fade.
+        var scrolled: CGFloat = 0
+        /// The cards' top edge (the Mac: the bar's), down from the scroll view's top, which is the sheet's: the
+        /// room the words show in (`containerSize`, between the insets) under the top inset, and on iOS the
+        /// fade's content margin, which the foot inset holds (`footMargin`). Zero until it reports.
+        var plansTop: CGFloat = 0
+
+        init() {}
+
+        init(_ geometry: ScrollGeometry) {
+            insets = geometry.contentInsets
+            scrolled = min(PlansSheet.fade, max(0, geometry.contentOffset.y + geometry.contentInsets.top))
+            plansTop = geometry.containerSize.height + geometry.contentInsets.top + PlansSheet.footMargin
+        }
+    }
+
+    /// The words' mask, over the store view's whole frame: on iOS clear across the bar that holds Restore
+    /// Purchases and the close, then fading in under it over as far as the words have scrolled, up to 32pt (at
+    /// rest nothing is faded); opaque over the words; and, with the plans pinned, fading out over the 32pt above
+    /// them to clear at the cards' top edge (the Mac: the bar's), with the plans themselves opaque. The fades
+    /// ease (`ease`), and the 8pt nearest a control are night.
     /// The Mac's sheet has its buttons at the foot and nothing over the words, so no fade at the top.
     private func fadeMask(pinned: Bool) -> some View {
-        let top = scrollInsets.top > Self.fade ? scrollInsets.top - Self.fade : nil
-        #if os(macOS)
-        let bottom = pinned ? scrollInsets.bottom : 0
-        #else
-        let bottom = pinned ? max(0, scrollInsets.bottom - Self.fade) : 0
-        #endif
-        return VStack(spacing: 0) {
-            if let top {
-                Color.clear
-                    .frame(height: top)
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.fade)
-            }
-            Color.black
-            if bottom > 0 {
-                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: Self.fade)
-                // The pinned plans, whole.
-                Color.black
-                    .frame(height: bottom)
-            }
+        GeometryReader { proxy in
+            LinearGradient(stops: maskStops(height: proxy.size.height, pinned: pinned), startPoint: .top, endPoint: .bottom)
         }
         .ignoresSafeArea()
     }
+
+    /// `fadeMask`'s stops, top to bottom, in a mask `height` tall.
+    private func maskStops(height: CGFloat, pinned: Bool) -> [Gradient.Stop] {
+        guard height > 0 else { return [Gradient.Stop(color: .black, location: 0), Gradient.Stop(color: .black, location: 1)] }
+        var stops: [Gradient.Stop] = []
+        func add(_ opacity: Double, at y: CGFloat) {
+            // In order down the mask, whatever the sheet's size.
+            let location = max(stops.last?.location ?? 0, min(1, max(0, y / height)))
+            stops.append(Gradient.Stop(color: .black.opacity(opacity), location: location))
+        }
+        #if os(macOS)
+        add(1, at: 0)
+        #else
+        let bar = scrollFrame.insets.top
+        add(0, at: 0)
+        for (through, shown) in Self.ease {
+            add(1 - shown, at: bar + through * scrollFrame.scrolled)
+        }
+        #endif
+        if pinned {
+            let plans = height - scrollFrame.insets.bottom + Self.footMargin
+            for (through, shown) in Self.ease {
+                add(shown, at: plans - Self.fade + through * Self.fade)
+            }
+            add(1, at: plans)
+        }
+        add(1, at: height)
+        return stops
+    }
+
+    /// How far below the foot inset's edge the controls start. On iOS the inset holds the fade's 32pt of content
+    /// margin as well as the plans, so the cards' top edge is that much lower (an iPhone 17 Pro sheet, 812pt: the
+    /// inset 301pt, the cards' top 543pt down). On the Mac the inset is the plans' bar alone, and the bar's
+    /// lighter shade starts at its edge, 32pt over the cards (643pt: the inset 270pt, the bar's top 373pt down).
+    /// Measured 2026-11-29.
+    #if os(macOS)
+    nonisolated private static let footMargin: CGFloat = 0
+    #else
+    nonisolated private static let footMargin: CGFloat = fade
+    #endif
+
+    /// A fade's curve: how far through it, and how much of the words show there. A smoothstep from all to none
+    /// over its first 24pt, then night for the 8pt nearest the control: ended at the edge itself, a line of
+    /// text just above the cards still showed faintly, cut by their corners (2026-11-29).
+    private static let ease: [(CGFloat, Double)] = [(0, 1), (0.1875, 0.84), (0.375, 0.5), (0.5625, 0.16), (0.75, 0), (1, 0)]
+    /// The night at the end of a fade, nearest the control: the last quarter of `ease`.
+    private static let night: CGFloat = fade * 0.25
 
     private func storeModifiers(_ view: some View) -> some View {
         view
@@ -266,8 +330,40 @@ struct PlansSheet: View {
         .accessibilityIdentifier("plans.restore")
     }
 
-    /// Everything above the plans, in the store view's own scroll.
+    /// Everything above the plans, in the store view's own scroll. With the plans pinned, it ends where the
+    /// store's foot fade (`fadeMask`) reaches night, `night` above the cards' top edge (`plansTop`), cut at the
+    /// source: with the store's mask alone, the top of Lifetime's line still showed faintly in those last points,
+    /// cut by the cards' corners, past the mask (drawn, it seems, by the bar's hard edge effect, which the mask
+    /// doesn't reach) (2026-11-29).
     private var marketing: some View {
+        marketingWords
+            .mask {
+                WordsCut(
+                    contentTop: contentTop,
+                    at: typeSize.isAccessibilitySize || scrollFrame.plansTop <= 0 ? nil : scrollFrame.plansTop - Self.night
+                )
+            }
+    }
+
+    /// The words' mask: clear from `at` (down from the scroll view's top) on, or none with no `at`. The words
+    /// start where the scroll's content does (`contentTop`): StoreKit draws them in a view of their own, where
+    /// the scroll view's coordinate space doesn't reach, and measured from there the cut fell below the cards.
+    private struct WordsCut: View {
+        let contentTop: ContentTop
+        let at: CGFloat?
+
+        var body: some View {
+            GeometryReader { proxy in
+                let height = proxy.size.height
+                let shown = at.map { $0 - contentTop.y } ?? height
+                Color.black
+                    .frame(height: min(height, max(0, shown)))
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+    }
+
+    private var marketingWords: some View {
         VStack(spacing: 0) {
             StarhopMark(animated: true, size: 64)
                 .padding(.top, 8)
@@ -364,28 +460,11 @@ struct PlansSheet: View {
 
     // MARK: - The close
 
-    /// Onboarding's Continue Free; elsewhere the system's close. On the Mac a bordered button at the foot.
-    /// Restore Purchases across from it, while there's something to buy.
+    #if os(iOS)
+    /// Onboarding's Continue Free; elsewhere the system's close. Restore Purchases across from it, while there's
+    /// something to buy.
     @ToolbarContentBuilder
     private var closeButton: some ToolbarContent {
-        #if os(macOS)
-        if pro.status.plan != .lifetime {
-            ToolbarItem(placement: .cancellationAction) {
-                restoreButton
-                    .buttonStyle(.bordered)
-            }
-        }
-        ToolbarItem(placement: .cancellationAction) {
-            Button {
-                dismiss()
-            } label: {
-                Text(reason == .onboarding ? .plansContinueFree : .plansNotNow)
-            }
-            .buttonStyle(.bordered)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
-        }
-        #else
         if pro.status.plan != .lifetime {
             ToolbarItem(placement: .topBarLeading) {
                 restoreButton
@@ -419,8 +498,41 @@ struct PlansSheet: View {
                 .accessibilityIdentifier("plans.close")
             }
         }
-        #endif
     }
+    #else
+    /// The Mac's foot, under the plans: what iOS has in its bar, in the Mac's place for a sheet's buttons. The
+    /// close at the leading edge, Continue Free in onboarding or Not Now elsewhere, with Esc; Restore Purchases
+    /// at the trailing edge while there's something to buy. Words on the night in `ink1`, as on iOS, not filled
+    /// pills: the subscribe button is the screen's one fill of ours (art-bar.md 16). A row of our own, not the
+    /// sheet's toolbar, whose cancellation place shows only one of two buttons (the group A gate, 2026-11-28).
+    private var macFoot: some View {
+        HStack(spacing: 16) {
+            Button {
+                dismiss()
+            } label: {
+                Text(reason == .onboarding ? .plansContinueFree : .plansNotNow)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.ink1)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
+            .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
+            Spacer(minLength: 0)
+            if pro.status.plan != .lifetime {
+                restoreButton
+                    .buttonStyle(.plain)
+                    .font(.body)
+                    .foregroundStyle(Color.ink1)
+                    .frame(minHeight: 44)
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 4)
+        .background(Color.nightNavy)
+    }
+    #endif
 
     // MARK: - The words for the reason
 
@@ -504,3 +616,17 @@ struct PlansSheet: View {
         }
     }
 }
+
+#if DEBUG
+/// `-StarhopPlansScrolled YES`: the plans screen opens scrolled to the end of its words, for the shots of the
+/// fades (Tools/shots/routes/onboarding.txt).
+private struct StartsScrolled: ViewModifier {
+    func body(content: Content) -> some View {
+        if DebugFlags.bool("StarhopPlansScrolled") {
+            content.defaultScrollAnchor(.bottom, for: .initialOffset)
+        } else {
+            content
+        }
+    }
+}
+#endif
