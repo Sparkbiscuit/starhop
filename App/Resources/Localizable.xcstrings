@@ -254,7 +254,7 @@
       }
     },
     "action.cancel" : {
-      "comment" : "A button that stops what's under way: the file-reading sheet's Cancel.",
+      "comment" : "A button that stops what's under way: the file-reading sheet's Cancel, and Paste Notes' on the Mac.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2685,18 +2685,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drop to open"
-          }
-        }
-      }
-    },
-    "empty.dropHint" : {
-      "comment" : "Extra line in the empty states on iPad and Mac, where a file can be dropped on the window.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or drop the file here."
           }
         }
       }

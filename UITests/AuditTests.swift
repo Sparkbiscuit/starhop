@@ -8,6 +8,8 @@ final class AuditTests: StarhopUITestCase {
     func testFirstLaunch() throws {
         let app = try launch(.empty)
         waitFor(app.buttons["empty.jot"].firstMatch, "the empty state's Jot a Transition")
+        // The iPad's in landscape here, which shoot.sh can't turn it to (rows.md, For the shots kit).
+        attachShot("map-empty", settle: 0.3)
         try audit(app, "first launch", known: isPad ? [.sidebar] : [.firstLaunchButtons])
     }
 

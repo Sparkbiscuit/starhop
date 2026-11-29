@@ -172,7 +172,8 @@ import SwiftUI
 ///   top it up (between made-up songs once its own run out of pairs), and the last go if it has more, for the
 ///   free plan's 20. `-StarhopPlans <reason>` opens the plans sheet once the library is in, with that reason
 ///   (`onboarding`, `transitionLimit`, `setLimit`, `paths`, `booth`, `export`, `sync`, `upgrade`, or
-///   `bigImport:<n>`).
+///   `bigImport:<n>`), and `-StarhopPlansScrolled YES` opens it scrolled to the end of its words (read by
+///   `PlansSheet`).
 /// - Onboarding (App/Onboarding, read by `OnboardingState`): off under any `-Starhop…` flag unless
 ///   `-StarhopOnboarding YES` (shown at launch whatever the library) or `auto` (the real rules: once, on an
 ///   empty library), and never with `-StarhopDemoStore`. `-StarhopOnboardingPage <1-4>` opens it on that page

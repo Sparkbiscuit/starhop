@@ -280,11 +280,23 @@ final class NetworkModel {
     /// placed by `relabel` after the labels. A plated star with none found no room for its plate: it keeps its
     /// label, and `StarNameplateLayer` draws no plate.
     @ObservationIgnored private(set) var plateSpots: [String: CGRect] = [:]
+    /// Each placed nameplate's opacity as drawn (`StarNameplateLayer`), stepped on the labels' clock, so a plate
+    /// fades in as its star's label fades out and a star shows its name or its plate, never neither. A SwiftUI
+    /// transition ran apart from the labels: on the Mac, Tidewater's label had gone and its plate, placed a
+    /// moment later once measured, hadn't come in when the shot was taken (2026-11-29).
+    @ObservationIgnored private(set) var plateAlpha: [String: Double] = [:]
+    @ObservationIgnored private var plateTarget: [String: Double] = [:]
     /// The farthest a nameplate may sit from its star's core, to its nearest edge; held so, the plates are
     /// placed before the labels, which keep clear of them. Nil lets a plate go anywhere clear in the sky,
     /// after the labels. Onboarding's Keys page sets 24 (the art director's ruling, 2026-11-28: a plate sits
     /// beside its star or isn't shown).
     @ObservationIgnored var plateReach: CGFloat?
+    /// In the Wheel, with `plateReach`: a plate with no room that near its star may sit straight out from the
+    /// dial's centre past its star's own code instead, on the line from the centre through the code, beyond the
+    /// code and the star, its near edge within `plateReach` of the code, so star, code and plate read as one
+    /// line. Onboarding sets it (the group A gate, 2026-11-28: a nameplate sits beside its star on every device,
+    /// or isn't drawn).
+    @ObservationIgnored var platesOutward = false
     /// The nameplates' sizes as drawn, by star ID (`StarNameplateLayer` measures them).
     @ObservationIgnored private var plateSizes: [String: CGSize] = [:]
     /// A nameplate's size before it's measured.
@@ -888,6 +900,8 @@ final class NetworkModel {
         labelSpots = [:]
         labelAlpha = [:]
         labelTarget = [:]
+        plateAlpha = [:]
+        plateTarget = [:]
         // A re-keyed song keeps its selection under its new ID (the Apple Music backfill); a gone one loses it.
         if let selection, indexByID[selection] == nil { self.selection = charted(selection) }
         if let pendingStar, indexByID[pendingStar] == nil { self.pendingStar = charted(pendingStar) }
@@ -2078,6 +2092,11 @@ final class NetworkModel {
             plates = placePlates(cores: cores, radii: radii, labels: labelRects, obstacles: obstacles)
         }
         plateSpots = plates
+        // A plate that finds room starts unseen and comes in as its label goes; one that loses its room goes at
+        // once, as its view does.
+        for id in plates.keys where plateAlpha[id] == nil { plateAlpha[id] = 0 }
+        for id in Array(plateAlpha.keys) where plates[id] == nil { plateAlpha[id] = nil }
+        plateTarget = plates.mapValues { _ in 1 }
         for id in plated where plates[id] != nil {
             if let i = indexByID[id] { placed[i] = nil }
         }
@@ -2096,6 +2115,7 @@ final class NetworkModel {
         }
         if reduceMotion {
             for (i, t) in labelTarget { labelAlpha[i] = t }
+            for (id, t) in plateTarget { plateAlpha[id] = t }
         }
         // VoiceOver's elements grow to hold the labels as they now sit.
         refreshAccessibility()
@@ -2105,8 +2125,8 @@ final class NetworkModel {
 
     /// Where each plated star's nameplate goes, in `plated`'s order, as a rect relative to its star: the nearest
     /// room that covers no star, label, code or earlier plate, preferring the star's outer side (away from the
-    /// middle of the sky), inside the sky with its reserve. With `plateReach`, only room that near the star.
-    /// A plate with no room has no spot.
+    /// middle of the sky), inside the sky with its reserve. With `plateReach`, only room that near the star, or
+    /// with `platesOutward`, straight out past its code. A plate with no room has no spot.
     private func placePlates(cores: [MapPoint], radii: [Double], labels: [MapRect], obstacles: [MapRect]) -> [String: CGRect] {
         guard !plated.isEmpty else { return [:] }
         var roomy = clearRect
@@ -2126,14 +2146,83 @@ final class NetworkModel {
             let star = CGPoint(x: cores[i].x, y: cores[i].y)
             let size = plateSizes[id] ?? Self.plateEstimate
             let reach = plateReach.map { CGFloat(radii[i]) + $0 }
-            guard let room = clearPlateRoom(
-                size: size, star: star, reach: reach, middle: middle, within: roomy,
-                avoiding: avoid + placed.map { $0.insetBy(dx: -6, dy: -6) }
-            ) else { continue }
+            let avoiding = avoid + placed.map { $0.insetBy(dx: -6, dy: -6) }
+            var room = clearPlateRoom(size: size, star: star, reach: reach, middle: middle, within: roomy, avoiding: avoiding)
+            if room == nil, platesOutward, let plateReach, let code = ownCodeRect(of: i) {
+                room = outwardPlateRoom(
+                    size: size, star: star, starRadius: CGFloat(radii[i]), code: code, reach: plateReach,
+                    dial: middle, within: roomy, avoiding: avoiding
+                )
+            }
+            guard let room else { continue }
             placed.append(room)
             spots[id] = room.offsetBy(dx: -star.x, dy: -star.y)
         }
         return spots
+    }
+
+    /// Where star `i`'s own code is drawn on screen in the Wheel: its key's code outside the rim (the outer
+    /// ring's) or inside the inner ring (the inner ring's, where those show). Nil outside the Wheel, or for a
+    /// star with no key or whose code isn't drawn.
+    private func ownCodeRect(of i: Int) -> CGRect? {
+        guard arrangement == .wheel, let wheel, i < looks.count, let key = looks[i].camelot else { return nil }
+        guard key.letter == .b || showsInnerCodes else { return nil }
+        let r = wheel.radius * zoom
+        let d = key.letter == .b ? r * WheelLayout.rimRadius + WheelLayout.outerCodeOffset : r * Self.innerCodeRadius
+        let p = WheelLayout.point(angle: WheelLayout.angle(of: key.number), radius: d)
+        let o = origin
+        return CGRect(
+            x: o.x + p.x - codeSize.width / 2, y: o.y + p.y - codeSize.height / 2,
+            width: codeSize.width, height: codeSize.height
+        )
+    }
+
+    /// A plate straight out from the dial's centre past `code` (`platesOutward`): the nearest rect of `size` that
+    /// the line from `dial` through the code's centre runs through, wholly beyond the code and the star along
+    /// that line, its nearest edge within `reach` of the code, inside `visible` and meeting none of `avoid`.
+    /// Costs its middle's distance off the line, then its distance from the code. Nil if none fits.
+    private func outwardPlateRoom(
+        size: CGSize, star: CGPoint, starRadius: CGFloat, code: CGRect, reach: CGFloat, dial: CGPoint,
+        within visible: CGRect, avoiding avoid: [CGRect]
+    ) -> CGRect? {
+        let toCode = CGPoint(x: code.midX - dial.x, y: code.midY - dial.y)
+        let length = hypot(toCode.x, toCode.y)
+        guard length > 1 else { return nil }
+        // Along the line (out) and across it.
+        let out = CGPoint(x: toCode.x / length, y: toCode.y / length)
+        let across = CGPoint(x: -out.y, y: out.x)
+        func along(_ p: CGPoint) -> CGFloat { (p.x - dial.x) * out.x + (p.y - dial.y) * out.y }
+        func side(_ p: CGPoint) -> CGFloat { (p.x - dial.x) * across.x + (p.y - dial.y) * across.y }
+        func corners(_ r: CGRect) -> [CGPoint] {
+            [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.maxX, y: r.maxY)]
+        }
+        // Wholly past the code and the star.
+        let beyond = max(corners(code).map(along).max() ?? 0, along(star) + starRadius)
+        let minX = max(visible.minX, code.minX - reach - size.width), maxX = min(visible.maxX - size.width, code.maxX + reach)
+        let minY = max(visible.minY, code.minY - reach - size.height), maxY = min(visible.maxY - size.height, code.maxY + reach)
+        guard minX <= maxX, minY <= maxY else { return nil }
+        var best: (rect: CGRect, cost: Double)?
+        var y = minY
+        while y <= maxY {
+            var x = minX
+            while x <= maxX {
+                let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
+                let points = corners(rect)
+                let sides = points.map(side)
+                let dx = max(rect.minX - code.maxX, 0, code.minX - rect.maxX)
+                let dy = max(rect.minY - code.maxY, 0, code.minY - rect.maxY)
+                let gap = hypot(dx, dy)
+                if gap <= reach, (points.map(along).min() ?? 0) >= beyond,
+                   (sides.min() ?? 0) <= 0, (sides.max() ?? 0) >= 0,
+                   !avoid.contains(where: { $0.intersects(rect) }) {
+                    let cost = abs(side(CGPoint(x: rect.midX, y: rect.midY))) + gap
+                    if best == nil || cost < best!.cost { best = (rect, cost) }
+                }
+                x += 2
+            }
+            y += 2
+        }
+        return best?.rect
     }
 
     /// The nearest rect of `size` to `star` inside `visible` that meets none of `avoid`, costing the vertical
@@ -3227,6 +3316,16 @@ final class NetworkModel {
                 }
             } else {
                 labelAlpha[i] = value + d * k
+                moving = true
+            }
+        }
+        for (id, target) in plateTarget {
+            let value = plateAlpha[id] ?? 0
+            let d = target - value
+            if abs(d) < 0.01 {
+                plateAlpha[id] = target
+            } else {
+                plateAlpha[id] = value + d * k
                 moving = true
             }
         }

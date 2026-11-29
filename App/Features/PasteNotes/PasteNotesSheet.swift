@@ -189,11 +189,23 @@ struct PasteNotesSheet: View {
             switch pages.last {
             case nil:
                 Spacer(minLength: 0)
-                Button(role: .cancel) { onDone() }
+                // Words on the night, as Booth's Mac Close: Cancel in ink2, Read Notes the sheet's one gold. Not
+                // capsules (art-bar.md 16; the group C reshoot, 2026-11-29).
+                HStack(spacing: 20) {
+                    Button { onDone() } label: {
+                        Text(.actionCancel)
+                            .font(.body)
+                            .foregroundStyle(Color.ink2)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
-                    .buttonStyle(.glass)
-                readButton
-                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("pasteNotes.cancel")
+                    readButton
+                        .buttonStyle(.plain)
+                }
+                .padding(.trailing, 4)
             case .review?:
                 Button { pop() } label: { Text(.commandBack) }
                     .keyboardShortcut(.cancelAction)
@@ -285,7 +297,9 @@ struct PasteNotesSheet: View {
     /// The system's paste button (no permission banner), borderless: its glyph and the word, under the text box
     /// at the leading edge. Not a pill. On iOS the system's control always draws its own fill, in the tint, and
     /// pastes only while it's legible; tinted the night it sits on, the fill can't be seen, and the words keep
-    /// the system's contrast.
+    /// the system's contrast. On the Mac it's tinted `ink1`, so it reads as it does on iPad: `ink1` while there's
+    /// something to paste, dimmed by the system to the night's grey while there isn't. Read Notes is the sheet's
+    /// one gold (the group C gate, path-and-add.md).
     private var pasteButton: some View {
         PasteButton(payloadType: String.self) { strings in
             let pasted = strings.joined(separator: "\n")
@@ -299,7 +313,7 @@ struct PasteNotesSheet: View {
         // The unseen fill's inset, given back, so the glyph lines up with the text box and the hints.
         .padding(.leading, -12)
         #else
-        .tint(Color.goldText)
+        .tint(Color.ink1)
         #endif
         .accessibilityIdentifier("pasteNotes.paste")
     }
@@ -309,7 +323,8 @@ struct PasteNotesSheet: View {
     }
 
     /// Read Notes, the confirm word: `goldText` semibold, as Jot's Save. In the bar on iPhone and iPad (the
-    /// sheet's gold tint), and beside Cancel at the Mac's foot. Waits dimmed until there's text.
+    /// sheet's gold tint), and beside Cancel at the Mac's foot, as a word with no capsule. Waits dimmed until
+    /// there's text.
     private var readButton: some View {
         Button {
             if model.read(music: music, library: library) {
@@ -320,7 +335,10 @@ struct PasteNotesSheet: View {
             Text(.pasteNotesRead)
                 .fontWeight(.semibold)
                 #if os(macOS)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(hasText ? Color.goldText : Color.ink3)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 #endif
         }
         .disabled(!hasText)

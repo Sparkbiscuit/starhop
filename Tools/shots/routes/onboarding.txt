@@ -1,7 +1,9 @@
 # Onboarding (docs/design/onboarding.md): each page with its sky settled, on an empty library.
 # device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
 # The plans screen it ends on needs the StoreKit configuration, which only the UI tests' launch has: those
-# shots come from PlansScreenTests and OnboardingTests (Tools/uitests/extract-shots.sh).
+# shots come from PlansScreenTests and OnboardingTests (Tools/uitests/extract-shots.sh). The Mac's debug build
+# reads the sandbox's prices, so its plans shots are here: at rest, and opened scrolled to the end of the words
+# (-StarhopPlansScrolled YES), for the fades above the plans (docs/design/plans-screen.md, The edges).
 # Mac routes pass -StarhopScratch YES (shell.txt says why).
 phone|onboarding-1|dark|-StarhopReset YES -StarhopOnboarding YES -StarhopOnboardingPage 1
 phone|onboarding-2|dark|-StarhopReset YES -StarhopOnboarding YES -StarhopOnboardingPage 2
@@ -16,3 +18,5 @@ mac|onboarding-1|dark|-StarhopReset YES -StarhopScratch YES -StarhopOnboarding Y
 mac|onboarding-2|dark|-StarhopReset YES -StarhopScratch YES -StarhopOnboarding YES -StarhopOnboardingPage 2
 mac|onboarding-3|dark|-StarhopReset YES -StarhopScratch YES -StarhopOnboarding YES -StarhopOnboardingPage 3
 mac|onboarding-4|dark|-StarhopReset YES -StarhopScratch YES -StarhopOnboarding YES -StarhopOnboardingPage 4
+mac|plans-onboarding|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro free -StarhopPlans onboarding
+mac|plans-onboarding-scrolled|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro free -StarhopPlans onboarding -StarhopPlansScrolled YES

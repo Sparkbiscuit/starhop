@@ -402,23 +402,21 @@ struct OnboardingView: View {
                 .id(page)
                 .transition(wordsTransition)
                 Spacer(minLength: 12)
+                // Back and Not Now are words on the night, like Skip: neither is the page's action (Continue,
+                // or page 4's rows), so neither is a filled pill (art-bar.md 16; the group C gate's ruling).
                 HStack(spacing: 12) {
                     if page > .map {
-                        Button(action: goBack) {
-                            Text(.onboardingBack)
-                                .frame(minWidth: 64)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                        .accessibilityIdentifier("onboarding.back")
+                        macWords(.onboardingBack, alignment: .leading, action: goBack)
+                            .accessibilityIdentifier("onboarding.back")
                     }
                     Spacer()
                     if page < .bring {
                         continueButton
                             .frame(width: 160)
                     } else {
-                        notNowButton
+                        macWords(.onboardingNotNow, alignment: .trailing) { onExit(.notNow) }
                             .keyboardShortcut(.cancelAction)
+                            .accessibilityIdentifier("onboarding.notNow")
                     }
                 }
             }
@@ -445,6 +443,19 @@ struct OnboardingView: View {
     }
 
     @FocusState private var hasKeys: Bool
+
+    /// A word at the column's foot, `ink2` on the night with no fill, as Skip is at its head: its own edge on the
+    /// column's (Back leading, Not Now trailing), and 44pt tall for a touchscreen Mac.
+    private func macWords(_ words: LocalizedStringResource, alignment: Alignment, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(words)
+                .font(.body)
+                .foregroundStyle(Color.ink2)
+                .frame(minWidth: 44, minHeight: 44, alignment: alignment)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
     #endif
 
     // MARK: - Pieces
@@ -602,7 +613,7 @@ struct OnboardingBring<NotNow: View>: View {
     private var choices: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(OnboardingWayIn.available, id: \.self) { way in
-                WayInRow(way: way, identifier: "onboarding.row.\(way.rawValue)") {
+                WayInRow(way: way, identifier: "onboarding.row.\(way.rawValue)", footnote: way == .djay ? .importHomeDjayNotAffiliated : nil) {
                     onPick(way)
                 }
             }

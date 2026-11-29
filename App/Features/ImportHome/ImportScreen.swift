@@ -54,8 +54,9 @@ struct ImportScreen: View {
 /// Under the ways: on iPad and the Mac, "Or drop a file anywhere in this window." with the tray glyph, 14
 /// `ink2`, centred, 36pt under the list. While a file is read, a spinner and "Reading the file…" in its
 /// place, on every device (the old words fade out before the new ones fade in, with no frame showing two
-/// texts). Nothing to tap: a drop goes anywhere on the window, and Import a File… is the row above.
-private struct ImportDropLine: View {
+/// texts). Nothing to tap: a drop goes anywhere on the window, and Import a File… is the row above. The Map's
+/// and the Library's empty states show it under their ways too (`EmptyStateDropLine`).
+struct ImportDropLine: View {
     @Environment(ImportModel.self) private var importer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(iOS)
