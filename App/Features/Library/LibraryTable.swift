@@ -95,6 +95,15 @@ struct LibraryTable: View {
     private var growsWithText: Bool { dynamicTypeSize > .large }
     #endif
 
+    /// The title cell's reason and fit under the artist, not beside it: iPad at accessibility sizes.
+    private var marksBelow: Bool {
+        #if os(iOS)
+        dynamicTypeSize.isAccessibilitySize
+        #else
+        false
+        #endif
+    }
+
     private var showsEnergy: Bool {
         #if os(iOS)
         !dynamicTypeSize.isAccessibilitySize && width >= energyWidth * k
@@ -483,13 +492,15 @@ struct LibraryTable: View {
                     .font(.body)
                     .cellText()
                     .lineLimit(nameLines)
-                HStack(spacing: 6) {
+                // At accessibility sizes (iPad) the reason and the fit go on their own line under the artist, as
+                // the phone's row has them, so a name never breaks inside a word (desk/2026-11-28-app-audit.md, G).
+                (marksBelow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))) {
                     Text(verbatim: song.display.artists)
                         .font(.subheadline)
                         .cellText(.secondary)
                         .lineLimit(nameLines)
                     if let reason = fileReasons[song.id] {
-                        LibraryFileReason(reason: reason)
+                        LibraryFileReason(reason: reason, leadingDot: !marksBelow)
                             .cellText(.secondary)
                             .layoutPriority(1)
                     }

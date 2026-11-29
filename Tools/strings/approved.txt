@@ -873,3 +873,5 @@ about.plan.lapsedUndated
 
 # Group F (the app audit's placeholder art, empty states and the empty sky), 2026-11-29.
 network.empty.line
+# The transition editor's energy caption (desk/2026-11-28-app-audit.md, the gate on group G), 2026-11-29.
+transition.fact.energyChange

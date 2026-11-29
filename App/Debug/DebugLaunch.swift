@@ -106,7 +106,8 @@ import SwiftUI
 ///   same for the preview queue (`PreviewAnalysisQueue.setConditions`). `-StarhopUnreadFiles YES` opens the Couldn't
 ///   Read list (with `failed` or `states`), as the notice does.
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
-///   section, with the set pushed).
+///   section, with the set pushed). `-StarhopSetRow <n>` then selects its nth song (iPad and the Mac), as a
+///   click would: the Mac's accent row with its white code.
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
 ///   the inspector on iPad and the Mac). `-StarhopCueIn <seconds>` first sets its cue into the second song.
 /// - `-StarhopSpotlight <title text>`: a tap on that song's Spotlight result, as the system hands it over (an
@@ -132,7 +133,8 @@ import SwiftUI
 ///   `PreviewPlayer`). The simulator can't play catalog songs, so this is the only way to see them there.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
-///   (read by `SongDetail`).
+///   (read by `SongDetail`). `-StarhopTransitionScroll end`: the transition editor scrolls down to Delete
+///   Transition (read by `TransitionEditor`), for shots of its lower sections.
 /// - `-StarhopFits <title text>`: the Library filtered to the songs that fit after that one.
 /// - `-StarhopLibraryScroll <title text>` (iOS): the Library's list or table scrolls to that song, as it does
 ///   to where the other layout was when an iPhone Duo folds or opens out.
@@ -238,6 +240,9 @@ enum DebugLaunch {
 
     /// `-StarhopSongScroll sections`: the Song page starts scrolled to its sections.
     static let songScrollsToSections = DebugFlags.string("StarhopSongScroll")?.lowercased() == "sections"
+
+    /// `-StarhopTransitionScroll end`: the transition editor starts scrolled to its foot (Delete Transition).
+    static let transitionScrollsToEnd = DebugFlags.string("StarhopTransitionScroll")?.lowercased() == "end"
 
     /// What `-StarhopGoToQuery` types into Go to Song.
     static let goToSongQuery = DebugFlags.string("StarhopGoToQuery")
@@ -432,6 +437,10 @@ enum DebugLaunch {
                 app.show(.sets)
                 try? await Task.sleep(for: .milliseconds(400))
                 app.showSet(setlist.id)
+                if let row = Int(DebugFlags.string("StarhopSetRow") ?? ""), setlist.items.indices.contains(row - 1) {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    app.selectedSetItemID = setlist.items[row - 1].itemID
+                }
             }
         case "StarhopAbout":
             #if os(iOS)

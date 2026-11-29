@@ -401,27 +401,36 @@ struct BoothScreen: View {
     /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and flames, and
     /// a tap on it brings them back with the column scrolling. The title and the cues never go. The column
     /// ends `space(8)` above the bottom row, so the last line clears Mixed In's arc by more than 12pt. At
-    /// accessibility sizes, and once Up Next is opened up, the column scrolls.
+    /// accessibility sizes, and once Up Next is opened up, the column scrolls (`scrollingPlaying`).
     @ViewBuilder
     private func wideLeading(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if scrollsTogether || isNoteExpanded {
-            ScrollView {
-                widePlaying(plan: plan, metrics: metrics, dropping: 0)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
+            scrollingPlaying(plan: plan, metrics: metrics)
         } else {
             ViewThatFits(in: .vertical) {
                 widePlaying(plan: plan, metrics: metrics, dropping: 0)
                 widePlaying(plan: plan, metrics: metrics, dropping: 1)
                 widePlaying(plan: plan, metrics: metrics, dropping: 2)
                 // Not even the title and the cues fit under Now: everything, scrolling.
-                ScrollView {
-                    widePlaying(plan: plan, metrics: metrics, dropping: 0)
-                }
-                .scrollIndicators(.hidden)
+                scrollingPlaying(plan: plan, metrics: metrics)
             }
         }
+    }
+
+    /// The leading column, scrolling. It ends 12pt above Mixed In's arc (the stroke's top, as Plans' fades end
+    /// at their controls), and its fade reaches nothing a little above that edge, so no line meets the arc
+    /// half-drawn: at AX5 on the iPad "Echo Out, 8 bars" had shown at a third, cut flat on the arc's top
+    /// (Booth round 3's gate, 1). The fade is the tabletop's 24pt: at 36 it dimmed the cues above it. The
+    /// content runs on past the fade, so its last line scrolls clear of it.
+    private func scrollingPlaying(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+        ScrollView {
+            widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                .padding(.bottom, metrics.space(36))
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
+        .padding(.bottom, 12 + metrics.arcWidth / 2)
     }
 
     private func widePlaying(plan: BoothPlan, metrics: BoothMetrics, dropping: Int) -> some View {
@@ -440,11 +449,19 @@ struct BoothScreen: View {
     }
 
     /// The options fade into black over the bottom of their scroll view.
-    private func fade(_ height: CGFloat) -> some View {
-        LinearGradient(colors: [Color.boothBlack.opacity(0), Color.boothBlack], startPoint: .top, endPoint: .bottom)
-            .frame(height: height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    /// - Parameter solid: the share of the fade, at its foot, that's black throughout.
+    private func fade(_ height: CGFloat, solid: CGFloat = 0) -> some View {
+        LinearGradient(
+            stops: [
+                .init(color: Color.boothBlack.opacity(0), location: 0),
+                .init(color: Color.boothBlack, location: 1 - solid),
+                .init(color: Color.boothBlack, location: 1),
+            ],
+            startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // MARK: - The tabletop: an iPhone Duo half open on the table
@@ -515,10 +532,12 @@ struct BoothScreen: View {
                     routeLine(metrics)
                         .padding(.leading, metrics.margin)
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            tabletopUpNext(plan: plan, metrics: metrics)
-                            options(plan: plan, metrics: metrics, firstTop: booth.night?.upNext == nil ? 0 : metrics.space(14), oneLine: true)
-                        }
+                        // The standing half carries Up Next, so this half starts at In the Set, with the pick in
+                        // its place in its group (booth.md, Booth round 2's gate, 1).
+                        options(
+                            plan: booth.planBeforePick, metrics: metrics, firstTop: 0, oneLine: true,
+                            pick: booth.night?.upNext?.songID
+                        )
                         .padding(.leading, metrics.margin)
                         // A gutter before the controls' column, so a band's word never runs into Back.
                         .padding(.trailing, 24)
@@ -545,13 +564,17 @@ struct BoothScreen: View {
     /// The standing half's region: Now in the leading 52%, Up Next in the trailing 48%, their heads on one
     /// baseline, and at least 32pt from the end of Now's words to Up Next's star. It's as tall as a full Up
     /// Next at the current text size whether or not there is one (`BoothUpNextRoom`), so Now stays where it
-    /// is as Up Next comes and goes. Nothing here is a button.
+    /// is as Up Next comes and goes, and as Up Next's whole note opens under it (a tap on the pick's row
+    /// below). Nothing here is a button.
     private func standing(plan: BoothPlan, metrics: BoothMetrics, nowWidth: Double) -> some View {
         let upNextInset: CGFloat = 12
         // Up Next's star sits at 30% of its gutter: its leading edge, from the column's start.
         let starEdge = upNextInset + metrics.gutter * 0.3 - metrics.star(9) / 2
         return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
             BoothUpNextRoom(metrics: metrics)
+                // The region's place is the room's, so a note opened under Up Next grows down from it and Now
+                // stays put (the 10pt either side, below, counted as the region's own guide would).
+                .alignmentGuide(.boothStanding) { ($0.height + 20) * 0.38 - 10 }
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Group {
                     if let nowID = plan.nowID, let now = library.song(nowID) {
@@ -572,7 +595,7 @@ struct BoothScreen: View {
                             song: song, link: link,
                             untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
                             isOnRoute: next.source == .route && booth.night?.request != nil,
-                            metrics: metrics, isStanding: true, isNoteExpanded: .constant(false)
+                            metrics: metrics, isStanding: true, isNoteExpanded: $isNoteExpanded
                         )
                         .id(next.songID)
                         .transition(upNextTransition)
@@ -595,91 +618,6 @@ struct BoothScreen: View {
         }
         .padding(.vertical, 10)
         .allowsHitTesting(false)
-    }
-
-    /// Up Next at the head of the flat half's options, as a line of type led by its star: a tap shows its
-    /// whole note under it.
-    @ViewBuilder
-    private func tabletopUpNext(plan: BoothPlan, metrics: BoothMetrics) -> some View {
-        if let next = booth.night?.upNext, let song = library.song(next.songID) {
-            let link = plan.upNextLink
-            let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            // With no note there's nothing to open, so there's no row.
-            if !note.isEmpty {
-                Button {
-                    withAnimation(Motion.standard.animation(reduceMotion: reduceMotion)) { isNoteExpanded.toggle() }
-                } label: {
-                    VStack(alignment: .leading, spacing: metrics.space(4)) {
-                        BoothLabel(.boothLabelUpNext, metrics)
-                            .padding(.leading, metrics.gutter)
-                        BoothGutterRow(
-                            star: BoothStar(
-                                key: link?.nextKey ?? song.effectiveKey, diameter: metrics.star(7),
-                                hollow: link == nil, stroke: metrics.hollowStroke
-                            ),
-                            gutter: metrics.gutter, lineSize: metrics.optionTitle
-                        ) {
-                            upNextTitleAndFacts(song: song, link: link, metrics: metrics)
-                        }
-                        // The note's start on one line, ending in an ellipsis; a tap opens all of it. 15pt at
-                        // the default size, growing with the row's type.
-                        Text(verbatim: "\u{201C}\(note)\u{201D}")
-                            .font(.booth(metrics.length(15)))
-                            .foregroundStyle(Color.boothInk2)
-                            .multilineTextAlignment(.leading)
-                            .lineLimit(isNoteExpanded ? nil : 1)
-                            .truncationMode(.tail)
-                            .fixedSize(horizontal: false, vertical: isNoteExpanded)
-                            .padding(.leading, metrics.gutter)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: tabletopUpNextSpoken(song: song, note: note)))
-                .accessibilityIdentifier("booth.upNext.flat")
-                .id(next.songID)
-                .transition(upNextTransition)
-            }
-        }
-    }
-
-    /// The flat half's Up Next title, then its key and BPM; the BPM goes before the key when the column is
-    /// narrow, and the title keeps a few letters (its ideal width, so a `ViewThatFits` around it measures
-    /// that, not the whole title).
-    private func upNextTitleAndFacts(song: Song, link: BoothPlan.Link?, metrics: BoothMetrics) -> some View {
-        let least = dynamicTypeSize.isAccessibilitySize ? 0 : metrics.optionTitle * 3.5
-        // At accessibility sizes the facts go under the title, as on the options.
-        let row = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
-        return row {
-            Text(verbatim: song.display.title)
-                .font(.booth(metrics.optionTitle, weight: .semibold))
-                .foregroundStyle(Color.boothInk)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: least, idealWidth: least, maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(-1)
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    upNextKey(song: song, link: link, metrics: metrics)
-                    BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                }
-                upNextKey(song: song, link: link, metrics: metrics)
-            }
-        }
-    }
-
-    private func upNextKey(song: Song, link: BoothPlan.Link?, metrics: BoothMetrics) -> some View {
-        BoothKeyCode(key: link?.nextKey ?? song.effectiveKey, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
-    }
-
-    private func tabletopUpNextSpoken(song: Song, note: String) -> String {
-        var parts = [String(localized: .boothSpokenUpNext(song.display.title))]
-        if !note.isEmpty { parts.append(String(localized: .boothSpokenNote(note))) }
-        return parts.joined(separator: ", ")
     }
 
     /// The flat half's trailing 38%: Mixed In, the hop (the arc at the column's width less 24pt, the field
@@ -950,35 +888,52 @@ struct BoothScreen: View {
     // MARK: - Options
 
     /// In the Set, Proven and Could Work: each label 14pt under the group before it (on iPhone), and the
-    /// rows under it with no dividers.
+    /// rows under it with no dividers. Every row's flames column is as wide as the most flames in the list, so
+    /// the key and BPM keep one edge (rows.md, the rows send-back's reshoot, 4).
     /// - Parameter firstTop: the space over the first label.
-    /// - Parameter oneLine: each row one line (the tabletop's flat half).
-    private func options(plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, oneLine: Bool = false) -> some View {
+    /// - Parameter oneLine: the tabletop's flat half: no reasons, a guess's band word alone under its title.
+    /// - Parameter pick: Up Next, kept in its place in its group and marked (the tabletop's flat half, with
+    ///   `booth.planBeforePick`); a tap on it does what a tap on Up Next does (`openPick`).
+    private func options(
+        plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, oneLine: Bool = false, pick: String? = nil
+    ) -> some View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
         let hasSetNext = plan.setNext.flatMap { library.song($0.songID) } != nil
         let between = metrics.space(14)
+        let rated = (plan.setNext?.link.map { [$0] } ?? []) + plan.proven
+        let flameSlots = min(5, rated.map(\.rating.value).max() ?? 0)
         return VStack(alignment: .leading, spacing: 0) {
             if let next = plan.setNext, let song = library.song(next.songID) {
+                let isPick = next.songID == pick
                 optionLabel(.boothLabelInTheSet, metrics, top: firstTop)
                 BoothOptionRow(
                     song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID,
-                    oneLine: oneLine
+                    oneLine: oneLine, flameSlots: flameSlots, isPick: isPick
                 ) {
-                    booth.choose(next.songID, slotID: next.item.itemID, source: .set)
+                    if isPick {
+                        openPick(next.link)
+                    } else {
+                        booth.choose(next.songID, slotID: next.item.itemID, source: .set)
+                    }
                 }
-                .accessibilityIdentifier("booth.option.set")
+                .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.set")
             }
             if !plan.proven.isEmpty {
                 optionLabel(.boothLabelProven, metrics, top: hasSetNext ? between : firstTop)
                 ForEach(plan.proven) { link in
                     if let song = library.song(link.songID) {
+                        let isPick = link.songID == pick
                         BoothOptionRow(
                             song: song, link: link, prediction: nil, metrics: metrics, isKeyed: keyedOption == link.songID,
-                            oneLine: oneLine
+                            oneLine: oneLine, flameSlots: flameSlots, isPick: isPick
                         ) {
-                            booth.choose(link.songID, source: .proven)
+                            if isPick {
+                                openPick(link)
+                            } else {
+                                booth.choose(link.songID, source: .proven)
+                            }
                         }
-                        .accessibilityIdentifier("booth.option.proven")
+                        .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.proven")
                     }
                 }
             }
@@ -986,13 +941,19 @@ struct BoothScreen: View {
                 optionLabel(.boothLabelCouldWork, metrics, top: hasSetNext || !plan.proven.isEmpty ? between : firstTop)
                 ForEach(couldWork) { prediction in
                     if let song = library.song(prediction.songID) {
+                        let isPick = prediction.songID == pick
                         BoothOptionRow(
                             song: song, link: nil, prediction: prediction, metrics: metrics,
-                            isKeyed: keyedOption == prediction.songID, oneLine: oneLine
+                            isKeyed: keyedOption == prediction.songID, oneLine: oneLine, flameSlots: flameSlots,
+                            isPick: isPick
                         ) {
-                            booth.choose(prediction.songID, source: .predicted)
+                            if isPick {
+                                openPick(nil)
+                            } else {
+                                booth.choose(prediction.songID, source: .predicted)
+                            }
                         }
-                        .accessibilityIdentifier("booth.option.predicted")
+                        .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.predicted")
                     }
                 }
             }
@@ -1000,6 +961,13 @@ struct BoothScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
+    }
+
+    /// Up Next tapped where it stands among the tabletop's options: what a tap on Up Next does, its whole
+    /// note opening, on the standing half, where the note shows once. With no note there's nothing to open.
+    private func openPick(_ link: BoothPlan.Link?) {
+        guard let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty else { return }
+        withAnimation(Motion.standard.animation(reduceMotion: reduceMotion)) { isNoteExpanded.toggle() }
     }
 
     private func optionLabel(_ text: LocalizedStringResource, _ metrics: BoothMetrics, top: CGFloat) -> some View {

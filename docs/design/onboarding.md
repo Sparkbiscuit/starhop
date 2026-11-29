@@ -185,3 +185,41 @@ What each must show: the title on one or two lines with no clipping; Continue's 
 **Also seen.** The plates in these shots still show the boxed key badge; they were shot before rows-redesign reached the branch, and main's nameplate now draws the code. Check it on the reshoot. Page 4's rows are still on their `surface1` cards; that's rows.md section 6's "change after", not group A's, and still owed. The iPad UI test's Dynamic Type failure on pages 1 and 3 fails the same on the untouched code, so it isn't this change's.
 
 **Reshoot after the fixes:** Plans at rest and scrolled on the phone, the iPad and the Mac; page 1 on the Mac; page 3 on the phone and the Mac. Then it passes.
+
+## The group E recheck (plans-gate, 2026-11-29, 11:10)
+
+**Passes. Three Mac reshoots are owed, and on their own they don't hold anything.** Shot from main at 65a78e2 (plans-gate, fecbcea), in `shots/plans-gate/`:
+- `uitests/`, 00:40 to 00:51;
+- `gate/`;
+- `recheck/`, 10:58, after the top fade's fix.
+
+The at-rest Plans shots predate fecbcea. It changed only the top fade, which is clear at rest. This answers the group A gate above and path-and-add.md's group C gate.
+
+- **Plans' fades (fix 1):** pass on the phone, the iPad and the Mac at rest.
+  - The foot fade reaches night before the plan cards (on the Mac, before the lighter bar). Lifetime's line fades out above them instead of sliding under them, so no edge cuts anything.
+  - Scrolled, on the phone and the iPad, the first line dissolves under Restore Purchases and Continue Free, and nothing shows between the buttons.
+  - The Mac's scrolled shot predates the fix: "Starhop Pro" is still cut flat by the sheet's top edge.
+- **Nameplates (fix 2):** pass.
+  - Page 1: Tidewater's plate sits beside its ringed star on the phone and on the iPad both ways, and the plate draws the bare code.
+  - Page 3: the iPad shows two plates in each orientation, each beside its star. The phone and the Mac sheet show none and the codes carry it, as the rule says.
+  - The Mac's page 1 shot predates the plate fix: a ring with no label and no plate.
+- **The Mac's controls:**
+  - Plans: Continue Free and Restore Purchases are words at the foot.
+  - Back is the plain word on pages 3 and 4, and Not Now is back on page 4.
+- **Group C:**
+  - The empty states end in Add Songs' drop line on the iPad (both ways) and the Mac, and there's none on the phone (fix 1).
+  - On the Mac, page 4's djay row carries its non-affiliation line (polish 3).
+  - The Mac's Paste Notes shot predates the words fix: it still has grey capsules.
+
+Ruled:
+- **"Accept Offer" on the Mac, where iOS says "Try It Free":** keep StoreKit's words. The subscribe button is the platform's control and its wording is Apple's; redrawing it would be the same mistake as redrawing the plan cards (the group A gate's ruling 1).
+  - One try is worth making: `.subscriptionStoreButtonLabel(.action)` on the Mac, kept only if the button then reads Try It Free.
+  - Xcode's StoreKit configuration isn't the store, so read the button again on the first TestFlight Mac build (sandbox).
+  - If it still says Accept Offer there, it stays, and Nick hears that the Mac words it differently.
+- **testPadUpright's four Dynamic Type checks:** not this change's; they failed the same before it. Before the release build, someone names the four elements:
+  - labels drawn in the sky (sized with the sky, not text) go in the audit's known list, with that reason;
+  - any word in the column must scale.
+- **The ⊖ at the top-left of the Mac's Paste Notes editor** is macOS's insertion-point indicator at the empty editor's cursor, not ours.
+- **Still unchecked from group C:** the Mac sidebar's selection is blue (`gate/mac-map-empty.png`). Check that the Mac target gets the asset catalogue's AccentColor. If it does, the blue comes from this Mac's accent setting.
+
+**Owed on the Mac** (routes in `Tools/shots/routes/owed/plans-gate-mac.txt`): Plans scrolled, page 1 and Paste Notes. I gate them when they land.
