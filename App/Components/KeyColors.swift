@@ -21,10 +21,6 @@ extension KeyPalette {
     static func base(_ key: MusicalKey) -> Color {
         Color(fillBase(key))
     }
-
-    static func fillOpacity(_ scheme: ColorScheme) -> Double {
-        fillOpacity(Scheme(scheme))
-    }
 }
 
 extension KeyPalette.Scheme {

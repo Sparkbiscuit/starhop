@@ -95,13 +95,13 @@ struct TransitionFacts: View {
         let known = relation.kind != .unknown
         return Fact(
             name: .key,
-            value: known ? RelationChips.keyLabel(relation) : Self.unknown,
+            value: known ? RelationWords.keyLabel(relation) : Self.unknown,
             isUnknown: !known,
-            tone: known && !isProven ? RelationChips.band(relation.score) : nil,
+            tone: known && !isProven ? RelationWords.band(relation.score) : nil,
             change: Self.change((fromKey ?? from.effectiveKey).map(KeyName.code), (toKey ?? to.effectiveKey).map(KeyName.code)),
             spoken: known
                 // Keys in words ("8A, A minor"), not bare codes, for VoiceOver.
-                ? Self.spoken(.key, RelationChips.accessibilityLabel(key: relation, tempo: nil), from: (fromKey ?? from.effectiveKey).map { KeyName.accessibilityLabel($0) }, to: (toKey ?? to.effectiveKey).map { KeyName.accessibilityLabel($0) })
+                ? Self.spoken(.key, RelationWords.accessibilityLabel(key: relation, tempo: nil), from: (fromKey ?? from.effectiveKey).map { KeyName.accessibilityLabel($0) }, to: (toKey ?? to.effectiveKey).map { KeyName.accessibilityLabel($0) })
                 : String(localized: .keyUnknown)
         )
     }
@@ -113,12 +113,12 @@ struct TransitionFacts: View {
         let noKey = KeyRelation(kind: .unknown, score: 0.5, wheelSteps: nil, changesRing: false)
         return Fact(
             name: .tempo,
-            value: relation.map(RelationChips.tempoLabel) ?? Self.unknown,
+            value: relation.map(RelationWords.tempoLabel) ?? Self.unknown,
             isUnknown: relation == nil,
-            tone: relation.flatMap { isProven ? nil : RelationChips.band($0.score) },
+            tone: relation.flatMap { isProven ? nil : RelationWords.band($0.score) },
             change: Self.change(fromBPM, toBPM),
             spoken: relation.map {
-                Self.spoken(.tempo, RelationChips.accessibilityLabel(key: noKey, tempo: $0), from: fromBPM, to: toBPM)
+                Self.spoken(.tempo, RelationWords.accessibilityLabel(key: noKey, tempo: $0), from: fromBPM, to: toBPM)
             } ?? String(localized: .bpmUnknown)
         )
     }
@@ -129,7 +129,7 @@ struct TransitionFacts: View {
         let value: String?
         if let fromEnergy, let toEnergy {
             let delta = toEnergy - fromEnergy
-            value = delta > 0 ? "+\(delta)" : delta < 0 ? RelationChips.minus + "\(-delta)" : "0"
+            value = delta > 0 ? "+\(delta)" : delta < 0 ? RelationWords.minus + "\(-delta)" : "0"
         } else {
             value = nil
         }

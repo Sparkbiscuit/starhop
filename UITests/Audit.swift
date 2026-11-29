@@ -73,11 +73,12 @@ struct KnownIssue {
         KnownIssue(name: "the iPhone import sheet's fitted detent", types: .textClipped, place: .anywhere)
     }
 
-    /// The key badge and the relation chips. Their sizes are set in points and scaled with Dynamic Type by
-    /// `@ScaledMetric` (KeyBadge), or are `.caption2`, which keeps 11pt from the smallest size to the default
-    /// (RelationChips); both grow at every larger size, and the audit reads either as partial Dynamic Type,
-    /// as it reads Booth's (BoothTests). VoiceOver reads each as words ("2B, F sharp major", "down 1 on the
-    /// wheel, up 15 percent"). A key step's chip says "Key +1" (usability-2, 7), and a tempo from a preview estimate starts "≈" ("≈+15%").
+    /// The key's code (KeyBadge) and the map's relation words. The code's size is set in points and scaled
+    /// with Dynamic Type by `@ScaledMetric`; the map's line labels are `.caption2`, which keeps 11pt from the
+    /// smallest size to the default (RelationWords); both grow at every larger size, and the audit reads
+    /// either as partial Dynamic Type, as it reads Booth's (BoothTests). VoiceOver reads each as words ("2B,
+    /// F sharp major", "down 1 on the wheel, up 15 percent"). The number forms ("Key +1", "≈+15%", "×1.2")
+    /// are what the relation chips said before they became words (docs/design/rows.md, 3).
     static var chips: KnownIssue {
         KnownIssue(name: "key badges and relation chips, scaled by @ScaledMetric or .caption2", types: .dynamicType,
                    place: .labels(#"^([0-9]{1,2}[AB]|≈?(Key )?[+−][0-9]+(\.[0-9]+)?%?|×[0-9.]+)$"#))
@@ -93,16 +94,10 @@ struct KnownIssue {
     }
 
     /// The set page (SmokeTests.testOpenSet), failing since it was written and left to the page's owner
-    /// (UITests/README.md, Known issues). Three of the audit's findings, each matched narrowly:
+    /// (UITests/README.md, Known issues). Two of the audit's findings, each matched narrowly. (A third, the
+    /// 3pt key-colour rails between songs listed with no description, went with the rails in the rows
+    /// redesign, docs/design/rows.md, 2.)
     ///
-    /// - The 3pt key-colour rails between songs: `accessibilityHidden` in SetTransitionRow and SetSongRow,
-    ///   yet XCUITest still lists every rail as an element with no label (a probe, 2026-11-18), and the audit
-    ///   finds the 32pt-high ones between songs without a description.
-    static var setPageRails: KnownIssue {
-        KnownIssue(name: "the set page's hidden key-colour rails, still in the tree", types: .sufficientElementDescription,
-                   place: .labels("^$"))
-    }
-
     /// - 11 or 12 small hit regions the audit can't name, and on iPad four "potentially inaccessible" texts it
     ///   can't name either. The probe found no button under 44pt outside the navigation bar; it did find the
     ///   flow chart, one VoiceOver element that ignores its children, still listed child by child.

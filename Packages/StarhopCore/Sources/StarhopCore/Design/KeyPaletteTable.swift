@@ -55,8 +55,8 @@ public struct SRGBColor: Sendable, Hashable {
 /// the deeper colour light mode uses for text (oklch 46% .14 and 50% .12), converted to sRGB once and kept
 /// as a literal table, so every platform draws the same hex.
 ///
-/// A badge is the key colour as text on a fill of the dark colour at `fillOpacity`, with a stroke of the
-/// dark colour at `strokeOpacity`. `KeyPaletteTests` checks every text colour is 4.5:1 or better on its fill.
+/// A key reads as its code in the key colour, with no fill or stroke round it (docs/design/rows.md, 1).
+/// `KeyPaletteTests` checks every text colour is 4.5:1 or better on every background a code sits on.
 public enum KeyPalette {
     public enum Scheme: Sendable, Hashable, CaseIterable {
         case dark
@@ -86,16 +86,6 @@ public enum KeyPalette {
         entry(0x22B8FB, 0x95D7FF, 0x015F86, 0x006C97),
         entry(0x0DC1D0, 0x61E3F1, 0x02646D, 0x01717A),
     ]
-
-    /// The badge fill is the dark key colour at 16% on dark and 14% on light.
-    public static func fillOpacity(_ scheme: Scheme) -> Double {
-        scheme == .dark ? 0.16 : 0.14
-    }
-
-    /// The badge stroke is the dark key colour at 35%, or 70% with Increase Contrast.
-    public static func strokeOpacity(highContrast: Bool) -> Double {
-        highContrast ? 0.70 : 0.35
-    }
 
     /// The colour for Camelot `number` (1 to 12) on the A ring or, with `b`, the B ring, in `scheme`.
     /// Out of range numbers wrap round the wheel.

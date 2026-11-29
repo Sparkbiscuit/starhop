@@ -15,7 +15,7 @@ import UIKit
 /// Typing the way his notes are written fills both: "Ritual > Saving Up" moves "Saving Up" to Into the
 /// moment the `>` is followed by anything (the web's notes grammar, `NotesParser`, so `→`, `->` and `x`
 /// for a mashup work too). With From picked and Into empty, Into opens on the library's best matches for
-/// From, with the chips that say why.
+/// From, with the words that say why.
 ///
 /// Once both are picked, flames and a note are optional; Save (⌘Return, or Return in the note) saves it
 /// and closes, and the window says "Saved" with a way to see it on the Star Map. Text in From with nothing
@@ -65,7 +65,7 @@ struct JotSheet: View {
     @State private var listenTask: Task<Void, Never>?
     /// What the last Listen said under a field it didn't fill.
     @State private var listenNotes: [Field: ListenNote] = [:]
-    /// True while a heard pair's Into moves up into From, so the chips slide rather than fade.
+    /// True while a heard pair's Into moves up into From, so the song slides rather than fades.
     @State private var isAdvancing = false
     /// VoiceOver's place: Into's Listen once From is heard.
     @AccessibilityFocusState private var listenFocus: Field?
@@ -167,7 +167,7 @@ struct JotSheet: View {
 
     /// The fields first, the results below in what's left: an even split squeezed a heard pair's footnotes
     /// into the hop (usability, Listen). At accessibility sizes a heard pair, its footnotes and the details
-    /// outgrow the sheet (the chips wrap, JotChip), so the fields scroll, as tall as they are until the sheet
+    /// outgrow the sheet (the song lines wrap, JotChip), so the fields scroll, as tall as they are until the sheet
     /// has no more room.
     @ViewBuilder
     private var fieldsArea: some View {
@@ -244,8 +244,7 @@ struct JotSheet: View {
             connector
             slot(.into)
             listenFootnote(.into)
-                .padding(.leading, artCentre + 12)
-                .padding(.trailing, 12)
+                .padding(.leading, titleColumn)
             if from != nil, into != nil {
                 details
                     .padding(.top, 14)
@@ -256,7 +255,7 @@ struct JotSheet: View {
                     .foregroundStyle(.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
-                    .padding(.leading, artCentre - 8)
+                    .padding(.leading, titleColumn)
                     .transition(.opacity)
             }
         }
@@ -267,69 +266,93 @@ struct JotSheet: View {
 
     /// The From and Into column, growing with the text so the words never clip.
     @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 44
+    /// How far above the text's baseline the star's centre sits: about half the lower case's height.
+    @ScaledMetric(relativeTo: .body) private var starLift: CGFloat = 5
     /// Each field's row is at least 56pt, empty or filled, so Into never moves when From fills (art-bar
     /// rule 4); larger text makes it taller.
     private static let rowHeight: CGFloat = 56
-    /// The art column's centre, from the field's leading edge: padding, the label, the gap, half the art.
-    private var artCentre: CGFloat { 12 + labelWidth + 12 + 20 }
+    /// The star: 9pt, as a Booth option's is near this size, growing with the text to no more than 16.
+    @ScaledMetric(relativeTo: .body) private var starSize: CGFloat = 9
+    /// The star's gutter, Booth's 26pt (docs/design/booth.md, the star column): the title starts at its edge.
+    private static let gutter: CGFloat = 26
+    /// At accessibility sizes From and Into sit over their lines rather than beside them, so the song gets
+    /// the sheet's width (at AX5 the word beside it left the key and BPM no room).
+    private var labelsAbove: Bool { dynamicTypeSize.isAccessibilitySize }
+    /// Where a field's text, a picked song's title and the words between the two start: the label and its
+    /// gap (unless it's above), then the star's gutter.
+    private var titleColumn: CGFloat { (labelsAbove ? 0 : labelWidth + 12) + Self.gutter }
 
+    /// From or Into as one song line, as a Booth option is (docs/design/rows.md, 6): the word, the song's
+    /// star in its key colour in the gutter (a hollow ring while the field is empty, gold while it has the
+    /// focus or listens), then the field's text or the picked song, its key's code and BPM trailing. On the
+    /// night, with no box; the line is still 56pt, so nothing moves when a song goes in.
     @ViewBuilder
     private func slot(_ field: Field) -> some View {
         let pick = field == .from ? from : into
         let isListening = listeningSlot == field
         let isWaiting = listeningSlot != nil && !isListening
-        // A chip that stacks at accessibility sizes (JotChip) is taller than the label: the label stays at its top.
-        let stacked = pick != nil && dynamicTypeSize.isAccessibilitySize
-        HStack(alignment: stacked ? .top : .center, spacing: 12) {
-            Text(field == .from ? .jotFrom : .jotInto)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.ink2)
-                .frame(width: labelWidth, alignment: .leading)
-                .padding(.top, stacked ? 8 : 0)
-                .accessibilityHidden(true)
-            if let pick {
-                JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
-                    .id(pick.song.id)
-                    .transition(chipTransition)
-            } else if isListening {
-                listeningRow
-            } else {
-                TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(prompt(for: field))) {
-                    Text(field == .from ? .jotFrom : .jotInto)
+        let lift = starLift
+        let label = Text(field == .from ? .jotFrom : .jotInto)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.ink2)
+            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+            if labelsAbove {
+                label
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if !labelsAbove {
+                    label
+                        .frame(width: labelWidth, alignment: .leading)
+                        .padding(.trailing, 12)
                 }
-                .textFieldStyle(.plain)
-                .font(.body)
-                .autocorrectionDisabled()
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .submitLabel(.next)
-                #endif
-                .focused($focus, equals: field)
-                .onSubmit {
-                    if field == .from, JotText.split(fromQuery) != nil {
-                        split(fromQuery)
-                    } else {
-                        pickHighlighted(in: field)
+                JotStar(
+                    color: pick.map { keyColor($0.song) },
+                    isActive: pick == nil && (focus == field || isListening),
+                    size: min(starSize, 16)
+                )
+                .frame(width: Self.gutter)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
+                if let pick {
+                    JotChip(pick: pick, label: field == .from ? .jotFrom : .jotInto, onClear: { clear(field) })
+                        .id(pick.song.id)
+                        .transition(chipTransition)
+                } else if isListening {
+                    listeningRow
+                } else {
+                    TextField(text: field == .from ? $fromQuery : $intoQuery, prompt: Text(prompt(for: field))) {
+                        Text(field == .from ? .jotFrom : .jotInto)
                     }
-                }
-                #if os(macOS)
-                .onKeyPress(.downArrow) { moveHighlight(1, in: field) }
-                .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
-                #endif
-                .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
-                .frame(minHeight: 44)
-                if JotListening.isAvailable {
-                    listenButton(field)
+                    .textFieldStyle(.plain)
+                    .font(.body)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.next)
+                    #endif
+                    .focused($focus, equals: field)
+                    .onSubmit {
+                        if field == .from, JotText.split(fromQuery) != nil {
+                            split(fromQuery)
+                        } else {
+                            pickHighlighted(in: field)
+                        }
+                    }
+                    #if os(macOS)
+                    .onKeyPress(.downArrow) { moveHighlight(1, in: field) }
+                    .onKeyPress(.upArrow) { moveHighlight(-1, in: field) }
+                    #endif
+                    .accessibilityIdentifier(field == .from ? "jot.from" : "jot.into")
+                    .frame(minHeight: 44)
+                    if JotListening.isAvailable {
+                        listenButton(field)
+                            .padding(.leading, 12)
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
+                    }
                 }
             }
         }
-        .padding(.horizontal, 12)
         .frame(minHeight: Self.rowHeight)
-        .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder((pick == nil && focus == field) || isListening ? Color.goldText.opacity(0.6) : Color.hairline)
-        }
         .opacity(isWaiting ? 0.5 : 1)
         .disabled(isWaiting)
         .animation(Motion.standard, value: listeningSlot)
@@ -360,11 +383,14 @@ struct JotSheet: View {
             Image(systemName: "shazam.logo")
                 .font(.title3)
                 .foregroundStyle(Color.ink1)
-                .frame(width: 44, height: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.trailing, -8)
+        // The glyph's edge on the field's, where the songs' BPM ends in the rows below. Not at accessibility
+        // sizes, where the glyph fills its room and the pull put it past the screen's edge (Jot at AX5,
+        // 2026-11-28).
+        .padding(.trailing, dynamicTypeSize.isAccessibilitySize ? 0 : -12)
         .accessibilityLabel(Text(.listenButtonSpoken))
         .help(Text(.listenButtonSpoken))
         .accessibilityFocused($listenFocus, equals: field)
@@ -373,7 +399,7 @@ struct JotSheet: View {
 
     /// The field while it listens: the waveform (still with Reduce Motion), "Listening…", and Stop.
     private var listeningRow: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "waveform")
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
                 .accessibilityHidden(true)
@@ -560,21 +586,29 @@ struct JotSheet: View {
         }
     }
 
-    /// Between the fields, the hop drawn the map's way (docs/design/desk/2026-11-17-jot.md, note 2): a 2pt
-    /// line in the art column from From's art to Into's, dashed `ink3` until both songs are in, then the two
-    /// keys' colours with the arrival dot. The pair's chips sit 12pt to its right; Swap stays trailing. A
-    /// heard From's footnote runs the field's width above them, its Apple Music link at the trailing edge.
+    /// Between the fields (docs/design/rows.md, 6): a small down arrow in the stars' gutter and, once both
+    /// songs are in, how they relate in words under From's title column ("Relative, +0.8%"), where the
+    /// key-colour connector and its chips were. Swap stays trailing. A heard From's footnote runs the field's
+    /// width above them, its Apple Music link at the trailing edge.
     private var connector: some View {
         let both = from != nil && into != nil
         return VStack(alignment: .leading, spacing: 0) {
             listenFootnote(.from)
-                .padding(.leading, artCentre + 12)
-                .padding(.trailing, 12)
-            HStack(spacing: 0) {
+                .padding(.leading, titleColumn)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Image(systemName: "arrow.down")
+                    .font(.footnote.weight(.semibold))
+                    .imageScale(.small)
+                    .foregroundStyle(Color.ink2)
+                    // Kept to the gutter it marks: at AX5 it grew into the words beside it.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(width: Self.gutter)
+                    .padding(.leading, labelsAbove ? 0 : labelWidth + 12)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     if let from, let into, !from.isSame(as: into) {
                         // How the pair mixes, in the picker's words (Relative, +6%), right where the hop is.
-                        RelationChips(from: from.song, to: into.song, proven: false, wraps: true, toKey: toKey)
+                        RelationWords(from: from.song, to: into.song, wraps: true, toKey: toKey)
                             .transition(.opacity)
                     }
                     if savesAsHeard {
@@ -591,32 +625,24 @@ struct JotSheet: View {
                         .accessibilityIdentifier("jot.listen.savesAsHeard")
                     }
                 }
-                .padding(.leading, artCentre + 12)
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 Button {
                     swap()
                 } label: {
                     Label { Text(.jotSwap) } icon: { Image(systemName: "arrow.up.arrow.down") }
                         .labelStyle(.iconOnly)
                         .font(.footnote.weight(.semibold))
-                        .frame(width: 44, height: 28)
+                        .frame(minWidth: 44, minHeight: 28)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.ink2)
+                // On the margin, as Clear is; not at accessibility sizes, where the glyph fills its room.
+                .padding(.trailing, labelsAbove ? 0 : -12)
                 .disabled((from == nil && into == nil && fromQuery.isEmpty && intoQuery.isEmpty) || listeningSlot != nil)
                 .help(Text(.jotSwap))
             }
             .frame(minHeight: 28)
-        }
-        .background(alignment: .leading) {
-            JotHopLine(
-                fromColor: keyColor(from?.song), intoColor: toKey.map { KeyPalette.color($0, scheme: colorScheme) } ?? keyColor(into?.song), isDrawn: both,
-                reduceMotion: reduceMotion
-            )
-            .frame(width: 8)
-            .padding(.leading, artCentre - 4)
-            .accessibilityHidden(true)
         }
         .animation(Motion.standard, value: both)
     }
@@ -635,7 +661,7 @@ struct JotSheet: View {
         Toggle(isOn: $isMashup) {
             Label { Text(.jotMashup) } icon: { Image(systemName: "square.on.square") }
         }
-        .toggleStyle(JotCapsuleToggleStyle())
+        .toggleStyle(JotWordToggleStyle())
         .accessibilityIdentifier("jot.mashup")
     }
 
@@ -656,27 +682,27 @@ struct JotSheet: View {
         savesAsHeard ? .listenHeardNote(Date().formatted(.dateTime.month(.abbreviated).day())) : .jotNotePrompt
     }
 
-    /// Flames, mashup and a note, once both songs are in, under the mix check's line.
+    /// Flames, Into's key and Mashup as words, and a note in the system's own field, once both songs are
+    /// in, under the mix check's line (docs/design/rows.md, 6).
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let mixCheck {
                 // Three lines: the sheet has room, and the clause that names the fix comes last.
                 MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into, lines: 3)
-                    .padding(.horizontal, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("jot.mixCheck")
             }
             // Flames, then Into's key and Mashup: on one line where they fit (iPad, the Mac), under the
             // flames on a phone, so nothing pushes the sheet past the screen.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     FlameRating(rating: rating) { rating = $0 }
                     Spacer(minLength: 0)
                     pairOptions
                 }
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
                     FlameRating(rating: rating) { rating = $0 }
-                    HStack(spacing: 10) {
+                    HStack(spacing: 20) {
                         pairOptions
                         Spacer(minLength: 0)
                     }
@@ -685,15 +711,10 @@ struct JotSheet: View {
             TextField(text: $notes, prompt: Text(notePrompt), axis: .vertical) {
                 Text(.jotNotePrompt)
             }
-            .textFieldStyle(.plain)
+            .textFieldStyle(.roundedBorder)
             .lineLimit(1...4)
             .focused($focus, equals: .notes)
             .onSubmit(save)
-            .padding(12)
-            .background(Color.surface1, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.hairline)
-            }
             .accessibilityIdentifier("jot.notes")
         }
     }
@@ -761,7 +782,6 @@ struct JotSheet: View {
             ProgressView()
                 .controlSize(.small)
                 .frame(width: 40, height: 40)
-                .background(Color.surface2, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             Text(.jotAppleMusic)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
@@ -1239,12 +1259,13 @@ enum JotText {
     }
 }
 
-/// A picked song in its field: art, title and artist, the key, and a clear button.
+/// A picked song in its field, after its star (docs/design/rows.md, 6): the title (17 semibold) over the
+/// artists (14, `ink2`), then a library song's key code and BPM trailing on the title's line, as every
+/// song row has them, and Clear. No art and no box: the field's star is the song.
 ///
 /// At accessibility sizes the title and artist wrap before they're cut (docs/design/listen.md, Jot's chips):
-/// the From and Into column and the key badge grow with the text and left the names a few letters of the row
-/// ("Rit…", "Tiës…"), so the art, the key and Clear take a row above the names, which get the field's whole
-/// width. Below accessibility sizes the chip is one row, as it always was.
+/// the names get the line's whole width beside Clear, and the key and BPM go under them. Below accessibility
+/// sizes it's one line, as it always was.
 private struct JotChip: View {
     let pick: JotPick
     /// "From" or "Into", for VoiceOver: the song reads as "From, Wasted", and Clear stays its own button.
@@ -1252,34 +1273,30 @@ private struct JotChip: View {
     let onClear: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
+    /// Where Clear's centre sits above the title's baseline, so it lines up with the title, not the artists.
+    @ScaledMetric(relativeTo: .body) private var clearLift: CGFloat = 5
 
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    art
-                    Spacer(minLength: 0)
-                    key
-                    clear
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    names(lines: nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                    facts
                 }
-                names(lines: nil)
-                    .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                clear
             }
             .padding(.vertical, 8)
         } else {
-            HStack(spacing: 10) {
-                art
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 names(lines: 1)
                 Spacer(minLength: 0)
-                key
+                facts
                 clear
             }
         }
-    }
-
-    private var art: some View {
-        ArtworkView(template: pick.song.artworkURL, size: 40, key: pick.song.effectiveKey, cornerRadius: 6)
-            .accessibilityHidden(true)
     }
 
     private func names(lines: Int?) -> some View {
@@ -1294,38 +1311,49 @@ private struct JotChip: View {
                     Text(verbatim: pick.song.display.artists)
                 }
             }
-            .font(.subheadline)
+            .font(.system(size: artistSize))
             .foregroundStyle(.ink2)
             .lineLimit(lines)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(label))
-        // A library song's key too, as the badge beside it shows (the badge itself is hidden).
+        // A library song's key and BPM too, as the line shows them (they're hidden themselves).
         .accessibilityValue(Text(verbatim: ([pick.song.display.title, pick.song.display.artists]
-            + (pick.isNew ? [] : [KeyName.accessibilityLabel(pick.song.effectiveKey)])).joined(separator: ", ")))
+            + (pick.isNew ? [] : [
+                KeyName.accessibilityLabel(pick.song.effectiveKey), BPMText.accessibilityLabel(pick.song.effectiveBPM),
+            ])).joined(separator: ", ")))
     }
 
     @ViewBuilder
-    private var key: some View {
+    private var facts: some View {
         if !pick.isNew {
-            KeyBadge(pick.song.effectiveKey, size: .small, songID: pick.song.id)
+            SongRowFacts(song: pick.song)
+                .fixedSize()
                 .accessibilityHidden(true)
         }
     }
 
     private var clear: some View {
-        Button(action: onClear) {
+        let lift = clearLift
+        return Button(action: onClear) {
             Image(systemName: "xmark.circle.fill")
                 .font(.body)
                 .foregroundStyle(.ink3)
-                .frame(width: 32, height: 32)
+                .frame(minWidth: 32, minHeight: 32)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // Its glyph on the margin; at accessibility sizes the glyph outgrows the 32pt room, and the pull
+        // would put it past the screen's edge (Jot at AX5, 2026-11-28).
+        .padding(.trailing, dynamicTypeSize.isAccessibilitySize ? 0 : -7)
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + lift }
         .accessibilityLabel(Text(.jotClear))
     }
 }
 
+/// A song in Jot's lists: the art, the names, then the key's code and BPM trailing. At accessibility sizes
+/// the code and BPM go under the names, which wrap, as in the Library's rows: beside them the names were
+/// left as "…" (Jot at AX5, 2026-11-28).
 private struct JotRowView: View {
     let row: JotRow
     /// From, when this is Into's list: the chips say how each song mixes after it.
@@ -1333,16 +1361,28 @@ private struct JotRowView: View {
     let isHighlighted: Bool
     let onPick: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
         Button(action: onPick) {
-            HStack(spacing: 12) {
+            HStack(alignment: stacked ? .top : .center, spacing: 12) {
                 leading
                 VStack(alignment: .leading, spacing: 2) {
                     title
                     subtitle
+                    if stacked {
+                        trailing
+                            .padding(.top, 2)
+                    }
                 }
+                .lineLimit(stacked ? nil : 1)
+                .fixedSize(horizontal: false, vertical: stacked)
                 Spacer(minLength: 0)
-                trailing
+                if !stacked {
+                    trailing
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
@@ -1369,12 +1409,12 @@ private struct JotRowView: View {
         }
     }
 
+    /// Add's plus or the idea's bulb in the art's place, on the night with no tile (rows.md, rule 16).
     private func glyph(_ name: String) -> some View {
         Image(systemName: name)
             .font(.body.weight(.semibold))
             .foregroundStyle(.goldText)
             .frame(width: 40, height: 40)
-            .background(Color.surface2, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .accessibilityHidden(true)
     }
 
@@ -1382,15 +1422,15 @@ private struct JotRowView: View {
     private var title: some View {
         switch row {
         case let .song(song):
-            Text(verbatim: song.display.title).font(.body).lineLimit(1)
+            Text(verbatim: song.display.title).font(.body)
         case let .catalog(candidate):
-            Text(verbatim: candidate.title).font(.body).lineLimit(1)
+            Text(verbatim: candidate.title).font(.body)
         case let .playing(pick):
-            Text(verbatim: pick.song.display.title).font(.body.weight(.semibold)).lineLimit(1)
+            Text(verbatim: pick.song.display.title).font(.body.weight(.semibold))
         case let .typed(title, _):
-            Text(.jotAddTyped(title)).font(.body).lineLimit(1)
+            Text(.jotAddTyped(title)).font(.body)
         case let .idea(text):
-            Text(.jotKeepAsIdea(text)).font(.body).lineLimit(1)
+            Text(.jotKeepAsIdea(text)).font(.body)
         }
     }
 
@@ -1400,8 +1440,8 @@ private struct JotRowView: View {
         case let .song(song):
             if let reference {
                 HStack(spacing: 6) {
-                    Text(verbatim: song.display.artists).lineLimit(1)
-                    RelationChips(from: reference, to: song, proven: false)
+                    Text(verbatim: song.display.artists)
+                    RelationWords(from: reference, to: song)
                 }
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
@@ -1409,13 +1449,11 @@ private struct JotRowView: View {
                 Text(verbatim: song.display.artists)
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
-                    .lineLimit(1)
             }
         case let .catalog(candidate):
             Text(verbatim: candidate.artist)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
         case let .playing(pick):
             Label {
                 Text(.jotNowPlaying(pick.song.display.artists))
@@ -1425,17 +1463,14 @@ private struct JotRowView: View {
             }
             .font(.subheadline)
             .foregroundStyle(.goldText)
-            .lineLimit(1)
         case let .typed(_, artist):
             Text(artist.isEmpty ? .jotTypedSubtitle : .jotTypedSubtitleBy(artist))
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
         case .idea:
             Text(.jotIdeaSubtitle)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
         }
     }
 
@@ -1456,86 +1491,63 @@ private struct JotRowView: View {
     }
 }
 
-/// The connector's line (`JotSheet.connector`): dashed `ink3` until both songs are in, then a gradient from
-/// From's key colour to Into's that draws on downwards, ending in the tree's 2.5pt arrival dot.
-private struct JotHopLine: View {
-    let fromColor: Color
-    let intoColor: Color
-    let isDrawn: Bool
-    let reduceMotion: Bool
+/// A field's star (docs/design/rows.md, 6; Booth's star column): the picked song's, filled in its key colour
+/// (`ink3` with no key yet); while the field is empty, a hollow ring in `ink2`, gold while the field has the
+/// focus or listens. 9pt at the default size, a 1.5pt ring (2pt with Increase Contrast). The song line says
+/// the same in words, so VoiceOver skips it.
+private struct JotStar: View {
+    /// The song's key colour; nil while the field is empty.
+    let color: Color?
+    let isActive: Bool
+    let size: CGFloat
 
-    @State private var progress: CGFloat = 0
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        Canvas { context, size in
-            let x = size.width / 2
-            var line = Path()
-            line.move(to: CGPoint(x: x, y: 0))
-            line.addLine(to: CGPoint(x: x, y: size.height))
-            context.stroke(line, with: .color(.ink3), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [3, 3]))
-            guard progress > 0 else { return }
-            var drawn = Path()
-            drawn.move(to: CGPoint(x: x, y: 0))
-            drawn.addLine(to: CGPoint(x: x, y: size.height * progress))
-            let gradient = Gradient(colors: [fromColor, intoColor])
-            context.stroke(
-                drawn,
-                with: .linearGradient(gradient, startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)),
-                style: StrokeStyle(lineWidth: 2, lineCap: .round)
-            )
-            if progress >= 1 {
-                let dot = CGRect(x: x - 2.5, y: size.height - 5, width: 5, height: 5)
-                context.fill(Path(ellipseIn: dot), with: .color(intoColor))
-            }
-        }
-        .onChange(of: isDrawn, initial: true) { _, drawn in
-            if reduceMotion || !drawn {
-                progress = drawn ? 1 : 0
+        Group {
+            if let color {
+                Circle().fill(color)
             } else {
-                withAnimation(Motion.drawOn.animation(reduceMotion: false)) { progress = 1 }
+                Circle().strokeBorder(isActive ? Color.goldText : Color.ink2, lineWidth: contrast == .increased ? 2 : 1.5)
             }
         }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
-/// Mashup's capsule toggle (desk note 3): 32pt tall; off is `surface2` with `ink2`, on is `surface3` with a
-/// 45% `starGold` stroke, the glyph in `goldText`.
-private struct JotCapsuleToggleStyle: ToggleStyle {
+/// Mashup as a word with its glyph (docs/design/rows.md, 6): `ink1` and the filled glyph when on, `ink2`
+/// and the outline when off, with no capsule. Its 44pt target comes from padding.
+private struct JotWordToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
         } label: {
             configuration.label
                 .font(.subheadline.weight(.semibold))
-                .labelStyle(JotCapsuleLabelStyle(isOn: configuration.isOn))
-                .padding(.horizontal, 12)
-                .frame(height: 32)
-                .background(configuration.isOn ? Color.surface3 : Color.surface2, in: Capsule())
-                .overlay {
-                    Capsule().strokeBorder(Color.starGold.opacity(configuration.isOn ? 0.45 : 0), lineWidth: 1)
-                }
-                .contentShape(Capsule())
+                .labelStyle(JotWordLabelStyle())
+                .symbolVariant(configuration.isOn ? .fill : .none)
+                .foregroundStyle(configuration.isOn ? Color.ink1 : Color.ink2)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(configuration.isOn ? [.isToggle, .isSelected] : .isToggle)
     }
 }
 
-private struct JotCapsuleLabelStyle: LabelStyle {
-    let isOn: Bool
-
+private struct JotWordLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             configuration.icon
-                .foregroundStyle(isOn ? Color.goldText : Color.ink2)
             configuration.title
-                .foregroundStyle(isOn ? Color.primary : Color.ink2)
         }
     }
 }
 
-/// Into's key for this hop, as a capsule beside Mashup: its own key until another is picked ("in Gflat"
-/// picks one too). The same 24 keys as the transition editor's.
+/// Into's key for this hop, as the fork and the code beside Mashup (`⑂ 12B`, docs/design/rows.md, 6): its
+/// own key until another is picked ("in Gflat" picks one too), `ink2`, and `ink1` once it's another. No
+/// capsule. The same 24 keys as the transition editor's.
 private struct JotKeyMenu: View {
     let song: Song
     @Binding var key: MusicalKey?
@@ -1554,28 +1566,22 @@ private struct JotKeyMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: "tuningfork")
-                    .foregroundStyle(isShifted ? Color.goldText : Color.ink2)
                 // No key yet: the fork and the word, never a "?" (docs/design/usability-1.md, 2). The fork
                 // alone said nothing to someone new (the 2026-11-24 walk).
                 if let played {
                     Text(verbatim: KeyName.code(played))
                         .font(.subheadline.monospaced().weight(.semibold))
-                        .foregroundStyle(isShifted ? Color.primary : Color.ink2)
                 } else {
                     Text(.statKey)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.ink2)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(height: 32)
-            .background(isShifted ? Color.surface3 : Color.surface2, in: Capsule())
-            .overlay {
-                Capsule().strokeBorder(Color.starGold.opacity(isShifted ? 0.45 : 0), lineWidth: 1)
-            }
-            .contentShape(Capsule())
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(isShifted ? Color.ink1 : Color.ink2)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(.jotKeyLabel))

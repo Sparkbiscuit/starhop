@@ -2,24 +2,25 @@ import Charts
 import StarhopCore
 import SwiftUI
 
-/// The set page's flow chart (docs/design/m1-screens.md, Sets, "The flow chart"): the shape of an evening.
-/// Energy is a line and points in the songs' key colours over a faint fill of the same, BPM a dashed grey line on its own scale, and each song's
-/// key sits beneath its point. No axis numbers, no gridlines.
+/// The set page's flow chart (docs/design/rows.md, 2): the shape of an evening, on the night with no card,
+/// border or padding box. Its legend is two words with their line samples (Energy solid `ink1`, BPM dashed
+/// `ink3`), then the lines: energy solid in `ink1`, BPM dashed in `ink3` on its own scale. Under them, one
+/// star per song in its key colour, in set order. No axis numbers, no gridlines, no points.
 ///
-/// A self-contained card: `surface1`, radius 16, a hairline and 12pt padding, as wide as it's given and a
-/// fixed height per device (148pt on iPhone, 180 on iPad, 168 on the Mac). The page supplies its own side
-/// margins (16pt on iPhone, 20 on iPad and Mac) and, in a `List`, the row's insets and separator.
+/// As wide as it's given and a fixed height per device (148pt on iPhone, 180 on iPad, 168 on the Mac). The
+/// page supplies its side margins (16pt on iPhone, 20 on iPad and Mac) and, in a `List`, the row's insets
+/// and separator.
 ///
 /// It draws nothing for fewer than two songs, and nothing when no song has an energy or a tempo to plot
 /// (`SetFlow.isChartable`), so the page can mount it unconditionally. Songs missing a value are skipped:
-/// the lines break there, and a song with no key has no badge. VoiceOver reads one element, "Set flow",
+/// the lines break there, and a song with no key has no star. VoiceOver reads one element, "Set flow",
 /// since each song's numbers are on its row. Its identifier is `set.flow`.
 ///
 /// Locked (`onSeePlans`, the free plan's every set but its one: `PlanAllowance.showsFlowChart`), the same
-/// card at the same height shows the set's own lines at 20% with no points, keys or legend, and over them
-/// a line and See Plans (docs/design/plans-screen.md, The locked flow chart). Unlocked, the chart draws
-/// in place with the standard motion. VoiceOver reads it as "Flow chart, with Starhop Pro", with See
-/// Plans as its action; its identifier is `set.flow.locked`.
+/// height shows the set's own lines at 20% with no stars or legend, and over them a line and See Plans
+/// (docs/design/plans-screen.md, The locked flow chart). Unlocked, the chart draws in place with the
+/// standard motion. VoiceOver reads it as "Flow chart, with Starhop Pro", with See Plans as its action;
+/// its identifier is `set.flow.locked`.
 struct SetFlowChart: View {
     let songs: [Song]
     var onSeePlans: (() -> Void)? = nil
@@ -40,40 +41,16 @@ private struct FlowCard: View {
     let onSeePlans: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorScheme) private var colorScheme
 
-    /// The card's width, for working out whether the badges fit.
+    /// The chart's width, for sizing the stars.
     @State private var width: CGFloat = .infinity
 
-    /// The room a small badge needs in its slot, with a little air; scales with the badge.
-    @ScaledMetric(relativeTo: .caption2) private var badgeSlot: CGFloat = 36
-    @ScaledMetric(relativeTo: .caption2) private var badgeHeight: CGFloat = 18
-
-    private static let padding: CGFloat = 12
-    private static let radius: CGFloat = 16
-    /// The air between the lowest mark and the keys' row.
-    private static let keyGap: CGFloat = 6
-    /// The y range the plot shows, a little past 0 to 1 so a point on the lowest or highest value keeps its
-    /// whole dot inside the plot. The energy fill runs down to the bottom of it.
-    private static let yDomain: ClosedRange<Double> = -0.1...1.1
-    /// The colour of the song at a position: its key's, or `ink3` without one.
-    private func keyColor(at position: Int) -> Color {
-        guard flow.slots.indices.contains(position), let key = flow.slots[position].key else { return .ink3 }
-        return KeyPalette.color(key, scheme: colorScheme)
-    }
-
-    /// A run's line, left to right from each song's key colour into the next: the tree's line language
-    /// (desk 2026-11-17-whole-app, item 7). A line's gradient spans its own series, so the stops are placed
-    /// along the run, not the whole chart.
-    private func energyLine(_ run: SetFlow.Run, opacity: Double = 1) -> LinearGradient {
-        let first = Double(run.points.first?.position ?? 0)
-        let span = max(Double(run.points.last?.position ?? 0) - first, 1)
-        let stops = run.points.map { point in
-            Gradient.Stop(color: keyColor(at: point.position).opacity(opacity), location: (Double(point.position) - first) / span)
-        }
-        return LinearGradient(stops: stops, startPoint: .leading, endPoint: .trailing)
-    }
+    /// The air between the lowest line and the stars' row.
+    private static let starGap: CGFloat = 8
+    /// The y range the plot shows, a little past 0 to 1 so a line on the lowest or highest value keeps its
+    /// whole stroke inside the plot.
+    private static let yDomain: ClosedRange<Double> = -0.05...1.05
 
     @WindowDevice private var device
 
@@ -85,22 +62,14 @@ private struct FlowCard: View {
         }
     }
 
-    /// Badges while the set is small enough for them, on iPhone 8 songs and on iPad and Mac 16; past that, a
-    /// dot. At accessibility sizes the badges would outgrow their slots, so they're dots there too, and a
-    /// narrow card (a split view) falls back to dots rather than let badges touch.
-    private var showsBadges: Bool {
-        guard !dynamicTypeSize.isAccessibilitySize else { return false }
-        guard flow.count <= (device == .phone ? 8 : 16) else { return false }
-        return (width - 2 * Self.padding) / CGFloat(max(flow.count, 1)) >= badgeSlot
-    }
-
-    /// One slot's width, for sizing the dots.
+    /// One slot's width, for sizing the stars.
     private var slotWidth: CGFloat {
-        (min(width, 4000) - 2 * Self.padding) / CGFloat(max(flow.count, 1))
+        min(width, 4000) / CGFloat(max(flow.count, 1))
     }
 
-    private var dotSize: CGFloat {
-        min(8, max(3, slotWidth - 3))
+    /// A star: 7pt, smaller when a long set leaves less room per song, never under 3.
+    private var starSize: CGFloat {
+        min(7, max(3, slotWidth - 3))
     }
 
     private var animation: Animation? {
@@ -115,21 +84,15 @@ private struct FlowCard: View {
                 open
             }
         }
-        .background(Color.surface1, in: .rect(cornerRadius: Self.radius, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                .strokeBorder(Color.hairline, lineWidth: 1)
-        }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(animation, value: onSeePlans == nil)
     }
 
     private var open: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             legend
             chart(marks: true)
         }
-        .padding(Self.padding)
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .accessibilityElement(children: .ignore)
@@ -161,14 +124,13 @@ private struct FlowCard: View {
             .buttonStyle(.secondary)
             .accessibilityIdentifier("set.flow.seePlans")
         }
-        .padding(Self.padding)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, minHeight: height)
         .background {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 legend.hidden()
                 chart(marks: false)
             }
-            .padding(Self.padding)
             .opacity(0.2)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -187,7 +149,7 @@ private struct FlowCard: View {
         HStack(spacing: 14) {
             if flow.hasEnergy {
                 LegendEntry(label: Text(.flowLegendEnergy)) {
-                    Capsule().fill(Color.ink1).frame(width: 10, height: 2)
+                    Capsule().fill(Color.ink1).frame(width: 14, height: 2)
                 }
             }
             if flow.hasTempo {
@@ -201,21 +163,17 @@ private struct FlowCard: View {
 
     // MARK: - Chart
 
-    /// The lines, and with `marks` the points and keys too (the locked card draws only the lines).
+    /// The x scale: the first song at the leading edge and the last at the trailing one, inset by half a star
+    /// so each star is whole.
+    private var positions: ClosedRange<Double> {
+        0...Double(max(flow.count - 1, 1))
+    }
+
+    /// The two lines, and with `marks` the stars too (the locked chart draws only the lines).
     private func chart(marks: Bool) -> some View {
         Chart {
             ForEach(flow.energyRuns) { run in
                 if run.points.count > 1 {
-                    ForEach(run.points) { point in
-                        AreaMark(
-                            x: .value("Position", Double(point.position)),
-                            yStart: .value("Base", Self.yDomain.lowerBound),
-                            yEnd: .value("Energy", point.fraction),
-                            series: .value("Run", "energy-area-\(run.id)")
-                        )
-                        .interpolationMethod(.monotone)
-                        .foregroundStyle(energyLine(run, opacity: 0.1))
-                    }
                     ForEach(run.points) { point in
                         LineMark(
                             x: .value("Position", Double(point.position)),
@@ -223,7 +181,7 @@ private struct FlowCard: View {
                             series: .value("Run", "energy-line-\(run.id)")
                         )
                         .interpolationMethod(.monotone)
-                        .foregroundStyle(energyLine(run))
+                        .foregroundStyle(Color.ink1)
                         .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                     }
                 }
@@ -238,72 +196,45 @@ private struct FlowCard: View {
                         )
                         .interpolationMethod(.monotone)
                         .foregroundStyle(Color.ink3)
-                        .lineStyle(StrokeStyle(lineWidth: 1, lineCap: .round, dash: [4, 3]))
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4]))
                     }
                 }
             }
-            if marks {
-                ForEach(flow.energyPoints) { point in
-                    PointMark(x: .value("Position", Double(point.position)), y: .value("Energy", point.fraction))
-                        .symbolSize(CGSize(width: 6, height: 6))
-                        .foregroundStyle(keyColor(at: point.position))
-                }
-                ForEach(flow.tempoPoints) { point in
-                    PointMark(x: .value("Position", Double(point.position)), y: .value("BPM", point.fraction))
-                        .symbolSize(CGSize(width: 3, height: 3))
-                        .foregroundStyle(Color.ink3)
-                }
-            }
         }
-        .chartXScale(domain: flow.positionDomain)
-        // The plot is the whole chart; the scale stops short of its bottom, which is the keys' row.
-        .chartYScale(domain: Self.yDomain, range: .plotDimension(startPadding: keyRowHeight + Self.keyGap, endPadding: 0))
+        .chartXScale(domain: positions, range: .plotDimension(startPadding: starSize / 2, endPadding: starSize / 2))
+        // The plot is the whole chart; the scale stops short of its bottom, which is the stars' row.
+        .chartYScale(domain: Self.yDomain, range: .plotDimension(startPadding: starSize + Self.starGap, endPadding: 0))
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
         .chartOverlay { proxy in
-            if marks { keys(proxy) }
+            if marks { stars(proxy) }
         }
         .frame(maxHeight: .infinity)
-        // The marks move with the standard motion when the set changes, and not at all with Reduce Motion
+        // The lines move with the standard motion when the set changes, and not at all with Reduce Motion
         // (this overrides a transaction a list's own insert or move brings with it).
         .animation(animation, value: flow)
     }
 
-    // MARK: - Keys
+    // MARK: - Stars
 
-    /// The height of the row the keys sit in: a small badge's, or a dot's.
-    private var keyRowHeight: CGFloat {
-        showsBadges ? badgeHeight : dotSize
-    }
-
-    /// Each song's key under its point, along the bottom of the plot: a small badge, or a dot in the key's
-    /// colour. Placed from the chart's own x positions, so each sits exactly under its mark. A song with
-    /// no key has none.
-    private func keys(_ proxy: ChartProxy) -> some View {
+    /// Each song's star in its key colour, in set order along the bottom of the plot, placed from the chart's
+    /// own x positions so each sits exactly under its song's place on the lines. A song with no key has none.
+    private func stars(_ proxy: ChartProxy) -> some View {
         GeometryReader { geometry in
             if let plotFrame = proxy.plotFrame {
                 let plot = geometry[plotFrame]
                 ForEach(flow.keyedSlots) { slot in
                     if let key = slot.key, let x = proxy.position(forX: Double(slot.position)) {
-                        keyMark(key)
-                            .position(x: plot.minX + x, y: plot.maxY - keyRowHeight / 2)
+                        Circle()
+                            .fill(KeyPalette.color(key, scheme: colorScheme))
+                            .frame(width: starSize, height: starSize)
+                            .position(x: plot.minX + x, y: plot.maxY - starSize / 2)
                     }
                 }
             }
         }
         .allowsHitTesting(false)
-    }
-
-    @ViewBuilder
-    private func keyMark(_ key: MusicalKey) -> some View {
-        if showsBadges {
-            KeyBadge(key, size: .small)
-        } else {
-            Circle()
-                .fill(KeyPalette.color(key, scheme: colorScheme))
-                .frame(width: dotSize, height: dotSize)
-        }
     }
 }
 
@@ -314,24 +245,24 @@ private struct LegendEntry<Mark: View>: View {
     @ViewBuilder let mark: Mark
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 5) {
             mark
             label
-                .font(.caption2)
+                .font(.caption)
                 .foregroundStyle(Color.ink2)
         }
     }
 }
 
-/// The BPM line's sample: 10pt, 1.5pt, dashed [4, 3] like the line itself.
+/// The BPM line's sample: 14pt, 1.5pt, dashed [4, 4] like the line itself.
 private struct LegendDash: View {
     var body: some View {
         Path { path in
             path.move(to: CGPoint(x: 0, y: 1))
-            path.addLine(to: CGPoint(x: 10, y: 1))
+            path.addLine(to: CGPoint(x: 14, y: 1))
         }
-        .stroke(Color.ink3, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        .frame(width: 10, height: 2)
+        .stroke(Color.ink3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+        .frame(width: 14, height: 2)
     }
 }
 

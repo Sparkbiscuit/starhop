@@ -147,9 +147,12 @@ extension KnownIssue {
                    place: .labels(#"^(\d+ BPM|BPM unknown)$"#))
     }
 
-    /// Try Next's mix line in the iPad inspector ("122 to 122 BPM (±0.0%), both 6A, same energy, keys
-    /// estimated"), which the audit predicts clipped at larger sizes; it isn't the file line's.
+    /// Try Next's mix line in the iPad inspector ("Should work: 122 to 122 BPM (±0.0%), both 6A, same energy,
+    /// keys estimated"), which the audit predicts clipped at larger sizes; it isn't the file line's. Since the
+    /// rows redesign (docs/design/rows.md, 3) the band's word leads the line, and for Needs a trick the trick
+    /// comes before the tempo ("Needs a trick: ride the pitch, 145 to 153 BPM …").
     static var tryNextMixLine: KnownIssue {
-        KnownIssue(name: "Try Next's mix line in the iPad inspector", types: .textClipped, place: .labels(#"^\d+ to \d+ BPM"#))
+        KnownIssue(name: "Try Next's mix line in the iPad inspector", types: .textClipped,
+                   place: .labels(#"^([A-Z][a-z]+( [a-z]+)*: )?([^:]+, )?\d+ to \d+ BPM"#))
     }
 }

@@ -61,7 +61,7 @@ final class ListenTests: StarhopUITestCase {
         XCTAssertEqual(byID(app, "jot.into").placeholderValue, "Listen for the next song")
         XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard after a match")
         attachShot("listen-from-matched")
-        try audit(app, "Jot, From heard", known: [.chips, .jotChips, .jotArtists] + padResults, modal: true)
+        try audit(app, "Jot, From heard", known: [.jotArtists] + padResults, modal: true)
 
         byID(app, "jot.listen.into").tap()
         waitFor(byID(app, "jot.listen.savesAsHeard"), "Saves as Heard, both songs heard", settle: 1)
@@ -69,7 +69,7 @@ final class ListenTests: StarhopUITestCase {
         let notes = byID(app, "jot.notes")
         XCTAssertTrue(notes.placeholderValue?.hasPrefix("Heard ") == true, "the dated note: \(notes.placeholderValue ?? "none")")
         attachShot("listen-both-matched")
-        try audit(app, "Jot, both heard", known: [.chips, .jotChips, .jotArtists] + padResults, modal: true)
+        try audit(app, "Jot, both heard", known: [.jotArtists] + padResults, modal: true)
 
         let save = byID(app, "jot.save")
         XCTAssertTrue(save.isEnabled, "Save, once both songs are in")
@@ -177,7 +177,9 @@ final class ListenTests: StarhopUITestCase {
         XCTAssertTrue(field(app, "Into", holds: "Saving Up").exists, "Saving Up's chip in Into")
         let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityLarge)
         let title = UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).lineHeight
-        let artist = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).lineHeight
+        // The artists are 14pt scaled as `.subheadline` scales (a song line's, docs/design/rows.md, 6).
+        let artistSize = UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: 14, compatibleWith: traits)
+        let artist = UIFont.systemFont(ofSize: artistSize).lineHeight
         // The element is the names alone (title, then artists): one line of each is `title + artist`. The
         // phone's field holds Ritual's artists on two lines or more; the iPad's sheet is wide enough for one.
         XCTAssertGreaterThanOrEqual(chip.frame.height, title + (isPad ? 0.9 : 1.8) * artist,
@@ -199,15 +201,10 @@ final class ListenTests: StarhopUITestCase {
 }
 
 extension KnownIssue {
-    /// The Mashup capsule and the hop's relation word, which these tests are the first to audit with songs in
-    /// Jot: Mashup is a 32pt capsule; "Relative" is a `.caption2` relation chip, as `chips` describes, in
-    /// words. Left to Jot's owner (2026-11-18). The song chips' own words left this list when they wrapped at
-    /// accessibility sizes (JotChip, `testLargeTextChipsWrap`).
-    static var jotChips: KnownIssue {
-        KnownIssue(name: "Jot's Mashup capsule and the relation word as the audit predicts them",
-                   types: [.textClipped, .dynamicType],
-                   place: .labels("^(Mashup|Relative)$"))
-    }
+    // `jotChips` (Mashup's 32pt capsule and the `.caption2` relation chip, 2026-11-18) and `chips` left these
+    // audits with the rows redesign (docs/design/rows.md, 6): both are words now, and the audits with one song
+    // heard and with both stopped reading them as clipped or partial Dynamic Type (2026-11-28). The song
+    // chips' own words left the list when they wrapped at accessibility sizes (JotChip, `testLargeTextChipsWrap`).
 
     /// A chip's artists below accessibility sizes: one line by design (JotChip, "keep sizes below accessibility
     /// as they are"), so a long list ("Tiësto, Jonas Blue & Rita Ora" beside the key and Clear) ends in "…" and

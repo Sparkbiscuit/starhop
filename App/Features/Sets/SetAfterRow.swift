@@ -42,18 +42,19 @@ enum SetAfterSuggestions {
     }
 }
 
-/// One row of the After list: the art (one tap plays the preview), the title and artists, and either how the
-/// last song relates to it with its flames (a saved transition: RelationChips, neutral once proven) or the
-/// mix check's band and line (a suggestion).
+/// One row of the After list, on the night like the song lines above it, its art in their art column: the
+/// art (one tap plays the preview), the title and artists, and either how the last song relates to it in
+/// words with its flames (a saved transition) or the mix check's band line (a suggestion).
 /// Trailing a 44pt gold plus that adds it to the end of the set, with a light impact.
 struct SetAfterRow: View {
     let candidate: SetAfterCandidate
-    /// The set's last song, which the chips compare against.
+    /// The set's last song, which the words compare against.
     let last: Song
     let setlist: Setlist
 
     @Environment(LibraryActions.self) private var actions
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
 
     private var song: Song { candidate.song }
 
@@ -68,10 +69,7 @@ struct SetAfterRow: View {
 
     @ViewBuilder
     private var saved: some View {
-        RelationChips(
-            from: last, to: song, transition: candidate.transition,
-            proven: candidate.transition.map(MapText.isProven) ?? false
-        )
+        RelationWords(from: last, to: song, transition: candidate.transition, wraps: dynamicTypeSize.isAccessibilitySize)
         if let transition = candidate.transition {
             Flames(transition.rating.value)
         }
@@ -79,15 +77,15 @@ struct SetAfterRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            PreviewButton(song: song, style: .artwork, artSize: 40)
+            PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
             VStack(alignment: .leading, spacing: 2) {
                 // One line each; at accessibility sizes the names wrap and the row grows with them.
                 Text(verbatim: song.display.title)
-                    .font(.body)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 Text(verbatim: song.display.artists)
-                    .font(.subheadline)
+                    .font(.system(size: artistSize))
                     .setSecondaryText()
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 Group {

@@ -227,11 +227,11 @@ private struct Scrubber: View {
     var body: some View {
         let fraction = dragFraction ?? (canSeek ? min(max(elapsed / duration, 0), 1) : 0)
         let shown = canSeek ? fraction * duration : elapsed
-        let template = duration >= 3600 ? "\(RelationChips.minus)0:00:00" : "\(RelationChips.minus)00:00"
+        let template = duration >= 3600 ? "\(RelationWords.minus)0:00:00" : "\(RelationWords.minus)00:00"
         HStack(spacing: 8) {
             time(PlaybackClock.text(shown), template: template, alignment: .leading)
             track(fraction)
-            time(canSeek ? RelationChips.minus + PlaybackClock.text(max(0, duration.rounded(.down) - shown.rounded(.down))) : "",
+            time(canSeek ? RelationWords.minus + PlaybackClock.text(max(0, duration.rounded(.down) - shown.rounded(.down))) : "",
                  template: template, alignment: .trailing)
         }
         .font(.caption2.monospacedDigit())

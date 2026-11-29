@@ -962,11 +962,9 @@ private struct StarNameplate: View {
 }
 
 /// The key a song is played in on its way in (the key-shift gate): a tuning fork and the code, in the
-/// played key's colour on a 16% tint of it.
+/// played key's colour, with no box (docs/design/rows.md, 1).
 private struct PlayedKeyBadge: View {
     let key: MusicalKey
-
-    private let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
 
     var body: some View {
         HStack(spacing: 3) {
@@ -974,44 +972,27 @@ private struct PlayedKeyBadge: View {
                 .imageScale(.small)
             Text(verbatim: KeyName.code(key))
         }
-        .font(.system(.caption, design: .monospaced, weight: .semibold))
+        .font(.system(.footnote, design: .monospaced, weight: .semibold))
         .foregroundStyle(KeyPalette.color(key, scheme: .dark))
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
-        .background(KeyPalette.base(key).opacity(0.16), in: shape)
         .accessibilityHidden(true)
     }
 }
 
-/// The nameplate's key: `KeyBadge`'s look, in a text style so it follows Dynamic Type all the way. With no
-/// key yet, the badge's shape in a solid `ink3` outline, empty, or holding a small spinner while the song
-/// waits to be analysed (docs/design/usability-1.md, 2).
+/// The nameplate's key: `KeyBadge`'s look (docs/design/rows.md, 1), the code alone in its key colour, in a
+/// text style so it follows Dynamic Type all the way. With no key yet, the code's room left blank, or a
+/// small spinner where the code would be while the song waits to be analysed (docs/design/usability-1.md, 2).
 private struct NameplateKey: View {
     let key: MusicalKey?
     var songID: String?
 
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    private let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
-
     var body: some View {
-        // "12B" sets the size, so an empty badge is as big as a full one.
+        // "12B" sets the size, transparent, so an empty key takes the room a full one does.
         Text(verbatim: key.map(KeyName.code) ?? "12B")
-            .font(.system(.caption, design: .monospaced, weight: .semibold))
+            .font(.system(.footnote, design: .monospaced, weight: .semibold))
             .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? .clear)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(key.map { KeyPalette.base($0).opacity(KeyPalette.fillOpacity(KeyPalette.Scheme.dark)) } ?? .clear, in: shape)
-            .overlay {
-                if key != nil {
-                    shape.strokeBorder(
-                        key.map { KeyPalette.base($0).opacity(KeyPalette.strokeOpacity(highContrast: contrast == .increased)) } ?? Color.hairline,
-                        lineWidth: 1
-                    )
-                } else {
-                    shape.strokeBorder(Color.ink3, style: EmptyKeyBadge.outline)
-                    if let songID { KeyFindingSpinner(songID: songID) }
-                }
+            .opacity(key == nil ? 0 : 1)
+            .overlay(alignment: .leading) {
+                if key == nil, let songID { KeyFindingSpinner(songID: songID) }
             }
             .accessibilityHidden(key == nil)
     }

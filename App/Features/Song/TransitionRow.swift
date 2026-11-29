@@ -1,10 +1,11 @@
 import StarhopCore
 import SwiftUI
 
-/// A saved transition on the Song screen (docs/design/m0-screens.md, Components, TransitionRow): the other
-/// song's art (it previews), title and artists, its key badge and BPM, how the two relate (RelationChips),
-/// and the flames at the trailing edge, a gold star before them when it's starred. An idea shows a bulb and
-/// "Idea", one heard out shows an ear, a mashup the merge arrows.
+/// A saved transition on the Song screen (docs/design/rows.md, 4), on the night with no card, border or
+/// divider: the other song's art (44pt; it previews), its title (17 semibold) over its artists (14, `ink2`),
+/// then how the two relate in words (13, `ink2`); trailing, its key's code and BPM on one line and the
+/// flames under them, a gold star before the flames when it's starred. An idea keeps its bulb and "Idea", one
+/// heard out its ear, a mashup the merge arrows and "Mashup", before the words. 9pt above and below.
 ///
 /// Tapping it opens the transition, to rate and edit it (docs/design/m1-screens.md, call 1): the sheet on
 /// iPhone, the inspector elsewhere. The art still previews, and the other song is one step away in the
@@ -25,38 +26,33 @@ struct TransitionRow: View {
     @Environment(LibraryModel.self) private var library
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var bpmColumn: CGFloat = 40
+    @ScaledMetric(relativeTo: .subheadline) private var artistSize: CGFloat = 14
 
     /// The song whose page this is: the transition's other end.
     private var this: Song? {
         library.song(transition.from == other.id ? transition.to : transition.from)
     }
 
-    /// Rated, tested or played: the chips go neutral.
-    private var isProven: Bool {
-        transition.rating.value > 0 || transition.status >= .tested
-    }
-
     var body: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
         // The whole row is the button, so it highlights end to end; the art is its own button on top, where
         // the row leaves it room.
         Button {
             app.editTransition(transition.id)
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: stacked ? .top : .center, spacing: 12) {
                 Color.clear
                     .frame(width: 44, height: 44)
-                    .padding(.top, 2)
                 Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        stacked
+                    if stacked {
+                        self.stacked
                     } else {
                         regular
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 9)
             .contentShape(Rectangle())
             // The row keeps its own colours rather than the button's tint.
             .foregroundStyle(Color.primary)
@@ -67,9 +63,9 @@ struct TransitionRow: View {
         .accessibilityAction(named: Text(.mapShowSong)) { app.showSong(other.id) }
         .accessibilityAction(named: Text(.commandShowOnMap)) { app.showOnMap(other.id) }
         .contextMenu { menu }
-        .overlay(alignment: .topLeading) {
+        .overlay(alignment: stacked ? .topLeading : .leading) {
             PreviewButton(song: other, style: .artwork, artSize: 44)
-                .padding(.top, 6)
+                .padding(.top, stacked ? 9 : 0)
         }
     }
 
@@ -104,59 +100,56 @@ struct TransitionRow: View {
         .disabled(!player.canPlay(other))
     }
 
+    /// The names and the words, then the key, BPM and flames trailing.
     private var regular: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .center, spacing: 8) {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: other.display.title)
-                    .font(.body)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                SongRowFacts(song: other)
+                Text(verbatim: other.display.artists)
+                    .font(.system(size: artistSize))
+                    .foregroundStyle(.ink2)
+                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    marks
+                    words(wrapping: false)
+                }
             }
-            Text(verbatim: other.display.artists)
-                .font(.subheadline)
-                .foregroundStyle(.ink2)
-                .lineLimit(1)
-            HStack(spacing: 8) {
-                chips
-                marks
-                Spacer(minLength: 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 6) {
+                SongRowFacts(song: other)
                 starAndFlames
             }
-            .padding(.top, 3)
+            .fixedSize()
         }
     }
 
+    /// Accessibility sizes: everything in one column, wrapping rather than cut, so nothing pushes the
+    /// inspector past its edges (the 360pt inspector at AX5).
     private var stacked: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: other.display.title)
-                .font(.body)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
             Text(verbatim: other.display.artists)
-                .font(.subheadline)
+                .font(.system(size: artistSize))
                 .foregroundStyle(.ink2)
             SongRowFacts(song: other)
-            // The chips, marks and flames don't shrink, so where a row is too narrow for them side by side
-            // (the 360pt inspector at AX5) they go one under the other rather than pushing the whole
-            // inspector past its edges.
-            chips(wrapping: true)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     marks
-                    starAndFlames
+                    words(wrapping: true)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     marks
-                    starAndFlames
+                    words(wrapping: true)
                 }
             }
+            starAndFlames
         }
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var chips: some View {
-        chips(wrapping: false)
     }
 
     /// A starred transition's gold star (10pt) before its flames. VoiceOver hears it in the row's label.
@@ -173,11 +166,11 @@ struct TransitionRow: View {
     }
 
     @ViewBuilder
-    private func chips(wrapping: Bool) -> some View {
+    private func words(wrapping: Bool) -> some View {
         if let this {
             switch direction {
-            case .into: RelationChips(from: this, to: other, transition: transition, proven: isProven, wraps: wrapping)
-            case .from: RelationChips(from: other, to: this, transition: transition, proven: isProven, wraps: wrapping)
+            case .into: RelationWords(from: this, to: other, transition: transition, wraps: wrapping)
+            case .from: RelationWords(from: other, to: this, transition: transition, wraps: wrapping)
             }
         }
     }
@@ -195,7 +188,7 @@ struct TransitionRow: View {
         if transition.starred { parts.append(String(localized: .transitionStarred)) }
         if let this {
             let (from, to) = direction == .into ? (this, other) : (other, this)
-            let relation = RelationChips.accessibilityLabel(
+            let relation = RelationWords.accessibilityLabel(
                 key: Camelot.keyRelation(from.effectiveKey, to.effectiveKey),
                 tempo: Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
             )
@@ -204,7 +197,7 @@ struct TransitionRow: View {
         return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
     }
 
-    /// Idea, heard and mashup, as shapes with words for VoiceOver (colour never works alone).
+    /// Idea, heard and mashup, as glyphs with words (colour never works alone), in `ink2`.
     @ViewBuilder
     private var marks: some View {
         let isIdea = transition.status == .idea
@@ -213,8 +206,8 @@ struct TransitionRow: View {
         if isIdea || isHeard || isMashup {
             HStack(spacing: 6) {
                 if isMashup {
-                    // With its word, as Jot has it: alone at caption size the merge mark read as a stray
-                    // character (desk 2026-11-17-whole-app, Mac addendum).
+                    // With its word, as Jot has it: alone the merge mark read as a stray character (desk
+                    // 2026-11-17-whole-app, Mac addendum).
                     HStack(spacing: 2) {
                         Image(systemName: "arrow.triangle.merge")
                         Text(.transitionKindMashup)
@@ -235,7 +228,7 @@ struct TransitionRow: View {
                     .accessibilityLabel(Text(.transitionStatusIdea))
                 }
             }
-            .font(.caption.weight(.medium))
+            .font(.footnote)
             .foregroundStyle(.ink2)
             .lineLimit(1)
             .fixedSize()
