@@ -3,12 +3,14 @@
 // an empty frame, the bar and its time, the music's section and hits, and three ruled lines. Nothing is pre-filled:
 // the board is Nick's. Letter landscape, light, thin grey lines, so a pencil reads on an iPad.
 //
-// The AD's version (ad-trailer, ad-app-preview) fills the same pages for Nick to compare: a frame per panel from the
-// demo store's raw shots (cropped, zoomed, marked: a coral ring and arrow for a tap, a dashed box for a push, motion
-// lines for a pan) or a few-line sketch where no shot exists, the caption set in Starhop Semibold, and what happens.
+// The merged boards (merged-trailer, merged-social, merged-app-preview) are Nick's storyboard and the AD's as one board
+// per version: the ads (16:9 trailer, 9:16 social cut) are previz stills of one 3D disc galaxy (previz.py, run first),
+// with no phone and no screens; the App Preview keeps the demo store's screens under their captions, never a phone outline.
+// Captions are set in Starhop Semibold. The AD's first boards (ad-trailer, ad-app-preview) are in git history.
 //
-//   Tools/promo/storyboard/build.sh     writes docs/marketing/store/storyboard/{trailer,app-preview,ad-trailer,ad-app-preview}.pdf
-//                                       and a PNG per page
+//   python3 -I Tools/promo/storyboard/previz.py   the galaxy stills and the badge, into build/promo/previz/
+//   Tools/promo/storyboard/build.sh               writes docs/marketing/store/storyboard/{trailer,app-preview}.pdf (blank)
+//                                                 and merged-{trailer,social,app-preview}.pdf, with a PNG per page
 import CoreGraphics
 import CoreText
 import Foundation
@@ -157,6 +159,35 @@ func timeline(_ ctx: CGContext, y: Double, showing: [Panel], cut: ClosedRange<In
     }
 }
 
+// The social cut (build/music/v3/sketches/starhop-v3-social-25.m4a, 23.8 s): the song's bar 12, the drop 1.9 s in,
+// bars 13 to 20, then the G minor button (the full take's bars 25 to 28) from 17.14 s.
+let socialLength = 23.8
+let socialSegments: [(label: String, from: Double, to: Double, section: Section)] =
+    (12...20).map { b in ("\(b)", t(Double(b)) - t(12), t(Double(b + 1)) - t(12), section(b)) }
+    + [("Button, then the ring-out", t(21) - t(12), socialLength, .ringOut)]
+
+func socialTimeline(_ ctx: CGContext, y: Double, showing: [Panel]) {
+    let x0 = margin, w = W - margin * 2, h = 14.0, unit = w / socialLength
+    for seg in socialSegments {
+        let x = x0 + seg.from * unit, bw = (seg.to - seg.from) * unit
+        fillRect(ctx, CGRect(x: x, y: y, width: bw - 0.6, height: h), fill(seg.section))
+        text(ctx, seg.label, x + bw / 2, y + 2.5, font(6.5, 0.2), ink2, align: 0.5)
+    }
+    for (at, name, red) in [(t(13) - t(12), "THE DROP", true), (9.52, "Vocal hook", false), (15.24, "Fill", false), (17.14, "Button", false)] {
+        let x = x0 + at * unit
+        let tri = CGMutablePath(); tri.move(to: CGPoint(x: x, y: y - 1)); tri.addLine(to: CGPoint(x: x - 3, y: y - 6)); tri.addLine(to: CGPoint(x: x + 3, y: y - 6)); tri.closeSubpath()
+        ctx.saveGState(); ctx.addPath(tri); ctx.setFillColor(red ? dropRed : ink2); ctx.fillPath(); ctx.restoreGState()
+        text(ctx, name, x + 5, y - 11, font(6.5, 0.4), red ? dropRed : ink2)
+    }
+    text(ctx, "The song's bars 12 to 20, then its G minor button", x0, y + h + 2, font(6.5), ink2)
+    text(ctx, "23.8 s", x0 + w, y + h + 2, font(6.5), ink2, align: 1)
+    let real = showing.filter { !$0.spare }
+    if let first = real.first, let last = real.last, let a = first.previewStart, let b = last.previewStart {
+        let xa = x0 + a * unit, xb = min(x0 + w, x0 + (b + last.end - last.start) * unit)
+        stroke(ctx, CGPath(rect: CGRect(x: xa, y: y - 0.5, width: xb - xa, height: h + 1), transform: nil), ink, 1.2)
+    }
+}
+
 struct Board {
     var file: String
     var title: String
@@ -170,6 +201,9 @@ struct Board {
     var cut: ClosedRange<Int>?
     var social = false                // the timeline shows the social cut
     var clock = "Song"                // the second time row's name, where panels run on their own clock
+    var socialClock = false           // the strip is the 23.8 s social cut, not the whole song
+    var rows = 1                      // rows of four panels a page (two for 16:9 frames)
+    var per: Int { perPage * rows }
 }
 
 func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: Int) {
@@ -177,13 +211,16 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
     text(ctx, board.title, margin, 20, font(13, 0.4), ink)
     text(ctx, "Page \(number) of \(pages)", W - margin, 22, font(8.5), ink2, align: 1)
     text(ctx, board.subtitle, margin, 37, font(8), ink2)
-    let panels = Array(board.panels[(page * perPage)..<min(board.panels.count, (page + 1) * perPage)])
-    timeline(ctx, y: 86, showing: panels, cut: board.cut, social: board.social)
+    let panels = Array(board.panels[(page * board.per)..<min(board.panels.count, (page + 1) * board.per)])
+    if board.socialClock { socialTimeline(ctx, y: 86, showing: panels) } else {
+        timeline(ctx, y: 86, showing: panels, cut: board.cut, social: board.social)
+    }
 
-    let top = 122.0
+    let top = 122.0, rowH = (H - 26 - top) / Double(board.rows)
     for (i, p) in panels.enumerated() {
-        let x = margin + Double(i) * (panelW + gutter)
-        var y = top
+        let x = margin + Double(i % perPage) * (panelW + gutter)
+        let rowTop = top + Double(i / perPage) * rowH
+        var y = rowTop
         if p.spare {
             text(ctx, "Spare", x, y, font(11, 0.4), ink3)
             y += board.cut != nil ? 44 : 34   // level with the others' frames
@@ -203,7 +240,7 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
             let nw = CTLineGetTypographicBounds(CTLineCreateWithAttributedString(NSAttributedString(string: name, attributes: [kCTFontAttributeName as NSAttributedString.Key: nf])), nil, nil, nil)
             fillRect(ctx, CGRect(x: x, y: y + 16, width: nw + 10, height: 12), fill(s), radius: 3)
             text(ctx, name, x + 5, y + 17.5, nf, ink)
-            if let h = hit(p.bars.lowerBound) {
+            if let h = hit(p.bars.lowerBound), !(board.socialClock && p.label != nil) {
                 let isDrop = p.bars.lowerBound == 13
                 text(ctx, (isDrop ? "\u{25BC} " : "\u{25B8} ") + h, x + nw + 16, y + 17.5, font(7.5, isDrop ? 0.5 : 0.3), isDrop ? dropRed : ink)
             }
@@ -211,13 +248,13 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
         }
         // The portrait frame, as wide as the panel allows.
         let landH = board.landscape ? panelW * 0.70 * 9 / 16 : 0
-        let linesH = p.fill != nil || board.filled ? 112.0 : 3 * 22.0
-        let maxH = H - 26 - y - linesH - 10 - (board.landscape ? landH + 16 : 0)
+        let linesH = p.fill != nil || board.filled ? (board.rows > 1 ? 92.0 : 112.0) : 3 * 22.0
+        let maxH = rowTop + rowH - y - linesH - 10 - (board.landscape ? landH + 16 : 0)
         let fh = min(maxH, panelW / board.frameAspect)
         let fw = fh * board.frameAspect
         let frame = CGRect(x: x + (panelW - fw) / 2, y: y, width: fw, height: fh)
         let r = board.phone ? fw * 0.09 : 4
-        if let f = p.fill { drawFrame(ctx, frame, f, wide: false, radius: r) }
+        if let f = p.fill { drawFrame(ctx, frame, f, wide: board.frameAspect > 1, radius: r) }
         stroke(ctx, CGPath(roundedRect: frame, cornerWidth: r, cornerHeight: r, transform: nil), p.spare ? ink3 : frameLine, 0.8,
                dash: p.spare ? [3, 3] : [])
         if p.fill != nil { formatLabel(ctx, board.frameName, right: frame.maxX - 5, bottom: frame.maxY - 4) } else {
@@ -235,7 +272,7 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
             y += landH + 16
         }
         if let f = p.fill {
-            filledLines(ctx, f, x: x, y: y)
+            filledLines(ctx, f, x: x, y: y, most: board.rows > 1 ? 3 : 4)
             continue
         }
         if board.filled { continue }
@@ -254,7 +291,7 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
 /// One PDF (and a PNG a page) from one board, or several in a row: the first board names the file.
 func render(_ boards: Board..., to dir: URL) {
     let file = boards[0].file
-    let counts = boards.map { ($0.panels.count + perPage - 1) / perPage }, pages = counts.reduce(0, +)
+    let counts = boards.map { ($0.panels.count + $0.per - 1) / $0.per }, pages = counts.reduce(0, +)
     var box = CGRect(x: 0, y: 0, width: W, height: H)
     let pdfURL = dir.appending(path: file + ".pdf")
     guard let pdf = CGContext(pdfURL as CFURL, mediaBox: &box, [kCGPDFContextTitle: boards[0].title, kCGPDFContextCreator: "Starhop"] as CFDictionary) else { fatalError("pdf") }
@@ -318,15 +355,19 @@ struct Fill {
     var social = false                               // the apps cover the top tenth and the bottom fifth: caption and screen sit lower
     var onScreen: String
     var notes: String
+    var edge = true                                  // the 12% hairline round a screen; off where nothing may trace a phone
 }
 
 let rawRoot = ProcessInfo.processInfo.environment["PROMO_RAW"] ?? "build/storeshots/raw"
+/// The ads' stills of the galaxy (Tools/promo/storyboard/previz.py): "previz/<shot>-16x9.png" and "-9x16.png".
+let previzRoot = "build/promo"
 struct Shot { let image: CGImage; let w: Double; let h: Double }   // w, h: the original's pixels
 var shots: [String: Shot] = [:]
 /// A raw store frame, at most 1600 px and JPEG inside, so the PDF carries each shot once and small.
 func shot(_ name: String) -> Shot? {
     if let s = shots[name] { return s }
-    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: rawRoot).appending(path: name) as CFURL, nil),
+    let root = name.hasPrefix("previz/") ? previzRoot : rawRoot
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: root).appending(path: name) as CFURL, nil),
           let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
           let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int,
           let small = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -441,6 +482,13 @@ func hopArc(_ ctx: CGContext, _ a: CGPoint, _ b: CGPoint, lift: Double, w: Doubl
     star(ctx, a, w * 1.3, 0x7FD6A0); star(ctx, b, w * 1.3, 0xF59AC8)
 }
 
+/// Apple's "Download on the App Store" badge, black (docs/marketing/store/badges), rendered unaltered by previz.py.
+let badge: CGImage? = {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: "build/promo/previz/badge-app-store-black.png") as CFURL, nil)
+    else { print("missing the badge: run Tools/promo/storyboard/previz.py"); return nil }
+    return CGImageSourceCreateImageAtIndex(src, 0, nil)
+}()
+
 /// lock and island are drawn into a phone screen's rect; wordmark and endCard onto the whole frame.
 func drawSketch(_ ctx: CGContext, _ r: CGRect, _ k: Sketch) {
     let w = r.width, h = r.height
@@ -483,12 +531,18 @@ func drawSketch(_ ctx: CGContext, _ r: CGRect, _ k: Sketch) {
             text(ctx, "Mixed In", mixed.midX, y3 - w * 0.032, font(w * 0.05, 0.5), rgb(0x1A1A1A), align: 0.5)
         }
     case .wordmark, .endCard:
-        let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX, cy = r.midY - s * 0.06
+        // Tall frames keep the card above the apps' bottom bars (video.md: above 1400 of 1920).
+        let tall = h > w
+        let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX, cy = tall ? r.minY + h * 0.4 : r.midY - s * 0.06
         hopArc(ctx, CGPoint(x: cx - s * 0.25, y: cy - s * 0.12), CGPoint(x: cx + s * 0.19, y: cy - s * 0.17), lift: s * 0.11, w: max(0.8, s * 0.008))
         text(ctx, "Starhop", cx, cy - s * 0.09, face(s * 0.17), white, align: 0.5)
-        if k == .endCard {
-            text(ctx, "On the App Store", cx, cy + s * 0.13, font(s * 0.052, 0.3), rgb(0xFFFFFF, 0.85), align: 0.5)
-            text(ctx, "iPhone, iPad and Mac", cx, cy + s * 0.21, font(s * 0.042), rgb(0xFFFFFF, 0.55), align: 0.5)
+        if k == .endCard, let b = badge {
+            // Apple's artwork as it is: flat, still, no glow, subordinate to the wordmark. 9% of a 16:9 frame's
+            // height (97 px at 1080), 4.5% of a 9:16 frame's (86 px at 1920); clear space a quarter of its height.
+            let bh = tall ? h * 0.045 : h * 0.09, bw = bh * 119.66407 / 40
+            let top = cy + s * 0.1 + bh * 0.25
+            drawImage(ctx, b, in: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh))
+            text(ctx, "iPhone, iPad and Mac", cx, top + bh * 1.5, font(bh * 0.3), rgb(0xFFFFFF, 0.6), align: 0.5)
         }
     }
 }
@@ -511,9 +565,15 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
         if k == .lock || k == .island {
             let d = screenRect(1206.0 / 2622)
             ctx.saveGState(); ctx.addPath(screenEdge(d)); ctx.clip(); drawSketch(ctx, d, k); ctx.restoreGState()
-            stroke(ctx, screenEdge(d), rgb(0xFFFFFF, 0.22), 0.4)
+            if f.edge { stroke(ctx, screenEdge(d), rgb(0xFFFFFF, 0.22), 0.4) }
             area = d
         } else {
+            if let name = f.shot, let s = shot(name) {
+                let k = max(r.width / s.w, r.height / s.h)
+                drawShot(ctx, s, crop: CGRect(x: 0, y: 0, width: s.w, height: s.h),
+                         in: CGRect(x: r.midX - s.w * k / 2, y: r.midY - s.h * k / 2, width: s.w * k, height: s.h * k))
+                if f.dim > 0 { fillRect(ctx, r, rgb(0x000000, f.dim)) }
+            }
             drawSketch(ctx, r, k)
         }
     } else if let name = f.shot, let s = shot(name) {
@@ -540,7 +600,7 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
             ctx.saveGState()
             if tilted { ctx.clip(to: CGRect(x: r.minX, y: top, width: r.width, height: r.maxY - top)) }
             ctx.saveGState(); ctx.addPath(screenEdge(d)); ctx.clip(); drawShot(ctx, s, crop: crop, in: d); ctx.restoreGState()
-            stroke(ctx, screenEdge(d), rgb(0xFFFFFF, 0.22), 0.4)
+            if f.edge { stroke(ctx, screenEdge(d), rgb(0xFFFFFF, 0.22), 0.4) }
             ctx.restoreGState()
             if tilted {
                 // The screen slides under the band: a short fade, not a cut line.
@@ -564,7 +624,7 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
                                    end: CGPoint(x: r.midX, y: r.minY + (f.social && !wide ? r.height * 0.34 : band * 1.6)), options: [.drawsBeforeStartLocation])
         }
     }
-    if f.dim > 0 { fillRect(ctx, r, rgb(0x000000, f.dim)) }
+    if f.dim > 0 && f.sketch == nil { fillRect(ctx, r, rgb(0x000000, f.dim)) }
 
     func tapMark(_ p: CGPoint) {
         let rr = r.width * 0.04
@@ -645,7 +705,7 @@ func formatLabel(_ ctx: CGContext, _ s: String, right: Double, bottom: Double) {
     text(ctx, s, right - 3, bottom - 9.6, f, rgb(0xFFFFFF, 0.8), align: 1)
 }
 
-func filledLines(_ ctx: CGContext, _ f: Fill, x: Double, y: Double) {
+func filledLines(_ ctx: CGContext, _ f: Fill, x: Double, y: Double, most: Int = 4) {
     var y = y
     let body = font(6.6), lh = 8.3
     text(ctx, "Caption", x, y, font(6.3, 0.3), ink2); y += 9
@@ -657,7 +717,7 @@ func filledLines(_ ctx: CGContext, _ f: Fill, x: Double, y: Double) {
     } else {
         text(ctx, "Holds: \u{201C}\(f.caption)\u{201D}", x, y, font(6.6), ink2); y += 12
     }
-    for (label, s, n) in [("On screen", f.onScreen, 4), ("Notes", f.notes, 4)] {
+    for (label, s, n) in [("On screen", f.onScreen, most), ("Notes", f.notes, most)] {
         y += 3
         text(ctx, label, x, y, font(6.3, 0.3), ink2); y += 9
         let ls = lines(s, body, panelW)
@@ -677,22 +737,11 @@ let pathFromHere = (308.0, 832.0), mixedIn = (600.0, 2166.0)
 let cOpen = "Your transitions, mapped", cPath = "Find the way to any request", cBooth = "Know your next mix, mid-set"
 let cPlan = "Plan the set, check every mix", cEvery = "On iPhone, iPad and Mac"
 
-func skyOpen() -> Fill {
-    Fill(shot: sky, crop: CGRect(x: 230, y: 900, width: 680, height: 1209), place: .bleed, dim: 0.15, spot: (570, 1500, 0.8),
-         marks: [.zoom(CGRect(x: 380, y: 1180, width: 380, height: 676))],
-         onScreen: "Black, then the night sky fades up: stars, the lines between them, a soft cloud. A slow push in.",
-         notes: "Fades up across bar 1. No words for two bars: the pads set the night before anything is asked of the viewer.")
-}
 func skyMapped(first: Bool = false) -> Fill {
     Fill(shot: sky, caption: cOpen, newCaption: true,
          onScreen: "The push lands on the Star Map. Every song is a star; every mix you've played is a line.",
          notes: first ? "The poster frame: the store shows it before it plays, muted. The sky and four words must read at a glance."
                       : "A one-beat dissolve ending on bar 3. The caption fades in with it and stays four bars.")
-}
-func skyDrift() -> Fill {
-    Fill(shot: sky, marks: [.pan(1, -0.25)], caption: cOpen,
-         onScreen: "A slow drift across the constellations; each cloud is tinted by its songs' keys.",
-         notes: "No cut: one eased move over bars 5 and 6, so the intro breathes. The nebula does the talking.")
 }
 func cardRises(_ preview: Bool) -> Fill {
     Fill(shot: route, marks: [.tap(routeStars[0].0, routeStars[0].1)], caption: preview ? cOpen : "",
@@ -745,11 +794,6 @@ func lockScreen() -> Fill {
          onScreen: "The phone locks. Booth carries on in the Live Activity: Now, Up Next, and the hop line between their stars.",
          notes: "The turn at 17: cut to the Lock Screen. Drawn: the Live Activity has no demo-store shot yet.")
 }
-func island() -> Fill {
-    Fill(sketch: .island, marks: [.tapAt(0.73, 0.193)], caption: cBooth,
-         onScreen: "The Dynamic Island, open: Mixed In, without unlocking.",
-         notes: "Push into the island on the downbeat. Drawn, like bar 17.")
-}
 func setPage() -> Fill {
     Fill(shot: set, caption: cPlan, newCaption: true,
          onScreen: "Friday at Kiln: the set's energy curve over its songs, every transition between them checked.",
@@ -767,51 +811,110 @@ func pullBack(preview: Bool) -> Fill {
                         : "The phrase at 25 turns down: one long move to the end, no more cuts.")
 }
 
-var adTrailer = trailer.filter { !$0.spare }
-let trailerFills: [Fill] = [
-    skyOpen(), skyMapped(), skyDrift(), cardRises(false),
-    pathTapped(), pickFar(), probing(), hold(),
-    drop(), alongRoute(), boothNow(), boothMixed(),
-    lockScreen(), island(), setPage(), setClose(),
-    Fill(shot: "ipad/01-sky.png", corner: 0.05, caption: cEvery, newCaption: true,
-         onScreen: "The same sky on iPad, the song's page beside it.", notes: "Hard cut on the re-cut point at 21. One device a bar."),
-    Fill(shot: "mac-snapshot/04-set.png", crop: CGRect(x: 500, y: 0, width: 1160, height: 1800), screenW: 0.92, corner: 0.03, caption: cEvery,
-         onScreen: "The set on the Mac, close on its window.", notes: "Cut on the downbeat. Shoot it with screencapture, so the window has its glass."),
-    Fill(shot: "ipad/04-booth.png", corner: 0.05, caption: cEvery,
-         onScreen: "Booth on iPad, big enough to read from the decks.", notes: "Cut on the downbeat."),
-    Fill(shot: sky, onScreen: "Back to the phone: the whole Star Map.", notes: "The last cut of the drop. The caption clears for the ending."),
-    pullBack(preview: false),
-    Fill(sketch: .wordmark, onScreen: "Starhop, set in its own face, the gold hop landing over it.", notes: "The wordmark lands on bar 26's downbeat, the hop arcing in over one beat."),
-    Fill(sketch: .endCard, onScreen: "End card: Starhop, On the App Store, iPhone, iPad and Mac.", notes: "Holds through the ring-out and fades to black on the tail at 52 s."),
-]
-for i in adTrailer.indices { adTrailer[i].fill = trailerFills[i] }
+// --- The merged boards (2026-11-29): Nick's storyboard and the AD's as one board per version -----------------------
+// Nick: "3d, visually stunning, have dynamic 3d motion and movement, star glow/color/bloom, take place in disc shaped
+// nebula/galaxy (like our star map), and not incorporate phone screens at all in the ad version (only where necessary
+// in the app store one). Outline of a phone should really never appear." His pages are in storyboard/nick/.
+// The ads' stills are previz of one disc galaxy (previz.py); the App Preview keeps the demo store's screens, full bleed.
 
-var adPreview = preview.filter { !$0.spare }
-let previewFills: [Fill] = [
+func pv(_ name: String, tall: Bool = false) -> String { "previz/\(name)-\(tall ? "9x16" : "16x9").png" }
+func space(_ name: String, tall: Bool = false, dim: Double = 0, sketch: Sketch? = nil, marks: [Mark] = [], caption: String = "",
+           new: Bool = false, _ onScreen: String, _ notes: String) -> Fill {
+    Fill(shot: pv(name, tall: tall), place: .bleed, dim: dim, sketch: sketch, marks: marks, caption: caption, newCaption: new,
+         social: tall, onScreen: onScreen, notes: notes)
+}
+
+// The trailer, 16:9, the whole song. Nick's bars 1 to 8 and 13 as he drew them; the rest is mine.
+var mergedTrailer = trailer.filter { !$0.spare }
+let mergedTrailerFills: [Fill] = [
+    space("open", marks: [.zoom(CGRect(x: 250, y: 120, width: 460, height: 260))],
+          "Black, then the galaxy fades up out of the dark: a disc of stars, its clouds tinted by their keys. A slow push in.",
+          "Nick's bars 1 to 2: no words. The pads set the night; the push is the only move."),
+    space("mapped", caption: cOpen, new: true, "Lines draw between the stars, one after another: every mix you've played, a route.",
+          "Nick's bars 3 to 4. The lines draw on the beat; the push carries on."),
+    space("picked", caption: cOpen, "One star is picked: it rings, and its routes light while the sky around it dims.",
+          "Nick's bars 5 to 6, a song picked and lit. The ring is the app's own, not a storyboard mark."),
+    space("tilt", marks: [.pan(1, -0.3)], caption: cOpen,
+          "The camera tilts down into the disc, nearly level with it, and turns to look along the lit route.",
+          "Nick's bars 7 to 8: stars in a disc, the camera almost in its plane. One eased move over both bars."),
+    space("request", caption: cPath, new: true, "Far across the disc, a star lights and rings: the request.",
+          "Hard cut on the turn at 9. Its ring answers bar 5's."),
+    space("probing", caption: cPath, "Dashed lines feel their way from star to star toward it.",
+          "They draw on the eighth notes, riding the riser. Nothing lands yet."),
+    space("found", caption: cPath, "One way holds: a dashed route all the way across.", "The answer, unlit. The drop plays it."),
+    space("hold", "Close on our star, gold now. The sky falls away into the dark. Hold.",
+          "The bar before the drop holds back: the caption clears, and only the push and the riser move."),
+    space("drop", "The gold hop leaps star to star along the route, each blooming as it lands: the whole way lit.",
+          "THE DROP, as Nick drew it: the hops are the event. Hard cut on bar 13's downbeat, no caption."),
+    space("flight1", marks: [.pan(1, 0)], "The camera rides the gold, hop by hop, stars rushing past.",
+          "Nick left 14 to 16 to me: one move a bar, each landing on the downbeat."),
+    space("flight2", marks: [.pan(1, 0.2)], "Over the next arcs, the disc wheeling below.",
+          "A slight roll each bar, so the flight swings with the bass."),
+    space("arrive", "Landing: the request turns gold. The route behind it glows.", "Lands on the downbeat; the turn is a bar away."),
+    space("booth-now", caption: cBooth, new: true, "Now and Up Next: the gold star that's playing and the next, joined by one bright line.",
+          "The turn at 17. Booth's idea in the sky, with no screen."),
+    space("booth-mixed", caption: cBooth, "Mixed In: the gold moves on to Up Next, and the next pick lights beyond it.",
+          "The gold passes on beat 1; the new line draws on beat 3."),
+    space("worn", marks: [.pullOut(0.12)], "The camera lifts away: across the disc, the routes you've mixed most glow brightest, worn in.",
+          "No caption: this pays off bar 3's lines. Pull up and out across the bar."),
+    space("plan", caption: cPlan, new: true, "A set lifts out of the disc: six stars rise into a line, tethered to where they sat.",
+          "Hard cut. The drop's second half turns from the night to the plan for the next one."),
+    space("plan-check", caption: cPlan, "Each link in the set checks out: a gold hop runs along it, one per beat.", "The re-cut point at 21."),
+    space("orbit", caption: cEvery, new: true, "A slow orbit of the whole disc.", "No devices: the ad never shows a phone, so the words carry it."),
+    space("pullup", marks: [.pullOut(0.1)], "The camera rises off the disc, the gold route traced across it.", "One long move from here to the end."),
+    space("top", "The whole galaxy, three-quarter view, slowly turning.", "Still rising, and slowing."),
+    space("top", dim: 0.3, "The galaxy settles and dims a little, making room.", "The phrase at 25 turns down."),
+    space("wordmark", sketch: .wordmark, "Starhop, in its own face; the gold hop arcs in over it.",
+          "The wordmark lands on bar 26's downbeat, the hop over one beat."),
+    space("endcard", sketch: .endCard, "End card: Starhop, and Apple's Download on the App Store badge, over the galaxy at a whisper.",
+          "Cut to it on bar 27; it holds through the ring-out and the whole card fades at 52 s. The badge never moves or glows."),
+]
+for i in mergedTrailer.indices { mergedTrailer[i].fill = mergedTrailerFills[i] }
+
+// The social cut, 9:16, 23.8 s, on its own clock.
+func cutPanel(_ bars: ClosedRange<Int>) -> Panel {
+    let start = t(Double(bars.lowerBound))
+    return Panel(bars: bars, start: start, end: t(Double(bars.upperBound + 1)), previewStart: start - t(12))
+}
+var mergedSocial = [cutPanel(12...12), cutPanel(13...13), cutPanel(14...16), cutPanel(17...17), cutPanel(18...18),
+                    cutPanel(19...19), cutPanel(20...20),
+                    Panel(bars: 25...28, start: t(25), end: t(25) + socialLength - (t(21) - t(12)), label: "The G minor button",
+                          previewStart: t(21) - t(12))]
+let mergedSocialFills: [Fill] = [
+    space("cold", tall: true, caption: cPath, new: true,
+          "Cold open, mid-build: our star already gold, the request ringed across the disc, dashed lines reaching.",
+          "Frame one asks the question. The drop is 1.9 s away, before anyone scrolls."),
+    space("drop", tall: true, "THE DROP: the gold hops leap along the route, each star blooming as it lands.",
+          "Hard cut on the downbeat at 1.9 s; the caption clears."),
+    space("flight1", tall: true, "Riding the gold, hop by hop, to land on the request as it turns gold.",
+          "One move a bar; the landing on bar 16's downbeat."),
+    space("booth-now", tall: true, caption: cBooth, new: true, "Now and Up Next: the gold star that's playing, the next one lit, one line between.",
+          "The vocal hook comes in at 9.52 s; the caption lands with it."),
+    space("booth-mixed", tall: true, caption: cBooth, "Mixed In: the gold moves on, and the next pick lights.", "On beat 1."),
+    space("top", tall: true, marks: [.pullOut(0.12)], caption: cOpen, new: true,
+          "The camera pulls up and out: the whole galaxy, every line you've mixed.", "The reveal; the caption names it."),
+    space("fill", tall: true, "On the fill's hits the gold runs on: three hops in a bar, past the request.",
+          "The fill bar at 15.24 s: quick, a set carrying on."),
+    space("endcard", tall: true, sketch: .endCard, "End card: Starhop and the App Store badge, above the apps' bottom bars.",
+          "Cut to it on the button at 17.14 s; it holds as the ring-out fades, and the whole card fades at 23.8 s."),
+]
+for i in mergedSocial.indices { mergedSocial[i].fill = mergedSocialFills[i] }
+
+// The App Preview: the store needs the app itself, so its screens stay, full bleed. No phone outline anywhere.
+var mergedPreview = preview.filter { !$0.spare }
+let previewScreens: [Fill] = [
     skyMapped(first: true), cardRises(true),
     pathTapped(), pickFar(), probing(), hold(),
     drop(), alongRoute(), boothNow(), boothMixed(),
     lockScreen(), setPage(), setClose(), pullBack(preview: true),
-    Fill(sketch: .wordmark, onScreen: "Starhop over the sky, the gold hop landing over it.", notes: "Lands on bar 21's downbeat; the ring-out fades by 28.2 s, inside Apple's 30."),
+    Fill(shot: sky, place: .bleed, dim: 0.5, sketch: .wordmark, onScreen: "Starhop over the app's own sky, the gold hop landing over it.",
+         notes: "Lands on bar 21's downbeat; the ring-out fades by 28.2 s. No badge: the preview already plays in the App Store."),
 ]
-for i in adPreview.indices { adPreview[i].fill = previewFills[i] }
-
-// The social cut: bar 12 to the end (starhop-v3-social.m4a, 31.4 s), so the drop lands 1.9 s in, before the scroll.
-// Its first four bars on their own page, on the social clock; from bar 16 it is the trailer as drawn.
-let socialIn = t(12)
-var adSocial: [Panel] = (12...15).map { b in var p = barPanel(b); p.previewStart = p.start - socialIn; return p }
-var socialOpen = hold()
-socialOpen.caption = cPath; socialOpen.newCaption = true
-socialOpen.onScreen = "Open close on Velvet Static, the question already on screen. The rest of the sky in the dark."
-socialOpen.notes = "Frame one carries what bars 9 to 11 set up in the trailer. The drop is 1.9 s away."
-var socialDrop = drop()
-socialDrop.notes = "THE DROP, 1.9 s in: a hard cut on the downbeat, the caption clears. The whole reason to start at bar 12."
-var socialRoute = alongRoute()
-socialRoute.notes = "Dashed lines: the apps' bars, top tenth and bottom fifth. Captions and screens sit between them."
-var socialBooth = boothNow()
-socialBooth.notes = "From here the trailer as drawn, bar for bar, to the end card at 31.4 s."
-for (i, f) in [socialOpen, socialDrop, socialRoute, socialBooth].enumerated() {
-    var f = f; f.social = true; adSocial[i].fill = f
+// The screens sit under the caption's band of night, as video.md's canvas has it: legible captions, the app whole.
+for (i, f) in previewScreens.enumerated() {
+    var f = f
+    f.edge = false
+    mergedPreview[i].fill = f
 }
 
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "docs/marketing/store/storyboard")
@@ -822,13 +925,14 @@ render(Board(file: "trailer", title: "Starhop trailer: storyboard",
 render(Board(file: "app-preview", title: "Starhop App Preview: storyboard",
              subtitle: "Bars 7 to 20 of the song (11.4 to 38.1 s), then 1.5 s of ring-out: 28.2 s, under the App Store's 30. iPhone, 886 × 1920. Panel times are the preview's own.",
              panels: preview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: true, cut: 7...20), to: out)
-render(Board(file: "ad-trailer", title: "Starhop trailer: the AD's version",
-             subtitle: "Night, then a question, then the answer: the sky introduces your mixes, the build asks for a far song, and the drop lights the way and plays it.",
-             panels: adTrailer, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: true, phone: false, filled: true, cut: nil, social: true),
-       Board(file: "ad-trailer", title: "Starhop trailer: the social cut",
-             subtitle: "Bar 12 to the end, 31.4 s: the drop lands 1.9 s in, before anyone scrolls. Its first four bars; from bar 16, the trailer as drawn. Times are the cut's own.",
-             panels: adSocial, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil, social: true,
-             clock: "Song"), to: out)
-render(Board(file: "ad-app-preview", title: "Starhop App Preview: the AD's version",
-             subtitle: "Muted in the store, so the captions carry it: your mixes as a sky, a request across it, the route lit on the drop, then Booth and the set.",
-             panels: adPreview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: true, filled: true, cut: 7...20), to: out)
+render(Board(file: "merged-trailer", title: "Starhop trailer, 16:9: Nick's board and mine, merged",
+             subtitle: "The whole song, 52 s, 1920 × 1080. The galaxy only: no phone, no screens. Stills are previz of one 3D disc galaxy; Eevee previews follow approval.",
+             panels: mergedTrailer, frameAspect: 16.0 / 9, frameName: "16:9", landscape: false, phone: false, filled: true, cut: nil,
+             rows: 2), to: out)
+render(Board(file: "merged-social", title: "Starhop social cut, 9:16: merged",
+             subtitle: "23.8 s: the drop 1.9 s in, the end card from the button at 17.1 s. 1080 × 1920, no screens. Dashed lines: the apps' bars. Times are the cut's own.",
+             panels: mergedSocial, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil,
+             social: false, socialClock: true), to: out)
+render(Board(file: "merged-app-preview", title: "Starhop App Preview: merged",
+             subtitle: "28.2 s, 886 × 1920. Only the app's own screens under their captions, never a phone outline. Ends on the wordmark over the app's sky, no badge.",
+             panels: mergedPreview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: false, filled: true, cut: 7...20), to: out)
