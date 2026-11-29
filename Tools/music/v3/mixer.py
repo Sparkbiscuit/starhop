@@ -172,7 +172,7 @@ class Song:
         return l * g, r * g
 
     def mix(self, master_db=-14.0, ceiling_dbtp=-1.5, glue=(-3.0, 2.0, 30.0, 200.0), rev_t60=2.2,
-            dly_beats=0.75, master_eq=(), sat=0.0):
+            dly_beats=0.75, master_eq=(), sat=0.0, fixed_gain_db=None):
         envs = None
         if self.kicks:
             # unit ducking envelopes (0 at the hit, 1 at rest) for a few release times
@@ -225,15 +225,16 @@ class Song:
             l, r = np.tanh(l * (1 + sat)) / (1 + sat), np.tanh(r * (1 + sat)) / (1 + sat)
         l, r = l[:self.n], r[:self.n]
         # loudness to target, then a peak catcher; the limiter costs a little loudness, so iterate
-        gain_db = master_db - measure.lufs(l[:self.end], r[:self.end])
-        for _ in range(4):
+        gain_db = master_db - measure.lufs(l[:self.end], r[:self.end]) if fixed_gain_db is None else fixed_gain_db
+        for _ in range(4 if fixed_gain_db is None else 1):     # a fixed gain matches another render's master
             l1, r1 = l * db(gain_db), r * db(gain_db)
             gl = limiter_gain(true_peak_env(l1, r1), db(ceiling_dbtp), look=144, release_ms=80.0)
             l2, r2 = l1 * gl, r1 * gl
             err = master_db - measure.lufs(l2[:self.end], r2[:self.end])
-            if abs(err) < 0.08:
+            if abs(err) < 0.08 or fixed_gain_db is not None:
                 break
             gain_db += err
+        self.gain_db = gain_db
         self.limiter_gr = float(-20 * np.log10(np.min(gl) + 1e-12))
         self.limiter_over1 = float(100 * np.mean(gl < db(-1)))
         # fade the tail

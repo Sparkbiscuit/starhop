@@ -92,10 +92,12 @@ def pushed(lp: loops.Loop, beats, pushes, onsets, margin=0.06):
     return loops.Loop(out_l, out_r, beats, lp.tempo, lp.name + "+push")
 
 
-def build(bass_mode="808", chops=False, sync=False):
+def build(bass_mode="808", chops=False, sync=False, short=False):
+    """short: the 25-second arrangement, bars 21-24 left out so bar 20 (the D) runs into the button."""
+    end = 21 if short else 25
     rng = np.random.default_rng(7)
     srng = np.random.default_rng(41)      # --sync's own choices, so the master's jitter draws are unchanged
-    s = Song(T, BARS, tail_beats=6)
+    s = Song(T, BARS - 4 * short, tail_beats=6)
     L = lambda n, semis=0: loops.load(n, T, semis)  # noqa: E731
 
     # C's material, down a semitone into G minor
@@ -187,7 +189,7 @@ def build(bass_mode="808", chops=False, sync=False):
             s.hit("reese", kit.note(xree, 64.5, 2 * f, dur, release=0.05), bar, beat, gain_db=gain_db)
 
     on = lambda part: sync and part not in SYNC_OFF  # noqa: E731
-    push_at = {(b, bt): d for b, bt, d in PUSHES} if on("bass") else {}
+    push_at = {(b, bt): d for b, bt, d in PUSHES if b < end} if on("bass") else {}
 
     def bass_bar(bar, loop_bar, gain_db=0.0):
         n1, n2 = ROOTS[loop_bar]
@@ -284,40 +286,43 @@ def build(bass_mode="808", chops=False, sync=False):
 
     # ================================================================ 13-24: drop
     s.section("drop", TURN)
-    kicks(13, 25)
+    kicks(13, end)
+    nb = (end - TURN) * 4
     s.place("fx", boom, 13, beats=8)
     s.place("fx", cym, 13, beats=8, gain_db=2)
-    s.place("fx", cym, 21, beats=8, gain_db=0)
+    if not short:
+        s.place("fx", cym, 21, beats=8, gain_db=0)
     if on("piano"):
-        pts = [((b - TURN) * 4 + bt, d) for b, bt, d in PUSHES if (b, bt) in PIANO_PUSHES]
+        pts = [((b - TURN) * 4 + bt, d) for b, bt, d in PUSHES if (b, bt) in PIANO_PUSHES and b < end]
         ons = [o / piano.spb for o in loops.onsets(piano.mono())]
-        s.place("piano", pushed(piano, 48, pts, ons), 13)
-        s.place("piano_lo", pushed(piano_lo, 48, pts, ons), 13)
+        s.place("piano", pushed(piano, nb, pts, ons), 13)
+        s.place("piano_lo", pushed(piano_lo, nb, pts, ons), 13)
     else:
-        s.place("piano", piano, 13, beats=48)
-        s.place("piano_lo", piano_lo, 13, beats=48)
-    for i, b in enumerate(range(13, 25)):
+        s.place("piano", piano, 13, beats=nb)
+        s.place("piano_lo", piano_lo, 13, beats=nb)
+    for i, b in enumerate(range(13, end)):
         bass_bar(b, i % 8 + 1)
-    s.place("drums", hats, 13, beats=48)
-    s.place("drums", topper, 13, beats=48, gain_db=-3)
-    s.place("drums", shaker, 17, beats=32, gain_db=-5)
-    s.place("open_hats", open_hats, 13, beats=48)
-    s.place("claps", claps, 13, beats=48)
-    s.place("claps", claps2, 17, beats=32, gain_db=-4)
+    s.place("drums", hats, 13, beats=nb)
+    s.place("drums", topper, 13, beats=nb, gain_db=-3)
+    s.place("drums", shaker, 17, beats=nb - 16, gain_db=-5)
+    s.place("open_hats", open_hats, 13, beats=nb)
+    s.place("claps", claps, 13, beats=nb)
+    s.place("claps", claps2, 17, beats=nb - 16, gain_db=-4)
     s.place("harm", harm, 13, beats=24)
-    s.place("lyric", lyric, 21, beats=16, gain_db=-5)
-    for i, b in enumerate(range(13, 25)):
+    if not short:
+        s.place("lyric", lyric, 21, beats=16, gain_db=-5)
+    for i, b in enumerate(range(13, end)):
         lb = i % 8 + 1
         riff(b, lb, gain_db=0 if b < 21 else -1.5, octave=(b >= 23))
         if b >= 17:
             hook(b, lb, gain_db=-2 if b < 21 else 0)
-    s.place("drums", fill, 24, beats=4, gain_db=-3)
+    s.place("drums", fill, end - 1, beats=4, gain_db=-3)
     if on("hats"):
         # hats: a few sixteenth offbeats accented where the open-hat loop leaves room (its own accents sit on
         # 0.75, 1.25, 2.75, 3.25), mostly the "a" leaning into beat 2 and the bar line; never the same twice
         hat = kit.cut(hats, 0.5, 0.25, fade_in=0.0005, fade_out=0.03)
         last = None
-        for b in range(TURN, 24):
+        for b in range(TURN, end - 1):
             while True:
                 k = int(srng.choice([1, 2, 2, 3]))
                 pos = tuple(sorted(srng.choice([0.25, 1.75, 2.25, 3.75], k, replace=False, p=[.15, .35, .15, .35])))
@@ -328,7 +333,7 @@ def build(bass_mode="808", chops=False, sync=False):
                 s.hit("drums", hat, b, bt, gain_db=-8 + srng.normal(0, 1.5))
     if on("claps"):
         clap = kit.cut(claps, 1.0, 0.5, fade_in=0.0005, fade_out=0.05)
-        for b, beats_ in GHOSTS.items():
+        for b, beats_ in ((b, v) for b, v in GHOSTS.items() if b < end - 1):
             for bt in beats_:
                 s.hit("claps", clap, b, bt, gain_db=-13 + srng.normal(0, 1.0))
 
@@ -356,25 +361,25 @@ def build(bass_mode="808", chops=False, sync=False):
         s.place("chordchops", loops.Loop(src.l * gate, src.r * gate, 32, T, "chordchops"), 17, beats=32)
 
     # ================================================================ 25-26: button on G minor
-    s.section("end", 25)
-    s.kicks.append(s.at(25))
-    s.hit("kick", kick, 25, 0)
+    s.section("end", end)
+    s.kicks.append(s.at(end))
+    s.hit("kick", kick, end, 0)
     if not (chops or sync):   # the approved master's button, kept exactly
-        bass_note(25, 0.0, "G", 2.5)
-        s.place("piano", piano, 25, beats=4, src_beat=4, fade_out=1.5)
-        s.place("fx", cym, 25, beats=8, gain_db=-2, fade_out=2.0)
-        s.hit("hook", d5, 25, 0.0)
-        s.place("harm", harm, 25, beats=4, src_beat=4, gain_db=-3, fade_out=1.5)
+        bass_note(end, 0.0, "G", 2.5)
+        s.place("piano", piano, end, beats=4, src_beat=4, fade_out=1.5)
+        s.place("fx", cym, end, beats=8, gain_db=-2, fade_out=2.0)
+        s.hit("hook", d5, end, 0.0)
+        s.place("harm", harm, end, beats=4, src_beat=4, gain_db=-3, fade_out=1.5)
     else:           # the once-over: let the button ring out instead of stopping
         f = kit.hz("G1")
         dur = 4.5 * 60.0 / T
         tail = np.exp(-np.arange(int(dur * SR)) / SR / 0.9)
-        s.hit("808", kit.note(x808, 50.5, f, dur, release=0.3) * tail, 25, 0.0)
-        s.hit("midbass", kit.note(xmid, 65.2, 2 * f, dur, release=0.3) * tail, 25, 0.0)
-        s.place("piano", piano, 25, beats=7, src_beat=4, fade_out=3.0)
-        s.place("fx", cym, 25, beats=8, gain_db=-2, fade_out=3.2)
-        s.hit("hook", d5, 25, 0.0)
-        s.place("harm", harm, 25, beats=6, src_beat=4, gain_db=-3, fade_out=2.5)
+        s.hit("808", kit.note(x808, 50.5, f, dur, release=0.3) * tail, end, 0.0)
+        s.hit("midbass", kit.note(xmid, 65.2, 2 * f, dur, release=0.3) * tail, end, 0.0)
+        s.place("piano", piano, end, beats=7, src_beat=4, fade_out=3.0)
+        s.place("fx", cym, end, beats=8, gain_db=-2, fade_out=3.2)
+        s.hit("hook", d5, end, 0.0)
+        s.place("harm", harm, end, beats=6, src_beat=4, gain_db=-3, fade_out=2.5)
     return s
 
 
@@ -401,14 +406,22 @@ if __name__ == "__main__":
     name = f"starhop-v3-{mode}" + ("-chops" if chops else "") + ("-sync" if sync else "")
     social = int(args[args.index("--social") + 1]) if "--social" in args else None   # start bar of the short cut
     out_dir = args[args.index("--out") + 1] if "--out" in args else None
-    s = build(mode, chops=chops, sync=sync)
-    s.mix(**MIX)
+    short = "--short" in args
+    if short:   # same master gain as the full take, so the short version's mix level matches it exactly
+        full = build(mode, chops=chops, sync=sync)
+        full.mix(**MIX)
+        s = build(mode, chops=chops, sync=sync, short=True)
+        s.mix(**MIX, fixed_gain_db=full.gain_db)
+        del full
+    else:
+        s = build(mode, chops=chops, sync=sync)
+        s.mix(**MIX)
     for k, v in report(s).items():
         print(f"{k}: {v}")
-    print("drop stems:", stem_table(s, 13, 25))
+    print("drop stems:", stem_table(s, 13, 21 if short else 25))
     if social:
         s.crop(social)
-        name = "starhop-v3-social"
+        name = "starhop-v3-social" + ("-25" if short else "")
         print(f"social cut from bar {social}: {len(s.l) / SR:.2f} s, drop at {(TURN - social) * 4 * 60 / T:.2f} s")
     if out_dir:
         s.write(f"{out_dir}/{name}.m4a", "/Users/nichris/Desktop/Starhop/build/music/v3/scratch")
