@@ -156,6 +156,30 @@ Nick on round 4: "None of the 3 title faces are good, we need to keep going. D2 
 
 Tried and not shown (`r5.TRIED`): the squircle pushed (from an exponent of 3.1 up it turns into the stock sci-fi face, the space cliché), stroke contrast (industrial), 90% width (a condensed DIN, more generic, not less) and gentler shears (14 and 18 degrees, too close to level to read as a move). At 230px all five read alike but for weight; E3 is the nearest to A there.
 
+### Round 6: the three in one, nudged toward SF (Nick's ask)
+
+Nick on round 5: "If all of the round 5 typefaces were combined and also slightly closer to sf pro and ny bold, we could have a winner (but more sf than ny)". The sheet is `promo/fonts/fonts6-store-01.png`. It shows A and E1 to E3 for reference, then F1 and F2: the three in one, at two distances toward SF. Each has store frame 1 at full size, at search size and as the wordmark. A last row puts E1's "select" beside F2's.
+
+**The face.** It combines E1's shear on every end, E2's single-storey a, and E3's weight and spacing. It then moves toward SF Pro (Semibold to Bold) by numbers measured from rendered glyphs. No Apple outline is traced, edited or blended; every letter is still drawn from our own contours.
+- The rounds are less square (the o's exponent from 2.7 toward SF's 2.2).
+- The n and the s are wider, and the round a narrower.
+- The bars sit a little thinner than the stems: SF's ratio with a touch of New York Bold's contrast.
+- There is slightly more room between letters.
+
+F1 goes 30% of the way and F2 60%.
+
+**One change to E1's shear, and why.** Under one blade the e couldn't open. Its lower end was cut along the stroke rather than across it, so the tip always landed under the bar: E1's e measured 0.03 x-heights open, against SF's 0.13. Now an end on the lower right leans the other way. The e's and the c's lower ends are cut across the stroke, and both open about as far as SF's. Every other end (the S, the t's top, the a, r, s, f and j) keeps E1's blade. The bottom row shows the difference.
+
+**And the spacing.** At E3's tightness v, w, x and y ran into each other, and the c's tips nearly touched the next letter. Now no letter's ink comes closer than 10 units to its edge.
+
+**My pick is F2.** Since round 2 Nick has been steering toward SF. At 60% the rounds settle and the caption reads as finished type, while the shear, the round a and the weight keep it ours. Beside SF it's plainly a different face. F1 keeps more of the squircle, the link to the icon, if Nick would rather it stay further from SF. The two are one face, one setting apart, so his pick finishes it.
+
+Tried and not shown (`r6.TRIED`):
+- The three combined with no move toward SF. Its e is shut, which is why the change above was needed.
+- F2 under E1's single blade, with its e opened as far as that blade allows: about 0.06 x-heights, ending in a needle tip.
+
+**After the pick.** The face has only what the captions use: lowercase, H, S and Y, the comma and the period. Before it goes into anything else, it needs the remaining capitals, the figures and the punctuation, drawn by the same rules and proofed the same way.
+
 ## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
 
 Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
@@ -183,6 +207,6 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29. **For Nick to pick** (my pick E1, Sheared). |
+| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29; Nick: combine all three, slightly nearer SF. Round 6 (`fonts6-store-01`, the three in one at 30% and 60% toward SF) made 2026-11-29. **For Nick to pick** (my pick F2). |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |

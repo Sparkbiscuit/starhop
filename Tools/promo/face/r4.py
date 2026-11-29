@@ -32,7 +32,11 @@ class Spec:
             sb=60, csb=70,                             # display spacing: n's and H's sidebearings
             adjust={}, kern=[],
             rnd=4, slant=24,                           # the round it's built for; the slant rule's angle
+            lean="blade",                              # slant: "blade", every cut rising right; "radius", each cut
+                                                       # leaning the way its end's radius does (lower right falls)
             hook_w=0.62,                               # the t's foot and the j's tail, against n's width
+            a_bowl_w=None,                             # a single-storey a's bowl against the o (None: the d's)
+            floor=None,                                # the least side any letter gets, inside its zone (None: no floor)
         )
         d.update(kw)
         self.__dict__.update(d)
@@ -123,7 +127,10 @@ def cut_end(sp, p, cx, cy, rxi, ryi, ang, body, rx=None, ry=None, rule=None):
             far = (xp + 200 * t[0], yp + 200 * t[1])
             # The cut's own edge stands a little inside the counter, so it never leaves a step on the stroke.
             beyond = right_of(xp - 24) if ca > 0 else left_of(xp + 24)
-            cut = I(I(beyond, half), hp((xp, yp), sp.slant, far))
+            # "radius": an end on the lower right (or upper left) leans the other way, so the c and the e cut their
+            # lower ends across the stroke instead of along it, and the s keeps its turn symmetry.
+            slant = sp.slant if sp.lean == "blade" or sa * ca >= 0 else -sp.slant
+            cut = I(I(beyond, half), hp((xp, yp), slant, far))
         else:
             ycut = cy + ryi * sa
             cut = I(side_x, I(above(min(cy, ycut)), below(max(cy, ycut))))
@@ -276,7 +283,8 @@ def g_p(sp):
 
 def g_a(sp):
     if sp.a_single:
-        return bowl_letter(sp, "R", 0, sp.X, head=None, foot="R")[0]
+        wb = sp.o_w * sp.a_bowl_w if sp.a_bowl_w else None
+        return bowl_letter(sp, "R", 0, sp.X, head=None, foot="R", w_bowl=wb)[0]
     V, H, X = sp.V, sp.H, sp.X
     w = sp.n_w * sp.a_w
     xs = w - V
