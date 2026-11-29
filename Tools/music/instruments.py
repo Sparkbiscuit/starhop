@@ -237,10 +237,10 @@ def whistle(notes, n, rng, scoop=0.5, glide=0.05, vib_rate=5.3, vib_depth=0.2):
     drift = 0.04 * np.sin(2 * np.pi * 0.37 * t)
     f = mtof(pitch + vib + drift)
     ph = np.cumsum(f) / SR
-    tone = np.sin(2 * np.pi * ph) + 0.06 * np.sin(4 * np.pi * ph) + 0.015 * np.sin(6 * np.pi * ph)
+    tone = np.sin(2 * np.pi * ph) + 0.09 * np.sin(4 * np.pi * ph) + 0.025 * np.sin(6 * np.pi * ph)
     amp_s = svf(amp, 120, 0.0, "lp")
     noise = rng.standard_normal(n)
-    breath = svf(noise, f, 0.92, "bp") * 0.07 + svf(noise, 5500, 0.0, "hp") * 0.012
+    breath = svf(noise, f, 0.92, "bp") * 0.07 + svf(noise, 5500, 0.0, "hp") * 0.022
     flutter = 1 + 0.03 * svf(rng.standard_normal(n), 8, 0.0, "lp") * 8
     return (tone * flutter + breath) * amp_s
 

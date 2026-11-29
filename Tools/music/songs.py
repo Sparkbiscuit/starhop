@@ -86,14 +86,14 @@ SIS_PLANS = {
         "bars": 6,
         "snaps_from": 2, "kick_from": 3, "shaker_from": 4, "pad_from": 3,
         "lead": {4: "pickup", 5: "hook", 6: "last_fm"},
-        "filter": {1: (320, 6000)},
+        "filter": {1: (420, 6000)},
         "fill_bar": None,
     },
     "trailer": {
         "bars": 8,
         "snaps_from": 3, "kick_from": 4, "shaker_from": 5, "pad_from": 4,
         "lead": {5: "hook", 6: "answer", 7: "turn", 8: "last_eb"},
-        "filter": {1: (300, 700), 2: (700, 6000)},
+        "filter": {1: (420, 900), 2: (900, 6000)},
         "fill_bar": 7,
     },
 }
@@ -154,6 +154,16 @@ def say_it_slower(cut, n, rng):
     cut_curve[s_after:s_after + int(0.5 * SR)] = np.linspace(plan["filter"][last_f][1], 9000, int(0.5 * SR))
     ep.l = svf(ep.l, cut_curve, 0.12, "lp")
     ep.r = svf(ep.r, cut_curve, 0.12, "lp")
+    # the keys carry the intro alone, so they sit a little higher until the groove arrives
+    lift = np.ones(n)
+    a, b = g.s(plan["snaps_from"]), g.s(plan["kick_from"])
+    lift[:a] = 10 ** (4.0 / 20)
+    lift[a:b] = 10 ** (2.5 / 20)
+    c = np.concatenate([[0.0], np.cumsum(lift)])
+    w = 4800  # a 100 ms glide between the levels
+    idx = np.clip(np.arange(n) - w // 2, 0, n - w)
+    lift = (c[idx + w] - c[idx]) / w
+    ep.gain_curve(lift)
     st["keys"].mix(ep, 0.55)
 
     # ---------------- warm pad under the keys once the groove is in
@@ -177,7 +187,7 @@ def say_it_slower(cut, n, rng):
             for beat in (1.0, 3.0):
                 if before_cut(bar, beat):
                     sig, pre = ins.snap(rng.uniform(0.85, 1.0), rng)
-                    drums.add(g.s(bar, beat) - pre + int(0.004 * SR), sig, pan=0.05, gain=0.9)
+                    drums.add(g.s(bar, beat) - pre + int(0.004 * SR), sig, pan=0.05, gain=1.15)
         if bar >= plan["kick_from"]:
             for beat, vel in ((0.0, 1.0), (1.5, 0.55), (2.0, 0.86)):
                 if before_cut(bar, beat):
@@ -301,6 +311,7 @@ CL_PLANS = {
         "roll": (7, 2.0, 4.0),             # bar, from beat, to beat
         "build": None,
         "octave_up": [],
+        "arp_bars": [3, 4, 5, 6],
         "crash_bars": [1],
     },
     "trailer": {
@@ -311,6 +322,7 @@ CL_PLANS = {
         "roll": (15, 0.0, 4.0),
         "build": 15,
         "octave_up": [9, 10, 11, 12],
+        "arp_bars": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
         "crash_bars": [1, 9],
     },
 }
@@ -329,6 +341,7 @@ def cherry_lights(cut, n, offset, rng):
 
     # ---------------- drums
     drums = Bus(n)
+    claps = Bus(n)
     kick_bus = Bus(n)
     for bar in range(1, last):
         for beat in range(4):
@@ -344,6 +357,7 @@ def cherry_lights(cut, n, offset, rng):
                 continue
             sig, pre = ins.clap(rng.uniform(0.92, 1.0), rng)
             drums.add(g.s(bar, beat) - pre + int(0.002 * SR), sig, pan=0.0, gain=0.7)
+            claps.add(g.s(bar, beat) - pre + int(0.002 * SR), sig, pan=0.0, gain=0.7)
         for k in range(16):
             beat = k / 4
             if bar == rb and beat >= rfrom:
@@ -388,6 +402,12 @@ def cherry_lights(cut, n, offset, rng):
     room = make_ir(t60=0.8, predelay=0.01, seed=31, size=0.5, early=0.8)
     st["drums"].mix(drums, 1.0)
     st["drums"].mix(reverb(drums.scaled(1.0).apply(lambda x: svf(x, 300, 0, "hp")), room), 0.1)
+    st["drums"].mix(reverb(claps, make_ir(t60=1.3, predelay=0.015, seed=17, size=0.9, damp=1.2)), 0.1)
+    # under the drop's first kick, a short sub tail so the hinge lands with weight
+    tt = np.arange(int(1.2 * SR)) / SR
+    sub = np.sin(2 * np.pi * np.cumsum(34 + 26 * np.exp(-tt / 0.25)) / SR)
+    sub *= np.minimum(1, tt / 0.03) * np.exp(-tt / 0.42)
+    st["drums"].add(g.s(1, 0) + int(0.04 * SR), sub, gain=0.22)
 
     duck = sidechain_env(n, kicks, depth_db=9.0, release=0.17)
     duck_bass = sidechain_env(n, kicks, depth_db=7.0, release=0.12)
@@ -468,6 +488,19 @@ def cherry_lights(cut, n, offset, rng):
             lead.add(s, ins.pluck_lead(m, vel, ln * six * 0.9, rng))
             if bar in plan["octave_up"]:
                 lead.add(s, ins.pluck_lead(m + 12, vel * 0.8, ln * six * 0.8, rng), gain=0.32)
+    # a soft arpeggio of the chord in sixteenths, high and to the sides, once the hook is known
+    arp = Bus(n)
+    for bar in plan["arp_bars"]:
+        ch = CL_CHORDS[(bar - 1) % 4]
+        tones = sorted(CL_STAB[ch][1:]) + [CL_STAB[ch][1] + 12]
+        order = [0, 1, 2, 3, 2, 1, 2, 3] * 2
+        for k in range(16):
+            m = tones[order[k]] + 12
+            vel = (0.55 if k % 4 == 0 else 0.4) * rng.uniform(0.9, 1.05)
+            arp.add(g.s(bar, k / 4), ins.pluck_lead(m, vel, six * 0.5, rng, tail=0.2), pan=0.45 if k % 2 else -0.45)
+    arp.apply(lambda x: svf(x, 500, 0.0, "hp"))
+    st["lead"].mix(arp, 0.07)
+    st["lead"].mix(reverb(arp, plate), 0.03)
     dl, dr = pingpong(lead.l, lead.r, g.beat * 0.75 * SR, 0.32, lp=4500, hp=350)
     st["lead"].mix(lead, 0.3)
     st["lead"].l += dl * 0.07

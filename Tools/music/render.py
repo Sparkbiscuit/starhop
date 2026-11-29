@@ -43,7 +43,7 @@ def db(x):
     return 10 ** (x / 20)
 
 
-SIS_GAIN = {"drums": db(0.0), "bass": db(1.5), "keys": db(-1.5), "lead": db(1.0), "echo-fx": 1.0}
+SIS_GAIN = {"drums": db(0.5), "bass": db(1.5), "keys": db(-0.5), "lead": db(0.0), "echo-fx": 1.0}
 CL_GAIN = {"drums": db(-2.0), "bass": db(1.0), "keys": db(7.0), "lead": db(8.5), "echo-fx": 1.0}
 SIS_LEVEL = db(-3.4)    # Say It Slower against Cherry Lights: the drop should lift
 ECHO_BOOST = db(6.0)    # the echo's first repeat against the dry lead, so it carries over the drop
@@ -228,6 +228,10 @@ def checks(cut, out_dir, tempo, si, ci, stems, master):
     res["sectionLufsSayItSlower"] = round(measure.lufs(l[:drop], r[:drop]), 1)
     res["sectionLufsCherryLights"] = round(measure.lufs(l[drop:int(tempo["end"]["time"] * SR)],
                                                         r[drop:int(tempo["end"]["time"] * SR)]), 1)
+    # mono compatibility: L/R correlation, and how much quieter a mono fold-down is
+    res["lrCorrelation"] = round(float(np.corrcoef(l, r)[0, 1]), 2)
+    mono = 0.5 * (l + r)
+    res["monoFoldDownLu"] = round(measure.lufs(mono, mono) - res["integrated"], 2)
     # stems sum to the master
     sl = sum(measure.read_wav(os.path.join(out_dir, f"{cut}-stems", f"{k}.wav"))[0] for k in STEMS)
     res["stemSumErrorDb"] = round(20 * np.log10(np.abs(sl - l).max() + 1e-12), 1)
