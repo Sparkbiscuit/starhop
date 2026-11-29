@@ -593,6 +593,8 @@ struct BoothHop: View {
     let untried: Bool
     /// From star to star, on iPhone 112pt in portrait and 130 in landscape.
     let span: CGFloat
+    /// The field's least width where the layout wants it wider than the least (the tabletop's column less 24).
+    var fieldWidth: CGFloat?
     let metrics: BoothMetrics
     var drawn: Double = 1
 
@@ -630,7 +632,7 @@ struct BoothHop: View {
                 // At the largest text sizes the word shrinks to the room between Back and Request.
                 .minimumScaleFactor(0.6)
         }
-        .frame(minWidth: metrics.hopField.width, minHeight: metrics.hopField.height)
+        .frame(minWidth: max(metrics.hopField.width, fieldWidth ?? 0), minHeight: metrics.hopField.height)
         .contentShape(Rectangle())
     }
 }
