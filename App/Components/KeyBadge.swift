@@ -70,12 +70,7 @@ struct KeyBadge: View {
 
     var body: some View {
         let metrics = metrics
-        // An empty column is as big as a full one ("12B" sets the size), so nothing moves when a key arrives.
-        Text(verbatim: key.map(KeyName.code) ?? "12B")
-            .font(.system(size: metrics.font, weight: .semibold, design: .monospaced))
-            .foregroundStyle(textStyle)
-            .lineLimit(1)
-            .fixedSize()
+        code(size: metrics.font)
             .frame(minWidth: metrics.width, minHeight: metrics.height, alignment: alignment)
             .overlay(alignment: alignment) {
                 if key == nil, let songID {
@@ -87,10 +82,28 @@ struct KeyBadge: View {
             .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
     }
 
-    private var textStyle: Color {
-        guard key != nil else { return .clear }
-        if prominence == .increased { return .white }
-        return key.map { KeyPalette.color($0, scheme: colorScheme) } ?? .clear
+    /// The code in its colour. An empty column is as big as a full one ("12B" sets the size), so nothing
+    /// moves when a key arrives; hidden, not drawn in clear, so no audit reads a "12B" at 1:1 (2026-11-28).
+    @ViewBuilder
+    private func code(size: CGFloat) -> some View {
+        let text = Text(verbatim: key.map(KeyName.code) ?? "12B")
+            .font(.system(size: size, weight: .semibold, design: .monospaced))
+            .lineLimit(1)
+            .fixedSize()
+        if let key {
+            text.foregroundStyle(prominence == .increased ? Color.white : KeyPalette.color(key, scheme: colorScheme))
+        } else {
+            text.hidden()
+        }
+    }
+}
+
+extension View {
+    /// Hidden when `isHidden`: its room kept, nothing drawn and nothing for VoiceOver or the audit to read.
+    /// An empty key's "12B" placeholder (the map's cards, the nameplate), where a clear "12B" was read at 1:1.
+    @ViewBuilder
+    func hidden(_ isHidden: Bool) -> some View {
+        if isHidden { hidden() } else { self }
     }
 }
 

@@ -546,12 +546,13 @@ struct MapKeyBadge: View {
 
     var body: some View {
         let m = metrics
-        // "12B" sets an empty key's room, so nothing moves when the key arrives.
+        // "12B" sets an empty key's room, hidden, so nothing moves when the key arrives.
         Text(verbatim: key.map(KeyName.code) ?? "12B")
             .font(.system(size: m.font * scale, weight: .semibold, design: .monospaced))
             .foregroundStyle(key.map { KeyPalette.color($0, scheme: colorScheme) } ?? .clear)
             .lineLimit(1)
             .fixedSize()
+            .hidden(key == nil)
             .frame(height: m.height * scale)
             .accessibilityHidden(true)
     }
