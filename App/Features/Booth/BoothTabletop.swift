@@ -14,7 +14,7 @@ enum BoothTabletop {
         #if DEBUG
         if forced != nil { return true }
         #endif
-        return false
+        return true
     }
 
     #if DEBUG
