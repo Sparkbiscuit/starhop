@@ -94,6 +94,20 @@ Tried in the probe and dropped: SF Pro Rounded (too friendly for a tool used in 
 
 Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default and `Tools/storeshots/compose.swift`, then the six batch 2 fixes. `Tools/promo/run.sh fonts` rebuilds the sheets (`fonts.swift`; `CaptionFace` in store.swift).
 
+## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
+
+Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
+
+- **What Blender adds:** depth, and stars that light the cloud from inside, so each sits in its own light the way the app's stars sit in their bloom. On a push in the near wisps pass the lens out of focus, which the 2.5D fallback can only fake with blurred layers.
+- **How it's built:** three clouds at three scales (far haze, the bank, near wisps), each fractal noise warped by a second noise so it billows, held to a soft slab so it reads as a bank and not a fog, coloured along its length by the key colours (KeyPaletteTable's A ring) and glowing a little on its own. A point light in each star in its key colour; the star white-hot to its colour at the limb; the lines thin emissive curves in the key colour; far stars in the sky; bloom and a soft vignette in the compositor; AgX for the highlights. Every value is a `--set` override, so a variant is a re-run.
+- **Cost per frame:** Cycles 960 × 540 at 64 samples, 27.7s; EEVEE at the same size, 6.1s; Cycles 1920 × 1080 at 32 samples, 47.3s, 2.1 MB as PNG. Twenty seconds of nebula (480 frames) is about 6 hours of Cycles at 1080p, overnight, and about 1 GB; EEVEE does it in under an hour, softer (its volumes lose the fine structure and some of the light round the stars). Plan: Cycles for the shots that hold on the nebula, EEVEE for anything quick or behind app footage.
+- **The push in** (`promo/lookdev-push-in.mp4`, 2 seconds at 640 × 360): Cycles at 24 samples, 6.1s a frame; EEVEE 0.75s. The near wisps pass soft, the constellation grows without its lines shimmering, and the cloud doesn't crawl: on the last two frames, where the camera has nearly stopped, the difference at ten times gain is only the lines' sub-pixel shift. The per-frame denoiser holds at these samples.
+- **For production:** the far stars go in their own pass, sharp. The depth of field that softens the near wisps also blurs the sky's stars into dots at 1080p. The volume also reads heavier and bluer than the board; grade it toward the board's restraint (less density, more of the teal) once Nick has picked his looks.
+- **video.md's trailer rules predate this.** They say one 3D move only (the Duo folding) and no glows. Nick's yes to Blender and "real camera work" (21:05) changes the first; his storyboard settles how far. The bloom here is the stars' own, as the app draws them, not a lens effect, and there are no flares or leaks. video.md is rewritten with the storyboard.
+- **C, the Wheel, doesn't pass yet** (`wheel` in the script, eight variants). Seen whole, the ring of evenly spaced white stars with its ring line reads as a rosary or an orbit diagram; framed close on an arc, the cloud becomes a smooth rainbow tube, an RGB gaming ring, not a nebula. Next time: the wheel's colour as broad billows like A's bank, desaturated toward the night and lying under the stars rather than threading them, stars only where a song is, and no ring line. Or the trailer's Keys bars use the app's own Keys screen, as the beat map already says.
+- **Not yet tried:** B, the hop, tracking along the line. It waits on which looks the storyboard keeps.
+- **Fixed on the way:** the first gold star (D) came out as a sunburst, eight even gold rays from a centred star; Nick read radial gold as religious twice. D now has five uneven lines, most leaving one side, the star off centre, and the cloud behind it warm.
+
 ## Status
 
 | Piece | Status |
@@ -109,3 +123,4 @@ Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default an
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
 | Title-face sheets | Made 2026-11-28 night. **For Nick to pick** (my pick C, SF Pro Display Semibold). |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
+| Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
