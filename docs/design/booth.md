@@ -272,7 +272,8 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 booth-fixes (429f5ec) passes: the End sheet's constellation runs full width with the count centred and Save as a Set in `goldText` (iPhone and Mac), landscape's bottom row sits above the safe area, the Mac's empty-state hint is centred, and the Mac Booth window reads as the phone does.
 - **Back's label, everywhere:** "Back to <title>" only when the whole label fits on one line. Otherwise it reads "Back", with "Back to <title>" as its VoiceOver label and tooltip. Never "Back to…" with no title, which says nothing. So iPhone portrait (a 110pt column beside a centred Mixed In) and the tabletop read "Back"; iPhone landscape, iPad and the Mac keep the title where it fits.
 - **`booth.close`** ("Close") is approved, and it's the only new string.
-- Title wrapping in the two-column layouts, and the Mac's Your Night and Request sheets: shot separately (`shots/booth-fixes-check/`).
+- **The Mac's Your Night and Request sheets pass** (`shots/booth-fixes-check/`): short lists start at the top, and Close is a plain word.
+- **Now's title still cuts in the two-column layouts** (`shots/booth-long/`, "I Follow Rivers (The Magician Remix)"): iPhone landscape and the Mac show "I Follow Rivers (The Magi..." on one line, with room to spare below it. Now and Up Next titles shrink to 85% first, then take a second line, and cut only after two lines, in every layout (the option rows already wrap). iPad portrait fits it on one line. Option reason lines may still cut in iPhone landscape, where height is short.
 
 ### The tabletop's gate (2026-11-28, 20:15)
 
