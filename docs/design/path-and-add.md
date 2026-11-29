@@ -42,9 +42,9 @@ New: `route.hop.jot` "Jot", `route.hop.jotted` "Jotted", `route.chainSummary` "%
 
 `UITests/SprintTests.swift` taps `route.saveChain` and `route.another`; keep both identifiers, and `route.showInSky` on the toolbar glyph, `route.from` and `route.to` on the ends' words. Each Jot gets `route.hop.jot.<index>`.
 
-### The gate (group B, 2026-11-29, 00:30)
+### The gate (group B, 2026-11-29, 00:15)
 
-**Send back two fixes, then it passes.** Shot from main at 88de08d (routes-redesign, b32bb0e and aa0e24a): `shots/routes-redesign/path/`, phone (Any and 3 between, contrast, AX5, From only, the same song twice), Tap Tempo (empty, at 128, contrast, AX5), iPad both ways and the Mac. Nick's real library: a gate only.
+**Send back three fixes (two in the sheet, one in KeyBadge), then it passes.** Shot from main at 88de08d (routes-redesign, b32bb0e and aa0e24a): `shots/routes-redesign/path/`, phone (Any and 3 between, contrast, AX5, From only, the same song twice), Tap Tempo (empty, at 128, contrast, AX5), iPad both ways and the Mac. Nick's real library: a gate only.
 
 The whole frame passes. The sheet is the path: one line of stars in key colour with the hop line between, the songs as type, the hop in words, Jot in gold on each new link, Save as Chain in words at the foot with the path fading under it. From only and the same song read as specified, and AX5 stacks the controls onto three lines. Tap Tempo is the pad: the prompt, then 128 at its size over BPM and the eight dots, Cancel and Use 128 as words, stacked at AX5 with the song's title no longer overprinted. The Mac's sheet holds a 3-between path whole, with Close leading and Save as Chain trailing.
 
