@@ -13,7 +13,7 @@ from __future__ import annotations
 import numpy as np
 
 import instruments as ins
-from dsp import SR, Bus, chorus, make_ir, mtof, pingpong, reverb, sidechain_env, svf, widen
+from dsp import SR, Bus, chorus, make_ir, pingpong, reverb, sidechain_env, svf, widen
 
 STEMS = ["drums", "bass", "keys", "lead", "echo-fx"]
 
@@ -129,7 +129,7 @@ def say_it_slower(cut, n, rng):
             voicing = SIS_VOICING[vname]
             for k, m in enumerate(voicing):
                 v = vel * soft * rng.uniform(0.9, 1.05) * (0.92 + 0.04 * k)
-                s = g.s(bar, beat) + int((k * 0.009 + rng.uniform(0, 0.003)) * SR)
+                s = g.s(bar, beat) + (int((k * 0.009 + rng.uniform(0, 0.003)) * SR) if k else 0)  # bottom note on the beat
                 ep.add(s, ins.ep_note(m, v, g.secs(length), rng), pan=-0.25 + 0.17 * k)
             if beat == 0.0 and bar < plan["kick_from"]:
                 # the left hand's root, until the bass takes it over
@@ -180,7 +180,9 @@ def say_it_slower(cut, n, rng):
     st["keys"].mix(pad, 0.16)
 
     # ---------------- drums
+    hall = make_ir(t60=2.2, predelay=0.03, seed=5, size=1.2, damp=1.3)
     drums = Bus(n)
+    snaps = Bus(n)
     kick_bus = Bus(n)
     for bar in range(1, bars + 1):
         if bar >= plan["snaps_from"]:
@@ -188,6 +190,7 @@ def say_it_slower(cut, n, rng):
                 if before_cut(bar, beat):
                     sig, pre = ins.snap(rng.uniform(0.85, 1.0), rng)
                     drums.add(g.s(bar, beat) - pre + int(0.004 * SR), sig, pan=0.05, gain=1.15)
+                    snaps.add(g.s(bar, beat) - pre + int(0.004 * SR), sig, pan=0.05, gain=1.15)
         if bar >= plan["kick_from"]:
             for beat, vel in ((0.0, 1.0), (1.5, 0.55), (2.0, 0.86)):
                 if before_cut(bar, beat):
@@ -229,6 +232,7 @@ def say_it_slower(cut, n, rng):
     drum_verb = reverb(drums, room)
     st["drums"].mix(drums, 1.0)
     st["drums"].mix(drum_verb, 0.12)
+    st["drums"].mix(reverb(snaps, hall, hp=500), 0.16)
     # a soft swell of noise into the bar where the kick and bass arrive
     sw_l, sw_r = ins.riser(rng, g.secs(2), 300, 5000, 1.0)
     st["echo-fx"].add(g.s(plan["kick_from"] - 1, 2.0), (sw_l, sw_r), gain=0.05)
@@ -252,7 +256,6 @@ def say_it_slower(cut, n, rng):
     lead_dry = ins.whistle(notes, n, rng)
     lead = Bus(n)
     lead.add(0, lead_dry)
-    hall = make_ir(t60=2.2, predelay=0.03, seed=5, size=1.2, damp=1.3)
     lead_verb = reverb(lead, hall, mono_in=True)
     # a soft stereo slap so it isn't pinned to the centre
     sl, sr_ = pingpong(lead.l, lead.r, g.beat * 0.75 * SR, 0.18, lp=3500, hp=300)

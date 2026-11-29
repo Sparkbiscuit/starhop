@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from dsp import (SR, adsr, fade, mtof, saw, sine, soft_clip, square, svf, tri)
+from dsp import SR, adsr, fade, mtof, saw, soft_clip, square, svf, tri
 
 
 def _t(n):
@@ -240,7 +240,7 @@ def whistle(notes, n, rng, scoop=0.5, glide=0.05, vib_rate=5.3, vib_depth=0.2):
     tone = np.sin(2 * np.pi * ph) + 0.09 * np.sin(4 * np.pi * ph) + 0.025 * np.sin(6 * np.pi * ph)
     amp_s = svf(amp, 120, 0.0, "lp")
     noise = rng.standard_normal(n)
-    breath = svf(noise, f, 0.92, "bp") * 0.07 + svf(noise, 5500, 0.0, "hp") * 0.022
+    breath = svf(noise, f, 0.92, "bp") * 0.35 + svf(noise, 5500, 0.0, "hp") * 0.03
     flutter = 1 + 0.03 * svf(rng.standard_normal(n), 8, 0.0, "lp") * 8
     return (tone * flutter + breath) * amp_s
 

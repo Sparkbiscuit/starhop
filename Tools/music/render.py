@@ -26,7 +26,7 @@ import numpy as np
 import instruments as ins
 import measure
 from dsp import (BUILD, SR, Bus, butter_hp, comp_gain, eq, limiter_gain, make_ir, reverb, shelf,
-                 sidechain_env, soft_clip, svf, true_peak_env)
+                 sidechain_env, svf, true_peak_env)
 from songs import CL_BPM, SIS_BPM, STEMS, cherry_lights, say_it_slower
 
 CUTS = {

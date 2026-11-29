@@ -345,7 +345,8 @@ def convolve(x, ir):
     return y[:len(x)]
 
 
-def reverb(bus: Bus, ir, mono_in=False) -> Bus:
+def reverb(bus: Bus, ir, mono_in=False, hp=220.0) -> Bus:
+    """The wet signal only; its lows are cut (hp, Hz) so the tail doesn't muddy the mix."""
     irl, irr = ir
     out = Bus(bus.n)
     if mono_in:
@@ -356,6 +357,9 @@ def reverb(bus: Bus, ir, mono_in=False) -> Bus:
         # each side feeds both outputs, mostly its own
         out.l = convolve(bus.l, irl) * 0.8 + convolve(bus.r, irr) * 0.2
         out.r = convolve(bus.r, irr) * 0.8 + convolve(bus.l, irl) * 0.2
+    if hp:
+        out.l = svf(out.l, hp, 0.0, "hp")
+        out.r = svf(out.r, hp, 0.0, "hp")
     return out
 
 
