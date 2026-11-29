@@ -4,6 +4,7 @@
 #   build.sh [style ...]        round 3's cuts (Flare, Wedge, Cut)
 #   build.sh --r4 [spec ...]    round 4's directions (orbit, vega, atlas) into fonts/r4/
 #   build.sh --r5 [spec ...]    round 5's refinements of Vega into fonts/r5/
+#   build.sh --r6 [spec ...]    round 6's face, in its settings, into fonts/r6/
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -15,7 +16,7 @@ fi
 if [[ ${1:-} == --r4 ]]; then
   shift
   "$py" "$here/build4.py" "$@"
-elif [[ ${1:-} == --r5 ]]; then
+elif [[ ${1:-} == --r5 || ${1:-} == --r6 ]]; then
   "$py" "$here/build4.py" "$@"
 else
   "$py" "$here/build.py" "$@"

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Builds round 4's directions (r4.py's Specs) and round 5's refinements (r5.py's) as OTFs for the comparison sheets:
+"""Builds round 4's directions (r4.py's Specs), round 5's refinements (r5.py's) and round 6's face (r6.py's) as OTFs
+for the comparison sheets:
     Tools/promo/face/build.sh --r4 [spec ...]
     Tools/promo/face/build.sh --r5 [spec ...]
+    Tools/promo/face/build.sh --r6 [spec ...]
 Writes Tools/promo/face/fonts/r<round>/StarhopR<round>-<Name>.otf.
 """
 import os
@@ -15,6 +17,7 @@ from fontTools.pens.t2CharStringPen import T2CharStringPen
 
 import r4
 import r5
+import r6
 from build import oriented, draw
 from spacing import profile
 
@@ -39,7 +42,8 @@ def _inside(path, top, depth, band=False):
 
 def space(sp, drawn):
     """Area spacing against n (lowercase) and H (capitals), then the Spec's hand corrections. From round 5 the sides
-    are measured from the ink inside the zone (`_inside`'s band)."""
+    are measured from the ink inside the zone (`_inside`'s band); from round 6 no letter's ink inside the zone comes
+    nearer its edge than the Spec's floor."""
     band = sp.rnd >= 5
     tl = {}
     for kind, ref, sb, top, depth in (("lower", "n", sp.sb, sp.X, 72), ("upper", "H", sp.csb, sp.C, 88)):
@@ -54,6 +58,10 @@ def space(sp, drawn):
             t, top, depth = tl["lower" if n.islower() else "upper"]
             li, ri, l0, r0 = _inside(path, top, depth, band)
             lsb, rsb = t - li, t - ri
+            if sp.floor is not None:
+                # Open shapes (v, w, x, y, the s, the c) get little side from area alone: none comes nearer its
+                # edge than this.
+                lsb, rsb = max(lsb, sp.floor), max(rsb, sp.floor)
         else:
             lsb, rsb = {"period": (50, 50), "comma": (44, 50)}.get(n, (40, 40))
         a = adj.get(n, (0, 0))
@@ -122,7 +130,7 @@ def build(key, specs=r4.SPECS):
 if __name__ == "__main__":
     args = sys.argv[1:]
     specs = r4.SPECS
-    if args[:1] == ["--r5"]:
-        args, specs = args[1:], r5.SPECS
+    if args[:1] in (["--r5"], ["--r6"]):
+        args, specs = args[1:], {"--r5": r5.SPECS, "--r6": r6.SPECS}[args[0]]
     for k in args or list(specs):
         build(k, specs)

@@ -14,6 +14,8 @@ let ownFaces: [CaptionFace] = [.newYorkBold, .sfBlend, .shFlare, .shWedge, .shCu
 let round4Faces: [CaptionFace] = [.newYorkBold, .r4Orbit, .r4Vega, .r4Atlas]
 /// Round 5: A and D2 as they were, then D2 refined three ways, each moving one thing (all three finished alike).
 let round5Faces: [CaptionFace] = [.newYorkBold, .r4Vega, .r5Sheared, .r5RoundA, .r5Display]
+/// Round 6: A and round 5's three for reference, then the three combined and moved toward SF, two distances.
+let round6Faces: [CaptionFace] = [.newYorkBold, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2]
 
 func faceNote(_ f: CaptionFace) -> String {
     switch f {
@@ -34,6 +36,8 @@ func faceNote(_ f: CaptionFace) -> String {
     case .r5Sheared: "Every end cut on the t's slant."
     case .r5RoundA: "The a drawn like the o and the d."
     case .r5Display: "Heavier and tighter, nearer A."
+    case .r6F1: "E1, E2 and E3 in one, a little nearer SF."
+    case .r6F2: "The same, twice as far toward SF."
     default: ""
     }
 }
@@ -129,6 +133,9 @@ struct Round4Sheet: View {
     var notes: [String?] = []
     /// Before and after, large: the letters a refinement round finished in every face.
     var finish: (before: CaptionFace, after: CaptionFace, text: String)? = nil
+    /// The finish row's word and the captions under its two.
+    var finishWord = "ndatje"
+    var finishCaptions = ("D2, round 4", "Round 5, under all three")
     static let cw = 520.0, gap = 56.0
     static var big: Double { cw * 2622 / 1206 }
     static let finishHeight = 330.0
@@ -176,9 +183,9 @@ struct Round4Sheet: View {
                 let half = (size.width - gap * 2) / 2
                 for (k, face) in [finish.before, finish.after].enumerated() {
                     let x = gap + Double(k) * half
-                    ctx.draw(Text("ndatje").font(face.font(190 * face.scale)).foregroundColor(Ink.ink1),
+                    ctx.draw(Text(finishWord).font(face.font(190 * face.scale)).foregroundColor(Ink.ink1),
                              at: CGPoint(x: x, y: fy + 120), anchor: .leading)
-                    ctx.draw(Text(k == 0 ? "D2, round 4" : "Round 5, under all three").font(.system(size: 24)).foregroundColor(Ink.ink2),
+                    ctx.draw(Text(k == 0 ? finishCaptions.0 : finishCaptions.1).font(.system(size: 24)).foregroundColor(Ink.ink2),
                              at: CGPoint(x: x, y: fy + 262), anchor: .leading)
                 }
             }
@@ -209,6 +216,22 @@ struct Round4Sheet: View {
             notes: [nil, "Round 4, unchanged."],
             finish: (.r4Vega, .r5Base, "Under all three: D2 finished, its bowls meeting their stems smoothly and its t and j ending in real curves"))
         writePNG(sheet, points: Round4Sheet.size(count: round5Faces.count, finish: true), scale: 1, to: out.appending(path: "fonts5-store-01.png"))
+    }
+    if which == "fonts6" || which == "fonts6-store-01" {
+        let dir = out.appending(path: "fonts")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for face in round6Faces {
+            writePNG(FontPiece.store01.view(face), points: FontPiece.store01.canvas, scale: 1, to: dir.appending(path: "store-01-\(face.rawValue).png"))
+        }
+        let sheet = Round4Sheet(
+            dir: dir, faces: round6Faces,
+            title: "Store frame 1: Starhop's own face, round 6",
+            subtitle: "A and round 5's three for reference, then the three in one, moved toward SF Pro by two distances.",
+            letters: ["A", "E1", "E2", "E3", "F1", "F2"],
+            finish: (.r5Sheared, .r6F2, "The one change to E1's shear: the e's and the c's lower ends now cut across the stroke, so both open"),
+            finishWord: "select",
+            finishCaptions: ("E1, round 5", "F2"))
+        writePNG(sheet, points: Round4Sheet.size(count: round6Faces.count, finish: true), scale: 1, to: out.appending(path: "fonts6-store-01.png"))
     }
     let dir = out.appending(path: "fonts")
     for piece in FontPiece.allCases {

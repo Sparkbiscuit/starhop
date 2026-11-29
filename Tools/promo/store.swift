@@ -143,6 +143,9 @@ enum CaptionFace: String, CaseIterable {
     // Round 5 (Nick: "None of the 3 title faces are good... D2 is closest to ok, but not there yet"): Vega finished
     // (its joins, the t's foot, the j's tail), then three refinements that each move one thing (Tools/promo/face/r5.py).
     case r5Base = "r5-base", r5Sheared = "r5-sheared", r5RoundA = "r5-round-a", r5Display = "r5-display"
+    // Round 6 (Nick: "If all of the round 5 typefaces were combined and also slightly closer to sf pro and ny bold,
+    // we could have a winner (but more sf than ny)"): one face, 30% and 60% of the way (Tools/promo/face/r6.py).
+    case r6F1 = "r6-f1", r6F2 = "r6-f2"
 
     var label: String {
         switch self {
@@ -167,6 +170,8 @@ enum CaptionFace: String, CaseIterable {
         case .r5Sheared: "Sheared"
         case .r5RoundA: "Round a"
         case .r5Display: "Display"
+        case .r6F1: "Combined, 30% to SF"
+        case .r6F2: "Combined, 60% to SF"
         }
     }
     var scale: Double {
@@ -175,7 +180,7 @@ enum CaptionFace: String, CaseIterable {
         case .shFlare, .shWedge, .shCut: 0.97   // its x-height sits between the two
         // Matched to New York Bold's x-height (about 0.495 em): each face's own x-height sets it.
         case .r4Orbit: 0.99
-        case .r4Vega, .r5Base, .r5Sheared, .r5RoundA, .r5Display: 0.952
+        case .r4Vega, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2: 0.952
         case .r4Atlas: 1.03
         default: 0.94   // SF's x-height is taller than New York's
         }
@@ -185,7 +190,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: 1.0
         case .sfBlend: 1.03
         case .shFlare, .shWedge, .shCut: 1.04
-        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display: 1.04
+        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2: 1.04
         default: 1.08
         }
     }
@@ -199,7 +204,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfBlend: -0.018 + 0.026 * 0.75
         case .sfContrast: -0.012 + 0.03 * 0.75
         case .shFlare, .shWedge, .shCut: 0     // spaced and kerned for display in the font itself
-        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display: 0
+        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display, .r6F1, .r6F2: 0
         default: -0.012
         }
     }
@@ -226,6 +231,8 @@ enum CaptionFace: String, CaseIterable {
         case .r5Sheared: starhopRoundFont(s, "Sheared", round: 5)
         case .r5RoundA: starhopRoundFont(s, "RoundA", round: 5)
         case .r5Display: starhopRoundFont(s, "Display", round: 5)
+        case .r6F1: starhopRoundFont(s, "F1", round: 6)
+        case .r6F2: starhopRoundFont(s, "F2", round: 6)
         }
     }
 }
