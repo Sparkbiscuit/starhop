@@ -55,7 +55,6 @@ struct PlansSheet: View {
             .toolbar { closeButton }
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
             #endif
         }
         .alert(Text(note?.words ?? .plansPurchaseFailed), isPresented: $showsNote) {}
@@ -86,11 +85,18 @@ struct PlansSheet: View {
     /// The plans, pinned at the foot by the store view itself (its bottom bar): the two cards, the subscribe
     /// button and Redeem Code, with the Terms of Use and Privacy Policy at the end of the scrolling words.
     ///
-    /// The bar is solid night, not the store's default blur: `.scrollEdgeEffectStyle(.hard, for: .bottom)` gives
-    /// the scrolling words a hard edge where they meet it, and the control background is nightNavy, so Lifetime
-    /// never shows through the cards. The store insets the words by the bar's height, so Lifetime scrolls clear
-    /// of it. The controls' text stops growing at accessibility1 (`storeModifiers`), which keeps a price whole;
-    /// the words above them keep the real size (`marketing.dynamicTypeSize`).
+    /// The bar is solid night, not the store's default blur: `.scrollEdgeEffectStyle(.hard, for: .bottom)` and
+    /// the nightNavy control background keep Lifetime from showing through the cards. Above the bar the words
+    /// fade to night over 32pt (`fadeMask`, a gradient mask on the scroll view's foot, not a drawn bar), so no
+    /// row ever shows cut flat; the scroll content ends 32pt higher to match, so at the end of the scroll
+    /// nothing sits in the fade. At the top the words dissolve under Restore Purchases and Continue Free (the
+    /// `.soft` edge, and the mask's top 32pt) rather than showing between them. The controls' text stops growing at accessibility1
+    /// (`storeModifiers`), which keeps a price whole; the words above them keep the real size
+    /// (`marketing.dynamicTypeSize`).
+    ///
+    /// On the Mac the hard edge draws the bar a shade lighter than the night, and nothing we set reaches it
+    /// (2026-11-28: a nightNavy presentation background and the soft style leave it; hiding the edge lets
+    /// Lifetime and the Terms show between the cards), so there the words fade to the night just above it.
     ///
     /// At accessibility sizes the controls aren't pinned: even capped they take most of the screen, so they
     /// scroll with the words (the store's own picker, Terms and Privacy included).
@@ -101,13 +107,69 @@ struct PlansSheet: View {
                 SubscriptionStoreView(groupID: ProStore.groupID) { marketing.dynamicTypeSize(typeSize) }
                     .subscriptionStoreControlStyle(.picker)
             )
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .onScrollGeometryChange(for: EdgeInsets.self) { geometry in
+                geometry.contentInsets
+            } action: { _, insets in
+                scrollInsets = insets
+            }
+            .mask { fadeMask(pinned: false) }
+            .background(Color.nightNavy.ignoresSafeArea())
         } else {
             storeModifiers(
                 SubscriptionStoreView(groupID: ProStore.groupID) { marketing.dynamicTypeSize(typeSize) }
                     .subscriptionStoreControlStyle(.compactPicker, placement: .bottomBar)
             )
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .scrollEdgeEffectStyle(.hard, for: .bottom)
+            .contentMargins(.bottom, Self.fade, for: .scrollContent)
+            .onScrollGeometryChange(for: EdgeInsets.self) { geometry in
+                geometry.contentInsets
+            } action: { _, insets in
+                scrollInsets = insets
+            }
+            .mask { fadeMask(pinned: true) }
+            .background(Color.nightNavy.ignoresSafeArea())
         }
+    }
+
+    /// How far the words fade to night, under the toolbar and above the pinned plans.
+    private static let fade: CGFloat = 32
+
+    /// The store's scroll view's insets, as it reports them: at the top the toolbar; at the foot the pinned
+    /// plans, the home indicator's room and, on iOS, the fade's 32pt of content margin (the Mac reports the
+    /// plans' room alone: 270pt in a 643pt sheet, 2026-11-28). Zero until it reports.
+    @State private var scrollInsets = EdgeInsets()
+
+    /// Clear under the toolbar, then a 32pt gradient to opaque that ends where the words start, so a title
+    /// scrolled up dissolves before it reaches Restore Purchases and the close; opaque over the words; and,
+    /// with the plans pinned, a 32pt gradient back to clear just above them, so the words fade into the night
+    /// (the sheet's nightNavy), with the plans themselves opaque.
+    /// The Mac's sheet has its buttons at the foot and nothing over the words, so no fade at the top.
+    private func fadeMask(pinned: Bool) -> some View {
+        let top = scrollInsets.top > Self.fade ? scrollInsets.top - Self.fade : nil
+        #if os(macOS)
+        let bottom = pinned ? scrollInsets.bottom : 0
+        #else
+        let bottom = pinned ? max(0, scrollInsets.bottom - Self.fade) : 0
+        #endif
+        return VStack(spacing: 0) {
+            if let top {
+                Color.clear
+                    .frame(height: top)
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.fade)
+            }
+            Color.black
+            if bottom > 0 {
+                LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.fade)
+                // The pinned plans, whole.
+                Color.black
+                    .frame(height: bottom)
+            }
+        }
+        .ignoresSafeArea()
     }
 
     private func storeModifiers(_ view: some View) -> some View {
@@ -123,7 +185,10 @@ struct PlansSheet: View {
             .storeButton(.hidden, for: .cancellation, .restorePurchases)
             .subscriptionStorePolicyDestination(url: ProStore.termsURL, for: .termsOfService)
             .subscriptionStorePolicyDestination(url: ProStore.privacyURL, for: .privacyPolicy)
+            // The Terms and Privacy links in ink2, not the gold tint.
+            .subscriptionStorePolicyForegroundStyle(Color.ink2)
             // The subscribe button is the screen's one gold fill, with goldInk words (art-bar.md: never white on gold).
+            // The picker takes the same tint for its plan names and selected ring: StoreKit tints the two together.
             .tint(Color.starGold)
             // The store's controls stop growing at accessibility1 (a price breaks mid-number past it); the
             // marketing content restores the real size (`marketing`).
@@ -226,9 +291,10 @@ struct PlansSheet: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(rows, id: \.glyph) { row in
                     HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        // ink2: the subscribe button is the screen's one gold (rows.md 6).
                         Image(systemName: row.glyph)
                             .font(.body)
-                            .foregroundStyle(Color.starGold)
+                            .foregroundStyle(Color.ink2)
                             .frame(width: glyphWidth, alignment: .leading)
                             .accessibilityHidden(true)
                         Text(row.words)
@@ -250,18 +316,14 @@ struct PlansSheet: View {
                 .frame(maxWidth: 340)
                 .accessibilityIdentifier("plans.reassurance")
                 .padding(.top, 20)
-            Rectangle()
-                .fill(Color.hairline)
-                .frame(height: 1)
-                .frame(maxWidth: 400)
-                .padding(.top, 20)
+            // Lifetime on the night, set off by space: no hairline over it and no tile under it.
+            // Its price button in ink1: Try It Free is the screen's one gold (rows.md 6).
             ProductView(id: ProStore.lifetimeID)
                 .productViewStyle(.compact)
-                .padding(16)
-                .background(Color.surface1, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .tint(Color.ink1)
                 .frame(maxWidth: 400)
                 .accessibilityIdentifier("plans.lifetime")
-                .padding(.top, 16)
+                .padding(.top, 32)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 20)
@@ -352,6 +414,8 @@ struct PlansSheet: View {
                 Button(role: .close) {
                     dismiss()
                 }
+                // An ink1 ×, like Restore Purchases across from it: Try It Free is the one gold.
+                .tint(Color.ink1)
                 .accessibilityIdentifier("plans.close")
             }
         }

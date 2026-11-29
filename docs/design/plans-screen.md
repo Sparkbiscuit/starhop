@@ -24,12 +24,16 @@ From the top:
 2. **The mark.** `StarhopMark(animated: true, size: 64)`, lit; its hop draws on once (Reduce Motion: shown drawn). 28pt from the top.
 3. **The headline.** `.largeTitle.bold()`, ink1, centred, up to two lines, 16pt under the mark.
 4. **The line under it.** `.body`, ink2, centred, at most 340pt wide, 8pt under.
-5. **What Pro adds.** Five rows, 24pt under the line, in a column at most 360pt wide, leading-aligned: a 28pt-wide gold glyph (`.starGold`, `.body` scale), then the words in `.body` ink1. 12pt between rows. The reason's own row goes first and its words are `.semibold`; the others keep their order.
+5. **What Pro adds.** Five rows, 24pt under the line, in a column at most 360pt wide, leading-aligned: a 28pt-wide glyph in ink2 (`.body` scale; the subscribe button is the screen's one gold, rows.md 6), then the words in `.body` ink1. 12pt between rows. The reason's own row goes first and its words are `.semibold`; the others keep their order.
 6. **The reassurance.** `.footnote`, ink2, centred, 20pt under the rows.
-7. **Lifetime.** A hairline, then `ProductView(id: lifetimeID)` with `.productViewStyle(.compact)`: its name, its description and its price button, from StoreKit. 16pt padding, on surface1 with 12pt corners. A lifetime owner never sees this screen.
+7. **Lifetime.** 32pt under the reassurance, `ProductView(id: lifetimeID)` with `.productViewStyle(.compact)`: its name, its description and its price button, from StoreKit, on the night with no hairline and no tile (the audit, 2026-11-28). A lifetime owner never sees this screen.
 8. **The plans** (the store view's controls, pinned at the bottom by `SubscriptionStoreView` itself): Yearly then Monthly, yearly selected.
 
 Items 2 to 7 are the store view's marketing content (`SubscriptionStoreView(groupID:) { … }`), so they scroll together above the pinned controls.
+
+**The edges** (the audit, 2026-11-28). No drawn bar or hairline at either end. Above the pinned plans the words fade to nightNavy over 32pt: a gradient mask on the scroll view's foot, with 32pt of content margin so the end of the scroll sits clear of it, and no row ever shows cut flat. At the top, `.scrollEdgeEffectStyle(.soft, for: .top)` and the same mask's top 32pt, ending where the words start, so a title scrolled up dissolves under Restore Purchases and the close instead of showing between them. The Mac's sheet has its buttons at the foot and no top fade; its hard edge draws the plans' bar a shade lighter than the night, which nothing the app sets reaches (hiding the edge lets Lifetime show between the cards), so there the words fade to the night just above a lighter bar.
+
+**Gold** (rows.md 6): Try It Free is the one gold fill. The glyphs are ink2, Lifetime's price button and the iPhone's × are ink1, and the Terms and Privacy links ink2. StoreKit tints the picker's plan names and selected ring with the subscribe button's tint, so the names stay gold: an ink1 tint turns Try It Free white, a button style turns the cards into gold capsules, and a custom picker (`SubscriptionPicker`) redraws them as tall list rows, which is redrawing StoreKit's controls.
 
 ### The store view's settings
 
