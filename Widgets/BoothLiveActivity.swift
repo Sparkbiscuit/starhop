@@ -135,7 +135,7 @@ private struct BoothActivityPair: View {
 }
 
 /// The Lock Screen's gutter: Now's ringed star on the middle of its title's capitals, Up Next's plain star on
-/// its title's, and the hop line between them, from the ring's edge to the glow's. With no Up Next, Now's
+/// its title's, and the hop line between them, from the ring's edge to Up Next's dot's. With no Up Next, Now's
 /// star alone. As tall as the rows beside it; `rowHeight` is a title row's, the first and last row here.
 private struct BoothActivityGutter: View {
     let now: String?
@@ -147,14 +147,14 @@ private struct BoothActivityGutter: View {
             if let next {
                 BoothActivityHopLine(from: now, to: next.key, untried: next.isUntried)
                     .padding(.top, rowHeight / 2 + BoothActivityStar.ringDiameter / 2)
-                    .padding(.bottom, rowHeight / 2 + BoothActivityStar.glowDiameter / 2)
+                    .padding(.bottom, rowHeight / 2 + BoothActivityStar.nextDiameter / 2)
             }
             VStack(alignment: .leading, spacing: 0) {
                 BoothActivityStar(key: now, isNow: true)
                     .frame(height: rowHeight)
                 Spacer(minLength: 0)
                 if let next {
-                    BoothActivityStar(key: next.key, isNow: false)
+                    BoothActivityStar(key: next.key, isNow: false, hollow: next.isUntried)
                         .frame(height: rowHeight)
                 }
             }
@@ -242,7 +242,7 @@ private struct BoothActivityIslandUpNext: View {
         HStack(alignment: .center, spacing: 0) {
             ZStack {
                 if let next = state.next {
-                    BoothActivityStar(key: next.key, isNow: false)
+                    BoothActivityStar(key: next.key, isNow: false, hollow: next.isUntried)
                 }
             }
             .frame(width: BoothActivityStyle.gutter, alignment: .leading)
@@ -320,7 +320,7 @@ private struct BoothActivityButtons: View {
                     if let next = state.next {
                         Button(intent: BoothMixInIntent(nightID: nightID)) {
                             VStack(spacing: 1) {
-                                BoothActivityHop(from: state.now.key, to: next.key)
+                                BoothActivityHop(from: state.now.key, to: next.key, untried: next.isUntried)
                                 Text(LocalizedStringResource("booth.mixedIn"))
                                     .font(.system(size: size, weight: .semibold))
                                     .foregroundStyle(Color.goldText)
@@ -344,6 +344,8 @@ private struct BoothActivityButtons: View {
 private struct BoothActivityHop: View {
     let from: String?
     let to: String?
+    /// Up Next is a guess: the trailing end is a hollow ring, as Booth draws a guess.
+    var untried = false
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -362,9 +364,15 @@ private struct BoothActivityHop: View {
                     .fill(BoothActivityStyle.keyColor(from) ?? Color.ink3)
                     .frame(width: Self.dot, height: Self.dot)
                 Spacer(minLength: 0)
-                Circle()
-                    .fill(BoothActivityStyle.keyColor(to) ?? Color.ink3)
-                    .frame(width: Self.dot, height: Self.dot)
+                if untried {
+                    Circle()
+                        .strokeBorder(BoothActivityStyle.keyColor(to) ?? Color.ink3, lineWidth: contrast == .increased ? 2 : 1.5)
+                        .frame(width: Self.dot, height: Self.dot)
+                } else {
+                    Circle()
+                        .fill(BoothActivityStyle.keyColor(to) ?? Color.ink3)
+                        .frame(width: Self.dot, height: Self.dot)
+                }
             }
             .frame(width: Self.span + Self.dot)
         }
@@ -463,39 +471,44 @@ private struct BoothActivityLabel: View {
     }
 }
 
-/// A song's star, as Booth and the Star Map draw it, at the activity's size: a 6pt dot in its key colour on
-/// its glow. Now's wears a ring in its key colour (2pt with Increase Contrast); Up Next's is plain. No key is
-/// `ink3`. It sits centred 7.5pt into the gutter, so the stars and the line between them make one column.
+/// A song's star, as Booth and the Star Map draw it, at the activity's size, with no disc behind it. Now's is
+/// a 6pt dot in its key colour inside a ring stroke in the same colour, unfilled (2pt with Increase Contrast).
+/// Up Next's is its 7pt dot alone; an untried pick, a guess, is hollow, a 7pt ring in the key colour (1.5pt
+/// stroke, 2pt with Increase Contrast), so a guess never looks like the DJ's own work. No key is `ink3`. It
+/// sits centred 7.5pt into the gutter, so the stars and the line between them make one column.
 private struct BoothActivityStar: View {
     let key: String?
     let isNow: Bool
+    var hollow = false
 
     @Environment(\.colorSchemeContrast) private var contrast
 
     static let dotDiameter: CGFloat = 6
     static let ringDiameter: CGFloat = 13
-    static let glowDiameter: CGFloat = 12
+    static let nextDiameter: CGFloat = 7
     /// The star's square, its centre on the gutter's column.
     static let frameSide: CGFloat = 15
 
     var body: some View {
         let color = BoothActivityStyle.keyColor(key) ?? Color.ink3
+        let stroke: CGFloat = contrast == .increased ? 2 : 1.5
         ZStack {
             if isNow {
                 Circle()
-                    .fill(color.opacity(0.2))
+                    .strokeBorder(color, lineWidth: stroke)
                     .frame(width: Self.ringDiameter, height: Self.ringDiameter)
                 Circle()
-                    .strokeBorder(color, lineWidth: contrast == .increased ? 2 : 1.5)
-                    .frame(width: Self.ringDiameter, height: Self.ringDiameter)
+                    .fill(color)
+                    .frame(width: Self.dotDiameter, height: Self.dotDiameter)
+            } else if hollow {
+                Circle()
+                    .strokeBorder(color, lineWidth: stroke)
+                    .frame(width: Self.nextDiameter, height: Self.nextDiameter)
             } else {
                 Circle()
-                    .fill(color.opacity(0.28))
-                    .frame(width: Self.glowDiameter, height: Self.glowDiameter)
+                    .fill(color)
+                    .frame(width: Self.nextDiameter, height: Self.nextDiameter)
             }
-            Circle()
-                .fill(color)
-                .frame(width: Self.dotDiameter, height: Self.dotDiameter)
         }
         .frame(width: Self.frameSide, height: Self.frameSide)
         .accessibilityHidden(true)

@@ -11,6 +11,10 @@ struct Flames: View {
 
     @ScaledMetric(relativeTo: .caption) private var size: CGFloat = 11
 
+    /// Increased on a selected row in the accent colour (the Mac's lists), where gold on gold is 2.6:1: the
+    /// flames go white, as `BPMText` and `KeyBadge` do.
+    @Environment(\.backgroundProminence) private var prominence
+
     /// One flame. Nonisolated, not a closure inside `body`: SwiftUI can lay a row out on its async render
     /// thread mid-animation (a ViewThatFits at the largest text sizes on the set page), and a closure
     /// written in `body` is main-actor isolated, so its runtime isolation check trapped there (the M1 gate,
@@ -25,7 +29,7 @@ struct Flames: View {
                 ForEach(0..<rating, id: \.self, content: Self.flame)
             }
             .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(.starGold)
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.white) : AnyShapeStyle(Color.starGold))
             .accessibilityElement()
             .accessibilityLabel(Text(.ratingSpoken(rating)))
         }

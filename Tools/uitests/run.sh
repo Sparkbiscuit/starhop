@@ -75,6 +75,7 @@ echo $$ > "$lock/pid"
 holder=""
 booted=0
 cleanup() {
+  [[ ${CONTRAST:-} == 1 ]] && tmo 60 xcrun simctl ui "$udid" increase_contrast disabled >/dev/null 2>&1 || true
   if (( booted )); then
     tmo 60 xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     log "shut down $udid"
@@ -99,6 +100,8 @@ if ! xcrun simctl list devices booted | grep -q "$udid"; then
   booted=1
 fi
 tmo 300 xcrun simctl bootstatus "$udid" -b >/dev/null
+# CONTRAST=1 runs the tests under Increase Contrast (switched off again on the way out).
+[[ ${CONTRAST:-} == 1 ]] && tmo 60 xcrun simctl ui "$udid" increase_contrast enabled >/dev/null 2>&1 || true
 # A fresh runner each time: right after a build, xcodebuild sometimes ran the runner already installed.
 tmo 60 xcrun simctl uninstall "$udid" com.christoforakis.starhop.uitests.xctrunner >/dev/null 2>&1 || true
 # And a fresh app, which ends any Live Activity an earlier run or shot left up. While Booth's activity is up,
