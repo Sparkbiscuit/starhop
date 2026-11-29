@@ -3,6 +3,7 @@
 # build/ with fontTools, skia-pathops and brotli.
 #   build.sh [style ...]        round 3's cuts (Flare, Wedge, Cut)
 #   build.sh --r4 [spec ...]    round 4's directions (orbit, vega, atlas) into fonts/r4/
+#   build.sh --r5 [spec ...]    round 5's refinements of Vega into fonts/r5/
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -13,6 +14,8 @@ if [[ ! -x $py ]]; then
 fi
 if [[ ${1:-} == --r4 ]]; then
   shift
+  "$py" "$here/build4.py" "$@"
+elif [[ ${1:-} == --r5 ]]; then
   "$py" "$here/build4.py" "$@"
 else
   "$py" "$here/build.py" "$@"
