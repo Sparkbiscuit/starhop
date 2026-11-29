@@ -18,7 +18,8 @@ Promo looks like the app at its best, not like a generated picture. In practice:
 `Tools/promo/` is a small Swift program that renders every piece, so a change to the app's look is one rebuild away.
 
 - `kit.swift`: the drawing (stars, lines, routes, nebula, far stars, vignette) and `writePNG`, which flattens onto night as RGB with no alpha.
-- One file per family: `iap.swift` (the purchases and the retention image), more to come (store frames, site, social, look board).
+- One file per family: `iap.swift` (the purchases and the retention image), `store.swift` (the store frames and the parts they share: the gold thread, the screen, the caption), `site.swift` (the site's hero sky and social).
+- The store frames and social read the raw shots from `build/storeshots/raw/` in the main checkout (run.sh finds it from a worktree, or set `PROMO_RAW`).
 - `main.swift`: the piece names.
 - `run.sh <piece|family|all> [outdir]`: builds against `App/Features/Network/StarMapNebula.swift` and `Packages/StarhopCore/.../KeyPaletteTable.swift` (read, never edited) and renders into `build/promo/` (ignored). Pieces that pass are copied to `docs/marketing/store/promo/`.
 
@@ -38,9 +39,21 @@ Tools/promo/run.sh iap
 - At 120px the three purchases read as three shapes: a ring, a road, a hop. None reads as the icon, and none is a screenshot (Apple's rules for purchase art).
 - All are RGB with no alpha and square corners.
 
+## Batch 2: store frames, the site's hero, social
+
+| Piece | File | What changed from what we had |
+|---|---|---|
+| Store frame 1, the sky (1206 × 2622) | `promo/store-01-sky.png` | The flat ground and dots become the promo sky: far stars and the app's nebula in the screens' key colours, in the margins and the band above the screen. The hop is drawn in the route's light (halo and core) instead of a flat stroke, and its star is the app's own first-magnitude star in gold. |
+| Store frame 2, the route | `promo/store-02-route.png` | The same. The sky is one panorama cut into frames, so the clouds and the hop run on from frame 1 into frame 2. The Pro tag is the plain serif word (no capsule), as visual-system.md already says. |
+| Site hero sky (2400 × 1250) | `promo/site-sky-wide.png`, with `promo/site-hero-preview.png` showing the page's words over it | The real Star Map (the sky banner) over its own nebula: the clouds sit on the chart's clusters in their colours, so it reads as the map's. Same name and size as `site/img/sky-wide.png`. |
+| Social still (1080 × 1350) | `promo/social-still.png` | The route frame bigger, the caption over it, one gold hop. No Pro tag off the store. |
+| Social cover (1080 × 1920) | `promo/social-cover.png` | The same post as a 9:16 cover: caption and route inside the middle 1080 × 1350 (what a grid shows), "Starhop" small above it. |
+
+- The store frames' changes to visual-system.md (the sky, the hop's light, the app star in place of the eight-point star) go into that doc and the pipeline once Nick passes these.
+- Frames 3 to 10 follow the same panorama once he has; the cloud list and the hop's segments extend in `store.swift`.
+
 ## Still to come (by Sunday morning)
 
-- Batch 2: two store frames in the final style (01 the sky, 02 the route), one site hero, one social still (1080 × 1350) and its 9:16 cover (1080 × 1920).
 - Batch 3: the nebula look board for the trailer (three or four 1920 × 1080 frames) and the in-app nebula mocks.
 - Batch 4: the storyboard sheet for Nick, and the App Store preview boards from video.md.
 
@@ -50,3 +63,6 @@ Tools/promo/run.sh iap
 |---|---|
 | Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28. **Held for Nick.** |
 | Retention image (both sizes) | Made 2026-11-28. **Held for Nick.** |
+| Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
+| Site hero sky | Made 2026-11-28. **Held for Nick.** |
+| Social still and cover | Made 2026-11-28. **Held for Nick.** |
