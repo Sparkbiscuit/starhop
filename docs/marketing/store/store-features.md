@@ -81,10 +81,10 @@ One message, the same on Pro Monthly and Pro Yearly (Lifetime isn't a subscripti
 
 There's one test at a time, up to three treatments against the original, run until App Store Connect shows 90% confidence or for 90 days. Starhop is niche, so expect weeks. Start the first one when the page has two weeks of traffic.
 
-1. **The first frame** (screenshots, iPhone and iPad), as soon as there are two weeks of traffic:
-   - Original: 1 Your transitions, mapped (the sky).
-   - A: the route first (frame 2 moved to the front), "Find the way to any request (Pro)". The request is the reason to pay; does it pull harder than the picture?
-   - B: Booth first (frame 4 to the front). For the working DJ.
+1. **The first frame** (screenshots), as soon as there are two weeks of traffic (strategy-2026-11-29.md, Move 1):
+   - Original (A): 1 Your transitions, mapped (the sky).
+   - **B: the Song page, "Know what to play next"**, made 2026-11-29: `ppo/frame-b-iphone.png` (1206 × 2622) and `ppo/frame-b-iphone-69.png` (1320 × 2868), by `Tools/promo/ppo/frame-b.sh`. Golden Mile scrolled to its sections: two saved mixes with their flames (Mixes Into), Comes From, and Try Next's first answer, "Should work", with its reasons. The subtitle's promise, shown. Drawn by the store's own compositor with frame 1's night, line and caption face, so only the screen and the words differ. iPhone only so far; the iPad set has no Song page frame.
+   - Later treatments, if B doesn't settle it: the route first (frame 2 to the front), "Find the way to any request (Pro)", the reason to pay; Booth first (frame 4 to the front), for the working DJ.
    - Keep everything after the first frame in its original order, so only the first frame differs.
 2. **The icon**, in the first update, since an icon treatment has to ship inside the app as an alternate icon:
    - Original: the shipping icon (Nick's pick at 10:00).
