@@ -52,14 +52,15 @@ struct KeyBadge: View {
     @ScaledMetric(relativeTo: .title3) private var largeHeight: CGFloat = 30
     @ScaledMetric(relativeTo: .title) private var statFont: CGFloat = 26
     @ScaledMetric(relativeTo: .title) private var statWidth: CGFloat = 52
+    @ScaledMetric(relativeTo: .title) private var statHeight: CGFloat = 32
 
-    /// The font, and the room the code keeps: the badge's old width and height (the stat's is its line).
+    /// The font, and the room the code keeps: the badge's old width and height (the stat's is its 26pt line).
     private var metrics: (font: CGFloat, width: CGFloat, height: CGFloat) {
         switch size {
         case .small: (smallFont, smallWidth, smallHeight)
         case .regular: (regularFont, regularWidth, regularHeight)
         case .large: (largeFont, largeWidth, largeHeight)
-        case .stat: (statFont, statWidth, 0)
+        case .stat: (statFont, statWidth, statHeight)
         }
     }
 
@@ -70,7 +71,15 @@ struct KeyBadge: View {
 
     var body: some View {
         let metrics = metrics
-        code(size: metrics.font)
+        // An empty column is as big as a full one (the room below is wider and taller than "12B" at every
+        // size), so nothing moves when a key arrives. It holds no text at all: a "12B" in clear was read by
+        // the audit at 1:1, transparent or not (the Library's notice, 2026-11-28). One `Text` either way:
+        // built as two branches, the inspector's codes were read as text with nothing accessible behind it.
+        Text(verbatim: key.map(KeyName.code) ?? "")
+            .font(.system(size: metrics.font, weight: .semibold, design: .monospaced))
+            .foregroundStyle(textStyle)
+            .lineLimit(1)
+            .fixedSize()
             .frame(minWidth: metrics.width, minHeight: metrics.height, alignment: alignment)
             .overlay(alignment: alignment) {
                 if key == nil, let songID {
@@ -82,28 +91,9 @@ struct KeyBadge: View {
             .accessibilityLabel(Text(verbatim: KeyName.accessibilityLabel(key)))
     }
 
-    /// The code in its colour. An empty column is as big as a full one ("12B" sets the size), so nothing
-    /// moves when a key arrives; hidden, not drawn in clear, so no audit reads a "12B" at 1:1 (2026-11-28).
-    @ViewBuilder
-    private func code(size: CGFloat) -> some View {
-        let text = Text(verbatim: key.map(KeyName.code) ?? "12B")
-            .font(.system(size: size, weight: .semibold, design: .monospaced))
-            .lineLimit(1)
-            .fixedSize()
-        if let key {
-            text.foregroundStyle(prominence == .increased ? Color.white : KeyPalette.color(key, scheme: colorScheme))
-        } else {
-            text.hidden()
-        }
-    }
-}
-
-extension View {
-    /// Hidden when `isHidden`: its room kept, nothing drawn and nothing for VoiceOver or the audit to read.
-    /// An empty key's "12B" placeholder (the map's cards, the nameplate), where a clear "12B" was read at 1:1.
-    @ViewBuilder
-    func hidden(_ isHidden: Bool) -> some View {
-        if isHidden { hidden() } else { self }
+    private var textStyle: Color {
+        guard let key else { return .clear }
+        return prominence == .increased ? .white : KeyPalette.color(key, scheme: colorScheme)
     }
 }
 

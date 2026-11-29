@@ -883,11 +883,11 @@ private struct NameplateKey: View {
     var songID: String?
 
     var body: some View {
-        // "12B" sets the size, hidden, so an empty key takes the room a full one does.
+        // "12B" sets the size, transparent, so an empty key takes the room a full one does.
         Text(verbatim: key.map(KeyName.code) ?? "12B")
             .font(.system(.footnote, design: .monospaced, weight: .semibold))
             .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? .clear)
-            .hidden(key == nil)
+            .opacity(key == nil ? 0 : 1)
             .overlay(alignment: .leading) {
                 if key == nil, let songID { KeyFindingSpinner(songID: songID) }
             }
