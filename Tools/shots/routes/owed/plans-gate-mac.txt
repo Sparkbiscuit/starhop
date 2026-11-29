@@ -1,0 +1,3 @@
+mac|plans-onboarding-scrolled|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro free -StarhopPlans onboarding -StarhopPlansScrolled YES
+mac|onboarding-1|dark|-StarhopReset YES -StarhopScratch YES -StarhopOnboarding YES -StarhopOnboardingPage 1
+mac|paste-notes|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPasteNotes YES
