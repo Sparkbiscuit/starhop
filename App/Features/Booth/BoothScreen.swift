@@ -982,17 +982,23 @@ struct BoothScreen: View {
                 if !glyphsOnly {
                     ZStack(alignment: .leading) {
                         if let to, !wordAlone {
-                            Text(.boothBackTo(to.title))
-                                .id(to.id)
-                                .transition(Self.swap)
+                            // "Back to <title>" only when all of it fits on one line; else "Back", and the
+                            // song is in the VoiceOver label and the tooltip (never "Back to…" with no title).
+                            ViewThatFits(in: .horizontal) {
+                                Text(.boothBackTo(to.title))
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Text(.boothBack)
+                                    .lineLimit(1)
+                            }
+                            .id(to.id)
+                            .transition(Self.swap)
                         } else {
                             Text(.boothBack)
+                                .lineLimit(1)
                                 .transition(Self.swap)
                         }
                     }
-                    // One line: a long title ends in an ellipsis (VoiceOver reads it whole, below).
-                    .lineLimit(1)
-                    .truncationMode(.tail)
                 }
             }
             .font(.booth(metrics.barText, weight: .medium))

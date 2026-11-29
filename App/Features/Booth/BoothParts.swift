@@ -27,7 +27,9 @@ struct BoothNowBlock: View {
                     star: BoothStar(key: played ?? song.effectiveKey, diameter: metrics.star(11), ringed: true),
                     gutter: metrics.gutter, lineSize: metrics.now
                 ) {
-                    if metrics.size == .tabletop {
+                    // Shrinks to 85%, then takes a second line, and cuts only after two (at accessibility
+                    // sizes it's at full size on up to two lines).
+                    if metrics.size == .tabletop || !dynamicTypeSize.isAccessibilitySize {
                         BoothFittedTitle(text: song.display.title, size: metrics.now)
                             .foregroundStyle(Color.boothInk)
                     } else {
@@ -190,7 +192,7 @@ struct BoothUpNextBlock: View {
                 gutter: metrics.gutter, lineSize: metrics.upNext
             ) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if isStanding {
+                    if isStanding || !dynamicTypeSize.isAccessibilitySize {
                         BoothFittedTitle(text: song.display.title, size: metrics.upNext)
                             .foregroundStyle(Color.boothInk)
                     } else {
