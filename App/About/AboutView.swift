@@ -1,7 +1,9 @@
+import StarhopCore
 import SwiftUI
 
-/// About Starhop (docs/spec/legal.md): the version and build, the three pages (Support, Privacy Policy, Terms
-/// of Use), the non-affiliation line, and the acknowledgements. It's reachable on every device:
+/// About Starhop (docs/spec/legal.md): the version and build, the plan line (`AboutPlanLine`), the three pages
+/// (Support, Privacy Policy, Terms of Use), the non-affiliation line, and the acknowledgements. It's reachable on
+/// every device:
 /// - iPhone: the Library's More menu (`LibrarySortMenu`) presents `AboutSheet`.
 /// - iPad: the same menu, and a quiet row at the foot of the sidebar (`AboutSidebarFoot`).
 /// - Mac: the app menu's About panel (`AboutPanel`, with the same lines) and the About tab of Settings
@@ -71,24 +73,124 @@ struct AboutView: View {
         .sheet(isPresented: $showingAcknowledgements) {
             AcknowledgementsSheet()
         }
+        // See Plans puts the plans sheet over About (iPhone and iPad) or in the Settings window (the Mac).
+        .presentsPlans()
     }
 }
 
-/// The hop, the name and the version.
+/// The hop, the name, the version, and the plan under it.
 private struct AboutHeader: View {
     var body: some View {
-        VStack(spacing: 10) {
-            StarhopMark(animated: false, size: 72)
-            Text(.appName)
-                .font(.title2.weight(.semibold))
-            Text(verbatim: AboutVersion.line)
-                .font(.subheadline)
-                .foregroundStyle(Color.ink2)
-                .accessibilityIdentifier("about.version")
+        // The plan sits close under the version: two lines of the same quiet facts.
+        VStack(spacing: 4) {
+            VStack(spacing: 10) {
+                StarhopMark(animated: false, size: 72)
+                Text(.appName)
+                    .font(.title2.weight(.semibold))
+                Text(verbatim: AboutVersion.line)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ink2)
+                    .accessibilityIdentifier("about.version")
+            }
+            .accessibilityElement(children: .combine)
+            AboutPlanLine()
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-        .accessibilityElement(children: .combine)
+    }
+}
+
+/// What plan this is, under the version, 15pt `ink2` (docs/design/desk/2026-11-28-app-audit.md, G), read
+/// from Starhop Pro's entitlement and the library's transitions:
+/// - free: "Free plan, 12 of 20 transitions." then See Plans;
+/// - Pro: "Starhop Pro, renews Dec 12" ("ends Dec 12" once renewal is off, "for life" on Lifetime), with
+///   Manage Subscriptions in the rows below;
+/// - lapsed: "Pro ended Nov 20. Everything you made stays." then See Plans.
+///
+/// See Plans is a `goldText` word after the words, on their line while it fits and under them when it doesn't
+/// (accessibility sizes), each a 44pt target. Nothing is a capsule.
+private struct AboutPlanLine: View {
+    @Environment(ProStore.self) private var pro
+    @Environment(LibraryModel.self) private var library
+    @Environment(\.presentPlans) private var presentPlans
+
+    var body: some View {
+        let line = AboutPlan.line(pro: pro, transitions: library.transitions.count)
+        Group {
+            if line.seesPlans {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        words(line.words)
+                            .fixedSize()
+                        seePlans
+                    }
+                    VStack(spacing: 0) {
+                        words(line.words)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 4)
+                        seePlans
+                    }
+                }
+            } else {
+                words(line.words)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityIdentifier("about.plan")
+    }
+
+    private func words(_ words: String) -> some View {
+        Text(verbatim: words)
+            .font(.subheadline)
+            .foregroundStyle(Color.ink2)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("about.plan.words")
+    }
+
+    private var seePlans: some View {
+        Button {
+            presentPlans(.upgrade)
+        } label: {
+            // Hugging its words across, 44pt tall for the finger.
+            Text(.plansSee)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.goldText)
+                .fixedSize()
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -12)
+        .accessibilityIdentifier("about.plan.seePlans")
+    }
+}
+
+/// About's plan line in words, for `AboutPlanLine` and the Mac's About panel (`AboutPanel`).
+@MainActor
+enum AboutPlan {
+    /// The words, and whether See Plans follows them (the free plan, and Pro that lapsed).
+    static func line(pro: ProStore, transitions: Int) -> (words: String, seesPlans: Bool) {
+        switch pro.status {
+        case .free:
+            return (String(localized: .aboutPlanFree(transitions, FreePlan.transitionLimit)), true)
+        case .pro(.lifetime):
+            return (String(localized: .aboutPlanLifetime), false)
+        case .pro:
+            guard let renewal = pro.renewal else { return (String(localized: .aboutPlanPro), false) }
+            let date = day(renewal.date)
+            return (String(localized: renewal.willRenew ? .aboutPlanRenews(date) : .aboutPlanEnds(date)), false)
+        case .lapsed:
+            guard let ended = pro.endedAt else { return (String(localized: .aboutPlanLapsedUndated), true) }
+            return (String(localized: .aboutPlanLapsed(day(ended))), true)
+        }
+    }
+
+    /// "Dec 12", with the year when it isn't this one ("Nov 20, 2025").
+    private static func day(_ date: Date) -> String {
+        if Calendar.current.isDate(date, equalTo: .now, toGranularity: .year) {
+            return date.formatted(.dateTime.month(.abbreviated).day())
+        }
+        return date.formatted(.dateTime.month(.abbreviated).day().year())
     }
 }
 

@@ -1,12 +1,15 @@
 import StarhopCore
 import SwiftUI
 
-/// What the two songs have in common, in three columns (docs/design/m1-screens.md, Transition, 2): Key, Tempo
-/// and Energy. Each shows the change as its value, in the band colour the relation chips use (or `.primary`
-/// once the pair is proven, rated, tested or played), its name under it, and the two songs' values under
-/// that ("10B → 2B"). Built like the Song stat strip: `surface1`, radius 16, hairline dividers, never glass.
-/// With no value "Unknown" in `ink2`, never a "?" (docs/design/usability-1.md, 2). At accessibility sizes
-/// the three stack.
+/// What the two songs have in common, as the Song page's stat strip is built (docs/design/rows.md, 4;
+/// desk/2026-11-28-app-audit.md, G): three columns on the night, Key, Tempo and Energy, with no tile and no
+/// dividers. Each is the change at 22pt, semibold with aligned digits, in the band colour the relation words
+/// use (or `ink1` once the pair is proven, rated, tested or played; energy always `ink1`): "Clash", "+2.7%",
+/// "+2". Under it in 13pt `ink2`, the two songs' own values: "10B → 2B", "112 → 115", "6 → 8". A change with
+/// nothing to compare is the strip's en dash (`StatUnknown`), never a "?" (docs/design/usability-1.md, 2), over
+/// the values it has ("10B → Unknown"), or the fact's name when neither song has one. VoiceOver reads each
+/// column whole with its name ("Tempo, up 2.7 percent. 112 to 115."). At accessibility sizes the three stack,
+/// centred, grouped by space. Never glass: it's content, not a control.
 struct TransitionFacts: View {
     let from: Song
     let to: Song
@@ -17,43 +20,48 @@ struct TransitionFacts: View {
     var toKey: MusicalKey?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .title2) private var valueSize: CGFloat = 22
+    @ScaledMetric(relativeTo: .title2) private var valueHeight: CGFloat = 28
 
     var body: some View {
         let items = facts
         Group {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, fact in
-                        if index > 0 {
-                            Rectangle().fill(Color.hairline).frame(height: 1).padding(.vertical, 12)
-                        }
-                        FactColumn(fact: fact)
-                    }
+                VStack(spacing: 20) {
+                    ForEach(items) { column($0) }
                 }
             } else {
                 HStack(alignment: .top, spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { index, fact in
-                        if index > 0 {
-                            Rectangle()
-                                .fill(Color.hairline)
-                                .frame(width: 1)
-                                .frame(maxHeight: .infinity)
-                                .padding(.vertical, 2)
-                        }
-                        FactColumn(fact: fact)
-                    }
+                    ForEach(items) { column($0) }
                 }
-                // Ideal heights first, so the hairlines run the tile's full height and no further.
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
-        .background(Color.surface1, in: .rect(cornerRadius: 16, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.hairline, lineWidth: 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("transition.facts")
+    }
+
+    private func column(_ fact: Fact) -> some View {
+        StatColumn(
+            caption: Text(verbatim: fact.change ?? String(localized: fact.title)).monospacedDigit(),
+            source: nil,
+            spoken: fact.spoken,
+            valueHeight: valueHeight
+        ) {
+            if fact.isUnknown {
+                StatUnknown(size: valueSize)
+            } else {
+                Text(verbatim: fact.value)
+                    .font(.system(size: valueSize, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(fact.tone.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Color.ink1))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
         }
+        .accessibilityIdentifier("transition.fact.\(fact.name)")
     }
 
     // MARK: - The three facts
@@ -68,10 +76,11 @@ struct TransitionFacts: View {
         let name: Name
         /// The change: "Clash", "+2.7%", "+2"; "Unknown" when there's nothing to compare.
         let value: String
-        /// Nothing to compare: `value` is "Unknown", in `ink2` (art bar rule 15: text people read).
+        /// Nothing to compare: the column shows the strip's en dash, not `value`.
         var isUnknown = false
+        /// The band colour; nil is `ink1`.
         let tone: Color?
-        /// "10B → 2B", the songs' own values; nil when neither song has one.
+        /// "10B → 2B", the songs' own values; nil when neither song has one (the column names the fact instead).
         let change: String?
         let spoken: String
 
@@ -164,42 +173,5 @@ struct TransitionFacts: View {
         var parts = [title, value]
         if let from, let to { parts.append(String(localized: .transitionFactSpoken(from, to))) }
         return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
-    }
-}
-
-/// One column of the tile: the change, what it is, and the two songs' values.
-private struct FactColumn: View {
-    let fact: TransitionFacts.Fact
-
-    @ScaledMetric(relativeTo: .title3) private var valueHeight: CGFloat = 26
-
-    var body: some View {
-        VStack(spacing: 3) {
-            Text(verbatim: fact.value)
-                .font(.title3.weight(.semibold).monospacedDigit())
-                .foregroundStyle(valueStyle)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(minHeight: valueHeight)
-            Text(fact.title)
-                .font(.caption)
-                .foregroundStyle(Color.ink2)
-                .lineLimit(1)
-            // A line's height is kept when there's nothing to say, so the three columns match.
-            Text(verbatim: fact.change ?? "\u{00A0}")
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(Color.ink2)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 6)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: fact.spoken))
-    }
-
-    private var valueStyle: AnyShapeStyle {
-        if fact.isUnknown { return AnyShapeStyle(Color.ink2) }
-        return fact.tone.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary)
     }
 }

@@ -33,7 +33,8 @@ public enum ProEntitlement {
         /// Shared by a family member, rather than bought on this Apple Account.
         public var isFamilyShared: Bool
         public var subscriptionGroupID: String?
-        /// When the period paid for ends. Never read: in billing grace it has passed and it's still Pro.
+        /// When the period paid for ends. It never decides Pro (in billing grace it has passed and it's still
+        /// Pro); About only shows it, as the date the plan renews (`Reading.periodEnd`).
         public var expirationDate: Date?
 
         public init(
@@ -58,11 +59,15 @@ public enum ProEntitlement {
         /// The group of a subscription this Apple Account pays for (not one shared by family), for telling a
         /// Lifetime owner it still renews.
         public var renewingGroupID: String?
+        /// When the subscription that gives the plan ends its current period, for About's "renews Dec 12".
+        /// Nil on Lifetime, with no Pro, or when StoreKit gave no date. It can be past, in billing grace.
+        public var periodEnd: Date?
     }
 
     /// Reads StoreKit's current entitlements: verified, not revoked, and not upgraded away.
     public static func read(_ entries: some Sequence<Entry>) -> Reading {
         var subscription: Plan?
+        var periodEnd: Date?
         var ownsLifetime = false
         var renewingGroupID: String?
         for entry in entries {
@@ -73,12 +78,33 @@ public enum ProEntitlement {
             case yearlyID, monthlyID:
                 guard !entry.isUpgraded else { continue }
                 let plan: Plan = entry.productID == yearlyID ? .yearly : .monthly
-                if subscription != .yearly { subscription = plan }
+                if subscription != .yearly {
+                    subscription = plan
+                    periodEnd = entry.expirationDate
+                } else if plan == .yearly, let end = entry.expirationDate {
+                    // Two yearly entries (his own and a family member's): the later end.
+                    periodEnd = max(periodEnd ?? end, end)
+                }
                 if !entry.isFamilyShared { renewingGroupID = entry.subscriptionGroupID }
             default:
                 continue
             }
         }
-        return Reading(plan: ownsLifetime ? .lifetime : subscription, ownsLifetime: ownsLifetime, renewingGroupID: renewingGroupID)
+        return Reading(
+            plan: ownsLifetime ? .lifetime : subscription, ownsLifetime: ownsLifetime, renewingGroupID: renewingGroupID,
+            periodEnd: ownsLifetime ? nil : periodEnd
+        )
+    }
+
+    /// When Pro ended, for an account that had it and doesn't now (About's "Pro ended Nov 20"): the latest a
+    /// Starhop Pro transaction ran to, read from every transaction StoreKit has (`Transaction.all`). A refund
+    /// ends it on the refund's date; a subscription on its expiration date. Nil when none says (Family
+    /// Sharing turned off takes the shared ones away). Unverified ones are never trusted.
+    public static func lastEnd(_ entries: some Sequence<Entry>) -> Date? {
+        let ids: Set = [monthlyID, yearlyID, lifetimeID]
+        return entries.lazy
+            .filter { $0.isVerified && ids.contains($0.productID) }
+            .compactMap { $0.revocationDate ?? $0.expirationDate }
+            .max()
     }
 }

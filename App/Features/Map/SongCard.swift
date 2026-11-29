@@ -524,8 +524,9 @@ private struct PlayingRing: View {
 // MARK: - Pieces at fixed sizes
 
 /// A key at the map's fixed sizes, scaled by the zoom: the Library's `KeyBadge` follows Dynamic Type, map
-/// cards don't. The same look (docs/design/rows.md, 1): the code alone in its key colour, monospaced
-/// semibold, with no box; 12pt on a node card, 20 on the focus card, each in the line height the badge had,
+/// cards don't. The same look (docs/design/rows.md, 1): the code alone in its key colour, SF Pro semibold
+/// with monospaced digits as `KeyBadge`'s (not SF Mono, whose slashed zero and seriffed 1 set 10, 11 and 12
+/// apart), with no box; 12pt on a node card, 20 on the focus card, each in the line height the badge had,
 /// so a card's rows sit where they did. No key keeps the code's room and shows nothing, never a "?"
 /// (docs/design/usability-1.md, 2).
 struct MapKeyBadge: View {
@@ -548,7 +549,7 @@ struct MapKeyBadge: View {
         let m = metrics
         // "12B" sets an empty key's room, transparent, so nothing moves when the key arrives.
         Text(verbatim: key.map(KeyName.code) ?? "12B")
-            .font(.system(size: m.font * scale, weight: .semibold, design: .monospaced))
+            .font(.system(size: m.font * scale, weight: .semibold).monospacedDigit())
             .foregroundStyle(key.map { KeyPalette.color($0, scheme: colorScheme) } ?? .clear)
             .lineLimit(1)
             .fixedSize()
@@ -697,7 +698,7 @@ struct MapPlayedKeyBadge: View {
             Image(systemName: "tuningfork")
                 .font(.system(size: 10 * scale, weight: .semibold))
             Text(verbatim: KeyName.code(key))
-                .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
+                .font(.system(size: 12 * scale, weight: .semibold).monospacedDigit())
         }
         .foregroundStyle(KeyPalette.color(key, scheme: ColorScheme.dark))
         .frame(height: 18 * scale)

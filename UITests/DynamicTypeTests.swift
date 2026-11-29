@@ -40,11 +40,11 @@ final class DynamicTypeTests: StarhopUITestCase {
         try assertReadable(app, "a missing file's line at AX5", known: isPad ? [.sidebar, .inspectorTitle, .tryNextMixLine] : [])
     }
 
-    /// The Couldn't Read list (16): each row's reason under its artist, and the token, nothing clipped.
+    /// The Couldn't Read list (16): each row's reason under its artist, and Show All, nothing clipped.
     @MainActor
     func testCouldntReadAtLargestText() throws {
         let app = try launch(.empty, "-StarhopDemoFiles", "failed", "-StarhopUnreadFiles", "YES", "-StarhopSection", "library", largestText: true)
-        waitFor(byID(app, "library.unread"), "the Couldn't Read token", settle: 1)
+        waitFor(byID(app, "library.unread.clear"), "the Couldn't Read list's Show All", settle: 1)
         try assertReadable(app, "the Couldn't Read list at AX5", known: isPad ? [.libraryTable, .sidebar, .demoBPMCells] : [])
     }
 

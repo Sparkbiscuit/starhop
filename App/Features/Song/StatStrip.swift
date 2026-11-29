@@ -391,8 +391,9 @@ struct StatStrip: View {
 /// An unknown key, BPM or length: an en dash at the value's size in `ink3` (large text, so 3:1 is enough;
 /// `ink2` with Increase Contrast), never a "?" (docs/design/usability-1.md, 2) and never nothing over its
 /// label, which read as broken (rows.md, the rows gate's polish 2). The column says "Key unknown", "BPM
-/// unknown" or "Length unknown" to VoiceOver. Energy keeps its empty bars, which already read as none.
-private struct StatUnknown: View {
+/// unknown" or "Length unknown" to VoiceOver. Energy keeps its empty bars, which already read as none. The
+/// transition editor's strip (`TransitionFacts`) uses it for a change with nothing to compare.
+struct StatUnknown: View {
     let size: CGFloat
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -469,8 +470,9 @@ private struct EnergyValue: View {
     }
 }
 
-/// One column: the value, what it is, and where it came from.
-private struct StatColumn<Value: View>: View {
+/// One column: the value, what it is, and where it came from. The transition editor's strip
+/// (`TransitionFacts`) is built of the same columns.
+struct StatColumn<Value: View>: View {
     let caption: Text
     let source: LocalizedStringResource?
     let spoken: String

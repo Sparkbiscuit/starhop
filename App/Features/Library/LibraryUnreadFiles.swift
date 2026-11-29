@@ -139,45 +139,25 @@ struct LibraryFilesNoticeBar: View {
     }
 }
 
-/// The Couldn't Read filter, on screen: "Couldn't Read · 3" in a capsule, and the Fits token's button that
-/// shows every song again.
-struct LibraryUnreadToken: View {
-    let count: Int
-
+/// The Couldn't Read list's way out (desk/2026-11-28-app-audit.md, G): "Show All", a `goldText` word in the
+/// toolbar with no glass behind it, while the subtitle says how many couldn't be read. No token, no capsule.
+/// VoiceOver says "Show All Songs".
+struct LibraryShowAllButton: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "waveform.slash")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.ink2)
-                .accessibilityHidden(true)
-            Text(.fileFilterToken(count))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.primary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 4)
-            Button {
-                app.showsUnreadFiles = false
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.body)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Color.ink2)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, -4)
-            .accessibilityLabel(Text(.libraryFitsClear))
-            .accessibilityIdentifier("library.unread.clear")
+        Button {
+            app.showsUnreadFiles = false
+        } label: {
+            Text(.libraryUnreadShowAll)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.goldText)
+                .fixedSize()
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
-        .padding(.leading, 12)
-        .frame(minHeight: 36)
-        .background(Color.surface2, in: Capsule())
-        .overlay { Capsule().strokeBorder(Color.hairline) }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("library.unread")
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(.libraryFitsClear))
+        .accessibilityIdentifier("library.unread.clear")
     }
 }

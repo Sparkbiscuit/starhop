@@ -11,6 +11,7 @@ import Foundation
 /// - `starhop://listen`: Jot with From already listening (docs/design/listen.md)
 /// - `starhop://map`: the Star Map
 /// - `starhop://import`: Add Songs
+/// - `starhop://plans`: the plans sheet (the Mac's About panel's See Plans)
 /// - `starhop://song?id=<song ID>`
 /// - `starhop://transition?id=<transition ID>`
 ///
@@ -24,6 +25,7 @@ enum StarhopLink: Hashable, Sendable {
     case listen
     case map
     case addSongs
+    case plans
     case song(String)
     case transition(String)
 
@@ -46,6 +48,8 @@ enum StarhopLink: Hashable, Sendable {
             components.host = "map"
         case .addSongs:
             components.host = "import"
+        case .plans:
+            components.host = "plans"
         case let .song(id):
             components.host = "song"
             components.queryItems = [URLQueryItem(name: "id", value: id)]
@@ -82,6 +86,8 @@ enum StarhopLink: Hashable, Sendable {
             self = .map
         case "import":
             self = .addSongs
+        case "plans":
+            self = .plans
         case "song":
             guard let id else { return nil }
             self = .song(id)

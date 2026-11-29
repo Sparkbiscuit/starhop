@@ -10,9 +10,10 @@ import SwiftUI
 /// - `.pushed`: iPhone, pushed in place inside the Song Picker's sheet after a pick. The picker hides the
 ///   back button and brings its own Done.
 ///
-/// Top to bottom: the two songs and the hop between them with the star, the facts tile, How It Went (flames,
-/// status, technique), Cue Points, Notes, and Delete Transition, which asks once with a confirmation
-/// dialog. A deleted transition closes its sheet or inspector (`AppModel.closeTransition`).
+/// Top to bottom: the two songs and the hop between them with the star, the facts strip (on the night, as the
+/// Song page's), How It Went (flames, status, technique, on the night too), Cue Points, Notes, and Delete
+/// Transition, which asks once with a confirmation dialog. A deleted transition closes its sheet or inspector
+/// (`AppModel.closeTransition`).
 struct TransitionEditor: View {
     enum Layout: Sendable {
         case sheet
@@ -176,6 +177,8 @@ private struct TransitionForm: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
 
+            // On the night, no box (desk/2026-11-28-app-audit.md, G): the flames, the status and the technique
+            // grouped by space under their header, with no lines between them.
             Section {
                 FlameRating(rating: rating, onChange: setRating)
                 StatusPicker(status: status, onChange: setStatus)
@@ -183,7 +186,8 @@ private struct TransitionForm: View {
             } header: {
                 Text(.transitionSectionHowItWent)
             }
-            .rowSurface()
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
 
             // Playing a song in another key for this hop (Nick, 2026-11-17: "Wasted in G flat rather than D").
             // The songs keep their own keys everywhere else.

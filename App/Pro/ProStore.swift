@@ -18,8 +18,9 @@ import SwiftUI
 /// - **Gates never live here.** Each screen asks at its entry point (`AppModel.allows(_:)`), so imports, sync
 ///   from another device and undo always pass.
 ///
-/// Debug builds: `-StarhopPro free|pro|lapsed` forces a state for UI tests and shots, and StoreKit isn't
-/// asked; a sync soak launch (`-StarhopSoak`) is Pro, so the soak's devices sync (App/Debug/DebugLaunch.swift
+/// Debug builds: `-StarhopPro free|pro|lifetime|lapsed` forces a state for UI tests and shots, and StoreKit
+/// isn't asked (`-StarhopProDate 2026-12-12` gives a forced subscription its renewal date, or a lapse its end);
+/// a sync soak launch (`-StarhopSoak`) is Pro, so the soak's devices sync (App/Debug/DebugLaunch.swift
 /// lists both). A Debug run from Xcode buys from App/Supporting/Starhop.storekit (project.yml).
 @Observable @MainActor
 final class ProStore {
@@ -40,6 +41,13 @@ final class ProStore {
         var plan: Plan? {
             if case let .pro(plan) = self { plan } else { nil }
         }
+    }
+
+    /// When Pro's subscription period ends, and whether it renews then: About's "renews Dec 12".
+    struct Renewal: Sendable, Hashable {
+        let date: Date
+        /// False once the person has turned renewal off: Pro ends on `date`.
+        let willRenew: Bool
     }
 
     /// What a purchase came to.
@@ -82,6 +90,11 @@ final class ProStore {
     private(set) var hasRedundantSubscription = false
     /// A purchase or restore is under way.
     private(set) var isBusy = false
+    /// When Pro's subscription renews or ends, as StoreKit's renewal info says. Nil on Lifetime, with no Pro,
+    /// in billing grace past the date, or when StoreKit couldn't say (About then names the plan alone).
+    private(set) var renewal: Renewal?
+    /// When Pro ended, while lapsed (`ProEntitlement.lastEnd`); nil when no transaction says.
+    private(set) var endedAt: Date?
 
     var isPro: Bool { status.isPro }
 
@@ -110,7 +123,10 @@ final class ProStore {
         self.defaults = defaults
         self.forced = forced
         status = forced ?? Self.rememberedStatus(defaults: defaults)
-        guard forced == nil else { return }
+        if let forced {
+            (renewal, endedAt) = Self.debugDates(for: forced)
+            return
+        }
         // Transactions that arrive outside a purchase call: Ask to Buy approved, a renewal, a refund, a purchase
         // on another device, and any left unfinished when the app last quit (StoreKit sends those first).
         listener = Task { [weak self] in
@@ -181,6 +197,16 @@ final class ProStore {
         } else {
             next = await hadPro() ? .lapsed : .free
         }
+        // What About says beside the plan: the renewal, or when Pro ended. Read before the status changes, so
+        // the line never shows the new plan with the old one's date.
+        let nextRenewal: Renewal? = switch next {
+        case .pro(.monthly): await renewal(of: Self.monthlyID, periodEnd: reading.periodEnd)
+        case .pro(.yearly): await renewal(of: Self.yearlyID, periodEnd: reading.periodEnd)
+        default: nil
+        }
+        let nextEnd = next == .lapsed ? await lastEnd() : nil
+        if nextRenewal != renewal { renewal = nextRenewal }
+        if nextEnd != endedAt { endedAt = nextEnd }
         if next != status { status = next }
         defaults.set(next.storageValue, forKey: Self.lastStatusKey)
         let redundant: Bool
@@ -201,6 +227,34 @@ final class ProStore {
             if case let .verified(transaction) = result, ids.contains(transaction.productID) { return true }
         }
         return false
+    }
+
+    /// When the subscription `productID` (the plan's) renews or ends, from StoreKit's renewal info. Nil when
+    /// StoreKit has no status for it, or the date has passed (billing grace, where "renews" would be wrong).
+    private func renewal(of productID: String, periodEnd: Date?) async -> Renewal? {
+        guard let statuses = try? await Product.SubscriptionInfo.status(for: Self.groupID) else { return nil }
+        for status in statuses {
+            guard case let .verified(transaction) = status.transaction, transaction.productID == productID,
+                  case let .verified(info) = status.renewalInfo, status.state == .subscribed,
+                  let date = info.renewalDate ?? transaction.expirationDate ?? periodEnd, date > .now
+            else { continue }
+            return Renewal(date: date, willRenew: info.willAutoRenew)
+        }
+        return nil
+    }
+
+    /// The latest a Starhop Pro transaction ran to: when a lapsed Pro ended.
+    private func lastEnd() async -> Date? {
+        var entries: [ProEntitlement.Entry] = []
+        for await result in Transaction.all {
+            let isVerified = if case .verified = result { true } else { false }
+            let transaction = result.unsafePayloadValue
+            entries.append(ProEntitlement.Entry(
+                productID: transaction.productID, isVerified: isVerified, revocationDate: transaction.revocationDate,
+                expirationDate: transaction.expirationDate
+            ))
+        }
+        return ProEntitlement.lastEnd(entries)
     }
 
     /// A subscription in `groupID` that this Apple Account pays for (not one shared by family) will renew.
@@ -294,17 +348,37 @@ final class ProStore {
 
     // MARK: - Debug
 
-    /// `-StarhopPro free|pro|lapsed` (Debug builds), or Pro for a sync soak launch. Nil: ask StoreKit.
+    /// `-StarhopPro free|pro|lifetime|lapsed` (Debug builds), or Pro for a sync soak launch. Nil: ask StoreKit.
     nonisolated static func debugStatus() -> Status? {
         #if DEBUG
         switch DebugFlags.string("StarhopPro")?.lowercased() {
         case "free": return .free
         case "pro": return .pro(.yearly)
+        case "lifetime": return .pro(.lifetime)
         case "lapsed": return .lapsed
         default: return DebugFlags.string("StarhopSoak") != nil ? .pro(.yearly) : nil
         }
         #else
         return nil
+        #endif
+    }
+
+    /// A forced state's dates, from `-StarhopProDate yyyy-MM-dd` (Debug builds): a subscription renews then, and
+    /// a lapse ended then. Nothing without the flag, as StoreKit gives nothing for a forced state.
+    private static func debugDates(for status: Status) -> (Renewal?, Date?) {
+        #if DEBUG
+        // Noon on that day where the device is, so no time zone moves it to the day before.
+        let parts = (DebugFlags.string("StarhopProDate") ?? "").split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+              let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+        else { return (nil, nil) }
+        switch status {
+        case .pro(.monthly), .pro(.yearly): return (Renewal(date: date, willRenew: true), nil)
+        case .lapsed: return (nil, date)
+        case .free, .pro(.lifetime): return (nil, nil)
+        }
+        #else
+        return (nil, nil)
         #endif
     }
 }
