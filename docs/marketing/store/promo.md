@@ -206,6 +206,41 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 - **Not yet tried:** B, the hop, tracking along the line. It waits on which looks the storyboard keeps.
 - **Fixed on the way:** the first gold star (D) came out as a sunburst, eight even gold rays from a centred star; Nick read radial gold as religious twice. D now has five uneven lines, most leaving one side, the star off centre, and the cloud behind it warm.
 
+## Storyboards v2 (2026-11-29): sell it to someone scrolling
+
+Nick on the merged boards: no text on black bars, the picture fills the frame; far too abstract, more of the app; the drop has to show what the app is for; clear to someone who has never heard of Starhop, at a glance. And: make more of the calls. These boards make them. `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`; the merged boards are in git history.
+
+- **The spine.** A DJ's question in the first second ("What do you play next?"), the app's answer (Try Next, with its reasons), a mix played, then saved in seconds. **The drop is the save:** the gold hop snaps between two stars and the Saved card lands with five flames. It reads with the sound off. After the drop, what the map does with what you saved: the whole map, a request found across it, Booth mid-set, a set checked. One idea a beat, one caption at a time.
+- **Pieces of the app in the galaxy.** Drawn from the demo store's own screens and words, floating as glass (`Tools/promo/storyboard/frames.py`): the song card, Try Next, Jot a Transition with its Relative and flames, Saved, Booth's Request and "Path to Tidewater, 4 hops", Booth's big Now and Up Next with cue points and Mixed In, a set's mix chips ("Key +1 · ≈+0.9%"). Names on the stars, with key chips where the key is the point: the route to the request steps 12A, 11A, 10A, 9A, 8A. Never a phone, never a screenshot in the ads.
+- **The cast**, all the demo library's: Velvet Static (12A, 127) into Dovetail (12B, 128), the note "Swap the hats first, then the bass on the drop"; the request Tidewater, by Last Tram Home, Low Orbit and Glasshouse; the set Friday at Kiln. The lead's example pair named two real songs, so it isn't used.
+- **Captions on the picture.** Big, in Starhop Semibold, with a soft dark glow shaped to the words and gone at its edge, never a band. 16:9: the lower fifth. 9:16: just under the apps' top bar; the bottom fifth and the right edge stay clear for their buttons, a rule, not black. App Preview: wherever the screen is quietest (the Jot sheet's empty half with the keyboard put away, the song page's nav bar, the sky).
+- **The App Preview** is the clearest of the three: the app itself, full screen. Save a mix (Jot), know what's next (a song page and Mixes Into), the drop on the whole Star Map, then One Song, Find a Path (Pro), Booth (Pro), a set, and Starhop with "Know what to play next". No 3D lift-off; the ring-out is a straight pull back on the sky.
+
+| Trailer, 16:9, 52 s | |
+|---|---|
+| 1 to 2 | Hook: Velvet Static's card beside its star. "What do you play next?" |
+| 3 to 4 | Try Next, three songs and how well. "See what fits, and why" |
+| 5 to 8 | Dovetail picked, the mix check on the line; then the blend runs along it |
+| 9 to 12 | Jot: typed, filled, flames, five flames and Save glowing. "Save it in seconds" |
+| 13, the drop | Saved: the gold hop snaps, the card lands. "Never lose a mix that worked" |
+| 14 to 16 | Pull back into the whole map, names on the stars. "Your transitions, mapped" |
+| 17 to 18 | Request Tidewater; the path lights, keys stepping down. "Find the way to any request" |
+| 19 to 20 | Booth, then Mixed In. "Your next mix, mid-set" |
+| 21 to 22 | Friday at Kiln lifts out; every mix checked. "Plan the set, check every mix" |
+| 23 to 28 | Orbit ("On iPhone, iPad and Mac"), rise, wordmark, end card: Starhop, "Know what to play next", the badge |
+
+| Social, 9:16, 23.8 s | |
+|---|---|
+| 0 s | Jot, flames filling. "Never lose a mix that worked" |
+| 1.9 s, the drop | Saved |
+| 3.8 s | Pull back into the map. "Your transitions, mapped" |
+| 7.6 s | Try Next. "Know what to play next" |
+| 9.5 s, the vocal | Request, then the path. "Find the way to any request" |
+| 13.3 s | Booth, then Mixed In on the fill. "Your next mix, mid-set" |
+| 17.1 s, the button | End card |
+
+**Open:** the App Preview wants two more demo captures, the Jot sheet with the keyboard down and its Saved state. The ads' Booth and Pro features aren't marked "(Pro)"; only the App Preview needs that. **For the lead, then Nick; Eevee previews after his yes, with the full key-wheel wash.**
+
 ## Status
 
 | Piece | Status |
@@ -223,4 +258,5 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
 | Storyboard templates (music v3) | Made 2026-11-29, `storyboard/trailer.pdf` (52 s) and `app-preview.pdf` (bars 7 to 20 and a ring-out, 28.2 s), blank. **With Nick, drawing his.** |
-| Storyboards, merged (Nick's and the AD's) | Made 2026-11-29, one board per version in `storyboard/`, replacing the AD's first boards (in git history). `merged-trailer.pdf`: 16:9, 52 s, the galaxy only, no phone and no screens; Nick's bars 1 to 8 and his drop as he drew them. `merged-social.pdf`: 9:16, the 23.8 s social cut on its own clock, the drop 1.9 s in, the end card from the button at 17.1 s. `merged-app-preview.pdf`: 28.2 s, the demo store's screens under their captions, no phone outline and no hairline, ending on the wordmark without a badge (it already plays in the App Store). The ads' stills are previz of one 3D disc galaxy (`Tools/promo/storyboard/previz.py`, the full key-wheel wash Nick liked); both ads end on Apple's black App Store badge, flat and still. **For the lead, then Nick; Eevee previews after his yes.** |
+| Storyboards, merged (Nick's and the AD's) | Made 2026-11-29; Nick: too abstract, text on bars, the drop doesn't show the app. Replaced by v2 (in git history). |
+| Storyboards v2 | Made 2026-11-29, `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`: the app's pieces in the galaxy, the drop a mix being saved, captions on the picture (see above). **For the lead, then Nick; Eevee previews after his yes.** |

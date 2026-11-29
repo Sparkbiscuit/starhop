@@ -3,14 +3,15 @@
 // an empty frame, the bar and its time, the music's section and hits, and three ruled lines. Nothing is pre-filled:
 // the board is Nick's. Letter landscape, light, thin grey lines, so a pencil reads on an iPad.
 //
-// The merged boards (merged-trailer, merged-social, merged-app-preview) are Nick's storyboard and the AD's as one board
-// per version: the ads (16:9 trailer, 9:16 social cut) are previz stills of one 3D disc galaxy (previz.py, run first),
-// with no phone and no screens; the App Preview keeps the demo store's screens under their captions, never a phone outline.
-// Captions are set in Starhop Semibold. The AD's first boards (ad-trailer, ad-app-preview) are in git history.
+// The v2 boards (trailer-v2, social-v2, app-preview-v2) answer Nick's notes on the merged ones: the ads (16:9 trailer,
+// 9:16 social cut) are previz of the 3D disc galaxy with pieces of the app floating in it as glass (frames.py); the App
+// Preview is the demo store's own screens, full screen. Captions are big, in Starhop Semibold, on the picture, never on
+// a band. The merged boards and the AD's first boards are in git history.
 //
-//   python3 -I Tools/promo/storyboard/previz.py   the galaxy stills and the badge, into build/promo/previz/
+//   python3 -I Tools/promo/storyboard/previz.py   the badge (and the merged boards' stills), into build/promo/previz/
+//   python3 -I Tools/promo/storyboard/frames.py   the v2 stills, into build/promo/previz/v2/
 //   Tools/promo/storyboard/build.sh               writes docs/marketing/store/storyboard/{trailer,app-preview}.pdf (blank)
-//                                                 and merged-{trailer,social,app-preview}.pdf, with a PNG per page
+//                                                 and {trailer,social,app-preview}-v2.pdf, with a PNG per page
 import CoreGraphics
 import CoreText
 import Foundation
@@ -331,8 +332,9 @@ enum Mark {
     case probe([(Double, Double)])                   // the way being looked for, in the shot's pixels
     case bloom([(Double, Double)])                   // stars lighting, in the shot's pixels
     case hop((Double, Double), (Double, Double), Double)  // the gold hop from star to star and its lift, in the shot's pixels
+    case paint(CGRect, UInt32)                       // the screen's own background over a part of it (a keyboard put away)
 }
-enum Sketch { case lock, island, wordmark, endCard }
+enum Sketch { case lock, island, wordmark, signoff, endCard }   // signoff: the wordmark and its line, no badge
 enum Place {
     case screen                                      // the screen under the caption band, as video.md places it
     case bleed                                       // the crop fills the frame
@@ -352,6 +354,9 @@ struct Fill {
     var marks: [Mark] = []
     var caption = ""                                 // on the frame
     var newCaption = false                           // false: it carries on from the panel before
+    var capAt: Double? = nil                         // the caption's middle, a share of the frame's height (default by format)
+    var scrim = 0.62                                 // how dark the glow behind the caption is at its heart
+    var capWidth: Double? = nil                      // the widest a caption line may run, a share of the frame's width
     var social = false                               // the apps cover the top tenth and the bottom fifth: caption and screen sit lower
     var onScreen: String
     var notes: String
@@ -530,17 +535,23 @@ func drawSketch(_ ctx: CGContext, _ r: CGRect, _ k: Sketch) {
             text(ctx, "Back", back.midX, y3 - w * 0.032, font(w * 0.05, 0.4), rgb(0xFFFFFF, 0.85), align: 0.5)
             text(ctx, "Mixed In", mixed.midX, y3 - w * 0.032, font(w * 0.05, 0.5), rgb(0x1A1A1A), align: 0.5)
         }
-    case .wordmark, .endCard:
+    case .wordmark, .signoff, .endCard:
         // Tall frames keep the card above the apps' bottom bars (video.md: above 1400 of 1920).
         let tall = h > w
-        let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX, cy = tall ? r.minY + h * 0.4 : r.midY - s * 0.06
+        let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX, cy = tall ? r.minY + h * 0.4 : r.midY - s * 0.1
         hopArc(ctx, CGPoint(x: cx - s * 0.25, y: cy - s * 0.12), CGPoint(x: cx + s * 0.19, y: cy - s * 0.17), lift: s * 0.11, w: max(0.8, s * 0.008))
         text(ctx, "Starhop", cx, cy - s * 0.09, face(s * 0.17), white, align: 0.5)
+        var below = cy + s * 0.1
+        if k != .wordmark {
+            // The App Store subtitle, the line every ad ends on.
+            text(ctx, "Know what to play next", cx, below, face(s * 0.058), rgb(0xFFFFFF, 0.88), align: 0.5)
+            below += s * 0.1
+        }
         if k == .endCard, let b = badge {
             // Apple's artwork as it is: flat, still, no glow, subordinate to the wordmark. 9% of a 16:9 frame's
             // height (97 px at 1080), 4.5% of a 9:16 frame's (86 px at 1920); clear space a quarter of its height.
             let bh = tall ? h * 0.045 : h * 0.09, bw = bh * 119.66407 / 40
-            let top = cy + s * 0.1 + bh * 0.25
+            let top = below + bh * 0.25
             drawImage(ctx, b, in: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh))
             text(ctx, "iPhone, iPad and Mac", cx, top + bh * 1.5, font(bh * 0.3), rgb(0xFFFFFF, 0.6), align: 0.5)
         }
@@ -551,7 +562,7 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
     ctx.saveGState()
     ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)); ctx.clip()
     night(ctx, r)
-    let band = r.height * (wide ? 0.22 : 0.156), top = r.minY + r.height * (wide ? 0.24 : f.social ? 0.235 : 0.156)
+    let top = r.minY + r.height * (wide ? 0.24 : f.social ? 0.235 : 0.156)
     let lw = max(0.7, r.width * 0.008)
     var map: (Double, Double) -> CGPoint = { x, y in CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
     var area = r
@@ -618,11 +629,6 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
             let g = CGGradient(colorsSpace: sRGB, colors: [rgb(0x000000, 0), rgb(0x000000, 0.12), rgb(0x000000, 0.86)] as CFArray, locations: [0, 0.4, 1])!
             ctx.drawRadialGradient(g, startCenter: c, startRadius: 0, endCenter: c, endRadius: r.width * sp.2, options: [.drawsAfterEndLocation])
         }
-        if case .bleed = f.place, !f.caption.isEmpty {
-            let g = CGGradient(colorsSpace: sRGB, colors: [rgb(0x000000, 0.75), rgb(0x000000, 0)] as CFArray, locations: [0, 1])!
-            ctx.drawLinearGradient(g, start: CGPoint(x: r.midX, y: r.minY + (f.social && !wide ? r.height * 0.1 : 0)),
-                                   end: CGPoint(x: r.midX, y: r.minY + (f.social && !wide ? r.height * 0.34 : band * 1.6)), options: [.drawsBeforeStartLocation])
-        }
     }
     if f.dim > 0 && f.sketch == nil { fillRect(ctx, r, rgb(0x000000, f.dim)) }
 
@@ -675,25 +681,36 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
         case .hop(let a, let b, let lift):
             let pa = map(a.0, a.1), pb = map(b.0, b.1)
             hopArc(ctx, pa, pb, lift: map(0, lift).y - map(0, 0).y, w: lw * 1.4)
+        case .paint(let z, let hex):
+            let a = map(z.minX, z.minY), b = map(z.maxX, z.maxY)
+            fillRect(ctx, CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), rgb(hex))
         }
     }
-    // The caption, set in the face, in the top band.
+    // The caption, big, in the face, on the picture itself: no band. A soft dark glow behind the words, shaped to
+    // them and gone at its edge, keeps them legible over anything. 16:9: the lower fifth. 9:16: under the apps' top
+    // bar, clear of their bottom fifth. App Preview: wherever the screen is quietest (capAt).
     if !f.caption.isEmpty {
-        let size = wide ? r.width * 0.042 : r.width * 0.075
-        let cf = face(size)
-        let ls = captionLines(f.caption, cf, r.width * 0.86)
-        var y = r.minY + (f.social && !wide ? r.height * 0.165 : band / 2) - Double(ls.count) * size * 1.05 / 2
+        let size = r.width * (wide ? 0.05 : f.social ? 0.084 : 0.072)
+        let cf = face(size), lh = size * 1.06
+        let ls = captionLines(f.caption, cf, r.width * (f.capWidth ?? (wide ? 0.8 : 0.86)))
+        let at = f.capAt ?? (wide ? 0.85 : 0.2)
+        let c = CGPoint(x: r.midX, y: r.minY + r.height * at)
+        let bw = ls.map { widthOf($0, cf) }.max() ?? 0, bh = Double(ls.count) * lh
+        let rx = bw / 2 + size * 1.4, ry = bh / 2 + size * 1.0
+        ctx.saveGState()
+        ctx.translateBy(x: c.x, y: c.y); ctx.scaleBy(x: 1, y: ry / rx)
+        let g = CGGradient(colorsSpace: sRGB, colors: [rgb(0x03050B, f.scrim), rgb(0x03050B, f.scrim * 0.72), rgb(0x03050B, 0)] as CFArray,
+                           locations: [0, 0.55, 1])!
+        ctx.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: rx, options: [])
+        ctx.restoreGState()
+        ctx.saveGState()
+        ctx.setShadow(offset: .zero, blur: size * 0.3, color: rgb(0x000000, 0.55))
+        var y = c.y - bh / 2 + (lh - size) / 2
         for l in ls {
             text(ctx, l, r.midX, y, cf, white, align: 0.5)
-            y += size * 1.05
+            y += lh
         }
-    }
-    if f.social && !wide {
-        // Where TikTok, Reels and Shorts put their own bars.
-        for y in [r.minY + r.height * 0.1, r.minY + r.height * 0.8] {
-            let p = CGMutablePath(); p.move(to: CGPoint(x: r.minX, y: y)); p.addLine(to: CGPoint(x: r.maxX, y: y))
-            stroke(ctx, p, rgb(0xFFFFFF, 0.45), 0.5, dash: [2, 2])
-        }
+        ctx.restoreGState()
     }
     ctx.restoreGState()
 }
@@ -726,196 +743,140 @@ func filledLines(_ ctx: CGContext, _ f: Fill, x: Double, y: Double, most: Int = 
     }
 }
 
-// --- The story ----------------------------------------------------------------------------------------------------
-// Demo store only: every name on screen is the demo library's. Stars in phone/01-sky.png and 02-route.png, in pixels.
+// --- The v2 boards (2026-11-29): sell the app to someone scrolling who has never heard of it ------------------------
+// Nick on the merged boards: no black bars, the picture fills the frame; far more of the app; the drop has to show
+// what Starhop is for; clear to a non-captive audience in a second. So: one idea a beat, a hook in the first second,
+// the drop is a DJ transition being saved, and pieces of the real interface float in the galaxy as glass
+// (frames.py). Every name is the demo library's; every word on a panel is the app's.
 
-let sky = "phone/01-sky.png", route = "phone/02-route.png", booth = "phone/04-booth.png", set = "phone/06-set.png"
-let velvet = (460.0, 1566.0), tidewater = (902.0, 1436.0), calor = (604.0, 1476.0), dovetail = (410.0, 1396.0)
+let sky = "phone/01-sky.png", route = "phone/02-route.png", song = "phone/03-song.png", booth = "phone/04-booth.png"
+let oneSong = "phone/05-onesong.png", set = "phone/06-set.png", jot = "phone/07-jot.png"
 let routeStars = [(238.0, 1402.0), (430.0, 1284.0), (624.0, 1248.0), (814.0, 1232.0), (966.0, 1154.0)]  // Velvet Static to Tidewater
-let pathFromHere = (308.0, 832.0), mixedIn = (600.0, 2166.0)
+let pathFromHere = (308.0, 832.0), mixedIn = (600.0, 2166.0), jotSave = (1053.0, 301.0), jotFlame4 = (482.0, 948.0)
+let mixesInto = (251.0, 2208.0)
+let keyboardDown = Mark.paint(CGRect(x: 0, y: 1360, width: 1206, height: 1262), 0x060911)   // Jot's sheet, keyboard put away
 
-let cOpen = "Your transitions, mapped", cPath = "Find the way to any request", cBooth = "Know your next mix, mid-set"
-let cPlan = "Plan the set, check every mix", cEvery = "On iPhone, iPad and Mac"
+let cHook = "What do you play next?", cWhy = "See what fits, and why", cSave = "Save it in seconds"
+let cNever = "Never lose a mix that worked", cMapped = "Your transitions, mapped", cPath = "Find the way to any request"
+let cBooth = "Your next mix, mid-set", cPlan = "Plan the set, check every mix", cEvery = "On iPhone, iPad and Mac"
+let cNext = "Know what to play next", cLeads = "See where every song leads"
 
-func skyMapped(first: Bool = false) -> Fill {
-    Fill(shot: sky, caption: cOpen, newCaption: true,
-         onScreen: "The push lands on the Star Map. Every song is a star; every mix you've played is a line.",
-         notes: first ? "The poster frame: the store shows it before it plays, muted. The sky and four words must read at a glance."
-                      : "A one-beat dissolve ending on bar 3. The caption fades in with it and stays four bars.")
-}
-func cardRises(_ preview: Bool) -> Fill {
-    Fill(shot: route, marks: [.tap(routeStars[0].0, routeStars[0].1)], caption: preview ? cOpen : "",
-         onScreen: "A tap on Velvet Static. Its card rises: key, tempo, and Path From Here, the one gold line on screen.",
-         notes: preview ? "Tap on bar 8's downbeat. The gold line sets up what the drop pays off."
-                        : "The caption clears and the tap lands on bar 7. The gold line sets up what the drop pays off.")
-}
-func pathTapped() -> Fill {
-    Fill(shot: route, marks: [.tap(pathFromHere.0, pathFromHere.1)], caption: cPath, newCaption: true,
-         onScreen: "Path From Here. The question every request raises: how do I get there from this song?",
-         notes: "Hard cut on the turn at bar 9. From here one cut a bar, on the downbeat, to ride the build.")
-}
-func pickFar() -> Fill {
-    Fill(shot: sky, marks: [.circle(velvet.0, velvet.1), .circle(tidewater.0, tidewater.1), .tap(tidewater.0, tidewater.1)], caption: cPath,
-         onScreen: "Pick Tidewater, on the far side of the sky. Both stars ring; the gap between them is the problem.",
-         notes: "Cut on bar 10. The two rings make the distance readable with no words.")
-}
-func probing() -> Fill {
-    Fill(shot: sky, marks: [.probe([velvet, calor, tidewater]), .probe([velvet, dovetail, (560.0, 1330.0), tidewater])], caption: cPath,
-         onScreen: "Starhop feels for a way: faint dashed lines try hop after hop from star to star.",
-         notes: "The lines draw on the eighth notes, riding the riser. Nothing lands yet.")
-}
-func hold() -> Fill {
-    Fill(shot: sky, crop: CGRect(x: 190, y: 1086, width: 540, height: 960), place: .bleed, spot: (velvet.0, velvet.1, 0.62),
-         onScreen: "Close on Velvet Static. The rest of the sky falls away into the dark. Hold.",
-         notes: "The bar before the drop holds back: the caption clears, and only the push and the riser move.")
-}
-func drop() -> Fill {
-    Fill(shot: route, marks: [.bloom(routeStars), .hop(routeStars[0], routeStars[4], 330)],
-         onScreen: "The route lights hop by hop, Velvet Static to Tidewater, each star blooming as the line reaches it. The gold hop lands.",
-         notes: "THE DROP. Hard cut on bar 13's downbeat. No caption: this is the moment, and it reads without one.")
-}
-func alongRoute() -> Fill {
-    Fill(shot: route, marks: [.zoom(CGRect(x: 180, y: 1100, width: 520, height: 400))],
-         onScreen: "Push along the route; each hop's line brightens as the camera passes it.",
-         notes: "One continuous move across the bar, carried by the kick.")
-}
-func boothNow() -> Fill {
-    Fill(shot: booth, caption: cBooth, newCaption: true,
-         onScreen: "Booth: Now is Low Orbit, Up Next is Kalimba Rain, out at 3:12 and in at 0:32, with the note for the mix.",
-         notes: "Hard cut. The route was the plan; Booth is the night it's played.")
-}
-func boothMixed() -> Fill {
-    Fill(shot: booth, place: .scroll(560), marks: [.tap(mixedIn.0, mixedIn.1)], caption: cBooth,
-         onScreen: "Tilt down to Mixed In. A thumb on it: Kalimba Rain becomes Now, and the next pick slides up.",
-         notes: "The tap on beat 1, the change on beat 3. The app doing its job, in one press.")
-}
-func lockScreen() -> Fill {
-    Fill(sketch: .lock, caption: cBooth,
-         onScreen: "The phone locks. Booth carries on in the Live Activity: Now, Up Next, and the hop line between their stars.",
-         notes: "The turn at 17: cut to the Lock Screen. Drawn: the Live Activity has no demo-store shot yet.")
-}
-func setPage() -> Fill {
-    Fill(shot: set, caption: cPlan, newCaption: true,
-         onScreen: "Friday at Kiln: the set's energy curve over its songs, every transition between them checked.",
-         notes: "Hard cut. The second half of the drop turns from the night to the plan for the next one.")
-}
-func setClose() -> Fill {
-    Fill(shot: set, marks: [.zoom(CGRect(x: 40, y: 760, width: 1130, height: 560))], caption: cPlan,
-         onScreen: "Close on the rows: each pair scored in flames, with the key and tempo change.",
-         notes: "Push in across the bar and land on the flames at the next downbeat.")
-}
-func pullBack(preview: Bool) -> Fill {
-    Fill(shot: sky, crop: CGRect(x: 0, y: 600, width: 1206, height: 1420), place: .float, screenW: 0.72, marks: [.pullOut(0.1)],
-         onScreen: "The camera rises off the screen: the constellations float free and shrink into the nebula.",
-         notes: preview ? "Pull back across the last bar so the preview ends where it began, on the sky."
-                        : "The phrase at 25 turns down: one long move to the end, no more cuts.")
-}
-
-// --- The merged boards (2026-11-29): Nick's storyboard and the AD's as one board per version -----------------------
-// Nick: "3d, visually stunning, have dynamic 3d motion and movement, star glow/color/bloom, take place in disc shaped
-// nebula/galaxy (like our star map), and not incorporate phone screens at all in the ad version (only where necessary
-// in the app store one). Outline of a phone should really never appear." His pages are in storyboard/nick/.
-// The ads' stills are previz of one disc galaxy (previz.py); the App Preview keeps the demo store's screens, full bleed.
-
-func pv(_ name: String, tall: Bool = false) -> String { "previz/\(name)-\(tall ? "9x16" : "16x9").png" }
+func pv(_ name: String, tall: Bool = false) -> String { "previz/v2/\(name)-\(tall ? "9x16" : "16x9").png" }
 func space(_ name: String, tall: Bool = false, dim: Double = 0, sketch: Sketch? = nil, marks: [Mark] = [], caption: String = "",
            new: Bool = false, _ onScreen: String, _ notes: String) -> Fill {
     Fill(shot: pv(name, tall: tall), place: .bleed, dim: dim, sketch: sketch, marks: marks, caption: caption, newCaption: new,
          social: tall, onScreen: onScreen, notes: notes)
 }
 
-// The trailer, 16:9, the whole song. Nick's bars 1 to 8 and 13 as he drew them; the rest is mine.
-var mergedTrailer = trailer.filter { !$0.spare }
-let mergedTrailerFills: [Fill] = [
-    space("open", marks: [.zoom(CGRect(x: 250, y: 120, width: 460, height: 260))],
-          "Black, then the galaxy fades up out of the dark: a disc of stars, its clouds tinted by their keys. A slow push in.",
-          "Nick's bars 1 to 2: no words. The pads set the night; the push is the only move."),
-    space("mapped", caption: cOpen, new: true, "Lines draw between the stars, one after another: every mix you've played, a route.",
-          "Nick's bars 3 to 4. The lines draw on the beat; the push carries on."),
-    space("picked", caption: cOpen, "One star is picked: it rings, and its routes light while the sky around it dims.",
-          "Nick's bars 5 to 6, a song picked and lit. The ring is the app's own, not a storyboard mark."),
-    space("tilt", marks: [.pan(1, -0.3)], caption: cOpen,
-          "The camera tilts down into the disc, nearly level with it, and turns to look along the lit route.",
-          "Nick's bars 7 to 8: stars in a disc, the camera almost in its plane. One eased move over both bars."),
-    space("request", caption: cPath, new: true, "Far across the disc, a star lights and rings: the request.",
-          "Hard cut on the turn at 9. Its ring answers bar 5's."),
-    space("probing", caption: cPath, "Dashed lines feel their way from star to star toward it.",
-          "They draw on the eighth notes, riding the riser. Nothing lands yet."),
-    space("found", caption: cPath, "One way holds: a dashed route all the way across.", "The answer, unlit. The drop plays it."),
-    space("hold", "Close on our star, gold now. The sky falls away into the dark. Hold.",
-          "The bar before the drop holds back: the caption clears, and only the push and the riser move."),
-    space("drop", "The gold hop leaps star to star along the route, each blooming as it lands: the whole way lit.",
-          "THE DROP, as Nick drew it: the hops are the event. Hard cut on bar 13's downbeat, no caption."),
-    space("flight1", marks: [.pan(1, 0)], "The camera rides the gold, hop by hop, stars rushing past.",
-          "Nick left 14 to 16 to me: one move a bar, each landing on the downbeat."),
-    space("flight2", marks: [.pan(1, 0.2)], "Over the next arcs, the disc wheeling below.",
-          "A slight roll each bar, so the flight swings with the bass."),
-    space("arrive", "Landing: the request turns gold. The route behind it glows.", "Lands on the downbeat; the turn is a bar away."),
-    space("booth-now", caption: cBooth, new: true, "Now and Up Next: the gold star that's playing and the next, joined by one bright line.",
-          "The turn at 17. Booth's idea in the sky, with no screen."),
-    space("booth-mixed", caption: cBooth, "Mixed In: the gold moves on to Up Next, and the next pick lights beyond it.",
-          "The gold passes on beat 1; the new line draws on beat 3."),
-    space("worn", marks: [.pullOut(0.12)], "The camera lifts away: across the disc, the routes you've mixed most glow brightest, worn in.",
-          "No caption: this pays off bar 3's lines. Pull up and out across the bar."),
-    space("plan", caption: cPlan, new: true, "A set lifts out of the disc: six stars rise into a line, tethered to where they sat.",
-          "Hard cut. The drop's second half turns from the night to the plan for the next one."),
-    space("plan-check", caption: cPlan, "Each link in the set checks out: a gold hop runs along it, one per beat.", "The re-cut point at 21."),
-    space("orbit", caption: cEvery, new: true, "A slow orbit of the whole disc.", "No devices: the ad never shows a phone, so the words carry it."),
-    space("pullup", marks: [.pullOut(0.1)], "The camera rises off the disc, the gold route traced across it.", "One long move from here to the end."),
-    space("top", "The whole galaxy, three-quarter view, slowly turning.", "Still rising, and slowing."),
+// The trailer, 16:9, the whole song: the question, the answer, the save on the drop, then what the map does with it.
+var trailerV2 = trailer.filter { !$0.spare }
+let trailerV2Fills: [Fill] = [
+    space("hook", caption: cHook, new: true, "Close on one star in the galaxy. Its song card floats beside it: Velvet Static, 12A, 127 BPM, Now.",
+          "The hook, on frame one: a DJ's question, the app's answer to come. A slow push."),
+    space("trynext", caption: cWhy, new: true, "Try Next: three songs that follow well, each with how well. Dashed lines reach their stars.",
+          "The panel is the song page's own. The best one shows its reasons: tempo, key, energy."),
+    space("pick", caption: cWhy, "Dovetail picked: two cards, Now and Next, and the mix check on the dashed line between them.",
+          "The chill's last turn: two songs, one question left. Will it work?"),
+    space("mix", "Low along the line: the blend runs from Velvet Static towards Dovetail as the camera glides.",
+          "The mix itself, played. One eased move over both bars."),
+    space("jot-type", caption: cSave, new: true, "Jot a Transition floats in: \u{201C}Velvet Static > Dove\u{201D} typed.",
+          "The turn at 9. One line of typing fills both songs."),
+    space("jot-picked", caption: cSave, "Both songs filled: Relative, \u{2248}+0.8%. The flames wait.", "Cut on the downbeat."),
+    space("jot-flames", caption: cSave, "Flames fill, one per beat: three.", "Riding the build."),
+    space("jot-save", caption: cSave, "Five flames, the note typed. Save glows gold.", "The last bar before the drop: Save is the button the drop presses."),
+    space("saved", caption: cNever, new: true, "Saved. The gold hop snaps from Velvet Static to Dovetail; the card lands with its flames.",
+          "THE DROP. The product in one frame: a mix that worked, kept. It reads with the sound off."),
+    space("line", caption: cNever, "The camera pulls back from the gold line; stars around it take their names.", "One move across the bar."),
+    space("map", caption: cMapped, new: true, "The whole map: every song a star, every mix you've played a line, names on the stars.",
+          "Your library, mapped. The key-wheel colours wash across the disc."),
+    space("map-top", caption: cMapped, "Higher, turning: the gold line small in a galaxy of them.", "Still rising, on the kick."),
+    space("request", caption: cPath, new: true, "Request: \u{201C}Tidewater\u{201D} typed. Velvet Static is Now; Tidewater rings across the map.",
+          "The turn at 17. The problem every DJ knows: get there from here."),
+    space("route", caption: cPath, "The path lights hop by hop, keys stepping down: 12A, 11A, 10A, 9A, 8A. Path to Tidewater, 4 hops.",
+          "The hops land on the beat. The keys on the labels are the reason it works."),
+    space("booth", caption: cBooth, new: true, "Booth: Now Last Tram Home, big. Up Next Low Orbit, out 4:48, in 0:16, three flames, the note.",
+          "What you need mid-set, readable at arm's length."),
+    space("mixed", caption: cBooth, "Mixed In pressed: Low Orbit is Now, Glasshouse is next, 2 hops to go.",
+          "The press on beat 1; the gold moves on beat 3."),
+    space("set", caption: cPlan, new: true, "A set lifts out of the disc: Friday at Kiln, five songs, named and keyed.", "The re-cut point at 21."),
+    space("set-check", caption: cPlan, "Every mix checked: gold hops between them, each with its key step, tempo and flames.",
+          "One hop a beat."),
+    space("orbit", caption: cEvery, new: true, "A slow orbit of the whole galaxy, the gold path traced across it.",
+          "No devices: the words carry it."),
+    space("top", marks: [.pullOut(0.1)], "The camera rises off the disc.", "One long move from here to the end."),
     space("top", dim: 0.3, "The galaxy settles and dims a little, making room.", "The phrase at 25 turns down."),
     space("wordmark", sketch: .wordmark, "Starhop, in its own face; the gold hop arcs in over it.",
-          "The wordmark lands on bar 26's downbeat, the hop over one beat."),
-    space("endcard", sketch: .endCard, "End card: Starhop, and Apple's Download on the App Store badge, over the galaxy at a whisper.",
-          "Cut to it on bar 27; it holds through the ring-out and the whole card fades at 52 s. The badge never moves or glows."),
+          "Lands on bar 26's downbeat, the hop over one beat."),
+    space("endcard", sketch: .endCard, "Starhop. Know what to play next. The App Store badge.",
+          "Holds through the ring-out; the card fades at 52 s. The badge never moves or glows."),
 ]
-for i in mergedTrailer.indices { mergedTrailer[i].fill = mergedTrailerFills[i] }
+for i in trailerV2.indices { trailerV2[i].fill = trailerV2Fills[i] }
 
-// The social cut, 9:16, 23.8 s, on its own clock.
+// The social cut, 9:16, 23.8 s on its own clock: the hook on the Jot card, the save on the drop at 1.9 s.
 func cutPanel(_ bars: ClosedRange<Int>) -> Panel {
     let start = t(Double(bars.lowerBound))
     return Panel(bars: bars, start: start, end: t(Double(bars.upperBound + 1)), previewStart: start - t(12))
 }
-var mergedSocial = [cutPanel(12...12), cutPanel(13...13), cutPanel(14...16), cutPanel(17...17), cutPanel(18...18),
-                    cutPanel(19...19), cutPanel(20...20),
-                    Panel(bars: 25...28, start: t(25), end: t(25) + socialLength - (t(21) - t(12)), label: "The G minor button",
-                          previewStart: t(21) - t(12))]
-let mergedSocialFills: [Fill] = [
-    space("cold", tall: true, caption: cPath, new: true,
-          "Cold open, mid-build: our star already gold, the request ringed across the disc, dashed lines reaching.",
-          "Frame one asks the question. The drop is 1.9 s away, before anyone scrolls."),
-    space("drop", tall: true, "THE DROP: the gold hops leap along the route, each star blooming as it lands.",
-          "Hard cut on the downbeat at 1.9 s; the caption clears."),
-    space("flight1", tall: true, "Riding the gold, hop by hop, to land on the request as it turns gold.",
-          "One move a bar; the landing on bar 16's downbeat."),
-    space("booth-now", tall: true, caption: cBooth, new: true, "Now and Up Next: the gold star that's playing, the next one lit, one line between.",
-          "The vocal hook comes in at 9.52 s; the caption lands with it."),
-    space("booth-mixed", tall: true, caption: cBooth, "Mixed In: the gold moves on, and the next pick lights.", "On beat 1."),
-    space("top", tall: true, marks: [.pullOut(0.12)], caption: cOpen, new: true,
-          "The camera pulls up and out: the whole galaxy, every line you've mixed.", "The reveal; the caption names it."),
-    space("fill", tall: true, "On the fill's hits the gold runs on: three hops in a bar, past the request.",
-          "The fill bar at 15.24 s: quick, a set carrying on."),
-    space("endcard", tall: true, sketch: .endCard, "End card: Starhop and the App Store badge, above the apps' bottom bars.",
-          "Cut to it on the button at 17.14 s; it holds as the ring-out fades, and the whole card fades at 23.8 s."),
+var socialV2 = [cutPanel(12...12), cutPanel(13...13), cutPanel(14...15), cutPanel(16...16), cutPanel(17...17),
+                cutPanel(18...18), cutPanel(19...19), cutPanel(20...20),
+                Panel(bars: 25...28, start: t(25), end: t(25) + socialLength - (t(21) - t(12)), label: "The G minor button",
+                      previewStart: t(21) - t(12))]
+let socialV2Fills: [Fill] = [
+    space("jot-flames", tall: true, caption: cNever, new: true,
+          "Frame one: Jot a Transition, Velvet Static into Dovetail, the flames filling one a beat.",
+          "The hook before anyone scrolls. The fifth flame and Save land on the bar's last beat."),
+    space("saved", tall: true, caption: cNever, "Saved: the gold hop snaps between their stars, the card lands with five flames.",
+          "THE DROP at 1.9 s, on the save."),
+    space("map", tall: true, caption: cMapped, new: true, "The camera pulls back off the gold line into the whole map, names on the stars.",
+          "One move over two bars."),
+    space("trynext", tall: true, caption: cNext, new: true, "Try Next: what follows Velvet Static, and how well.", "Hard cut."),
+    space("request", tall: true, caption: cPath, new: true, "Request: \u{201C}Tidewater\u{201D}, far across the map.",
+          "The vocal hook at 9.52 s; the caption lands with it."),
+    space("route", tall: true, caption: cPath, "The path lights, keys stepping down. Path to Tidewater, 4 hops.", "Hops on the beat."),
+    space("booth", tall: true, caption: cBooth, new: true, "Booth: Now and Up Next, big, with the cue points and the note.", "Hard cut."),
+    space("mixed", tall: true, caption: cBooth, "Mixed In: the gold moves on.", "The fill at 15.24 s: the press on its hits."),
+    space("endcard", tall: true, sketch: .endCard, "Starhop. Know what to play next. The App Store badge, above the apps' bottom bars.",
+          "The button at 17.14 s; the card holds as the ring-out fades and fades out at 23.8 s."),
 ]
-for i in mergedSocial.indices { mergedSocial[i].fill = mergedSocialFills[i] }
+for i in socialV2.indices { socialV2[i].fill = socialV2Fills[i] }
 
-// The App Preview: the store needs the app itself, so its screens stay, full bleed. No phone outline anywhere.
-var mergedPreview = preview.filter { !$0.spare }
-let previewScreens: [Fill] = [
-    skyMapped(first: true), cardRises(true),
-    pathTapped(), pickFar(), probing(), hold(),
-    drop(), alongRoute(), boothNow(), boothMixed(),
-    lockScreen(), setPage(), setClose(), pullBack(preview: true),
-    Fill(shot: sky, place: .bleed, dim: 0.5, sketch: .wordmark, onScreen: "Starhop over the app's own sky, the gold hop landing over it.",
-         notes: "Lands on bar 21's downbeat; the ring-out fades by 28.2 s. No badge: the preview already plays in the App Store."),
-]
-// The screens sit under the caption's band of night, as video.md's canvas has it: legible captions, the app whole.
-for (i, f) in previewScreens.enumerated() {
-    var f = f
-    f.edge = false
-    mergedPreview[i].fill = f
+// The App Preview: the app itself, full screen, captions on it where the screen is quietest. Pro marked.
+func app(_ shot: String, crop: CGRect? = nil, at: Double, width: Double? = nil, marks: [Mark] = [], caption: String = "",
+         new: Bool = false, dim: Double = 0, sketch: Sketch? = nil, _ onScreen: String, _ notes: String) -> Fill {
+    Fill(shot: shot, crop: crop, place: .bleed, dim: dim, sketch: sketch, marks: marks, caption: caption, newCaption: new, capAt: at,
+         scrim: 0.86, capWidth: width, onScreen: onScreen, notes: notes, edge: false)
 }
+var previewV2 = preview.filter { !$0.spare }
+let previewV2Fills: [Fill] = [
+    app(jot, at: 0.74, marks: [keyboardDown], caption: cNever, new: true,
+        "Jot a Transition, filled: Velvet Static into Dovetail, Relative, four flames, the note. Keyboard put away.",
+        "The poster frame: what Starhop is for, in one screen. The caption sits on the sheet's empty half."),
+    app(jot, at: 0.74, marks: [keyboardDown, .tap(jotFlame4.0, jotFlame4.1)], caption: cNever, "The flames: four.",
+        "The tap on the downbeat."),
+    app(jot, at: 0.74, marks: [keyboardDown, .tap(jotSave.0, jotSave.1)], caption: cNever, "Save. The sheet answers Saved.",
+        "Captured with the keyboard down. The Saved state needs one more demo capture."),
+    app(song, at: 0.096, width: 0.6, caption: cNext, new: true, "Glasshouse's page: key, tempo, energy, length.", "Hard cut into the build."),
+    app(song, at: 0.096, width: 0.6, marks: [.zoom(CGRect(x: 40, y: 2040, width: 1130, height: 560))], caption: cNext,
+        "Scroll to Mixes Into: the mixes that worked from here, with flames, and Try Next under them.", "One move across the bar."),
+    app(song, at: 0.096, width: 0.6, marks: [.tap(mixesInto.0, mixesInto.1)], caption: cNext, "A tap on Low Orbit.",
+        "The tap on beat 3; the drop answers it."),
+    app(sky, at: 0.18, caption: cMapped, new: true, "The Star Map: every song a star, every mix a line.", "THE DROP. Hard cut on bar 13."),
+    app(oneSong, at: 0.8, caption: cLeads, new: true, "One Song: Glasshouse in the middle, what leads in above, what it leads into below.",
+        "Hard cut."),
+    app(route, at: 0.76, marks: [.tap(pathFromHere.0, pathFromHere.1)], caption: cPath + " (Pro)", new: true,
+        "Velvet Static's card, and Path From Here.", "Pro, marked, as App Review asks."),
+    app(route, at: 0.76, marks: [.bloom(routeStars)], caption: cPath + " (Pro)", "The path lights to Tidewater, star by star.",
+        "The hops on the beat."),
+    app(booth, at: 0.07, caption: cBooth + " (Pro)", new: true, "Booth: Now Low Orbit, Up Next with the cue points, the note, Mixed In.",
+        "The turn at 17."),
+    app(booth, at: 0.07, marks: [.tap(mixedIn.0, mixedIn.1)], caption: cBooth + " (Pro)", "Mixed In.", "The press on beat 1."),
+    app(set, at: 0.86, caption: cPlan, new: true, "Friday at Kiln: the energy curve, every mix scored.", "Hard cut."),
+    app(set, at: 0.86, marks: [.zoom(CGRect(x: 40, y: 760, width: 1130, height: 560))], caption: cPlan,
+        "Close on the rows: key step, tempo, flames, how.", "Push in across the bar."),
+    app(sky, at: 0.5, marks: [.pullOut(0.1)], dim: 0.55, sketch: .signoff, "The sky pulls back; Starhop and its line over it.",
+        "The ring-out; the whole frame fades by 28.2 s. No badge: the preview plays in the App Store."),
+]
+for i in previewV2.indices { previewV2[i].fill = previewV2Fills[i] }
 
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "docs/marketing/store/storyboard")
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
@@ -925,14 +886,14 @@ render(Board(file: "trailer", title: "Starhop trailer: storyboard",
 render(Board(file: "app-preview", title: "Starhop App Preview: storyboard",
              subtitle: "Bars 7 to 20 of the song (11.4 to 38.1 s), then 1.5 s of ring-out: 28.2 s, under the App Store's 30. iPhone, 886 × 1920. Panel times are the preview's own.",
              panels: preview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: true, cut: 7...20), to: out)
-render(Board(file: "merged-trailer", title: "Starhop trailer, 16:9: Nick's board and mine, merged",
-             subtitle: "The whole song, 52 s, 1920 × 1080. The galaxy only: no phone, no screens. Stills are previz of one 3D disc galaxy; Eevee previews follow approval.",
-             panels: mergedTrailer, frameAspect: 16.0 / 9, frameName: "16:9", landscape: false, phone: false, filled: true, cut: nil,
+render(Board(file: "trailer-v2", title: "Starhop trailer, 16:9: v2",
+             subtitle: "52 s, 1920 × 1080. The galaxy, with pieces of the app floating in it as glass. The drop is a mix being saved. Captions on the picture. Previz; Eevee after approval.",
+             panels: trailerV2, frameAspect: 16.0 / 9, frameName: "16:9", landscape: false, phone: false, filled: true, cut: nil,
              rows: 2), to: out)
-render(Board(file: "merged-social", title: "Starhop social cut, 9:16: merged",
-             subtitle: "23.8 s: the drop 1.9 s in, the end card from the button at 17.1 s. 1080 × 1920, no screens. Dashed lines: the apps' bars. Times are the cut's own.",
-             panels: mergedSocial, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil,
+render(Board(file: "social-v2", title: "Starhop social cut, 9:16: v2",
+             subtitle: "23.8 s, 1080 × 1920: the hook on frame one, the save on the drop at 1.9 s, the end card at 17.1 s. Words under the apps' top bar; their bottom fifth and right edge stay clear.",
+             panels: socialV2, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil,
              social: false, socialClock: true), to: out)
-render(Board(file: "merged-app-preview", title: "Starhop App Preview: merged",
-             subtitle: "28.2 s, 886 × 1920. Only the app's own screens under their captions, never a phone outline. Ends on the wordmark over the app's sky, no badge.",
-             panels: mergedPreview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: false, filled: true, cut: 7...20), to: out)
+render(Board(file: "app-preview-v2", title: "Starhop App Preview: v2",
+             subtitle: "28.2 s, 886 × 1920. The app itself, full screen, the captions on it. Save, then know what's next, then the drop on the map. Pro marked. No badge.",
+             panels: previewV2, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: false, filled: true, cut: 7...20), to: out)
