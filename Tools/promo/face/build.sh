@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds Starhop Display's cuts into Tools/promo/face/fonts/ (OTF and WOFF2). The first run makes a venv under
 # build/ with fontTools, skia-pathops and brotli.
+#   build.sh [style ...]        round 3's cuts (Flare, Wedge, Cut)
+#   build.sh --r4 [spec ...]    round 4's directions (orbit, vega, atlas) into fonts/r4/
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../.." && pwd)
@@ -9,4 +11,9 @@ if [[ ! -x $py ]]; then
   python3 -m venv "$root/build/fontenv"
   "$root/build/fontenv/bin/pip" install -q fonttools skia-pathops brotli
 fi
-"$py" "$here/build.py" "$@"
+if [[ ${1:-} == --r4 ]]; then
+  shift
+  "$py" "$here/build4.py" "$@"
+else
+  "$py" "$here/build.py" "$@"
+fi

@@ -118,6 +118,24 @@ All three share one skeleton: SF's plain proportions and open shapes, New York's
 
 **My pick is S2, Wedge.** It's the one where the New York Nick asked for is still visible at caption size (the F, i, n, d and h all show their spurs), and it stays clean. S1 is the quieter alternative: more elegant up close, but at caption size it reads close to a plain humanist sans. S3 is nearest to C3 and the least ours. At 230px the three read alike; the face's identity there is its rhythm, which all three share.
 
+### Round 4: three directions, each on one rule (Nick's ask)
+
+Nick on round 3: "None of them look fantastic. Perhaps the art director can be given a bit more leeway, to make a font that fits our aesthetic without looking weirdly disjointed." The lead's brief: no longer held to New York's cues; one construction logic through every letter; it has to hold at 230px.
+
+**Why round 3 read disjointed** (diagnosed at full size beside A): three logics in one letter. A broad nib's stress sat on a humanist sans skeleton with narrow, pinched bowls; joins thinned hard into the stems, so bowls looked stuck on rather than grown (d, p, a); terminals were cut near-upright as in New York, so a, s, e and c ended in slabs heavier than the curves they finished; and the t's slant and the y's flick were serif gestures in a sans. Each letter was reasonable alone, and the line still lumped.
+
+So round 4 changes the method as well as the look. The letters are built by contour rather than by a pen: every round is the band between two superellipses, so its thickness at every angle follows from two numbers the whole face shares; a join thins because the bowl's outer curve leaves the stem through its middle, the same way in b, d, p, q, a, g, n, m, h, u and r; and every terminal in a face (c, e, r, f, j, g, t, a, s) is cut by `cut_end` on that face's one rule. Drawn from nothing, as before: no Apple outline, no OFL face (a face of our own outright needed no download, and the OFL faces that would suit, such as Jost or Instrument Serif, are already common on the web).
+
+The sheet is `promo/fonts/fonts4-store-01.png`: store frame 1 in A and the three directions, each frame at search size with the wordmark at a nav bar's size beside it, then the wordmark large.
+
+- **D1, Orbit:** built from the circle and the line. Every round is the same near-circle, the stroke monoline (the rounds' tops 13% lighter so they look even), every terminal cut along a radius, every diagonal meeting in a point, a single-storey a. The lineage is the geometric sans that went to the Moon on Apollo 11's plaque; ours is set wider and heavier, for a headline on the nebula.
+- **D2, Vega:** built on the squircle, the curve of the icon and every card in the app. Rounds are superellipses, terminals level cuts, diagonals end in a short flat, a two-storey a and a hooked t. The quietest of the three and the nearest to the app's own type.
+- **D3, Atlas:** a serif. Rounds carry a strong vertical stress, stems end in bracketed slab serifs, and every open round ends in a ball: the stars of the face, the same round as the i's dot and the period. The s takes upright beaks instead (balls made it a dollar sign). The plate lettering of a star atlas, in a heavier display cut.
+
+**My pick is D1, Orbit.** It's the only one of the three whose one rule you can see from across the room: circles beside straight lines, in every letter. That fits Starhop's sky (orbits, not ornament), it sits beside the app's SF without arguing, and at 230px it's the strongest of ours, close to A's weight. As the wordmark, the round a beside the o and p gives "Starhop" a rhythm no other direction has. Vega is the safe alternative: clean, but on its own it could be anyone's. Atlas is the closest to A in spirit, more ours and more of a star atlas, but at search size its hairlines thin out where A's don't, and Nick moved away from A once already.
+
+Each direction is lowercase, H, S, Y, the period and the comma for now: enough for this frame and the wordmark. The pick gets the rest (capitals, figures, punctuation, kerning) before anything uses it, and the wordmark and icon identity work starts from it.
+
 ## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
 
 Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
@@ -145,6 +163,6 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night. **For Nick to pick** (my pick S2, Wedge). |
+| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29. **For Nick to pick** (my pick D1, Orbit). |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |

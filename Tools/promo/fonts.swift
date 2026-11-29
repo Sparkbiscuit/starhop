@@ -10,6 +10,8 @@ let comparedFaces: [CaptionFace] = [.newYorkBold, .newYorkRegular, .sfSemibold, 
 let blendFaces: [CaptionFace] = [.newYorkBold, .sfSemibold, .sfDense, .sfContrast, .sfBlend]
 /// Round 3: A and C3 as they were, then Starhop's own face in its three cuts.
 let ownFaces: [CaptionFace] = [.newYorkBold, .sfBlend, .shFlare, .shWedge, .shCut]
+/// Round 4: A as the reference, then three directions, each built on one rule.
+let round4Faces: [CaptionFace] = [.newYorkBold, .r4Orbit, .r4Vega, .r4Atlas]
 
 func faceNote(_ f: CaptionFace) -> String {
     switch f {
@@ -23,6 +25,9 @@ func faceNote(_ f: CaptionFace) -> String {
     case .shFlare: "Ours. Stems widen into their ends."
     case .shWedge: "Ours. New York's serifs as small wedges."
     case .shCut: "Ours. Plain stems; New York in the cuts."
+    case .r4Orbit: "Circles and straight lines."
+    case .r4Vega: "Built on the squircle."
+    case .r4Atlas: "A serif, ending in stars."
     default: ""
     }
 }
@@ -107,7 +112,61 @@ struct FontSheet: View {
     }
 }
 
+/// Round 4's sheet: store frame 1 in each face, at full size and at search size, and the wordmark large and small.
+struct Round4Sheet: View {
+    var dir: URL
+    var faces: [CaptionFace] = round4Faces
+    static let cw = 520.0, gap = 56.0
+    static var big: Double { cw * 2622 / 1206 }
+    static func size(count: Int) -> CGSize {
+        CGSize(width: Double(count) * cw + Double(count + 1) * gap, height: 150 + big + 130 + 70 + 230 * 2622 / 1206 + 70 + 70 + 180 + 60)
+    }
+    var body: some View {
+        Canvas { ctx, size in
+            let cw = Self.cw, gap = Self.gap, big = Self.big
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(.sRGB, red: 0.075, green: 0.08, blue: 0.095)))
+            ctx.draw(Text("Store frame 1: Starhop's own face, round 4").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
+                     at: CGPoint(x: gap, y: 70), anchor: .leading)
+            ctx.draw(Text("A as it is, then three directions drawn for us from nothing. Each is built on one rule that every letter follows.")
+                        .font(.system(size: 26)).foregroundColor(Ink.ink2), at: CGPoint(x: gap, y: 116), anchor: .leading)
+            let top = 150.0
+            let small = 230 * 2622 / 1206.0
+            let sy = top + big + 130 + 70
+            let wy = sy + small + 70 + 70
+            ctx.draw(Text("At search-result size (230px wide)").font(.system(size: 26, weight: .semibold)).foregroundColor(Ink.ink2),
+                     at: CGPoint(x: gap, y: sy - 34), anchor: .leading)
+            ctx.draw(Text("As the wordmark").font(.system(size: 26, weight: .semibold)).foregroundColor(Ink.ink2),
+                     at: CGPoint(x: gap, y: wy - 34), anchor: .leading)
+            for (i, face) in faces.enumerated() {
+                let x = gap + Double(i) * (cw + gap)
+                if let img = loadImage(dir.appending(path: "store-01-\(face.rawValue).png").path) {
+                    ctx.draw(Image(decorative: img, scale: 1), in: CGRect(x: x, y: top, width: cw, height: big))
+                    ctx.draw(Image(decorative: img, scale: 1).interpolation(.high), in: CGRect(x: x, y: sy, width: 230, height: small))
+                }
+                let letter = ["A", "D1", "D2", "D3"][i]
+                ctx.draw(Text("\(letter)  \(face.label)").font(.system(size: 30, weight: .semibold)).foregroundColor(Ink.ink1),
+                         at: CGPoint(x: x, y: top + big + 46), anchor: .leading)
+                ctx.draw(Text(faceNote(face)).font(.system(size: 24)).foregroundColor(Ink.ink2),
+                         at: CGPoint(x: x, y: top + big + 88), anchor: .leading)
+                // The wordmark: large, and at a nav bar's size beside the small frame.
+                let wm = Text("Starhop").font(face.font(92 * face.scale)).foregroundColor(Ink.ink1)
+                ctx.draw(wm, at: CGPoint(x: x, y: wy + 70), anchor: .leading)
+                let wmSmall = Text("Starhop").font(face.font(30 * face.scale)).foregroundColor(Ink.ink1)
+                ctx.draw(wmSmall, at: CGPoint(x: x + 230 + 36, y: sy + 40), anchor: .leading)
+            }
+        }
+    }
+}
+
 @MainActor func renderFontSheets(_ which: String, out: URL) {
+    if which == "fonts4" || which == "fonts4-store-01" {
+        let dir = out.appending(path: "fonts")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for face in round4Faces {
+            writePNG(FontPiece.store01.view(face), points: FontPiece.store01.canvas, scale: 1, to: dir.appending(path: "store-01-\(face.rawValue).png"))
+        }
+        writePNG(Round4Sheet(dir: dir), points: Round4Sheet.size(count: round4Faces.count), scale: 1, to: out.appending(path: "fonts4-store-01.png"))
+    }
     let dir = out.appending(path: "fonts")
     for piece in FontPiece.allCases {
         let name = "fonts-" + piece.rawValue
