@@ -20,6 +20,15 @@ Newest at the top.
 - **Nominations:** nothing submitted. The launch nomination is drafted in docs/marketing/app-store/nomination.md. Submitting goes to Apple's editors, so it waits for Nick's yes.
 - **New on the version page:** a product-page Header asset (5244 x 2950 or 3840 x 1646) and Search Results art, plus App Previews and screenshots for iPhone Duo. The header art is for the AD with the store frames.
 
+**After the sync soak passed (all 13 lines, 17:44):**
+- **Featuring nomination submitted:** "Starhop 1.0 launch", App Launch, Dec 8 to 15. Nick said yes and asked to mention he's a student developer.
+- **Sync lines entered**, each read back after a reload:
+  - the iOS and Mac descriptions;
+  - both versions' App Review notes;
+  - the review notes on Pro Monthly, Yearly and Lifetime.
+- **TestFlight beta review notes won't save** until the contact fields are filled (Nick's), the same as App Review's did.
+- **Still Nick's:** deploying the CloudKit schema to Production. After that, a session flips `SyncLaunch.isOnInRelease` with its test pin, runs a default verify and uploads a sync-on build.
+
 **Downloads:** Nick gave a blanket yes (memory). Apple's official badges are in docs/marketing/store/badges/ with Apple's rules.
 
 ## 2026-11-28, midday: the sprint to a marketable build (in progress)
