@@ -188,7 +188,7 @@ Nothing moves when nothing happens: no twinkle, no drift, no pulsing halo.
 ## Empty and small
 
 - **No library:** the switch is hidden and the Map's empty state shows, as now.
-- **Songs but no transitions, Linked Songs:** `ContentUnavailableView` with the `sparkles` symbol, "No transitions yet", and a bordered "Show All Songs" button that switches Show.
+- **Songs but no transitions:** under the sky, "No links yet. Jot a transition and its two stars join." (15pt `ink2`), in Links, and in either view under Linked Songs, where the sky is bare; under Linked Songs "Show All Songs" follows as a `goldText` word that switches Show (the app audit, 2026-11-28, finding 15, which replaced the `ContentUnavailableView` and its bordered button).
 - **One star, or one pair:** Fit's 1.5 cap keeps them modest in the middle of the sky, labels on.
 
 ## Keyboard and menus (Mac, and iPad with a keyboard)
@@ -267,7 +267,7 @@ Nick's library, dark (the map is night in light mode too: check one light shot p
   - iPad: Tree to Network and back;
   - iPhone: a tap on Ritual's star landing in the tree with its lines drawing on;
   - Mac: Linked Songs to All Songs.
-- **Empty:** a library with songs and no transitions (a debug route): "No transitions yet" and Show All Songs.
+- **Empty:** a library with songs and no transitions (`-StarhopNetworkNoLinks YES`, with `-StarhopNetworkShow linked` for the bare sky): "No links yet" and Show All Songs.
 - **Everywhere:**
   - no star or line sliced at an edge;
   - no two labels overlapping at Fit on Nick's library;
@@ -289,7 +289,7 @@ New strings go into `Localizable.xcstrings` as DRAFT until Nick approves them. T
 | 88 | `network.count.transitions` | Network subtitle, a star's VoiceOver | one: %lld transition / other: %lld transitions |
 | 89 | `network.subtitle` | Network subtitle ("23 songs, 14 transitions") | %1$@, %2$@ |
 | 90 | `network.spoken` | VoiceOver for the chart ("Network, 23 songs, 14 transitions") | Network, %@ |
-| 91 | `network.empty.title` | Network, songs but no transitions | No transitions yet |
+| 91 | `network.empty.line` | Network, songs but no transitions | No links yet. Jot a transition and its two stars join. |
 | 92 | `network.empty.showAll` | Button under it | Show All Songs |
 | 93 | `command.showInTree` | Star context menu, VoiceOver default action, Song menu (Return) | Show in Tree |
 

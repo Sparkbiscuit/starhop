@@ -273,34 +273,49 @@ struct AboutSheet: View {
 }
 
 /// A quiet "About Starhop" row at the very foot of the iPad sidebar, under iCloud sync's status, which it
-/// follows in type and colour. One modifier on the sidebar list is all `RegularRoot` carries.
+/// follows in type and colour. One modifier on the sidebar list is all `RegularRoot` carries. At accessibility
+/// sizes it isn't pinned (`isPinned` false): `RegularRoot` puts `AboutSidebarButton` in the list's last rows,
+/// with sync's status.
 struct AboutSidebarFoot: ViewModifier {
-    @State private var showing = false
+    var isPinned = true
 
     func body(content: Content) -> some View {
         content
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button {
-                    showing = true
-                } label: {
-                    Label {
-                        Text(.aboutTitle)
-                    } icon: {
-                        Image(systemName: "info.circle")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(Color.ink2)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+            // A bar, as the sync line above it is (RegularRoot): the sidebar's rows scroll under it behind the
+            // scroll edge effect, not through its words.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                if isPinned {
+                    AboutSidebarButton()
+                        .padding(.leading, 31)
+                        .padding(.trailing, 20)
                 }
-                .buttonStyle(.plain)
-                .padding(.leading, 31)
-                .padding(.trailing, 20)
-                .accessibilityIdentifier("sidebar.about")
             }
-            .sheet(isPresented: $showing) {
-                AboutSheet()
+    }
+}
+
+/// "About Starhop" in the sidebar's quiet footnote type, opening About as a sheet.
+struct AboutSidebarButton: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Label {
+                Text(.aboutTitle)
+            } icon: {
+                Image(systemName: "info.circle")
             }
+            .font(.footnote)
+            .foregroundStyle(Color.ink2)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("sidebar.about")
+        .sheet(isPresented: $showing) {
+            AboutSheet()
+        }
     }
 }
 #endif

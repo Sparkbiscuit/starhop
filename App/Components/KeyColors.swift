@@ -21,6 +21,12 @@ extension KeyPalette {
     static func base(_ key: MusicalKey) -> Color {
         Color(fillBase(key))
     }
+
+    /// The colour of the song's star on its artwork placeholder: the key's B colour (its number's outer, lighter
+    /// ring on the Wheel), so the star reads bright on the field of its own colour.
+    static func starColor(_ key: MusicalKey) -> Color {
+        Color(color(camelotNumber: Camelot.toCamelot(key).number, b: true, scheme: .dark))
+    }
 }
 
 extension KeyPalette.Scheme {

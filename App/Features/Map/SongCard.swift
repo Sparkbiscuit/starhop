@@ -646,7 +646,10 @@ struct MapArtwork: View {
                     .animation(nil, value: ObjectIdentifier(image))
                     .transition(.opacity)
             } else {
-                ArtworkPlaceholder(key: song.effectiveKey, size: size)
+                // No code on the star: the card says the key beside the art, the play glass takes the corner
+                // the code would reach, and the art's size moves with the zoom, which would bring it and take
+                // it away.
+                ArtworkPlaceholder(key: song.effectiveKey, size: size, showsCode: false)
                     .transition(.opacity)
             }
         }

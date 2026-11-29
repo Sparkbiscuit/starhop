@@ -3,19 +3,24 @@ import SwiftUI
 
 /// Album artwork at a square size (docs/design/m0-screens.md, Components). The template's `{w}x{h}` is
 /// filled at the size × display scale, rounded up to the next 100px, through `ArtworkLoader`. Until it
-/// arrives, a gradient in the song's key colour with a note; the art fades in over 0.2s. Corners are 18% of
-/// the size, as in rows, unless the caller passes its own radius (concentric with a card).
+/// arrives, a gradient in the song's key colour with the song's star on it (`ArtworkPlaceholder`); the art
+/// fades in over 0.2s. Corners are 18% of the size, as in rows, unless the caller passes its own radius
+/// (concentric with a card).
 struct ArtworkView: View {
     let template: String?
     let size: CGFloat
     let key: MusicalKey?
     var cornerRadius: CGFloat?
+    /// Whether the placeholder's star carries its code: off where the art's corner holds a play button and
+    /// the surface says the key in its own words (the rows), and in a set's mosaic, which is no one song.
+    var showsCode: Bool
 
-    init(template: String?, size: CGFloat, key: MusicalKey?, cornerRadius: CGFloat? = nil) {
+    init(template: String?, size: CGFloat, key: MusicalKey?, cornerRadius: CGFloat? = nil, showsCode: Bool = true) {
         self.template = template
         self.size = size
         self.key = key
         self.cornerRadius = cornerRadius
+        self.showsCode = showsCode
     }
 
     @Environment(\.displayScale) private var displayScale
@@ -43,7 +48,7 @@ struct ArtworkView: View {
                     .aspectRatio(contentMode: .fill)
                     .transition(.opacity)
             } else {
-                ArtworkPlaceholder(key: key, size: size)
+                ArtworkPlaceholder(key: key, size: size, showsCode: showsCode)
                     .transition(.opacity)
             }
         }
@@ -60,10 +65,15 @@ struct ArtworkView: View {
     }
 }
 
-/// The key-colour gradient and note an artwork shows until it loads, or when there's none.
+/// What an artwork shows until it loads, or when there's none: the key-colour field, and on it the song's
+/// star in the key's B colour with its code under it (`ArtworkStar`; docs/design/desk/2026-11-28-app-audit.md,
+/// F). Not every music app's note: the star is the one the Star Map draws for the song. No key: the star
+/// alone, in `ink2`, on a neutral field.
 struct ArtworkPlaceholder: View {
     let key: MusicalKey?
     let size: CGFloat
+    /// The code under the star, where the size allows (`ArtworkStar`).
+    var showsCode = true
 
     var body: some View {
         let tint = key.map(KeyPalette.base) ?? Color.ink3
@@ -73,9 +83,7 @@ struct ArtworkPlaceholder: View {
                 colors: [tint.opacity(0.55), tint.opacity(0.18)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
-            Image(systemName: "music.note")
-                .font(.system(size: max(9, size * 0.34), weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
+            ArtworkStar(color: key.map(KeyPalette.starColor), code: showsCode ? key.map(KeyName.code) : nil, size: size)
         }
     }
 }
@@ -84,9 +92,11 @@ struct ArtworkPlaceholder: View {
 private struct ArtworkGallery: View {
     var body: some View {
         HStack(spacing: 12) {
-            ArtworkView(template: nil, size: 96, key: PreviewSamples.keys[0])
+            ArtworkView(template: nil, size: 120, key: PreviewSamples.keys[0])
+            ArtworkView(template: nil, size: 96, key: PreviewSamples.keys[1])
             ArtworkView(template: nil, size: 64, key: PreviewSamples.keys[3])
             ArtworkView(template: nil, size: 48, key: nil)
+            ArtworkView(template: nil, size: 48, key: PreviewSamples.keys[5])
             ArtworkView(template: nil, size: 32, key: PreviewSamples.keys[6])
         }
         .padding(20)
