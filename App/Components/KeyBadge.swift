@@ -1,8 +1,10 @@
 import StarhopCore
 import SwiftUI
 
-/// A key as its code (docs/design/rows.md, 1): the Camelot code in monospaced semibold, in the key's own
-/// colour, with no fill, stroke or corner around it. Each size keeps a fixed minimum width (scaled with
+/// A key as its code (docs/design/rows.md, 1): the Camelot code in SF Pro semibold with monospaced digits,
+/// in the key's own colour, with no fill, stroke or corner around it. Not SF Mono: its slashed zero and
+/// seriffed 1 showed only on 10, 11 and 12, so those read as another face beside 2B, 8A and the BPMs
+/// (group B's gate, 2026-11-29). Each size keeps a fixed minimum width (scaled with
 /// Dynamic Type) and sits on its trailing edge, so a column of codes lines up on its right. No key is never a
 /// "?" (docs/design/usability-1.md, 2): the column keeps its width and shows nothing, or a small `ink3`
 /// spinner where the code would be while `songID` waits for its key; spoken "Key unknown".
@@ -76,7 +78,7 @@ struct KeyBadge: View {
         // the audit at 1:1, transparent or not (the Library's notice, 2026-11-28). One `Text` either way:
         // built as two branches, the inspector's codes were read as text with nothing accessible behind it.
         Text(verbatim: key.map(KeyName.code) ?? "")
-            .font(.system(size: metrics.font, weight: .semibold, design: .monospaced))
+            .font(.system(size: metrics.font, weight: .semibold).monospacedDigit())
             .foregroundStyle(textStyle)
             .lineLimit(1)
             .fixedSize()

@@ -3,7 +3,9 @@
 # Wasted to Saving Up, as audit-jot.txt: with Any (the seed's chain, every link saved) and with three songs between
 # (-StarhopRouteBetween 3: new links, each with Jot). One title opens it with only From (-StarhopRouteNoPicker keeps Go to
 # Song from opening over it); the same title twice shows the gap's words. -StarhopTapTempoBPM opens Tap Tempo with six
-# taps at that tempo. -StarhopOrientation doesn't always turn the iPad: check a landscape shot's width before trusting it.
+# taps at that tempo. On iPad the sheet is as tall as its path: 3 between shows To without a scroll, 4 between may scroll.
+# -StarhopOrientation doesn't turn the iPad (iPadOS refuses an orientation request from a multitasking app): the
+# landscape lines come out portrait, 1668 wide; turn the simulator by hand under the lock and shoot with simctl.
 phone|path|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving
 phone|path-3|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3
 phone|path-3-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3
@@ -11,6 +13,7 @@ phone|path-3-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection lib
 phone|path-from-only|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted -StarhopRouteNoPicker YES
 phone|path-same|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Wasted
 ipad|path-3|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3 -StarhopOrientation portrait
+ipad|path-4|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 4 -StarhopOrientation portrait
 ipad|path-3-landscape|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3 -StarhopOrientation landscape
 mac|path-3|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3
 phone|tap-tempo|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES
