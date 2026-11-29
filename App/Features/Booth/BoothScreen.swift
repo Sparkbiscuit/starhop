@@ -360,19 +360,14 @@ struct BoothScreen: View {
             topBar(metrics)
             routeLine(metrics)
             HStack(alignment: .top, spacing: gap) {
+                wideLeading(plan: plan, metrics: metrics)
+                    // Into the leading margin, as one column does, so Now's ring isn't clipped.
+                    .frame(width: max(0, leading) + metrics.margin)
+                    .padding(.leading, -metrics.margin)
                 ScrollView {
-                    playing(plan: plan, metrics: metrics, gap: metrics.space(18))
-                        .padding(.top, metrics.space(8))
-                        .padding(.bottom, metrics.space(8))
-                        .padding(.leading, metrics.margin)
-                }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
-                // Into the leading margin, as one column does, so Now's ring isn't clipped.
-                .frame(width: max(0, leading) + metrics.margin)
-                .padding(.leading, -metrics.margin)
-                ScrollView {
-                    options(plan: plan, metrics: metrics, firstTop: metrics.space(14))
+                    // The first label as far under the top as Now's, so the two column heads share a
+                    // baseline (rule 3).
+                    options(plan: plan, metrics: metrics, firstTop: metrics.space(8))
                         .padding(.bottom, metrics.space(36))
                 }
                 .scrollIndicators(.hidden)
@@ -399,6 +394,42 @@ struct BoothScreen: View {
         .padding(.horizontal, metrics.margin)
         .padding(.top, edges.top)
         .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    /// The two columns' leading one: Now and Up Next. A line shows whole or not at all (the reshoot gate's
+    /// send-back 1): where the column is too short for all of Up Next (iPhone landscape with Now on two
+    /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and flames, and
+    /// a tap on it brings them back with the column scrolling. The title and the cues never go. The column
+    /// ends `space(8)` above the bottom row, so the last line clears Mixed In's arc by more than 12pt. At
+    /// accessibility sizes, and once Up Next is opened up, the column scrolls.
+    @ViewBuilder
+    private func wideLeading(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+        if scrollsTogether || isNoteExpanded {
+            ScrollView {
+                widePlaying(plan: plan, metrics: metrics, dropping: 0)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+            ViewThatFits(in: .vertical) {
+                widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                widePlaying(plan: plan, metrics: metrics, dropping: 1)
+                widePlaying(plan: plan, metrics: metrics, dropping: 2)
+                // Not even the title and the cues fit under Now: everything, scrolling.
+                ScrollView {
+                    widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+    }
+
+    private func widePlaying(plan: BoothPlan, metrics: BoothMetrics, dropping: Int) -> some View {
+        playing(plan: plan, metrics: metrics, gap: metrics.space(18), dropping: dropping)
+            .padding(.top, metrics.space(8))
+            .padding(.bottom, metrics.space(8))
+            .padding(.leading, metrics.margin)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Mixed In's arc, star to star: 112pt in one column and 130 in two on iPhone, at 1.25 on iPad and the
@@ -468,6 +499,10 @@ struct BoothScreen: View {
                     }
                     .scrollIndicators(.hidden)
                 }
+                // One region a little above the middle of the room between the strip and the fold, a monitor
+                // that was composed, not a list that ran out at the top (the reshoot gate's fix 2). Scrolling,
+                // it fills the room from the top.
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: .leading, vertical: .boothStanding))
             }
             .frame(width: size.width, height: parts.standing.height, alignment: .top)
             .clipped()
@@ -485,7 +520,8 @@ struct BoothScreen: View {
                             options(plan: plan, metrics: metrics, firstTop: booth.night?.upNext == nil ? 0 : metrics.space(14), oneLine: true)
                         }
                         .padding(.leading, metrics.margin)
-                        .padding(.trailing, 8)
+                        // A gutter before the controls' column, so a band's word never runs into Back.
+                        .padding(.trailing, 24)
                         .padding(.top, 10)
                         // The last row scrolls clear of the home indicator.
                         .padding(.bottom, 56)
@@ -506,45 +542,56 @@ struct BoothScreen: View {
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
-    /// The standing half under the top bar: Now in the leading 52%, Up Next in the trailing 48%. Nothing
-    /// here is a button.
+    /// The standing half's region: Now in the leading 52%, Up Next in the trailing 48%, their heads on one
+    /// baseline, and at least 32pt from the end of Now's words to Up Next's star. It's as tall as a full Up
+    /// Next at the current text size whether or not there is one (`BoothUpNextRoom`), so Now stays where it
+    /// is as Up Next comes and goes. Nothing here is a button.
     private func standing(plan: BoothPlan, metrics: BoothMetrics, nowWidth: Double) -> some View {
-        HStack(alignment: .top, spacing: 0) {
-            Group {
-                if let nowID = plan.nowID, let now = library.song(nowID) {
-                    BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
-                        .id(nowID)
-                        .transition(nowTransition)
+        let upNextInset: CGFloat = 12
+        // Up Next's star sits at 30% of its gutter: its leading edge, from the column's start.
+        let starEdge = upNextInset + metrics.gutter * 0.3 - metrics.star(9) / 2
+        return ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+            BoothUpNextRoom(metrics: metrics)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Group {
+                    if let nowID = plan.nowID, let now = library.song(nowID) {
+                        BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
+                            .id(nowID)
+                            .transition(nowTransition)
+                    }
                 }
-            }
-            .padding(.leading, metrics.margin)
-            // The title may take the 12pt of air before Up Next's column (its own leading padding) before it shrinks.
-            .padding(.trailing, -8)
-            .frame(width: nowWidth, alignment: .topLeading)
-            Group {
-                if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
-                    let link = plan.upNextLink
-                    BoothUpNextBlock(
-                        song: song, link: link,
-                        untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
-                        isOnRoute: next.source == .route && booth.night?.request != nil,
-                        metrics: metrics, isStanding: true, isNoteExpanded: .constant(false)
-                    )
-                    .id(next.songID)
-                    .transition(upNextTransition)
-                } else {
-                    Text(.boothPickNext)
-                        .font(.booth(metrics.cues))
-                        .foregroundStyle(Color.boothInk2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.leading, metrics.gutter)
-                        .accessibilityIdentifier("booth.pickNext")
-                        .transition(.opacity)
+                .padding(.leading, metrics.margin)
+                // 32pt clear before Up Next's star: Now's title shrinks to 85% before it closes the gap, then
+                // takes more lines (the reshoot gate's fix 3).
+                .padding(.trailing, max(0, 32 - starEdge))
+                .frame(width: nowWidth, alignment: .topLeading)
+                Group {
+                    if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
+                        let link = plan.upNextLink
+                        BoothUpNextBlock(
+                            song: song, link: link,
+                            untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
+                            isOnRoute: next.source == .route && booth.night?.request != nil,
+                            metrics: metrics, isStanding: true, isNoteExpanded: .constant(false)
+                        )
+                        .id(next.songID)
+                        .transition(upNextTransition)
+                    } else {
+                        Text(.boothPickNext)
+                            .font(.booth(metrics.cues))
+                            .foregroundStyle(Color.boothInk2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.leading, metrics.gutter)
+                            // Its top level with Now's label, as Up Next's head would be.
+                            .alignmentGuide(.firstTextBaseline) { $0[.top] + (metrics.label * 0.95).rounded() }
+                            .accessibilityIdentifier("booth.pickNext")
+                            .transition(.opacity)
+                    }
                 }
+                .padding(.leading, upNextInset)
+                .padding(.trailing, metrics.margin)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
-            .padding(.leading, 12)
-            .padding(.trailing, metrics.margin)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .padding(.vertical, 10)
         .allowsHitTesting(false)
@@ -574,9 +621,10 @@ struct BoothScreen: View {
                         ) {
                             upNextTitleAndFacts(song: song, link: link, metrics: metrics)
                         }
-                        // The note's start on one line, ending in an ellipsis; a tap opens all of it.
+                        // The note's start on one line, ending in an ellipsis; a tap opens all of it. 15pt at
+                        // the default size, growing with the row's type.
                         Text(verbatim: "\u{201C}\(note)\u{201D}")
-                            .font(.booth(metrics.space(15)))
+                            .font(.booth(metrics.length(15)))
                             .foregroundStyle(Color.boothInk2)
                             .multilineTextAlignment(.leading)
                             .lineLimit(isNoteExpanded ? nil : 1)
@@ -781,15 +829,15 @@ struct BoothScreen: View {
 
     // MARK: - Now, Up Next, Mixed In
 
-    /// Now, then Up Next `gap` under it (30pt on iPhone).
-    private func playing(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat) -> some View {
+    /// Now, then Up Next `gap` under it (30pt on iPhone), with `dropping` of Up Next's lines left off.
+    private func playing(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
                 BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
                     .id(nowID)
                     .transition(nowTransition)
             }
-            upNext(plan: plan, metrics: metrics)
+            upNext(plan: plan, metrics: metrics, dropping: dropping)
                 .padding(.top, gap)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.nowID)
@@ -816,14 +864,14 @@ struct BoothScreen: View {
 
     /// Up Next, or with nothing picked one line, "Pick what's next" (28pt, `boothInk2`), and the options rise.
     @ViewBuilder
-    private func upNext(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+    private func upNext(plan: BoothPlan, metrics: BoothMetrics, dropping: Int = 0) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
             BoothUpNextBlock(
                 song: song, link: link,
                 untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
                 isOnRoute: next.source == .route && booth.night?.request != nil,
-                metrics: metrics, isNoteExpanded: $isNoteExpanded
+                metrics: metrics, dropping: dropping, isNoteExpanded: $isNoteExpanded
             )
             .id(next.songID)
             .transition(upNextTransition)
@@ -1122,6 +1170,19 @@ struct BoothScreen: View {
         return .handled
     }
     #endif
+}
+
+private extension VerticalAlignment {
+    /// A little above the middle: what's placed by it takes 38% of the room it doesn't fill above it and 62%
+    /// below, as the art director's mock of the tabletop's standing half has it
+    /// (shots/duo-tabletop/ad-mock-standing-centred.png).
+    enum BoothStanding: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat {
+            context.height * 0.38
+        }
+    }
+
+    static let boothStanding = VerticalAlignment(BoothStanding.self)
 }
 
 /// Booth's bottom row, Back, Mixed In and Request: a container VoiceOver walks into, named so the UI tests
