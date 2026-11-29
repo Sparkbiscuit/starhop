@@ -41,6 +41,8 @@ struct RouteSheet: View {
     @State private var shown: ShownPath?
     /// The links jotted from this sheet: their Jot reads "Jotted".
     @State private var jotted: Set<RoutePair> = []
+    /// A search is under way: the gap says nothing yet.
+    @State private var finding = false
 
     @ScaledMetric(relativeTo: .body) private var titleSize = RouteType.Base.title
     @ScaledMetric(relativeTo: .subheadline) private var artistSize = RouteType.Base.artists
@@ -113,7 +115,7 @@ struct RouteSheet: View {
         }
         .background(Color.nightNavy)
         .onAppear(perform: start)
-        .onChange(of: query, initial: true) { findPath() }
+        .task(id: query) { await findPath(query) }
         .sheet(item: $picking) { end in
             GoToSongView(style: .sheet) { id in
                 if end == .from { fromID = id } else { toID = id }
@@ -136,77 +138,91 @@ struct RouteSheet: View {
         if let value = DebugFlags.string("StarhopRouteBetween").flatMap(Int.init), (0...4).contains(value) {
             between = value
         }
+        // `-StarhopRouteNoPicker YES`: an end left empty stays empty, without Go to Song over it.
+        if DebugFlags.bool("StarhopRouteNoPicker") { return }
         #endif
         if fromID == nil { picking = .from } else if toID == nil { picking = .to }
     }
 
     /// The first route the finder returns for what's chosen that hasn't been shown yet, with the mix check's
-    /// word for each link that isn't saved.
-    private func findPath() {
-        guard let fromID, let toID, fromID != toID else {
+    /// word for each link that isn't saved. The search runs off the main thread, and a burst of changes (the
+    /// songs arriving at launch) asks once; until it answers, the path on show stays.
+    private func findPath(_ query: RouteQuery) async {
+        guard let fromID = query.fromID, let toID = query.toID, fromID != toID else {
             shown = nil
+            finding = false
             return
         }
-        let hops: ClosedRange<Int>? = between == 0 ? nil : (between + 1)...(between + 1)
-        let found = RouteFinder.routes(
-            from: fromID, to: toID, songs: library.songs, transitions: library.transitions,
-            hops: hops, seed: seed, count: 6
-        )
-        guard let route = found.first(where: { !seen.contains($0.songIDs) }) ?? found.first else {
-            shown = nil
-            return
-        }
+        finding = true
+        try? await Task.sleep(for: .milliseconds(60))
+        guard !Task.isCancelled else { return }
+        let songs = library.songs
+        let transitions = library.transitions
+        let seen = seen
+        let hops: ClosedRange<Int>? = query.between == 0 ? nil : (query.between + 1)...(query.between + 1)
+        let seed = query.seed
+        let route = await Task.detached(priority: .userInitiated) {
+            let found = RouteFinder.routes(
+                from: fromID, to: toID, songs: songs, transitions: transitions, hops: hops, seed: seed, count: 6
+            )
+            return found.first { !seen.contains($0.songIDs) } ?? found.first
+        }.value
+        guard !Task.isCancelled else { return }
         var checks: [Int: MixCheckResult] = [:]
-        let context = library.mixContext
-        for (index, hop) in route.hops.enumerated() where hop.savedStatus == nil {
-            if let from = library.song(hop.from), let to = library.song(hop.to) {
-                checks[index] = MixCheck.check(from: from, to: to, context: context)
+        if let route {
+            let context = library.mixContext
+            for (index, hop) in route.hops.enumerated() where hop.savedStatus == nil {
+                if let from = library.song(hop.from), let to = library.song(hop.to) {
+                    checks[index] = MixCheck.check(from: from, to: to, context: context)
+                }
             }
         }
         withAnimation(Motion.standard.current) {
-            shown = ShownPath(route: route, checks: checks)
+            shown = route.map { ShownPath(route: $0, checks: checks) }
         }
+        finding = false
     }
 
     // MARK: - Content
 
     private var content: some View {
         let type = type
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                RouteBetweenLine(between: $between, type: type, canAskAgain: shown != nil, another: anotherPath)
-                    .padding(.bottom, type.wraps ? 16 : 10)
-                path(type)
-                if type.wraps, let shown {
-                    // At accessibility sizes the foot scrolls with the path: pinned, it took half the screen.
-                    foot(shown.route, type: type)
-                        .padding(.top, 16)
+        let pinned = !type.wraps ? shown : nil
+        return VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    RouteBetweenLine(between: $between, type: type, canAskAgain: shown != nil, another: anotherPath)
+                        .padding(.bottom, type.wraps ? 16 : 10)
+                    path(type)
+                    if type.wraps, let shown {
+                        // At accessibility sizes the foot scrolls with the path: pinned, it took half the screen.
+                        foot(shown.route, type: type)
+                            .padding(.top, 16)
+                    }
                 }
+                .padding(.horizontal, RouteLayout.margin)
+                .padding(.top, 4)
+                .padding(.bottom, pinned == nil ? 16 : 28)
             }
-            .padding(.horizontal, RouteLayout.margin)
-            .padding(.top, 4)
-            .padding(.bottom, 16)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        // The foot draws its own fade over the path, so the system's edge effect stays off there.
-        .scrollEdgeEffectHidden(true, for: .bottom)
-        .safeAreaBar(edge: .bottom) {
-            if !type.wraps, let shown {
-                VStack(spacing: 0) {
-                    // The path fades into the night over 24pt above the foot, rather than meeting a hard edge.
+            .scrollBounceBehavior(.basedOnSize)
+            // The path fades into the night over 24pt above the foot, rather than meeting a hard edge (the
+            // system's edge effect stays off: it's this fade's job).
+            .scrollEdgeEffectHidden(true, for: .bottom)
+            .overlay(alignment: .bottom) {
+                if pinned != nil {
                     LinearGradient(colors: [Color.nightNavy.opacity(0), Color.nightNavy], startPoint: .top, endPoint: .bottom)
                         .frame(height: 24)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    foot(shown.route, type: type)
-                        .padding(.horizontal, RouteLayout.margin)
-                        .background(Color.nightNavy)
+                        .transition(.opacity)
                 }
-                .background(alignment: .bottom) {
-                    // Under the foot to the sheet's bottom edge (the home indicator's room on a phone).
-                    Color.nightNavy.frame(height: 1).ignoresSafeArea(edges: .bottom)
-                }
-                .transition(.opacity)
+            }
+            // The foot stays in reach under the path as it scrolls: on iPad the form sheet put Save as Chain
+            // below the fold (audit 2026-11-18 night).
+            if let pinned {
+                foot(pinned.route, type: type)
+                    .padding(.horizontal, RouteLayout.margin)
+                    .transition(.opacity)
             }
         }
     }
@@ -252,7 +268,7 @@ struct RouteSheet: View {
 
     /// What the gap between two ends with no path says: nothing while an end is missing.
     private var gapNote: LocalizedStringResource? {
-        guard let fromID, let toID else { return nil }
+        guard let fromID, let toID, !finding else { return nil }
         return fromID == toID ? .routeSameSong : .routeNone
     }
 
@@ -576,14 +592,14 @@ private struct RouteBetweenLine: View {
         } else {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) {
-                    label.padding(.trailing, 10)
+                    label.padding(.trailing, 10 + Self.wordInset)
                     words
-                    Spacer(minLength: 12)
+                    Spacer(minLength: 10)
                     anotherPath
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 0) {
-                        label.padding(.trailing, 10)
+                        label.padding(.trailing, 10 + Self.wordInset)
                         words
                     }
                     anotherPath
@@ -630,7 +646,12 @@ private struct RouteBetweenLine: View {
             }
         }
         .accessibilityIdentifier("route.between")
+        // The first word's glyphs, not its target, start where the line does.
+        .padding(.leading, -Self.wordInset)
     }
+
+    /// Each word's target reaches this far past its glyphs on either side.
+    private static let wordInset: CGFloat = 5
 
     private func name(_ value: Int) -> Text {
         value == 0 ? Text(.routeBetweenAny) : Text(verbatim: String(value))
@@ -657,8 +678,8 @@ private struct RouteBetweenLine: View {
         .font(.system(size: type.word))
         .lineLimit(1)
         .fixedSize()
-        .padding(.horizontal, 7)
-        .frame(minWidth: 32, minHeight: 44)
+        .padding(.horizontal, Self.wordInset)
+        .frame(minWidth: 30, minHeight: 44)
         .contentShape(Rectangle())
     }
 
@@ -995,7 +1016,8 @@ private struct RouteHopLine: View {
                         Text(.routeHopJot)
                             .font(.system(size: type.hop, weight: .semibold))
                             .foregroundStyle(.goldText)
-                            .frame(minWidth: 44, minHeight: 44)
+                            // The word's right edge on the BPM column's, its target reaching in from there.
+                            .frame(minWidth: 44, minHeight: 44, alignment: type.wraps ? .leading : .trailing)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
