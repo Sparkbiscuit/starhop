@@ -106,7 +106,8 @@ import SwiftUI
 ///   same for the preview queue (`PreviewAnalysisQueue.setConditions`). `-StarhopUnreadFiles YES` opens the Couldn't
 ///   Read list (with `failed` or `states`), as the notice does.
 /// - `-StarhopSet <name text>`: open the page of the first set whose name contains that (the Sets
-///   section, with the set pushed).
+///   section, with the set pushed). `-StarhopSetRow <n>` then selects its nth song (iPad and the Mac), as a
+///   click would: the Mac's accent row with its white code.
 /// - `-StarhopTransition "<from title>|<to title>"`: open that transition's editor (a sheet on iPhone,
 ///   the inspector on iPad and the Mac). `-StarhopCueIn <seconds>` first sets its cue into the second song.
 /// - `-StarhopSpotlight <title text>`: a tap on that song's Spotlight result, as the system hands it over (an
@@ -434,6 +435,10 @@ enum DebugLaunch {
                 app.show(.sets)
                 try? await Task.sleep(for: .milliseconds(400))
                 app.showSet(setlist.id)
+                if let row = Int(DebugFlags.string("StarhopSetRow") ?? ""), setlist.items.indices.contains(row - 1) {
+                    try? await Task.sleep(for: .milliseconds(400))
+                    app.selectedSetItemID = setlist.items[row - 1].itemID
+                }
             }
         case "StarhopAbout":
             #if os(iOS)

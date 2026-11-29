@@ -123,10 +123,11 @@ targets:
         # drawn by Tools/icon/make-icon.py until the final icon (M3).
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # iOS and iPadOS: gold text and glyphs (the goldText token), deepened in light mode and for Increase
-        # Contrast so tinted text stays legible on white. The Mac keeps the user's accent colour: selected
-        # rows would draw white on gold at 1.8:1 (docs/design/m0-screens.md, call 6).
+        # Contrast so tinted text stays legible on white. The Mac: MacAccent, gold in shadow (#A36701, white
+        # on it 4.7:1; #865400 for Increase Contrast), so Multicolor draws no system blue; a user's own
+        # accent still wins (docs/design/m0-screens.md, call 6).
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME[sdk=macosx*]": ""
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME[sdk=macosx*]": MacAccent
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         # The Mac gets the native macOS build, so not the "Designed for iPad" one; Vision Pro isn't a target.
         SUPPORTS_MACCATALYST: NO
