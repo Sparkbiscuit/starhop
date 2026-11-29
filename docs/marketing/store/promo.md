@@ -74,6 +74,26 @@ The in-app nebula mocks, with the reasons, are in `docs/design/nebula-moments.md
 - **The App Store preview board** (`promo/preview-board.png`, with each frame as `promo/preview-bar<N>.png` at the iPhone preview's 886 × 1920): video.md's preview beat map as frames, nine of its fourteen bars (the held bars repeat their frame). Each frame is a real screen at 84% under the caption band on the promo sky, as the preview will be, with no gold line. The screens are today's store shots and gate shots standing in for the takes; Booth's two are the redesigned Booth from the gate shots, from the app's seed data rather than the demo library, so the takes replace them.
 - The preview stays real app footage throughout (App Review 2.3.4). The nebula is only in the band, never over the screen.
 
+## Batch 5: the title face (for Nick's pick)
+
+Nick on batch 2: "I don't adore the font on the promo titles. That could just be me though, so let's try a couple other versions and compare." Three sheets, one per piece, each with the same caption in four faces at the same apparent size, then at the size people see it:
+
+- `promo/fonts/fonts-store-01.png` and `fonts-store-02.png`: the store frames, and each at a search result's 230px.
+- `promo/fonts/fonts-social-cover.png`: the 9:16 cover, and its middle 4:5 as a profile grid shows it.
+
+The four are a two-by-two, so the sheet answers whether it's the serif or the weight he doesn't like:
+
+| | Heavier | Lighter |
+|---|---|---|
+| **Serif** | A New York Bold (now) | B New York Regular |
+| **Sans, the app's own** | C SF Pro Display Semibold | D SF Pro Display Medium |
+
+**My pick is C.** The caption then speaks the same type as the screen under it, so a frame has one voice instead of a serif headline laid over an SF app; that two-voice look is what a template's "premium" headline does. The sky, the nebula and the gold hop carry the identity, and they're ours; the caption's job is to read at 230px, and C reads best there. B is the most elegant up close and the weakest small. D is C, quieter, for a calmer listing.
+
+Tried in the probe and dropped: SF Pro Rounded (too friendly for a tool used in a dark booth) and SF Compact (no different from SF Pro at this size). No outside face: the trendy display serifs are themselves an AI-site tell, and Apple's families are licensed for exactly this.
+
+Once Nick picks, the face goes into visual-system.md, `drawCaption`'s default and `Tools/storeshots/compose.swift`, then the six batch 2 fixes. `Tools/promo/run.sh fonts` rebuilds the sheets (`fonts.swift`; `CaptionFace` in store.swift).
+
 ## Status
 
 | Piece | Status |
@@ -87,3 +107,4 @@ The in-app nebula mocks, with the reasons, are in `docs/design/nebula-moments.md
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28. **For Nick.** |
+| Title-face sheets | Made 2026-11-28 night. **For Nick to pick** (my pick C, SF Pro Display Semibold). |
