@@ -1,6 +1,6 @@
 # Nebula, a little more: four places in the app
 
-Written 2026-11-28 by the art director for Nick's ruling at 20:50 ("lean a little harder on nebula in the app and marketing, no overhaul"). These go into the 04:00 wave unless Nick objects. The lead's batch-2 note says the same thing from the other side: the marketing has nebula all round the phone and the app is flat black inside it. These four places close that gap without making a tool look like a screensaver.
+Written 2026-11-28 by the art director for Nick's ruling at 20:50 ("lean a little harder on nebula in the app and marketing, no overhaul"). **For the 04:00 wave: 1 (the map) and 2 (Find a Path) only.** 3 (Plans) and 4 (Mixed In) are held for a rework after the lead's review: Plans waits for group A's sheet changes and needs batch 1's fine structure, not two soft blobs; Mixed In needs to be a bloom of light from the new star that fades, kept off Now's title, or nothing. The lead's batch-2 note says the same thing from the other side: the marketing has nebula all round the phone and the app is flat black inside it. These four places close that gap without making a tool look like a screensaver.
 
 The rule for picking them: **the nebula goes where the app is showing you the sky or a moment, never where you're working.** The Library, the Song page, lists, Jot, Paste Notes, settings and every sheet stay as they are. Nothing here adds motion except Mixed In, which already animates.
 
@@ -22,7 +22,7 @@ The mocks are real screens with the app's own nebula renderer composited under t
 - **Change:** while a route is lit, add a cloud recipe of blobs along each hop's curve, one every 40pt, in the blended colour of its two ends, sigma 18pt, peak 0.03 each (they sum to about 0.09 along the line). It fades in with the route's draw (0.6s) and out when the route clears. Reduce Motion: it appears without the fade.
 - **Where it's drawn:** the same additive nebula layer as the constellations, under the route's halo.
 
-## 3. Plans: a cloud bank behind the header
+## 3. Plans: a cloud bank behind the header (held)
 
 ![plans](nebula-mocks/plans.png)
 
@@ -30,7 +30,7 @@ The mocks are real screens with the app's own nebula renderer composited under t
 - **Change:** a static nebula behind the top 36% of the page only: four clouds in the cool keys (9A at 22% across and 16% down, 11A at 80% and 13%, 10A at 55% and 22%, 12A at 40% and 8%), sigma 11% of the width, peak 0.28 (it's drawn once, not over a map, so it needs more than the map's clouds to read on navy). None under the list, the prices or the button. It scrolls with the header.
 - **Same on the onboarding Plans page and the iPad and Mac sheets**, scaled to the header's width.
 
-## 4. Booth's Mixed In: the new song's cloud, for two seconds
+## 4. Booth's Mixed In: the new song's cloud, for two seconds (held)
 
 ![mixed](nebula-mocks/mixed.png)
 
