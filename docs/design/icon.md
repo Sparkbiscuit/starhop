@@ -70,7 +70,39 @@ How it got here (three rounds, all in `Tools/promo/icon.swift`'s header):
 2. **Bold glass.** Glossy balls on thick pipes read as a molecule model; the wheel's rings as tipped glass read as a 3D pie chart, or a roulette wheel with its ball.
 3. **The Star Map's own drawing** on a full tile of nebula. A teal-and-violet cloud was every astronomy app's palette, so the nebula now runs across the wheel: greens high left, blues by the first star, violet behind the gold, magentas and reds low right.
 
+## Round 2, 2026-11-29: research first, and still plain
+
+Nick on the alternatives above: the Rose Window "looks religious" and Three Stars and One Hop "look like low effort ai slop", with background texture that "sucks". He asked for the first round's method back: research real crafts and art that suit Starhop and spin them, not "simple star elements".
+
+Six directions, each from one checked reference, drawn as thumbnails (`Tools/icon/round2.py`, [icon-round2/thumbs.png](icon-round2/thumbs.png)):
+
+| | Source | Verdict |
+|---|---|---|
+| Interaction of Keys | Josef Albers, *Homage to the Square* (1950 to 1976) | Taken to a final |
+| Tonnetz | Euler's lattice of harmony, *Tentamen novae theoriae musicae* (1739) | Taken to a final |
+| Line Change | Harry Beck's Underground diagram (1933) | Taken to a final |
+| The Floor | The lit dance floor of *Saturday Night Fever* (1977) | Dropped: a pad controller, a DJ cliché (N10) |
+| The Fifth | Lissajous figures (1857) | Dropped: an atom, or a Celtic knot |
+| Up Next | Solari split-flap boards (1950s) | Dropped: a folder |
+
+The three went to layered Icon Composer files, glass on each pane (`Tools/icon/round2_finals.py`, [icon-round2/finals-sketch.png](icon-round2/finals-sketch.png)). Nick, before they were finished: they "look very generic and plain", and he "lowkey liked" the Celtic-knot one. He asked for concepts before any more crafting.
+
+## Round 3, 2026-11-29: concepts first
+
+[icon-round3/concepts.png](icon-round3/concepts.png) (`Tools/icon/round3_concepts.py`). Sketches of the idea and the shape only; no material until Nick picks. Every concept is built of many parts that cross over and under, with colour moving through them.
+
+1. **The Fifth, tied** (my pick). Round 2's knot tied as mizuhiki ties a gift: a flat bundle of cords, each a key colour, with the gold cord (the song that's playing) between its neighbours. The knot is the figure of a fifth, 3:2, the step between neighbours on the key wheel. It holds its shape at 29pt, and each cord can be its own pane of glass.
+2. **The Fifth, drawn.** The harmonograph: pendulums tuned to a fifth draw its figure again and again as they slow, so the lines weave. The pen starts on gold and walks the wheel inward. The most magical large, the most delicate small; it belongs in the promo whichever icon wins.
+3. **Woven.** Anni Albers and the Bauhaus weaving workshop: the warp walks through neighbouring keys, and one gold thread is brocaded over it a step higher every row.
+
+Sketched and not shown as concepts: Strung (Naum Gabo's string constructions; a radar sweep), Cloisonné (Meiji enamel on black; the drawing became a progress bar on waves), Sound figure (Chladni's sand plates; cells under a microscope).
+
+One fix to the harmonograph before it went on the board: with the gold drawn last, the last and smallest figure was the open 3:2 curve, shaped like a fish, the church read again. The gold now draws the outside lines, and the drift is shorter, so the drawing ends on a closed figure.
+
 ## What the process taught (keep this)
+
+- **Intricacy is what Nick answers to.** The Rose Window and the knot are many parts crossing over and under with colour moving through them. A few flat shapes read as generic, however good their source.
+- **Concepts before craft.** Show a sketch and a credited source per idea, and let Nick pick before any final is built.
 
 - **Glow is the tell.** Lens flares, fog blooms, perfect gradients and gradient comets read as generated art. Round 1 had all four.
 - **The four-point sparkle means "AI feature" now.** Don't draw stars that way anywhere in Starhop.
