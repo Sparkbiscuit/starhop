@@ -5,6 +5,9 @@
 import SwiftUI
 
 let comparedFaces: [CaptionFace] = [.newYorkBold, .newYorkRegular, .sfSemibold, .sfMedium]
+/// Round 2 (Nick: "take C, but stylize the text to just slightly be more like A"): plain A and C, then C carrying
+/// a little of A three ways.
+let blendFaces: [CaptionFace] = [.newYorkBold, .sfSemibold, .sfDense, .sfContrast, .sfBlend]
 
 func faceNote(_ f: CaptionFace) -> String {
     switch f {
@@ -12,6 +15,9 @@ func faceNote(_ f: CaptionFace) -> String {
     case .newYorkRegular: "Serif, lighter: a star atlas's plate title."
     case .sfSemibold: "Sans, heavier. The app's own type."
     case .sfMedium: "Sans, lighter. The app's own type, quieter."
+    case .sfDense: "Bolder and set tight: A's density."
+    case .sfContrast: "Thick stems, thin bars: A's contrast."
+    case .sfBlend: "A's density, rhythm and contrast, each lightly."
     default: ""
     }
 }
@@ -42,23 +48,27 @@ enum FontPiece: String, CaseIterable {
 struct FontSheet: View {
     var piece: FontPiece
     var dir: URL
-    static func size(_ piece: FontPiece) -> CGSize {
+    var faces: [CaptionFace] = comparedFaces
+    var heading: String { faces == comparedFaces ? "the title in four faces" : "C with a little of A" }
+    var subheading: String { faces == comparedFaces ? "The same caption at the same apparent size. Only the face changes."
+        : "A and C as they were, then C carrying a little of A three ways, all on SF Pro's own axes." }
+    static func size(_ piece: FontPiece, count: Int = 4) -> CGSize {
         let cw = piece == .socialCover ? 470.0 : 520.0
         let big = cw * piece.canvas.height / piece.canvas.width
         let small = piece == .socialCover ? piece.smallWidth * 1350 / 1080 : piece.smallWidth * piece.canvas.height / piece.canvas.width
-        return CGSize(width: 4 * cw + 5 * 48, height: 150 + big + 130 + 90 + small + 70)
+        return CGSize(width: Double(count) * cw + Double(count + 1) * 48, height: 150 + big + 130 + 90 + small + 70)
     }
     var body: some View {
         Canvas { ctx, size in
             let cw = piece == .socialCover ? 470.0 : 520.0, gap = 48.0
             let big = cw * piece.canvas.height / piece.canvas.width
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(.sRGB, red: 0.075, green: 0.08, blue: 0.095)))
-            ctx.draw(Text("\(piece.title): the title in four faces").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
+            ctx.draw(Text("\(piece.title): \(heading)").font(.system(size: 44, weight: .semibold)).foregroundColor(Ink.ink1),
                      at: CGPoint(x: gap, y: 70), anchor: .leading)
-            ctx.draw(Text("The same caption at the same apparent size. Only the face changes.").font(.system(size: 26)).foregroundColor(Ink.ink2),
+            ctx.draw(Text(subheading).font(.system(size: 26)).foregroundColor(Ink.ink2),
                      at: CGPoint(x: gap, y: 116), anchor: .leading)
             let top = 150.0
-            for (i, face) in comparedFaces.enumerated() {
+            for (i, face) in faces.enumerated() {
                 let x = gap + Double(i) * (cw + gap)
                 if let img = loadImage(dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png").path) {
                     ctx.draw(Image(decorative: img, scale: 1), in: CGRect(x: x, y: top, width: cw, height: big))
@@ -72,7 +82,7 @@ struct FontSheet: View {
                         ctx.draw(Image(decorative: img, scale: 1).interpolation(.high), in: CGRect(x: x, y: sy, width: sw, height: sw * piece.canvas.height / piece.canvas.width))
                     }
                 }
-                let letter = ["A", "B", "C", "D"][i]
+                let letter = faces == comparedFaces ? ["A", "B", "C", "D"][i] : ["A", "C", "C1", "C2", "C3"][i]
                 ctx.draw(Text("\(letter)  \(face.label)").font(.system(size: 30, weight: .semibold)).foregroundColor(Ink.ink1),
                          at: CGPoint(x: x, y: top + big + 46), anchor: .leading)
                 ctx.draw(Text(faceNote(face)).font(.system(size: 24)).foregroundColor(Ink.ink2),
@@ -94,5 +104,15 @@ struct FontSheet: View {
             writePNG(piece.view(face), points: piece.canvas, scale: 1, to: dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png"))
         }
         writePNG(FontSheet(piece: piece, dir: dir), points: FontSheet.size(piece), scale: 1, to: out.appending(path: name + ".png"))
+    }
+    for piece in FontPiece.allCases {
+        let name = "fonts2-" + piece.rawValue
+        guard which == "fonts2" || which == name else { continue }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for face in blendFaces {
+            writePNG(piece.view(face), points: piece.canvas, scale: 1, to: dir.appending(path: "\(piece.rawValue)-\(face.rawValue).png"))
+        }
+        writePNG(FontSheet(piece: piece, dir: dir, faces: blendFaces), points: FontSheet.size(piece, count: blendFaces.count), scale: 1,
+                 to: out.appending(path: name + ".png"))
     }
 }

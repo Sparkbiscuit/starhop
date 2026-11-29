@@ -75,7 +75,7 @@ struct SocialPost: View {
             drawCaption(&ctx, ["Find the way", "to any request"], size: 88, pro: false, centerX: w / 2, centerY: top + 1350 * 0.10, gap: 0, reserveTag: false, face: face)
             if tall {
                 // Below the window: the app's name, small, where a reel's own text doesn't sit.
-                ctx.draw(Text("Starhop").font(face.font(52 * face.scale)).foregroundColor(Ink.ink2), at: CGPoint(x: w / 2, y: top / 2 + 10))
+                drawFaced(&ctx, Text("Starhop").font(face.font(52 * face.scale)).tracking(face.tracking * 52 * face.scale).foregroundColor(Ink.ink2), at: CGPoint(x: w / 2, y: top / 2 + 10), smear: face.smear * 52 * face.scale)
             }
         }
     }
