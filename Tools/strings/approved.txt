@@ -871,3 +871,5 @@ about.plan.lifetime
 about.plan.pro
 about.plan.lapsed
 about.plan.lapsedUndated
+# The transition editor's energy caption (desk/2026-11-28-app-audit.md, the gate on group G), 2026-11-29.
+transition.fact.energyChange

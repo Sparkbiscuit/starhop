@@ -5,8 +5,11 @@ import SwiftUI
 /// each with its art over its title, artists, key and BPM, and between the arts, at their middle height, the
 /// hop: a 3pt line in a gradient from the first song's key colour to the second's, ending in a 6pt dot in
 /// the second's colour, dashed while the pair is an idea or heard and solid once tested or played, as the Star
-/// Map draws it (docs/design/star-map.md, Status). A mashup shows the merge arrows there instead. Under the line, in a 44pt seam
-/// between the two columns, the star.
+/// Map draws it (docs/design/star-map.md, Status). A mashup shows the merge arrows there instead. Under the
+/// line, in a 44pt seam between the two columns, the star.
+///
+/// At accessibility sizes the two stack, From over To, each full width and centred, with the hop running down
+/// between them and the star beside it, so a name never breaks inside a word (desk/2026-11-28-app-audit.md, G).
 ///
 /// The art plays the song's preview, as every artwork does (docs/spec/legal.md: play is one tap away
 /// wherever artwork appears); the words under it open the song.
@@ -36,17 +39,26 @@ struct TransitionHeader: View {
     private var wraps: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            side(from)
-                .frame(maxWidth: .infinity)
-            Color.clear
-                .frame(width: Self.seam, height: 1)
-            side(to)
-                .frame(maxWidth: .infinity)
+        if wraps {
+            VStack(spacing: 0) {
+                side(from)
+                stackedHop
+                side(to)
+            }
+        } else {
+            HStack(alignment: .top, spacing: 0) {
+                side(from)
+                    .frame(maxWidth: .infinity)
+                Color.clear
+                    .frame(width: Self.seam, height: 1)
+                side(to)
+                    .frame(maxWidth: .infinity)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+            .overlay(alignment: .top) { hop }
+            // Just under the line, between the two arts.
+            .overlay(alignment: .top) { star.offset(y: artSize / 2) }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
-        .overlay(alignment: .top) { hop }
-        .overlay(alignment: .top) { star }
     }
 
     // MARK: - A song
@@ -126,6 +138,33 @@ struct TransitionHeader: View {
         }
     }
 
+    /// The hop at accessibility sizes: down from the first song to the second, centred, with the star beside it
+    /// in the seam's 44pt.
+    private var stackedHop: some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: Self.seam, height: 1)
+            Group {
+                if kind == .mashup {
+                    Image(systemName: "arrow.triangle.merge")
+                        .font(.system(size: 17))
+                        .foregroundStyle(Color.ink2)
+                        .accessibilityLabel(Text(.mapStatusMashup))
+                } else {
+                    HopLine(from: keyColor(from), to: keyColor(to), isDashed: status < .tested, axis: .vertical)
+                        .frame(width: 6, height: Self.stackedHopLength)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: Self.seam)
+            star
+        }
+        .padding(.vertical, 10)
+    }
+
+    /// The hop's length when it runs down between the stacked songs.
+    private static let stackedHopLength: CGFloat = 44
+
     private func keyColor(_ song: Song) -> Color {
         song.effectiveKey.map(KeyPalette.base) ?? Color.ink3
     }
@@ -147,8 +186,6 @@ struct TransitionHeader: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
-        // Just under the line, between the two arts.
-        .offset(y: artSize / 2)
         .animation(Motion.standard, value: isStarred)
         .accessibilityLabel(Text(.commandStar))
         .accessibilityAddTraits(isStarred ? [.isToggle, .isSelected] : .isToggle)
@@ -159,46 +196,64 @@ struct TransitionHeader: View {
 
 /// The hop between the two songs: a 3pt line shading from the first key's colour to the second's, with a 6pt
 /// dot in the second's at its end. Round caps when solid; dashed [4, 4] with butt caps for an idea or a heard
-/// pair, the map's own dash.
+/// pair, the map's own dash. Across, left to right, beside each other; down, top to bottom, when the songs stack.
 private struct HopLine: View {
     let from: Color
     let to: Color
     let isDashed: Bool
+    var axis: Axis = .horizontal
 
     var body: some View {
-        line
-            .frame(height: 3)
-            .frame(maxHeight: .infinity)
-            .overlay(alignment: .trailing) {
+        thickness
+            .overlay(alignment: axis == .horizontal ? .trailing : .bottom) {
                 Circle()
                     .fill(to)
                     .frame(width: 6, height: 6)
             }
     }
 
+    /// The line at 3pt, centred across the frame's other dimension.
+    @ViewBuilder
+    private var thickness: some View {
+        switch axis {
+        case .horizontal: line.frame(height: 3).frame(maxHeight: .infinity)
+        case .vertical: line.frame(width: 3).frame(maxWidth: .infinity)
+        }
+    }
+
     private var gradient: LinearGradient {
-        LinearGradient(colors: [from, to], startPoint: .leading, endPoint: .trailing)
+        axis == .horizontal
+            ? LinearGradient(colors: [from, to], startPoint: .leading, endPoint: .trailing)
+            : LinearGradient(colors: [from, to], startPoint: .top, endPoint: .bottom)
     }
 
     @ViewBuilder
     private var line: some View {
         if isDashed {
-            HopPath()
+            HopPath(axis: axis)
                 // Short of the dot, so the last dash never runs into it.
                 .stroke(gradient, style: StrokeStyle(lineWidth: 3, lineCap: .butt, dash: [4, 4]))
-                .padding(.trailing, 6)
+                .padding(axis == .horizontal ? .trailing : .bottom, 6)
         } else {
             Capsule().fill(gradient)
         }
     }
 }
 
-/// A straight line through the middle of its frame, from the leading edge to the trailing.
+/// A straight line through the middle of its frame: leading edge to trailing, or top to bottom.
 private struct HopPath: Shape {
+    var axis: Axis = .horizontal
+
     func path(in rect: CGRect) -> Path {
         Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            switch axis {
+            case .horizontal:
+                path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+                path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            case .vertical:
+                path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+                path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+            }
         }
     }
 }

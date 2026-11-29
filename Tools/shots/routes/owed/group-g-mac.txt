@@ -1,1 +1,8 @@
 mac|transition-editor|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopTransition Wasted|Ritual
+mac|transition-editor-end|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopTransition Wasted|Ritual -StarhopTransitionScroll end
+mac|about-panel-free|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro free -StarhopAboutPanel YES
+mac|about-panel-pro|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro pro -StarhopProDate 2026-12-12 -StarhopAboutPanel YES
+mac|about-panel-lifetime|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro lifetime -StarhopAboutPanel YES
+mac|about-panel-lapsed|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro lapsed -StarhopProDate 2026-11-20 -StarhopAboutPanel YES
+mac|library-unread|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoFiles failed -StarhopUnreadFiles YES
+mac|map-card|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopFocus Wasted -StarhopMapMode tree

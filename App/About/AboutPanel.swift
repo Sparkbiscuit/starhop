@@ -3,9 +3,10 @@ import AppKit
 import SwiftUI
 
 /// The Mac's About panel, from the app menu (Starhop > About Starhop): the system's panel (icon, name, version
-/// and build, which it reads from the app) with credits under it: the plan line About's view has
-/// (`AboutPlan`), with See Plans after it in `goldText`, then the three pages as links, the non-affiliation
+/// and build, which it reads from the app) with credits under it, all at the panel's small size: the plan line
+/// About's view has (`AboutPlan`), with See Plans after it, then the three pages as links, the non-affiliation
 /// line, and where the acknowledgements are (Settings, under About: 294 song credits don't belong in a panel).
+/// The four links are `goldText` with no underline, as See Plans is in Settings' About.
 struct AboutCommands: Commands {
     let pro: ProStore
     let library: LibraryModel
@@ -36,8 +37,8 @@ enum AboutPanel {
         creditsView()?.window
     }
 
-    /// The credits: centred, in the system's text colours so the panel's own appearance decides them. The plan
-    /// line first, at the Mac's body size, then the rest small.
+    /// The credits: centred, in the system's text colours so the panel's own appearance decides them, and the
+    /// links in `goldText`. The plan line first, at the legal lines' size, with room after it.
     static func credits(plan: (words: String, seesPlans: Bool)) -> NSAttributedString {
         let paragraph = NSMutableParagraphStyle()
         paragraph.alignment = .center
@@ -57,26 +58,22 @@ enum AboutPanel {
         let planParagraph = NSMutableParagraphStyle()
         planParagraph.alignment = .center
         planParagraph.paragraphSpacing = 12
-        let planFont: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: NSFont.systemFontSize), .paragraphStyle: planParagraph,
-        ]
+        let planFont: [NSAttributedString.Key: Any] = [.paragraphStyle: planParagraph]
         if plan.seesPlans {
             line(plan.words + " ", extra: planFont, end: "")
-            line(String(localized: .plansSee), extra: planFont.merging([
-                .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold),
-                .link: StarhopLink.plans.url,
-                .foregroundColor: NSColor(Color.goldText),
+            line(String(localized: .plansSee), extra: planFont.merging(link(StarhopLink.plans.url)) { $1 }.merging([
+                .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold),
             ]) { $1 })
         } else {
             line(plan.words, extra: planFont)
         }
 
-        // The three pages on one line, each a link, in the system's link colour.
+        // The three pages on one line, each a link.
         let pages: [(LocalizedStringResource, URL)] = [
             (.aboutSupport, AboutLinks.support), (.aboutPrivacy, AboutLinks.privacy), (.aboutTerms, AboutLinks.terms),
         ]
         for (index, page) in pages.enumerated() {
-            line(String(localized: page.0), extra: [.link: page.1, .foregroundColor: NSColor.linkColor], end: "")
+            line(String(localized: page.0), extra: link(page.1), end: "")
             if index < pages.count - 1 { line(" · ", end: "") }
         }
         line("")
@@ -85,14 +82,20 @@ enum AboutPanel {
         return out
     }
 
-    /// Each link takes the colour its words carry (See Plans gold, the pages the system's link colour) rather
-    /// than the panel's one link colour, and See Plans opens the plans sheet in the window in front. If the
-    /// panel's text view isn't found (a later macOS), the links keep the panel's colour, and See Plans goes
-    /// through its `starhop://plans` URL instead.
+    /// A link in the credits: `goldText`, with no underline.
+    private static func link(_ url: URL) -> [NSAttributedString.Key: Any] {
+        [.link: url, .foregroundColor: NSColor(Color.goldText), .underlineStyle: 0]
+    }
+
+    /// The links take the colour their words carry (`goldText`) with no underline, rather than the panel's link
+    /// colour and underline, and See Plans opens the plans sheet in the window in front. If the panel's text view
+    /// isn't found (a later macOS), the links keep the panel's look, and See Plans goes through its
+    /// `starhop://plans` URL instead.
     private static func styleLinks() {
         guard let textView = creditsView() else { return }
         var attributes = textView.linkTextAttributes ?? [:]
         attributes[.foregroundColor] = nil
+        attributes[.underlineStyle] = 0
         textView.linkTextAttributes = attributes
         if textView.delegate == nil { textView.delegate = PlansLinkHandler.shared }
     }

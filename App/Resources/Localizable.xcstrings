@@ -9615,6 +9615,18 @@
         }
       }
     },
+    "transition.fact.energyChange" : {
+      "comment" : "Transition editor, the facts strip: the energy column's caption, the word and the two songs' energy under the change (\"Energy 6 → 8\"), since energy appears nowhere else on the screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Energy %@"
+          }
+        }
+      }
+    },
     "transition.fact.spoken" : {
       "comment" : "VoiceOver for the facts tile: the two songs' values (\"10B to 2B\").",
       "extractionState" : "manual",

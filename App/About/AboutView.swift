@@ -185,12 +185,13 @@ enum AboutPlan {
         }
     }
 
-    /// "Dec 12", with the year when it isn't this one ("Nov 20, 2025").
+    /// "Dec 12", with the year when it isn't this one ("Nov 20, 2025"), held together with no-break spaces so
+    /// a wrapping line never leaves "Nov" at the end of one line and "20." at the start of the next.
     private static func day(_ date: Date) -> String {
-        if Calendar.current.isDate(date, equalTo: .now, toGranularity: .year) {
-            return date.formatted(.dateTime.month(.abbreviated).day())
-        }
-        return date.formatted(.dateTime.month(.abbreviated).day().year())
+        let format = Calendar.current.isDate(date, equalTo: .now, toGranularity: .year)
+            ? Date.FormatStyle.dateTime.month(.abbreviated).day()
+            : Date.FormatStyle.dateTime.month(.abbreviated).day().year()
+        return date.formatted(format).replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 }
 

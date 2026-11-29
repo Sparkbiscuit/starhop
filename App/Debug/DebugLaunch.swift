@@ -133,7 +133,8 @@ import SwiftUI
 ///   `PreviewPlayer`). The simulator can't play catalog songs, so this is the only way to see them there.
 /// - `-StarhopPlayThen <title text>`: two seconds later, start that one too (the first stops).
 /// - `-StarhopSongScroll sections`: the Song page scrolls down to its Mixes Into and Comes From sections
-///   (read by `SongDetail`).
+///   (read by `SongDetail`). `-StarhopTransitionScroll end`: the transition editor scrolls down to Delete
+///   Transition (read by `TransitionEditor`), for shots of its lower sections.
 /// - `-StarhopFits <title text>`: the Library filtered to the songs that fit after that one.
 /// - `-StarhopLibraryScroll <title text>` (iOS): the Library's list or table scrolls to that song, as it does
 ///   to where the other layout was when an iPhone Duo folds or opens out.
@@ -237,6 +238,9 @@ enum DebugLaunch {
 
     /// `-StarhopSongScroll sections`: the Song page starts scrolled to its sections.
     static let songScrollsToSections = DebugFlags.string("StarhopSongScroll")?.lowercased() == "sections"
+
+    /// `-StarhopTransitionScroll end`: the transition editor starts scrolled to its foot (Delete Transition).
+    static let transitionScrollsToEnd = DebugFlags.string("StarhopTransitionScroll")?.lowercased() == "end"
 
     /// What `-StarhopGoToQuery` types into Go to Song.
     static let goToSongQuery = DebugFlags.string("StarhopGoToQuery")
