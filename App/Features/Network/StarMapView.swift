@@ -518,9 +518,17 @@ struct StarNameplateLayer: View {
                             model.setPlateSize(size, for: id)
                         }
                     if let point = plateCentre(id) {
+                        // It comes in on the sky's clock, with its star's label going (`NetworkModel.plateAlpha`),
+                        // and goes with a fade of its own.
+                        let shown = model.plateAlpha[id] ?? 1
                         plate
+                            .opacity(shown)
+                            .scaleEffect(0.96 + 0.04 * shown)
                             .position(point)
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
+                            .transition(.asymmetric(
+                                insertion: .identity,
+                                removal: .opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion))
+                            ))
                     } else if let star = model.screenPoint(of: id) {
                         // Laid out but not drawn (nor read by VoiceOver or the audit) while it has no place, so
                         // the sky can measure it and find it room. On screen, at its star: a hidden plate in the

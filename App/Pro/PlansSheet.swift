@@ -176,12 +176,13 @@ struct PlansSheet: View {
         }
     }
 
-    /// The words' mask, over the store view's whole frame: on iOS clear across the bar that holds Restore
-    /// Purchases and the close, then fading in under it over as far as the words have scrolled, up to 32pt (at
-    /// rest nothing is faded); opaque over the words; and, with the plans pinned, fading out over the 32pt above
-    /// them to clear at the cards' top edge (the Mac: the bar's), with the plans themselves opaque. The fades
-    /// ease (`ease`), and the 8pt nearest a control are night.
-    /// The Mac's sheet has its buttons at the foot and nothing over the words, so no fade at the top.
+    /// The words' mask, over the store view's whole frame: clear across the bar that holds Restore Purchases and
+    /// the close (iOS; the Mac has none, its top inset is 0), then fading in under it, or under the Mac sheet's
+    /// top edge, over as far as the words have scrolled, up to 32pt (at rest nothing is faded); opaque over the
+    /// words; and, with the plans pinned, fading out over the 32pt above them to clear at the cards' top edge
+    /// (the Mac: the bar's), with the plans themselves opaque. The fades ease (`ease`), and the 8pt nearest a
+    /// control or the edge are night. The Mac's top fade: "Starhop Pro" scrolled up was cut flat by the sheet's
+    /// edge (the group A reshoot, 2026-11-29).
     private func fadeMask(pinned: Bool) -> some View {
         GeometryReader { proxy in
             LinearGradient(stops: maskStops(height: proxy.size.height, pinned: pinned), startPoint: .top, endPoint: .bottom)
@@ -198,15 +199,12 @@ struct PlansSheet: View {
             let location = max(stops.last?.location ?? 0, min(1, max(0, y / height)))
             stops.append(Gradient.Stop(color: .black.opacity(opacity), location: location))
         }
-        #if os(macOS)
-        add(1, at: 0)
-        #else
         let bar = scrollFrame.insets.top
         add(0, at: 0)
-        for (through, shown) in Self.ease {
-            add(1 - shown, at: bar + through * scrollFrame.scrolled)
+        // The fade read up from the words, so its night is the 8pt nearest the bar or the edge, as at the foot.
+        for (through, shown) in Self.ease.reversed() {
+            add(shown, at: bar + (1 - through) * scrollFrame.scrolled)
         }
-        #endif
         if pinned {
             let plans = height - scrollFrame.insets.bottom + Self.footMargin
             for (through, shown) in Self.ease {

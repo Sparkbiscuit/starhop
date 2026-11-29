@@ -280,6 +280,12 @@ final class NetworkModel {
     /// placed by `relabel` after the labels. A plated star with none found no room for its plate: it keeps its
     /// label, and `StarNameplateLayer` draws no plate.
     @ObservationIgnored private(set) var plateSpots: [String: CGRect] = [:]
+    /// Each placed nameplate's opacity as drawn (`StarNameplateLayer`), stepped on the labels' clock, so a plate
+    /// fades in as its star's label fades out and a star shows its name or its plate, never neither. A SwiftUI
+    /// transition ran apart from the labels: on the Mac, Tidewater's label had gone and its plate, placed a
+    /// moment later once measured, hadn't come in when the shot was taken (2026-11-29).
+    @ObservationIgnored private(set) var plateAlpha: [String: Double] = [:]
+    @ObservationIgnored private var plateTarget: [String: Double] = [:]
     /// The farthest a nameplate may sit from its star's core, to its nearest edge; held so, the plates are
     /// placed before the labels, which keep clear of them. Nil lets a plate go anywhere clear in the sky,
     /// after the labels. Onboarding's Keys page sets 24 (the art director's ruling, 2026-11-28: a plate sits
@@ -894,6 +900,8 @@ final class NetworkModel {
         labelSpots = [:]
         labelAlpha = [:]
         labelTarget = [:]
+        plateAlpha = [:]
+        plateTarget = [:]
         // A re-keyed song keeps its selection under its new ID (the Apple Music backfill); a gone one loses it.
         if let selection, indexByID[selection] == nil { self.selection = charted(selection) }
         if let pendingStar, indexByID[pendingStar] == nil { self.pendingStar = charted(pendingStar) }
@@ -2084,6 +2092,11 @@ final class NetworkModel {
             plates = placePlates(cores: cores, radii: radii, labels: labelRects, obstacles: obstacles)
         }
         plateSpots = plates
+        // A plate that finds room starts unseen and comes in as its label goes; one that loses its room goes at
+        // once, as its view does.
+        for id in plates.keys where plateAlpha[id] == nil { plateAlpha[id] = 0 }
+        for id in Array(plateAlpha.keys) where plates[id] == nil { plateAlpha[id] = nil }
+        plateTarget = plates.mapValues { _ in 1 }
         for id in plated where plates[id] != nil {
             if let i = indexByID[id] { placed[i] = nil }
         }
@@ -2102,6 +2115,7 @@ final class NetworkModel {
         }
         if reduceMotion {
             for (i, t) in labelTarget { labelAlpha[i] = t }
+            for (id, t) in plateTarget { plateAlpha[id] = t }
         }
         // VoiceOver's elements grow to hold the labels as they now sit.
         refreshAccessibility()
@@ -3302,6 +3316,16 @@ final class NetworkModel {
                 }
             } else {
                 labelAlpha[i] = value + d * k
+                moving = true
+            }
+        }
+        for (id, target) in plateTarget {
+            let value = plateAlpha[id] ?? 0
+            let d = target - value
+            if abs(d) < 0.01 {
+                plateAlpha[id] = target
+            } else {
+                plateAlpha[id] = value + d * k
                 moving = true
             }
         }

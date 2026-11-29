@@ -189,11 +189,23 @@ struct PasteNotesSheet: View {
             switch pages.last {
             case nil:
                 Spacer(minLength: 0)
-                Button(role: .cancel) { onDone() }
+                // Words on the night, as Booth's Mac Close: Cancel in ink2, Read Notes the sheet's one gold. Not
+                // capsules (art-bar.md 16; the group C reshoot, 2026-11-29).
+                HStack(spacing: 20) {
+                    Button { onDone() } label: {
+                        Text(.actionCancel)
+                            .font(.body)
+                            .foregroundStyle(Color.ink2)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     .keyboardShortcut(.cancelAction)
-                    .buttonStyle(.glass)
-                readButton
-                    .buttonStyle(.glass)
+                    .accessibilityIdentifier("pasteNotes.cancel")
+                    readButton
+                        .buttonStyle(.plain)
+                }
+                .padding(.trailing, 4)
             case .review?:
                 Button { pop() } label: { Text(.commandBack) }
                     .keyboardShortcut(.cancelAction)
@@ -311,7 +323,8 @@ struct PasteNotesSheet: View {
     }
 
     /// Read Notes, the confirm word: `goldText` semibold, as Jot's Save. In the bar on iPhone and iPad (the
-    /// sheet's gold tint), and beside Cancel at the Mac's foot. Waits dimmed until there's text.
+    /// sheet's gold tint), and beside Cancel at the Mac's foot, as a word with no capsule. Waits dimmed until
+    /// there's text.
     private var readButton: some View {
         Button {
             if model.read(music: music, library: library) {
@@ -322,7 +335,10 @@ struct PasteNotesSheet: View {
             Text(.pasteNotesRead)
                 .fontWeight(.semibold)
                 #if os(macOS)
+                .font(.body.weight(.semibold))
                 .foregroundStyle(hasText ? Color.goldText : Color.ink3)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
                 #endif
         }
         .disabled(!hasText)

@@ -170,7 +170,7 @@
       }
     },
     "action.cancel" : {
-      "comment" : "A button that stops what's under way: the file-reading sheet's Cancel.",
+      "comment" : "A button that stops what's under way: the file-reading sheet's Cancel, and Paste Notes' on the Mac.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
