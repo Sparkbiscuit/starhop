@@ -110,7 +110,10 @@ struct SetSongRow: View {
         }
         .frame(minHeight: SetLayout.songLine)
         .background {
-            // The selected song on iPad: `surface3` behind the line, never the system's tint.
+            // The selected song on iPad: `surface3` behind the line, never the system's tint. Not on the
+            // Mac, where the list's own selection is the one gold fill behind the whole row (this fill
+            // covered the song's lines and left gold only under the relation line).
+            #if os(iOS)
             if isSelected {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(Color.surface3)
@@ -118,6 +121,7 @@ struct SetSongRow: View {
                     .padding(.vertical, 2)
                     .transition(.opacity)
             }
+            #endif
         }
         .animation(Motion.standard, value: isSelected)
         .contextMenu {

@@ -19,6 +19,10 @@ struct BPMText: View {
     let bpm: Double?
     var style: Style = .compact
 
+    /// Increased on a selected row in the accent colour (the Mac's lists), where the number goes white with
+    /// the key's code (docs/design/rows.md, "white code").
+    @Environment(\.backgroundProminence) private var prominence
+
     init(_ bpm: Double?, style: Style = .compact) {
         self.bpm = bpm
         self.style = style
@@ -38,7 +42,7 @@ struct BPMText: View {
                 Text(verbatim: bpm.map { $0.rounded().formatted(.number.precision(.fractionLength(0)).grouping(.never)) } ?? Self.blank)
                     .font(.body)
                     .monospacedDigit()
-                    .foregroundStyle(Color.ink1)
+                    .foregroundStyle(prominence == .increased ? AnyShapeStyle(.white) : AnyShapeStyle(Color.ink1))
                     .lineLimit(1)
             case .prominent:
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
