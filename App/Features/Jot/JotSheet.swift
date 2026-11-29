@@ -383,12 +383,14 @@ struct JotSheet: View {
             Image(systemName: "shazam.logo")
                 .font(.title3)
                 .foregroundStyle(Color.ink1)
-                .frame(width: 44, height: 44)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // The glyph's edge on the field's, where the songs' BPM ends in the rows below.
-        .padding(.trailing, -12)
+        // The glyph's edge on the field's, where the songs' BPM ends in the rows below. Not at accessibility
+        // sizes, where the glyph fills its room and the pull put it past the screen's edge (Jot at AX5,
+        // 2026-11-28).
+        .padding(.trailing, dynamicTypeSize.isAccessibilitySize ? 0 : -12)
         .accessibilityLabel(Text(.listenButtonSpoken))
         .help(Text(.listenButtonSpoken))
         .accessibilityFocused($listenFocus, equals: field)
@@ -1349,6 +1351,9 @@ private struct JotChip: View {
     }
 }
 
+/// A song in Jot's lists: the art, the names, then the key's code and BPM trailing. At accessibility sizes
+/// the code and BPM go under the names, which wrap, as in the Library's rows: beside them the names were
+/// left as "…" (Jot at AX5, 2026-11-28).
 private struct JotRowView: View {
     let row: JotRow
     /// From, when this is Into's list: the chips say how each song mixes after it.
@@ -1356,16 +1361,28 @@ private struct JotRowView: View {
     let isHighlighted: Bool
     let onPick: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
+
     var body: some View {
         Button(action: onPick) {
-            HStack(spacing: 12) {
+            HStack(alignment: stacked ? .top : .center, spacing: 12) {
                 leading
                 VStack(alignment: .leading, spacing: 2) {
                     title
                     subtitle
+                    if stacked {
+                        trailing
+                            .padding(.top, 2)
+                    }
                 }
+                .lineLimit(stacked ? nil : 1)
+                .fixedSize(horizontal: false, vertical: stacked)
                 Spacer(minLength: 0)
-                trailing
+                if !stacked {
+                    trailing
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
             .contentShape(Rectangle())
@@ -1405,15 +1422,15 @@ private struct JotRowView: View {
     private var title: some View {
         switch row {
         case let .song(song):
-            Text(verbatim: song.display.title).font(.body).lineLimit(1)
+            Text(verbatim: song.display.title).font(.body)
         case let .catalog(candidate):
-            Text(verbatim: candidate.title).font(.body).lineLimit(1)
+            Text(verbatim: candidate.title).font(.body)
         case let .playing(pick):
-            Text(verbatim: pick.song.display.title).font(.body.weight(.semibold)).lineLimit(1)
+            Text(verbatim: pick.song.display.title).font(.body.weight(.semibold))
         case let .typed(title, _):
-            Text(.jotAddTyped(title)).font(.body).lineLimit(1)
+            Text(.jotAddTyped(title)).font(.body)
         case let .idea(text):
-            Text(.jotKeepAsIdea(text)).font(.body).lineLimit(1)
+            Text(.jotKeepAsIdea(text)).font(.body)
         }
     }
 
@@ -1423,7 +1440,7 @@ private struct JotRowView: View {
         case let .song(song):
             if let reference {
                 HStack(spacing: 6) {
-                    Text(verbatim: song.display.artists).lineLimit(1)
+                    Text(verbatim: song.display.artists)
                     RelationWords(from: reference, to: song)
                 }
                 .font(.subheadline)
@@ -1432,13 +1449,11 @@ private struct JotRowView: View {
                 Text(verbatim: song.display.artists)
                     .font(.subheadline)
                     .foregroundStyle(.ink2)
-                    .lineLimit(1)
             }
         case let .catalog(candidate):
             Text(verbatim: candidate.artist)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
         case let .playing(pick):
             Label {
                 Text(.jotNowPlaying(pick.song.display.artists))
@@ -1448,17 +1463,14 @@ private struct JotRowView: View {
             }
             .font(.subheadline)
             .foregroundStyle(.goldText)
-            .lineLimit(1)
         case let .typed(_, artist):
             Text(artist.isEmpty ? .jotTypedSubtitle : .jotTypedSubtitleBy(artist))
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
         case .idea:
             Text(.jotIdeaSubtitle)
                 .font(.subheadline)
                 .foregroundStyle(.ink2)
-                .lineLimit(1)
         }
     }
 
