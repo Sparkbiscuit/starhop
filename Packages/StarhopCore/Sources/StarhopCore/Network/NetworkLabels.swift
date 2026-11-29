@@ -238,13 +238,15 @@ public enum NetworkLabels {
     }
 
     /// Places labels where they fit, as a star chart does: stars in `order` (forced ones first: they always
-    /// get a label, on their first spot that fits or else their first spot), each taking its first spot in
-    /// `spots` that, padded by `padding`, overlaps no label placed before it, no other star's core, none of
-    /// `obstacles` (the Wheel's codes), and stays inside `bounds` when there are bounds. Returns, by star
-    /// index, the spot taken. Everything is in screen points.
+    /// get a label), each taking its first spot in `spots` that keeps `clearance` (`padding` unless given)
+    /// from every label placed before it and `padding` from the other stars' cores and from `obstacles` (the
+    /// Wheel's codes), and stays inside `bounds` when there are bounds. A forced star with no such spot takes its
+    /// first spot that's at least clear of the labels before it (inside the bounds, then anywhere), so two
+    /// labels never run together while the star's other side is free of them; failing that, its first spot.
+    /// Returns, by star index, the spot taken. Everything is in screen points.
     public static func place(
         spots: [[Spot]], cores: [MapPoint], coreRadii: [Double], order: [Int], forced: Set<Int> = [],
-        obstacles: [MapRect] = [], bounds: MapRect? = nil
+        obstacles: [MapRect] = [], bounds: MapRect? = nil, clearance: Double = padding
     ) -> [Int: Spot] {
         var placed: [MapRect] = []
         var result: [Int: Spot] = [:]
@@ -252,22 +254,131 @@ public enum NetworkLabels {
         for i in forcedFirst where result[i] == nil && spots.indices.contains(i) {
             let options = spots[i]
             guard !options.isEmpty else { continue }
+            func inBounds(_ spot: Spot) -> Bool {
+                guard let bounds else { return true }
+                return spot.rect.minX >= bounds.minX && spot.rect.maxX <= bounds.maxX
+                    && spot.rect.minY >= bounds.minY && spot.rect.maxY <= bounds.maxY
+            }
+            func clearOfLabels(_ spot: Spot) -> Bool {
+                let padded = spot.rect.outset(by: clearance)
+                return !placed.contains(where: { $0.overlaps(padded) })
+            }
             func fits(_ spot: Spot) -> Bool {
+                // `clearance` is between labels; the stars and the obstacles keep the usual padding.
                 let padded = spot.rect.outset(by: padding)
-                if let bounds, !(spot.rect.minX >= bounds.minX && spot.rect.maxX <= bounds.maxX
-                    && spot.rect.minY >= bounds.minY && spot.rect.maxY <= bounds.maxY) { return false }
-                if placed.contains(where: { $0.overlaps(padded) }) { return false }
+                if !inBounds(spot) || !clearOfLabels(spot) { return false }
                 if obstacles.contains(where: { $0.overlaps(padded) }) { return false }
                 for j in cores.indices where j != i {
                     if circle(cores[j], radius: coreRadii[j], overlaps: padded) { return false }
                 }
                 return true
             }
-            guard let spot = options.first(where: fits) ?? (forced.contains(i) ? options[0] : nil) else { continue }
+            let spot: Spot
+            if let fit = options.first(where: fits) {
+                spot = fit
+            } else if forced.contains(i) {
+                spot = options.first { clearOfLabels($0) && inBounds($0) } ?? options.first(where: clearOfLabels) ?? options[0]
+            } else {
+                continue
+            }
             result[i] = spot
             placed.append(spot.rect)
         }
         return result
+    }
+
+    // MARK: - A word beside a star
+
+    /// Where a word that names a star's part in a route goes (onboarding's Now and Request), best first: on the
+    /// far side of the star from its `label` (above a label that's below it, and so on; above when it has
+    /// none), centred across it at the label's gap; then that side with the word's edge at the star's centre,
+    /// to either side; then beside the star on either side, raised off a label under it (its foot at the star's
+    /// centre) or lowered off one over it, then level with the star; then the same 4pt and 8pt farther out.
+    public static func farSideSpots(center: MapPoint, coreRadius: Double, size: MapSize, label: MapRect?) -> [Spot] {
+        let w = size.width, h = size.height
+        let dx = label.map { $0.midX - center.x } ?? 0
+        let dy = label.map { $0.midY - center.y } ?? 1
+        // A label wholly under or over the star (slid off it or not) has its far side over or under it.
+        let level = label.map { $0.minY <= center.y && $0.maxY >= center.y } ?? false
+        let reach = coreRadius + gap
+        func besideSpots(top: Double, out: Double = 0) -> [Spot] {
+            [
+                Spot(rect: MapRect(x: center.x - reach - out - w, y: top, width: w, height: h), alignment: .trailing),
+                Spot(rect: MapRect(x: center.x + reach + out, y: top, width: w, height: h), alignment: .leading),
+            ]
+        }
+        let beside = besideSpots(top: center.y - h / 2)
+        if level, abs(dx) > abs(dy) {
+            // A label beside the star: the word on the other side, level, then over and under it.
+            let far = dx > 0 ? beside[0] : beside[1]
+            return [
+                far,
+                Spot(rect: rect(center: center, coreRadius: coreRadius, size: size, side: .above), alignment: .center),
+                Spot(rect: rect(center: center, coreRadius: coreRadius, size: size, side: .below), alignment: .center),
+            ]
+        }
+        let side: Side = dy > 0 ? .above : .below
+        let centred = rect(center: center, coreRadius: coreRadius, size: size, side: side)
+        return [
+            Spot(rect: centred, alignment: .center),
+            Spot(rect: MapRect(x: center.x - w, y: centred.minY, width: w, height: h), alignment: .trailing),
+            Spot(rect: MapRect(x: center.x, y: centred.minY, width: w, height: h), alignment: .leading),
+        ] + [0.0, 4, 8].flatMap { out in
+            besideSpots(top: side == .above ? center.y - h : center.y, out: out) + besideSpots(top: center.y - h / 2, out: out)
+        }
+    }
+
+    /// A route star's label spots when its label may slide off the star to keep off the star's own lines
+    /// (onboarding's sky): `spots` (centred under or over it), then each slid so its trailing or leading edge
+    /// meets the star's centre; those clear of `curves` (the star's lines, polylines on screen) first, each
+    /// group in that order.
+    public static func slidingSpots(_ spots: [Spot], center: MapPoint, curves: [[MapPoint]]) -> [Spot] {
+        let slid = spots.filter { $0.alignment == .center }.flatMap { spot in
+            let r = spot.rect
+            return [
+                Spot(rect: MapRect(x: center.x - r.width, y: r.minY, width: r.width, height: r.height), alignment: .trailing),
+                Spot(rect: MapRect(x: center.x, y: r.minY, width: r.width, height: r.height), alignment: .leading),
+            ]
+        }
+        let all = spots + slid
+        func clear(_ spot: Spot) -> Bool { !curves.contains { crosses($0, spot.rect.outset(by: 2)) } }
+        return all.filter(clear) + all.filter { !clear($0) }
+    }
+
+    /// The first of `spots` for star `star`'s word that keeps `clearance` from `placed` (the other labels and
+    /// words before it) and `padding` from the star's own `label` (the two read together), from `obstacles`
+    /// and from the other stars' cores, crosses none of the star's own lines (`curves`, polylines on screen),
+    /// and stays inside `bounds`. Failing that, the first inside the bounds that's clear of the labels and the
+    /// other stars, then of the labels and the lines, then of the labels alone, then the first spot. Nil only
+    /// when there are no spots.
+    public static func placeWord(
+        _ spots: [Spot], star: Int, cores: [MapPoint], coreRadii: [Double], curves: [[MapPoint]], placed: [MapRect],
+        label: MapRect? = nil, obstacles: [MapRect] = [], bounds: MapRect? = nil, clearance: Double = padding
+    ) -> Spot? {
+        func inBounds(_ spot: Spot) -> Bool {
+            guard let bounds else { return true }
+            return spot.rect.minX >= bounds.minX && spot.rect.maxX <= bounds.maxX
+                && spot.rect.minY >= bounds.minY && spot.rect.maxY <= bounds.maxY
+        }
+        func clearOfLabels(_ spot: Spot) -> Bool {
+            if let label, label.overlaps(spot.rect.outset(by: padding)) { return false }
+            let padded = spot.rect.outset(by: clearance)
+            return !placed.contains { $0.overlaps(padded) }
+        }
+        func clearOfLines(_ spot: Spot) -> Bool {
+            let padded = spot.rect.outset(by: 2)
+            return !curves.contains { crosses($0, padded) }
+        }
+        func clearOfStars(_ spot: Spot) -> Bool {
+            let padded = spot.rect.outset(by: padding)
+            if obstacles.contains(where: { $0.overlaps(padded) }) { return false }
+            return !cores.indices.contains { $0 != star && circle(cores[$0], radius: coreRadii[$0], overlaps: padded) }
+        }
+        return spots.first { inBounds($0) && clearOfLabels($0) && clearOfLines($0) && clearOfStars($0) }
+            ?? spots.first { inBounds($0) && clearOfLabels($0) && clearOfStars($0) }
+            ?? spots.first { inBounds($0) && clearOfLabels($0) && clearOfLines($0) }
+            ?? spots.first { inBounds($0) && clearOfLabels($0) }
+            ?? spots.first
     }
 
     // MARK: - Geometry
@@ -280,7 +391,7 @@ public enum NetworkLabels {
     }
 
     /// Whether a polyline passes through a rect.
-    static func crosses(_ points: [MapPoint], _ rect: MapRect) -> Bool {
+    public static func crosses(_ points: [MapPoint], _ rect: MapRect) -> Bool {
         guard points.count > 1 else { return false }
         for k in 1..<points.count where segment(points[k - 1], points[k], meets: rect) {
             return true

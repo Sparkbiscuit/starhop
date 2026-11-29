@@ -269,6 +269,50 @@ final class NetworkModel {
     /// Stars a showcase sky's nameplate names (onboarding): their own labels stay out, so the plate never
     /// sits over the label it replaces. Set before `relabel`.
     var plated: [String] = []
+    /// Words set beside a route's stars (onboarding's Now and Request), by star ID: each goes on the far side
+    /// of its star from the star's label, and the other labels keep clear of it, as of a route label. Set
+    /// before `setRoute`.
+    @ObservationIgnored var routeWords: [String: String] = [:]
+    /// Where each of `routeWords` sits, by star ID: a rect relative to the star's centre on screen, placed by
+    /// `relabel` with the route's labels.
+    @ObservationIgnored private(set) var routeWordSpots: [String: CGRect] = [:]
+    /// Where each plated star's nameplate sits, by star ID: a rect relative to the star's centre on screen,
+    /// placed by `relabel` after the labels. A plated star with none found no room for its plate: it keeps its
+    /// label, and `StarNameplateLayer` draws no plate.
+    @ObservationIgnored private(set) var plateSpots: [String: CGRect] = [:]
+    /// The farthest a nameplate may sit from its star's core, to its nearest edge; held so, the plates are
+    /// placed before the labels, which keep clear of them. Nil lets a plate go anywhere clear in the sky,
+    /// after the labels. Onboarding's Keys page sets 24 (the art director's ruling, 2026-11-28: a plate sits
+    /// beside its star or isn't shown).
+    @ObservationIgnored var plateReach: CGFloat?
+    /// The nameplates' sizes as drawn, by star ID (`StarNameplateLayer` measures them).
+    @ObservationIgnored private var plateSizes: [String: CGSize] = [:]
+    /// A nameplate's size before it's measured.
+    private static let plateEstimate = CGSize(width: 150, height: 66)
+
+    /// A nameplate measured: placed again when its size has changed, once for all the plates a type size
+    /// change resizes together.
+    func setPlateSize(_ size: CGSize, for id: String) {
+        if let old = plateSizes[id], abs(old.width - size.width) < 1, abs(old.height - size.height) < 1 { return }
+        plateSizes[id] = size
+        guard plated.contains(id), !platesNeedPlacing else { return }
+        platesNeedPlacing = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.platesNeedPlacing = false
+            self.relabel()
+        }
+    }
+    @ObservationIgnored private var platesNeedPlacing = false
+    /// The route words' type size (semibold).
+    static let routeWordPointSize: CGFloat = 13
+    /// How far apart labels keep (the stars' cores and the codes keep `NetworkLabels.padding`): the padding on the map,
+    /// more in onboarding's sky.
+    @ObservationIgnored var labelClearance = NetworkLabels.padding
+    /// A route's labels may slide half their width off their stars to keep off the stars' own lines
+    /// (`NetworkLabels.slidingSpots`), and the other labels keep off the route's lines (onboarding's sky). The
+    /// map's stay centred, as before.
+    @ObservationIgnored var routeLabelsSlide = false
     /// Fit's closest zoom: 1.5 for a library, more for the 18-song sample so it fills its part of the window.
     @ObservationIgnored var fitMaximumZoom = NetworkCamera.fitMaximumZoom
     /// The first look's arrival (`playIntro`): each star's fade-in start, and each line's draw-on.
@@ -1898,6 +1942,11 @@ final class NetworkModel {
         }
         var spots: [[NetworkLabels.Spot]] = []
         var obstacles: [MapRect] = []
+        // Each star's lines as drawn, in Constellations (the side a label tries first, and where a route word
+        // may go).
+        var curves = Array(repeating: [[MapPoint]](), count: n)
+        // The route's own lines, hop by hop, in Constellations.
+        var routeCurves: [[MapPoint]] = []
         if arrangement == .wheel, let wheel {
             let dial = MapPoint(x: o.x, y: o.y)
             // Unlinked stars are named once zoomed in past Fit, or selected, hovered or playing
@@ -1936,13 +1985,14 @@ final class NetworkModel {
                 ))
             }
         } else {
-            var curves = Array(repeating: [[MapPoint]](), count: n)
+            let hops = Set(zip(routeIndices, routeIndices.dropFirst()).map { min($0, $1) * n + max($0, $1) })
             for line in lines {
                 let a = cores[line.from], b = cores[line.to]
                 let points = StarMapGeometry.constellationCurve(a: a, b: b, ra: radii[line.from], rb: radii[line.to])
                     .map { $0.points(segments: 12) } ?? []
                 curves[line.from].append(points)
                 curves[line.to].append(points)
+                if hops.contains(min(line.from, line.to) * n + max(line.from, line.to)) { routeCurves.append(points) }
             }
             spots = (0..<n).map { i in
                 // Unlinked stars (All Songs) are named from zoom 1 up, unless forced.
@@ -1956,24 +2006,79 @@ final class NetworkModel {
         // (10pt), so a route never runs into its neighbours' names.
         var placed: [Int: NetworkLabels.Spot] = [:]
         let routeSet = Set(routeIndices.count > 1 ? routeIndices : [])
+        var wordSpots: [String: CGRect] = [:]
         if !routeSet.isEmpty {
+            if routeLabelsSlide, arrangement != .wheel {
+                for i in routeIndices where !spots[i].isEmpty {
+                    spots[i] = NetworkLabels.slidingSpots(spots[i], center: cores[i], curves: curves[i])
+                }
+            }
+            // In route order, so where two would run together the later one takes its star's other side.
             placed = NetworkLabels.place(
                 spots: spots, cores: cores, coreRadii: radii, order: routeIndices, forced: routeSet, obstacles: obstacles,
-                bounds: bounds
+                bounds: bounds, clearance: labelClearance
             )
-            for spot in placed.values { obstacles.append(spot.rect.outset(by: 8)) }
+            // The route's words (onboarding's Now and Request), each on the far side of its star from its label.
+            var taken = routeIndices.compactMap { placed[$0]?.rect }
+            for i in routeIndices {
+                let id = looks[i].id
+                guard wordSpots[id] == nil, let word = routeWords[id] else { continue }
+                let size = routeWordSize(word)
+                let options = NetworkLabels.farSideSpots(
+                    center: cores[i], coreRadius: labelRadii[i], size: MapSize(width: size.width, height: size.height),
+                    label: placed[i]?.rect
+                )
+                guard let spot = NetworkLabels.placeWord(
+                    options, star: i, cores: cores, coreRadii: radii, curves: curves[i],
+                    placed: taken.filter { $0 != placed[i]?.rect }, label: placed[i]?.rect, obstacles: obstacles,
+                    bounds: bounds, clearance: labelClearance
+                ) else { continue }
+                taken.append(spot.rect)
+                wordSpots[id] = CGRect(
+                    x: spot.rect.minX - cores[i].x, y: spot.rect.minY - cores[i].y, width: spot.rect.width, height: spot.rect.height
+                )
+            }
+            for rect in taken { obstacles.append(rect.outset(by: 8)) }
             for i in routeSet {
                 let reach = radii[i] + 10
                 obstacles.append(MapRect(x: cores[i].x - reach, y: cores[i].y - reach, width: 2 * reach, height: 2 * reach))
             }
+            // In onboarding's sky the other names keep off the route's lines too.
+            if routeLabelsSlide, !routeCurves.isEmpty {
+                for j in spots.indices where !routeSet.contains(j) {
+                    spots[j] = spots[j].filter { spot in !routeCurves.contains { NetworkLabels.crosses($0, spot.rect.outset(by: 2)) } }
+                }
+            }
+        }
+        routeWordSpots = wordSpots
+        // Showcase nameplates (onboarding). A star whose plate finds room gives its label up, so the plate never
+        // sits over the label it replaces; one whose plate finds none keeps its label. Held beside their stars
+        // (`plateReach`), the plates go first and the labels keep clear of them; free to go anywhere, they go
+        // last, into the room the labels leave.
+        var plates: [String: CGRect] = [:]
+        var platedFirst: Set<Int> = []
+        if plateReach != nil {
+            plates = placePlates(cores: cores, radii: radii, labels: [], obstacles: obstacles)
+            for (id, spot) in plates {
+                guard let i = indexByID[id] else { continue }
+                platedFirst.insert(i)
+                let rect = spot.offsetBy(dx: cores[i].x, dy: cores[i].y)
+                obstacles.append(MapRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height).outset(by: 4))
+            }
         }
         let rest = NetworkLabels.place(
-            spots: spots.enumerated().map { routeSet.contains($0.offset) ? [] : $0.element }, cores: cores, coreRadii: radii,
-            order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet), obstacles: obstacles,
-            bounds: bounds
+            spots: spots.enumerated().map { routeSet.contains($0.offset) || platedFirst.contains($0.offset) ? [] : $0.element },
+            cores: cores, coreRadii: radii, order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet),
+            obstacles: obstacles, bounds: bounds, clearance: labelClearance
         )
         placed.merge(rest) { first, _ in first }
-        for id in plated {
+        if plateReach == nil {
+            let platedIndices = Set(plated.compactMap { indexByID[$0] })
+            let labelRects = placed.filter { !platedIndices.contains($0.key) }.map { $0.value.rect }
+            plates = placePlates(cores: cores, radii: radii, labels: labelRects, obstacles: obstacles)
+        }
+        plateSpots = plates
+        for id in plated where plates[id] != nil {
             if let i = indexByID[id] { placed[i] = nil }
         }
         // New spots fade in; gone ones fade out where they were.
@@ -1996,6 +2101,98 @@ final class NetworkModel {
         refreshAccessibility()
         kick()
         bump()
+    }
+
+    /// Where each plated star's nameplate goes, in `plated`'s order, as a rect relative to its star: the nearest
+    /// room that covers no star, label, code or earlier plate, preferring the star's outer side (away from the
+    /// middle of the sky), inside the sky with its reserve. With `plateReach`, only room that near the star.
+    /// A plate with no room has no spot.
+    private func placePlates(cores: [MapPoint], radii: [Double], labels: [MapRect], obstacles: [MapRect]) -> [String: CGRect] {
+        guard !plated.isEmpty else { return [:] }
+        var roomy = clearRect
+        roomy.origin.y -= showcaseReserve.top
+        roomy.size.height += showcaseReserve.top + showcaseReserve.bottom
+        roomy = roomy.insetBy(dx: 8, dy: 8)
+        let middle = CGPoint(x: origin.x, y: origin.y)
+        func rect(_ r: MapRect) -> CGRect { CGRect(x: r.minX, y: r.minY, width: r.width, height: r.height) }
+        var avoid = cores.map { CGRect(x: $0.x - 12, y: $0.y - 12, width: 24, height: 24) }
+        avoid += labels.map { rect($0).insetBy(dx: -14, dy: -18) }
+        // The codes, and the hub's readout and the caption where they show, a little taller.
+        avoid += obstacles.map { rect($0).insetBy(dx: 0, dy: -3) }
+        var placed: [CGRect] = []
+        var spots: [String: CGRect] = [:]
+        for id in plated {
+            guard let i = indexByID[id], i < cores.count else { continue }
+            let star = CGPoint(x: cores[i].x, y: cores[i].y)
+            let size = plateSizes[id] ?? Self.plateEstimate
+            let reach = plateReach.map { CGFloat(radii[i]) + $0 }
+            guard let room = clearPlateRoom(
+                size: size, star: star, reach: reach, middle: middle, within: roomy,
+                avoiding: avoid + placed.map { $0.insetBy(dx: -6, dy: -6) }
+            ) else { continue }
+            placed.append(room)
+            spots[id] = room.offsetBy(dx: -star.x, dy: -star.y)
+        }
+        return spots
+    }
+
+    /// The nearest rect of `size` to `star` inside `visible` that meets none of `avoid`, costing the vertical
+    /// distance half again (a plate sits beside its star rather than above or below) and the star's inner side
+    /// (towards `middle`) 80pt more. With `reach`, only rects whose nearest edge is that close to the star.
+    private func clearPlateRoom(
+        size: CGSize, star: CGPoint, reach: CGFloat?, middle: CGPoint, within visible: CGRect, avoiding avoid: [CGRect]
+    ) -> CGRect? {
+        var minX = visible.minX, maxX = visible.maxX - size.width
+        var minY = visible.minY, maxY = visible.maxY - size.height
+        if let reach {
+            minX = max(minX, star.x - reach - size.width)
+            maxX = min(maxX, star.x + reach)
+            minY = max(minY, star.y - reach - size.height)
+            maxY = min(maxY, star.y + reach)
+        }
+        // A fine grid (a coarser one in a big sky with no reach), swept a row at a time: each row's blocked
+        // stretches are worked out once, so a place costs no more than a step along them. It runs in every
+        // `relabel`, which the Dynamic Type audit (and a type size change) calls once a plate per size.
+        let step = reach == nil && visible.width * visible.height > 300_000 ? 6.0 : 4.0
+        let starRadius = hypot(star.x - middle.x, star.y - middle.y)
+        var best: (rect: CGRect, cost: Double)?
+        var blocked: [(lo: CGFloat, hi: CGFloat)] = []
+        var y = minY
+        while y <= maxY {
+            // The plate at x meets a rect this row crosses while x is inside (minX − width, maxX): open, as
+            // `CGRect.intersects` lets edges touch.
+            blocked.removeAll(keepingCapacity: true)
+            for a in avoid where a.minY < y + size.height && y < a.maxY {
+                blocked.append((a.minX - size.width, a.maxX))
+            }
+            blocked.sort { $0.lo < $1.lo }
+            var merged: [(lo: CGFloat, hi: CGFloat)] = []
+            for b in blocked {
+                if let last = merged.last, b.lo < last.hi {
+                    merged[merged.count - 1].hi = max(last.hi, b.hi)
+                } else {
+                    merged.append(b)
+                }
+            }
+            var next = 0
+            var x = minX
+            while x <= maxX {
+                while next < merged.count, merged[next].hi <= x { next += 1 }
+                if next == merged.count || x <= merged[next].lo {
+                    let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
+                    let dx = max(rect.minX - star.x, 0, star.x - rect.maxX)
+                    let dy = max(rect.minY - star.y, 0, star.y - rect.maxY)
+                    if reach.map({ hypot(dx, dy) <= $0 }) ?? true {
+                        var cost = hypot(dx, dy * 1.5)
+                        if hypot(rect.midX - middle.x, rect.midY - middle.y) < starRadius { cost += 80 }
+                        if best == nil || cost < best!.cost { best = (rect, cost) }
+                    }
+                }
+                x += step
+            }
+            y += step
+        }
+        return best?.rect
     }
 
     /// The camera or the stars are moving somewhere new: labels wait for them to stop. Fading and easing
@@ -2026,6 +2223,18 @@ final class NetworkModel {
         let size = CGSize(width: min(ceil(width) + 1, maximum), height: ceil(StarMapFont.lineHeight(font)))
         labelSizes[title] = size
         return size
+    }
+
+    /// A route word's size on screen (`routeWords`), in its own type: one line, as wide as it's drawn.
+    func routeWordSize(_ word: String) -> CGSize {
+        let font = StarMapFont.systemFont(ofSize: Self.routeWordPointSize, weight: .semibold)
+        let width = NSAttributedString(string: word, attributes: [.font: font])
+            .boundingRect(
+                with: CGSize(width: Double.greatestFiniteMagnitude, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin], context: nil
+            )
+            .width
+        return CGSize(width: ceil(width) + 1, height: ceil(StarMapFont.lineHeight(font)))
     }
 
     /// The codes' size, as the canvas measures them.
