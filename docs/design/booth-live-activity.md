@@ -101,6 +101,25 @@ On starhop-phone, through `shoot.sh` once the plumbing lands, with a debug flag 
 4. **Dynamic Island**, compact and expanded, over another app.
 5. **End Night:** the activity is gone at once.
 
+## Booth's language, 2026-11-29 (art-bar.md rule 16; before launch)
+
+**This supersedes the labels, key badges, hop line, mono type and Mixed In's capsule specified above and in the afternoon ruling.** The activity was drawn on 2026-11-18, before rule 16, and it still carries what Nick named on Booth: a coloured rail down its side (the hop line with no star at either end), tinted chips for the keys, and a filled gold pill. It's a launch feature on the Lock Screen, where people will see it, so it gets Booth's redesign now. It's one file (`Widgets/BoothLiveActivity.swift`) and no new strings. The mock, current on the left and new on the right, is [desk/2026-11-29-live-activity.png](desk/2026-11-29-live-activity.png).
+
+- **Stars, not a rail.** Each song gets its star in a 20pt gutter at the card's leading edge. Now's star is ringed, in its key colour; Up Next's is plain, in its key colour (the played key if shifted). The hop line runs between them, from star to star, 2pt, in Now's key colour into Up Next's, solid for proven and dashed (5, 4) for untried. With no Up Next there's no second star and no line, and "Pick what's next" sits under the Up Next label in `boothInk2`.
+- **Labels as Booth's:** "Now" and "Up Next" in title case, 13pt semibold, `ink3`, with no tracking and no capitals (booth.md's label style).
+- **Codes bare:** the code is in its key colour, 15pt SF Pro semibold with monospaced digits, with no tint, no chip and no corners. The played key keeps its `tuningfork` glyph in the key colour. The BPM beside each is 15pt SF Pro with monospaced digits, in `boothInk2`.
+- **No SF Mono anywhere.** The timer ("≈ 0:18 / 3:10") and the cues ("Out 3:12 → In 0:32") are SF Pro with monospaced digits (`.monospacedDigit()`). The cues are 15 semibold `boothInk`, and the technique after the dot stays in the same face.
+- **The expanded island**, by its regions:
+  - **Leading:** Now's ringed star and its code.
+  - **Trailing:** the timer.
+  - **Center** (under the camera housing): Now's title and BPM.
+  - **Bottom:** Up Next's star in the same gutter as Now's, under it, then "Up Next", the title, and the code and BPM trailing. Then Back and Mixed In.
+  - The hop line joins the two stars where the regions allow, drawn by the bottom region from its top edge down to Up Next's star. If the regions break it, the two stars carry the hop alone: never a line without a star at each end.
+- **Mixed In is Booth's, not a pill.** The hop's arc (68pt wide, a 2pt `starGold` stroke, its ends dotted in the two key colours) sits over the word "Mixed In", 17pt semibold `goldText`. There's no fill. The button is the trailing half of the row, at least 44pt tall. Back is its glyph and the word, 17pt `boothInk2`, leading.
+- **Compact:** already right (bare codes, "→ 8B"). The leading code is semibold, as now.
+
+The gate: the Lock Screen proven, untried (dashed) and with no Up Next; the expanded island with and without Up Next; compact; StandBy; and Increase Contrast. Each passes the template test first: no rail, chip or fill.
+
 ## Afternoon ruling, 2026-11-18: one interactive place, the expanded island
 
 **Yes to Mixed In, with Back beside it, in the expanded Dynamic Island only. No to Listen. The Lock Screen stays a glance.**
