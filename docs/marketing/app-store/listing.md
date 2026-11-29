@@ -2,6 +2,8 @@
 
 **Entered in App Store Connect 2026-11-28** (iOS and macOS 1.0: promotional text, description, keywords, support and marketing URLs, copyright), without the `[if sync ships]` lines. App Store Connect refuses emoji in a description (it rejected the 🔥), so the Paste Notes line says "flame ratings", the app's own word. The review notes wait for Nick's contact details, which App Store Connect requires before it saves them.
 
+**Changed in App Store Connect 2026-11-29**, at Nick's yes in chat, with `asc.py metadata`: the subtitle, from "Plan sets from mixes that work" to "Know what to play next", and "tap" to "set" in the iOS keywords. Both read back as sent. The Mac keywords are unchanged: they have no "tap", so the swap doesn't apply as written (see the Mac's Keywords).
+
 Every App Store Connect field for Starhop 1.0, ready to paste. Counts are exact characters against Apple's limits (Apple counts spaces and punctuation). `[if sync ships]` marks text to delete if tonight's iCloud soak fails; each long field gives both counts. Nothing here names a competitor, and third-party names appear only in the description's import and export lines (docs/spec/legal.md).
 
 Where a field is shared or per platform: the name, subtitle, categories, age rating, privacy and in-app purchases are set once for the app. The promotional text, description, keywords, What's New, screenshots, URLs and App Review notes are set per platform version (iOS, then macOS).
@@ -19,10 +21,10 @@ Starhop: DJ Transition Map
 ### Subtitle (30)
 
 ```text
-Plan sets from mixes that work
+Know what to play next
 ```
 
-**30 of 30.** **Picked over "Song-to-song mix planner" (24).** It says the payoff and the edge in one line: sets built on what's proven, which is the one thing no competitor claims. "Mix planner" reads like an audio mixer to a stranger (we never touch audio), and "song-to-song" spends 13 characters on one idea. Search barely suffers: "plan" and "sets" index here, and "planner" sits in the keyword field, so "dj set planner" still matches across the three fields. It's also what's already saved in App Information (decisions.md, 2026-11-15), so nothing to change.
+**22 of 30.** **Changed 2026-11-29 from "Plan sets from mixes that work"** (Nick's yes in chat). It's the lead message from [strategy-2026-11-29.md](../strategy-2026-11-29.md): the pain DJ teachers write about most, in DJs' own words, where "mixes that work" was our word for it. It drops "plan" and "sets" from the index, so "set" took "tap"'s place in the iOS keywords: "dj" from the name, "set" and "planner" from the keywords, and "dj set planner" still matches. Product Page Optimization can't test a subtitle, so this one is a judgment call.
 
 ### Primary category
 
@@ -182,10 +184,10 @@ djay is a trademark of Algoriddim. rekordbox is a trademark of AlphaTheta. Spoti
 ### Keywords (100)
 
 ```text
-bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,tap,wheel
+bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,set,wheel
 ```
 
-**100 of 100.** Commas, no spaces. No word from the name (starhop, dj, transition, map) or subtitle (plan, sets, from, mixes, that, work), no plurals of either, no category name ("music"), no "app", no brand names.
+**98 of 100.** (It said 100 before; it's been 98 since "wheel" replaced "camelot". Two spare characters buy no word.) Commas, no spaces. No word from the name (starhop, dj, transition, map) or subtitle (know, what, to, play, next), no plurals of either, no category name ("music"), no "app", no brand names. `asc.py metadata` prints the count and flags any keyword that repeats a name or subtitle word.
 
 Ranked, with the reason each earns its place:
 
@@ -195,20 +197,20 @@ Ranked, with the reason each earns its place:
 | 3 | key | "dj key", "song key", "key finder". Every song shows one |
 | 4 | harmonic | "harmonic mixing", with "mixing" below. The craft Try Next serves |
 | 5 | setlist | How DJs and performers search for set planning ("dj setlist") |
-| 6 | planner | Completes "dj set planner" with "dj" and "sets" from the name and subtitle |
+| 6 | planner | Completes "dj set planner" with "dj" from the name and "set" below |
 | 7 | mixing | Completes "harmonic mixing" and "dj mixing" planning searches |
 | 8 | tracklist | DJs' own word for a set's order |
 | 9 | mashup | Starhop saves mashups as their own kind |
-| 10 | tempo | "tap tempo", "song tempo" |
+| 10 | tempo | "song tempo", "dj tempo" |
 | 11 | song | "song key", "song bpm" |
 | 12 | finder | "key finder", "bpm finder" |
 | 13 | notes | "dj notes": the exact habit Starhop replaces |
 | 14 | gig | "gig planner", "dj gig" |
 | 15 | cue | "cue points", which every transition can carry |
-| 16 | tap | Completes "tap tempo" |
+| 16 | set | Completes "dj set planner" now that the subtitle no longer has "sets" (took "tap"'s place 2026-11-29) |
 | 17 | wheel | "key wheel", in place of "camelot" (see below) |
 
-Left out on purpose: "playlist" (huge, crowded, mostly the wrong intent), "music" (category name), "mix" (likely matched through "mixes" in the subtitle; check rank before spending space on it), "transitions" (plural of a name word), and every DJ app or service name.
+Left out on purpose: "playlist" (huge, crowded, mostly the wrong intent), "music" (category name), "mix" (the subtitle no longer has "mixes", and "mixing" may or may not cover it; check rank before spending space on it), "tap" (gave its place to "set"; "tap tempo" no longer matches), "transitions" (plural of a name word), and every DJ app or service name.
 
 **On "camelot" (dropped 2026-11-28 for "wheel"):** it's a common term and other approved apps use it, but Mixed In Key holds a CAMELOT WHEEL mark (third-party trademark listings, not checked at the USPTO). We use the single word only, for the notation, never "Camelot Wheel". Rather than risk a rejection on the first submission, 1.0 ships with "wheel" in its place; revisit after launch. The description still says "Camelot codes" for the notation.
 
@@ -394,7 +396,9 @@ djay is a trademark of Algoriddim. rekordbox is a trademark of AlphaTheta. Spoti
 bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,library,crate,cue,wheel
 ```
 
-**100 of 100.** Same core as iOS. "library" and "crate" replace "notes", "gig" and "tap": Mac DJs search for library tools, and "crate" is how they talk about prepping.
+**98 of 100.** Same core as iOS. "library" and "crate" replace "notes", "gig" and "set": Mac DJs search for library tools, and "crate" is how they talk about prepping. As in App Store Connect on 2026-11-29, unchanged.
+
+**Open:** the new subtitle reaches the Mac too, so "dj set planner" no longer completes here. Adding ",set" needs 102 characters. Swapping "cue" for "set" fits (98) and keeps "library" and "crate"; it waits for a yes, since it's more than the approved "tap" to "set".
 
 ### What's New (4,000)
 
