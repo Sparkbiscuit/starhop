@@ -101,6 +101,13 @@ fi
 tmo 300 xcrun simctl bootstatus "$udid" -b >/dev/null
 # A fresh runner each time: right after a build, xcodebuild sometimes ran the runner already installed.
 tmo 60 xcrun simctl uninstall "$udid" com.christoforakis.starhop.uitests.xctrunner >/dev/null 2>&1 || true
+# And a fresh app, which ends any Live Activity an earlier run or shot left up. While Booth's activity is up,
+# the system launches Starhop in the background, with none of the test's flags, to hand it the activity's
+# events; one of those launches landed between XCTest's install and its launch, XCTest brought that process
+# forward instead of starting its own, and the first test met the earlier run's library with no reset
+# (2026-11-29: AuditTests.testFirstLaunch, after a night left open on the phone).
+tmo 60 xcrun simctl terminate "$udid" com.christoforakis.starhop >/dev/null 2>&1 || true
+tmo 60 xcrun simctl uninstall "$udid" com.christoforakis.starhop >/dev/null 2>&1 || true
 
 # --- Tests ----------------------------------------------------------------------------------------------
 stamp=$(date +%Y%m%d-%H%M%S)
