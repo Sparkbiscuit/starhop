@@ -37,5 +37,10 @@ MainActor.assumeIsolated {
     for mock in AppMock.allCases {
         render("mock-" + mock.rawValue) { writePNG(AppMockView(mock: mock, path: mockSources[mock]!), points: CGSize(width: 1206, height: 2622), scale: 1, to: out.appending(path: "mock-\(mock.rawValue).png")) }
     }
+    render("storyboard-sheet") { writeStoryboard(to: out.appending(path: "storyboard-sheet.pdf")) }
+    for b in previewBeats {
+        render("preview-bar" + b.bar) { writePNG(PreviewFrame(beat: b), points: CGSize(width: 886, height: 1920), scale: 1, to: out.appending(path: "preview-bar\(b.bar).png")) }
+    }
+    render("preview-board") { writePNG(PreviewBoard(dir: out), points: CGSize(width: 3000, height: 1260), scale: 1, to: out.appending(path: "preview-board.png")) }
     render("retention-5244") { writePNG(RetentionArt(), points: CGSize(width: 2622, height: 1475), scale: 2, to: out.appending(path: "retention-5244.png")) }
 }

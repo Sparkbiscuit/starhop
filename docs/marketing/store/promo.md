@@ -68,9 +68,11 @@ Four 1920 × 1080 style frames for the trailer, each a camera idea as much as a 
 
 The in-app nebula mocks, with the reasons, are in `docs/design/nebula-moments.md` (pairs in `docs/design/nebula-mocks/`).
 
-## Still to come (by Sunday morning)
+## Batch 4: the storyboard sheet and the preview board
 
-- Batch 4: the storyboard sheet for Nick, and the App Store preview boards from video.md.
+- **The storyboard sheet** (`promo/storyboard-sheet.pdf`, US Letter landscape, six pages): four panels a page, each a 16:9 sketch box with its shot number, bars and time, what's on screen, the camera move and the caption, pre-filled from video.md's trailer beat map (14 shots). The camera moves are in grey as suggestions. The last two pages are blank for shots Nick adds. It prints, or takes a pencil in any PDF app on the iPad.
+- **The App Store preview board** (`promo/preview-board.png`, with each frame as `promo/preview-bar<N>.png` at the iPhone preview's 886 × 1920): video.md's preview beat map as frames, nine of its fourteen bars (the held bars repeat their frame). Each frame is a real screen at 84% under the caption band on the promo sky, as the preview will be, with no gold line. The screens are today's store shots and gate shots standing in for the takes; Booth's two are the redesigned Booth from the gate shots, from the app's seed data rather than the demo library, so the takes replace them.
+- The preview stays real app footage throughout (App Review 2.3.4). The nebula is only in the band, never over the screen.
 
 ## Status
 
@@ -83,3 +85,5 @@ The in-app nebula mocks, with the reasons, are in `docs/design/nebula-moments.md
 | Social still and cover | Made 2026-11-28. **Held for Nick.** |
 | Trailer look board | Made 2026-11-28. **For Nick to pick.** |
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
+| Storyboard sheet | Made 2026-11-28. **For Nick to sketch into.** |
+| Preview board (iPhone) | Draft 2026-11-28. **For Nick.** |
