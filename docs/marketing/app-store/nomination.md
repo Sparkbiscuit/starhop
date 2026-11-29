@@ -7,7 +7,7 @@ App Store Connect, Featuring, Nominations. Apple's help (nominate-your-app-for-f
 
 **Nick said yes** (2026-11-29: "yes I do plan to try for nomination", and to mention he's a student developer). The lead submits it once the sync soak's result is in, since the description names iCloud sync.
 
-**In App Store Connect as a draft** (2026-11-29, ID abc27a18-997b-4a73-8dbc-2eeb903840c7): name, type, the 927-character description below (the form allows 1,000), Dec 8 to 15, platforms iPhone, iPad and macOS, the site as supplemental material, and the helpful details below. Related Apps lists only Starhop, though the dashboard reads "(1 more)".
+**Submitted** (2026-11-29, after the sync soak passed; first entered as a draft, ID abc27a18-997b-4a73-8dbc-2eeb903840c7): name, type, the 927-character description below (the form allows 1,000), Dec 8 to 15, platforms iPhone, iPad and macOS, the site as supplemental material, and the helpful details below. Related Apps lists only Starhop, though the dashboard reads "(1 more)".
 
 ## Fields
 
@@ -44,4 +44,8 @@ Native in SwiftUI on all three: Liquid Glass, widgets and Controls, App Intents,
 Starhop is a one-person project by a student developer who DJs: designed, built and tested for the way DJs actually prep. It's free to start, every Apple Music feature is free for everyone, and if Starhop Pro ends nothing is locked away: the library stays visible, playable and exportable.
 ```
 
-Add an accessibility line once the App Accessibility labels are checked (211 characters are left).
+Resubmitted 2026-11-29 with an accessibility line added at the end, matching the App Accessibility drafts (433 characters in all):
+
+```text
+Accessibility on iPhone, iPad and Mac: a dark interface, sufficient contrast, Reduce Motion, and key colors always paired with their key codes.
+```

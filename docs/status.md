@@ -8,7 +8,7 @@ Newest at the top.
 - **App Privacy:** published by Nick (Data Not Collected), so that item is closed.
 - **Subscriptions:**
   - The billing grace period is on (16 days, all renewals, production and sandbox) and streamlined purchasing is on.
-  - Each product still needs its review screenshot and review notes. An agent is shooting the plans screen with StoreKit prices.
+  - Each product's review screenshot and review notes are in (see After the sync soak passed).
   - Retention messaging and the 12-month-commitment pricing are unused.
 - **TestFlight Test Information:**
   - Entered the beta app description (in docs/marketing/app-store/listing.md's voice), the feedback email support@christoforakis.com, the marketing URL and the privacy policy URL.
@@ -16,8 +16,8 @@ Newest at the top.
 - **App Compliance (new page):**
   - China's Security Assessment and AI-content items show "Missing Info", but the app isn't sold in China mainland, so nothing is owed.
   - Regulated Medical Devices doesn't apply.
-- **App Accessibility:** not started. An agent is checking each claim on iPhone and iPad (the Mac after the soak). Only labels that pass go in (listing.md's table).
-- **Nominations:** nothing submitted. The launch nomination is drafted in docs/marketing/app-store/nomination.md. Submitting goes to Apple's editors, so it waits for Nick's yes.
+- **App Accessibility:** drafts saved after the agent's check (see After the sync soak passed).
+- **Nominations:** submitted after Nick's yes (see After the sync soak passed).
 - **New on the version page:** a product-page Header asset (5244 x 2950 or 3840 x 1646) and Search Results art, plus App Previews and screenshots for iPhone Duo. The header art is for the AD with the store frames.
 
 **After the sync soak passed (all 13 lines, 17:44):**
@@ -28,7 +28,11 @@ Newest at the top.
   - the review notes on Pro Monthly, Yearly and Lifetime.
 - **TestFlight beta review notes won't save** until the contact fields are filled (Nick's), the same as App Review's did.
 - **Sync is on in Release** (Nick: "go ahead and enable sync"). The Development schema was missing the Alias type and 15 fields the soak never saved with a value; the lead added them, deployed the schema to Production and read Production back against the library (six types, 87 fields, all matching). `SyncLaunch.isOnInRelease` is `true` with its pin, and the next internal TestFlight build is the first that syncs (docs/plans/sync.md, step 7).
-- **Still for the release:** redeploy the site without `STARHOP_SYNC=off`.
+- **Build 1142 is on internal TestFlight** (iOS and macOS, verify record for 7f06cfa): the first build that syncs. Its What to Test is about sync (Tools/release/whats-to-test.txt). Nick reinstalls from TestFlight over the Debug app on his iPhone.
+- **The site shows its sync lines:** redeployed without `STARHOP_SYNC=off` (christoforakis-site 54057c3); all four pages answer 200 and name iCloud sync.
+- **Review screenshots:** the plans screen with Monthly, Yearly and Lifetime showing, one per product, replaced through `asc.py iap-review-screenshot` (all three COMPLETE).
+- **App Accessibility:** iPhone, iPad and Mac drafts saved with Dark Interface, Differentiate Without Color Alone, Sufficient Contrast and Reduced Motion. They publish only once a version is out (Apple's rule), so the Publish button waits for release. Held back: VoiceOver (the audit passes, but nobody has walked the common tasks with VoiceOver on), Voice Control (Jot's key button says "Into plays in" but shows the key; the Mac's Play buttons are all "Play"), and Larger Text (the Star Map's names stop at 1.25x). listing.md has the table.
+- **Nomination:** resubmitted with an accessibility line in the helpful details (433 of 500 characters).
 
 **Downloads:** Nick gave a blanket yes (memory). Apple's official badges are in docs/marketing/store/badges/ with Apple's rules.
 

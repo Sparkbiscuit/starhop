@@ -78,17 +78,17 @@ Starhop shows third-party content (Apple Music's catalog through MusicKit, and t
 
 ### Accessibility Nutrition Labels
 
-Claim a feature only if every common task works with it (Apple's rule). From the art bar and the status notes, the likely set, each to confirm on the release build before ticking:
+Claim a feature only if every common task works with it (Apple's rule). **Entered 2026-11-29 as drafts for iPhone, iPad and Mac**, after an agent's check of each (Apple's audit on every screen, AX5 and Increase Contrast shots on iPhone and iPad, the Mac's accessibility tree). Drafts publish only once a version is released, so press Publish on the App Accessibility page after launch.
 
-| Feature | Likely | Check first |
+| Feature | Claimed | Why |
 |---|---|---|
-| Dark Interface | Yes | The app is dark everywhere (N7) |
-| Sufficient Contrast | Yes | 4.5:1 on text (art bar rule 15) |
-| Differentiate Without Color Alone | Yes | Every color cue has text or a shape (art bar rule 10) |
-| Reduced Motion | Yes | Every motion becomes a 0.2s crossfade |
-| Larger Text | Probably | Dynamic Type to AX5 everywhere but the map's cards, which scale with zoom; check 200% across Jot, a set and Booth |
-| VoiceOver | Probably | VoiceOver passes the core flows (build 735); walk Jot, a set, Booth and the plans screen |
-| Voice Control | Unknown | Not tested |
+| Dark Interface | Yes, all three | Every screen is dark, Booth and the plans sheet included |
+| Sufficient Contrast | Yes, all three | Clean at dark with Increase Contrast on iPhone and iPad; the Mac uses the same palette |
+| Differentiate Without Color Alone | Yes, all three | Key colors always carry their code; ratings are flames; relations and status are words |
+| Reduced Motion | Yes, all three | Motion goes through `Motion` (a 0.2s fade); Booth, the map and the sky check `reduceMotion` (checked in code) |
+| VoiceOver | Not yet | The audit raised no label or trait failures, but the common tasks haven't been walked with VoiceOver on. Walk Jot, a set, Booth and the plans screen on a device, then claim it |
+| Voice Control | No | Jot's key button is labelled "Into plays in" but shows "11B"; the Mac's song rows' Play buttons are all named "Play" |
+| Larger Text | No | The Star Map's names and cards stop at 1.25x, under Apple's 200% |
 | Captions, Audio Descriptions | No | No video content |
 
 ## iPhone and iPad version (iOS)
