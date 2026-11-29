@@ -137,6 +137,9 @@ enum CaptionFace: String, CaseIterable {
     // the idea of a custom font"): Starhop Display, drawn for Starhop from nothing (Tools/promo/face), in three cuts
     // that share one skeleton and one nib and differ only in how the stems finish.
     case shFlare = "sh-flare", shWedge = "sh-wedge", shCut = "sh-cut"
+    // Round 4 (Nick: none of round 3 "look fantastic"; "make a font that fits our aesthetic without looking weirdly
+    // disjointed"): three directions drawn from nothing, each built on one rule (Tools/promo/face/r4.py).
+    case r4Orbit = "r4-orbit", r4Vega = "r4-vega", r4Atlas = "r4-atlas"
 
     var label: String {
         switch self {
@@ -154,12 +157,19 @@ enum CaptionFace: String, CaseIterable {
         case .shFlare: "Starhop Display, Flare"
         case .shWedge: "Starhop Display, Wedge"
         case .shCut: "Starhop Display, Cut"
+        case .r4Orbit: "Orbit"
+        case .r4Vega: "Vega"
+        case .r4Atlas: "Atlas"
         }
     }
     var scale: Double {
         switch self {
         case .newYorkBold, .newYorkSemibold, .newYorkRegular: 1.0
         case .shFlare, .shWedge, .shCut: 0.97   // its x-height sits between the two
+        // Matched to New York Bold's x-height (about 0.495 em): each face's own x-height sets it.
+        case .r4Orbit: 0.99
+        case .r4Vega: 0.952
+        case .r4Atlas: 1.03
         default: 0.94   // SF's x-height is taller than New York's
         }
     }
@@ -168,6 +178,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: 1.0
         case .sfBlend: 1.03
         case .shFlare, .shWedge, .shCut: 1.04
+        case .r4Orbit, .r4Vega, .r4Atlas: 1.04
         default: 1.08
         }
     }
@@ -181,6 +192,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfBlend: -0.018 + 0.026 * 0.75
         case .sfContrast: -0.012 + 0.03 * 0.75
         case .shFlare, .shWedge, .shCut: 0     // spaced and kerned for display in the font itself
+        case .r4Orbit, .r4Vega, .r4Atlas: 0
         default: -0.012
         }
     }
@@ -200,6 +212,9 @@ enum CaptionFace: String, CaseIterable {
         case .shFlare: starhopFont(s, style: "Flare")
         case .shWedge: starhopFont(s, style: "Wedge")
         case .shCut: starhopFont(s, style: "Cut")
+        case .r4Orbit: starhopR4Font(s, "Orbit")
+        case .r4Vega: starhopR4Font(s, "Vega")
+        case .r4Atlas: starhopR4Font(s, "Atlas")
         }
     }
 }
@@ -220,6 +235,15 @@ func starhopFont(_ size: Double, style: String) -> Font {
         .appending(path: "Tools/promo/face/fonts/StarhopDisplay-\(style).otf")
     let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
     guard let d = descs.first else { fatalError("Starhop Display \(style) isn't built: run Tools/promo/face/build.sh") }
+    return Font(CTFontCreateWithFontDescriptor(d, size, nil))
+}
+
+/// Round 4's directions (Tools/promo/face/build.sh --r4), from their built OTFs in the repo.
+func starhopR4Font(_ size: Double, _ name: String) -> Font {
+    let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        .appending(path: "Tools/promo/face/fonts/r4/StarhopR4-\(name).otf")
+    let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+    guard let d = descs.first else { fatalError("Round 4's \(name) isn't built: run Tools/promo/face/build.sh --r4") }
     return Font(CTFontCreateWithFontDescriptor(d, size, nil))
 }
 

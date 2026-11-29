@@ -40,4 +40,15 @@ Worth knowing before anyone edits `pen.py`:
 
 ## What's next
 
-The wordmark comes from this face, in the identity exploration (docs/design/art-director.md). Nick picks a finish first; the others stay in the source as one-line styles.
+The wordmark comes from the face Nick picks, in the identity exploration (docs/design/art-director.md).
+
+## Round 4
+
+Nick passed on round 3's three finishes ("none of them look fantastic... without looking weirdly disjointed"). The diagnosis and the three directions are in docs/marketing/store/promo.md, "Round 4". What changed in the build:
+
+- **Contour, not pen.** `geo.py` builds letters from exact shapes and boolean operations: a round is the band between an outer and an inner superellipse; a bowl meets its stem with its outer curve running half a stem into it and its counter cut flat by the stem's edge, which thins every join the same way; a hook (f, j, g, t, the a's top) lets the stem's outer edge run on into the curve.
+- **One terminal rule per face.** `cut_end` in `r4.py` cuts every free end of a round: along the radius (Orbit), level (Vega), or upright with a ball (Atlas). The s is a pen stroke, then cut by the same function round each of its bowls' centres.
+- **Unions one shape at a time.** An OpBuilder union over shapes with counters dropped a counter or left touching pieces unmerged (a d's counter cut into its stem). `geo.U` unions pairwise and fixes winding after every operation.
+- **Building:** `Tools/promo/face/build.sh --r4` writes `fonts/r4/StarhopR4-{Orbit,Vega,Atlas}.otf`, loaded by the kit as the caption faces `r4-orbit`, `r4-vega` and `r4-atlas`; `Tools/promo/run.sh fonts4` renders the sheet. Each direction is lowercase, H, S, Y, the period and the comma until Nick picks one.
+
+Round 3's `pen.py`, `glyphs.py` and its three OTFs stay in the repo untouched; they build as before with `build.sh`.
