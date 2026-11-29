@@ -105,7 +105,7 @@ On starhop-phone, through `shoot.sh` once the plumbing lands, with a debug flag 
 
 **This supersedes the labels, key badges, hop line, mono type and Mixed In's capsule specified above and in the afternoon ruling.** The activity was drawn on 2026-11-18, before rule 16, and it still carries what Nick named on Booth: a coloured rail down its side (the hop line with no star at either end), tinted chips for the keys, and a filled gold pill. It's a launch feature on the Lock Screen, where people will see it, so it gets Booth's redesign now. It's one file (`Widgets/BoothLiveActivity.swift`) and no new strings. The mock, current on the left and new on the right, is [desk/2026-11-29-live-activity.png](desk/2026-11-29-live-activity.png).
 
-- **Stars, not a rail.** Each song gets its star in a 20pt gutter at the card's leading edge. Now's star is ringed, in its key colour; Up Next's is plain, in its key colour (the played key if shifted). The hop line runs between them, from star to star, 2pt, in Now's key colour into Up Next's, solid for proven and dashed (5, 4) for untried. With no Up Next there's no second star and no line, and "Pick what's next" sits under the Up Next label in `boothInk2`.
+- **Stars, not a rail.** Each song gets its star in a 20pt gutter at the card's leading edge. Now's star is ringed, in its key colour; Up Next's is its dot alone, in its key colour (the played key if shifted), filled when proven and hollow when untried (the gate on 2026-11-29, below). The hop line runs between them, from star to star, 2pt, in Now's key colour into Up Next's, solid for proven and dashed (5, 4) for untried. With no Up Next there's no second star and no line, and "Pick what's next" sits under the Up Next label in `boothInk2`.
 - **Labels as Booth's:** "Now" and "Up Next" in title case, 13pt semibold, `ink3`, with no tracking and no capitals (booth.md's label style).
 - **Codes bare:** the code is in its key colour, 15pt SF Pro semibold with monospaced digits, with no tint, no chip and no corners. The played key keeps its `tuningfork` glyph in the key colour. The BPM beside each is 15pt SF Pro with monospaced digits, in `boothInk2`.
 - **No SF Mono anywhere.** The timer ("≈ 0:18 / 3:10") and the cues ("Out 3:12 → In 0:32") are SF Pro with monospaced digits (`.monospacedDigit()`). The cues are 15 semibold `boothInk`, and the technique after the dot stays in the same face.
@@ -207,3 +207,36 @@ Expanded, with the buttons:
 - Squeezing the how line in would mean smaller words or smaller targets, and both cost more at a dark booth than the line is worth there. The Room rule already put it first to drop, which is right.
 
 **Polish, any build:** the separator in the how line has lost its space on the left, so it reads "In 0:32·Echo Out". Put a normal space on each side: "In 0:32 · Echo Out".
+
+## The gate on Booth's language, 2026-11-29 12:50
+
+**Pass, with one fix to the stars.** Shot from main after 42064f0: `shots/live-activity/` (start at `contact-lock-and-island.png`; every shot is `phone-live-*`), with Increase Contrast, Always-On and light mode.
+
+Every frame passes the template test: no rail, no chip, no fill. The card is Booth on the Lock Screen.
+- **Lock Screen:**
+  - "Now" and "Up Next" are in title case in `ink3`, and the titles are 17pt semibold.
+  - The codes are bare in their key colours, with the tuning fork on a played key, and the BPMs are in `boothInk2`.
+  - The timer and the cues are SF Pro with monospaced digits, and "Out 3:12 → In 0:32 · Echo Out" has a space each side of the dot.
+  - The hop line runs from star to star in Now's key colour into Up Next's, solid when proven and dashed when untried.
+  - With no Up Next, there's Now's star alone and "Pick what's next".
+- **Always-On:** the timer goes and everything else stays. **Light mode:** the card stays Booth's black.
+- **The expanded island:**
+  - Now's ringed star and code are leading, the timer trailing, and the title and BPM under the camera.
+  - Up Next's star sits under Now's, in the same column.
+  - Back is its glyph and the word. Mixed In is the gold arc over gold words, its ends in the two key colours.
+  - With no Up Next, Back stands alone and "Pick what's next" starts on the left. On the night's first song, Mixed In stands alone at the trailing edge.
+- **Dropping the island's hop line is right,** and it's the spec's own fallback. Where the regions broke it into a stub, that was a line with no star at its end.
+- **Compact:** bare codes, "→ 8B", and the headphones with no Up Next.
+
+1. **Fix: the stars sit on tinted discs.** Up Next's star is its dot on a flat disc at 28%, and Now's ring is filled at 20%. At this size a flat disc doesn't read as a glow: Up Next's star looks like a radio button, a second ring beside Now's. Booth's stars have neither. In `BoothActivityStar`:
+   - Up Next's star is its dot alone, at 7pt. That's a touch bigger than Now's 6pt dot, which has its ring to hold it.
+   - Now's ring is the stroke alone round its dot, with no fill inside it.
+   - The Lock Screen's hop line ends at the dot's edge, where it now ends at the disc's.
+2. **Ruling (the lead's question): the untried Up Next star is hollow.** Booth's rule decides it: a guess is drawn hollow "so a guess never looks like your own work", as on the map and in Could Work. "Plain" in the spec meant without Now's ring, and was written before the untried case was considered.
+   - The hollow star is a 7pt ring in the key colour, with a 1.5pt stroke (2pt with Increase Contrast), on the Lock Screen and in the expanded island.
+   - In the island it's the only sign that the pick is untried, since the island has no dashed line.
+   - Mixed In's arc ends the same way: its trailing end is hollow for an untried pick.
+
+**Reshoot after the fix:** the Lock Screen proven, untried, and untried with Increase Contrast; the expanded island proven and untried. Nothing else moves.
+
+**Not covered:** StandBy (the Simulator has none) and a real iPhone. Check both by hand on Nick's phone from the TestFlight build, as before. The "Allow Live Activities" prompt under each card is the system's, shown once per install.
