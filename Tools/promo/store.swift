@@ -133,6 +133,10 @@ enum CaptionFace: String, CaseIterable {
     case sfDense = "sf-dense"           // A's density: heavier, set tight
     case sfBlend = "sf-blend"           // all of it, lightly: a little heavier, a touch narrower, with the stress
     case sfContrast = "sf-contrast"     // A's contrast: thick verticals, thin horizontals (a broad nib's stress)
+    // Round 3 (Nick: C3 "less jumbled-looking" with "a bit more of the serif-y elements from New York"; then "I like
+    // the idea of a custom font"): Starhop Display, drawn for Starhop from nothing (Tools/promo/face), in three cuts
+    // that share one skeleton and one nib and differ only in how the stems finish.
+    case shFlare = "sh-flare", shWedge = "sh-wedge", shCut = "sh-cut"
 
     var label: String {
         switch self {
@@ -147,15 +151,26 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: "C, denser"
         case .sfBlend: "C, all three, lightly"
         case .sfContrast: "C, with New York's contrast"
+        case .shFlare: "Starhop Display, Flare"
+        case .shWedge: "Starhop Display, Wedge"
+        case .shCut: "Starhop Display, Cut"
         }
     }
     var scale: Double {
         switch self {
         case .newYorkBold, .newYorkSemibold, .newYorkRegular: 1.0
+        case .shFlare, .shWedge, .shCut: 0.97   // its x-height sits between the two
         default: 0.94   // SF's x-height is taller than New York's
         }
     }
-    var leading: Double { self == .sfDense ? 1.0 : self == .sfBlend ? 1.03 : 1.08 }
+    var leading: Double {
+        switch self {
+        case .sfDense: 1.0
+        case .sfBlend: 1.03
+        case .shFlare, .shWedge, .shCut: 1.04
+        default: 1.08
+        }
+    }
     /// A horizontal smear, in ems: drawn several times across this distance, a stem gains it and a horizontal stroke
     /// doesn't, which gives a sans New York's vertical stress. The tracking gives most of it back between letters.
     var smear: Double { self == .sfContrast ? 0.03 : self == .sfBlend ? 0.026 : 0 }
@@ -165,6 +180,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: -0.024
         case .sfBlend: -0.018 + 0.026 * 0.75
         case .sfContrast: -0.012 + 0.03 * 0.75
+        case .shFlare, .shWedge, .shCut: 0     // spaced and kerned for display in the font itself
         default: -0.012
         }
     }
@@ -181,6 +197,9 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: sfVariable(s, weight: 690, width: 100)
         case .sfBlend: sfVariable(s, weight: 560, width: 94)
         case .sfContrast: sfVariable(s, weight: 500, width: 97)
+        case .shFlare: starhopFont(s, style: "Flare")
+        case .shWedge: starhopFont(s, style: "Wedge")
+        case .shCut: starhopFont(s, style: "Cut")
         }
     }
 }
@@ -192,6 +211,15 @@ func sfVariable(_ size: Double, weight: Double, width: Double, opsz: Double = 96
     d = CTFontDescriptorCreateCopyWithVariation(d, 2003265652 as CFNumber, weight)   // 'wght'
     d = CTFontDescriptorCreateCopyWithVariation(d, 2003072104 as CFNumber, width)    // 'wdth'
     d = CTFontDescriptorCreateCopyWithVariation(d, 1869640570 as CFNumber, opsz)     // 'opsz'
+    return Font(CTFontCreateWithFontDescriptor(d, size, nil))
+}
+
+/// Starhop Display (Tools/promo/face), from its built OTF in the repo.
+func starhopFont(_ size: Double, style: String) -> Font {
+    let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        .appending(path: "Tools/promo/face/fonts/StarhopDisplay-\(style).otf")
+    let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+    guard let d = descs.first else { fatalError("Starhop Display \(style) isn't built: run Tools/promo/face/build.sh") }
     return Font(CTFontCreateWithFontDescriptor(d, size, nil))
 }
 

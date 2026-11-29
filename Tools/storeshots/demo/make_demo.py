@@ -56,7 +56,7 @@ SONGS = [
     ("spaetkauf-romantik", "Spätkauf Romantik", "Nele Sander", "8A", 96, 6, 183, "Deutschrap", 2025, "dots"),
     ("gold-on-your-collar", "Gold on Your Collar", "Romy Hale", "9B", 118, 6, 207, "Pop", 2026, "fold"),
     ("parking-lot-prom", "Parking Lot Prom", "The Lemon Coast", "10B", 120, 7, 222, "Pop", 2025, "wheel"),
-    ("say-it-slower", "Say It Slower", "Ava Merriden", "4B", 112, 5, 236, "Pop", 2026, "type"),
+    ("say-it-slower", "Say It Slower", "Ava Merriden", "4B", 120, 5, 236, "Pop", 2026, "type"),
     ("cherry-lights", "Cherry Lights", "Pia Novak", "5B", 124, 7, 201, "Dance Pop", 2026, "dots"),
     ("holiday-mode", "Holiday Mode", "Max Beauclair", "6B", 126, 8, 189, "Dance Pop", 2025, "sun"),
     ("iron-bloom", "Iron Bloom", "Vossgarde", "1A", 128, 8, 412, "Techno", 2026, "bars"),

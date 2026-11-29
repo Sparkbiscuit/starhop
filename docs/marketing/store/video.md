@@ -4,21 +4,23 @@ Written 2026-11-28 by the art director, from Nick's brief (20:20): music, made i
 
 ## The idea: the video is a transition
 
-The music is two songs from the demo library, made for real: **Say It Slower** (Ava Merriden, Pop, 112 BPM, 4B) and **Cherry Lights** (Pia Novak, Dance Pop, 124 BPM, 5B). The library already holds a transition between them: an echo out, rated 3 flames, with the note "Echo out the last line." That is the transition the music uses.
+The music is two songs from the demo library, made for real: **Say It Slower** (Ava Merriden, Pop, 120 BPM, 4B) and **Cherry Lights** (Pia Novak, Dance Pop, 124 BPM, 5B). The library already holds a transition between them: an echo out, rated 3 flames, with the note "Echo out the last line." That is the transition the music uses.
 
 So the video's hinge is one frame. Booth shows *Now: Say It Slower, Up Next: Cherry Lights*, the calm song throws its last line into an echo, and on the downbeat where Cherry Lights drops, Mixed In fires and the hop arc carries Now to Cherry Lights. The viewer hears the app's own advice being taken. Everything before that is calm and introduces the map; everything after it is fast and runs through the app.
 
-Why this pair, not Paper Lanterns into Golden Mile: that pair goes down in tempo (122 to 120) and isn't a saved transition. Say It Slower into Cherry Lights rises 4 to 7 in energy and 112 to 124 in tempo, is one step round the wheel (4B to 5B, Key +1), and is a real link, so Booth shows it truthfully. An echo out is exactly how a DJ jumps 11% in tempo, so the transition teaches something too.
+Why this pair, not Paper Lanterns into Golden Mile: that pair goes down in tempo (122 to 120) and isn't a saved transition. Say It Slower into Cherry Lights rises 4 to 7 in energy and 120 to 124 in tempo, is one step round the wheel (4B to 5B, Key +1), and is a real link, so Booth shows it truthfully. An echo out is how a DJ leaves a calm song for a drop without a muddy blend, so the transition teaches something too.
 
 Two small changes to the demo library (`Tools/storeshots/demo/make_demo.py`), so Booth shows the cues: give that link `outAt` 221 (3:41) and `inAt` 0. Rerun `check_names.py` afterwards. No other demo data changes.
 
 ## The music brief
 
+**v2 (2026-11-28).** Nick heard v1 as thin and the wrong vibe and asked for deep house; the lead is making v2 in Logic Pro from MIDI parts (`Tools/music/logic/`, branch music-logic). The tempos, keys, chords, cuts, bar counts and the echo out below hold for v2 and are final; the sound and mood lines are v1's.
+
 For the music agent. Both songs are synthesised in code from nothing: oscillators, noise and envelopes rendered by a script (Swift with AVAudioEngine's offline render, or raw samples written to WAV). Use no samples, loops, presets, MIDI files or melodies from anywhere else, and nothing that quotes a known song's hook. Nick checks both songs by ear before anything is cut to them; none of us can listen, so give him the stems as well as the mix.
 
 ### Say It Slower (the opener)
 
-- **112 BPM, A♭ major (4B), 4/4.** One bar is 2.142857 s.
+- **120 BPM, A♭ major (4B), 4/4.** One bar is exactly 2.0 s. (Final, from the lead, 2026-11-28: the drop lands at 12.0 s in the preview cut and 16.0 s in the trailer cut.)
 - **Mood:** fun but calm. A Sunday-morning smile, unhurried, warm and a little playful. Not lo-fi mush, not sleepy.
 - **Sounds:** a round electric piano (FM or sine with a soft tine), finger snaps on 2 and 4, a soft round kick, a plucked bass, and a whistle-like lead (a sine with slow vibrato and a little breath noise) carrying the melody. There are no vocals, so "the last line" is the lead's last phrase.
 - **Chords:** A♭, Fm, D♭, E♭ (I, vi, IV, V), one per bar.
@@ -36,7 +38,7 @@ For the music agent. Both songs are synthesised in code from nothing: oscillator
 
 ### The transition: an echo out
 
-- On the echo-out bar, beat 3, the lead's last phrase goes into a delay: half a beat at 112 BPM (0.268 s), feedback 55%, fully wet.
+- On the echo-out bar, beat 3, the lead's last phrase goes into a delay: half a beat at 120 BPM (0.25 s), feedback 55%, fully wet.
 - On beat 4's "and", the dry Say It Slower stops dead: keys, kick, bass, snaps, everything.
 - The echo tail rings on under Cherry Lights for about 2.5 s. A high-pass rises from 200 Hz to 1.2 kHz over the tail so it thins as it goes, and Cherry Lights' kick ducks it 3 dB.
 - A reverse cymbal swells over the echo-out bar's beats 3 and 4 and peaks exactly on Cherry Lights' first downbeat.
@@ -66,31 +68,31 @@ For the music agent. Both songs are synthesised in code from nothing: oscillator
 
 ## The beat map: App Previews (iPhone, iPad, the Mac)
 
-29.3 seconds, 30 fps. Times are from the tempo; frames are rounded to the nearest frame. Say It Slower runs bars 1 to 6 and Cherry Lights bars 7 to 14.
+29.5 seconds, 30 fps. Times are from the tempo; frames are rounded to the nearest frame. Say It Slower runs bars 1 to 6 and Cherry Lights bars 7 to 14.
 
 | Bar | Starts | Frame | Music | On screen | Caption |
 |---|---|---|---|---|---|
 | 1 | 0.000 | 0 | Keys | The Star Map in Links, arriving: the first look's intro, stars fading in | Your transitions, mapped |
-| 2 | 2.143 | 64 | + snaps | The lines drawing on, landing as the bar ends | (held) |
-| 3 | 4.286 | 129 | + kick and bass | On beat 1, Say It Slower is chosen and One Song opens on it | See where every song leads |
-| 4 | 6.429 | 193 | The lead begins | One Song: on beat 1 the Cherry Lights card is picked and highlights | (held) |
-| 5 | 8.571 | 257 | The lead | Booth: Now is Say It Slower; Up Next is Cherry Lights, "Echo out the last line." | Know your next mix, mid-set (Pro) |
-| 6 | 10.714 | 321 | The last line; the echo out from beat 3 | Booth holds; nothing moves (the music moves) | (held) |
-| 7 | 12.857 | 386 | **The drop** | **On beat 1, Mixed In fires**: the hop arc carries Now to Cherry Lights | (held) |
-| 8 | 14.793 | 444 | Full | Find a Path, Tidewater to Velvet Static: one hop lights on each of beats 1 to 4 | Find the way to any request (Pro) |
-| 9 | 16.728 | 502 | Full | On beat 1, Velvet Static's nameplate; the route holds | (held) |
-| 10 | 18.664 | 560 | Full | The Library sorted by BPM; on beat 1 Glasshouse's Song page pushes in | Every song gets its BPM and key |
-| 11 | 20.599 | 618 | Full | The Song page scrolls to Try Next, landing on beat 1 | (held) |
-| 12 | 22.535 | 676 | Full | On beat 1, Links turns to Keys: the stars glide onto the wheel | Your library on the key wheel |
-| 13 | 24.470 | 734 | Full; a snare roll on beats 3 and 4 | Jot with "Velvet Static > Dovetail": one flame fills on each beat | Save a transition in seconds |
-| 14 | 26.406 | 792 | One stab, then the ringing chord | On beat 1, the Star Map in Links with Cherry Lights chosen: its line from Say It Slower lit | Your transitions, mapped |
-| end | 28.341 | 850 | The ring-out | Holds | (held) |
-| | 29.300 | 879 | | The last frame | |
+| 2 | 2.000 | 60 | + snaps | The lines drawing on, landing as the bar ends | (held) |
+| 3 | 4.000 | 120 | + kick and bass | On beat 1, Say It Slower is chosen and One Song opens on it | See where every song leads |
+| 4 | 6.000 | 180 | The lead begins | One Song: on beat 1 the Cherry Lights card is picked and highlights | (held) |
+| 5 | 8.000 | 240 | The lead | Booth: Now is Say It Slower; Up Next is Cherry Lights, "Echo out the last line." | Know your next mix, mid-set (Pro) |
+| 6 | 10.000 | 300 | The last line; the echo out from beat 3 | Booth holds; nothing moves (the music moves) | (held) |
+| 7 | 12.000 | 360 | **The drop** | **On beat 1, Mixed In fires**: the hop arc carries Now to Cherry Lights | (held) |
+| 8 | 13.935 | 418 | Full | Find a Path, Tidewater to Velvet Static: one hop lights on each of beats 1 to 4 | Find the way to any request (Pro) |
+| 9 | 15.871 | 476 | Full | On beat 1, Velvet Static's nameplate; the route holds | (held) |
+| 10 | 17.806 | 534 | Full | The Library sorted by BPM; on beat 1 Glasshouse's Song page pushes in | Every song gets its BPM and key |
+| 11 | 19.742 | 592 | Full | The Song page scrolls to Try Next, landing on beat 1 | (held) |
+| 12 | 21.677 | 650 | Full | On beat 1, Links turns to Keys: the stars glide onto the wheel | Your library on the key wheel |
+| 13 | 23.613 | 708 | Full; a snare roll on beats 3 and 4 | Jot with "Velvet Static > Dovetail": one flame fills on each beat | Save a transition in seconds |
+| 14 | 25.548 | 766 | One stab, then the ringing chord | On beat 1, the Star Map in Links with Cherry Lights chosen: its line from Say It Slower lit | Your transitions, mapped |
+| end | 27.484 | 825 | The ring-out | Holds | (held) |
+| | 29.500 | 885 | | The last frame | |
 
 - **Cuts.** In Say It Slower (bars 1 to 6), footage changes by a dissolve one beat long that ends on the downbeat. In Cherry Lights, every cut is hard and lands on the downbeat's frame. The one exception is the drop: bars 6 to 7 are one continuous shot of Booth, so the viewer sees the app do the mix.
 - **Captions.** The same New York Bold as the screenshots, on a night band at the top (below), with the Pro tag on Pro beats (visual-system.md). In bars 1 to 6 they crossfade over 8 frames ending on the downbeat. From bar 7 they cut hard on the downbeat.
 - **Action frames.** Every app action (a choice, a tap's result, Mixed In, a hop lighting) lands on its beat's frame. For a motion that lasts a while (Mixed In's arc, the Keys glide, the push to Song), the motion **starts** 2 frames before the beat, so the eye reads it as on the beat.
-- **Poster frame:** 17.7 s (frame 531), bar 9 beat 3: the route fully lit with the nameplate, under "Find the way to any request (Pro)". The poster stands alone as a still, as screenshot 2 does.
+- **Poster frame:** 16.8 s (frame 505), bar 9 beat 3: the route fully lit with the nameplate, under "Find the way to any request (Pro)". The poster stands alone as a still, as screenshot 2 does.
 - **Silent.** Previews autoplay muted, so the captions carry the story without sound. The music is a gift to those who unmute.
 - **Audio:** AAC, 256 kbps, 48 kHz, stereo. No voice-over.
 
@@ -111,7 +113,7 @@ The recording sits under a night band with the caption, as a screenshot's screen
 
 ## The trailer (site and social)
 
-About 50 seconds: Say It Slower for 8 bars, Cherry Lights for 16, then the ring-out. Two masters: 16:9 at 1920 × 1080 (also 3840 × 2160 if the render allows) for the site and YouTube, and 9:16 at 1080 × 1920 for TikTok, Reels and Shorts. Here motion design is free, inside the house rules:
+50 seconds: Say It Slower for 8 bars, Cherry Lights for 16, then the ring-out. Two masters: 16:9 at 1920 × 1080 (also 3840 × 2160 if the render allows) for the site and YouTube, and 9:16 at 1080 × 1920 for TikTok, Reels and Shorts. Here motion design is free, inside the house rules:
 
 - **The look.** The store's look: real app screens floating on the night sky, no bezels, the screen's own corner radius, a 2px white hairline at 12%. The gold hop line is the one gold thing in frame, as in the listing.
 - **The camera.** The camera travels along the hop line: each screen is reached by following the line out of the last one, as the listing is swiped. In Say It Slower it moves slowly: two parallax layers of stars, a drift of about 2% of the frame per bar. In Cherry Lights it moves fast: one move per bar, landing on the downbeat, eased out (quick start, soft landing).
@@ -122,25 +124,25 @@ About 50 seconds: Say It Slower for 8 bars, Cherry Lights for 16, then the ring-
 
 ### Trailer beat map
 
-Say It Slower bars are 2.143 s; Cherry Lights bars, from bar 9, are 1.935 s.
+Say It Slower bars are 2.000 s; Cherry Lights bars, from bar 9, are 1.935 s.
 
 | Bars | Starts | On screen | Caption |
 |---|---|---|---|
 | 1 to 2 | 0.00 | Black. On each beat, one star appears in a key colour (eight stars), then the whole field fades up | (none until bar 2 beat 3) "Every DJ keeps notes" |
-| 3 to 4 | 4.29 | The Jot sheet floats in; "Say It Slower > Cherry Lights" types on in sixteenth notes; the flames fill one per beat | Save the mixes that work |
-| 5 to 6 | 8.57 | The camera pulls back: the jotted pair becomes a line on the Star Map in Links; the gold line draws from Say It Slower to Cherry Lights across bar 6 | Your transitions, mapped |
-| 7 to 8 | 12.86 | Booth on the iPhone: Now is Say It Slower, Up Next is Cherry Lights. Bar 8 beat 3: the echo, seen (above); the stars stream toward the centre under the reverse cymbal | Know your next mix, mid-set (Pro) |
-| 9 | 17.14 | **The drop.** Mixed In fires on beat 1; hard cut wide, and the camera flies along the gold arc | (none) |
-| 9 to 10 | 17.14 | Into the Star Map; the route from Tidewater to Velvet Static lights one hop per beat | Find the way to any request (Pro) |
-| 11 to 12 | 21.01 | One Song on Glasshouse; on bar 12 beat 1 a card is tapped and the map refocuses | See where every song leads |
-| 13 to 14 | 24.88 | Glasshouse's Song page; beside it in the trailer's own type, "124 BPM" then "9A" set on beats in their key colour | Every song gets its BPM and key |
-| 15 to 16 | 28.76 | Keys: on beat 1 the glide onto the wheel; then the camera turns the wheel one step (30°) per bar | Mix in key, by eye |
-| 17 to 18 | 32.63 | The set "Friday at Kiln": the flow chart draws on and scrolls | Plan the set, check every mix |
-| 19 to 20 | 36.50 | iPhone, iPad and Mac screens slide into a row, one per beat (beats 1, 2, 3); on bar 20 beat 1 the Duo folds to 110° and Booth takes its tabletop layout | On iPhone, iPad and Mac |
-| 21 to 22 | 40.37 | Paste Notes: five lines turn into transitions, one per beat | Bring the notes you already have |
-| 23 | 44.24 | The camera pulls back from everything into the sky; every screen becomes a star, and the gold line joins them | (none) |
-| 24 | 46.18 | On beat 1, with the last stab: the end card | (end card) |
-| end | 48.11 | The ring-out under the end card, to about 50 s | |
+| 3 to 4 | 4.00 | The Jot sheet floats in; "Say It Slower > Cherry Lights" types on in sixteenth notes; the flames fill one per beat | Save the mixes that work |
+| 5 to 6 | 8.00 | The camera pulls back: the jotted pair becomes a line on the Star Map in Links; the gold line draws from Say It Slower to Cherry Lights across bar 6 | Your transitions, mapped |
+| 7 to 8 | 12.00 | Booth on the iPhone: Now is Say It Slower, Up Next is Cherry Lights. Bar 8 beat 3: the echo, seen (above); the stars stream toward the centre under the reverse cymbal | Know your next mix, mid-set (Pro) |
+| 9 | 16.00 | **The drop.** Mixed In fires on beat 1; hard cut wide, and the camera flies along the gold arc | (none) |
+| 9 to 10 | 16.00 | Into the Star Map; the route from Tidewater to Velvet Static lights one hop per beat | Find the way to any request (Pro) |
+| 11 to 12 | 19.87 | One Song on Glasshouse; on bar 12 beat 1 a card is tapped and the map refocuses | See where every song leads |
+| 13 to 14 | 23.74 | Glasshouse's Song page; beside it in the trailer's own type, "124 BPM" then "9A" set on beats in their key colour | Every song gets its BPM and key |
+| 15 to 16 | 27.61 | Keys: on beat 1 the glide onto the wheel; then the camera turns the wheel one step (30°) per bar | Mix in key, by eye |
+| 17 to 18 | 31.48 | The set "Friday at Kiln": the flow chart draws on and scrolls | Plan the set, check every mix |
+| 19 to 20 | 35.35 | iPhone, iPad and Mac screens slide into a row, one per beat (beats 1, 2, 3); on bar 20 beat 1 the Duo folds to 110° and Booth takes its tabletop layout | On iPhone, iPad and Mac |
+| 21 to 22 | 39.23 | Paste Notes: five lines turn into transitions, one per beat | Bring the notes you already have |
+| 23 | 43.10 | The camera pulls back from everything into the sky; every screen becomes a star, and the gold line joins them | (none) |
+| 24 | 45.03 | On beat 1, with the last stab: the end card | (end card) |
+| end | 46.97 | The ring-out under the end card, to 50 s | |
 
 - **The end card:** the app icon (the shipping Rose Window) at 22% of the frame's short side, centred; "Starhop" under it in SF Pro Display Bold in ink1; under that, Apple's "Download on the App Store" badge (Apple's own artwork, unaltered, from Apple's marketing resources) and "christoforakis.com/starhop" in ink2. Nothing else.
 - **Captions:** New York Bold in ink1, as large as the frame allows in two lines. Pro beats carry the Pro tag (we don't hide what's paid).
@@ -157,7 +159,7 @@ All footage is the demo store (`-StarhopDemoStore YES -StarhopNoTips YES -Starho
 The edit needs app motion to land on the beat to the frame, and a UI test's taps jitter by 100 ms or more. So each take is performed by the app itself: a DEBUG-only director in `App/Debug/` runs a scripted list of real state changes (choose a song, fire Mixed In, light a route, switch to Keys) on a beat clock.
 
 - `-StarhopTake <name>` picks the script.
-- `-StarhopTakeBPM <bpm>` sets the clock (112 or 124).
+- `-StarhopTakeBPM <bpm>` sets the clock (120 or 124).
 - `-StarhopTakeLead <seconds>` (default 3) sets how long after the first frame beat 0 falls.
 - **Syncing the recording.** Two beats before beat 0, the director flashes one full-screen white frame. The edit finds that frame by luminance and so knows beat 0 to the frame. The flash falls outside every used range.
 - Each script is a list of `beat: action`. Actions call the same model methods the UI calls, so the footage is the app doing what it does; only the timing is scripted.
@@ -166,14 +168,14 @@ The edit needs app motion to land on the beat to the frame, and a UI test's taps
 
 | Take | Device(s) | Launch arguments (on top of the demo store's) | Script (beat: action) | Used in |
 |---|---|---|---|---|
-| `sky-arrive` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 112` | 0: play the first look's intro (`playIntro`), so the lines finish drawing on by beat 8 | Preview 1 to 2; trailer 5 to 6 (as plate) |
-| `onesong` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake onesong -StarhopTakeBPM 112` | 0: choose Say It Slower and open One Song on it; 4: pick the Cherry Lights card | Preview 3 to 4 |
-| `booth-mix` | phone, ipad, mac (Booth window), duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 112` | 0: hold (this is bar 5's downbeat); 8: fire Mixed In (bar 7's downbeat, the drop); then hold 4 beats | Preview 5 to 7; trailer 7 to 9 |
+| `sky-arrive` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 120` | 0: play the first look's intro (`playIntro`), so the lines finish drawing on by beat 8 | Preview 1 to 2; trailer 5 to 6 (as plate) |
+| `onesong` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake onesong -StarhopTakeBPM 120` | 0: choose Say It Slower and open One Song on it; 4: pick the Cherry Lights card | Preview 3 to 4 |
+| `booth-mix` | phone, ipad, mac (Booth window), duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 120` | 0: hold (this is bar 5's downbeat); 8: fire Mixed In (bar 7's downbeat, the drop); then hold 4 beats | Preview 5 to 7; trailer 7 to 9 |
 | `route` | phone, ipad, mac | `-StarhopMapMode links -StarhopRouteHopSeconds 0.4839 -StarhopTake route -StarhopTakeBPM 124` | 0: light the route Tidewater, Glasshouse, Low Orbit, Last Tram Home, Velvet Static; 4: choose Velvet Static (its nameplate) | Preview 8 to 9; trailer 9 to 10 |
 | `song` | phone, ipad, mac | `-StarhopSection library -StarhopSort bpm -StarhopTake song -StarhopTakeBPM 124` | 0: open Glasshouse's Song page; 4: scroll Try Next into view, landing at 8 | Preview 10 to 11; trailer 13 to 14 |
 | `keys` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake keys -StarhopTakeBPM 124` | 0: switch to Keys (the glide) | Preview 12; trailer 15 to 16 |
 | `jot-flames` | phone, ipad, mac | `-StarhopJot "Velvet Static > Dovetail" -StarhopTake jot-flames -StarhopTakeBPM 124` | 0, 1, 2, 3: set the rating to 1, 2, 3, 4 | Preview 13 |
-| `jot-type` | phone | `-StarhopJot open -StarhopTake jot-type -StarhopTakeBPM 112` | From 0: type "Say It Slower > Cherry Lights" one character per sixteenth note; 16 to 19: rating 1 to 4 | Trailer 3 to 4 |
+| `jot-type` | phone | `-StarhopJot open -StarhopTake jot-type -StarhopTakeBPM 120` | From 0: type "Say It Slower > Cherry Lights" one character per sixteenth note; 16 to 19: rating 1 to 4 | Trailer 3 to 4 |
 | `sky-end` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-end -StarhopTakeBPM 124` | 0: choose Cherry Lights (its line from Say It Slower lights) | Preview 14 |
 | `set-chart` | phone, ipad, mac | `-StarhopSet "Friday at Kiln" -StarhopTake set-chart -StarhopTakeBPM 124` | 0: scroll the flow chart into view, landing at 4; 4 to 8: scroll on through the chain | Trailer 17 to 18 |
 | `paste` | phone | `-StarhopPasteNotes YES -StarhopPasteNotesText "<the five lines from shots.txt 09-paste>" -StarhopTake paste -StarhopTakeBPM 124` | 0 to 4: read one line per beat into a transition | Trailer 21 to 22 |
