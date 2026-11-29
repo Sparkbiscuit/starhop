@@ -4,7 +4,7 @@
 - `loops.py`: decodes a loop and fits it to a tempo and key; prints each bar's chord, bass and loudness, and each vocal syllable's pitch.
 - `kit.py`: cuts one-shots (kicks retuned to the key, vocal syllables).
 - `mixer.py`: places loops on a bar grid, runs the channel chain and sends, masters, and measures tilt, low-mids against 2–6 kHz, low width and crest.
-- `sketch_a.py`, `sketch_b.py`, `sketch_c.py`: the three sketches. `song.py --bass 808|reese [--chops|--sync] [--social BAR] [--out DIR] [--stems]`: the combined song, its variants, the social cut, and stems. Run with `--write` to render to build/music/v3/sketches/. The loop cache is cleared after each run unless `--keep-cache` is passed.
+- `sketch_a.py`, `sketch_b.py`, `sketch_c.py`: the three sketches. `song.py --bass 808|reese [--chops|--sync] [--short] [--social BAR] [--out DIR] [--stems]`: the combined song, its variants, the social cut, and stems. Run with `--write` to render to build/music/v3/sketches/. The loop cache is cleared after each run unless `--keep-cache` is passed.
 
 
 All three are built from human-played Apple Loops (chopped, layered, re-sequenced) inside our own arrangement, with kick one-shots tuned to each key. Each moves from a quiet opening to a four-on-the-floor drop and ends on a button.
@@ -52,3 +52,27 @@ C's filtered "Pressure Drop" piano and far-off vocal open with no kick. They han
   - Stems are in build/music/v3/stems/starhop-v3-social/ and are cut identically.
 - **Why bar 12, not bar 11:** at bar 11 the bass swell pushed in an eighth early is already sounding, and the far vocal is mid-word. At bar 12 the bass and vocal are silent before the cut, and the kick, bass and vocal chops all start on the downbeat.
 - **Loudness:** −12.7 LUFS integrated, −1.1 dB peak. It is louder than the full song's −14 only because the quiet intro is gone; platforms turn it down to their own level.
+
+## The 25-second social cut (2026-11-29)
+- **starhop-v3-social-25.m4a** (`song.py --bass 808 --sync --short --social 12`): 23.8 s with silence at the end, and the sound is gone by about 21 s.
+- **How it was made:** a re-render, not an audio splice. The arrangement leaves out bars 21–24, so bar 20 (the D chord) runs into the G minor button, a V–i cadence.
+  - A splice would have cut into the bass note pushed into bar 21 and kept bar 20's early hint of the Eb chord.
+  - The snare fill moves from bar 24 to bar 20, and bar 20's pushes and ghost claps are left out, as on the full take's fill bar.
+  - It uses the full take's master gain (`mix(fixed_gain_db=...)`), so the level matches. Bars 12–19 are the same mix as the social cut; bar 20 and the ending differ only by the fill.
+- **Bar map** (seconds in this file → in the full sync take):
+
+  | In this file | What | Full take |
+  |---|---|---|
+  | 0.00 | bar 12, the build's last bar | 20.95 |
+  | 1.90 | the drop, bar 13 | 22.86 |
+  | 9.52 | the vocal hook comes in, bar 17 | 30.48 |
+  | 15.24 | the fill bar, bar 20 | 36.19 |
+  | 17.14 | **the edit:** the G minor button | 45.71 |
+  | ~21 | the ring-out is gone | — |
+
+  Before 17.14 s, add 20.95 to get the full take's time; from 17.14 s on, add 28.57.
+- **Checks:**
+  - The transition is clean: high-frequency peaks at the button match the full take's.
+  - −12.9 LUFS, −1.2 dB peak.
+- **Stems:** build/music/v3/stems/starhop-v3-social-25/.
+- **Reproducibility:** afconvert's AAC encode varies slightly from run to run. Check reproducibility on the mix or the stems, not on m4a bytes: the sync take re-renders to its locked stems within −121 dB, which is 24-bit rounding.
