@@ -99,10 +99,32 @@ Sketched and not shown as concepts: Strung (Naum Gabo's string constructions; a 
 
 One fix to the harmonograph before it went on the board: with the gold drawn last, the last and smallest figure was the open 3:2 curve, shaped like a fish, the church read again. The gold now draws the outside lines, and the drift is shorter, so the drawing ends on a closed figure.
 
+The credits on this board were checked against museum and library records on 2026-11-29, and all of them hold. Two caveats for later use: Blackburn's pendulum (about 1844) is one bob on a Y-shaped cord, not a double pendulum, and the harmonograph's invention is only "attributed" to him. Wright's Coonley Playhouse windows are his "kinder-symphony" (MoMA's spelling).
+
+Nick's answer: "Something between tied fifth and the sound figure, with stunning liquid glass compatible nebula/glow elements." That became **The Fifth, sounded**: the knot lit like a sand figure, with three takes ([icon-round3/takes.png](icon-round3/takes.png), `Tools/icon/round3_icon.py`). On those, he liked the sand figure on its own more than the knot, said the icon "could actually be asymmetric", and that it "needs to communicate purpose just a bit better maybe? Nothing intense".
+
+## Round 4, 2026-11-29: the sand figure
+
+[icon-round4/concepts.png](icon-round4/concepts.png) (`Tools/icon/round4_sand.py`, `board` for the sheet). Chladni (1787): sand on a sounding plate gathers on the lines that stay still and heaps where they cross, so a sand figure is already a star map: heaps joined by the lines the sand found.
+
+The asymmetry comes from the framing, not from distorting the figure. The plate is bowed off-centre, so a mode and its mirror sound unequally (weights 1 and 0.9), and the tile is a turned window onto a larger plate.
+
+Three ways to say what it's for, on one figure, from least to most:
+
+| | What it adds | Verdict |
+|---|---|---|
+| 1. Alone | Nothing: sound made visible, in the key colours | The purest; says music, not Starhop |
+| **2. One hop** (my pick) | One run of sand between two heaps is gold, rising to the gold heap (the song that's playing) | The Star Map's hop, found by the sand; the gold arc carries it at 29pt |
+| 3. Star map | The heaps drawn as the map's stars, the hop glowing, some dust lit as stars | Tells rather than shows |
+
+If 2 is picked, the layers for Liquid Glass: the plate takes the nebula, the sand is flat, the gold hop is the glass layer, and the heaps' light sits on top (plus-lighter).
+
 ## What the process taught (keep this)
 
 - **Intricacy is what Nick answers to.** The Rose Window and the knot are many parts crossing over and under with colour moving through them. A few flat shapes read as generic, however good their source.
 - **Concepts before craft.** Show a sketch and a credited source per idea, and let Nick pick before any final is built.
+- **Break symmetry with the frame, not the figure.** Random unequal mixes of a plate's modes lose the crossings and read as contour maps. A turned window onto a real figure, with its mirror pair slightly unequal, keeps the crossings and still lines up with nothing.
+- **Watch the double crossing.** Where two crossings nearly meet, the sand heaps into an eight-armed burst. Keep it out of the frame.
 
 - **Glow is the tell.** Lens flares, fog blooms, perfect gradients and gradient comets read as generated art. Round 1 had all four.
 - **The four-point sparkle means "AI feature" now.** Don't draw stars that way anywhere in Starhop.
