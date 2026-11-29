@@ -478,15 +478,6 @@ struct StarNameplateLayer: View {
     @Environment(\.starMapShowcase) private var showcase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var nameplateSize = CGSize(width: 240, height: 64)
-    @State private var featuredSizes: [String: CGSize] = [:]
-    /// The last placement, kept while nothing it depends on has moved: a selected star's ring pulses, so this
-    /// body runs every frame, and the search for clear room is too much to repeat at that rate.
-    @State private var placement = Placement()
-
-    private final class Placement {
-        var key = ""
-        var spots: [Spot] = []
-    }
 
     var body: some View {
         if !showcase, let id = model.selection, !model.isBusy, let point = model.screenPoint(of: id), let info = model.songs[id] {
@@ -513,19 +504,26 @@ struct StarNameplateLayer: View {
         // At accessibility sizes a showcase sky (a picture VoiceOver reads as one line) shows its stars alone:
         // its nameplates would outgrow it and cover the words beside it.
         if showcase, !model.isBusy, !typeSize.isAccessibilitySize {
-            ForEach(featuredSpots()) { spot in
-                if let info = model.songs[spot.id] {
+            let _ = model.frame
+            ForEach(plateIDs, id: \.self) { id in
+                if let info = model.songs[id] {
+                    let point = plateCentre(id)
+                    // Drawn (hidden) before it has a place, so the sky can measure it and find it room.
                     StarNameplate(
-                        info: info, song: library.song(spot.id), maximumWidth: Self.featuredWidth, showcase: true, compact: isCompactSky,
+                        info: info, song: library.song(id), maximumWidth: Self.featuredWidth, showcase: true, compact: isCompactSky,
                         onShowSong: {}, onPathFromHere: {}, onShowInTree: {}
                     )
                         .fixedSize()
                         .onGeometryChange(for: CGSize.self) { proxy in
                             proxy.size
                         } action: { size in
-                            featuredSizes[spot.id] = size
+                            model.setPlateSize(size, for: id)
                         }
-                        .position(spot.point)
+                        .position(point ?? .zero)
+                        .opacity(point == nil ? 0 : 1)
+                        .allowsHitTesting(point != nil)
+                        .accessibilityHidden(point == nil)
+                        .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: point == nil)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
                 }
             }
@@ -538,128 +536,17 @@ struct StarNameplateLayer: View {
     /// A featured nameplate's widest.
     private static let featuredWidth: CGFloat = 188
 
-    private struct Spot: Identifiable {
-        let id: String
-        let point: CGPoint
+    /// The stars whose nameplates show: the selected one's while it's plated (page 1), then the featured ones.
+    private var plateIDs: [String] {
+        let selected = model.selection.map { [$0] }?.filter { model.plated.contains($0) } ?? []
+        return selected + model.featured.filter { $0 != model.selection && model.plated.contains($0) }
     }
 
-    /// Where each showcase nameplate goes, the selected star's then the featured ones': out from the middle of
-    /// the sky past its star, 14pt clear of it, kept inside the visible area and clear of the ones placed
-    /// before it.
-    private func featuredSpots() -> [Spot] {
-        _ = model.frame
-        let key = placementKey()
-        if placement.key == key { return placement.spots }
-        let spots = computeSpots()
-        placement.key = key
-        placement.spots = spots
-        return spots
-    }
-
-    /// Everything the placement reads, as one string: the camera, the sky, the stars named, the sizes of the
-    /// plates and where the labels sit.
-    private func placementKey() -> String {
-        var key = "\(Int(model.origin.x)),\(Int(model.origin.y)),\(Int(model.zoom * 100)),\(model.viewport.size),\(model.viewport.insets.top),\(model.viewport.insets.bottom)"
-        key += "|\(model.selection ?? "-")|\(model.featured)|\(model.showcaseReserve.top),\(model.showcaseReserve.bottom)|\(isCompactSky)"
-        key += "|" + model.featured.compactMap { featuredSizes[$0].map { "\(Int($0.width))x\(Int($0.height))" } }.joined(separator: ",")
-        if let selected = model.selection, let size = featuredSizes[selected] { key += "|s\(Int(size.width))x\(Int(size.height))" }
-        for id in (model.selection.map { [$0] } ?? []) + model.featured {
-            if let p = model.screenPoint(of: id) { key += "|\(Int(p.x / 2)),\(Int(p.y / 2))" }
-        }
-        var labels = 0.0
-        for (i, spot) in model.labelSpots { labels += Double(i + 1) * (spot.offset.x + spot.offset.y + spot.size.width) }
-        return key + "|\(model.labelSpots.count)|\(Int(labels))"
-    }
-
-    private func computeSpots() -> [Spot] {
-        let visible = model.clearRect.insetBy(dx: 8, dy: 8)
-        // The whole sky less the bars, the reserve included: where a nameplate may go that covers no label.
-        let reserve = model.showcaseReserve
-        var roomy = model.clearRect
-        roomy.origin.y -= reserve.top
-        roomy.size.height += reserve.top + reserve.bottom
-        roomy = roomy.insetBy(dx: 8, dy: 8)
-        let middle = model.origin
-        var placed: [CGRect] = []
-        var spots: [Spot] = []
-        let ids = (model.selection.map { [$0] } ?? []) + model.featured.filter { $0 != model.selection }
-        for id in ids {
-            guard let star = model.screenPoint(of: id) else { continue }
-            let size = featuredSizes[id] ?? CGSize(width: 150, height: 66)
-            let hw = size.width / 2, hh = size.height / 2
-            var dx = star.x - middle.x, dy = star.y - middle.y
-            let length = hypot(dx, dy)
-            if length < 1 { dx = 0; dy = -1 } else { dx /= length; dy /= length }
-            let toEdge = min(abs(dx) > 0.01 ? hw / abs(dx) : .infinity, abs(dy) > 0.01 ? hh / abs(dy) : .infinity)
-            var x = star.x + dx * (toEdge + 14), y = star.y + dy * (toEdge + 14)
-            x = min(max(x, visible.minX + hw), max(visible.minX + hw, visible.maxX - hw))
-            y = min(max(y, visible.minY + hh), max(visible.minY + hh, visible.maxY - hh))
-            var rect = CGRect(x: x - hw, y: y - hh, width: size.width, height: size.height)
-            if let clear = clearSpot(for: size, star: star, middle: middle, within: roomy, avoiding: placed) {
-                placed.append(clear)
-                spots.append(Spot(id: id, point: CGPoint(x: clear.midX, y: clear.midY)))
-                continue
-            }
-            for other in placed where rect.insetBy(dx: -4, dy: -4).intersects(other) {
-                let up = other.minY - 6 - rect.maxY, down = other.maxY + 6 - rect.minY
-                rect = rect.offsetBy(dx: 0, dy: abs(up) < abs(down) && rect.minY + up >= visible.minY ? up : down)
-            }
-            placed.append(rect)
-            spots.append(Spot(id: id, point: CGPoint(x: rect.midX, y: rect.midY)))
-        }
-        return spots
-    }
-
-    /// The nearest place to a star where a showcase nameplate covers no star and no label (nor an earlier
-    /// nameplate), preferring the star's outer side, away from the middle of the sky. Nil when there's none.
-    private func clearSpot(for size: CGSize, star: CGPoint, middle: CGPoint, within visible: CGRect, avoiding placed: [CGRect]) -> CGRect? {
-        var avoid = placed.map { $0.insetBy(dx: -6, dy: -6) }
-        for (i, look) in model.looks.enumerated() {
-            guard let p = model.screenPoint(of: look.id) else { continue }
-            avoid.append(CGRect(x: p.x - 12, y: p.y - 12, width: 24, height: 24))
-            if let spot = model.labelSpots[i] {
-                avoid.append(
-                    CGRect(x: p.x + spot.offset.x, y: p.y + spot.offset.y, width: spot.size.width, height: spot.size.height)
-                        .insetBy(dx: -14, dy: -18)
-                )
-            }
-        }
-        // The Wheel's key codes round the rim (12B at the top, one every 30 degrees clockwise).
-        if let extent = model.dialExtentOnScreen {
-            let c = model.origin
-            for k in 0..<12 {
-                let angle = Double(k) * .pi / 6
-                let r = extent - 10
-                avoid.append(CGRect(x: c.x + sin(angle) * r - 24, y: c.y - cos(angle) * r - 13, width: 48, height: 26))
-                // The inner A codes, where the Wheel shows them (a phone's only from zoom 1.2).
-                if model.showsInnerCodes, let rim = model.rimOnScreen {
-                    let inner = rim * NetworkModel.innerCodeRadius / WheelLayout.rimRadius
-                    avoid.append(CGRect(x: c.x + sin(angle) * inner - 22, y: c.y - cos(angle) * inner - 12, width: 44, height: 24))
-                }
-            }
-        }
-        let starRadius = hypot(star.x - middle.x, star.y - middle.y)
-        // A coarser grid in a big sky: this runs on every frame the sky is still.
-        let step = visible.width * visible.height > 150_000 ? 12.0 : 6.0
-        var best: (rect: CGRect, cost: Double)?
-        var y = visible.minY
-        while y + size.height <= visible.maxY {
-            var x = visible.minX
-            while x + size.width <= visible.maxX {
-                let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
-                if !avoid.contains(where: { $0.intersects(rect) }) {
-                    let dx = max(rect.minX - star.x, 0, star.x - rect.maxX)
-                    let dy = max(rect.minY - star.y, 0, star.y - rect.maxY)
-                    var cost = hypot(dx, dy * 1.5)
-                    // The inner side of the star (towards the middle) costs extra.
-                    if hypot(rect.midX - middle.x, rect.midY - middle.y) < starRadius { cost += 80 }
-                    if best == nil || cost < best!.cost { best = (rect, cost) }
-                }
-                x += step
-            }
-            y += step
-        }
-        return best?.rect
+    /// Where a showcase nameplate's centre is on screen now: the room the sky found it beside its star
+    /// (`NetworkModel.plateSpots`), moved with the star. Nil while it has none.
+    private func plateCentre(_ id: String) -> CGPoint? {
+        guard let star = model.screenPoint(of: id), let spot = model.plateSpots[id] else { return nil }
+        return CGPoint(x: star.x + spot.midX, y: star.y + spot.midY)
     }
 
     private struct Dock {

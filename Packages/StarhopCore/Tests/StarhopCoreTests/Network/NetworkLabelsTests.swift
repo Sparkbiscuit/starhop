@@ -187,4 +187,57 @@ struct NetworkLabelsTests {
         #expect(curve.points(segments: 4).count == 5)
         #expect(NetworkLayout.curve(from: a, to: Self.star("c", 10, 0), zoom: 1) == nil)
     }
+
+    @Test("Two forced labels that would run together: the later one takes its star's other side, clear of the first")
+    func forcedLabelsKeepClear() throws {
+        // Two stars 40pt apart with 70pt names: under both, the names run into each other.
+        let cores = [MapPoint(x: 0, y: 0), MapPoint(x: 40, y: 0)]
+        let size = MapSize(width: 70, height: 14)
+        let spots = cores.map { NetworkLabels.constellationSpots(center: $0, coreRadius: 4, size: size, curves: []) }
+        let result = NetworkLabels.place(spots: spots, cores: cores, coreRadii: [4, 4], order: [0, 1], forced: [0, 1], clearance: 8)
+        let first = try #require(result[0]?.rect), second = try #require(result[1]?.rect)
+        #expect(first.minY > 0, "the first in the route keeps its first side, under its star")
+        #expect(second.maxY < 0, "the later one goes over its star")
+        #expect(!first.outset(by: 8).overlaps(second), "8pt clear of each other")
+    }
+
+    @Test("A route's word goes on the far side of its star from the star's label")
+    func farSide() {
+        let star = MapPoint(x: 0, y: 0), size = MapSize(width: 40, height: 16)
+        let below = NetworkLabels.rect(center: star, coreRadius: 4, size: MapSize(width: 60, height: 14), side: .below)
+        let above = NetworkLabels.rect(center: star, coreRadius: 4, size: MapSize(width: 60, height: 14), side: .above)
+        #expect(NetworkLabels.farSideSpots(center: star, coreRadius: 4, size: size, label: below)[0].rect.maxY < 0)
+        #expect(NetworkLabels.farSideSpots(center: star, coreRadius: 4, size: size, label: above)[0].rect.minY > 0)
+        #expect(NetworkLabels.farSideSpots(center: star, coreRadius: 4, size: size, label: nil)[0].rect.maxY < 0)
+        let right = MapRect(x: 10, y: -7, width: 60, height: 14)
+        #expect(NetworkLabels.farSideSpots(center: star, coreRadius: 4, size: size, label: right)[0].rect.maxX < 0)
+    }
+
+    @Test("A route's word keeps off its star's own line, sliding to the side the line doesn't take")
+    func wordClearOfItsLine() throws {
+        let star = MapPoint(x: 0, y: 0), size = MapSize(width: 40, height: 16)
+        let label = NetworkLabels.rect(center: star, coreRadius: 4, size: MapSize(width: 60, height: 14), side: .above)
+        // The star's line leaves down and to the right, through the spot straight under it.
+        let line = [MapPoint(x: 3, y: 3), MapPoint(x: 60, y: 60)]
+        let spots = NetworkLabels.farSideSpots(center: star, coreRadius: 4, size: size, label: label)
+        let word = try #require(NetworkLabels.placeWord(
+            spots, star: 0, cores: [star], coreRadii: [4], curves: [line], placed: [label], clearance: 8
+        ))
+        #expect(word.rect.minY > 0, "under the star, across from its label")
+        #expect(word.rect.maxX <= 0, "on the side away from the line")
+        #expect(!label.outset(by: 8).overlaps(word.rect))
+    }
+
+    @Test("A sliding route label tries the spots clear of its star's line first")
+    func slidingClearOfItsLine() {
+        let star = MapPoint(x: 0, y: 0), size = MapSize(width: 60, height: 14)
+        let spots = NetworkLabels.constellationSpots(center: star, coreRadius: 4, size: size, curves: [])
+        // The line runs straight down just left of the star's centre, through the centred spot under it.
+        let line = [MapPoint(x: -3, y: 4), MapPoint(x: -3, y: 80)]
+        let sliding = NetworkLabels.slidingSpots(spots, center: star, curves: [line])
+        #expect(sliding.count > spots.count, "each centred spot slid both ways")
+        let centred = sliding.firstIndex { $0.alignment == .center && $0.rect.minY > 0 }
+        let slid = sliding.firstIndex { $0.alignment == .leading && $0.rect.minY > 0 }
+        #expect(centred != nil && slid != nil && slid! < centred!, "under the star, slid right off the line, before centred on it")
+    }
 }

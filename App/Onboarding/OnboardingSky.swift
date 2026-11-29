@@ -27,10 +27,17 @@ enum OnboardingPage: Int, CaseIterable, Comparable, Sendable {
 enum OnboardingSample {
     /// Page 2's route, from Now to Request.
     static let route = ["demo:tidewater", "demo:paper-lanterns", "demo:night-ferry", "demo:ferris-wheel", "demo:satellite-hearts"]
+    /// The words over the route's ends: Now at the first star, Request at the last.
+    static var routeWords: [String: String] {
+        guard let first = route.first, let last = route.last else { return [:] }
+        return [first: String(localized: .onboardingLabelNow), last: String(localized: .onboardingLabelRequest)]
+    }
     /// Page 1's selected star.
     static let selected = "demo:tidewater"
     /// Page 3's nameplates, spread round the wheel.
     static let featured = ["demo:glasshouse", "demo:satellite-hearts", "demo:kopf-hoch-kiez"]
+    /// The farthest a page 3 nameplate sits from its star in a wide sky (`NetworkModel.plateReach`).
+    static let plateReach: CGFloat = 24
 
     static var url: URL? {
         Bundle.main.url(forResource: "sample.segue", withExtension: "json")
@@ -85,6 +92,11 @@ final class OnboardingSkyModel {
         // Eighteen songs at a library's 1.5 left the sample small in its part of the window (the Mac's 440pt,
         // the iPad's 58%): it fills it, as far as the pinch would go.
         network.fitMaximumZoom = NetworkCamera.zoomRange.upperBound
+        // Every pair of labels keeps 8pt clear: a sample this small names nearly every star, and at the map's
+        // 4pt two names read as one ("Night FerrPaper Lanterns").
+        network.labelClearance = 8
+        // Page 2's names keep off the route's own lines, sliding half their width off a star if they must.
+        network.routeLabelsSlide = true
     }
 
     isolated deinit {
@@ -194,6 +206,7 @@ final class OnboardingSkyModel {
             }
             network.fit(animated: animated)
             network.select(OnboardingSample.selected)
+            network.plateReach = nil
             network.plated = [OnboardingSample.selected]
             network.relabel(immediately: true)
         case .path:
@@ -205,6 +218,8 @@ final class OnboardingSkyModel {
                 network.setArrangement(.constellations, animated: animated)
                 guard await waitUntilStill() else { return }
             }
+            // Now and Request, each on the far side of its star from its label; the labels keep clear of them.
+            network.routeWords = OnboardingSample.routeWords
             network.setRoute(OnboardingSample.route)
         case .keys:
             network.select(nil)
@@ -217,6 +232,10 @@ final class OnboardingSkyModel {
                 network.fit(animated: animated)
             }
             guard await waitUntilStill() else { return }
+            // In a wide sky (iPad) each plate sits beside its star or isn't drawn, and its star keeps its label
+            // (the audit, 2026-11-28). A narrow one (the phone's, the Mac sheet's) has no room that near its
+            // stars, between the codes: its plates take the clear room the labels leave, the reserve included.
+            network.plateReach = viewport.size.width < 500 ? nil : OnboardingSample.plateReach
             network.plated = OnboardingSample.featured
             network.relabel(immediately: true)
             network.featured = OnboardingSample.featured
@@ -323,8 +342,10 @@ struct OnboardingSky: View {
     }
 }
 
-/// Page 2's labels over the route's end stars: Now over Tidewater, Request over Satellite Hearts. They follow
-/// the stars as the camera frames the route, and show once the route has drawn to them.
+/// Page 2's words at the route's ends: Now at Tidewater in ink1, Request at Satellite Hearts in goldText, each
+/// on the far side of its star from the star's label, where `NetworkModel.relabel` placed it (the labels keep
+/// clear of both). Type on the night, no chip. They follow the stars as the camera frames the route, and
+/// Request shows once the route has drawn to it.
 private struct OnboardingRouteLabels: View {
     let network: NetworkModel
 
@@ -333,13 +354,13 @@ private struct OnboardingRouteLabels: View {
         let route = network.route
         ZStack(alignment: .topLeading) {
             if route.count > 1, let first = route.first, let last = route.last {
-                if let point = network.screenPoint(of: first) {
-                    label(Text(.onboardingLabelNow), color: Color.ink1)
-                        .position(x: point.x, y: point.y - 24)
+                if let spot = spot(of: first) {
+                    word(Text(.onboardingLabelNow), color: Color.ink1)
+                        .position(x: spot.midX, y: spot.midY)
                 }
-                if network.routeProgress >= Double(route.count - 1) - 0.01, let point = network.screenPoint(of: last) {
-                    label(Text(.onboardingLabelRequest), color: Color.goldText)
-                        .position(x: point.x, y: point.y - 24)
+                if network.routeProgress >= Double(route.count - 1) - 0.01, let spot = spot(of: last) {
+                    word(Text(.onboardingLabelRequest), color: Color.goldText)
+                        .position(x: spot.midX, y: spot.midY)
                         .transition(.opacity)
                 }
             }
@@ -347,14 +368,20 @@ private struct OnboardingRouteLabels: View {
         .frame(width: network.viewport.size.width, height: network.viewport.size.height, alignment: .topLeading)
     }
 
-    private func label(_ text: Text, color: Color) -> some View {
+    /// Where the word for `id` sits on screen now: its placed rect moved with its star.
+    private func spot(of id: String) -> CGRect? {
+        guard let point = network.screenPoint(of: id), let offset = network.routeWordSpots[id] else { return nil }
+        return offset.offsetBy(dx: point.x, dy: point.y)
+    }
+
+    private func word(_ text: Text, color: Color) -> some View {
         text
-            .font(.caption.weight(.semibold))
+            .font(.system(size: NetworkModel.routeWordPointSize, weight: .semibold))
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Color.surface3, in: Capsule())
+            // As the sky's own labels: a soft night halo so the word reads over a line.
+            .shadow(color: .nightNavy, radius: 2)
+            .shadow(color: .nightNavy, radius: 2)
     }
 }
