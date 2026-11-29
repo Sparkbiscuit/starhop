@@ -248,8 +248,9 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 **The standing half** is for reading from a step back, never for touching:
 - The constellation and the clock along its top, End top leading (it's the one control here, and it asks before it ends anything).
 - Now in the leading 52%: title 44pt bold, artist 20pt, key badge, BPM and the position estimate.
+- The two blocks sit as one region centred between the strip and the fold, a little above centre. The region is as tall as a full Up Next block at the current text size (title, cues, technique, note), so Now never moves when Up Next comes and goes. At least 32pt between the columns.
 - Up Next in the trailing 48%: title 32pt bold with the played key, the cues 28pt mono, technique and flames, and the note on one line (the rest of it is a tap away on the flat half's Up Next card, below). With no Up Next it reads "Pick what's next" in 28pt `boothInk2`, and nothing else.
-- No scrolling: both blocks fit or shrink their type to 85% before anything truncates, and titles then go to two lines.
+- No scrolling: both blocks fit or shrink their type to 85% before anything truncates, and titles then go to two lines (Now's to three, which the half has room for).
 
 **The flat half** is for the hands:
 - The options in the leading 62%, scrolling, as the one-line rows above (star, title, key, BPM, flames or band), 56pt tall. Tapping Up Next's note on the standing half isn't possible, so the flat half's first row is "Up Next's note", which opens the full note.
@@ -266,6 +267,31 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 **No new strings.**
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
+
+### The long-title and tabletop reshoot gate (2026-11-28, 21:50)
+
+Shots in `shots/duo-tabletop/long-title/` (20:38 to 20:43) and the 20:20 tabletop set. **Verdict:** the 20:15 fixes landed (the standing half at this section's sizes, the note row, the fade above the home indicator, "Back" on one line), and the long title now takes two lines in every two-column layout, with Back's one-line rule holding on iPhone landscape, iPad, the Mac and the tabletop. One send-back, iPhone landscape showing part of a line. Two fixes on the tabletop's standing half. Then polish. All in Booth's files.
+
+Send back:
+1. **iPhone landscape shows part of a line.** With Now on two lines, Up Next's technique line is cut through its middle: the tops of the four flames sit as gold specks between "Out 3:12 → In 0:32" and Mixed In's arc (`iphone-landscape-long-title.png`). A line shows whole or not at all. When height runs out, Up Next drops whole lines from the bottom, the note first, then technique and flames; the title and the cues never drop, and the last line clears the arc by 12pt. What's dropped is a tap away on Up Next, as now.
+
+Fix:
+2. **The standing half is still half black.** At this section's sizes the two blocks fill the top 46% of the half and leave about 250pt of black down to the fold (`duo-halfopen-110-upnext.png`). The column widths cap the type, so move the blocks instead: one region centred between the strip and the fold, a little above centre, as tall as a full Up Next block at the current text size so Now doesn't move when Up Next comes and goes. Mocked from the shot's own pixels in `shots/duo-tabletop/ad-mock-standing-centred.png` (as built, then centred; with an Up Next, then after Mixed In). Centred reads as a monitor that was composed; top-anchored reads as a list that ran out. At accessibility sizes the half still scrolls from the top.
+3. **Now's title runs into Up Next's star.** "Paper Lanterns" ends 15pt before Up Next's star, so "Paper Lanterns • Golden Mile" reads as one line. Keep at least 32pt between the columns: Now's title shrinks to 85% before it closes that gap, then takes a second line.
+
+Polish, in the same pass if it's cheap:
+4. **Column heads don't share a line** (rule 3). The second column's label sits below the first's: Up Next 4.7pt below Now on the tabletop, In the Set 3.3pt below Now on iPhone landscape, 8pt on the iPad and 8.5pt on the Mac, measured from the ink. In every two-column layout the heads share one baseline.
+5. **On the tabletop Now's title cuts at two lines with room to spare** ("(The Magician R...", `duo-tabletop-long-title.png`). The standing half has the height, so there it takes up to three lines before it cuts. Elsewhere it stays at two, as Group E's gate says.
+6. **A short parenthetical breaks inside itself:** "I Follow Rivers (The / Magician Remix)" on iPhone portrait, iPhone landscape, the iPad and the Mac. When the parenthetical fits on a line, the title breaks before "(" (join its words with no-break spaces when it's three words or fewer). The tabletop already breaks there.
+7. **The flat half's note row doesn't follow Dynamic Type.** Its line measures the same 13.7pt of ink at the default size and at AX3 while the row's label and title grow. It's 15pt at the default size and scales with the row.
+8. **The flat half's band words run into the controls.** The list column runs to the controls' column with no gutter, so "Needs a trick" ends 16pt from Back's glyph, and "Gold on Your..." is cut to make room for its band word. Give the list column a 24pt trailing inset, and let the title win: when a title and its band word don't both fit, the band word goes under the title as the reason line does on the iPad, and the row grows.
+
+Reshoot with the next build:
+- Book posture and open flat landscape (`duo-book-halfopen-110-upnext.png`, `duo-open-flat-180-landscape-upnext.png`): both predate the 20:15 gate's 6, so their titles still cut at six letters.
+- iPhone portrait after Mixed In, for Back's one-line rule (only the tabletop and the iPad have an after-Mixed-In frame).
+- iPhone landscape with the long title after 1, and the tabletop with an Up Next after 2 and 3.
+
+Passes: nothing on or across the fold (measured on every half-open frame); Mixed In the only gold control, dimmed after mixing; the note row only when there's a note; the options fading over their last 24pt above the home indicator (`duo-tabletop-long-title-after-mix-back.png`; the 20:05 swap frames predate it); the iPad's "Back to Wasted" on one line, 27pt clear of the arc, and "Back" after a long title; the swap's immediate and settled frames identical but for the clock; the closed outer screen unchanged; the Mac reading as the phone does.
 
 ### Group E's gate (2026-11-28, 20:40)
 
@@ -290,7 +316,7 @@ Shots in `shots/duo-tabletop/` (branch `duo-tabletop-on`). It passes the templat
 
 0. **The template test first** (art-bar.md rule 16), on every frame: no card, border, rail, tinted chip, capsule, divider or filled pill anywhere. Gold only on Mixed In, the flames and a nearing cue. Then cover the name and ask whether it could be anyone's AI-built app.
 1. iPhone portrait, from a set: Now, Up Next with cues and a note, In the Set, Proven, and Could Work all on screen at the default text size; every title on the gutter's line.
-2. iPhone landscape: Up Next whole, with Mixed In under it and never over it.
+2. iPhone landscape: Up Next whole, with Mixed In under it and never over it. When height runs out, Up Next drops whole lines from the bottom (the note, then technique and flames), never part of one.
 3. iPhone after Mixed In twice: the strip has three stars, Back reads "Back to …" for 5 seconds, and a recording shows the arc drawing and Up Next moving into Now.
 4. Request with a path: the path line (no box) and the path mark on Up Next.
 5. iPad landscape, two columns; the Mac window.
