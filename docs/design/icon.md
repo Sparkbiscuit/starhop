@@ -134,14 +134,14 @@ Same figure, framing and hop as the sketch Nick picked. Four layers, front to ba
 |---|---|---|
 | Light | A soft round light over the hop's heaps: gold and strong for the song that's playing, quiet and blue where the hop leaves | plus-lighter |
 | Hop | The gold sand itself | Liquid Glass, neutral shadow |
-| Sand | The rest of the figure, with half the sketch's stray sand (over the nebula, more read as static) | Flat; 42% opacity in the tinted appearance |
-| Plate | The nebula: a cloud bank drifting along the rise, magenta to violet to blue to teal, a little brighter where the plate shakes | Flat |
+| Sand | The rest of the figure, with half the sketch's stray sand (over the nebula, more read as static) | Flat; 25% opacity in the tinted appearance |
+| Plate | The nebula: a cloud bank drifting along the rise, magenta to violet to blue to teal, a little brighter where the plate shakes | Flat; 55% opacity in the tinted appearance |
 
 What was tried and dropped:
 - A smooth gold glass ribbon along the run, alone or as a thread through the gold sand. It read as paint laid on the figure. The grain is what makes it sand, so the grain is the glass.
 - Value noise for the nebula left a grid in the cloud. Twice-warped noise made the marbled swirl that reads as a generated shader. Gradient noise, warped gently, with faint dust lanes, reads as gas.
 
-Tinted and Clear turn every line one colour, and the hop vanished into the figure. The sand layer's tinted opacity (`opacity-specializations`, appearance `tinted`, which covers Clear too) steps it back, so the hop still leads. Light and Dark render the same: the icon is night on both.
+Tinted and Clear turn every line one colour, and the hop vanished into the figure. The sand layer's tinted opacity (`opacity-specializations`, appearance `tinted`, which covers Clear too) steps it back, so the hop still leads. At 42% with a full plate, Tinted Dark still sank the hop into the paths' dim purple, so the sand is at 25% and the plate at 55% there: the hop is the brightest stroke in every look and the map still shows. Light and Dark render the same: the icon is night on both.
 
 Wiring, once Nick is happy, is the lead's step: `python3 -I Tools/icon/sand_icon.py --app` writes the same document to `App/Resources/AppIcon.icon` (the build is deterministic). That retires `make-icon.py`, which writes the Rose Window there.
 

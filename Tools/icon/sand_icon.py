@@ -194,7 +194,10 @@ def layers():
     ]
 
 
-QUIET = [{"value": 1.0}, {"appearance": "tinted", "value": 0.42}]
+# Tinted and Clear: the sand at a quarter and the nebula a little over half, so in Tinted Dark too the hop is the
+# brightest thing (at 0.42 and a full plate, Tinted Dark sank it into the paths' dim purple).
+QUIET = [{"value": 1.0}, {"appearance": "tinted", "value": 0.25}]
+PLATE_TINTED = [{"value": 1.0}, {"appearance": "tinted", "value": 0.55}]
 
 
 def write_icon(root, groups, plate_path):
@@ -210,7 +213,8 @@ def write_icon(root, groups, plate_path):
                         "shadow": shadow or {"kind": "none", "opacity": 0},
                         "translucency": {"enabled": False, "value": 0}})
     shutil.copy(plate_path, os.path.join(root, "Assets", "plate.png"))
-    entries.append({"layers": [{"glass": False, "image-name": "plate.png", "name": "Plate"}],
+    entries.append({"layers": [{"glass": False, "image-name": "plate.png", "name": "Plate",
+                                "opacity-specializations": PLATE_TINTED}],
                     "shadow": {"kind": "none", "opacity": 0}, "translucency": {"enabled": False, "value": 0}})
     rgb = ",".join(f"{v:.5f}" for v in hexrgb(NIGHT))
     with open(os.path.join(root, "icon.json"), "w") as f:

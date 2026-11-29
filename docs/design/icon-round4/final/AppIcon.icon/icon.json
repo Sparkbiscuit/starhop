@@ -50,7 +50,7 @@
             },
             {
               "appearance": "tinted",
-              "value": 0.42
+              "value": 0.25
             }
           ]
         }
@@ -69,7 +69,16 @@
         {
           "glass": false,
           "image-name": "plate.png",
-          "name": "Plate"
+          "name": "Plate",
+          "opacity-specializations": [
+            {
+              "value": 1.0
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.55
+            }
+          ]
         }
       ],
       "shadow": {
