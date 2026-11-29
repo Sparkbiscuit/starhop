@@ -253,7 +253,7 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 - No scrolling: both blocks fit or shrink their type to 85% before anything truncates, and titles then go to two lines (Now's to three, which the half has room for).
 
 **The flat half** is for the hands:
-- The options in the leading 62%, scrolling, as the one-line rows above (star, title, key, BPM, flames or band), 56pt tall. Tapping Up Next's note on the standing half isn't possible, so the flat half's first row is "Up Next's note", which opens the full note.
+- The options sit in the leading 62% and scroll. Each is a one-line row as above (star, title, key, BPM, flames), 56pt tall. A guess's band word goes under its title as its reason line, always, so the half has one row shape and the key keeps its edge (Booth round 3's gate). The reason itself shows on the standing half once the guess is picked. The list starts at In the Set, and Up Next isn't repeated: the pick keeps its place in its group, its star a ring in its key colour, with "Up Next" in `ink2` as its reason line. A tap on it opens the whole note on the standing half, as a tap on Up Next does (Booth round 2's gate, 1).
 - The trailing 38%, anchored to the bottom edge: Mixed In, the hop (the arc at the column's width less 24pt, the field 96pt tall), then Back and Request side by side under it as words with their glyphs, 56pt, no fills. The group sits at the near edge, by the DJ's hand and away from the fold, so a tap never presses on the hinge. (Built so on 2026-11-28; it was the right reading of "away from the hinge".)
 - Back and Request keep their words where the column is 220pt or wider (the inner screen); narrower, they go to glyphs with their words as VoiceOver labels and tooltips.
 - At accessibility sizes the standing half scrolls and Mixed In may drop to its text's height, never under 56pt.
@@ -267,6 +267,28 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 **No new strings.**
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
+
+### Booth round 3's gate (2026-11-29, 11:25)
+
+Shots in `shots/booth-3/`, from main at 4cee6da (7e230d9). **Verdict: passes, with one small fix to the iPad's new fade.**
+- **The tabletop:** Up Next shows once, on the standing half. The lying half starts at In the Set, with the pick ringed in its key colour and "Up Next" as its reason line (`duo-tabletop-110-upnext.png`; `-predicted.png` for a guess). The standing half reads as a composed monitor with a pick and without one. AX5 and Increase Contrast hold.
+- **One key edge:** with four flames in the list, the codes share a right edge and the BPMs a left edge down every list (phone, tabletop, iPad, the Mac render). The title takes the cut ("brand new ch…" on the phone), as the polish asked.
+- **Codes in SF Pro across Booth:** 10B and 11A now match 2B and the BPMs beside them.
+- **The reshoots:** iPad landscape breaks the long title before "(The Magician Remix)". Book posture and open flat wrap titles at words, with no six-letter cuts. iPhone portrait after Mixed In keeps Back on one line.
+
+1. **Fix (small): the iPad's new fade still draws half a line against the arc** (`ipad-booth-landscape-long-title-ax5.png`). At AX5, "Echo Out, 8 bars" and its flames show at about a third of full strength, cut flat at the column's foot, which sits on the arc's top. The fade should reach nothing at the column's bottom edge, and the column should end 12pt above the arc's top (as Plans' fades end at their controls), so no line meets the arc half-drawn.
+
+Ruled:
+- **A guess's band word under its title on the tabletop:** it stands.
+  - In the flames column it cost the row its key edge. Under the title is where the iPad and the set page already put a relation, and where the pick's "Up Next" goes.
+  - It goes under the title always, not only when the row is tight, so the lying half has one row shape.
+  - On the narrow half it's the band word alone; the reason shows on the standing half once the guess is picked.
+  - The tabletop section's flat half (above) now says so.
+- **BoothLiveActivity and TryNextWidget still in SF Mono:** agreed as a small follow-up. On the Lock Screen a code beside a BPM reads as another face, just as it did in Booth.
+- **The Mac:**
+  - The long-title render passes: it breaks before "(" and keeps one key edge.
+  - The selected row's white code is still owed on a real capture. The render shows the unfocused `surface3` selection, where the key colour is right. With `macAccent` (m0-screens.md, call 6) the focused selection is the deep gold, so the check is now the code in white on `macAccent`.
+  - The white sidebar in the render is the snapshot, as in group G.
 
 ### Booth round 2's gate (2026-11-29, 00:10)
 
