@@ -126,7 +126,7 @@ The one place the night goes fully black, because the room is.
 | Now title | 40 | 56 | Bold, `boothInk` #FFFFFF |
 | Up Next title | 32 | 44 | Bold, `boothInk` |
 | Cues | 28 | 36 | Semibold, monospaced digits, `boothInk` |
-| Note | 22 | 26 | Regular, `boothInk2` #C9CED8 |
+| Note | 20 (ruled at the gate, 2026-11-28: 22 took a third line) | 26 | Regular, `boothInk2` #C9CED8 |
 | Option title | 23 (predicted 21, at 85%) | 28 (26) | Semibold, `boothInk` |
 | Option facts (key, BPM) | 18 | 20 | Key: monospaced semibold in the key colour, no box. BPM: monospaced digits, `boothInk2`. Both in fixed trailing columns (key 40pt, BPM 36pt, flames 52pt) |
 | Section labels (Now, Up Next, In the Set, Proven, Could Work) | 15 | 16 | Semibold, title case as written, no tracking, no capitals, `ink3` #6F7581 |
@@ -267,6 +267,17 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### The tabletop's gate (2026-11-28, 20:15)
+
+Shots in `shots/duo-tabletop/` (branch `duo-tabletop-on`). It passes the template test and the gate's core: nothing on or across the fold, no box or rail, the swap keeps Now and Up Next in place, book posture splits at the fold, and the open flat and closed layouts are unchanged. It goes on once 1, 3 and 4 land and 5 is measured; 2 and 6 can go in the same pass (all in Booth's files, the booth-fixes agent).
+
+1. **The standing half is half empty because its type shrinks too far.** Now renders near 27pt and Up Next near 22pt, against this section's 44 and 32. Set it at this section's sizes (Now 44 bold, artist 20, Up Next 32 bold, cues 28 mono, Now's column 52%), shrinking no further than 85%, then two lines. That fills the half and is what makes it readable from a step back. At AX3 it's already right.
+2. **The flat half's first row** stays, as built, but reads as the note's row: under "Golden Mile", the note's start on one line, 15 `boothInk2`, ending in an ellipsis; a tap opens the whole note, as now. With no note there's no row (it does nothing then).
+3. **The options list ends under the home indicator, cutting a row.** Fade it to `boothBlack` over its last 24pt and give it a bottom inset, so the last row scrolls clear of the edge.
+4. **"Back to Paper Lant..." on two lines, 5pt from Request.** On the tabletop it reads "Back" alone, one line, with the song in its VoiceOver label and tooltip, and at least 16pt to Request.
+5. **The hop's target:** read the Mixed In element's frame from the accessibility tree on `starhop-duo`. It must be at least the column's width less 24 by 96pt, and the largest target on the flat half. Under that, it's a fix.
+6. **Titles cut at six letters** ("Night Fe...", "Lemona...") in book posture and open flat landscape, where key, BPM and flames hold fixed columns. A title wraps to two lines before it's cut. This also goes for iPhone and iPad landscape.
+
 ## What the gate checks
 
 0. **The template test first** (art-bar.md rule 16), on every frame: no card, border, rail, tinted chip, capsule, divider or filled pill anywhere. Gold only on Mixed In, the flames and a nearing cue. Then cover the name and ask whether it could be anyone's AI-built app.
@@ -304,3 +315,19 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 - Reading what's playing from djay or rekordbox (there's no API on iOS). Advanced by hand is the spec, and an honest one.
 - A dim or red-light mode. The system brightness does it, and black plus white is already easy on dark eyes.
 - Requests from the crowd. That's another product.
+
+## The redesign's gate (2026-11-28 evening)
+
+Main 644445f, shots in shots/booth-redesign. The template test passes on every frame: type on black, stars in the gutter, codes bare, the hop as the one gold control, no box, rail, chip or pill. Rulings on where the build differs from this doc:
+
+- **Up Next's note at 20pt on iPhone:** kept (the table says so now).
+- **The disabled hop dims its arc** as well as its words: kept.
+- **Up Next into Now** as a move and fade, not a shared-element transition: kept.
+- **The Mac at the table's sizes,** not the mock's: kept.
+- **"Mixed In" shrinking to 60% at AX5:** kept; it stays on one line.
+- **`booth.route` with a comma:** kept.
+- **The replace-night question** stays the system alert.
+- **The audit test's contrast exception** on the untried Up Next band and the path line: kept, scoped to those elements by identifier, never the whole screen.
+- **iPhone landscape's bottom row in the home indicator area:** not kept. Back, Mixed In and Request sit above the bottom safe area, so Mixed In's 44pt target never meets the home gesture.
+
+Still to do (the audit's group E, 04:00): "Back to Wasted" stays on one line, truncating the title, as "Back and End" says (portrait wraps it to two); the End sheet's constellation runs the sheet's width with the count centred under it, and "Save as a Set" is `goldText`, the sheet's primary; the landscape bottom row above. Recent Nights passes as built.
