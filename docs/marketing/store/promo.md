@@ -18,7 +18,7 @@ Promo looks like the app at its best, not like a generated picture. In practice:
 `Tools/promo/` is a small Swift program that renders every piece, so a change to the app's look is one rebuild away.
 
 - `kit.swift`: the drawing (stars, lines, routes, nebula, far stars, vignette) and `writePNG`, which flattens onto night as RGB with no alpha.
-- One file per family: `iap.swift` (the purchases and the retention image), `store.swift` (the store frames and the parts they share: the gold thread, the screen, the caption), `site.swift` (the site's hero sky and social).
+- One file per family: `iap.swift` (the purchases and the retention image), `store.swift` (the store frames and the parts they share: the gold thread, the screen, the caption), `site.swift` (the site's hero sky and social), `look.swift` (the trailer's look board and the in-app nebula mocks).
 - The store frames and social read the raw shots from `build/storeshots/raw/` in the main checkout (run.sh finds it from a worktree, or set `PROMO_RAW`).
 - `main.swift`: the piece names.
 - `run.sh <piece|family|all> [outdir]`: builds against `App/Features/Network/StarMapNebula.swift` and `Packages/StarhopCore/.../KeyPaletteTable.swift` (read, never edited) and renders into `build/promo/` (ignored). Pieces that pass are copied to `docs/marketing/store/promo/`.
@@ -52,9 +52,24 @@ Tools/promo/run.sh iap
 - The store frames' changes to visual-system.md (the sky, the hop's light, the app star in place of the eight-point star) go into that doc and the pipeline once Nick passes these.
 - Frames 3 to 10 follow the same panorama once he has; the cloud list and the hop's segments extend in `store.swift`.
 
+## Batch 3: the trailer's nebula look board, and the in-app mocks
+
+Four 1920 × 1080 style frames for the trailer, each a camera idea as much as a look (`promo/look-board.png` has all four, labelled):
+
+| Frame | File | The look | The camera |
+|---|---|---|---|
+| A Deep field | `promo/look-deep.png` | Three cloud layers at three scales (far haze, the bank, near wisps softened as if out of focus), two layers of far stars, a constellation in the middle distance. | A slow push in, the near layer passing the lens first. |
+| B The hop | `promo/look-hop.png` | Two stars large, the route between them through a lane of cloud in their colours. | Tracking along the line from star to star. |
+| C The Wheel | `promo/look-wheel.png` | The Wheel seen at an angle, its clouds and lines in its plane, the stars round and the near side brighter. | An orbit round the wheel. |
+| D The drop | `promo/look-drop.png` | One gold star, the cloud behind it lit warm against the cool sky, its lines reaching out. | A push in on the mix, on the drop. |
+
+- All four use only the app's drawing, so each works in 2.5D (layers moved apart) if Blender isn't a yes; in Blender they're the reference for the volumes and the lights.
+- They're for Nick to pick a direction or mix them; the trailer storyboard (batch 4) builds on his pick.
+
+The in-app nebula mocks, with the reasons, are in `docs/design/nebula-moments.md` (pairs in `docs/design/nebula-mocks/`).
+
 ## Still to come (by Sunday morning)
 
-- Batch 3: the nebula look board for the trailer (three or four 1920 × 1080 frames) and the in-app nebula mocks.
 - Batch 4: the storyboard sheet for Nick, and the App Store preview boards from video.md.
 
 ## Status
@@ -66,3 +81,5 @@ Tools/promo/run.sh iap
 | Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
 | Site hero sky | Made 2026-11-28. **Held for Nick.** |
 | Social still and cover | Made 2026-11-28. **Held for Nick.** |
+| Trailer look board | Made 2026-11-28. **For Nick to pick.** |
+| In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |

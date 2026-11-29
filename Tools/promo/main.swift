@@ -25,5 +25,17 @@ MainActor.assumeIsolated {
     render("site-hero-preview") { writePNG(SiteHero(preview: true), points: CGSize(width: 2400, height: 1250), scale: 1, to: out.appending(path: "site-hero-preview.png")) }
     render("social-still") { writePNG(SocialPost(tall: false), points: CGSize(width: 1080, height: 1350), scale: 1, to: out.appending(path: "social-still.png")) }
     render("social-cover") { writePNG(SocialPost(tall: true), points: CGSize(width: 1080, height: 1920), scale: 1, to: out.appending(path: "social-cover.png")) }
+    for look in Look.allCases {
+        render("look-" + look.rawValue) { writePNG(LookFrame(look: look), points: CGSize(width: 1920, height: 1080), scale: 1, to: out.appending(path: "look-\(look.rawValue).png")) }
+    }
+    render("look-board") { writePNG(LookBoard(dir: out), points: CGSize(width: 1920, height: 1260), scale: 1, to: out.appending(path: "look-board.png")) }
+    let shots = ProcessInfo.processInfo.environment["PROMO_SHOTS"] ?? "shots"
+    let mockSources: [AppMock: String] = [
+        .map: "\(rawRoot)/phone/01-sky.png", .path: "\(rawRoot)/phone/02-route.png",
+        .plans: "\(shots)/onboarding-plans/phone-mac/phone-plans-upgrade.png", .mixed: "\(shots)/booth-fixes/phone-booth-2-mixed.png",
+    ]
+    for mock in AppMock.allCases {
+        render("mock-" + mock.rawValue) { writePNG(AppMockView(mock: mock, path: mockSources[mock]!), points: CGSize(width: 1206, height: 2622), scale: 1, to: out.appending(path: "mock-\(mock.rawValue).png")) }
+    }
     render("retention-5244") { writePNG(RetentionArt(), points: CGSize(width: 2622, height: 1475), scale: 2, to: out.appending(path: "retention-5244.png")) }
 }
