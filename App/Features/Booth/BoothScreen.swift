@@ -274,7 +274,13 @@ struct BoothScreen: View {
             top = metrics.size == .large || metrics.size == .padPortrait ? 12 : 0
             #endif
             let roomy = metrics.size == .large || metrics.size == .padPortrait
-            bottom = max(safeArea.bottom - 20, 0) + (roomy ? 12 : 2)
+            if metrics.size == .phoneLandscape {
+                // On its side the home indicator's strip is a gesture: Back, Mixed In and Request sit above
+                // the whole bottom safe area, so Mixed In's target never meets it.
+                bottom = safeArea.bottom + 2
+            } else {
+                bottom = max(safeArea.bottom - 20, 0) + (roomy ? 12 : 2)
+            }
         }
     }
 
@@ -604,7 +610,8 @@ struct BoothScreen: View {
             Text(verbatim: song.display.title)
                 .font(.booth(metrics.optionTitle, weight: .semibold))
                 .foregroundStyle(Color.boothInk)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: least, idealWidth: least, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(-1)
             ViewThatFits(in: .horizontal) {
@@ -727,6 +734,7 @@ struct BoothScreen: View {
                     .font(.booth(metrics.small))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("booth.route.line")
                 Button {
                     booth.dropRequest()
                 } label: {
@@ -982,9 +990,9 @@ struct BoothScreen: View {
                                 .transition(Self.swap)
                         }
                     }
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .minimumScaleFactor(0.85)
+                    // One line: a long title ends in an ellipsis (VoiceOver reads it whole, below).
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                 }
             }
             .font(.booth(metrics.barText, weight: .medium))

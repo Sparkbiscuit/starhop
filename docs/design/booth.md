@@ -267,6 +267,14 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### Group E's gate (2026-11-28, 20:40)
+
+booth-fixes (429f5ec) passes: the End sheet's constellation runs full width with the count centred and Save as a Set in `goldText` (iPhone and Mac), landscape's bottom row sits above the safe area, the Mac's empty-state hint is centred, and the Mac Booth window reads as the phone does.
+- **Back's label, everywhere:** "Back to <title>" only when the whole label fits on one line. Otherwise it reads "Back", with "Back to <title>" as its VoiceOver label and tooltip. Never "Back to…" with no title, which says nothing. So iPhone portrait (a 110pt column beside a centred Mixed In) and the tabletop read "Back"; iPhone landscape, iPad and the Mac keep the title where it fits.
+- **`booth.close`** ("Close") is approved, and it's the only new string.
+- **The Mac's Your Night and Request sheets pass** (`shots/booth-fixes-check/`): short lists start at the top, and Close is a plain word.
+- **Now's title still cuts in the two-column layouts** (`shots/booth-long/`, "I Follow Rivers (The Magician Remix)"): iPhone landscape and the Mac show "I Follow Rivers (The Magi..." on one line, with room to spare below it. Now and Up Next titles shrink to 85% first, then take a second line, and cut only after two lines, in every layout (the option rows already wrap). iPad portrait fits it on one line. Option reason lines may still cut in iPhone landscape, where height is short.
+
 ### The tabletop's gate (2026-11-28, 20:15)
 
 Shots in `shots/duo-tabletop/` (branch `duo-tabletop-on`). It passes the template test and the gate's core: nothing on or across the fold, no box or rail, the swap keeps Now and Up Next in place, book posture splits at the fold, and the open flat and closed layouts are unchanged. It goes on once 1, 3 and 4 land and 5 is measured; 2 and 6 can go in the same pass (all in Booth's files, the booth-fixes agent).

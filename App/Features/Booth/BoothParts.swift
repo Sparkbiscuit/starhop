@@ -197,7 +197,7 @@ struct BoothUpNextBlock: View {
                         Text(verbatim: song.display.title)
                             .font(.booth(metrics.upNext, weight: .bold))
                             .foregroundStyle(Color.boothInk)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize || metrics.isTwoColumns ? 2 : 1)
                             .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
                     }
                     if isOnRoute {
@@ -434,8 +434,10 @@ struct BoothOptionRow: View {
                         }
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
+                            // In two columns a title wraps to a second line before it's cut (booth.md, rulings).
                             title
-                                .lineLimit(1)
+                                .lineLimit(metrics.isTwoColumns ? 2 : 1)
+                                .fixedSize(horizontal: false, vertical: metrics.isTwoColumns)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .layoutPriority(-1)
                             columns
@@ -472,8 +474,10 @@ struct BoothOptionRow: View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                 .frame(minWidth: metrics.length(40), alignment: .trailing)
+                .accessibilityIdentifier("booth.option.fact")
             BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
                 .frame(minWidth: metrics.length(36), alignment: .trailing)
+                .accessibilityIdentifier("booth.option.fact")
             trailing
                 .frame(minWidth: metrics.length(52), alignment: .leading)
         }
@@ -665,5 +669,13 @@ struct BoothHopButtonStyle: ButtonStyle {
             }
             .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
             .animation(Motion.press.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
+    }
+}
+
+extension BoothMetrics {
+    /// Landscape on iPhone and iPad, the Mac's wide window and the tabletop: titles wrap to a second line
+    /// before they're cut (booth.md, rulings).
+    var isTwoColumns: Bool {
+        size == .phoneLandscape || size == .large || size == .tabletop
     }
 }

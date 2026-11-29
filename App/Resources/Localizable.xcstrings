@@ -961,6 +961,18 @@
         }
       }
     },
+    "booth.close" : {
+      "comment" : "Booth's sheets: closes the sheet (Request, Your Night).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
     "booth.end.keepGoing" : {
       "comment" : "Booth's end sheet: back to Booth.",
       "extractionState" : "manual",

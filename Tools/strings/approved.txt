@@ -456,6 +456,7 @@ booth.end.saveSet
 booth.end.saveTransitions
 booth.end.endNight
 booth.end.keepGoing
+booth.close
 booth.setName
 booth.empty
 booth.cue.out
