@@ -351,8 +351,6 @@ route.none
 route.sameSong
 route.another
 route.saveChain
-route.jotLinks
-route.energyStep
 route.chainName
 command.findPath
 command.findPathBetween
@@ -410,7 +408,6 @@ jot.keyLabel
 tapTempo.title
 tapTempo.hint
 tapTempo.tap
-tapTempo.use
 tapTempo.menu
 share.set
 share.setSheet
@@ -857,3 +854,10 @@ onboarding.sky.keys
 onboarding.tip.jot.title
 onboarding.tip.jot.message
 command.showWelcome
+
+# Find a Path and Tap Tempo without the template (docs/design/path-and-add.md; desk/2026-11-28-app-audit.md,
+# group B), 2026-11-28.
+route.chainSummary
+route.hop.jot
+route.hop.jotted
+tapTempo.useTempo

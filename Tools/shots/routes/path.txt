@@ -1,0 +1,22 @@
+# Find a Path and Tap Tempo without the template (docs/design/path-and-add.md; desk/2026-11-28-app-audit.md, group B).
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+# Wasted to Saving Up, as audit-jot.txt: with Any (the seed's chain, every link saved) and with three songs between
+# (-StarhopRouteBetween 3: new links, each with Jot). One title opens it with only From, and Go to Song over it; the same
+# title twice shows the gap's words. -StarhopTapTempoBPM opens Tap Tempo with six taps at that tempo. -StarhopOrientation
+# doesn't always turn the iPad: check a landscape shot's width before trusting it.
+phone|path|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving
+phone|path-3|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3
+phone|path-3-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3
+phone|path-3-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+phone|path-from-only|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted
+phone|path-same|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Wasted
+ipad|path-3|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3 -StarhopOrientation portrait
+ipad|path-3-landscape|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3 -StarhopOrientation landscape
+mac|path-3|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopRoute Wasted|Saving -StarhopRouteBetween 3
+phone|tap-tempo|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES
+phone|tap-tempo-128|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -StarhopTapTempoBPM 128
+phone|tap-tempo-128-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -StarhopTapTempoBPM 128
+phone|tap-tempo-128-ax5|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -StarhopTapTempoBPM 128 -UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL
+ipad|tap-tempo-128|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -StarhopTapTempoBPM 128 -StarhopOrientation portrait
+ipad|tap-tempo-128-landscape|dark|-StarhopReset YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -StarhopTapTempoBPM 128 -StarhopOrientation landscape
+mac|tap-tempo-128|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSong Wasted -StarhopTapTempo YES -StarhopTapTempoBPM 128
