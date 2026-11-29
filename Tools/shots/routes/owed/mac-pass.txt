@@ -1,0 +1,9 @@
+# The Mac pass (2026-11-29): long-title Booth, set page with row 3 selected, then the MacAccent shots.
+# device|name|appearance|launch arguments (see Tools/shots/shoot.sh)
+mac|booth-long-title|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Rivers -StarhopBoothDemo YES -StarhopBoothUpNext proven
+mac|set-page-row-selected|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoSet YES -StarhopSet Longest -StarhopSetRow 3
+mac|sidebar-selected|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library
+mac|settings-toggles|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopOpenSettings YES
+mac|plans-tryitfree|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopPro free -StarhopPlans upgrade
+mac|booth-window|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoSet YES -StarhopBooth Longest -StarhopBoothDemo YES -StarhopBoothUpNext proven
+mac|focus-ring-search|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection library -StarhopSearch Was
