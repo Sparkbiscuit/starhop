@@ -139,8 +139,9 @@ private struct BoothActivityIslandNow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             if let bpm = state.now.bpm {
+                // SF Pro with monospaced digits, as Booth's BPMs and key codes (Booth round 3's gate).
                 Text(verbatim: bpm)
-                    .font(.system(size: monoSize, design: .monospaced))
+                    .font(.system(size: monoSize).monospacedDigit())
                     .foregroundStyle(BoothActivityStyle.ink2)
                     .fixedSize()
             }
@@ -257,8 +258,9 @@ private struct BoothActivityButtons: View {
     }
 }
 
-/// Compact leading and minimal: Now's key code in its colour, 13pt mono bold, with no tint (the island is
-/// already black).
+/// Compact leading and minimal: Now's key code in its colour, 13pt semibold with monospaced digits (Booth's
+/// face for a code; SF Mono's slashed zero read as another face, Booth round 3's gate), with no tint (the
+/// island is already black).
 private struct BoothActivityIslandKey: View {
     let code: String?
     let spoken: BoothActivityStyle.KeySpoken
@@ -267,7 +269,7 @@ private struct BoothActivityIslandKey: View {
         Group {
             if let code {
                 Text(verbatim: code)
-                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
                     .foregroundStyle(BoothActivityStyle.keyColor(code) ?? BoothActivityStyle.ink2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -358,15 +360,17 @@ private struct BoothActivitySongRow: View {
                 Text(verbatim: "000").hidden()
                 Text(verbatim: bpm ?? "")
             }
-            .font(.system(size: monoSize, design: .monospaced))
+            // The badge's face beside it: SF Pro with monospaced digits.
+            .font(.system(size: monoSize).monospacedDigit())
             .foregroundStyle(BoothActivityStyle.ink2)
             .fixedSize()
         }
     }
 }
 
-/// Booth's key badge at 13pt: the code in its key colour on a 16% tint, mono semibold, 6pt corners, with the
-/// tuning fork when the hop shifts it (`⑂ 2B`). No key is the badge's shape in a 1pt `ink3` outline.
+/// Booth's key badge at 13pt: the code in its key colour on a 16% tint, semibold with monospaced digits
+/// (KeyBadge's face, not SF Mono), 6pt corners, with the tuning fork when the hop shifts it (`⑂ 2B`). No key
+/// is the badge's shape in a 1pt `ink3` outline.
 private struct BoothActivityKeyBadge: View {
     let code: String?
     let shifted: Bool
@@ -383,7 +387,7 @@ private struct BoothActivityKeyBadge: View {
                     .font(.system(size: size * 0.8, weight: .semibold))
             }
             Text(verbatim: code ?? "12B")
-                .font(.system(size: size, weight: .semibold, design: .monospaced))
+                .font(.system(size: size, weight: .semibold).monospacedDigit())
                 .opacity(code == nil ? 0 : 1)
         }
         .foregroundStyle(color ?? BoothActivityStyle.ink2)

@@ -537,26 +537,7 @@ struct BoothOptionRow: View {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                                 BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                                trailing(band: oneLine)
-                            }
-                        }
-                    } else if oneLine, let prediction {
-                        // The band's word goes under the title, where a guess's reason goes on the iPad: in the
-                        // flames' column "Needs a trick" pushed its row's key and BPM about 25pt left of the
-                        // rest, and the title still wins (the reshoot gate's polish 8).
-                        VStack(alignment: .leading, spacing: metrics.space(3)) {
-                            HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
-                                title
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .layoutPriority(-1)
-                                columns(band: false)
-                            }
-                            // The pick's reason line is "Up Next", under all this; the standing half carries its
-                            // band and reason.
-                            if !isPick {
-                                bandWord(prediction)
+                                flames
                             }
                         }
                     } else {
@@ -570,19 +551,28 @@ struct BoothOptionRow: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .layoutPriority(-1)
-                            columns(band: oneLine)
+                            columns
                         }
                     }
                 }
                 if isPick {
-                    // Where a guess's reason goes: picking changes a mark, not the list.
+                    // Where a guess's reason goes: picking changes a mark, not the list. The standing half
+                    // carries the pick's band and reason.
                     Text(.boothLabelUpNext)
                         .font(.booth(metrics.reason))
                         .foregroundStyle(Color.boothInk2)
                         .padding(.leading, metrics.gutter)
-                } else if !oneLine, let prediction {
-                    BoothReasonLine(prediction: prediction, size: metrics.reason)
-                        .padding(.leading, metrics.gutter)
+                } else if let prediction {
+                    if oneLine {
+                        // The tabletop's narrow half: the band's word alone, always under the title, so the half
+                        // has one row shape at every text size and the key keeps its edge (Booth round 3's
+                        // gate). In the flames' column it had pushed its row's key and BPM about 25pt left.
+                        bandWord(prediction)
+                            .padding(.leading, metrics.gutter)
+                    } else {
+                        BoothReasonLine(prediction: prediction, size: metrics.reason)
+                            .padding(.leading, metrics.gutter)
+                    }
                 }
             }
             .padding(.vertical, metrics.space(prediction == nil && !isPick ? 8 : 7))
@@ -635,10 +625,10 @@ struct BoothOptionRow: View {
     }
 
     /// The key, the BPM and the flames in their fixed columns, so they line up down the list. A guess's
-    /// flames column stays empty, keeping its width; with `band` (one line) it has the band's word. The
-    /// flames' column holds the list's most flames (`flameSlots`, drawn nowhere), at least 52pt: four flames
-    /// had pushed their row's key and BPM about 13pt left of the rest.
-    private func columns(band: Bool) -> some View {
+    /// flames column stays empty, keeping its width. The flames' column holds the list's most flames
+    /// (`flameSlots`, drawn nowhere), at least 52pt: four flames had pushed their row's key and BPM about 13pt
+    /// left of the rest.
+    private var columns: some View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                 .frame(minWidth: metrics.length(40), alignment: .trailing)
@@ -652,21 +642,18 @@ struct BoothOptionRow: View {
                         .hidden()
                         .accessibilityHidden(true)
                 }
-                trailing(band: band)
+                flames
             }
             .frame(minWidth: metrics.length(52), alignment: .leading)
         }
         .fixedSize()
     }
 
+    /// The link's flames; nothing for a guess.
     @ViewBuilder
-    private func trailing(band: Bool) -> some View {
-        if let prediction {
-            if band {
-                bandWord(prediction)
-            } else {
-                Color.clear.frame(width: 1, height: 1)
-            }
+    private var flames: some View {
+        if prediction != nil {
+            Color.clear.frame(width: 1, height: 1)
         } else {
             BoothFlames(rating: link?.rating.value ?? 0, size: metrics.facts * 0.85)
         }

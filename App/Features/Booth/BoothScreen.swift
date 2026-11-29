@@ -401,31 +401,36 @@ struct BoothScreen: View {
     /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and flames, and
     /// a tap on it brings them back with the column scrolling. The title and the cues never go. The column
     /// ends `space(8)` above the bottom row, so the last line clears Mixed In's arc by more than 12pt. At
-    /// accessibility sizes, and once Up Next is opened up, the column scrolls.
+    /// accessibility sizes, and once Up Next is opened up, the column scrolls (`scrollingPlaying`).
     @ViewBuilder
     private func wideLeading(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if scrollsTogether || isNoteExpanded {
-            ScrollView {
-                widePlaying(plan: plan, metrics: metrics, dropping: 0)
-                    .padding(.bottom, metrics.space(28))
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            // Scrolling, it fades into black above Mixed In as the options do, rather than cutting a line
-            // through its middle (the iPad at AX5 showed the tops of the how line's letters).
-            .overlay(alignment: .bottom) { fade(metrics.space(36)) }
+            scrollingPlaying(plan: plan, metrics: metrics)
         } else {
             ViewThatFits(in: .vertical) {
                 widePlaying(plan: plan, metrics: metrics, dropping: 0)
                 widePlaying(plan: plan, metrics: metrics, dropping: 1)
                 widePlaying(plan: plan, metrics: metrics, dropping: 2)
                 // Not even the title and the cues fit under Now: everything, scrolling.
-                ScrollView {
-                    widePlaying(plan: plan, metrics: metrics, dropping: 0)
-                }
-                .scrollIndicators(.hidden)
+                scrollingPlaying(plan: plan, metrics: metrics)
             }
         }
+    }
+
+    /// The leading column, scrolling. It ends 12pt above Mixed In's arc (the stroke's top, as Plans' fades end
+    /// at their controls), and its fade reaches nothing a little above that edge, so no line meets the arc
+    /// half-drawn: at AX5 on the iPad "Echo Out, 8 bars" had shown at a third, cut flat on the arc's top
+    /// (Booth round 3's gate, 1). The fade is the tabletop's 24pt: at 36 it dimmed the cues above it. The
+    /// content runs on past the fade, so its last line scrolls clear of it.
+    private func scrollingPlaying(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+        ScrollView {
+            widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                .padding(.bottom, metrics.space(36))
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
+        .padding(.bottom, 12 + metrics.arcWidth / 2)
     }
 
     private func widePlaying(plan: BoothPlan, metrics: BoothMetrics, dropping: Int) -> some View {
@@ -444,11 +449,19 @@ struct BoothScreen: View {
     }
 
     /// The options fade into black over the bottom of their scroll view.
-    private func fade(_ height: CGFloat) -> some View {
-        LinearGradient(colors: [Color.boothBlack.opacity(0), Color.boothBlack], startPoint: .top, endPoint: .bottom)
-            .frame(height: height)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    /// - Parameter solid: the share of the fade, at its foot, that's black throughout.
+    private func fade(_ height: CGFloat, solid: CGFloat = 0) -> some View {
+        LinearGradient(
+            stops: [
+                .init(color: Color.boothBlack.opacity(0), location: 0),
+                .init(color: Color.boothBlack, location: 1 - solid),
+                .init(color: Color.boothBlack, location: 1),
+            ],
+            startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     // MARK: - The tabletop: an iPhone Duo half open on the table
@@ -878,7 +891,7 @@ struct BoothScreen: View {
     /// rows under it with no dividers. Every row's flames column is as wide as the most flames in the list, so
     /// the key and BPM keep one edge (rows.md, the rows send-back's reshoot, 4).
     /// - Parameter firstTop: the space over the first label.
-    /// - Parameter oneLine: each row one line (the tabletop's flat half).
+    /// - Parameter oneLine: the tabletop's flat half: no reasons, a guess's band word alone under its title.
     /// - Parameter pick: Up Next, kept in its place in its group and marked (the tabletop's flat half, with
     ///   `booth.planBeforePick`); a tap on it does what a tap on Up Next does (`openPick`).
     private func options(

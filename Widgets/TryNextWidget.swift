@@ -366,8 +366,10 @@ private struct SmallKeyBadge: View {
         let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         if let key = song.key {
             let color = song.keyColor.map(Color.init) ?? .ink2
+            // KeyBadge's face, SF Pro with monospaced digits, as the BPM beside it: SF Mono's slashed zero
+            // read as another face (Booth round 3's gate).
             Text(verbatim: key)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
                 .foregroundStyle(color)
                 .fixedSize()
                 .padding(.horizontal, 5)
