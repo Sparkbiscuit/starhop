@@ -2,6 +2,26 @@
 
 Newest at the top.
 
+## 2026-11-29, evening: store admin while the sync soak finishes
+
+**App Store Connect, checked or changed by the lead** (Nick's delegation; each field read back after a reload):
+- **App Privacy:** published by Nick (Data Not Collected), so that item is closed.
+- **Subscriptions:**
+  - The billing grace period is on (16 days, all renewals, production and sandbox) and streamlined purchasing is on.
+  - Each product still needs its review screenshot and review notes. An agent is shooting the plans screen with StoreKit prices.
+  - Retention messaging and the 12-month-commitment pricing are unused.
+- **TestFlight Test Information:**
+  - Entered the beta app description (in docs/marketing/app-store/listing.md's voice), the feedback email support@christoforakis.com, the marketing URL and the privacy policy URL.
+  - The beta review contact fields are Nick's to type. The beta review notes wait for the sync result.
+- **App Compliance (new page):**
+  - China's Security Assessment and AI-content items show "Missing Info", but the app isn't sold in China mainland, so nothing is owed.
+  - Regulated Medical Devices doesn't apply.
+- **App Accessibility:** not started. An agent is checking each claim on iPhone and iPad (the Mac after the soak). Only labels that pass go in (listing.md's table).
+- **Nominations:** nothing submitted. The launch nomination is drafted in docs/marketing/app-store/nomination.md. Submitting goes to Apple's editors, so it waits for Nick's yes.
+- **New on the version page:** a product-page Header asset (5244 x 2950 or 3840 x 1646) and Search Results art, plus App Previews and screenshots for iPhone Duo. The header art is for the AD with the store frames.
+
+**Downloads:** Nick gave a blanket yes (memory). Apple's official badges are in docs/marketing/store/badges/ with Apple's rules.
+
 ## 2026-11-28, midday: the sprint to a marketable build (in progress)
 
 Plan: docs/plans/sprint-2026-11-28.md. Nick's answers: Xcode's agent skills exported to ~/.claude/skills; public pages at christoforakis.com/starhop, publishable; the sync soak later today with his phone; support address support@christoforakis.com everywhere (he's setting it up), also on Filuma, Meds Ahead, Aloft and Lagoon Air's pages; EU trader status to match Filuma's.
