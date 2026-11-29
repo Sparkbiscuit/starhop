@@ -62,16 +62,21 @@ The three plans as three lengths of a journey on the same sky (night `#060911`, 
 
 ## Retention messaging (when someone cancels)
 
-Apple's Retention Messaging API puts a message of ours in the cancel flow of subscription settings: a header, body text and an optional image, and it can suggest another plan. **Lead, please read the image size and character limits off App Store Connect or the API docs,** and check whether a default message can be set without a live server (Starhop has none). Until then the copy below is kept short, and the image is composed so a square or a 16:9 crop of the centre both work.
+App Store Connect can show one message of ours when someone cancels in subscription settings: a header, body text and an optional image. It's built in App Store Connect with no server needed (the Retention Messaging API is only for extra customization). There is one live message per subscription and 10 per app. The rules, from the lead's reading of Apple's Help (2026-11-28): header and body are required and localized per storefront, and **neither may mention offers, discounts or prices** (App Review rejects them). No character limit is published, so the copy is short and gets trimmed on the form if needed. Offers (a discount or a free period) can be attached separately; the image shows only when no offer is attached or the person isn't eligible for it.
 
-| Who | Header (new) | Body (new) | Suggest |
-|---|---|---|---|
-| Everyone (the default) | Everything you made stays yours (31) | Cancel, and your transitions, sets and notes stay in Starhop, ready to play and edit. Booth, paths and sync pause when your period ends. (136) | nothing |
-| Monthly subscribers | Yearly costs about half (23) | Yearly costs about half of paying by the month, with everything in Pro. Switch now and keep Booth, paths and sync. (114) | Pro Yearly |
+One message, the same on Pro Monthly and Pro Yearly (Lifetime isn't a subscription):
 
-- No guilt and no countdowns: the true thing (nothing is lost) is the strongest argument. Both lines are checked against the app: lapsed users keep everything visible, playable, editable and deletable (sprint plan, Free and Pro).
-- **The image:** the person's map waiting. A small constellation of seven stars in key colours joined by the hop lines in their key colours (the Star Map's language), on night, centred, with nothing gold. The gold belongs to buying, not leaving. Same render script as the purchase art.
-- **Win-back offers** (App Store Connect, for lapsed subscribers) are the other half of this. The price is Nick's call. If he wants one, the Yearly plan at the student price for the first year is the obvious mirror of Offer A. The lead checks whether ASC asks for art; if it does, use the Yearly ring.
+| Field | Words (new) |
+|---|---|
+| Reference name | Cancel: everything stays |
+| Header | Everything you made stays yours (31) |
+| Body | Your transitions, sets and notes stay in Starhop. Booth, paths and sync pause when this period ends. (100) |
+| Image | `iap/retention-3840.png` (3840 × 2160), or `iap/retention-5244.png` (5244 × 2950) |
+| Offer | none for 1.0 |
+
+- No guilt and no countdowns: the true thing (nothing is lost) is the strongest argument. The line is checked against the app: lapsed users keep everything visible, playable, editable and deletable, and sync pauses (sprint plan, Free and Pro).
+- **The image:** the person's map waiting. A small constellation of seven stars in key colours joined by hop lines in their key colours (the Star Map's language), centred on night, with nothing gold. The gold belongs to buying, not leaving. It's rendered by `iap/iap.swift`, as the purchase art is.
+- **Win-back offers** come after launch: they need an approved subscription, and the price (which can't be edited after creation) is Nick's call. They have no art field of their own. They use the subscription's own 1024 × 1024 image, the one promoted purchases and offer-code redemptions use too. So Pro Monthly's image is `iap/monthly.png` (one hop) and Pro Yearly's is `iap/yearly.png` (the ring). Neither is the icon or a screenshot.
 
 ## Product Page Optimization (after launch)
 
@@ -106,7 +111,7 @@ This is for the Major Update event in launch-plan.md, for whichever update ships
 |---|---|---|
 | Booth page frames b2 and b5, Harmonic frames h3 and h4 | the store-shots agent, after group E | The 09:00 reshoot |
 | Custom pages in App Store Connect (frames, text, keywords) | the lead | After the reshoot |
-| Purchase images (Yearly, Lifetime) and the retention image | me | Before 04:00 if the gates are quiet, else with the reshoot |
-| Retention messages in App Store Connect or through the API | the lead | Once the limits are read |
+| Purchase images (Yearly, Lifetime, Monthly) and the retention image | me | Done 2026-11-28 (`iap/`) |
+| The retention message in App Store Connect | the lead | When App Store Connect allows it (it may need the subscriptions approved first) |
 | The PPO tests | the lead | After launch |
 | The event art | me | When the update's scope is final |

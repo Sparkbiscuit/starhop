@@ -1,7 +1,7 @@
 // The promoted in-app purchase images and the retention message's image (docs/marketing/store/store-features.md).
 // Run: swift docs/marketing/store/iap/iap.swift <outdir>
-// Writes yearly.png, lifetime.png, monthly.png (1024 x 1024) and retention-square.png (1024 x 1024),
-// retention-wide.png (1920 x 1080): RGB, no alpha, as App Store Connect wants.
+// Writes yearly.png, lifetime.png, monthly.png (1024 x 1024), and the retention message's image at the two sizes
+// App Store Connect takes, retention-3840.png (3840 x 2160) and retention-5244.png (5244 x 2950): RGB, no alpha.
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -44,7 +44,7 @@ struct Seeded {
 /// The far stars: round dots in key colours at 18% to 40%, seeded so every render matches.
 func field(_ ctx: inout GraphicsContext, size: CGSize, count: Int, seed: UInt64) {
     var r = Seeded(state: seed)
-    let unit = size.width / 1024
+    let unit = min(size.width, size.height) / 1024
     for _ in 0..<count {
         let p = CGPoint(x: r.next() * size.width, y: r.next() * size.height)
         let d = (2 + r.next() * 4) * unit
@@ -168,7 +168,7 @@ struct Retention: View {
     var body: some View {
         Canvas { ctx, size in
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(night))
-            field(&ctx, size: size, count: Int(90 * size.width * size.height / (1024 * 1024)), seed: 51)
+            field(&ctx, size: size, count: Int(90 * max(size.width, size.height) / min(size.width, size.height)), seed: 51)
             let s = min(size.width, size.height) / 1024 * 1.35
             let c = CGPoint(x: size.width / 2, y: size.height / 2)
             // A small constellation (Tidewater's corner of the demo map), in a 600 x 420 box round the centre.
@@ -217,6 +217,6 @@ MainActor.assumeIsolated {
     write(Yearly(), 1024, 1024, out.appendingPathComponent("yearly.png"))
     write(Lifetime(), 1024, 1024, out.appendingPathComponent("lifetime.png"))
     write(Monthly(), 1024, 1024, out.appendingPathComponent("monthly.png"))
-    write(Retention(), 1024, 1024, out.appendingPathComponent("retention-square.png"))
-    write(Retention(), 1920, 1080, out.appendingPathComponent("retention-wide.png"))
+    write(Retention(), 3840, 2160, out.appendingPathComponent("retention-3840.png"))
+    write(Retention(), 5244, 2950, out.appendingPathComponent("retention-5244.png"))
 }
