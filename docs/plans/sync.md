@@ -141,7 +141,7 @@ Development builds on Nick's iPhone and this Mac, both signed in to his iCloud, 
 
 ## Soak run, 2026-11-29
 
-**Lines 1 to 8 pass on both devices. Lines 9 to 12 didn't run: the phone auto-locked after line 8. Line 13 is still owed.**
+**Lines 1 to 12 pass on both devices. Line 13 (about an hour, shortened by Nick's call) is running.**
 
 - **The run:** tag `r20261129a`, scripted with `-StarhopSoak` (App/Debug/SoakDriver.swift), on the Development environment. Debug builds from 037db81, signed with the project's Apple Development identity and automatic signing. `codesign -d --entitlements` shows the iCloud container, CloudKit and development push on both. The phone was Nicholas' iPhone over the cable (`devicectl device process launch --console`), and the Mac ran the Debug executable directly. Every launch passed `-StarhopScratch YES -StarhopScratchName Soak1129`, a fresh scratch library on each device. Offline is `-StarhopSyncOff YES`.
 - **Before:** the Mac's container went to `build/soak-backup/mac-20261129-163302/` in the main checkout (Library.sqlite lives in `Containers/com.christoforakis.starhop/Data/Library/Application Support/Starhop/`). Nick backed up the phone's library himself and AirDropped it to this Mac.
@@ -157,12 +157,15 @@ Development builds on Nick's iPhone and this Mac, both signed in to his iCloud, 
 | 6 | Pass | Deleted |
 | 7 | Pass | Mac, while the phone held: song 3, its two transitions and its slot gone (set 01, 02, 04, 05, 06). After the undo, all of it back |
 | 8 | Pass | The Mac's later order 06, 01, 02, 03, 04, 05, and one "Soak Set r20261129a (conflict copy)" with the phone's 02, 03, 04, 05, 06, 01 |
-| 9 | Not run | The phone locked. See below: it can't run as written anymore |
-| 10 to 12 | Not run | The phone locked (`devicectl`: "device was not, or could not be, unlocked") |
-| 13 | Owed | About an hour with both closed, by Nick's earlier call |
+| 9 | Pass | One `am:9112920261`, with djay's BPM 124 and Apple's artwork, 1 song with that catalog ID. Run as `9bp` against `9bm` (below); the real Import from djay afterwards made no duplicates |
+| 10 | Pass | Key notation Open Key on both (it was Musical) |
+| 11 | Pass | Mac: all three offline jots (14 to 16, 16 to 18, 18 to 20) |
+| 12 | Pass | Phone, while the Mac held: songs 5 to 24 gone with 12 transitions and their set slots. After the undo, all 20 back, set orders as they were |
+| 13 | Running | About an hour with both closed, by Nick's earlier call |
 
 - **Every step** ended with 0 pending, status `on` and no last error. Each took 1 to 8 seconds. The launch fetch arrived within 3.5 seconds every time, so the driver's 25-second fetch fallback and 45-second send fallback never ran.
-- **Line 9 as written can't race anymore.** All 281 of djay's songs on this Mac are already in the Development zone (the 2026-11-18 soak's `9m`), so Import from djay brings nothing new. Next time, run `9bp` (phone, offline: a new catalog ID with Apple's artwork) against `9bm` (Mac: the same ID with djay's BPM and title ID), plus the real `9m` as a no-duplicates check.
+- **The phone auto-locked after line 8** (`devicectl`: "device was not, or could not be, unlocked"). Nick turned Auto-Lock off and lines 9 to 12 ran on the same tag. Turn Auto-Lock off before the next soak.
+- **Line 9 can't race the real import anymore.** All of djay's songs on this Mac were already in the Development zone (the 2026-11-18 soak's `9m`), so Import from djay brings almost nothing new. So the phone, offline, added a new catalog song with Apple's artwork (`9bp`), and the Mac added the same ID with djay's BPM and title ID (`9bm`), as the import would. Then the real `9m` ran as a no-duplicates check: 1 song added (one new in djay since 11-18), 2 updated, 279 unchanged, still 3 duplicate titles and nothing pending on either device.
 - **Evidence:** `build/soak/r20261129a/` in this worktree, also copied to `build/soak-backup/evidence-r20261129a/` in the main checkout. Each step has a log, its SOAK-JSON as `<run>-<step>-<device>-<phase>.json`, and there's a `timeline.txt`. The phone keeps its own copies in Documents/soak.
 
 ## Known limits
