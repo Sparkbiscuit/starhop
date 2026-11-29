@@ -3181,6 +3181,18 @@
         }
       }
     },
+    "ideas.footer.click" : {
+      "comment" : "The Mac's version of ideas.footer: the Ideas list's footer, what the rows are and what a click does.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines from your notes that aren't songs yet. Click one to look for it."
+          }
+        }
+      }
+    },
     "ideas.kind.artist" : {
       "comment" : "An idea row subtitle: the idea names an artist.",
       "extractionState" : "manual",

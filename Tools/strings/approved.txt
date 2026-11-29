@@ -875,3 +875,5 @@ about.plan.lapsedUndated
 network.empty.line
 # The transition editor's energy caption (desk/2026-11-28-app-audit.md, the gate on group G), 2026-11-29.
 transition.fact.energyChange
+# The Mac's Ideas footer says Click (desk/2026-11-28-app-audit.md, the Mac pass), 2026-11-29.
+ideas.footer.click

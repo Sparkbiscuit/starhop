@@ -180,7 +180,7 @@ struct IdeasScreen: View {
     /// list's last row, plain and unselectable, not a section footer: the audit read a footer's text as
     /// partial Dynamic Type at any font.
     private var footer: some View {
-        Text(.ideasFooter)
+        Text(footerWords)
             .font(.subheadline)
             .foregroundStyle(Color.ink2)
             .padding(.top, 4)
@@ -191,6 +191,15 @@ struct IdeasScreen: View {
             .listRowInsets(app.isCompact ? nil : IdeasListStyle.rowInsets(isCompact: false))
             #endif
             .accessibilityIdentifier("ideas.footer")
+    }
+
+    /// The Mac says Click where iPhone and iPad say Tap.
+    private var footerWords: LocalizedStringResource {
+        #if os(macOS)
+        .ideasFooterClick
+        #else
+        .ideasFooter
+        #endif
     }
 
     @ViewBuilder
