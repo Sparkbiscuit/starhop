@@ -133,8 +133,7 @@ struct BoothEndSheet: View {
                     .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                 Spacer()
-                Button(role: .close) { isPickingPairs = false }
-                    .keyboardShortcut(.cancelAction)
+                BoothCloseButton { isPickingPairs = false }
             }
             ScrollView {
                 VStack(spacing: 4) {
@@ -209,6 +208,25 @@ struct BoothEndSheet: View {
     }
 }
 
+/// Close, in Booth's sheets: the word, plain, in `boothInk2` (the system's close role draws a capsule on the
+/// Mac). Escape closes too.
+struct BoothCloseButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(.boothClose)
+                .font(.booth(13, weight: .medium))
+                .foregroundStyle(Color.boothInk2)
+                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier("booth.close")
+    }
+}
+
 /// An action in Booth's sheets: its glyph and its words, no fill, no border, at least 56pt tall.
 struct BoothWordsLabel: View {
     let text: LocalizedStringResource
@@ -249,8 +267,7 @@ struct BoothNightList: View {
                     .foregroundStyle(Color.boothInk)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button(role: .close) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                BoothCloseButton { dismiss() }
             }
             ScrollView {
                 VStack(spacing: 0) {
@@ -259,7 +276,9 @@ struct BoothNightList: View {
                     }
                 }
             }
-            .defaultScrollAnchor(.bottom)
+            // A short night sits at the top; a long one opens on its end (Now).
+            .defaultScrollAnchor(.top, for: .alignment)
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
         }
         .padding(metrics.margin)
         .background(Color.boothBlack)

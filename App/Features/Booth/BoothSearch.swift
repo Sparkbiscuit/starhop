@@ -49,8 +49,9 @@ struct BoothSearch: View {
                 Text(hint)
                     .font(.booth((17 * metrics.scale).rounded()))
                     .foregroundStyle(Color.boothInk2)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.horizontal, 4)
             }
             ScrollView {
@@ -198,8 +199,7 @@ struct BoothRequestSheet: View {
                     .font(.booth(metrics.secondary, weight: .bold))
                     .foregroundStyle(Color.boothInk)
                 Spacer()
-                Button(role: .close) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                BoothCloseButton { dismiss() }
             }
             BoothSearch(metrics: metrics, hint: .boothRequestHint, context: context) { id in
                 onPick(id)
