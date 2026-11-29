@@ -1,14 +1,32 @@
 {
   "fill": {
-    "solid": "srgb:0.01961,0.02745,0.05098,1.00000"
+    "solid": "srgb:0.02745,0.03922,0.07843,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
+          "blend-mode": "plus-lighter",
+          "glass": false,
+          "image-name": "light.png",
+          "name": "Light"
+        }
+      ],
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
           "glass": true,
-          "image-name": "front.png",
-          "name": "Heart"
+          "image-name": "hop.png",
+          "name": "Hop"
         }
       ],
       "shadow": {
@@ -24,13 +42,22 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "middle.png",
-          "name": "Window"
+          "image-name": "sand.png",
+          "name": "Sand",
+          "opacity-specializations": [
+            {
+              "value": 1.0
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.25
+            }
+          ]
         }
       ],
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "kind": "none",
+        "opacity": 0
       },
       "translucency": {
         "enabled": false,
@@ -41,8 +68,17 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "background.png",
-          "name": "Wall"
+          "image-name": "plate.png",
+          "name": "Plate",
+          "opacity-specializations": [
+            {
+              "value": 1.0
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.55
+            }
+          ]
         }
       ],
       "shadow": {

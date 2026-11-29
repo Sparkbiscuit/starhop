@@ -143,7 +143,7 @@ What was tried and dropped:
 
 Tinted and Clear turn every line one colour, and the hop vanished into the figure. The sand layer's tinted opacity (`opacity-specializations`, appearance `tinted`, which covers Clear too) steps it back, so the hop still leads. At 42% with a full plate, Tinted Dark still sank the hop into the paths' dim purple, so the sand is at 25% and the plate at 55% there: the hop is the brightest stroke in every look and the map still shows. Light and Dark render the same: the icon is night on both.
 
-Wiring, once Nick is happy, is the lead's step: `python3 -I Tools/icon/sand_icon.py --app` writes the same document to `App/Resources/AppIcon.icon` (the build is deterministic). That retires `make-icon.py`, which writes the Rose Window there.
+Wiring, once Nick is happy, is the lead's step: `python3 -I Tools/icon/sand_icon.py --app` writes the same document to `App/Resources/AppIcon.icon` (the build is deterministic). That retires `make-icon.py`, which writes the Rose Window there. **Wired 2026-11-29** by the lead, with the Tinted Dark fix (8d01b46); App/Resources/AppIcon.icon is byte-identical to docs/design/icon-round4/final/AppIcon.icon, and make-icon.py is deleted. Nick picked One hop ("Round 4 icon 2 is my favorite") and sees the finished sheets alongside the build.
 
 ## What the process taught (keep this)
 

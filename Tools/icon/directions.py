@@ -15,7 +15,7 @@ starts each direction from a human craft and draws its material, not a glow:
 
 Writes build/icon/<key>-{background,middle,front}.png (the Icon Composer layers, 1024), build/icon/<key>.png
 (stacked) and build/icon/sheet.png. Needs rsvg-convert. Nothing here touches App/Resources: once Nick picks,
-make-icon.py builds AppIcon.icon from that direction.
+make-icon.py built AppIcon.icon from that direction until 2026-11-29; it's retired, and sand_icon.py --app writes the final icon.
 """
 import base64
 import math
