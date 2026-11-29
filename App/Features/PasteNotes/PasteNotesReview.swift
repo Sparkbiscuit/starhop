@@ -283,14 +283,13 @@ struct NoteCover: View {
             ArtworkView(template: song.artworkURL, size: size, key: song.effectiveKey)
         case let .catalog(candidate)?:
             ArtworkView(template: candidate.artworkURL, size: size, key: nil)
-        case .typed?:
-            tile("music.note")
+        case .typed?, nil:
+            // A song with no art: the artwork placeholder's star, as every song without a picture shows.
+            ArtworkView(template: nil, size: size, key: nil)
         case .idea?:
             tile("lightbulb")
         case .skip?:
             tile("xmark")
-        case nil:
-            tile("music.note")
         }
     }
 

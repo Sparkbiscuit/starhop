@@ -153,7 +153,9 @@ import SwiftUI
 ///   shows (read by `MapCanvas`).
 /// - `-StarhopMapMode keys|links|onesong`: the Map opens in that view, whatever the window remembered (read by
 ///   `MapScreen`); the old `network` (the sky, in the arrangement it had) and `tree` (One Song) still work. `-StarhopNetworkShow linked|all` picks the Network's Show; `-StarhopNetworkNoLinks YES`
-///   draws the Network as if there were no transitions, for its empty state.
+///   draws the Network as if there were no transitions: in Links, the belt of every song and "No links yet"
+///   under the sky; with `-StarhopNetworkShow linked` (Keys or Links), the bare sky, the line and Show All
+///   Songs (`SkyNoLinksLine`).
 /// - The Star Map (read by `NetworkLayer` and `NetworkModel`, once the sky is placed):
 ///   `-StarhopNetworkArrangement wheel|constellations`; `-StarhopNetworkSelect <title text>` selects that
 ///   star (nameplate, lit neighbours, the hub); `-StarhopNetworkRoute "<title>|<title>|..."` shows a route;

@@ -5981,26 +5981,26 @@
         }
       }
     },
+    "network.empty.line" : {
+      "comment" : "Star Map, with songs but no transitions: the line under the sky (in Links, or Linked Songs with nothing in it) saying why there are no lines and how one comes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No links yet. Jot a transition and its two stars join."
+          }
+        }
+      }
+    },
     "network.empty.showAll" : {
-      "comment" : "Star Map: the button under \"No transitions yet\" that shows every song instead.",
+      "comment" : "Star Map, Linked Songs with no transitions: the gold word under \"No links yet\" that shows every song instead.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show All Songs"
-          }
-        }
-      }
-    },
-    "network.empty.title" : {
-      "comment" : "Network, showing Linked Songs, when the library has songs but no transitions.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No transitions yet"
           }
         }
       }

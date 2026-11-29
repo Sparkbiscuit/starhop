@@ -1,0 +1,12 @@
+mac|art-library|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoFiles states -StarhopSection library
+mac|art-song|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoFiles states -StarhopSection library -StarhopSong Broken
+mac|art-keyless|dark|-StarhopReset YES -StarhopScratch YES -StarhopDemoKeyless pending -StarhopSection library
+mac|art-onesong|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopDemoFiles states -StarhopFocus Broken -StarhopMapMode onesong
+mac|empty-sets|dark|-StarhopReset YES -StarhopScratch YES -StarhopSection sets
+mac|empty-ideas|dark|-StarhopReset YES -StarhopScratch YES -StarhopSection ideas
+mac|ideas|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopSection ideas
+mac|nolinks-links|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode links -StarhopNetworkNoLinks YES
+mac|nolinks-linked|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode links -StarhopNetworkShow linked -StarhopNetworkNoLinks YES
+mac|sky-links|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode links
+mac|sky-route|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode links -StarhopNetworkSelect Saving -StarhopNetworkRoute Wasted|Ritual|Saving
+mac|sky-keys-select|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode keys -StarhopNetworkSelect Saving

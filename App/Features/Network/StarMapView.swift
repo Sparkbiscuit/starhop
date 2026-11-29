@@ -1,11 +1,11 @@
 import StarhopCore
 import SwiftUI
 
-/// The Star Map in the Map (docs/design/star-map.md): the sky once the chart is laid out, or the empty state
-/// when Linked Songs has nothing to show.
+/// The Star Map in the Map (docs/design/star-map.md): the sky once the chart is laid out, or the bare sky (its
+/// star field) when Linked Songs has nothing to show. With nothing linked, the shell sets `SkyNoLinksLine`
+/// under it.
 ///
 /// What the shell gives it:
-/// - `show`: Linked Songs or All Songs.
 /// - `arrangement`: Constellations or the Wheel. Without one, the model keeps its own (the Wheel at first),
 ///   and the View menu and the debug flag still switch it.
 /// - `route`: song IDs in order (Find a Path). Its stars light, the rest dim, the path draws on and the
@@ -16,18 +16,16 @@ import SwiftUI
 /// The selection is the model's: read `NetworkModel.selection`, set it with `select(_:)`.
 struct NetworkLayer: View {
     let model: NetworkModel
-    @Binding var show: NetworkShow
     var arrangement: Binding<NetworkArrangement>?
     var route: [String]?
     let onShowInTree: (String) -> Void
     var onPathTo: ((String, String) -> Void)?
 
     init(
-        model: NetworkModel, show: Binding<NetworkShow>, arrangement: Binding<NetworkArrangement>? = nil,
+        model: NetworkModel, arrangement: Binding<NetworkArrangement>? = nil,
         route: [String]? = nil, onShowInTree: @escaping (String) -> Void, onPathTo: ((String, String) -> Void)? = nil
     ) {
         self.model = model
-        _show = show
         self.arrangement = arrangement
         self.route = route
         self.onShowInTree = onShowInTree
@@ -42,8 +40,11 @@ struct NetworkLayer: View {
         ZStack {
             if model.isPlaced, let layout = model.layout {
                 if layout.isEmpty {
-                    NetworkEmptyState(show: $show)
+                    // Nothing linked under Linked Songs: the sky with none of the library's stars in it, and the
+                    // shell's line under it says why and offers every song (`SkyNoLinksLine`).
+                    StarMapSky(model: model)
                         .transition(.opacity)
+                        .accessibilityHidden(true)
                 } else {
                     StarMapCanvas(model: model, onShowInTree: onShowInTree)
                 }
@@ -108,27 +109,54 @@ struct NetworkLayer: View {
     #endif
 }
 
-/// Songs but no transitions, under Linked Songs: "No transitions yet", and a button that shows every song.
-private struct NetworkEmptyState: View {
+/// The sky with nothing linked (docs/design/desk/2026-11-28-app-audit.md, finding 15): under the stars, "No
+/// links yet. Jot a transition and its two stars join." 15pt `ink2`, and under Linked Songs (where the sky has
+/// no stars at all) Show All Songs as a gold word. It shows in Links, and in Keys only while Linked Songs leaves
+/// the sky empty: the Wheel places every song by key, linked or not. The shell sets it at the bottom of the
+/// sky, over the iPhone's view control, as it does the line about keys, and the sky frames its stars clear of
+/// it.
+struct SkyNoLinksLine: View {
+    let network: NetworkModel
     @Binding var show: NetworkShow
+    /// How far its bottom sits above the visible area's (the stack's bottom padding, where nothing is under
+    /// it): counted in the room it takes.
+    var below: CGFloat = 0
+
+    @ScaledMetric(relativeTo: .subheadline) private var lineSize: CGFloat = 15
+
+    /// Whether the sky shows nothing linked: placed, with no line in it, in Links, or in either view while
+    /// Linked Songs leaves it empty.
+    @MainActor static func applies(to network: NetworkModel) -> Bool {
+        guard network.isPlaced, let layout = network.layout, layout.lines.isEmpty else { return false }
+        return network.arrangement == .constellations || layout.isEmpty
+    }
 
     var body: some View {
-        ContentUnavailableView {
-            Label {
-                Text(.networkEmptyTitle)
-            } icon: {
-                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
-                StarhopMark(animated: false, size: 56, lit: false)
+        VStack(spacing: 0) {
+            Text(.networkEmptyLine)
+                .font(.system(size: lineSize))
+                .foregroundStyle(Color.ink2)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .shadow(color: .nightNavy, radius: 2)
+                .accessibilityIdentifier("starMap.noLinks")
+            if show == .linked {
+                GoldWordButton(.networkEmptyShowAll) {
+                    show = .all
+                }
+                .transition(.opacity)
+                .accessibilityIdentifier("starMap.showAll")
             }
-        } actions: {
-            Button {
-                show = .all
-            } label: {
-                Text(.networkEmptyShowAll)
-            }
-            .buttonStyle(.bordered)
-            .goldToolbarTint()
         }
+        .frame(maxWidth: 420)
+        .padding(.horizontal, 16)
+        .animation(Motion.standard, value: show)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            network.noLinksLineHeight = height > 0.5 ? height + 8 + below : 0
+        }
+        .onDisappear { network.noLinksLineHeight = 0 }
     }
 }
 
@@ -358,8 +386,9 @@ struct StarMapChart: View {
                         .tag(StarMapSymbol.code(k))
                 }
                 if let song = model.hubSong, let key = song.key {
+                    // KeyBadge's face: SF Pro semibold with monospaced digits, not SF Mono.
                     Text(verbatim: KeyName.code(key))
-                        .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 28, weight: .semibold).monospacedDigit())
                         .foregroundStyle(KeyPalette.color(key, scheme: .dark).opacity(0.9))
                         .tag(StarMapSymbol.hubCode)
                     BPMText(song.bpm, style: .compactWhole)
@@ -425,7 +454,7 @@ struct StarMapChart: View {
         // Quiet: the nebulae carry the colour (docs/design/desk/2026-11-17-nebula.md).
         let opacity = highContrast ? 1 : (isOuter ? 0.6 : 0.4)
         return Text(verbatim: key.code)
-            .font(.system(size: isOuter ? 11 : 10, weight: .semibold, design: .monospaced))
+            .font(.system(size: isOuter ? 11 : 10, weight: .semibold).monospacedDigit())
             .foregroundStyle(KeyPalette.color(musical, scheme: .dark).opacity(opacity))
     }
 }
@@ -871,7 +900,7 @@ private struct PlayedKeyBadge: View {
                 .imageScale(.small)
             Text(verbatim: KeyName.code(key))
         }
-        .font(.system(.footnote, design: .monospaced, weight: .semibold))
+        .font(.footnote.weight(.semibold).monospacedDigit())
         .foregroundStyle(KeyPalette.color(key, scheme: .dark))
         .accessibilityHidden(true)
     }
@@ -887,7 +916,7 @@ private struct NameplateKey: View {
     var body: some View {
         // "12B" sets the size, transparent, so an empty key takes the room a full one does.
         Text(verbatim: key.map(KeyName.code) ?? "12B")
-            .font(.system(.footnote, design: .monospaced, weight: .semibold))
+            .font(.footnote.weight(.semibold).monospacedDigit())
             .foregroundStyle(key.map { KeyPalette.color($0, scheme: .dark) } ?? .clear)
             .opacity(key == nil ? 0 : 1)
             .overlay(alignment: .leading) {

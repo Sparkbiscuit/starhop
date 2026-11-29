@@ -192,6 +192,10 @@ final class NetworkModel {
     @ObservationIgnored private var wantedWheelRecipe: NebulaRecipe?
     @ObservationIgnored private var wantedConstellationRecipe: NebulaRecipe?
     @ObservationIgnored private var wantedLitRecipe: NebulaRecipe?
+    /// Find a Path's lane of cloud along the lit route (docs/design/nebula-moments.md, 2), fading in with the
+    /// route's draw and out as it clears, or as the arrangement it was laid out for gives way to the other.
+    @ObservationIgnored private(set) var laneFields: [LaneField] = []
+    @ObservationIgnored private var wantedLaneRecipe: NebulaRecipe?
     /// The screen's scale, from the canvas: the fields render at half of it.
     var displayScale: Double = 2 {
         didSet { if displayScale != oldValue { requestNebulae() } }
@@ -205,6 +209,16 @@ final class NetworkModel {
     struct LitField {
         let field: NebulaField
         let recipe: NebulaRecipe
+        var alpha: Double
+        var target: Double
+    }
+
+    /// A route's lane, fading in or out, and the arrangement its stars were placed for: it shows as much as that
+    /// arrangement's own clouds do, so a morph crossfades it with them.
+    struct LaneField {
+        let field: NebulaField
+        let recipe: NebulaRecipe
+        let arrangement: NetworkArrangement
         var alpha: Double
         var target: Double
     }
@@ -518,6 +532,7 @@ final class NetworkModel {
     func setArrangement(_ newValue: NetworkArrangement, animated: Bool = true) {
         guard newValue != arrangement else { return }
         arrangement = newValue
+        requestLaneNebula()
         guard isPlaced, !looks.isEmpty else { return }
         // A waiting belt takes its places first, so the morph lands on them.
         if beltRelease != nil { releaseBelt() }
@@ -1045,6 +1060,27 @@ final class NetworkModel {
             }
         }
         requestLitNebula()
+        requestLaneNebula()
+    }
+
+    /// Find a Path's lane along the lit route, for the arrangement on show: a new route, a route cleared, the
+    /// stars come to rest somewhere new or the other arrangement chosen. The old lane fades out over 0.6s as
+    /// the new one fades in (Reduce Motion: at once).
+    private func requestLaneNebula() {
+        let recipe = isActive && !viewport.isEmpty ? routeNebulaRecipe() : nil
+        guard recipe != wantedLaneRecipe else { return }
+        wantedLaneRecipe = recipe
+        for k in laneFields.indices { laneFields[k].target = 0 }
+        kick()
+        guard let recipe else { return }
+        let arrangement = arrangement
+        render(recipe) { [weak self] field in
+            guard let self, self.wantedLaneRecipe == recipe, let field else { return }
+            self.laneFields.append(LaneField(
+                field: field, recipe: recipe, arrangement: arrangement, alpha: self.reduceMotion ? 1 : 0, target: 1
+            ))
+            self.kick()
+        }
     }
 
     /// The selection's overlay on the Wheel: its key's cloud brightened 1.6 times and its harmonic
@@ -1162,7 +1198,9 @@ final class NetworkModel {
     }
 
     /// Constellations' clouds: each linked star a blob in its key's colour, so every group has a sky of its
-    /// own. Unlinked stars add nothing.
+    /// own. Unlinked stars add nothing. 8% at a keyed star's middle (3% with no key): at 4% a phone at normal
+    /// brightness showed nearly nothing, so the sky read as dots and lines on black (docs/design/nebula-moments.md,
+    /// 1, Nick's "lean a little harder on nebula", 2026-11-28).
     private func constellationNebulaRecipe() -> NebulaRecipe? {
         // Wide enough that a group's blobs meet along its links (about 110pt), so a constellation shares one
         // cloud rather than each star wearing a halo.
@@ -1171,8 +1209,63 @@ final class NetworkModel {
         var points: [MapPoint] = []
         for (i, look) in looks.enumerated() where look.links > 0 && i < constellation.count {
             let color = look.camelot.map { KeyPalette.color($0, scheme: .dark) } ?? SRGBColor(red: 1, green: 1, blue: 1)
-            blobs.append(blob(at: constellation[i], sigma: sigma, color: color, peak: look.camelot == nil ? 0.015 : 0.04))
+            blobs.append(blob(at: constellation[i], sigma: sigma, color: color, peak: look.camelot == nil ? 0.03 : 0.08))
             points.append(constellation[i])
+        }
+        guard !blobs.isEmpty else { return nil }
+        let b = Self.bounds(of: points)
+        let pad = 3 * sigma + 8
+        return NebulaRecipe(
+            minX: b.minX - pad, minY: b.minY - pad, width: b.width + 2 * pad, height: b.height + 2 * pad,
+            scale: nebulaScale, noisePeriod: 100, blobs: blobs, quietRadius: nil
+        )
+    }
+
+    /// Find a Path's lane (docs/design/nebula-moments.md, 2): while a route is lit, a blob every 40pt along each
+    /// hop's curve, its colour running from the from-star's key into the to-star's (white with no key, at three
+    /// eighths), sigma 18, where the stars rest in the arrangement on show. Each blob peaks at 8%, so the lane
+    /// sums to about 9% along the line, as the note asks: the note's 3% a blob assumed three blobs overlapping,
+    /// but 40pt apart at sigma 18 they overlap about 1.1 times, and 3% made a 3.4% lane, the faintness the
+    /// constellations' clouds were just lifted out of.
+    private func routeNebulaRecipe() -> NebulaRecipe? {
+        guard routeIndices.count > 1 else { return nil }
+        let targets = targets(for: arrangement)
+        let wheelness = arrangement == .wheel ? 1.0 : 0
+        let sigma = 18.0, spacing = 40.0, peak = 0.08
+        let white = SRGBColor(red: 1, green: 1, blue: 1)
+        var blobs: [NebulaRecipe.Blob] = []
+        var points: [MapPoint] = []
+        let hops = routeIndices.count - 1
+        for k in 0..<hops {
+            let i = routeIndices[k], j = routeIndices[k + 1]
+            guard i < targets.count, j < targets.count, i < looks.count, j < looks.count else { continue }
+            let a = targets[i], b = targets[j]
+            guard let curve = StarMapGeometry.line(
+                a: CGPoint(x: a.x, y: a.y), b: CGPoint(x: b.x, y: b.y), ra: 0, rb: 0, wheelness: wheelness,
+                dial: .zero, fromKey: looks[i].camelot, toKey: looks[j].camelot
+            ) else { continue }
+            let from = looks[i].camelot.map { KeyPalette.color($0, scheme: .dark) } ?? white
+            let to = looks[j].camelot.map { KeyPalette.color($0, scheme: .dark) } ?? white
+            let fromPeak = looks[i].camelot == nil ? peak * 0.375 : peak
+            let toPeak = looks[j].camelot == nil ? peak * 0.375 : peak
+            // The curve's length, from 16 chords, sets how many blobs it takes; the last hop adds its end.
+            let samples = curve.points(segments: 16)
+            var length = 0.0
+            for m in 1..<samples.count {
+                length += hypot(samples[m].x - samples[m - 1].x, samples[m].y - samples[m - 1].y)
+            }
+            let count = max(1, Int((length / spacing).rounded()))
+            for m in 0...(k == hops - 1 ? count : count - 1) {
+                let t = Double(m) / Double(count)
+                let p = curve.point(at: t)
+                let color = SRGBColor(
+                    red: from.red + (to.red - from.red) * t, green: from.green + (to.green - from.green) * t,
+                    blue: from.blue + (to.blue - from.blue) * t
+                )
+                let point = MapPoint(x: p.x, y: p.y)
+                blobs.append(blob(at: point, sigma: sigma, color: color, peak: fromPeak + (toPeak - fromPeak) * t))
+                points.append(point)
+            }
         }
         guard !blobs.isEmpty else { return nil }
         let b = Self.bounds(of: points)
@@ -1276,9 +1369,11 @@ final class NetworkModel {
         wheelField = nil
         constellationField = nil
         litFields = []
+        laneFields = []
         wantedWheelRecipe = nil
         wantedConstellationRecipe = nil
         wantedLitRecipe = nil
+        wantedLaneRecipe = nil
     }
 
     func appeared() {
@@ -1683,6 +1778,7 @@ final class NetworkModel {
             update()
         }
         routeIndices = ids.compactMap { indexByID[$0] }
+        requestLaneNebula()
         routeProgress = 0
         routeStart = routeIndices.count > 1 ? CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.2) : nil
         updateEmphasis()
@@ -2994,6 +3090,12 @@ final class NetworkModel {
         s.wheelFieldAlpha = wheelFieldAlpha
         s.constellationFieldAlpha = constellationFieldAlpha
         s.litFields = litFields.map { StarMapScene.Lit(field: $0.field, alpha: $0.alpha) }
+        s.laneFields = laneFields.map { lane in
+            StarMapScene.Lit(
+                field: lane.field,
+                alpha: lane.alpha * (lane.arrangement == .wheel ? wheelFieldAlpha : constellationFieldAlpha)
+            )
+        }
         s.nebulaStrength = highContrast ? 0 : (reduceTransparency ? 0.5 : 1)
         s.showsInnerCodes = showsInnerCodes
         s.visitors = visitorIndices
@@ -3072,6 +3174,10 @@ final class NetworkModel {
     /// gap): over the iPhone's view control, on its own on iPad and the Mac.
     var statusLineHeight: CGFloat = 0
 
+    /// The height of the line that says nothing is linked yet (`SkyNoLinksLine`) at the bottom of the sky, with
+    /// Show All Songs under it under Linked Songs, while it shows (with its gap).
+    var noLinksLineHeight: CGFloat = 0
+
     /// The iPhone's view control at the bottom of the sky with the margin under it, as measured (MapScreen's
     /// `MapOverlays`); the estimate holds until the first layout. It grows with the text size.
     var viewControlHeight: CGFloat = 72
@@ -3082,11 +3188,11 @@ final class NetworkModel {
     var showcaseReserve = EdgeInsets()
 
     /// The visible area less the shell's floating chrome: the iPhone's view control at the bottom (iPad and
-    /// the Mac have theirs in the toolbar) and the line about keys, and the route chip at the top while a
-    /// route shows (MapScreen).
+    /// the Mac have theirs in the toolbar), the line about keys and the line about links, and the route chip at
+    /// the top while a route shows (MapScreen).
     var clearRect: CGRect {
         var r = visibleRect
-        let bottom: CGFloat = (device == .phone ? viewControlHeight : 0) + statusLineHeight
+        let bottom: CGFloat = (device == .phone ? viewControlHeight : 0) + statusLineHeight + noLinksLineHeight
         let top: CGFloat = route.count > 1 ? 56 : 0
         r.origin.y += top
         r.size.height = max(1, r.size.height - top - bottom)
@@ -3326,6 +3432,18 @@ final class NetworkModel {
                 plateAlpha[id] = target
             } else {
                 plateAlpha[id] = value + d * k
+                moving = true
+            }
+        }
+        // Find a Path's lane fades in over 0.6s with the route's draw, and out as it clears.
+        let laneStep = dt / 0.6
+        for index in laneFields.indices.reversed() {
+            let d = laneFields[index].target - laneFields[index].alpha
+            if abs(d) <= laneStep || reduceMotion {
+                laneFields[index].alpha = laneFields[index].target
+                if laneFields[index].target == 0 { laneFields.remove(at: index) }
+            } else {
+                laneFields[index].alpha += d > 0 ? laneStep : -laneStep
                 moving = true
             }
         }

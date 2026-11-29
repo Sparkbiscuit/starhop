@@ -316,8 +316,8 @@ private struct SetsHeading: View {
     }
 }
 
-/// The Sets list with no sets or chains: the symbol, "No sets yet", what a set is for, and a gold New
-/// Set button.
+/// The Sets list with no sets or chains: three hollow stars, "No sets yet", what a set is for, and New Set
+/// as a gold word (docs/design/desk/2026-11-28-app-audit.md, F).
 struct SetsEmptyState: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryActions.self) private var actions
@@ -329,19 +329,19 @@ struct SetsEmptyState: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
-                StarhopMark(animated: false, size: 56, lit: false)
+                // Stars not joined yet: nothing charted here yet.
+                UnchartedStars()
             }
         } description: {
             // What a set is for, before there is one (usability-2, 5).
             Text(.setsEmptyMessage)
                 .foregroundStyle(Color.ink2)
         } actions: {
-            SetsGoldButton(title: .commandNewSet, systemImage: "plus") {
+            // A word, not a capsule (art-bar rule 16).
+            GoldWordButton(.commandNewSet, systemImage: "plus") {
                 app.newSet(kind: .set, using: actions)
             }
             .accessibilityIdentifier("sets.new.empty")
-            .padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.nightNavy)

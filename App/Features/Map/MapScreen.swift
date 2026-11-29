@@ -162,7 +162,7 @@ struct MapScreen: View {
                     // visible rect.
                     if isNetworkPresent {
                         NetworkLayer(
-                            model: network, show: $networkShow, arrangement: $arrangement, route: app.skyRoute,
+                            model: network, arrangement: $arrangement, route: app.skyRoute,
                             onShowInTree: showInTree,
                             onPathTo: { from, to in app.findPath(from: from, to: to) }
                         )
@@ -187,7 +187,9 @@ struct MapScreen: View {
             } action: { frame in
                 safeFrame = frame
             }
-            .modifier(MapOverlays(mode: mode, isNetworkPresent: isNetworkPresent, view: viewBinding, network: network))
+            .modifier(MapOverlays(
+                mode: mode, isNetworkPresent: isNetworkPresent, view: viewBinding, network: network, show: $networkShow
+            ))
             #if os(macOS)
             .background { MapViewShortcuts(isOneSong: mode == .tree, skyView: skyView, show: switchView) }
             #else
@@ -309,7 +311,7 @@ struct MapScreen: View {
     /// `-StarhopMapMode keys|links|onesong` (and the old `network` and `tree`) and `-StarhopNetworkShow
     /// linked|all` (Debug builds, for the shots): the window opens in that view and Show, whatever it
     /// remembered. `-StarhopNetworkNoLinks YES` draws the Network as if the library had no transitions, for
-    /// its empty state.
+    /// its empty state (`SkyNoLinksLine`: the line under Links, and Show All Songs under Linked Songs).
     private func applyDebugMode() {
         // Once a launch: not again each time the Map comes back.
         guard !Self.didApplyDebugMode else { return }
@@ -1046,6 +1048,8 @@ private struct MapOverlays: ViewModifier {
     let view: Binding<MapViewKind>
     /// For the sky's line about keys, which tells it how much room it takes.
     let network: NetworkModel
+    /// The sky's Show, for the line about links' Show All Songs.
+    @Binding var show: NetworkShow
 
     @Environment(AppModel.self) private var app
 
@@ -1053,6 +1057,12 @@ private struct MapOverlays: ViewModifier {
         content
             .overlay(alignment: .bottom) {
                 VStack(spacing: 8) {
+                    // "No links yet. Jot a transition and its two stars join." under a sky with nothing linked
+                    // (the app audit, 2026-11-28, finding 15), where the line about keys sits.
+                    if mode == .network, isNetworkPresent, SkyNoLinksLine.applies(to: network) {
+                        SkyNoLinksLine(network: network, show: $show, below: app.isCompact ? 0 : 20)
+                            .transition(.opacity)
+                    }
                     // "Reading BPM and key, 37 of 240" in the sky, just over the view control on iPhone, and
                     // at the bottom centre on iPad and the Mac, whose control is in the toolbar (KeyFinding.swift).
                     if mode == .network, isNetworkPresent {
@@ -1079,6 +1089,7 @@ private struct MapOverlays: ViewModifier {
                     }
                 }
                 .padding(.bottom, app.isCompact ? 12 : 20)
+                .animation(Motion.standard, value: SkyNoLinksLine.applies(to: network))
             }
             .overlay(alignment: .top) {
                 if mode == .network, isNetworkPresent, let route = app.skyRoute, route.count > 1 {
