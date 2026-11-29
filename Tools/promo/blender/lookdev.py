@@ -377,6 +377,8 @@ def shot_deep():
         a = math.radians(ang)
         pts.append(c + Vector((math.cos(a) * rr * 1.15, math.sin(a) * 1.5, math.sin(a) * rr * 0.62)))
     keys = ["11A", "10A", "10A", "12A", "12A"]
+    if not P("stars", 1):  # --set stars=0: the cloud alone, as a plate (the icon's nebula, Tools/icon/round3_icon.py)
+        return camera((0, -30, 0), (0, P("cy", 3), 1.2), lens=P("lens", 35), focus=30 + P("cy", 3) + 0.5, fstop=0.18)
     for i, pt in enumerate(pts):
         add_star(pt, keys[i], r=0.2 if i == 0 else 0.13, light=P("light", 2400) * (1 if i == 0 else 0.4), strength=30 if i == 0 else 18)
     for i in range(5):
