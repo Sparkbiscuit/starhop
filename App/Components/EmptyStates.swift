@@ -79,7 +79,7 @@ struct DropHint: View {
 }
 
 /// The Map with no library (docs/design/m0-screens.md, States): the mark with its hop drawing on once,
-/// "Your transitions, mapped.", the line under it, and one gold button. Always night, like the map.
+/// "Your transitions, mapped.", the line under it, and the ways in. Always night, like the map.
 struct MapEmptyState: View {
     var body: some View {
         ContentUnavailableView {
@@ -106,7 +106,7 @@ struct MapEmptyState: View {
     }
 }
 
-/// The Library with no songs: "No songs yet", the line under it, and the gold button. Follows the system
+/// The Library with no songs: "No songs yet", the line under it, and the ways in. Follows the system
 /// appearance.
 struct LibraryEmptyState: View {
     var body: some View {
@@ -232,60 +232,52 @@ struct DelayedProgressView: View {
 }
 #endif
 
-/// An empty library's ways in (docs/design/navigation.md, Empty and first launch): Jot a Transition leads,
-/// then Apple Music, Paste Notes, djay on the Mac, and a file: a Starhop backup, a rekordbox collection, a
-/// CSV playlist or music files.
+/// The ways in (docs/design/path-and-add.md, Add Songs): Jot a Transition, Add from Apple Music…, Paste
+/// Notes…, Import a File… (a Starhop backup, a rekordbox collection, a CSV playlist or music files) and, on
+/// the Mac, Import from djay… with its non-affiliation line. One `WayInRow` each, type on the night grouped
+/// by space, the same rows as onboarding's page 4. Add Songs lists them, and so do the Map's and the
+/// Library's empty states, so the ways in look the same everywhere.
 struct AddChoices: View {
     @Environment(AppModel.self) private var app
     @Environment(ImportModel.self) private var importer
 
-    /// The column's width: 320pt at the default size, growing with the text up to the room there is.
-    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 320
+    /// The column's width: 420pt at the default size, growing with the text up to the room there is.
+    @ScaledMetric(relativeTo: .body) private var columnWidth: CGFloat = 420
     @Environment(\.addColumnLimit) private var limit
 
     var body: some View {
-        VStack(spacing: 10) {
-            Button {
-                app.jot()
-            } label: {
-                Label { Text(.jotTitle) } icon: { Image(systemName: "square.and.pencil") }
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.goldInk)
-                    .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(OnboardingWayIn.available, id: \.self) { way in
+                WayInRow(
+                    way: way,
+                    identifier: "empty.\(way.rawValue)",
+                    isWorking: way == .djay && importer.isBusy && importer.origin == .djay,
+                    footnote: way == .djay ? .importHomeDjayNotAffiliated : nil
+                ) {
+                    open(way)
+                }
+                // Jot is always there; the others wait while a file or djay is being read.
+                .disabled(way != .jot && importer.isBusy)
             }
-            .buttonStyle(.glassProminent)
-            .tint(.starGold)
-            .controlSize(.large)
-            .accessibilityIdentifier("empty.jot")
-            Group {
-                choice(.addFromAppleMusic, symbol: "music.note.list") { app.isPlaylistImportPresented = true }
-                choice(.addPasteNotes, symbol: "note.text") { app.isPasteNotesPresented = true }
-                choice(.addImportFile, symbol: "doc") { importer.presentImporter() }
-                #if os(macOS)
-                choice(.addFromDjay, symbol: "dial.medium") { importer.importFromDjay() }
-                #endif
-            }
-            .disabled(importer.isBusy)
         }
-        // One column, every button its full width, so the glyphs line up (usability-1 gate, 3). The order
-        // matches File's and the Add Songs page's: Jot, Apple Music, Paste Notes, a file, djay.
         // In an empty state the width is set, not taken from ContentUnavailableView's offer, which was only
-        // the words' own width (250pt on iPhone): a label had nothing to spare, and the audit found "Add from
+        // the words' own width (250pt on iPhone): a line had nothing to spare, and the audit found "Add from
         // Apple Music…" clipped (2026-11-18). Elsewhere (the Add Songs page) it takes what's offered, up to
         // the column's width.
         .frame(width: limit.map { min($0, columnWidth) })
         .frame(maxWidth: limit == nil ? columnWidth : nil)
     }
 
-    private func choice(_ title: LocalizedStringResource, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label { Text(title) } icon: { Image(systemName: symbol) }
-                .font(.body.weight(.medium))
-                .padding(.horizontal, 18)
-                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+    private func open(_ way: OnboardingWayIn) {
+        switch way {
+        case .jot: app.jot()
+        case .appleMusic: app.isPlaylistImportPresented = true
+        case .pasteNotes: app.isPasteNotesPresented = true
+        case .file: importer.presentImporter()
+        case .djay:
+            #if os(macOS)
+            importer.importFromDjay()
+            #endif
         }
-        // Secondary: surface2, ink1 words, a gold glyph. Jot is the one gold fill here.
-        .buttonStyle(.secondary)
     }
 }
