@@ -486,9 +486,13 @@ struct BoothScreen: View {
                         }
                         .padding(.leading, metrics.margin)
                         .padding(.trailing, 8)
-                        .padding(.vertical, 10)
+                        .padding(.top, 10)
+                        // The last row scrolls clear of the home indicator.
+                        .padding(.bottom, 56)
                     }
                     .scrollIndicators(.hidden)
+                    // The list fades to black over its last 24pt rather than cutting a row.
+                    .overlay(alignment: .bottom) { fade(24) }
                 }
                 .frame(width: parts.options.width)
                 tabletopControls(plan: plan, metrics: metrics, width: parts.controls.width)
@@ -514,7 +518,8 @@ struct BoothScreen: View {
                 }
             }
             .padding(.leading, metrics.margin)
-            .padding(.trailing, 12)
+            // The title may take the 12pt of air before Up Next's column (its own leading padding) before it shrinks.
+            .padding(.trailing, -8)
             .frame(width: nowWidth, alignment: .topLeading)
             Group {
                 if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
@@ -552,40 +557,43 @@ struct BoothScreen: View {
         if let next = booth.night?.upNext, let song = library.song(next.songID) {
             let link = plan.upNextLink
             let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            Button {
-                guard !note.isEmpty else { return }
-                withAnimation(Motion.standard.animation(reduceMotion: reduceMotion)) { isNoteExpanded.toggle() }
-            } label: {
-                VStack(alignment: .leading, spacing: metrics.space(4)) {
-                    BoothLabel(.boothLabelUpNext, metrics)
-                        .padding(.leading, metrics.gutter)
-                    BoothGutterRow(
-                        star: BoothStar(
-                            key: link?.nextKey ?? song.effectiveKey, diameter: metrics.star(7),
-                            hollow: link == nil, stroke: metrics.hollowStroke
-                        ),
-                        gutter: metrics.gutter, lineSize: metrics.optionTitle
-                    ) {
-                        upNextTitleAndFacts(song: song, link: link, metrics: metrics)
-                    }
-                    if isNoteExpanded, !note.isEmpty {
+            // With no note there's nothing to open, so there's no row.
+            if !note.isEmpty {
+                Button {
+                    withAnimation(Motion.standard.animation(reduceMotion: reduceMotion)) { isNoteExpanded.toggle() }
+                } label: {
+                    VStack(alignment: .leading, spacing: metrics.space(4)) {
+                        BoothLabel(.boothLabelUpNext, metrics)
+                            .padding(.leading, metrics.gutter)
+                        BoothGutterRow(
+                            star: BoothStar(
+                                key: link?.nextKey ?? song.effectiveKey, diameter: metrics.star(7),
+                                hollow: link == nil, stroke: metrics.hollowStroke
+                            ),
+                            gutter: metrics.gutter, lineSize: metrics.optionTitle
+                        ) {
+                            upNextTitleAndFacts(song: song, link: link, metrics: metrics)
+                        }
+                        // The note's start on one line, ending in an ellipsis; a tap opens all of it.
                         Text(verbatim: "\u{201C}\(note)\u{201D}")
-                            .font(.booth(metrics.note))
+                            .font(.booth(metrics.space(15)))
                             .foregroundStyle(Color.boothInk2)
                             .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(isNoteExpanded ? nil : 1)
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: isNoteExpanded)
                             .padding(.leading, metrics.gutter)
                     }
+                    .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: tabletopUpNextSpoken(song: song, note: note)))
+                .accessibilityIdentifier("booth.upNext.flat")
+                .id(next.songID)
+                .transition(upNextTransition)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: tabletopUpNextSpoken(song: song, note: note)))
-            .accessibilityIdentifier("booth.upNext.flat")
-            .id(next.songID)
-            .transition(upNextTransition)
         }
     }
 
@@ -645,10 +653,11 @@ struct BoothScreen: View {
     private func tabletopControlStack(plan: BoothPlan, metrics: BoothMetrics, width: Double, glyphsOnly: Bool) -> some View {
         VStack(spacing: 8) {
             Spacer(minLength: 0)
-            hop(plan: plan, metrics: metrics, span: max(80, CGFloat(width) - 24 - 16))
+            hop(plan: plan, metrics: metrics, span: max(80, CGFloat(width) - 24 - 16), fieldWidth: CGFloat(width) - 24)
             HStack(spacing: 0) {
-                backButton(metrics, glyphsOnly: glyphsOnly)
-                Spacer(minLength: 0)
+                backButton(metrics, glyphsOnly: glyphsOnly, wordAlone: true)
+                // At least 16pt between Back and Request.
+                Spacer(minLength: 16)
                 requestButton(metrics, glyphsOnly: glyphsOnly)
             }
         }
@@ -843,7 +852,7 @@ struct BoothScreen: View {
     /// Mixed In, the hop: Now's star to Up Next's on the gold arc, "Mixed In" under it, and the whole field
     /// the target (at least 136 by 84). Disabled with no Up Next: the trailing star a hollow ring, the arc
     /// and words at 40%.
-    private func hop(plan: BoothPlan, metrics: BoothMetrics, span: CGFloat) -> some View {
+    private func hop(plan: BoothPlan, metrics: BoothMetrics, span: CGFloat, fieldWidth: CGFloat? = nil) -> some View {
         let next = booth.night?.upNext.flatMap { library.song($0.songID) }
         let link = plan.upNextLink
         let nowKey = link?.nowKey ?? booth.nowPlayedKey ?? plan.nowID.flatMap { library.song($0) }?.effectiveKey
@@ -852,7 +861,7 @@ struct BoothScreen: View {
         } label: {
             BoothHop(
                 from: nowKey, to: link?.nextKey ?? next?.effectiveKey, hasUpNext: next != nil,
-                untried: link == nil, span: span, metrics: metrics, drawn: hopDrawn
+                untried: link == nil, span: span, fieldWidth: fieldWidth, metrics: metrics, drawn: hopDrawn
             )
         }
         .buttonStyle(BoothHopButtonStyle())
@@ -958,7 +967,9 @@ struct BoothScreen: View {
     /// words read "Back to brand new chanel$" (the title truncating), swapping in sequence (art-bar.md, 8).
     /// With nothing to take back it stays where it is in `ink3` (4.6:1, where the system's disabled dimming
     /// measured 1.9:1) and does nothing.
-    private func backButton(_ metrics: BoothMetrics, glyphsOnly: Bool? = nil) -> some View {
+    /// - Parameter wordAlone: the tabletop's Back, "Back" on one line; the song it takes back is in its
+    ///   VoiceOver label and its tooltip.
+    private func backButton(_ metrics: BoothMetrics, glyphsOnly: Bool? = nil, wordAlone: Bool = false) -> some View {
         let canGoBack = booth.night?.canGoBack == true
         let to = booth.backPill.flatMap { pill in library.song(pill.songID).map { (id: pill.id, title: $0.display.title) } }
         let glyphsOnly = glyphsOnly ?? barGlyphsOnly
@@ -970,18 +981,24 @@ struct BoothScreen: View {
                     .accessibilityHidden(true)
                 if !glyphsOnly {
                     ZStack(alignment: .leading) {
-                        if let to {
-                            Text(.boothBackTo(to.title))
-                                .id(to.id)
-                                .transition(Self.swap)
+                        if let to, !wordAlone {
+                            // "Back to <title>" only when all of it fits on one line; else "Back", and the
+                            // song is in the VoiceOver label and the tooltip (never "Back to…" with no title).
+                            ViewThatFits(in: .horizontal) {
+                                Text(.boothBackTo(to.title))
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Text(.boothBack)
+                                    .lineLimit(1)
+                            }
+                            .id(to.id)
+                            .transition(Self.swap)
                         } else {
                             Text(.boothBack)
+                                .lineLimit(1)
                                 .transition(Self.swap)
                         }
                     }
-                    // One line: a long title ends in an ellipsis (VoiceOver reads it whole, below).
-                    .lineLimit(1)
-                    .truncationMode(.tail)
                 }
             }
             .font(.booth(metrics.barText, weight: .medium))
@@ -993,6 +1010,7 @@ struct BoothScreen: View {
         .buttonStyle(.plain)
         .keyboardShortcut("z", modifiers: .command)
         .accessibilityLabel(to.map { Text(.boothBackTo($0.title)) } ?? Text(.boothBack))
+        .help(to.map { Text(.boothBackTo($0.title)) } ?? Text(.boothBack))
         .accessibilityHidden(!canGoBack)
         .accessibilityIdentifier("booth.back")
     }

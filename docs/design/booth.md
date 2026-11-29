@@ -225,7 +225,7 @@ Nothing else animates. No pulsing on Mixed In, no shimmer, no twinkle.
 
 Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table is a stand that needs no stand: the upper half faces the DJ like a monitor, and the lower half lies flat under the hands. Booth is the one screen where that's worth a layout of its own. Art director's call; Nick may overrule.
 
-**When:** `UIHingeInteraction` (iOS 27.1) says half open, the fold runs across the screen (on the Duo that's the inner screen upright, in portrait: each half is about 669pt wide), and the angle is between 60° and 150°. The state is debounced 300ms so a wobble doesn't flip the layout. Anything else is today's layout. It sits behind `BoothTabletop.isEnabled`, which stays off in the cut unless it has been shot half open in the simulator before 05:00.
+**When:** `UIHingeInteraction` (iOS 27.1) says half open, the fold runs across the screen (on the Duo that's the inner screen upright, in portrait: each half is about 669pt wide), and the angle is between 60° and 150°. The state is debounced 300ms so a wobble doesn't flip the layout. Anything else is today's layout. It sits behind `BoothTabletop.isEnabled`, on since 2026-11-28 after it was shot half open on the Duo simulator (shots/duo-tabletop). The hinge angle sensor itself still needs a real device.
 
 ```
 ┌────────────────────────────────────────────────────────────┐
