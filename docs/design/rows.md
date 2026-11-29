@@ -20,10 +20,10 @@ Written 2026-11-28 evening, after Booth's redesign ([booth.md](booth.md)) and th
 `SetPage.swift`, `SetSongRow.swift`, `SetTransitionRow.swift`, `SetSupport.swift`, `SetFlowChart.swift`.
 
 - **No rail.** The 3pt key-colour rail down the rows and the gradient between them are removed (`SetLayout.railWidth`, `railGap`, `SetKeyColor.rail`). The position number takes the rail's place at the leading margin. This undoes "the set page's signature" in SetTransitionRow's comment; the signature was the template.
-- **A song line** (60pt, 44 on the Mac): position ("01", 13pt monospaced digits, `ink3`, a 20pt column), art 44pt, title 17 semibold `ink1` over artists 14 `ink2`, then the key code and BPM in fixed trailing columns. No background, no divider.
-- **The line between two songs** (26pt) starts under the title column, so it reads as belonging to the pair, not as a row of its own: a small `arrow.down` (11pt semibold, `ink3`), then words.
+- **A song line** (60pt, 44 on the Mac): position ("01", 13pt monospaced digits, `ink2`, a 20pt column), art 44pt, title 17 semibold `ink1` over artists 14 `ink2`, then the key code and BPM in fixed trailing columns. No background, no divider.
+- **The line between two songs** (26pt) starts under the title column, so it reads as belonging to the pair, not as a row of its own: a small `arrow.down` (11pt semibold, `ink2`), then words.
   - **Saved:** the relation in words, then the flames, then the technique and the note's first words, one line, ending in an ellipsis: "Key +1, +0.9%  🔥🔥🔥🔥  Blend, warm-up into the first peak". 13pt `ink2`, flames gold. A star, when starred, sits before the flames in gold. No chips.
-  - **Unsaved:** the mix check as Booth's reason line, the band word semibold in its band colour, ": ", the reason in `ink2`; trailing, "Save Transition" in `goldText` semibold, a word and not a button shape (the 44pt target stays).
+  - **Unsaved:** two lines (the gate's fix 1). The band word semibold in its band colour, with "Save Transition" trailing in `goldText` semibold, a word and not a button shape (the 44pt target stays); under it the reason in `ink2`, up to two lines, then cut at a word.
   - At accessibility sizes the line takes two lines: the relation and flames, then the rest.
 - **The flow chart** sits on the night, with no card, no border and no padding box: its legend as two words with their line samples (Energy solid `ink1`, BPM dashed `ink3`), the lines, and under them one star per song in its key colour, in set order. The chart keeps its height and its locked state for the free plan (plans-screen.md), at 20% under the line and See Plans.
 - **The title field** in Edit (`SetPage.swift` 515 to 535) can keep the system field; drop the custom `surface2` fill and hairline on iOS for the plain field style.
@@ -66,6 +66,45 @@ The template test, then each device, then AX5.
 ## The gate
 
 The template test first (art-bar.md rule 16): on the set page and the Song page, on iPhone, iPad (portrait and landscape) and the Mac, no box, rail, chip, capsule or filled tile; the key everywhere as its code. Then: a set page with an unsaved pair and a starred one; the free plan's locked chart; a song with no key (blank column, spinner while it's found); AX5 on both pages; Increase Contrast; the Mac's selected row (white code).
+
+### The rows gate (2026-11-28, 22:40)
+
+**Send back one fix, then it passes.** The template test passes on iPhone and on iPad in both orientations: no rail, no chip, no tile, no box on the set page or the Song page, the key everywhere as its code, the chart on the night, the actions glyph over word, the stat strip four columns with nothing around them. The rows read as Starhop's own, not a list template. Shot by the art director from main's rows code (starhop-phone and starhop-ipad, seed library, dark), in the ad-m3 worktree's `shots/rows-gate/` (not committed: the seed is Nick's library).
+
+**Fix 1, the unsaved pair's reason is cut mid-number.** On the phone, "Save Transition" shares the line and leaves the reason about 130pt: "Should work: 112 to 1…", "Needs a trick: ride th…". The iPad cuts it too ("10B t…"). Section 2 asked for one line, and that was wrong. The unsaved line becomes two lines, always:
+
+- Line 1: the arrow, the band word (semibold, its band colour, no colon), and "Save Transition" trailing in `goldText` semibold on the same baseline, its 44pt target as now.
+- Line 2: the reason in 13pt `ink2`, from the band word's leading edge to the trailing margin, up to two lines, then cut at a word, the same rule as Try Next's reasons. On the phone that holds the whole reason.
+- Every unsaved pair is two lines, so they read as one kind. When the pair is saved its line becomes the saved line (one line) and the rows under it move up; that's the save, and it's fine.
+- At accessibility sizes the reason may take three lines.
+
+**Polish 2, the stat strip with no key.** A song with no key (Neon Weather, keyless) shows the labels Key, BPM and Length over nothing, which reads as broken. Each unknown value shows an en dash ("–") at the value's 26pt in `ink3` (large text, so 3:1 is enough), keeping its label and its tap target, and VoiceOver says the existing words ("Key unknown", `key.unknown`; `bpm.unknown`; `stat.length.unknown`). Energy keeps its empty bars, which already read as none. No new strings.
+
+**Passes.**
+
+- The free plan's locked chart: with two sets, the first made (Longest chain) shows its chart and Mix check shows the sentence and See Plans over the lines at 20%. See Plans is the system's glass button, like Booth and Edit in the same toolbar, so it isn't the capsule the test means.
+- A starred and saved pair, the relation in words, the flames in gold.
+- A song with no key: the Library's key column blank, the spinner while it's found.
+- AX5 on both pages; Increase Contrast (the codes hold as they are).
+- One Song's node cards on iPhone and iPad: the key-colour bar is gone, the key is its code, the line arrives in the key's colour, and the cards keep their corners and hairline (section 6).
+- Jot as two song lines, the relation in words between them.
+- iPad: the set page beside the sidebar; the Library table with the inspector, whose Mixes Into, Comes From and Try Next rows follow section 4. The Library table's hairlines between rows are the table's own rule, not a row divider.
+
+**The five departures, all accepted.**
+
+1. The position number and the arrows in `ink2`, not `ink3`. `ink3` measured 4.3:1, short of 4.5 for 13pt; next to a 17pt semibold `ink1` title the number still sits back. Section 2 now says so.
+2. The key code keeps the old badge's size as an invisible hit area. A target, not a shape: nothing is drawn.
+3. An unknown key shows no text in the rows. The gate asked for a blank column. The stat strip is the one place that needs a mark (polish 2).
+4. Try Next titles take two lines: wrap before cut, as Booth.
+5. Jot keeps its From and Into labels. Jot is a form, and the words say which end is which; they're words, not furniture.
+
+Left alone, as the implementer said, outside this change: the map's hover capsule on a link, the transition editor's form and stat tile (group G), the Sets list's key strip, the route sheet's boxes (group B).
+
+**Not shot.** The Mac: its screen was locked, and this desk never wakes it. The Mac's selected row (white code) and the 44pt song line are still owed, at the next shots run with the Mac awake. Light mode doesn't apply (the app is dark-only).
+
+**For the shots kit.** `-StarhopOrientation` doesn't turn the iPad simulator: the iPad keeps whatever way it was last turned. Here the first run's portrait-flagged shots came out landscape, and the next run's landscape-flagged shot came out portrait. Probably the iPad refuses the window's request because the app isn't full screen there. Until that's fixed, a shot that needs an orientation should check the PNG's width before it counts.
+
+**Reshoot after fix 1:** the phone's Mix check set page at the default size and at AX5, the iPad set page, and the keyless Song page for polish 2.
 
 ## Strings
 
