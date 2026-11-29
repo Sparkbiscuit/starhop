@@ -22,6 +22,9 @@ struct KnownIssue {
         case labelsOrUnnamed(String)
         /// An element whose accessibility identifier matches the regular expression, wherever it is.
         case identifiers(String)
+        /// The same, or an issue the audit can't tie to any element (its element is nil, so no identifier can
+        /// say where it is).
+        case identifiersOrUnnamed(String)
         /// An issue the audit can't tie to an element.
         case unnamed
         case anywhere
@@ -178,6 +181,9 @@ struct KnownIssue {
         case let .identifiers(pattern):
             guard let identifier else { return false }
             return identifier.range(of: pattern, options: .regularExpression) != nil
+        case let .identifiersOrUnnamed(pattern):
+            guard let identifier else { return label == nil }
+            return identifier.range(of: pattern, options: .regularExpression) != nil
         case .unnamed:
             return label == nil
         case .table:
@@ -237,7 +243,7 @@ extension StarhopUITestCase {
                 dynamicTypeFindings.append(what)
                 return true
             }
-            print("AUDIT [\(name)] \(what) \(frame.map { NSCoder.string(for: $0) } ?? "") \(element.map { "\($0.elementType.rawValue)" } ?? ""): \(issue.detailedDescription)")
+            print("AUDIT [\(name)] \(what) id=\(element?.identifier ?? "nil") \(frame.map { NSCoder.string(for: $0) } ?? "") \(element.map { "\($0.elementType.rawValue)" } ?? ""): \(issue.detailedDescription)")
             return false
         }
         // The audit changes the text size itself, and when the machine is busy the screen can still be

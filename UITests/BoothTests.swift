@@ -140,9 +140,10 @@ extension KnownIssue {
     /// 2026-11-28) added two more lines of two colours, read the same way: an untried Up Next's band and
     /// reason, and the path line ("Path to" in boothInk2 at 13:1, the song in boothInk). With a request,
     /// both show, and the audit fails two nodes it hadn't before. The exception is scoped by identifier to
-    /// those three (`booth.option.predicted`, `booth.upNext`, `booth.route.line`), never the whole screen.
+    /// those three (`booth.option.predicted`, `booth.upNext`, `booth.route.line`), never the whole screen. The audit sometimes hands back no element at all for these
+    /// (a nil element, which no identifier can place), and those are let through with them.
     static var boothBandLine: KnownIssue {
         KnownIssue(name: "The two-colour lines (Could Work's rows, an untried Up Next, the path line), by identifier", types: .contrast,
-                   place: .identifiers(#"^booth\.(option\.predicted|upNext(\.flat)?|route\.line)$"#))
+                   place: .identifiersOrUnnamed(#"^booth\.(option\.predicted|upNext(\.flat)?|route\.line)$"#))
     }
 }

@@ -472,8 +472,10 @@ struct BoothOptionRow: View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                 .frame(minWidth: metrics.length(40), alignment: .trailing)
+                .accessibilityIdentifier("booth.option.fact")
             BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
                 .frame(minWidth: metrics.length(36), alignment: .trailing)
+                .accessibilityIdentifier("booth.option.fact")
             trailing
                 .frame(minWidth: metrics.length(52), alignment: .leading)
         }
