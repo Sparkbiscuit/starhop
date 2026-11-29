@@ -549,19 +549,15 @@ enum OnboardingLayout: Equatable {
     }
 }
 
-/// Page 4, Bring your songs: the title and line, then the ways in as two-line rows (the empty state's
-/// secondary buttons grown: surface2, a gold glyph, no chevron), then Not Now. In a short window the rows
-/// scroll and the title stays.
+/// Page 4, Bring your songs: the title and line, then the ways in as rows of type on the night (rows.md 6:
+/// `WayInRow`, the same rows as Add Songs, grouped by space, with no card), then Not Now. In a short window
+/// the rows scroll and the title stays.
 struct OnboardingBring<NotNow: View>: View {
     let onPick: (OnboardingWayIn) -> Void
     let notNow: NotNow
     /// Accessibility sizes: the page scrolls as a whole in its parent's scroll view, so the rows don't scroll
     /// inside it.
     var wholePage = false
-
-    /// The glyph column: 22pt at the default size, growing with the text so a large glyph never runs into
-    /// the words.
-    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = 22
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -583,9 +579,11 @@ struct OnboardingBring<NotNow: View>: View {
             } else {
             // One scroll view, as tall as the rows or the room, whichever is less: it scrolls only when they
             // don't fit. (A ViewThatFits swapped in a second copy of the rows at larger text, and the audit
-            // read them as not growing with the text size.)
+            // read them as not growing with the text size.) It reaches the rows' highlight bleed past the
+            // column on each side, so a pressed row's highlight isn't cut at the column's edge.
             ScrollView {
                 choices
+                    .padding(.horizontal, WayInRow.bleed)
                     .onGeometryChange(for: CGFloat.self) { proxy in
                         proxy.size.height
                     } action: { height in
@@ -594,6 +592,7 @@ struct OnboardingBring<NotNow: View>: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(maxHeight: choicesHeight)
+            .padding(.horizontal, -WayInRow.bleed)
             }
         }
     }
@@ -601,51 +600,15 @@ struct OnboardingBring<NotNow: View>: View {
     @State private var choicesHeight: CGFloat?
 
     private var choices: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(OnboardingWayIn.available, id: \.self) { way in
-                row(way)
+                WayInRow(way: way, identifier: "onboarding.row.\(way.rawValue)") {
+                    onPick(way)
+                }
             }
             notNow
                 .frame(maxWidth: .infinity)
-                .padding(.top, 4)
+                .padding(.top, 8)
         }
-    }
-
-    private func row(_ way: OnboardingWayIn) -> some View {
-        Button {
-            onPick(way)
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: way.glyph)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Color.goldText)
-                    .frame(width: glyphWidth)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(way.title)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.ink1)
-                    Text(way.subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.ink2)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, Self.rowPadding)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.secondary(cornerRadius: 12))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("onboarding.row.\(way.rawValue)")
-    }
-
-    /// 14pt; the Mac's sheet is shorter, so 10.
-    private static var rowPadding: CGFloat {
-        #if os(macOS)
-        10
-        #else
-        14
-        #endif
     }
 }

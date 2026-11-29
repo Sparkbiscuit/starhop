@@ -27,10 +27,11 @@ struct BoothNowBlock: View {
                     star: BoothStar(key: played ?? song.effectiveKey, diameter: metrics.star(11), ringed: true),
                     gutter: metrics.gutter, lineSize: metrics.now
                 ) {
-                    // Shrinks to 85%, then takes a second line, and cuts only after two (at accessibility
-                    // sizes it's at full size on up to two lines).
+                    // Shrinks to 85%, then takes a second line, and cuts only after two (three on the
+                    // tabletop's standing half, which has the height; at accessibility sizes it's at full size
+                    // on up to two lines).
                     if metrics.size == .tabletop || !dynamicTypeSize.isAccessibilitySize {
-                        BoothFittedTitle(text: song.display.title, size: metrics.now)
+                        BoothFittedTitle(text: song.display.title, size: metrics.now, lines: metrics.size == .tabletop ? 3 : 2)
                             .foregroundStyle(Color.boothInk)
                     } else {
                         Text(verbatim: song.display.title)
@@ -118,26 +119,52 @@ struct BoothNowBlock: View {
     }
 }
 
-/// A title on the tabletop's standing half (docs/design/booth.md, Tabletop): whole on one line, else at 85%
-/// on one line, else at 85% on two, so the type shrinks before anything is cut.
+/// Now's and Up Next's title (docs/design/booth.md, rulings): whole on one line, else at 85% on one line, else
+/// at 85% on `lines` lines, so the type shrinks before anything is cut. A title ending in a parenthetical
+/// breaks before its "(" when the parenthetical fits on a line ("I Follow Rivers" over "(The Magician
+/// Remix)", never "(The" ending the first line).
 struct BoothFittedTitle: View {
     let text: String
     let size: CGFloat
+    /// The most lines at 85% before it cuts: two, three on the tabletop's standing half.
+    var lines = 2
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            title(size)
-                .lineLimit(1)
-            title((size * 0.85).rounded())
-                .lineLimit(1)
-            title((size * 0.85).rounded())
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+        let small = (size * 0.85).rounded()
+        if let split = BoothText.parentheticalSplit(text) {
+            ViewThatFits(in: .horizontal) {
+                title(text, size)
+                    .lineLimit(1)
+                title(text, small)
+                    .lineLimit(1)
+                // Each line whole on its own, so the break falls before the "(".
+                VStack(alignment: .leading, spacing: 0) {
+                    title(split.head, small)
+                        .lineLimit(1)
+                    title(split.parenthetical, small)
+                        .lineLimit(1)
+                }
+                wrapped(small)
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                title(text, size)
+                    .lineLimit(1)
+                title(text, small)
+                    .lineLimit(1)
+                wrapped(small)
+            }
         }
     }
 
-    private func title(_ size: CGFloat) -> Text {
-        Text(verbatim: text)
+    private func wrapped(_ size: CGFloat) -> some View {
+        title(text, size)
+            .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func title(_ words: String, _ size: CGFloat) -> Text {
+        Text(verbatim: words)
             .font(.booth(size, weight: .bold))
     }
 }
@@ -156,6 +183,10 @@ struct BoothUpNextBlock: View {
     let metrics: BoothMetrics
     /// On the tabletop's standing half: the note on one line, nothing to tap.
     var isStanding = false
+    /// Whole lines left off the bottom where the column is too short for all of them (iPhone landscape with a
+    /// long Now): 1 leaves off the note, 2 the technique and flames as well. The title and the cues always
+    /// show, and a tap on the block brings back what's left off (`isNoteExpanded`).
+    var dropping = 0
     @Binding var isNoteExpanded: Bool
 
     @Environment(BoothModel.self) private var booth
@@ -168,22 +199,21 @@ struct BoothUpNextBlock: View {
     }
 
     var body: some View {
+        if dropping > 0 {
+            block
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    withAnimation(Motion.standard.current) { isNoteExpanded = true }
+                }
+        } else {
+            block
+        }
+    }
+
+    private var block: some View {
         VStack(alignment: .leading, spacing: metrics.space(6)) {
-            // Up Next never breaks: in a column too narrow for the line, the key and BPM go under it.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    BoothLabel(.boothLabelUpNext, metrics)
-                        .fixedSize()
-                    Spacer(minLength: 8)
-                    headerFacts
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    BoothLabel(.boothLabelUpNext, metrics)
-                        .fixedSize()
-                    headerFacts
-                }
-            }
-            .padding(.leading, metrics.gutter)
+            head
+                .padding(.leading, metrics.gutter)
             BoothGutterRow(
                 star: BoothStar(
                     key: link?.nextKey ?? song.effectiveKey, diameter: metrics.star(9),
@@ -215,8 +245,12 @@ struct BoothUpNextBlock: View {
                         cues(link, nearing: isNearing(link, at: context.date))
                     }
                 }
-                how
-                note
+                if dropping < 2 {
+                    how
+                }
+                if dropping < 1 {
+                    note
+                }
             }
             .padding(.leading, metrics.gutter)
         }
@@ -224,6 +258,31 @@ struct BoothUpNextBlock: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: spoken))
         .accessibilityIdentifier("booth.upNext")
+    }
+
+    /// "Up Next" with the key it plays in and the BPM on the right. Up Next never breaks: in a column too
+    /// narrow for the line, the key and BPM go under it. On the tabletop's standing half it's always the one
+    /// line, so its label shares Now's baseline (rule 3).
+    @ViewBuilder
+    private var head: some View {
+        let line = HStack(alignment: .firstTextBaseline, spacing: 8) {
+            BoothLabel(.boothLabelUpNext, metrics)
+                .fixedSize()
+            Spacer(minLength: 8)
+            headerFacts
+        }
+        if isStanding {
+            line
+        } else {
+            ViewThatFits(in: .horizontal) {
+                line
+                VStack(alignment: .leading, spacing: 6) {
+                    BoothLabel(.boothLabelUpNext, metrics)
+                        .fixedSize()
+                    headerFacts
+                }
+            }
+        }
     }
 
     /// The two facts the hop turns on, as its row showed them a tap ago: the key it plays in (the fork when
@@ -383,6 +442,38 @@ struct BoothUpNextBlock: View {
     }
 }
 
+/// The room a full Up Next takes on the tabletop's standing half, drawn nowhere: its head, a one-line title,
+/// the cues, the how and a one-line note, at the current text size. The standing half keeps this much height
+/// whether or not there's an Up Next, so Now stays where it is as Up Next comes and goes (booth.md, the
+/// reshoot gate's fix 2). Its first baseline is the head's, as Up Next's is.
+struct BoothUpNextRoom: View {
+    let metrics: BoothMetrics
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: metrics.space(6)) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                BoothLabel(.boothLabelUpNext, metrics)
+                line(metrics.headFacts, .semibold, design: .monospaced)
+            }
+            line(metrics.upNext, .bold)
+            line(metrics.cues, .semibold)
+            // The how's flames stand a little taller than its words.
+            HStack(alignment: .firstTextBaseline, spacing: metrics.space(10)) {
+                line(metrics.note)
+                BoothFlames(rating: 1, size: metrics.note * 0.9)
+            }
+            line(metrics.note)
+        }
+        .hidden()
+        .accessibilityHidden(true)
+    }
+
+    private func line(_ size: CGFloat, _ weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
+        Text(verbatim: "Mg")
+            .font(.booth(size, weight: weight, design: design))
+    }
+}
+
 /// An option: In the Set, Proven or Could Work, as one line of type led by its star (docs/design/booth.md,
 /// The look). The title, then the key's code, the BPM and the flames in fixed trailing columns (40, 36 and
 /// 52pt on iPhone). Mix check's guesses are quieter: a hollow star, a title two smaller at 85%, no flames,
@@ -431,18 +522,45 @@ struct BoothOptionRow: View {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                                 BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                                trailing
+                                trailing(band: oneLine)
+                            }
+                        }
+                    } else if oneLine, let prediction {
+                        // The title wins (the reshoot gate's polish 8): when it and its band's word don't both
+                        // fit on the line, the word goes under the title, as the reason line does on the iPad,
+                        // and the row grows.
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
+                                title
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                columns(band: true)
+                            }
+                            VStack(alignment: .leading, spacing: metrics.space(3)) {
+                                HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
+                                    title
+                                        .lineLimit(2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .layoutPriority(-1)
+                                    columns(band: false)
+                                }
+                                bandWord(prediction)
                             }
                         }
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
-                            // In two columns a title wraps to a second line before it's cut (booth.md, rulings).
-                            title
-                                .lineLimit(metrics.isTwoColumns ? 2 : 1)
-                                .fixedSize(horizontal: false, vertical: metrics.isTwoColumns)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .layoutPriority(-1)
-                            columns
+                            Group {
+                                if metrics.isTwoColumns {
+                                    wrappingTitle
+                                } else {
+                                    title.lineLimit(1)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .layoutPriority(-1)
+                            columns(band: oneLine)
                         }
                     }
                 }
@@ -465,14 +583,44 @@ struct BoothOptionRow: View {
     }
 
     private var title: some View {
+        titleText(scale: 1)
+    }
+
+    private func titleText(scale: CGFloat) -> some View {
         Text(verbatim: song.display.title)
-            .font(.booth(titleSize, weight: .semibold))
+            .font(.booth((titleSize * scale).rounded(), weight: .semibold))
             .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.85))
     }
 
+    /// In two columns a title wraps to a second line before it's cut (booth.md, rulings), and only between its
+    /// words: where its widest word doesn't fit the column (open flat landscape's "Lemonad / e Lido"), it
+    /// shrinks to 85% first. Narrower still, it breaks where it must.
+    private var wrappingTitle: some View {
+        ViewThatFits(in: .horizontal) {
+            wordWrapped(scale: 1)
+            wordWrapped(scale: 0.85)
+            titleText(scale: 0.85)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func wordWrapped(scale: CGFloat) -> some View {
+        BoothWordWrap {
+            // One word a line: as wide as the widest word.
+            Text(verbatim: song.display.title.replacingOccurrences(of: " ", with: "\n"))
+                .font(.booth((titleSize * scale).rounded(), weight: .semibold))
+                .fixedSize()
+                .hidden()
+                .accessibilityHidden(true)
+            titleText(scale: scale)
+                .lineLimit(2)
+        }
+    }
+
     /// The key, the BPM and the flames in their fixed columns, so they line up down the list. A guess's
-    /// flames column stays empty, keeping its width; on one line it has the band's word.
-    private var columns: some View {
+    /// flames column stays empty, keeping its width; with `band` (one line) it has the band's word.
+    private func columns(band: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                 .frame(minWidth: metrics.length(40), alignment: .trailing)
@@ -480,26 +628,31 @@ struct BoothOptionRow: View {
             BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
                 .frame(minWidth: metrics.length(36), alignment: .trailing)
                 .accessibilityIdentifier("booth.option.fact")
-            trailing
+            trailing(band: band)
                 .frame(minWidth: metrics.length(52), alignment: .leading)
         }
         .fixedSize()
     }
 
     @ViewBuilder
-    private var trailing: some View {
+    private func trailing(band: Bool) -> some View {
         if let prediction {
-            if oneLine {
-                Text(verbatim: prediction.band)
-                    .font(.booth(metrics.reason, weight: .semibold))
-                    .foregroundStyle(prediction.bandColor.color)
-                    .fixedSize()
+            if band {
+                bandWord(prediction)
             } else {
                 Color.clear.frame(width: 1, height: 1)
             }
         } else {
             BoothFlames(rating: link?.rating.value ?? 0, size: metrics.facts * 0.85)
         }
+    }
+
+    /// A guess's band as its word alone, on the tabletop's flat half: "Needs a trick", semibold in its colour.
+    private func bandWord(_ prediction: BoothPrediction) -> some View {
+        Text(verbatim: prediction.band)
+            .font(.booth(metrics.reason, weight: .semibold))
+            .foregroundStyle(prediction.bandColor.color)
+            .fixedSize()
     }
 
     private var spoken: String {
@@ -512,6 +665,28 @@ struct BoothOptionRow: View {
             parts.append(String(localized: .ratingSpoken(link.rating.value)))
         }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A wrapping title that ViewThatFits takes by its widest word rather than its one-line width, so it fits
+/// wherever each word fits on a line. The first subview is that word (hidden), the second the title.
+private struct BoothWordWrap: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let widest = subviews[0].sizeThatFits(.unspecified).width
+        let text = subviews[1].sizeThatFits(ProposedViewSize(width: proposal.width ?? widest, height: nil))
+        return CGSize(width: proposal.width == nil ? widest : text.width, height: text.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: .unspecified)
+        subviews[1].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
+
+    /// The title's own baselines, so the row's key and BPM sit on its first line.
+    func explicitAlignment(
+        of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) -> CGFloat? {
+        bounds.minY + subviews[1].dimensions(in: ProposedViewSize(width: bounds.width, height: nil))[guide]
     }
 }
 

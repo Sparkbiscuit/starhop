@@ -314,6 +314,20 @@ enum BoothText {
         return date.formatted(date: .omitted, time: .shortened)
     }
 
+    /// A title that ends in a parenthetical, split before it: "I Follow Rivers (The Magician Remix)" is "I
+    /// Follow Rivers" and "(The Magician Remix)". Nil with no closing parenthetical, nothing before it, or
+    /// parentheses that don't pair up inside it.
+    static func parentheticalSplit(_ title: String) -> (head: String, parenthetical: String)? {
+        let whole = title.trimmingCharacters(in: .whitespaces)
+        guard whole.hasSuffix(")"), let open = whole.range(of: " (", options: .backwards) else { return nil }
+        let head = whole[..<open.lowerBound].trimmingCharacters(in: .whitespaces)
+        let parenthetical = String(whole[whole.index(after: open.lowerBound)...])
+        let opens = parenthetical.filter { $0 == "(" }.count
+        let closes = parenthetical.filter { $0 == ")" }.count
+        guard !head.isEmpty, parenthetical.count > 2, opens == closes else { return nil }
+        return (head, parenthetical)
+    }
+
     /// Facts said as a list, "Echo out, 8 bars": commas, never a chain joined by " · " (art-bar.md, 13).
     static func list(_ words: [String]) -> String {
         words.formatted(.list(type: .and, width: .narrow))

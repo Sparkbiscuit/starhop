@@ -3715,6 +3715,18 @@
         }
       }
     },
+    "importHome.dropAnywhere" : {
+      "comment" : "Add Songs (iPad and Mac), centred under the ways in: a file dropped anywhere on the window imports it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or drop a file anywhere in this window."
+          }
+        }
+      }
+    },
     "importHome.dropZone.fileTitle" : {
       "comment" : "Import page (iPad and Mac): the drop zone's title.",
       "extractionState" : "manual",

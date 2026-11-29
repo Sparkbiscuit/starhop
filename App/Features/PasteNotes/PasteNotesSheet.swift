@@ -7,9 +7,11 @@ import UIKit
 /// Paste Notes (docs/plans/sprint-2026-11-17.md; the web's Notes import): paste the rough notes he'd have
 /// kept in Notes ("Ritual > Saving Up 🔥🔥🔥"), check what Starhop made of them, and import.
 ///
-/// 1. **The notes.** A text box, Paste (the system's paste button, so there's no permission banner), a
-///    two-line reminder of the shorthand (`>` links, a line starting with `>` carries on, `x`, `vs` and `/`
-///    make a mashup, each 🔥 rates the link) and Read Notes.
+/// 1. **The notes.** A text box, Paste under it at the leading edge (the system's paste button, so there's no
+///    permission banner, borderless with its glyph), a two-line reminder of the shorthand (`>` links, a line
+///    starting with `>` carries on, `x`, `vs` and `/` make a mashup, each 🔥 rates the link), and Read Notes
+///    in the confirm place: the word in `goldText` in the bar, as Save is in Jot (docs/design/desk/
+///    2026-11-28-app-audit.md, 8). No pills side by side, no bar of buttons under the text.
 /// 2. **The review.** Every line with what it matched: a library song, an Apple Music song (with its cover),
 ///    or "New song" as typed. Library songs come first, so lines naming songs he has don't wait on Apple
 ///    Music; the rest are matched three at a time ("Matching 3 of 12"). A line's menu changes it: the other
@@ -21,7 +23,8 @@ import UIKit
 /// It reads `AppleMusic`, `LibraryModel`, `LibraryActions` and `AppModel` from the environment; `onDone`
 /// closes it. Present it with `.pasteNotesSheet(isPresented:)`.
 ///
-/// - iPhone and iPad: a navigation stack in the sheet, the buttons in the bar and over the bottom.
+/// - iPhone and iPad: a navigation stack in the sheet, the buttons in the bar (and over the bottom after the
+///   notes page).
 /// - Mac: a 520×640 sheet with its own header and footer, like Jot's.
 struct PasteNotesSheet: View {
     let onDone: () -> Void
@@ -35,7 +38,6 @@ struct PasteNotesSheet: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(AppModel.self) private var app
     @Environment(\.proGate) private var proGate
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var model = PasteNotesModel()
     /// The pages pushed over the text, last on top.
     @State private var pages: [Page] = []
@@ -104,18 +106,7 @@ struct PasteNotesSheet: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(role: .cancel) { onDone() }
                     }
-                }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    NotesBottomBar {
-                        // One under the other at accessibility sizes: side by side, Read Notes broke a few
-                        // letters to a line (audit 2026-11-18 night).
-                        (dynamicTypeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(spacing: 10))
-                            : AnyLayout(HStackLayout(spacing: 12))) {
-                            pasteButton
-                            readButton
-                        }
-                    }
+                    ToolbarItem(placement: .primaryAction) { readButton }
                 }
                 .navigationDestination(for: Page.self) { page in
                     switch page {
@@ -197,12 +188,12 @@ struct PasteNotesSheet: View {
         HStack(spacing: 8) {
             switch pages.last {
             case nil:
-                pasteButton
                 Spacer(minLength: 0)
                 Button(role: .cancel) { onDone() }
                     .keyboardShortcut(.cancelAction)
                     .buttonStyle(.glass)
                 readButton
+                    .buttonStyle(.glass)
             case .review?:
                 Button { pop() } label: { Text(.commandBack) }
                     .keyboardShortcut(.cancelAction)
@@ -254,6 +245,9 @@ struct PasteNotesSheet: View {
                     // Centred, so it needs no alignment with the text box's own insets.
                     Text(.pasteNotesExample)
                         .font(.body)
+                        // An example, not words to read: at accessibility sizes it stays the largest standard
+                        // size, so all three lines fit the box rather than ending in "…" after the first.
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.ink2)
                         .padding(24)
@@ -264,6 +258,7 @@ struct PasteNotesSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.surface1, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.hairline))
+            pasteButton
             VStack(alignment: .leading, spacing: 4) {
                 Text(.pasteNotesHintLink)
                 Text(.pasteNotesHintMashup)
@@ -287,6 +282,10 @@ struct PasteNotesSheet: View {
         .onChange(of: model.text) { model.clearEmptyNote() }
     }
 
+    /// The system's paste button (no permission banner), borderless: its glyph and the word, under the text box
+    /// at the leading edge. Not a pill. On iOS the system's control always draws its own fill, in the tint, and
+    /// pastes only while it's legible; tinted the night it sits on, the fill can't be seen, and the words keep
+    /// the system's contrast.
     private var pasteButton: some View {
         PasteButton(payloadType: String.self) { strings in
             let pasted = strings.joined(separator: "\n")
@@ -294,22 +293,38 @@ struct PasteNotesSheet: View {
             model.text = model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? pasted : model.text + "\n\n" + pasted
         }
         .labelStyle(.titleAndIcon)
-        // Not gold: the system draws the words white, which would be white on gold.
-        .tint(Color.surface3)
-        .controlSize(.large)
-        // A capsule like Read Notes beside it, not the system's rounded square.
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.borderless)
+        #if os(iOS)
+        .tint(Color.nightNavy)
+        // The unseen fill's inset, given back, so the glyph lines up with the text box and the hints.
+        .padding(.leading, -12)
+        #else
+        .tint(Color.goldText)
+        #endif
         .accessibilityIdentifier("pasteNotes.paste")
     }
 
+    private var hasText: Bool {
+        !model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Read Notes, the confirm word: `goldText` semibold, as Jot's Save. In the bar on iPhone and iPad (the
+    /// sheet's gold tint), and beside Cancel at the Mac's foot. Waits dimmed until there's text.
     private var readButton: some View {
-        NotesGoldButton(title: .pasteNotesRead) {
+        Button {
             if model.read(music: music, library: library) {
                 isEditing = false
                 withAnimation(Motion.standard.current) { pages = [.review] }
             }
+        } label: {
+            Text(.pasteNotesRead)
+                .fontWeight(.semibold)
+                #if os(macOS)
+                .foregroundStyle(hasText ? Color.goldText : Color.ink3)
+                #endif
         }
-        .disabled(model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .disabled(!hasText)
+        .keyboardShortcut(.return, modifiers: .command)
         .accessibilityIdentifier("pasteNotes.read")
     }
 

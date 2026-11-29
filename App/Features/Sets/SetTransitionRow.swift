@@ -9,17 +9,19 @@ import SwiftUI
 ///   flames (or its status when it has none), then its technique and the note's first words, one line ending
 ///   in an ellipsis: "Key +1, +0.9%  🔥🔥🔥🔥  Blend, warm-up into the first peak". A tap opens the
 ///   transition: the sheet on iPhone, the inspector elsewhere, where the line stays selected in `surface3`.
-/// - **An unsaved pair** shows the mix check as Booth's band line, "Should work: 126 to 128 BPM (+1.6%), …",
-///   against the set's energy slope at that spot, and trailing, "Save Transition" in `goldText`, a word.
-///   With no tempo and no key to go on, the relation's words instead. A tap saves the pair as an idea, with a
-///   light impact, then opens it.
+/// - **An unsaved pair** shows the mix check against the set's energy slope at that spot, on two lines
+///   always: the band's word ("Should work") with "Save Transition" trailing in `goldText`, a word, and under
+///   them the reason in `ink2`, up to two lines, cut at a word ("126 to 128 BPM (+1.6%), 8A to 9A"). With no
+///   tempo and no key to go on, the relation's words and Save Transition, on one line. A tap saves the pair
+///   as an idea, with a light impact, then opens it.
 /// - **When the pair changes** (a song moved above or below it) the old line fades out, then the new one
 ///   fades in, so no frame shows two lines in one place. A change to the same pair (a rating) shows at once.
-/// - At accessibility sizes it takes two lines: the relation and flames (or the band line), then the rest.
+/// - At accessibility sizes a saved pair takes two lines: the relation and flames, then the rest; an unsaved
+///   pair's reason may take three.
 ///
-/// 26pt tall. On touch the button is 44pt tall, reaching over the song lines around it without moving
-/// anything. VoiceOver reads "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of 5. Blend." or "... Not
-/// saved.", with the action Edit Transition or Save Transition.
+/// A saved pair's line is 26pt tall. On touch the button is at least 44pt tall, reaching over the song lines
+/// around it without moving anything. VoiceOver reads "Wasted to Ritual. Clash, up 2.7 percent. Rated 3 of
+/// 5. Blend." or "... Not saved.", with the action Edit Transition or Save Transition.
 struct SetTransitionRow: View {
     /// The upper song's slot ID, for the identifier.
     let itemID: String
@@ -165,60 +167,101 @@ struct SetTransitionRow: View {
 
     @ViewBuilder
     private func content(_ line: Line) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if let result = mixCheck(line) {
+            unsaved(result, line: line)
+        } else if dynamicTypeSize.isAccessibilitySize {
             stackedContent(line)
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 arrow
-                if let result = mixCheck(line) {
-                    MixCheckSummary(result: result, from: line.from, to: line.to, lines: 1)
-                        .layoutPriority(1)
+                words(line)
+                    .layoutPriority(3)
+                if let transition = line.transition {
+                    marks(transition)
+                    if let how = Self.how(transition) {
+                        Text(verbatim: how)
+                            .font(.footnote)
+                            .setSecondaryText()
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                    Spacer(minLength: 0)
+                } else {
                     Spacer(minLength: 8)
                     save
                         .layoutPriority(3)
-                } else {
-                    words(line)
-                        .layoutPriority(3)
-                    if let transition = line.transition {
-                        marks(transition)
-                        if let how = Self.how(transition) {
-                            Text(verbatim: how)
-                                .font(.footnote)
-                                .setSecondaryText()
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                        }
-                        Spacer(minLength: 0)
-                    } else {
-                        Spacer(minLength: 8)
-                        save
-                            .layoutPriority(3)
-                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    /// Accessibility sizes: the relation and flames (or the band line), then the technique and note, or Save
-    /// Transition, on a line of their own. Whatever doesn't fit wraps rather than run past the screen's edge
-    /// (the M1 gate: at AX5 a chip ran off the edge and the list centred the too-wide row).
+    /// An unsaved pair the mix check has words for, two lines always, so every unsaved pair reads as one kind
+    /// (rows.md, the rows gate's fix 1). First the band's word, semibold in its colour with no colon, and Save
+    /// Transition trailing on its baseline; under it, from the band word's leading edge to the trailing
+    /// margin, the reason in `ink2`, up to two lines (three at accessibility sizes), cut at a word. Where the
+    /// band word and Save Transition don't share a line (the largest sizes), Save Transition goes under the
+    /// word.
+    private func unsaved(_ result: MixCheckResult, line: Line) -> some View {
+        let large = dynamicTypeSize.isAccessibilitySize
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            arrow
+            VStack(alignment: .leading, spacing: 2) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        bandWord(result)
+                        Spacer(minLength: 8)
+                        save
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        bandWord(result)
+                        save
+                    }
+                }
+                let reason = Self.sentence(MixCheckText.reason(result, from: line.from, to: line.to))
+                if !reason.isEmpty {
+                    WordCutText(text: reason, lines: large ? 3 : 2, font: .footnote)
+                        .setSecondaryText()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+        .padding(.vertical, large ? 4 : 3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "Should work", "Needs a trick": the band alone, semibold in its colour.
+    @ViewBuilder
+    private func bandWord(_ result: MixCheckResult) -> some View {
+        if let word = MixCheckText.bandWord(result) {
+            Text(word)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(MixCheckText.color(result.band))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+        }
+    }
+
+    /// The reason on a line of its own starts as a sentence does: "Ride the pitch, 112 to 118 BPM".
+    private static func sentence(_ words: String) -> String {
+        words.prefix(1).uppercased() + words.dropFirst()
+    }
+
+    /// Accessibility sizes: the relation and flames, then the technique and note, or Save Transition, on a
+    /// line of their own. Whatever doesn't fit wraps rather than run past the screen's edge (the M1 gate: at
+    /// AX5 a chip ran off the edge and the list centred the too-wide row).
     private func stackedContent(_ line: Line) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             arrow
             VStack(alignment: .leading, spacing: 4) {
-                if let result = mixCheck(line) {
-                    MixCheckSummary(result: result, from: line.from, to: line.to)
-                } else {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            words(line, wraps: true)
-                            if let transition = line.transition { marks(transition) }
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            words(line, wraps: true)
-                            if let transition = line.transition { marks(transition) }
-                        }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        words(line, wraps: true)
+                        if let transition = line.transition { marks(transition) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        words(line, wraps: true)
+                        if let transition = line.transition { marks(transition) }
                     }
                 }
                 if let transition = line.transition {
@@ -372,6 +415,68 @@ struct SetTransitionRow: View {
             parts.append(String(localized: .setBetweenNotSaved))
         }
         return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+}
+
+/// Words that end at a word, never inside one: all of them when they fit in `lines` lines at the width
+/// offered, else as many whole words as fit, then an ellipsis ("Should work: 112 to 1…" was cut mid-number;
+/// rows.md, the rows gate's fix 1). As tall as the lines it takes.
+private struct WordCutText: View {
+    let text: String
+    let lines: Int
+    let font: Font
+
+    var body: some View {
+        LinesHigh {
+            // The longest that fits in the height offered, which is `lines` lines.
+            ViewThatFits(in: .vertical) {
+                ForEach(Self.cuts(of: text), id: \.self) { cut in
+                    Text(verbatim: cut)
+                        .font(font)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            // The height `lines` lines take in this type; drawn nowhere.
+            Text(verbatim: Array(repeating: "M", count: max(1, lines)).joined(separator: "\n"))
+                .font(font)
+                .hidden()
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The whole text, then each shorter run of whole words with an ellipsis, down to the first word. A cut
+    /// drops the comma or colon it would end on.
+    static func cuts(of text: String) -> [String] {
+        let words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+        guard words.count > 1 else { return [text] }
+        var cuts = [text]
+        for count in stride(from: words.count - 1, through: 1, by: -1) {
+            var cut = words.prefix(count).joined(separator: " ")
+            while let last = cut.last, ",;:".contains(last) { cut.removeLast() }
+            cuts.append(cut + "\u{2026}")
+        }
+        return cuts
+    }
+}
+
+/// Offers its first subview the height of its second (which is hidden), at the width it's offered, and takes
+/// the first's size: how `WordCutText` asks its `ViewThatFits` for a number of lines.
+private struct LinesHigh: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else { return .zero }
+        return subviews[0].sizeThatFits(offer(width: proposal.width, subviews))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: offer(width: bounds.width, subviews))
+        subviews[1].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
+
+    private func offer(width: CGFloat?, _ subviews: Subviews) -> ProposedViewSize {
+        let limit = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        // A point's grace, so lines that fit exactly aren't refused for a rounding.
+        return ProposedViewSize(width: width, height: limit + 1)
     }
 }
 

@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// Import (docs/design/m1-screens.md, Import (iPad and Mac)): the sidebar's Import row. A drop zone and
-/// Open Backup…, in one centred column at most 520pt wide, sitting a third of the way down the page (the
-/// free room above the column is half the room below it). It follows the system appearance and is titled
-/// "Import". Other sources show only once they work (art bar, rule 11): on the Mac, Import from djay
-/// (`DjayImportRow`).
+/// Add Songs (docs/design/path-and-add.md, Add Songs): the ways in as a list of type on the night, the same
+/// rows as onboarding's page 4 (`AddChoices`, `WayInRow`), in one centred column 420pt wide (growing with the
+/// text at larger sizes, up to the room there is), sitting a third of the way down the page (the free room
+/// above the column is half the room below it). No capsules, no gold fill and no drop box.
 ///
-/// It adds no import logic: the zone and the gold button both ask the window's `ImportModel` for its file
-/// picker (`presentImporter`), a file dropped anywhere on the window imports through `RootView`'s drop
-/// destination, with the existing drop overlay taking over while it's dragged over, and a file's result
-/// shows in the same import sheet as from anywhere else. The zone shows the sheet's own in-progress state
-/// ("Opening backup…" with a spinner) once a read has taken 300ms, when the sheet comes up too.
+/// On iPad and the Mac, 36pt under the list, the drop line: the tray glyph and "Or drop a file anywhere in
+/// this window." A file dropped anywhere on the window still imports through `RootView`'s drop destination,
+/// with the existing drop overlay lighting the window while it's dragged over. While a file is read, the
+/// import sheet's own in-progress state ("Reading the file…" with a spinner) takes the drop line's place,
+/// once the read has taken 300ms, as the sheet comes up too. The iPhone has no drop line, only that state.
+/// Import from djay shows its own spinner in its row.
 struct ImportScreen: View {
     @Environment(ImportModel.self) private var importer
 
@@ -39,177 +39,100 @@ struct ImportScreen: View {
         #endif
     }
 
-    /// Every way in, Jot first in gold (the most common way songs arrive), then Apple Music, Paste Notes,
-    /// a file and djay on the Mac, as the empty states list them, with the drop zone under them for files
-    /// (docs/design/usability-1.md, 5).
+    /// The ways in, then the drop line (or the read under way) under them.
     private var column: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 0) {
             AddChoices()
-            ImportDropZone()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("importHome.ways")
+            ImportDropLine()
         }
-        .frame(maxWidth: 520)
         .padding(.horizontal, 20)
     }
 }
 
-#if os(macOS)
-/// Import from djay (Mac), the first source in the "From" list under Open Backup… (docs/design/m1-screens.md,
-/// Import: "a 'From' list under the zone as each source lands"). Plain and native: a full-width row on
-/// `surface1`, radius 16 with a hairline, lifting to `surface2` under the pointer; a glyph, "Import from djay"
-/// and one line on what comes in; the non-affiliation line under it (docs/spec/legal.md). A click reads the
-/// djay library on this Mac (`ImportModel.importFromDjay`) and the result shows in the import sheet; while it
-/// reads, a spinner fades in where the glyph was.
-private struct DjayImportRow: View {
-    @Environment(ImportModel.self) private var importer
-
-    private var isReading: Bool {
-        importer.isBusy && importer.origin == .djay
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                importer.importFromDjay()
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack {
-                        if isReading {
-                            ProgressView()
-                                .controlSize(.small)
-                                .transition(.opacity)
-                        } else {
-                            Image(systemName: "music.note.list")
-                                .font(.title3)
-                                .foregroundStyle(.ink2)
-                                .transition(.opacity)
-                        }
-                    }
-                    .frame(width: 28, height: 28)
-                    .animation(Motion.standard, value: isReading)
-                    .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(.importHomeDjayTitle)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(.importHomeDjaySubtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.ink2)
-                    }
-                    .lineLimit(1)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(SourceRowStyle())
-            .disabled(importer.isBusy)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("importHome.djay")
-
-            Text(.importHomeDjayNotAffiliated)
-                .font(.footnote)
-                .foregroundStyle(.ink2)
-                .padding(.horizontal, 16)
-        }
-    }
-}
-
-/// A source row's fill and outline: `surface1` with a hairline, `surface2` under the pointer or pressed.
-private struct SourceRowStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        SourceRowChrome(configuration: configuration)
-    }
-}
-
-private struct SourceRowChrome: View {
-    let configuration: ButtonStyleConfiguration
-
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovering = false
-
-    private static let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-
-    private var isLifted: Bool {
-        isEnabled && (isHovering || configuration.isPressed)
-    }
-
-    var body: some View {
-        configuration.label
-            .background(isLifted ? Color.surface2 : Color.surface1, in: Self.shape)
-            .overlay(Self.shape.strokeBorder(Color.hairline))
-            .contentShape(Self.shape)
-            .onHover { isHovering = $0 }
-            .animation(Motion.standard, value: isLifted)
-    }
-}
-#endif
-
-/// The drop zone: a button, radius 24 and at least 220pt tall, with a 1.5pt dashed `ink3` outline and no
-/// fill. Under the pointer the outline goes `ink2` and the zone fills with `surface1` at 50%. A click runs
-/// Open Backup…. Inside, the arrow, "Drop a backup here" and the approved line about the files Starhop
-/// opens; while a backup is being read, a spinner and "Opening backup…" instead (the old words fade out
-/// before the new ones fade in, with no frame showing two texts).
-private struct ImportDropZone: View {
+/// Under the ways: on iPad and the Mac, "Or drop a file anywhere in this window." with the tray glyph, 14
+/// `ink2`, centred, 36pt under the list. While a file is read, a spinner and "Reading the file…" in its
+/// place, on every device (the old words fade out before the new ones fade in, with no frame showing two
+/// texts). Nothing to tap: a drop goes anywhere on the window, and Import a File… is the row above.
+private struct ImportDropLine: View {
     @Environment(ImportModel.self) private var importer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .title3) private var glyphSize: CGFloat = 40
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @ScaledMetric(relativeTo: .subheadline) private var textSize: CGFloat = 14
+    @ScaledMetric(relativeTo: .subheadline) private var glyphSize: CGFloat = 15
+    #endif
 
     /// A file being read: Import from djay shows its own spinner in its row.
     private var isReading: Bool {
         importer.isBusy && importer.isReadingVisible && importer.origin != .djay
     }
 
-    var body: some View {
-        Button {
-            importer.presentImporter()
-        } label: {
-            ZStack {
-                if isReading {
-                    reading
-                        .transition(swap)
-                } else {
-                    idle
-                        .transition(swap)
-                }
-            }
-            .animation(swapAnimation, value: isReading)
-            .padding(24)
-            .frame(maxWidth: .infinity, minHeight: 220)
-        }
-        .buttonStyle(DropZoneStyle())
-        .disabled(importer.isBusy)
-        .accessibilityHint(Text(.addImportFile))
-        .accessibilityIdentifier("importHome.dropZone")
+    /// Where there's room for another app beside this one to drag a file from: a window regular across
+    /// (as the empty states' drop hint).
+    private var showsDropLine: Bool {
+        #if os(macOS)
+        true
+        #else
+        sizeClass == .regular
+        #endif
     }
 
-    private var idle: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "square.and.arrow.down")
-                .font(.system(size: glyphSize, weight: .regular))
-                .foregroundStyle(.ink2)
-                .accessibilityHidden(true)
-            VStack(spacing: 4) {
-                Text(.importHomeDropZoneFileTitle)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(.importErrorUnsupportedMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(.ink2)
+    var body: some View {
+        ZStack {
+            if isReading {
+                reading
+                    .transition(swap)
+            } else if showsDropLine {
+                dropLine
+                    .transition(swap)
             }
         }
+        .animation(swapAnimation, value: isReading)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 36)
+    }
+
+    private var font: Font {
+        #if os(macOS)
+        .subheadline
+        #else
+        .system(size: textSize)
+        #endif
+    }
+
+    private var dropLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "tray.and.arrow.down")
+                #if os(iOS)
+                .font(.system(size: glyphSize))
+                #else
+                .font(.subheadline)
+                #endif
+                .accessibilityHidden(true)
+            Text(.importHomeDropAnywhere)
+                .font(font)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Color.ink2)
         .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("importHome.dropLine")
     }
 
     /// The import sheet's own reading state.
     private var reading: some View {
-        VStack(spacing: 14) {
+        HStack(alignment: .center, spacing: 10) {
             ProgressView()
-                .controlSize(.large)
+                .controlSize(.small)
             Text(importer.origin == .file ? LocalizedStringResource.importReadingFile : .importReading)
-                .font(.headline)
-                .foregroundStyle(.ink2)
+                .font(font)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .foregroundStyle(Color.ink2)
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
     }
 
     private var swapAnimation: Animation {
@@ -226,126 +149,13 @@ private struct ImportDropZone: View {
     }
 }
 
-/// The zone's outline and fills. Hover and press lift the fill; a disabled zone (a read in progress) stays
-/// as it is.
-private struct DropZoneStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        DropZoneChrome(configuration: configuration)
-    }
-}
-
-private struct DropZoneChrome: View {
-    let configuration: ButtonStyleConfiguration
-
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.colorSchemeContrast) private var contrast
-    @State private var isHovering = false
-
-    private static let radius: CGFloat = 24
-
-    private var isLifted: Bool {
-        isEnabled && (isHovering || configuration.isPressed)
-    }
-
-    var body: some View {
-        configuration.label
-            .background {
-                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-                    .fill(Color.surface1.opacity(isLifted ? 0.5 : 0))
-            }
-            .overlay {
-                // Dashes go `ink2` under Increase Contrast, as every dashed stroke does.
-                DashedOutline(radius: Self.radius)
-                    .fill(isLifted || contrast == .increased ? Color.ink2 : Color.ink3)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
-            .onHover { isHovering = $0 }
-            .animation(Motion.standard, value: isLifted)
-    }
-}
-
-/// A rounded rectangle's dashed outline, 1.5pt of [8, 6], with the dashes stretched a hair so a whole
-/// number of them goes round and none is short where the line meets itself (as the drop overlay's frame
-/// does). Fill it for the stroke.
-private struct DashedOutline: Shape {
-    let radius: CGFloat
-
-    private static let lineWidth: CGFloat = 1.5
-    private static let dash: (on: CGFloat, off: CGFloat) = (8, 6)
-
-    func path(in rect: CGRect) -> Path {
-        let outline = RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .path(in: rect.insetBy(dx: Self.lineWidth / 2, dy: Self.lineWidth / 2))
-        let period = Self.dash.on + Self.dash.off
-        let length = Self.length(of: outline)
-        var pattern = [Self.dash.on, Self.dash.off]
-        if length > period {
-            let stretch = length / (length / period).rounded() / period
-            pattern = [Self.dash.on * stretch, Self.dash.off * stretch]
-        }
-        return outline.strokedPath(StrokeStyle(lineWidth: Self.lineWidth, lineCap: .butt, dash: pattern))
-    }
-
-    /// The path's length, with each curve measured along 24 chords.
-    private static func length(of path: Path) -> CGFloat {
-        var total: CGFloat = 0
-        var current = CGPoint.zero
-        var start = CGPoint.zero
-        func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(b.x - a.x, b.y - a.y) }
-        func sampled(_ point: (CGFloat) -> CGPoint) -> CGFloat {
-            var sum: CGFloat = 0
-            var last = point(0)
-            for step in 1...24 {
-                let next = point(CGFloat(step) / 24)
-                sum += distance(last, next)
-                last = next
-            }
-            return sum
-        }
-        path.forEach { element in
-            switch element {
-            case let .move(to: point):
-                current = point
-                start = point
-            case let .line(to: point):
-                total += distance(current, point)
-                current = point
-            case let .quadCurve(to: point, control: control):
-                let origin = current
-                total += sampled { t in
-                    let u = 1 - t
-                    return CGPoint(
-                        x: u * u * origin.x + 2 * u * t * control.x + t * t * point.x,
-                        y: u * u * origin.y + 2 * u * t * control.y + t * t * point.y
-                    )
-                }
-                current = point
-            case let .curve(to: point, control1: control1, control2: control2):
-                let origin = current
-                total += sampled { t in
-                    let u = 1 - t
-                    let a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
-                    return CGPoint(
-                        x: a * origin.x + b * control1.x + c * control2.x + d * point.x,
-                        y: a * origin.y + b * control1.y + c * control2.y + d * point.y
-                    )
-                }
-                current = point
-            case .closeSubpath:
-                total += distance(current, start)
-                current = start
-            }
-        }
-        return total
-    }
-}
-
 #if DEBUG
 #Preview("Dark") {
     NavigationStack {
         ImportScreen()
     }
     .environment(ImportModel(library: LibraryModel()))
+    .environment(AppModel())
     .preferredColorScheme(.dark)
 }
 
@@ -354,6 +164,7 @@ private struct DashedOutline: Shape {
         ImportScreen()
     }
     .environment(ImportModel(library: LibraryModel()))
+    .environment(AppModel())
     .preferredColorScheme(.light)
 }
 #endif

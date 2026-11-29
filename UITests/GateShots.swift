@@ -143,7 +143,7 @@ final class GateShots: StarhopUITestCase {
         app.terminate()
 
         app = try launch(.nicks, "-StarhopSection", "import")
-        waitFor(byID(app, "importHome.dropZone"), "the Import page", settle: 1.5)
+        waitFor(byID(app, "importHome.ways"), "the Import page", settle: 1.5)
         attachShot("import")
     }
 

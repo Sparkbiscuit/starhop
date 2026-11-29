@@ -857,3 +857,6 @@ onboarding.sky.keys
 onboarding.tip.jot.title
 onboarding.tip.jot.message
 command.showWelcome
+
+# Add Songs without the template, 2026-11-28 (docs/design/path-and-add.md)
+importHome.dropAnywhere
