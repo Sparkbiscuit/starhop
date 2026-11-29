@@ -268,6 +268,15 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### Booth round 3's recheck (2026-11-29, 11:50)
+
+Shots in `shots/booth-3/fix/`, from main at fba0e6f (9ebb993). **Passes.**
+- **The iPad's fade at AX5:** the cues show whole, then there's clear black down to the arc, with no half line.
+- **The tabletop:** a guess's band word is the reason line under its title at every size.
+- **The widget and the Live Activity:** the codes and BPMs are now SF Pro.
+
+What the lead found outside the gate's scope goes in before launch: the Live Activity's rail, chips, gold pill and remaining SF Mono. That's booth-live-activity.md's new section, "Booth's language, 2026-11-29".
+
 ### Booth round 3's gate (2026-11-29, 11:25)
 
 Shots in `shots/booth-3/`, from main at 4cee6da (7e230d9). **Verdict: passes, with one small fix to the iPad's new fade.**
