@@ -15,7 +15,7 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-// --- The music: v3, the 808 master (docs/marketing/store/video.md) -------------------------------------------------
+// --- The music: v3, the syncopated take (docs/marketing/store/video.md); the 808 master's bars and timings ------------
 
 let bpm = 126.0
 let bar = 4 * 60 / bpm          // 1.905 s
@@ -113,7 +113,7 @@ func fillRect(_ ctx: CGContext, _ r: CGRect, _ c: CGColor, radius: Double = 0) {
 func secs(_ v: Double) -> String { String(format: "%.1f", v) }
 
 /// The whole song as a strip of bars, the sections tinted, the hits ticked, and this page's bars outlined.
-func timeline(_ ctx: CGContext, y: Double, showing: [Panel], cut: ClosedRange<Int>?) {
+func timeline(_ ctx: CGContext, y: Double, showing: [Panel], cut: ClosedRange<Int>?, social: Bool = false) {
     let x0 = margin, w = W - margin * 2, h = 14.0
     let unit = w / (songEnd / bar)
     for b in 1...28 {
@@ -142,6 +142,13 @@ func timeline(_ ctx: CGContext, y: Double, showing: [Panel], cut: ClosedRange<In
         stroke(ctx, p, ink, 0.9)
         text(ctx, "App Preview: bars 7 to 20, then the ring-out", (xa + xb) / 2, y - 31, font(6.5, 0.4), ink, align: 0.5)
     }
+    // The social cut (build/music/v3/sketches/starhop-v3-social.m4a): bar 12 to the end, so the drop comes 1.9 s in.
+    if social {
+        let xa = x0 + t(12) / bar * unit, xb = x0 + w
+        let p = CGMutablePath(); p.move(to: CGPoint(x: xa, y: y - 16)); p.addLine(to: CGPoint(x: xa, y: y - 21)); p.addLine(to: CGPoint(x: xb, y: y - 21)); p.addLine(to: CGPoint(x: xb, y: y - 16))
+        stroke(ctx, p, ink, 0.9)
+        text(ctx, "Social cut, 9:16: bar 12 to the end, 31.4 s, the drop 1.9 s in", (xa + xb) / 2, y - 31, font(6.5, 0.4), ink, align: 0.5)
+    }
     // This page's panels.
     let real = showing.filter { !$0.spare }
     if let first = real.first, let last = real.last {
@@ -161,15 +168,17 @@ struct Board {
     var phone: Bool                   // the frame is the phone's screen (its corners), not a video canvas
     var filled = false
     var cut: ClosedRange<Int>?
+    var social = false                // the timeline shows the social cut
+    var clock = "Song"                // the second time row's name, where panels run on their own clock
 }
 
-func drawPage(_ ctx: CGContext, _ board: Board, page: Int, pages: Int) {
+func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: Int) {
     fillRect(ctx, CGRect(x: 0, y: 0, width: W, height: H), rgb(0xFFFFFF))
     text(ctx, board.title, margin, 20, font(13, 0.4), ink)
-    text(ctx, "Page \(page + 1) of \(pages)", W - margin, 22, font(8.5), ink2, align: 1)
+    text(ctx, "Page \(number) of \(pages)", W - margin, 22, font(8.5), ink2, align: 1)
     text(ctx, board.subtitle, margin, 37, font(8), ink2)
     let panels = Array(board.panels[(page * perPage)..<min(board.panels.count, (page + 1) * perPage)])
-    timeline(ctx, y: 86, showing: panels, cut: board.cut)
+    timeline(ctx, y: 86, showing: panels, cut: board.cut, social: board.social)
 
     let top = 122.0
     for (i, p) in panels.enumerated() {
@@ -183,7 +192,7 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, pages: Int) {
             text(ctx, bars, x, y, font(11, 0.4), ink)
             if let ps = p.previewStart {
                 text(ctx, "\(secs(ps)) to \(secs(ps + p.end - p.start)) s", x + panelW, y + 1.5, font(8.5, 0.3), ink, align: 1)
-                text(ctx, "Song \(secs(p.start)) to \(secs(p.end)) s", x, y + 31, font(7), ink2)
+                text(ctx, "\(board.clock) \(secs(p.start)) to \(secs(p.end)) s", x, y + 31, font(7), ink2)
             } else {
                 text(ctx, "\(secs(p.start)) to \(secs(p.end)) s", x + panelW, y + 1.5, font(8.5, 0.3), ink, align: 1)
             }
@@ -238,19 +247,23 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, pages: Int) {
             y += 22
         }
     }
-    text(ctx, "Music v3, the 808 master: G minor, 126 BPM, one bar 1.905 s. Hits: the turns at bars 9, 13 and 17; the drop at 13 (22.9 s); re-cut points at 21 and 25.",
+    text(ctx, "Music v3, the syncopated take: G minor, 126 BPM, one bar 1.905 s. Hits: the turns at bars 9, 13 and 17; the drop at 13 (22.9 s); re-cut points at 21 and 25.",
          margin, H - 20, font(6.5), ink3)
 }
 
-func render(_ board: Board, to dir: URL) {
-    let pages = (board.panels.count + perPage - 1) / perPage
+/// One PDF (and a PNG a page) from one board, or several in a row: the first board names the file.
+func render(_ boards: Board..., to dir: URL) {
+    let file = boards[0].file
+    let counts = boards.map { ($0.panels.count + perPage - 1) / perPage }, pages = counts.reduce(0, +)
     var box = CGRect(x: 0, y: 0, width: W, height: H)
-    let pdfURL = dir.appending(path: board.file + ".pdf")
-    guard let pdf = CGContext(pdfURL as CFURL, mediaBox: &box, [kCGPDFContextTitle: board.title, kCGPDFContextCreator: "Starhop"] as CFDictionary) else { fatalError("pdf") }
-    for page in 0..<pages {
+    let pdfURL = dir.appending(path: file + ".pdf")
+    guard let pdf = CGContext(pdfURL as CFURL, mediaBox: &box, [kCGPDFContextTitle: boards[0].title, kCGPDFContextCreator: "Starhop"] as CFDictionary) else { fatalError("pdf") }
+    var number = 0
+    for (board, count) in zip(boards, counts) { for page in 0..<count {
+        number += 1
         pdf.beginPDFPage(nil)
         pdf.translateBy(x: 0, y: H); pdf.scaleBy(x: 1, y: -1)
-        drawPage(pdf, board, page: page, pages: pages)
+        drawPage(pdf, board, page: page, number: number, pages: pages)
         pdf.endPDFPage()
         // The page as a PNG at twice its size.
         let s = 2.0
@@ -258,13 +271,13 @@ func render(_ board: Board, to dir: URL) {
         let bm = CGContext(data: nil, width: Int(W * s), height: Int(H * s), bitsPerComponent: 8, bytesPerRow: 0, space: cs,
                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         bm.translateBy(x: 0, y: H * s); bm.scaleBy(x: s, y: -s)
-        drawPage(bm, board, page: page, pages: pages)
-        let png = dir.appending(path: String(format: "%@-%02d.png", board.file, page + 1))
+        drawPage(bm, board, page: page, number: number, pages: pages)
+        let png = dir.appending(path: String(format: "%@-%02d.png", file, number))
         let dest = CGImageDestinationCreateWithURL(png as CFURL, UTType.png.identifier as CFString, 1, nil)!
         CGImageDestinationAddImage(dest, bm.makeImage()!, nil)
         CGImageDestinationFinalize(dest)
         print(png.path)
-    }
+    } }
     pdf.closePDF()
     print(pdfURL.path)
 }
@@ -302,6 +315,7 @@ struct Fill {
     var marks: [Mark] = []
     var caption = ""                                 // on the frame
     var newCaption = false                           // false: it carries on from the panel before
+    var social = false                               // the apps cover the top tenth and the bottom fifth: caption and screen sit lower
     var onScreen: String
     var notes: String
 }
@@ -483,7 +497,7 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
     ctx.saveGState()
     ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)); ctx.clip()
     night(ctx, r)
-    let band = r.height * (wide ? 0.22 : 0.156), top = r.minY + r.height * (wide ? 0.24 : 0.156)
+    let band = r.height * (wide ? 0.22 : 0.156), top = r.minY + r.height * (wide ? 0.24 : f.social ? 0.235 : 0.156)
     let lw = max(0.7, r.width * 0.008)
     var map: (Double, Double) -> CGPoint = { x, y in CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
     var area = r
@@ -546,7 +560,8 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
         }
         if case .bleed = f.place, !f.caption.isEmpty {
             let g = CGGradient(colorsSpace: sRGB, colors: [rgb(0x000000, 0.75), rgb(0x000000, 0)] as CFArray, locations: [0, 1])!
-            ctx.drawLinearGradient(g, start: CGPoint(x: r.midX, y: r.minY), end: CGPoint(x: r.midX, y: r.minY + band * 1.6), options: [])
+            ctx.drawLinearGradient(g, start: CGPoint(x: r.midX, y: r.minY + (f.social && !wide ? r.height * 0.1 : 0)),
+                                   end: CGPoint(x: r.midX, y: r.minY + (f.social && !wide ? r.height * 0.34 : band * 1.6)), options: [.drawsBeforeStartLocation])
         }
     }
     if f.dim > 0 { fillRect(ctx, r, rgb(0x000000, f.dim)) }
@@ -607,10 +622,17 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
         let size = wide ? r.width * 0.042 : r.width * 0.075
         let cf = face(size)
         let ls = captionLines(f.caption, cf, r.width * 0.86)
-        var y = r.minY + band / 2 - Double(ls.count) * size * 1.05 / 2
+        var y = r.minY + (f.social && !wide ? r.height * 0.165 : band / 2) - Double(ls.count) * size * 1.05 / 2
         for l in ls {
             text(ctx, l, r.midX, y, cf, white, align: 0.5)
             y += size * 1.05
+        }
+    }
+    if f.social && !wide {
+        // Where TikTok, Reels and Shorts put their own bars.
+        for y in [r.minY + r.height * 0.1, r.minY + r.height * 0.8] {
+            let p = CGMutablePath(); p.move(to: CGPoint(x: r.minX, y: y)); p.addLine(to: CGPoint(x: r.maxX, y: y))
+            stroke(ctx, p, rgb(0xFFFFFF, 0.45), 0.5, dash: [2, 2])
         }
     }
     ctx.restoreGState()
@@ -774,6 +796,24 @@ let previewFills: [Fill] = [
 ]
 for i in adPreview.indices { adPreview[i].fill = previewFills[i] }
 
+// The social cut: bar 12 to the end (starhop-v3-social.m4a, 31.4 s), so the drop lands 1.9 s in, before the scroll.
+// Its first four bars on their own page, on the social clock; from bar 16 it is the trailer as drawn.
+let socialIn = t(12)
+var adSocial: [Panel] = (12...15).map { b in var p = barPanel(b); p.previewStart = p.start - socialIn; return p }
+var socialOpen = hold()
+socialOpen.caption = cPath; socialOpen.newCaption = true
+socialOpen.onScreen = "Open close on Velvet Static, the question already on screen. The rest of the sky in the dark."
+socialOpen.notes = "Frame one carries what bars 9 to 11 set up in the trailer. The drop is 1.9 s away."
+var socialDrop = drop()
+socialDrop.notes = "THE DROP, 1.9 s in: a hard cut on the downbeat, the caption clears. The whole reason to start at bar 12."
+var socialRoute = alongRoute()
+socialRoute.notes = "Dashed lines: the apps' bars, top tenth and bottom fifth. Captions and screens sit between them."
+var socialBooth = boothNow()
+socialBooth.notes = "From here the trailer as drawn, bar for bar, to the end card at 31.4 s."
+for (i, f) in [socialOpen, socialDrop, socialRoute, socialBooth].enumerated() {
+    var f = f; f.social = true; adSocial[i].fill = f
+}
+
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "docs/marketing/store/storyboard")
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 render(Board(file: "trailer", title: "Starhop trailer: storyboard",
@@ -784,7 +824,11 @@ render(Board(file: "app-preview", title: "Starhop App Preview: storyboard",
              panels: preview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: true, cut: 7...20), to: out)
 render(Board(file: "ad-trailer", title: "Starhop trailer: the AD's version",
              subtitle: "Night, then a question, then the answer: the sky introduces your mixes, the build asks for a far song, and the drop lights the way and plays it.",
-             panels: adTrailer, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: true, phone: false, filled: true, cut: nil), to: out)
+             panels: adTrailer, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: true, phone: false, filled: true, cut: nil, social: true),
+       Board(file: "ad-trailer", title: "Starhop trailer: the social cut",
+             subtitle: "Bar 12 to the end, 31.4 s: the drop lands 1.9 s in, before anyone scrolls. Its first four bars; from bar 16, the trailer as drawn. Times are the cut's own.",
+             panels: adSocial, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil, social: true,
+             clock: "Song"), to: out)
 render(Board(file: "ad-app-preview", title: "Starhop App Preview: the AD's version",
              subtitle: "Muted in the store, so the captions carry it: your mixes as a sky, a request across it, the route lit on the drop, then Booth and the set.",
              panels: adPreview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: true, filled: true, cut: 7...20), to: out)
