@@ -238,7 +238,7 @@ Every string goes in `Localizable.xcstrings`. Nick approved M0's 146 strings on 
 |---|---|
 | Map, no library | `StarhopMark` (the hop line draws on once). "Your transitions, mapped." / "Open a Starhop or Segue backup to start." / "Open Backup…" |
 | Library, no library | "No songs yet" / "Open a Starhop or Segue backup to bring yours in." / "Open Backup…" |
-| iPad and Mac, extra line | "Or drop the file here." |
+| iPad and Mac, under the ways in | Add Songs' drop line, the tray glyph and "Or drop a file anywhere in this window." (`importHome.dropAnywhere`; "Or drop the file here." retired at the group C gate, 2026-11-29) |
 | Library won't open | "Your library didn't open" / "Try Again" |
 | Search, no results | `ContentUnavailableView.search(text:)` |
 | Map, library but no transitions | The focus card alone. Both sides: "Nothing saved yet" |

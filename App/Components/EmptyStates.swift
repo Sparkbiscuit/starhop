@@ -56,15 +56,17 @@ struct OpenBackupToolbarButton: View {
     }
 }
 
-/// "Or drop the file here." under an empty state's message, on iPad and the Mac.
-struct DropHint: View {
+/// Under an empty state's ways in, on iPad and the Mac: Add Songs' own drop line (`ImportDropLine`), 36pt under
+/// the list, centred, the tray glyph and "Or drop a file anywhere in this window." (path-and-add.md, the group C
+/// gate). The iPhone shows none, and keeps no room for it.
+struct EmptyStateDropLine: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
     var body: some View {
         if isShown {
-            Text(.emptyDropHint)
+            ImportDropLine()
         }
     }
 
@@ -90,14 +92,14 @@ struct MapEmptyState: View {
                     .foregroundStyle(.primary)
             }
         } description: {
-            VStack(spacing: 6) {
-                Text(.mapEmptyMessage)
-                DropHint()
-            }
-            .foregroundStyle(.ink2)
+            Text(.mapEmptyMessage)
+                .foregroundStyle(.ink2)
         } actions: {
-            AddChoices()
-                .padding(.top, 6)
+            VStack(spacing: 0) {
+                AddChoices()
+                    .padding(.top, 6)
+                EmptyStateDropLine()
+            }
         }
         .scrollsWhenTall()
         .background(Color.nightNavy)
@@ -120,14 +122,14 @@ struct LibraryEmptyState: View {
                 StarhopMark(animated: false, size: 56, lit: false)
             }
         } description: {
-            VStack(spacing: 6) {
-                Text(.libraryEmptyMessage)
-                DropHint()
-            }
-            .foregroundStyle(.ink2)
+            Text(.libraryEmptyMessage)
+                .foregroundStyle(.ink2)
         } actions: {
-            AddChoices()
-                .padding(.top, 6)
+            VStack(spacing: 0) {
+                AddChoices()
+                    .padding(.top, 6)
+                EmptyStateDropLine()
+            }
         }
         .scrollsWhenTall()
         .background(Color.nightNavy)

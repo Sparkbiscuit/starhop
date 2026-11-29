@@ -2605,18 +2605,6 @@
         }
       }
     },
-    "empty.dropHint" : {
-      "comment" : "Extra line in the empty states on iPad and Mac, where a file can be dropped on the window.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Or drop the file here."
-          }
-        }
-      }
-    },
     "energy.spoken" : {
       "comment" : "VoiceOver for the energy meter.",
       "extractionState" : "manual",

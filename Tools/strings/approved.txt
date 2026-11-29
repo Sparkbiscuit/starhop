@@ -27,7 +27,6 @@ command.showOnMap
 command.zoomIn
 command.zoomOut
 drop.title
-empty.dropHint
 energy.spoken
 energy.unknown
 import.chooseAnother

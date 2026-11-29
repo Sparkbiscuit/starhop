@@ -285,7 +285,9 @@ struct PasteNotesSheet: View {
     /// The system's paste button (no permission banner), borderless: its glyph and the word, under the text box
     /// at the leading edge. Not a pill. On iOS the system's control always draws its own fill, in the tint, and
     /// pastes only while it's legible; tinted the night it sits on, the fill can't be seen, and the words keep
-    /// the system's contrast.
+    /// the system's contrast. On the Mac it's tinted `ink1`, so it reads as it does on iPad: `ink1` while there's
+    /// something to paste, dimmed by the system to the night's grey while there isn't. Read Notes is the sheet's
+    /// one gold (the group C gate, path-and-add.md).
     private var pasteButton: some View {
         PasteButton(payloadType: String.self) { strings in
             let pasted = strings.joined(separator: "\n")
@@ -299,7 +301,7 @@ struct PasteNotesSheet: View {
         // The unseen fill's inset, given back, so the glyph lines up with the text box and the hints.
         .padding(.leading, -12)
         #else
-        .tint(Color.goldText)
+        .tint(Color.ink1)
         #endif
         .accessibilityIdentifier("pasteNotes.paste")
     }
