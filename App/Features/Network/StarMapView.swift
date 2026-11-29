@@ -507,9 +507,7 @@ struct StarNameplateLayer: View {
             let _ = model.frame
             ForEach(plateIDs, id: \.self) { id in
                 if let info = model.songs[id] {
-                    let point = plateCentre(id)
-                    // Drawn (hidden) before it has a place, so the sky can measure it and find it room.
-                    StarNameplate(
+                    let plate = StarNameplate(
                         info: info, song: library.song(id), maximumWidth: Self.featuredWidth, showcase: true, compact: isCompactSky,
                         onShowSong: {}, onPathFromHere: {}, onShowInTree: {}
                     )
@@ -519,12 +517,18 @@ struct StarNameplateLayer: View {
                         } action: { size in
                             model.setPlateSize(size, for: id)
                         }
-                        .position(point ?? .zero)
-                        .opacity(point == nil ? 0 : 1)
-                        .allowsHitTesting(point != nil)
-                        .accessibilityHidden(point == nil)
-                        .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: point == nil)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
+                    if let point = plateCentre(id) {
+                        plate
+                            .position(point)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96)).animation(Motion.standard.animation(reduceMotion: reduceMotion)))
+                    } else if let star = model.screenPoint(of: id) {
+                        // Laid out but not drawn (nor read by VoiceOver or the audit) while it has no place, so
+                        // the sky can measure it and find it room. On screen, at its star: a hidden plate in the
+                        // corner, half off it, kept the phone's accessibility audit from finishing.
+                        plate
+                            .hidden()
+                            .position(star)
+                    }
                 }
             }
         }
