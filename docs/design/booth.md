@@ -268,6 +268,14 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### Booth round 2's gate (2026-11-29, 00:10)
+
+Shots in `shots/booth-rows-2/` (booth-long/, duo/), from main at 8869bea (booth-rows-2, f1e8146). **Verdict: passes, with one fix for the tabletop to take in the next Booth pass.** The 21:50 gate's eight all landed: on iPhone landscape Up Next drops whole lines (the technique line goes with the long title, the cues clear the arc); the standing half's blocks sit centred a little above the middle and Now holds still when Up Next comes and goes; 32pt and more between the columns; the column heads share a baseline; Now takes three lines on the standing half; the title breaks before "(The Magician Remix)"; the option titles now wrap at words (the agent's own catch, "Lemonad / e Lido", is gone). Book posture and open flat cut the long title at two lines, and iPhone portrait after Mixed In keeps Back on one line.
+
+1. **Fix: on the tabletop, Up Next shows twice** (`duo-halfopen-110-upnext.png`: Golden Mile with its cues and note on the standing half, then again, with the note, as the lying half's first block). The standing half is the monitor; it carries Up Next. The lying half starts at In the Set, and the pick stays where it was in its group, so picking changes a mark, not the list: its star drawn as a ring in its key colour, and "Up Next" in `ink2` as its reason line (where Needs a trick's reason goes). A tap on it does what a tap on Up Next does now. The note shows once, on the standing half. Everywhere else (one screen, no fold) Up Next keeps its block.
+
+Ruled: the iPad "landscape" long-title shot is portrait (the simulator wouldn't turn); owed with the next iPad run, with the Mac reshoot this round didn't take. The long title is a real song: gate shots only, never anything public.
+
 ### The long-title and tabletop reshoot gate (2026-11-28, 21:50)
 
 Shots in `shots/duo-tabletop/long-title/` (20:38 to 20:43) and the 20:20 tabletop set. **Verdict:** the 20:15 fixes landed (the standing half at this section's sizes, the note row, the fade above the home indicator, "Back" on one line), and the long title now takes two lines in every two-column layout, with Back's one-line rule holding on iPhone landscape, iPad, the Mac and the tabletop. One send-back, iPhone landscape showing part of a line. Two fixes on the tabletop's standing half. Then polish. All in Booth's files.

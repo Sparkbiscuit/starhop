@@ -106,6 +106,16 @@ Left alone, as the implementer said, outside this change: the map's hover capsul
 
 **Reshoot after fix 1:** the phone's Mix check set page at the default size and at AX5, the iPad set page, and the keyless Song page for polish 2.
 
+### The rows send-back's reshoot (2026-11-29, 00:10)
+
+Shots in `shots/booth-rows-2/rows/`, from main at 8869bea (9a1f461). **Passes.** Fix 1 landed: the band word and Save Transition share the first line and the reason has its own, two lines at most at the default size, on the phone and the iPad. Polish 2 landed: the keyless Song page's strip shows the en dash in `ink3` for Key, BPM and Length.
+
+The departures:
+1. **At AX5 the unsaved reason runs to three lines:** accepted. At accessibility sizes the reason takes the lines it needs (cutting it at two would cut the meaning), and the row grows; the phone shot ends above it only because the row is tall.
+2. **The iPad wouldn't turn:** accepted; owed with the next iPad run.
+3. **No Mac reshoot:** still owed, with the gate's Mac half (the selected row's white code, the 44pt song line).
+4. **A row with four flames sits its key and BPM about 13pt left of the others:** left for now, since it predates this change. On the polish list: the key and BPM keep one column edge down a list, so a row's flames take their room from the title, which truncates first.
+
 ## Strings
 
 None new.

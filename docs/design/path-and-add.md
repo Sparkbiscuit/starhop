@@ -69,3 +69,21 @@ Keep `empty.jot` on the Jot row (OnboardingTests, AuditTests, HitTargetTests wai
 ### Who builds it
 
 Agent C, with onboarding page 4's rows from rows.md 6: the same row, so it should be one agent and one view. Agent A (onboarding and plans) stays out of page 4's rows.
+
+### The gate (group C, 2026-11-29, 00:00)
+
+**Send back one fix, then it passes.** Shot from main at f78c6f1 (import-redesign, 77852a0): `shots/import-redesign/import-redesign/` and `import-review/`, on phone (default, AX5, contrast), iPad (both orientations) and Mac.
+
+The whole frame passes. One list of ways in everywhere it appears, type on the night with gold glyphs, no capsules or dashed box: Add Songs, the Map's and Library's empty states and page 4 now read as the same thing, which was the point. File review wraps at words at AX5 with the longest seed names; the rekordbox review keeps its non-affiliation line. Paste Notes' toolbar reads right (Read Notes as the confirm word, gold only when there's text).
+
+1. **Fix: the empty states' drop line.** On iPad and the Mac the Map's and Library's empty messages still end "Or drop the file here." (`DropHint`, `empty.dropHint`): a second way of saying what Add Songs now says under its list, and "the file" reads as if one were expected. Take `DropHint` out of the message and put Add Songs' own drop line under the empty state's list, 36pt below it, centred: the `tray.and.arrow.down` glyph and "Or drop a file anywhere in this window." 14 `ink2` (`importHome.dropAnywhere`), shown where `DropHint` showed (the Mac, and iPad regular width). Retire `empty.dropHint` from the catalogue and from Tools/strings/approved.txt. Reshoot `ipad-map-empty-landscape` and `mac-map-empty`.
+2. **Polish: Paste's colour, one rule.** Paste is `ink1` (glyph and word) when there's something to paste and `ink3` when not, as on iPad; on the Mac it's gold. Read Notes stays the sheet's one gold.
+3. **Polish: page 4's djay row on the Mac** carries the same non-affiliation line as Add Songs ("Starhop isn't affiliated with djay or Algoriddim.", 12 `ink2`, aligned with the titles). It's the same row; the line goes where the row goes.
+
+Rulings on the lead's three:
+
+- **The Mac's page 4 Back** goes plain, like Not Now: the word in `ink2`, no fill (neither is the page's action; the rows are). To group E with the Plans fades and the Mac Plans footer, as the lead proposed.
+- **The iPad Paste Notes portrait shot** predates the alignment fix; landscape shows it fixed. Reshoot portrait with fix 1's reshoots.
+- **The phone list sitting above centre with night below:** keep it. The block's middle sits at about 43% of the screen, the optical centre, and the Map's and Library's empty states put their title and message above the same list, so the three line up as you move between them. Moving the list down would leave Add Songs alone at a different height; top-aligning it under the title would read as a settings list, not a choice.
+
+Not this change's: the Mac sidebar's selection is blue where iPad's is gold. macOS uses the app's accent there only when the system accent is Multicolor, so it may be this Mac's setting; worth one check that the Mac target gets the asset catalogue's AccentColor, with group E.
