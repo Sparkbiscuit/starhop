@@ -90,6 +90,15 @@ final class BoothModel {
         BoothPlan(night: night ?? BoothNight(), setlist: setlist, songs: library.songs, graph: library.graph)
     }
 
+    /// The options as they stood before Up Next was picked, for the tabletop's flat half: there the standing
+    /// half carries Up Next, and the pick keeps its place in its group, marked, so picking changes a mark and
+    /// not the list (docs/design/booth.md, Booth round 2's gate, 1). With no Up Next it's `plan`.
+    var planBeforePick: BoothPlan {
+        guard let night, night.upNext != nil else { return plan }
+        let open = BoothNight(id: night.id, setID: night.setID, played: night.played, request: night.request)
+        return BoothPlan(night: open, setlist: setlist, songs: library.songs, graph: library.graph)
+    }
+
     /// Could Work: Mix check's suggestions after Now, in the order it ships with, at most
     /// `BoothPlan.couldWorkLimit`, never Unlikely (docs/design/booth.md, Predicted under proven). From the
     /// plan's pool, so nothing in Proven, In the Set, Up Next or played tonight. Worked out once per Now,

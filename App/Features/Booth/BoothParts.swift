@@ -181,7 +181,8 @@ struct BoothUpNextBlock: View {
     let untried: BoothPrediction?
     let isOnRoute: Bool
     let metrics: BoothMetrics
-    /// On the tabletop's standing half: the note on one line, nothing to tap.
+    /// On the tabletop's standing half: the note on one line, nothing to tap. The pick's row on the flat
+    /// half opens the rest of the note here (`isNoteExpanded`).
     var isStanding = false
     /// Whole lines left off the bottom where the column is too short for all of them (iPhone landscape with a
     /// long Now): 1 leaves off the note, 2 the technique and flames as well. The title and the cues always
@@ -378,9 +379,11 @@ struct BoothUpNextBlock: View {
     private var note: some View {
         if let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
             if isStanding {
-                // The rest of it is a tap away on the flat half.
+                // One line; a tap on Up Next's row on the flat half shows the rest here, where the note shows
+                // once (booth.md, Booth round 2's gate, 1).
                 noteText(note)
-                    .lineLimit(1)
+                    .lineLimit(isNoteExpanded ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: isNoteExpanded)
             } else {
                 Button {
                     withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
@@ -453,7 +456,7 @@ struct BoothUpNextRoom: View {
         VStack(alignment: .leading, spacing: metrics.space(6)) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 BoothLabel(.boothLabelUpNext, metrics)
-                line(metrics.headFacts, .semibold, design: .monospaced)
+                line(metrics.headFacts, .semibold, digits: true)
             }
             line(metrics.upNext, .bold)
             line(metrics.cues, .semibold)
@@ -468,17 +471,24 @@ struct BoothUpNextRoom: View {
         .accessibilityHidden(true)
     }
 
-    private func line(_ size: CGFloat, _ weight: Font.Weight = .regular, design: Font.Design = .default) -> some View {
+    /// - Parameter digits: the head's key and BPM line, in their face (SF Pro with monospaced digits, as
+    ///   `BoothKeyCode` and `BoothBPM`).
+    private func line(_ size: CGFloat, _ weight: Font.Weight = .regular, digits: Bool = false) -> some View {
         Text(verbatim: "Mg")
-            .font(.booth(size, weight: weight, design: design))
+            .font(digits ? .booth(size, weight: weight).monospacedDigit() : .booth(size, weight: weight))
     }
 }
 
 /// An option: In the Set, Proven or Could Work, as one line of type led by its star (docs/design/booth.md,
 /// The look). The title, then the key's code, the BPM and the flames in fixed trailing columns (40, 36 and
-/// 52pt on iPhone). Mix check's guesses are quieter: a hollow star, a title two smaller at 85%, no flames,
-/// and a second line led by the band's word ("Needs a trick: ride the pitch, 126 to 130 BPM"). No card, no
-/// rule, no divider: rows are 56pt and grouped by space. Tap and it's Up Next.
+/// at least 52pt on iPhone). The flames' column is as wide as the most flames in the list (`flameSlots`), so
+/// the key and BPM keep one edge down the list and four flames take their room from the title, which cuts
+/// first (rows.md, the rows send-back's reshoot, 4). Mix check's guesses are quieter: a hollow star, a title
+/// two smaller at 85%, no flames, and a second line led by the band's word ("Needs a trick: ride the pitch,
+/// 126 to 130 BPM"). No card, no rule, no divider: rows are 56pt and grouped by space. Tap and it's Up Next.
+///
+/// On the tabletop's flat half Up Next stays in its place in its group (`isPick`): its star wears a ring in
+/// its key colour and "Up Next" is its reason line, in `boothInk2` (booth.md, Booth round 2's gate, 1).
 struct BoothOptionRow: View {
     let song: Song
     let link: BoothPlan.Link?
@@ -486,8 +496,13 @@ struct BoothOptionRow: View {
     let metrics: BoothMetrics
     /// The Mac's arrow keys are on it: its star wears the selection ring.
     let isKeyed: Bool
-    /// One line (the tabletop's flat half): title, key, BPM, and the flames or the band's word.
+    /// One line (the tabletop's flat half): title, key, BPM and flames; a guess's band word, with no reason,
+    /// under its title.
     var oneLine = false
+    /// The most flames any row in this list shows: the flames' column is that wide on every row.
+    var flameSlots = 0
+    /// It's Up Next, kept in its place among the tabletop's options.
+    var isPick = false
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -507,8 +522,8 @@ struct BoothOptionRow: View {
             VStack(alignment: .leading, spacing: metrics.space(3)) {
                 BoothGutterRow(
                     star: BoothStar(
-                        key: key, diameter: metrics.star(7), hollow: prediction != nil, ringed: isKeyed,
-                        stroke: metrics.hollowStroke
+                        key: key, diameter: metrics.star(7), hollow: prediction != nil, ringed: isKeyed && !isPick,
+                        keyRing: isPick, stroke: metrics.hollowStroke
                     ),
                     gutter: metrics.gutter, lineSize: titleSize
                 ) {
@@ -526,26 +541,21 @@ struct BoothOptionRow: View {
                             }
                         }
                     } else if oneLine, let prediction {
-                        // The title wins (the reshoot gate's polish 8): when it and its band's word don't both
-                        // fit on the line, the word goes under the title, as the reason line does on the iPad,
-                        // and the row grows.
-                        ViewThatFits(in: .horizontal) {
+                        // The band's word goes under the title, where a guess's reason goes on the iPad: in the
+                        // flames' column "Needs a trick" pushed its row's key and BPM about 25pt left of the
+                        // rest, and the title still wins (the reshoot gate's polish 8).
+                        VStack(alignment: .leading, spacing: metrics.space(3)) {
                             HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
                                 title
-                                    .lineLimit(1)
-                                    .fixedSize()
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                columns(band: true)
+                                    .layoutPriority(-1)
+                                columns(band: false)
                             }
-                            VStack(alignment: .leading, spacing: metrics.space(3)) {
-                                HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
-                                    title
-                                        .lineLimit(2)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .layoutPriority(-1)
-                                    columns(band: false)
-                                }
+                            // The pick's reason line is "Up Next", under all this; the standing half carries its
+                            // band and reason.
+                            if !isPick {
                                 bandWord(prediction)
                             }
                         }
@@ -564,12 +574,18 @@ struct BoothOptionRow: View {
                         }
                     }
                 }
-                if !oneLine, let prediction {
+                if isPick {
+                    // Where a guess's reason goes: picking changes a mark, not the list.
+                    Text(.boothLabelUpNext)
+                        .font(.booth(metrics.reason))
+                        .foregroundStyle(Color.boothInk2)
+                        .padding(.leading, metrics.gutter)
+                } else if !oneLine, let prediction {
                     BoothReasonLine(prediction: prediction, size: metrics.reason)
                         .padding(.leading, metrics.gutter)
                 }
             }
-            .padding(.vertical, metrics.space(prediction == nil ? 8 : 7))
+            .padding(.vertical, metrics.space(prediction == nil && !isPick ? 8 : 7))
             .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -619,7 +635,9 @@ struct BoothOptionRow: View {
     }
 
     /// The key, the BPM and the flames in their fixed columns, so they line up down the list. A guess's
-    /// flames column stays empty, keeping its width; with `band` (one line) it has the band's word.
+    /// flames column stays empty, keeping its width; with `band` (one line) it has the band's word. The
+    /// flames' column holds the list's most flames (`flameSlots`, drawn nowhere), at least 52pt: four flames
+    /// had pushed their row's key and BPM about 13pt left of the rest.
     private func columns(band: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
@@ -628,8 +646,15 @@ struct BoothOptionRow: View {
             BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
                 .frame(minWidth: metrics.length(36), alignment: .trailing)
                 .accessibilityIdentifier("booth.option.fact")
-            trailing(band: band)
-                .frame(minWidth: metrics.length(52), alignment: .leading)
+            ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
+                if flameSlots > 0 {
+                    BoothFlames(rating: flameSlots, size: metrics.facts * 0.85)
+                        .hidden()
+                        .accessibilityHidden(true)
+                }
+                trailing(band: band)
+            }
+            .frame(minWidth: metrics.length(52), alignment: .leading)
         }
         .fixedSize()
     }
@@ -664,6 +689,7 @@ struct BoothOptionRow: View {
         } else if let link, link.rating.value > 0 {
             parts.append(String(localized: .ratingSpoken(link.rating.value)))
         }
+        if isPick { parts.append(String(localized: .boothLabelUpNext)) }
         return parts.joined(separator: ", ")
     }
 }

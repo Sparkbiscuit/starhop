@@ -7,7 +7,10 @@
 #
 #   device|name|appearance|launch arguments
 #
-# device is phone, ipad or mac; appearance dark or light, and "+contrast" (dark+contrast) turns on
+# device is phone, ipad, duo (starhop-duo, the iPhone Duo) or mac; the simulators take the orientation and the
+# Duo the posture they were last left in, so turn them first (the iOS Simulator tool's rotate and set_posture,
+# on a simulator booted before the run, which then leaves it booted) and check each PNG's size. Appearance is
+# dark or light, and "+contrast" (dark+contrast) turns on
 # Increase Contrast for that shot (iOS only; the Mac's is a system setting, left alone). In the arguments,
 # @seed stands for the seed's
 # file name (copied into the app's tmp folder first, so `-StarhopImport @seed` imports it). The seed is
@@ -32,6 +35,7 @@ lock="$main/build/shots.lock"
 bundle=com.christoforakis.starhop
 phone=D4680B39-4477-4588-97E9-897D1DBEFB1C
 ipad=E241C8FC-F418-4CBD-A082-ACCAB379564B
+duo=CFDDDA22-E561-4A10-954A-D4F2ACF4E9EE
 derived="$root/build/DerivedData"
 ios_app="$derived/Build/Products/Debug-iphonesimulator/Starhop.app"
 mac_app="$derived/Build/Products/Debug/Starhop.app"
@@ -69,7 +73,7 @@ fi
 
 # --- Routes -------------------------------------------------------------------------------------------
 routes=()
-need_phone=0; need_ipad=0; need_mac=0
+need_phone=0; need_ipad=0; need_duo=0; need_mac=0
 for file in "${files[@]}"; do
   [[ -f $file ]] || { log "no route file $file"; exit 2; }
   group=$(basename "$file" .txt)
@@ -80,6 +84,7 @@ for file in "${files[@]}"; do
     case $device in
       phone) need_phone=1 ;;
       ipad) need_ipad=1 ;;
+      duo) need_duo=1 ;;
       mac) need_mac=1 ;;
       *) log "unknown device '$device' in $file"; exit 2 ;;
     esac
@@ -127,7 +132,7 @@ if (( build )); then
   mkdir -p "$root/build"
   # The project is generated and untracked, and goes stale when a merge adds files (2026-11-18).
   (cd "$root" && xcodegen generate --spec project.yml --quiet) || { log "xcodegen failed"; exit 1; }
-  if (( need_phone || need_ipad )); then
+  if (( need_phone || need_ipad || need_duo )); then
     log "building for the iOS Simulator"
     tmo 1500 xcodebuild build -project "$root/Starhop.xcodeproj" -scheme Starhop -configuration Debug \
       -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" \
@@ -182,7 +187,11 @@ shoot_ios() {   # shoot_ios <udid> <out png> <appearance[+contrast]> <args...>
   # Starhop Pro last, so a route's own -StarhopPro (free, lapsed) comes first and wins (DebugFlags).
   tmo 60 xcrun simctl launch "$udid" "$bundle" -StarhopAppearance "$appearance" -StarhopNoTips YES "$@" -StarhopPro pro >/dev/null
   sleep "$wait_ios"
-  tmo 60 xcrun simctl io "$udid" screenshot "$png" >/dev/null 2>&1
+  # The Duo has two screens, so simctl needs telling which: the inner one (primary-1, 2007x2853), where Booth's
+  # tabletop, book and open layouts are; DUO_DISPLAY=primary takes the outer one, closed.
+  local display=()
+  [[ $udid == "$duo" ]] && display=(--display="${DUO_DISPLAY:-primary-1}")
+  tmo 60 xcrun simctl io "$udid" screenshot ${display[@]+"${display[@]}"} "$png" >/dev/null 2>&1
   tmo 30 xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
   [[ $contrast == enabled ]] && { tmo 60 xcrun simctl ui "$udid" increase_contrast disabled >/dev/null 2>&1 || true; }
   return 0
@@ -238,6 +247,7 @@ shoot_mac() {   # shoot_mac <out png> <appearance> <args...>
 
 (( need_phone )) && boot "$phone"
 (( need_ipad )) && boot "$ipad"
+(( need_duo )) && boot "$duo"
 
 failures=0
 seed_name=$(basename "${seed:-none}")
@@ -254,6 +264,7 @@ for route in "${routes[@]}"; do
   case $device in
     phone) shoot_ios "$phone" "$png" "$appearance" ${argv[@]+"${argv[@]}"} || failures=$((failures + 1)) ;;
     ipad) shoot_ios "$ipad" "$png" "$appearance" ${argv[@]+"${argv[@]}"} || failures=$((failures + 1)) ;;
+    duo) shoot_ios "$duo" "$png" "$appearance" ${argv[@]+"${argv[@]}"} || failures=$((failures + 1)) ;;
     mac) shoot_mac "$png" "$appearance" ${argv[@]+"${argv[@]}"} || failures=$((failures + 1)) ;;
   esac
   [[ -f $png ]] && echo "$png"
