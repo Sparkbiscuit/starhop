@@ -46,7 +46,7 @@ CUTS = {
     "trailer": {"total": 50.0},
 }
 TARGET_LUFS = -14.0
-CEILING_DBTP = -1.2      # the safety limiter's ceiling; the brief's limit is -1.0 dBTP
+CEILING_DBTP = -1.5      # the safety limiter's ceiling; the AAC encode overshoots ~0.3 dB, the brief's limit is -1.0 dBTP
 SIS_UNDER_CL_LU = 2.5    # Say It Slower's groove sits this far under Cherry Lights, so the drop lifts
 ECHO_FEEDBACK = 0.55
 ECHO_BOOST_DB = 4.0      # the echo against the dry lead, so it carries over the drop
