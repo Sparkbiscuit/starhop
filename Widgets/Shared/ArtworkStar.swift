@@ -2,8 +2,9 @@ import SwiftUI
 
 /// What a song's artwork shows until its picture comes, or when it has none (docs/design/desk/2026-11-28-app-audit.md,
 /// F): the song's star as the Star Map draws it, a white-hot core running out to its colour in a soft bloom of that
-/// colour, in the key's B colour at 28% of the artwork, with the Camelot code under it in `ink1` at 14%. With no key,
-/// the star alone in `ink2`, and no white middle: nothing is known yet. The caller lays it over the key-colour field.
+/// colour, in the key's B colour, in a room 28% of the artwork wide (its core at most 20pt, SongStarGlyph), with the
+/// Camelot code under it in `ink1` at 14%. With no key, the star alone in `ink2`, and no white middle: nothing is
+/// known yet. The caller lays it over the key-colour field.
 ///
 /// The code shows only where it's 8pt or more (art 57pt and up: the Song page and the inspector); a row's 48pt
 /// art would carry a 6.7pt code, too small to read. Callers leave it off where the art's corner holds a play
@@ -41,21 +42,28 @@ struct ArtworkStar: View {
     }
 }
 
-/// A song's star (StarMapRenderer's stars): a core of `diameter`, white in its middle third and its colour at the
-/// rim, in a bloom 2.6 times as wide that fades from its colour at 40%. The bloom is added light (plus lighter),
-/// as the map's are, so it shows on a field of its own colour; and the core's rim is feathered a little, so at
-/// the Song page's size it reads as a light, not a disc. With no colour, a plain `ink2` core with a faint bloom.
-/// It takes the core's room; the bloom spills round it. Under Increase Contrast there's no bloom, as the map
-/// draws none.
+/// A song's star (StarMapRenderer's stars) in a room `diameter` wide: a core of at most 20pt centred in it, white
+/// in its middle third and its colour at the rim, in a bloom 2.6 times the room that fades from its colour at 40%.
+/// Small hot star, wide soft glow, as the map draws a star you've zoomed to: a core that grew with the art read as
+/// a lit ball on the Song page, and with no key as a grey avatar (the gate on group F). Rows' rooms are under
+/// 20pt, so there the core is the room. The bloom is added light (plus lighter), as the map's are, so it shows on
+/// a field of its own colour; the core's rim is feathered a little. With no colour, a plain `ink2` core with a
+/// faint bloom. It takes the room; the bloom spills round it. Under Increase Contrast there's no bloom, as the
+/// map draws none.
 struct SongStarGlyph: View {
     let color: Color?
+    /// The star's room: the frame it takes, and what the bloom is measured from.
     let diameter: CGFloat
+
+    /// The largest core drawn, in points.
+    static let largestCore: CGFloat = 20
 
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let tint = color ?? Color.ink2
         let bloom = diameter * 2.6
+        let core = min(diameter, Self.largestCore)
         ZStack {
             if contrast != .increased {
                 Circle()
@@ -82,9 +90,9 @@ struct SongStarGlyph: View {
                             .init(color: tint, location: 0.9),
                             .init(color: tint.opacity(0), location: 1),
                         ],
-                        center: .center, startRadius: 0, endRadius: diameter / 2
+                        center: .center, startRadius: 0, endRadius: core / 2
                     ))
-                    .frame(width: diameter, height: diameter)
+                    .frame(width: core, height: core)
             } else {
                 Circle()
                     .fill(RadialGradient(
@@ -93,9 +101,9 @@ struct SongStarGlyph: View {
                             .init(color: tint, location: 0.9),
                             .init(color: tint.opacity(0), location: 1),
                         ],
-                        center: .center, startRadius: 0, endRadius: diameter / 2
+                        center: .center, startRadius: 0, endRadius: core / 2
                     ))
-                    .frame(width: diameter, height: diameter)
+                    .frame(width: core, height: core)
             }
         }
         .frame(width: diameter, height: diameter)
