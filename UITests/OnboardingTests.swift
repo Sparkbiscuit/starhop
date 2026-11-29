@@ -147,6 +147,11 @@ final class OnboardingTests: StarhopUITestCase {
         byID(app, "onboarding.skip").tap()
         waitFor(byID(app, "onboarding.row.jot"), "page 4 upright", settle: 1.5)
         attachShot("onboarding-4-portrait", settle: 0.3)
+        // Page 3 upright, its nameplates beside their stars (the group A gate): -StarhopOrientation can't turn
+        // the iPad for shoot.sh (rows.md, For the shots kit).
+        let wheel = try launch(.empty, "-StarhopOnboarding", "YES", "-StarhopOnboardingPage", "3", portrait: true)
+        waitFor(byID(wheel, "onboarding.continue"), "page 3 upright", settle: 3)
+        attachShot("onboarding-3-portrait", settle: 0.3)
     }
 }
 

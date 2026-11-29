@@ -36,7 +36,8 @@ enum OnboardingSample {
     static let selected = "demo:tidewater"
     /// Page 3's nameplates, spread round the wheel.
     static let featured = ["demo:glasshouse", "demo:satellite-hearts", "demo:kopf-hoch-kiez"]
-    /// The farthest a page 3 nameplate sits from its star in a wide sky (`NetworkModel.plateReach`).
+    /// The farthest a nameplate sits from its star, or in the Wheel straight out past its star's own code, from
+    /// that code (`NetworkModel.plateReach`, `platesOutward`), on every device.
     static let plateReach: CGFloat = 24
 
     static var url: URL? {
@@ -97,6 +98,10 @@ final class OnboardingSkyModel {
         network.labelClearance = 8
         // Page 2's names keep off the route's own lines, sliding half their width off a star if they must.
         network.routeLabelsSlide = true
+        // Every nameplate sits beside its star or isn't drawn, on every device; in the Wheel it may sit straight
+        // out past its star's own code instead (the group A gate, 2026-11-28).
+        network.plateReach = OnboardingSample.plateReach
+        network.platesOutward = true
     }
 
     isolated deinit {
@@ -206,7 +211,6 @@ final class OnboardingSkyModel {
             }
             network.fit(animated: animated)
             network.select(OnboardingSample.selected)
-            network.plateReach = nil
             network.plated = [OnboardingSample.selected]
             network.relabel(immediately: true)
         case .path:
@@ -232,10 +236,10 @@ final class OnboardingSkyModel {
                 network.fit(animated: animated)
             }
             guard await waitUntilStill() else { return }
-            // In a wide sky (iPad) each plate sits beside its star or isn't drawn, and its star keeps its label
-            // (the audit, 2026-11-28). A narrow one (the phone's, the Mac sheet's) has no room that near its
-            // stars, between the codes: its plates take the clear room the labels leave, the reserve included.
-            network.plateReach = viewport.size.width < 500 ? nil : OnboardingSample.plateReach
+            // Each plate sits beside its star, or where the Wheel has no room that near (the phone's and the
+            // Mac sheet's skies, between the codes), straight out from the centre past its star's code, into
+            // the reserve; else it isn't drawn and its star keeps its label (the audit and the group A gate,
+            // 2026-11-28). Two beside their stars beat three in the corners.
             network.plated = OnboardingSample.featured
             network.relabel(immediately: true)
             network.featured = OnboardingSample.featured
