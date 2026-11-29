@@ -140,6 +140,9 @@ enum CaptionFace: String, CaseIterable {
     // Round 4 (Nick: none of round 3 "look fantastic"; "make a font that fits our aesthetic without looking weirdly
     // disjointed"): three directions drawn from nothing, each built on one rule (Tools/promo/face/r4.py).
     case r4Orbit = "r4-orbit", r4Vega = "r4-vega", r4Atlas = "r4-atlas"
+    // Round 5 (Nick: "None of the 3 title faces are good... D2 is closest to ok, but not there yet"): Vega finished
+    // (its joins, the t's foot, the j's tail), then three refinements that each move one thing (Tools/promo/face/r5.py).
+    case r5Base = "r5-base", r5Sheared = "r5-sheared", r5RoundA = "r5-round-a", r5Display = "r5-display"
 
     var label: String {
         switch self {
@@ -160,6 +163,10 @@ enum CaptionFace: String, CaseIterable {
         case .r4Orbit: "Orbit"
         case .r4Vega: "Vega"
         case .r4Atlas: "Atlas"
+        case .r5Base: "Vega, finished"
+        case .r5Sheared: "Sheared"
+        case .r5RoundA: "Round a"
+        case .r5Display: "Display"
         }
     }
     var scale: Double {
@@ -168,7 +175,7 @@ enum CaptionFace: String, CaseIterable {
         case .shFlare, .shWedge, .shCut: 0.97   // its x-height sits between the two
         // Matched to New York Bold's x-height (about 0.495 em): each face's own x-height sets it.
         case .r4Orbit: 0.99
-        case .r4Vega: 0.952
+        case .r4Vega, .r5Base, .r5Sheared, .r5RoundA, .r5Display: 0.952
         case .r4Atlas: 1.03
         default: 0.94   // SF's x-height is taller than New York's
         }
@@ -178,7 +185,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfDense: 1.0
         case .sfBlend: 1.03
         case .shFlare, .shWedge, .shCut: 1.04
-        case .r4Orbit, .r4Vega, .r4Atlas: 1.04
+        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display: 1.04
         default: 1.08
         }
     }
@@ -192,7 +199,7 @@ enum CaptionFace: String, CaseIterable {
         case .sfBlend: -0.018 + 0.026 * 0.75
         case .sfContrast: -0.012 + 0.03 * 0.75
         case .shFlare, .shWedge, .shCut: 0     // spaced and kerned for display in the font itself
-        case .r4Orbit, .r4Vega, .r4Atlas: 0
+        case .r4Orbit, .r4Vega, .r4Atlas, .r5Base, .r5Sheared, .r5RoundA, .r5Display: 0
         default: -0.012
         }
     }
@@ -212,9 +219,13 @@ enum CaptionFace: String, CaseIterable {
         case .shFlare: starhopFont(s, style: "Flare")
         case .shWedge: starhopFont(s, style: "Wedge")
         case .shCut: starhopFont(s, style: "Cut")
-        case .r4Orbit: starhopR4Font(s, "Orbit")
-        case .r4Vega: starhopR4Font(s, "Vega")
-        case .r4Atlas: starhopR4Font(s, "Atlas")
+        case .r4Orbit: starhopRoundFont(s, "Orbit")
+        case .r4Vega: starhopRoundFont(s, "Vega")
+        case .r4Atlas: starhopRoundFont(s, "Atlas")
+        case .r5Base: starhopRoundFont(s, "Base", round: 5)
+        case .r5Sheared: starhopRoundFont(s, "Sheared", round: 5)
+        case .r5RoundA: starhopRoundFont(s, "RoundA", round: 5)
+        case .r5Display: starhopRoundFont(s, "Display", round: 5)
         }
     }
 }
@@ -238,12 +249,13 @@ func starhopFont(_ size: Double, style: String) -> Font {
     return Font(CTFontCreateWithFontDescriptor(d, size, nil))
 }
 
-/// Round 4's directions (Tools/promo/face/build.sh --r4), from their built OTFs in the repo.
-func starhopR4Font(_ size: Double, _ name: String) -> Font {
+/// Round 4's directions and round 5's refinements (Tools/promo/face/build.sh --r4, --r5), from their built OTFs in
+/// the repo.
+func starhopRoundFont(_ size: Double, _ name: String, round: Int = 4) -> Font {
     let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        .appending(path: "Tools/promo/face/fonts/r4/StarhopR4-\(name).otf")
+        .appending(path: "Tools/promo/face/fonts/r\(round)/StarhopR\(round)-\(name).otf")
     let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
-    guard let d = descs.first else { fatalError("Round 4's \(name) isn't built: run Tools/promo/face/build.sh --r4") }
+    guard let d = descs.first else { fatalError("Round \(round)'s \(name) isn't built: run Tools/promo/face/build.sh --r\(round)") }
     return Font(CTFontCreateWithFontDescriptor(d, size, nil))
 }
 

@@ -136,6 +136,26 @@ The sheet is `promo/fonts/fonts4-store-01.png`: store frame 1 in A and the three
 
 Each direction is lowercase, H, S, Y, the period and the comma for now: enough for this frame and the wordmark. The pick gets the rest (capitals, figures, punctuation, kerning) before anything uses it, and the wordmark and icon identity work starts from it.
 
+### Round 5: D2 three ways, one move each (Nick's ask)
+
+Nick on round 4: "None of the 3 title faces are good, we need to keep going. D2 is closest to ok, but not there yet." The sheet is `promo/fonts/fonts5-store-01.png`: A and D2 as they were, then D2 three ways (E1 to E3), each with store frame 1 at full size and at search size and the wordmark, and a last row showing the finish all three share.
+
+**What keeps D2 from there** (seen at full size beside SF Pro and A):
+
+- **It reads as the system font, slightly off.** Its skeleton is SF's (open apertures, a two-storey a, plain proportions) and its grammar is DIN's (level-cut ends, squarish rounds, flat-ended diagonals). Every choice is sound and none of them is ours, so the whole could be anyone's. The lead's guess was right.
+- **It wasn't finished.** At display size its bowls bit into their stems (sharp inner corners in n, m, h, d, p, q and a), the t's foot had a slit in it and the j's tail had a sliver for a counter.
+- **Its weight and spacing are sound, but light for the frame.** It's about SF Semibold, spaced normally: a step lighter than A on the nebula.
+
+**The three**, each on D2 finished (bowls meet their stems smoothly; the t's foot and the j's tail are real curves, and the j tucks under its neighbour):
+
+- **E1, Sheared:** every end is cut on one slant, the t's top's, instead of level: one blade's angle through the S, t, a, r, c, e, s, f, g and j, leaning forward like a hop. Character, by one rule.
+- **E2, Round a:** the a is single-storey, built like the o, d and q. Character in one letter: Starhop's a answers its o.
+- **E3, Display:** stems 15% heavier and spaced tighter, so the caption holds the frame the way A does. Presence, with no new shapes.
+
+**My pick is E1, Sheared.** It's the only one that gives Vega something of its own you can name ("every end on the t's slant") without adding a second logic. The wordmark's S, t, a and r all carry it, and at caption size it reads as drawn rather than as the system font. E3 says whether weight was the gap: if Nick likes its colour, the shear goes on at E3's weight next. E2 is the friendliest, and the nearest to a geometric sans off the web.
+
+Tried and not shown (`r5.TRIED`): the squircle pushed (from an exponent of 3.1 up it turns into the stock sci-fi face, the space cliché), stroke contrast (industrial), 90% width (a condensed DIN, more generic, not less) and gentler shears (14 and 18 degrees, too close to level to read as a move). At 230px all five read alike but for weight; E3 is the nearest to A there.
+
 ## Look-dev: the trailer's nebula in Blender (2026-11-28 night)
 
 Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/promo/blender/lookdev.py` builds looks A and D from the look board as real volumes in Nick's Blender (5.3, headless, on the M2 Max's GPU). `Tools/promo/run.sh lookdev` draws the sheet, `promo/lookdev-sheet.png`: each flat look beside its volume, with what a frame costs, and four frames of a push in.
@@ -163,6 +183,6 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
 | Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29. **For Nick to pick** (my pick D1, Orbit). |
+| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29. **For Nick to pick** (my pick E1, Sheared). |
 | Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |

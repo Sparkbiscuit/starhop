@@ -6,7 +6,7 @@ s): along the radius (square across the stroke), upright, or level; a serif face
 """
 import math
 from geo import (se, rect, poly, U, D, I, above, below, right_of, left_of, ring, sector, diag, wh_for, bowl, rot180,
-                 stroke, drop_specks, pt_on)
+                 stroke, drop_specks, pt_on, hp)
 from pen import cubic, sarc, chain
 
 
@@ -31,6 +31,8 @@ class Spec:
             s_w=0.80, v_w=470, k_w=450,
             sb=60, csb=70,                             # display spacing: n's and H's sidebearings
             adjust={}, kern=[],
+            rnd=4, slant=24,                           # the round it's built for; the slant rule's angle
+            hook_w=0.62,                               # the t's foot and the j's tail, against n's width
         )
         d.update(kw)
         self.__dict__.update(d)
@@ -109,6 +111,19 @@ def cut_end(sp, p, cx, cy, rxi, ryi, ang, body, rx=None, ry=None, rule=None):
         if rule == "vertical":
             xcut = cx + rxi * ca
             cut = I(right_of(xcut) if ca > 0 else left_of(xcut), half)
+        elif rule == "slant":
+            # Every end on one line at sp.slant degrees, the t's top's angle: one blade's angle for the whole face.
+            # The line leaves the counter where the level cut would, so the face always starts at the inner edge
+            # and runs out across the stroke.
+            yp = cy + ryi * sa
+            u = min(abs(yp - cy) / ryi, 0.999)
+            xp = cx + math.copysign(rxi * (1 - u ** sp.e) ** (1 / sp.e), ca)
+            # The side to cut away: the way the stroke would run on past its end.
+            t = (sa, -ca) if body == "ccw" else (-sa, ca)
+            far = (xp + 200 * t[0], yp + 200 * t[1])
+            # The cut's own edge stands a little inside the counter, so it never leaves a step on the stroke.
+            beyond = right_of(xp - 24) if ca > 0 else left_of(xp + 24)
+            cut = I(I(beyond, half), hp((xp, yp), sp.slant, far))
         else:
             ycut = cy + ryi * sa
             cut = I(side_x, I(above(min(cy, ycut)), below(max(cy, ycut))))
@@ -277,6 +292,8 @@ def g_a(sp):
 def dot(sp, cx, cy, d):
     if sp.dot == "round":
         return se(cx, cy, d / 2, d / 2, 2.0)
+    if sp.dot == "squircle":
+        return se(cx, cy, d / 2, d / 2, sp.e)
     return rect(cx - d * 0.45, cy - d * 0.45, cx + d * 0.45, cy + d * 0.45)
 
 
@@ -290,7 +307,7 @@ def g_l(sp):
 
 def g_j(sp):
     V = sp.V
-    w = sp.n_w * 0.62
+    w = sp.n_w * sp.hook_w
     ry = 190
     yc = sp.DESC + ry - sp.OS
     b = hook(sp, "R", w - V, w, yc, ry, "bottom", sp.j_term)
@@ -326,8 +343,9 @@ def g_t(sp):
     bar = rect(0, sp.X - sp.H * 0.9, x0 + V + sp.bar_r, sp.X)
     if sp.t_hook:
         # The stem's top cut on a slant, its foot turning right into a hook.
-        top = poly([(x0, sp.t_top - 60), (x0 + V, sp.t_top), (x0 + V, sp.X - 10), (x0, sp.X - 10)])
-        w = sp.n_w * 0.62
+        drop = V * math.tan(math.radians(sp.slant)) if sp.term == "slant" else 60
+        top = poly([(x0, sp.t_top - drop), (x0 + V, sp.t_top), (x0 + V, sp.X - 10), (x0, sp.X - 10)])
+        w = sp.n_w * sp.hook_w
         ry = 180
         b = hook(sp if sp.t_ball else sp.but(ball=0), "L", x0, w, ry - sp.OS, ry, "bottom", sp.t_term)
         st = stem(sp, x0, ry - sp.OS - 1, sp.X - 5, head=None, foot=None)

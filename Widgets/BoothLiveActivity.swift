@@ -1,57 +1,57 @@
 #if os(iOS)
 import ActivityKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// Booth's Live Activity (docs/design/booth-live-activity.md): the night's Now and Up Next on the Lock
-/// Screen, in StandBy and in the Dynamic Island, with the hop line between them. Booth's rules in the
-/// system's frames: black, white ink, key colour the only colour (band colours only in an untried how
-/// line). The one gold is Mixed In, in the expanded island only, with Back beside it (the afternoon
-/// ruling): a long press opens the island, so a tap there is deliberate; the Lock Screen stays a glance.
-/// The app starts, updates and ends it (App/Features/Booth/BoothLiveActivity.swift); a tap anywhere else
-/// opens Booth on the night.
+/// Screen, in StandBy and in the Dynamic Island, in Booth's language ("Booth's language, 2026-11-29";
+/// art-bar.md rule 16). Each song is its star in a 20pt gutter, Now's ringed and Up Next's plain, with the
+/// hop line between them on the Lock Screen; codes are bare in their key colours; type is SF Pro with
+/// monospaced digits; black, white ink, key colour the only colour (band colours only in an untried how
+/// line). The one gold is Mixed In, the hop's arc over its word in the expanded island, with Back beside it
+/// (the afternoon ruling): a long press opens the island, so a tap there is deliberate; the Lock Screen
+/// stays a glance. No rail, no chip, no fill. The app starts, updates and ends it
+/// (App/Features/Booth/BoothLiveActivity.swift); a tap anywhere else opens Booth on the night.
 struct BoothLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BoothActivityAttributes.self) { context in
             BoothActivityLockScreen(state: context.state)
                 .activityBackgroundTint(.black)
-                .activitySystemActionForegroundColor(BoothActivityStyle.ink)
+                .activitySystemActionForegroundColor(Color.boothInk)
                 .widgetURL(BoothActivityStyle.link)
         } dynamicIsland: { context in
             let state = context.state
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    BoothActivityKeyBadge(code: state.now.key, shifted: state.now.isKeyShifted)
-                        .padding(.leading, 6)
-                        .accessibilityHidden(true)
+                    BoothActivityIslandLeading(state: state)
+                        .booth()
                 }
                 DynamicIslandExpandedRegion(.center) {
                     BoothActivityIslandNow(state: state)
+                        .booth()
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     BoothActivityPosition(now: state.now, showsLength: false)
                         .padding(.trailing, 6)
+                        .booth()
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    // When the island runs short, the how line goes first, never the buttons. Under the 160pt cap
-                    // it does on an iPhone 17 Pro: Up Next, the how line and the 36pt buttons don't all fit, even
-                    // with tighter spacing. (A closer bottom margin made the system pick the how line and then cut
-                    // Mixed In off, so the margins are the system's.)
-                    ViewThatFits(in: .vertical) {
-                        BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID, showsHow: true)
-                        BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID, showsHow: false)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.top, 6)
+                    BoothActivityIslandBottom(state: state, nightID: context.attributes.nightID)
+                        .padding(.horizontal, 6)
+                        .booth()
                 }
             } compactLeading: {
                 BoothActivityIslandKey(code: state.now.key, spoken: .now)
+                    .booth()
             } compactTrailing: {
                 BoothActivityIslandNext(next: state.next)
+                    .booth()
             } minimal: {
                 BoothActivityIslandKey(code: state.now.key, spoken: .now)
+                    .booth()
             }
-            .keylineTint(BoothActivityStyle.keyColor(state.now.key) ?? BoothActivityStyle.ink3)
+            .keylineTint(BoothActivityStyle.keyColor(state.now.key) ?? Color.ink3)
             .widgetURL(BoothActivityStyle.link)
         }
     }
@@ -59,8 +59,9 @@ struct BoothLiveActivityWidget: Widget {
 
 // MARK: - Lock Screen and StandBy
 
-/// NOW with the position estimate top right, Now's title, key and BPM, the hop line down to UP NEXT and its
-/// title, key and BPM, and one line of how. With no Up Next, "UP NEXT  Pick what's next" and no line.
+/// "Now" with the position estimate top right; Now's star, ringed, beside its title, code and BPM; the hop
+/// line down to Up Next's star, beside "Up Next" and its title, code and BPM; then one line of how. With no
+/// Up Next, "Up Next" and "Pick what's next" under it, and no second star and no line.
 struct BoothActivityLockScreen: View {
     let state: BoothActivityState
 
@@ -71,10 +72,11 @@ struct BoothActivityLockScreen: View {
             content(showsHow: false)
         }
         .padding(16)
+        .booth()
     }
 
     private func content(showsHow: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 BoothActivityLabel(.now)
                 Spacer(minLength: 8)
@@ -86,32 +88,42 @@ struct BoothActivityLockScreen: View {
     }
 }
 
-/// Now's row, then Up Next's, with the hop line in the gutter between them: the Lock Screen's body.
+/// Now's row and Up Next's, each led by its star in the gutter, with the hop line from star to star; then
+/// the how line under them: the Lock Screen's body.
 private struct BoothActivityPair: View {
     let state: BoothActivityState
     let showsHow: Bool
 
+    @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 17
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: BoothActivityStyle.gutter - BoothActivityStyle.lineWidth) {
-                BoothActivityHopLine(from: state.now.key, next: state.next)
-                VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 0) {
+                BoothActivityGutter(now: state.now.key, next: state.next, rowHeight: BoothActivityStyle.lineHeight(titleSize, .semibold))
+                VStack(alignment: .leading, spacing: 0) {
                     BoothActivitySongRow(title: state.now.title, key: state.now.key, shifted: state.now.isKeyShifted, bpm: state.now.bpm)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(verbatim: state.now.spoken))
-                    if let next = state.next {
-                        VStack(alignment: .leading, spacing: 3) {
-                            BoothActivityLabel(.upNext)
-                            BoothActivitySongRow(title: next.title, key: next.key, shifted: next.isKeyShifted, bpm: next.bpm)
+                    Group {
+                        if let next = state.next {
+                            VStack(alignment: .leading, spacing: 2) {
+                                BoothActivityLabel(.upNext)
+                                BoothActivitySongRow(title: next.title, key: next.key, shifted: next.isKeyShifted, bpm: next.bpm)
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(verbatim: next.spoken))
+                        } else {
+                            VStack(alignment: .leading, spacing: 2) {
+                                BoothActivityLabel(.upNext)
+                                BoothActivityPickNext()
+                            }
+                            .accessibilityElement(children: .combine)
                         }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: next.spoken))
-                    } else {
-                        BoothActivityPickNext()
                     }
+                    .padding(.top, 12)
                 }
             }
-            // The stack is as tall as the two rows, and the line fills it.
+            // The stack is as tall as the rows, and the gutter's line fills it from star to star.
             .fixedSize(horizontal: false, vertical: true)
             if showsHow, let how = state.next?.how {
                 BoothActivityHow(how: how)
@@ -122,27 +134,78 @@ private struct BoothActivityPair: View {
     }
 }
 
+/// The Lock Screen's gutter: Now's ringed star on the middle of its title's capitals, Up Next's plain star on
+/// its title's, and the hop line between them, from the ring's edge to the glow's. With no Up Next, Now's
+/// star alone. As tall as the rows beside it; `rowHeight` is a title row's, the first and last row here.
+private struct BoothActivityGutter: View {
+    let now: String?
+    let next: BoothActivityState.Next?
+    let rowHeight: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if let next {
+                BoothActivityHopLine(from: now, to: next.key, untried: next.isUntried)
+                    .padding(.top, rowHeight / 2 + BoothActivityStar.ringDiameter / 2)
+                    .padding(.bottom, rowHeight / 2 + BoothActivityStar.glowDiameter / 2)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                BoothActivityStar(key: now, isNow: true)
+                    .frame(height: rowHeight)
+                Spacer(minLength: 0)
+                if let next {
+                    BoothActivityStar(key: next.key, isNow: false)
+                        .frame(height: rowHeight)
+                }
+            }
+        }
+        .frame(width: BoothActivityStyle.gutter, alignment: .leading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Dynamic Island
+
+/// Expanded, leading: Now's ringed star and its code. No hop line in the island: the system leaves about 8pt
+/// between the leading region and the bottom one (starhop-phone, 2026-11-29), so a line drawn by each region
+/// broke into two, one of them a stub with no star at its foot. The two stars, one over the other in the same
+/// column, carry the hop alone, as the spec rules when the regions break it: never a line without a star at
+/// each end. Mixed In's arc, dotted in both key colours, is the island's hop.
+private struct BoothActivityIslandLeading: View {
+    let state: BoothActivityState
+
+    @ScaledMetric(relativeTo: .subheadline) private var codeSize: CGFloat = 15
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            BoothActivityStar(key: state.now.key, isNow: true)
+                .frame(width: BoothActivityStyle.gutter, alignment: .leading)
+            BoothActivityCode(code: state.now.key, shifted: state.now.isKeyShifted, size: codeSize)
+        }
+        .padding(.leading, 6)
+        .accessibilityHidden(true)
+    }
+}
 
 /// Expanded, centre: Now's title and BPM.
 private struct BoothActivityIslandNow: View {
     let state: BoothActivityState
 
     @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 17
-    @ScaledMetric(relativeTo: .subheadline) private var monoSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) private var digitSize: CGFloat = 15
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: state.now.title)
                 .font(.system(size: titleSize, weight: .semibold))
-                .foregroundStyle(BoothActivityStyle.ink)
+                .foregroundStyle(Color.boothInk)
                 .lineLimit(1)
                 .truncationMode(.tail)
             if let bpm = state.now.bpm {
-                // SF Pro with monospaced digits, as Booth's BPMs and key codes (Booth round 3's gate).
                 Text(verbatim: bpm)
-                    .font(.system(size: monoSize).monospacedDigit())
-                    .foregroundStyle(BoothActivityStyle.ink2)
+                    .font(.system(size: digitSize).monospacedDigit())
+                    .foregroundStyle(Color.boothInk2)
                     .fixedSize()
             }
         }
@@ -151,82 +214,98 @@ private struct BoothActivityIslandNow: View {
     }
 }
 
-/// Expanded, bottom: Up Next, then Back and Mixed In.
+/// Expanded, bottom: Up Next's star under Now's, "Up Next", its title, code and BPM; then Back and Mixed In.
+/// The how line stays out of the island for good (ruling c): the Lock Screen is the glance, the island the
+/// hand.
 private struct BoothActivityIslandBottom: View {
     let state: BoothActivityState
     let nightID: String
-    let showsHow: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            BoothActivityUpNext(state: state, showsHow: showsHow)
+        VStack(alignment: .leading, spacing: 2) {
+            BoothActivityIslandUpNext(state: state)
             BoothActivityButtons(state: state, nightID: nightID)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// The hop line, UP NEXT, Up Next's title, key and BPM, and the how line; or "UP NEXT  Pick what's next",
-/// lead-aligned as every other state is.
-private struct BoothActivityUpNext: View {
+/// Up Next's row in the island: its star in the gutter, under Now's, then "Up Next", the title, and the code
+/// and BPM trailing. With no Up Next, "Up Next" and "Pick what's next", lead-aligned where the title would
+/// start, and no star.
+private struct BoothActivityIslandUpNext: View {
     let state: BoothActivityState
-    let showsHow: Bool
+
+    @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 17
 
     var body: some View {
-        if let next = state.next {
-            HStack(alignment: .top, spacing: BoothActivityStyle.gutter - BoothActivityStyle.lineWidth) {
-                BoothActivityHopLine(from: state.now.key, next: next)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        BoothActivityLabel(.upNext)
-                            .fixedSize()
-                        BoothActivitySongRow(title: next.title, key: next.key, shifted: next.isKeyShifted, bpm: next.bpm)
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: next.spoken))
-                    if showsHow, let how = next.how {
-                        BoothActivityHow(how: how)
-                            .accessibilityHidden(true)
-                    }
+        HStack(alignment: .center, spacing: 0) {
+            ZStack {
+                if let next = state.next {
+                    BoothActivityStar(key: next.key, isNow: false)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: BoothActivityStyle.gutter, alignment: .leading)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                BoothActivityLabel(.upNext)
+                    .fixedSize()
+                if let next = state.next {
+                    BoothActivitySongRow(title: next.title, key: next.key, shifted: next.isKeyShifted, bpm: next.bpm)
+                } else {
+                    BoothActivityPickNext()
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .frame(minHeight: BoothActivityStyle.lineHeight(titleSize, .semibold))
+        .modifier(BoothActivitySpoken(spoken: state.next?.spoken))
+    }
+}
+
+/// Up Next read as one element: its own words, or with nothing picked "Up Next, Pick what's next" as the two
+/// labels say it.
+private struct BoothActivitySpoken: ViewModifier {
+    let spoken: String?
+
+    func body(content: Content) -> some View {
+        if let spoken {
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: spoken))
         } else {
-            BoothActivityPickNext()
-                .padding(.leading, BoothActivityStyle.gutter)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            content
+                .accessibilityElement(children: .combine)
         }
     }
 }
 
-/// Back, plain and leading, and Mixed In, a gold capsule half the width, trailing; both 36pt tall. Mixed In
-/// is the activity's one gold, with `goldInk` on it. Mixed In is gone with no Up Next, and Back on the
-/// night's first song: each would do nothing. Each runs its intent in the app on this night.
+/// Back, its glyph and word in `boothInk2`, leading; Mixed In, the hop's arc over the word in `goldText`,
+/// with no fill, trailing. Each is half the row and at least 44pt tall, the whole half its target, and the
+/// two words sit on one baseline. Mixed In is gone with no Up Next, and Back on the night's first song: each
+/// would do nothing. Each runs its intent in the app on this night.
 private struct BoothActivityButtons: View {
     let state: BoothActivityState
     let nightID: String
 
-    @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 15
+    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 17
 
     var body: some View {
         if state.backTo != nil || state.next != nil {
             // Each half keeps its place when the other's gone: Mixed In stays half the width and trailing on
             // the night's first song.
             HStack(spacing: 12) {
-                ZStack(alignment: .leading) {
+                ZStack(alignment: .bottomLeading) {
                     Color.clear.frame(height: 0)
                     if let backTo = state.backTo {
                         Button(intent: BoothBackIntent(nightID: nightID)) {
-                            Label {
-                                Text(LocalizedStringResource("booth.back"))
-                            } icon: {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Image(systemName: "arrow.uturn.backward")
+                                Text(LocalizedStringResource("booth.back"))
                             }
                             .font(.system(size: size))
-                            .foregroundStyle(BoothActivityStyle.ink2)
+                            .foregroundStyle(Color.boothInk2)
                             .lineLimit(1)
-                            .frame(minHeight: 36)
-                            .padding(.leading, BoothActivityStyle.gutter)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .bottomLeading)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -236,17 +315,19 @@ private struct BoothActivityButtons: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                ZStack(alignment: .trailing) {
+                ZStack(alignment: .bottom) {
                     Color.clear.frame(height: 0)
                     if let next = state.next {
                         Button(intent: BoothMixInIntent(nightID: nightID)) {
-                            Text(LocalizedStringResource("booth.mixedIn"))
-                                .font(.system(size: size, weight: .semibold))
-                                .foregroundStyle(BoothActivityStyle.goldInk)
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity, minHeight: 36)
-                                .background(BoothActivityStyle.starGold, in: Capsule())
-                                .contentShape(Capsule())
+                            VStack(spacing: 1) {
+                                BoothActivityHop(from: state.now.key, to: next.key)
+                                Text(LocalizedStringResource("booth.mixedIn"))
+                                    .font(.system(size: size, weight: .semibold))
+                                    .foregroundStyle(Color.goldText)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .bottom)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(verbatim: String(localized: LocalizedStringResource("booth.mixedIn")) + ", " + next.title))
@@ -255,6 +336,54 @@ private struct BoothActivityButtons: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
+    }
+}
+
+/// Mixed In's hop, as Booth draws it at the activity's size: a 68pt arc in a 2pt `starGold` stroke (3 with
+/// Increase Contrast), its ends dotted in Now's key colour and Up Next's. No fill, no shape behind it.
+private struct BoothActivityHop: View {
+    let from: String?
+    let to: String?
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private static let span: CGFloat = 68
+    private static let rise: CGFloat = 10
+    private static let dot: CGFloat = 6
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            BoothActivityArc()
+                .stroke(Color.starGold, style: StrokeStyle(lineWidth: contrast == .increased ? 3 : 2, lineCap: .round))
+                .frame(width: Self.span, height: Self.rise)
+                .padding(.bottom, Self.dot / 2)
+            HStack(spacing: 0) {
+                Circle()
+                    .fill(BoothActivityStyle.keyColor(from) ?? Color.ink3)
+                    .frame(width: Self.dot, height: Self.dot)
+                Spacer(minLength: 0)
+                Circle()
+                    .fill(BoothActivityStyle.keyColor(to) ?? Color.ink3)
+                    .frame(width: Self.dot, height: Self.dot)
+            }
+            .frame(width: Self.span + Self.dot)
+        }
+        .padding(.top, 2)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The hop's arc: from the leading bottom corner to the trailing one, rising to the top between them (Booth's
+/// `HopArc`).
+private struct BoothActivityArc: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.maxY),
+            control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.9)
+        )
+        return path
     }
 }
 
@@ -270,13 +399,13 @@ private struct BoothActivityIslandKey: View {
             if let code {
                 Text(verbatim: code)
                     .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(BoothActivityStyle.keyColor(code) ?? BoothActivityStyle.ink2)
+                    .foregroundStyle(BoothActivityStyle.keyColor(code) ?? Color.boothInk2)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             } else {
                 Image(systemName: "music.note")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(BoothActivityStyle.ink2)
+                    .foregroundStyle(Color.boothInk2)
             }
         }
         .accessibilityLabel(BoothActivityStyle.spokenKey(code, spoken))
@@ -293,7 +422,7 @@ private struct BoothActivityIslandNext: View {
             HStack(spacing: 3) {
                 Image(systemName: "arrow.right")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(BoothActivityStyle.ink2)
+                    .foregroundStyle(Color.boothInk2)
                 BoothActivityIslandKey(code: next.key, spoken: .upNext)
             }
             .accessibilityElement(children: .ignore)
@@ -301,7 +430,7 @@ private struct BoothActivityIslandNext: View {
         } else {
             Image(systemName: "headphones")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(BoothActivityStyle.ink2)
+                .foregroundStyle(Color.boothInk2)
                 .accessibilityLabel(Text(LocalizedStringResource("booth.pickNext")))
         }
     }
@@ -309,8 +438,8 @@ private struct BoothActivityIslandNext: View {
 
 // MARK: - Parts
 
-/// NOW and UP NEXT: Booth's label style, 11pt semibold capitals with 0.08em tracking in `ink3` (4.6:1 on
-/// black, its one allowed use).
+/// "Now" and "Up Next": Booth's label style (booth.md), title case as written, 13pt semibold, no tracking,
+/// in `ink3` (4.6:1 on black, its one allowed use as text); `boothInk2` with Increase Contrast, as Booth's.
 private struct BoothActivityLabel: View {
     enum Which {
         case now
@@ -323,19 +452,89 @@ private struct BoothActivityLabel: View {
         self.which = which
     }
 
-    @ScaledMetric(relativeTo: .caption2) private var size: CGFloat = 11
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
 
     var body: some View {
         Text(LocalizedStringResource(which == .now ? "booth.label.now" : "booth.label.upNext"))
-            .textCase(.uppercase)
             .font(.system(size: size, weight: .semibold))
-            .tracking(size * 0.08)
-            .foregroundStyle(BoothActivityStyle.ink3)
+            .foregroundStyle(contrast == .increased ? Color.boothInk2 : Color.ink3)
             .lineLimit(1)
     }
 }
 
-/// A title (17pt semibold, one line, cut at the tail), then the key badge and the BPM in fixed columns, so
+/// A song's star, as Booth and the Star Map draw it, at the activity's size: a 6pt dot in its key colour on
+/// its glow. Now's wears a ring in its key colour (2pt with Increase Contrast); Up Next's is plain. No key is
+/// `ink3`. It sits centred 7.5pt into the gutter, so the stars and the line between them make one column.
+private struct BoothActivityStar: View {
+    let key: String?
+    let isNow: Bool
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    static let dotDiameter: CGFloat = 6
+    static let ringDiameter: CGFloat = 13
+    static let glowDiameter: CGFloat = 12
+    /// The star's square, its centre on the gutter's column.
+    static let frameSide: CGFloat = 15
+
+    var body: some View {
+        let color = BoothActivityStyle.keyColor(key) ?? Color.ink3
+        ZStack {
+            if isNow {
+                Circle()
+                    .fill(color.opacity(0.2))
+                    .frame(width: Self.ringDiameter, height: Self.ringDiameter)
+                Circle()
+                    .strokeBorder(color, lineWidth: contrast == .increased ? 2 : 1.5)
+                    .frame(width: Self.ringDiameter, height: Self.ringDiameter)
+            } else {
+                Circle()
+                    .fill(color.opacity(0.28))
+                    .frame(width: Self.glowDiameter, height: Self.glowDiameter)
+            }
+            Circle()
+                .fill(color)
+                .frame(width: Self.dotDiameter, height: Self.dotDiameter)
+        }
+        .frame(width: Self.frameSide, height: Self.frameSide)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The hop line: 2pt, on the stars' column, from Now's key colour into Up Next's (the played key if
+/// shifted), solid for a saved transition and dashed (5, 4) for an untried one. Always between two stars;
+/// as tall as its frame.
+private struct BoothActivityHopLine: View {
+    let from: String?
+    let to: String?
+    let untried: Bool
+
+    var body: some View {
+        let top = BoothActivityStyle.keyColor(from) ?? Color.ink3
+        let bottom = BoothActivityStyle.keyColor(to) ?? Color.ink3
+        BoothActivityVerticalLine()
+            .stroke(
+                LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom),
+                style: StrokeStyle(lineWidth: BoothActivityStyle.lineWidth, dash: untried ? [5, 4] : [])
+            )
+            .frame(width: BoothActivityStyle.lineWidth)
+            .padding(.leading, BoothActivityStar.frameSide / 2 - BoothActivityStyle.lineWidth / 2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A line down the middle of its frame.
+private struct BoothActivityVerticalLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        return path
+    }
+}
+
+/// A title (17pt semibold, one line, cut at the tail), then the code and the BPM trailing in fixed columns, so
 /// Now's and Up Next's line up.
 private struct BoothActivitySongRow: View {
     let title: String
@@ -344,72 +543,62 @@ private struct BoothActivitySongRow: View {
     let bpm: String?
 
     @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 17
-    @ScaledMetric(relativeTo: .subheadline) private var monoSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) private var digitSize: CGFloat = 15
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(verbatim: title)
                 .font(.system(size: titleSize, weight: .semibold))
-                .foregroundStyle(BoothActivityStyle.ink)
+                .foregroundStyle(Color.boothInk)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            BoothActivityKeyBadge(code: key, shifted: shifted)
-            // "000" sets the column's width, so a two-digit tempo doesn't move the badge.
+            BoothActivityCode(code: key, shifted: shifted, size: digitSize)
+            // "000" sets the column's width, so a two-digit tempo doesn't move the code.
             ZStack(alignment: .trailing) {
                 Text(verbatim: "000").hidden()
                 Text(verbatim: bpm ?? "")
             }
-            // The badge's face beside it: SF Pro with monospaced digits.
-            .font(.system(size: monoSize).monospacedDigit())
-            .foregroundStyle(BoothActivityStyle.ink2)
+            .font(.system(size: digitSize).monospacedDigit())
+            .foregroundStyle(Color.boothInk2)
             .fixedSize()
         }
     }
 }
 
-/// Booth's key badge at 13pt: the code in its key colour on a 16% tint, semibold with monospaced digits
-/// (KeyBadge's face, not SF Mono), 6pt corners, with the tuning fork when the hop shifts it (`⑂ 2B`). No key
-/// is the badge's shape in a 1pt `ink3` outline.
-private struct BoothActivityKeyBadge: View {
+/// A key as Booth writes it: the code bare in its key colour, SF Pro semibold with monospaced digits, with no
+/// tint, chip or corners; the tuning fork in the same colour when the hop plays it in a shifted key
+/// (`⑂ 2B`). No key is nothing (never a "?").
+private struct BoothActivityCode: View {
     let code: String?
     let shifted: Bool
-
-    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
-
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 6, style: .continuous) }
+    let size: CGFloat
 
     var body: some View {
-        let color = BoothActivityStyle.keyColor(code)
-        HStack(spacing: size * 0.2) {
-            if shifted, code != nil {
-                Image(systemName: "tuningfork")
-                    .font(.system(size: size * 0.8, weight: .semibold))
+        if let code {
+            HStack(spacing: size * 0.2) {
+                if shifted {
+                    Image(systemName: "tuningfork")
+                        .font(.system(size: size * 0.75, weight: .semibold))
+                }
+                Text(verbatim: code)
+                    .font(.system(size: size, weight: .semibold).monospacedDigit())
             }
-            Text(verbatim: code ?? "12B")
-                .font(.system(size: size, weight: .semibold).monospacedDigit())
-                .opacity(code == nil ? 0 : 1)
+            .foregroundStyle(BoothActivityStyle.keyColor(code) ?? Color.boothInk2)
+            .fixedSize()
         }
-        .foregroundStyle(color ?? BoothActivityStyle.ink2)
-        .padding(.horizontal, size * 0.4)
-        .padding(.vertical, size * 0.15)
-        .background(color.map { $0.opacity(0.16) } ?? .clear, in: shape)
-        .overlay {
-            if code == nil { shape.strokeBorder(BoothActivityStyle.ink3, lineWidth: 1) }
-        }
-        .fixedSize()
     }
 }
 
 /// "≈ 2:58 / 3:41", running by itself from Mixed In's time minus Now's in cue; "≈ 2:58" without the length
-/// (or with `showsLength` off, in the island). Left out for the night's first song, and in Always-On and
-/// StandBy at night, where it would sit still and be wrong.
+/// (or with `showsLength` off, in the island). SF Pro with monospaced digits in `boothInk2`. Left out for the
+/// night's first song, and in Always-On and StandBy at night, where it would sit still and be wrong.
 private struct BoothActivityPosition: View {
     let now: BoothActivityState.Now
     let showsLength: Bool
 
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
-    @ScaledMetric(relativeTo: .subheadline) private var monoSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .subheadline) private var digitSize: CGFloat = 15
 
     var body: some View {
         if let start = now.positionStart, !isLuminanceReduced {
@@ -427,9 +616,8 @@ private struct BoothActivityPosition: View {
                     BoothActivityStyle.format(String(localized: LocalizedStringResource("booth.activity.positionShort")), timer)
                 }
             }
-            .font(.system(size: monoSize, design: .monospaced))
-            .monospacedDigit()
-            .foregroundStyle(BoothActivityStyle.ink2)
+            .font(.system(size: digitSize).monospacedDigit())
+            .foregroundStyle(Color.boothInk2)
             .lineLimit(1)
             .multilineTextAlignment(.trailing)
             .frame(maxWidth: showsLength ? 140 : 76, alignment: .trailing)
@@ -437,38 +625,38 @@ private struct BoothActivityPosition: View {
     }
 }
 
-/// UP NEXT and "Pick what's next" in `boothInk2`, as Booth says it.
+/// "Pick what's next" in `boothInk2`, as Booth says it.
 private struct BoothActivityPickNext: View {
     @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 15
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            BoothActivityLabel(.upNext)
-            Text(LocalizedStringResource("booth.pickNext"))
-                .font(.system(size: size))
-                .foregroundStyle(BoothActivityStyle.ink2)
-                .lineLimit(1)
-        }
-        .accessibilityElement(children: .combine)
+        Text(LocalizedStringResource("booth.pickNext"))
+            .font(.system(size: size))
+            .foregroundStyle(Color.boothInk2)
+            .lineLimit(1)
     }
 }
 
-/// The one line of how. Proven: "Out 3:12 → In 0:32 · Echo out", 15pt mono semibold in `boothInk`.
-/// Untried: the band word in its colour, a colon, then Mix check's reason in `boothInk2`.
+/// The one line of how, SF Pro throughout. Proven: "Out 3:12 → In 0:32 · Echo Out", 15pt semibold with
+/// monospaced digits in `boothInk`, the technique after the dot in the same face. Untried: the band word in
+/// its colour, a colon, then Mix check's reason in `boothInk2`.
 private struct BoothActivityHow: View {
     let how: BoothActivityState.How
 
+    @Environment(\.self) private var environment
     @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 15
 
     var body: some View {
         Group {
             switch how {
             case let .proven(cues, technique):
-                Text(provenLine(cues: cues, technique: technique))
+                Text(verbatim: [cues, technique].compactMap { $0 }.joined(separator: " \u{00B7} "))
+                    .font(.system(size: size, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.boothInk)
             case let .cues(line):
                 Text(verbatim: line)
-                    .font(.system(size: size, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(BoothActivityStyle.ink)
+                    .font(.system(size: size, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.boothInk)
             case let .band(band, word, reason):
                 Text(bandLine(band, word: word, reason: reason))
                     .font(.system(size: size))
@@ -478,87 +666,45 @@ private struct BoothActivityHow: View {
         .truncationMode(.tail)
     }
 
-    /// The cues mono, as times read; the technique after the dot in the proportional face, since in mono a
-    /// word reads as code. The dot and its two spaces are set with the cues: a proportional space after mono
-    /// digits is too narrow to read, so "In 0:32·Echo Out" ran together.
-    private func provenLine(cues: String?, technique: String?) -> AttributedString {
-        let mono = Font.system(size: size, weight: .semibold, design: .monospaced)
-        var line = AttributedString()
-        if let cues {
-            var run = AttributedString(cues + (technique == nil ? "" : " \u{00B7} "))
-            run.font = mono
-            line += run
-        }
-        if let technique {
-            var run = AttributedString(technique)
-            run.font = .system(size: size, weight: .semibold)
-            line += run
-        }
-        line.foregroundColor = BoothActivityStyle.ink
-        return line
-    }
-
+    /// The colours are resolved in the view's own environment (dark, and Increase Contrast if it's on): an
+    /// asset colour inside an attributed string reads as its light variant otherwise.
     private func bandLine(_ band: BoothActivityState.Band, word: String, reason: String) -> AttributedString {
         var head = AttributedString(word)
-        head.foregroundColor = BoothActivityStyle.bandColor(band)
+        head.foregroundColor = Color(BoothActivityStyle.bandColor(band).resolve(in: environment))
         head.font = .system(size: size, weight: .semibold)
         var tail = AttributedString(reason.isEmpty ? "" : ": " + reason)
-        tail.foregroundColor = BoothActivityStyle.ink2
+        tail.foregroundColor = Color(Color.boothInk2.resolve(in: environment))
         return head + tail
-    }
-}
-
-/// The hop line: 2pt, in the gutter, from Now's key colour into Up Next's (the played key if shifted),
-/// solid for a saved transition and dashed (5, 4) for an untried one. With no Up Next there's no line, and
-/// the gutter stays, so nothing moves.
-private struct BoothActivityHopLine: View {
-    let from: String?
-    let next: BoothActivityState.Next?
-
-    var body: some View {
-        Canvas { context, size in
-            guard let next else { return }
-            var path = Path()
-            path.move(to: CGPoint(x: size.width / 2, y: 0))
-            path.addLine(to: CGPoint(x: size.width / 2, y: size.height))
-            let top = BoothActivityStyle.keyColor(from) ?? BoothActivityStyle.ink3
-            let bottom = BoothActivityStyle.keyColor(next.key) ?? BoothActivityStyle.ink3
-            let shading = GraphicsContext.Shading.linearGradient(
-                Gradient(colors: [top, bottom]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)
-            )
-            context.stroke(path, with: shading, style: StrokeStyle(lineWidth: BoothActivityStyle.lineWidth, dash: next.isUntried ? [5, 4] : []))
-        }
-        .frame(width: BoothActivityStyle.lineWidth)
-        .frame(maxHeight: .infinity)
-        .padding(.vertical, 4)
-        .accessibilityHidden(true)
     }
 }
 
 // MARK: - Style
 
-/// Booth's colours, spelled out (the extension has no asset catalog): `boothInk`, `boothInk2`, `ink3` and
-/// the band colours, their dark values. Key colours come from `KeyPalette`, which the extension compiles.
-enum BoothActivityStyle {
-    static let ink = Color(.sRGB, red: 1, green: 1, blue: 1)
-    static let ink2 = rgb(0xC9CED8)
-    static let ink3 = rgb(0x6F7581)
-    /// Mixed In's fill and its label: the app's `starGold` and `goldInk`, never white on gold.
-    static let starGold = rgb(0xF7B83D)
-    static let goldInk = rgb(0x261704)
+extension View {
+    /// Booth is dark always: the app's tokens (`boothInk`, `boothInk2`, `ink3`, `starGold`, `goldText`, the
+    /// bands) read in their dark values, and their dark high-contrast ones with Increase Contrast, whatever
+    /// the system's appearance behind the Lock Screen.
+    fileprivate func booth() -> some View {
+        environment(\.colorScheme, .dark)
+    }
+}
 
-    /// The hop line's width, and the gutter it sits in before the text.
+/// What the activity needs beyond the app's colour tokens, which the extension compiles from the app's asset
+/// catalog. Key colours come from `KeyPalette`, which the extension compiles too.
+enum BoothActivityStyle {
+    /// The hop line's width.
     static let lineWidth: CGFloat = 2
-    static let gutter: CGFloat = 12
+    /// The stars' column on the leading edge: every title starts at its edge.
+    static let gutter: CGFloat = 20
 
     /// Opens Booth on the night (the app answers `starhop://booth`).
     static let link = URL(string: "starhop://booth")!
 
     static func bandColor(_ band: BoothActivityState.Band) -> Color {
         switch band {
-        case .good: rgb(0x61DA92)
-        case .trick: rgb(0xFF9044)
-        case .hard: rgb(0xD68D98)
+        case .good: .bandGood
+        case .trick: .bandTrick
+        case .hard: .bandHard
         }
     }
 
@@ -570,11 +716,10 @@ enum BoothActivityStyle {
         return Color(.sRGB, red: srgb.red, green: srgb.green, blue: srgb.blue)
     }
 
-    private static func rgb(_ hex: UInt32) -> Color {
-        Color(
-            .sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255
-        )
+    /// A one-line row's height in SF Pro at `size`: a title row's, which the stars sit in the middle of (the
+    /// middle of SF Pro's capitals is within a tenth of a point of the line's).
+    static func lineHeight(_ size: CGFloat, _ weight: UIFont.Weight) -> CGFloat {
+        UIFont.systemFont(ofSize: size, weight: weight).lineHeight
     }
 
     /// "3:41".
