@@ -26,50 +26,63 @@ let trailerBeats: [Beat] = [
     Beat(shot: "14", bars: "24", time: "0:46", screen: "With the last stab: the end card; ring-out to about 50 s", camera: "Still", caption: "(end card)"),
 ]
 
-/// One US Letter landscape page (792 × 612pt) of four panels: a 16:9 sketch box and the fields under it.
+/// One US Letter landscape page (792 × 612pt) of four panels. Every panel is the same fixed size on every page: a
+/// 16:9 sketch box of a fixed frame (an aspect-fit box in a flexible stack shrank when a long line wrapped, so boxes
+/// on one page differed), then four fields of fixed height, "On screen" taking two lines and the rest one.
+enum StoryLayout {
+    static let column = 326.0, box = CGSize(width: 326, height: 326 * 9 / 16), gutter = 60.0, rowGap = 16.0
+    static let label = 54.0, line = 11.5, gap = 3.0
+    static let fieldHeights: [Double] = [line + 2, line * 2 + 2, line + 2, line + 2]
+    static var panel: Double { box.height + 5 + fieldHeights.reduce(0, +) + gap * 3 }
+}
+
 struct StoryPage: View {
     var beats: [Beat?]
     var page: Int, pages: Int
     var body: some View {
         let ink = Color(white: 0.1), soft = Color(white: 0.55), rule = Color(white: 0.75)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Starhop trailer: storyboard").font(.system(size: 15, weight: .bold, design: .serif))
                 Spacer()
                 Text("Sketch in the boxes; cross out or rewrite anything. Grey is a suggestion.  \(page) of \(pages)").font(.system(size: 9)).foregroundColor(soft)
             }
-            Grid(horizontalSpacing: 22, verticalSpacing: 14) {
+            VStack(alignment: .leading, spacing: StoryLayout.rowGap) {
                 ForEach(0..<2, id: \.self) { row in
-                    GridRow {
+                    HStack(alignment: .top, spacing: StoryLayout.gutter) {
                         ForEach(0..<2, id: \.self) { col in
-                            let b = beats[row * 2 + col]
-                            VStack(alignment: .leading, spacing: 4) {
-                                ZStack(alignment: .topLeading) {
-                                    Rectangle().stroke(ink, lineWidth: 1).aspectRatio(16 / 9, contentMode: .fit)
-                                    Text(b.map { "Shot \($0.shot)" } ?? "Shot").font(.system(size: 9, weight: .semibold)).padding(4)
-                                }
-                                field("Bars / beat", b.map { "\($0.bars)   (\($0.time))" } ?? "", ink: ink, rule: rule)
-                                field("On screen", b?.screen ?? "", ink: ink, rule: rule)
-                                field("Camera", b?.camera ?? "", ink: soft, rule: rule)
-                                field("Caption", b?.caption ?? "", ink: ink, rule: rule)
-                            }
-                            .frame(width: 357)
+                            panel(beats[row * 2 + col], ink: ink, soft: soft, rule: rule)
                         }
                     }
                 }
             }
         }
-        .padding(.horizontal, 28).padding(.vertical, 20)
+        .padding(.horizontal, (792 - StoryLayout.column * 2 - StoryLayout.gutter) / 2).padding(.vertical, 18)
         .frame(width: 792, height: 612, alignment: .topLeading)
         .background(Color.white)
         .foregroundColor(ink)
     }
-    func field(_ label: String, _ value: String, ink: Color, rule: Color) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(label).font(.system(size: 7.5, weight: .semibold)).foregroundColor(Color(white: 0.45)).frame(width: 52, alignment: .leading)
-            Text(value).font(.system(size: 8.5)).foregroundColor(ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
+    func panel(_ b: Beat?, ink: Color, soft: Color, rule: Color) -> some View {
+        VStack(alignment: .leading, spacing: StoryLayout.gap) {
+            ZStack(alignment: .topLeading) {
+                Rectangle().stroke(ink, lineWidth: 1)
+                Text(b.map { "Shot \($0.shot)" } ?? "Shot").font(.system(size: 9, weight: .semibold)).padding(4)
+            }
+            .frame(width: StoryLayout.box.width, height: StoryLayout.box.height)
+            .padding(.bottom, 2)
+            field("Bars / beat", b.map { "\($0.bars)   (\($0.time))" } ?? "", lines: 1, ink: ink, rule: rule)
+            field("On screen", b?.screen ?? "", lines: 2, ink: ink, rule: rule)
+            field("Camera", b?.camera ?? "", lines: 1, ink: soft, rule: rule)
+            field("Caption", b?.caption ?? "", lines: 1, ink: ink, rule: rule)
         }
-        .frame(minHeight: 13, alignment: .top)
+        .frame(width: StoryLayout.column, height: StoryLayout.panel, alignment: .topLeading)
+    }
+    func field(_ label: String, _ value: String, lines: Int, ink: Color, rule: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(label).font(.system(size: 7.5, weight: .semibold)).foregroundColor(Color(white: 0.45)).frame(width: StoryLayout.label - 6, alignment: .leading)
+            Text(value).font(.system(size: 8.5)).foregroundColor(ink).lineLimit(lines).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: StoryLayout.fieldHeights[lines == 2 ? 1 : 0], alignment: .top)
         .overlay(alignment: .bottom) { Rectangle().fill(rule).frame(height: 0.5) }
     }
 }
@@ -84,7 +97,9 @@ func writeStoryboard(to url: URL) {
     var box = CGRect(x: 0, y: 0, width: 792, height: 612)
     guard let pdf = CGContext(url as CFURL, mediaBox: &box, nil) else { fatalError("pdf") }
     for p in 0..<pages {
-        let r = ImageRenderer(content: StoryPage(beats: Array(slots[p * 4..<p * 4 + 4]), page: p + 1, pages: pages))
+        let page = StoryPage(beats: Array(slots[p * 4..<p * 4 + 4]), page: p + 1, pages: pages)
+        writePNG(page, points: CGSize(width: 792, height: 612), scale: 2, to: url.deletingLastPathComponent().appending(path: "storyboard-p\(p + 1).png"))
+        let r = ImageRenderer(content: page)
         r.render { _, draw in
             pdf.beginPDFPage(nil)
             draw(pdf)
@@ -101,13 +116,15 @@ struct PreviewBeat {
     var bar: String, time: String, music: String, shot: String, note: String, caption: [String], pro: Bool, held: Bool
 }
 
-/// video.md's preview beat map, each bar with the nearest real frame we have today (the takes replace them).
-/// Booth's frames are the redesigned Booth from the gate shots, standing in for the booth-mix take.
+/// video.md's preview beat map, each bar with the nearest real frame we have today (the takes replace them). Every
+/// frame is the fictional demo library (`-StarhopDemoStore YES`); Booth's two come from the store capture's
+/// preview-booth lines, and until they're shot the bar shows a plain "shot pending" panel, never a gate shot (gate
+/// shots are Nick's real library).
 let previewBeats: [PreviewBeat] = [
     PreviewBeat(bar: "1", time: "0:00", music: "Keys", shot: "raw:phone/01-sky.png", note: "The Star Map arriving", caption: ["Your transitions,", "mapped"], pro: false, held: false),
     PreviewBeat(bar: "3", time: "0:04", music: "+ kick, bass", shot: "raw:phone/05-onesong.png", note: "One Song opens on beat 1", caption: ["See where", "every song leads"], pro: false, held: false),
-    PreviewBeat(bar: "5", time: "0:09", music: "The lead", shot: "shots:booth-redesign/phone-booth-1-set.png", note: "Booth: Now and Up Next", caption: ["Know your next mix,", "mid-set"], pro: true, held: false),
-    PreviewBeat(bar: "7", time: "0:13", music: "The drop", shot: "shots:booth-fixes/phone-booth-2-mixed.png", note: "Mixed In fires on beat 1", caption: ["Know your next mix,", "mid-set"], pro: true, held: true),
+    PreviewBeat(bar: "5", time: "0:09", music: "The lead", shot: "raw:phone/preview-booth.png", note: "Booth: Now and Up Next", caption: ["Know your next mix,", "mid-set"], pro: true, held: false),
+    PreviewBeat(bar: "7", time: "0:13", music: "The drop", shot: "raw:phone/preview-booth-mixed.png", note: "Mixed In fires on beat 1", caption: ["Know your next mix,", "mid-set"], pro: true, held: true),
     PreviewBeat(bar: "8", time: "0:15", music: "Full", shot: "raw:phone/02-route.png", note: "A hop lights per beat", caption: ["Find the way", "to any request"], pro: true, held: false),
     PreviewBeat(bar: "10", time: "0:19", music: "Full", shot: "raw:phone/03-song.png", note: "Glasshouse's Song page", caption: ["Every song gets", "its BPM and key"], pro: false, held: false),
     PreviewBeat(bar: "12", time: "0:23", music: "Full", shot: "raw:phone/08-keys.png", note: "Links glides to Keys", caption: ["Your library", "on the key wheel"], pro: false, held: false),
@@ -135,6 +152,16 @@ struct PreviewFrame: View {
             if let img = loadImage(previewShotPath(beat.shot)) {
                 let sw = w * 0.84, sh = sw * Double(img.height) / Double(img.width)
                 drawScreen(&ctx, img, in: CGRect(x: (w - sw) / 2, y: 300, width: sw, height: sh), radius: 152 * sw / 1109, edge: 2)
+            } else {
+                // Not shot yet: the screen's place, empty, and what goes there.
+                let sw = w * 0.84, r = CGRect(x: (w - sw) / 2, y: 300, width: sw, height: size.height - 300 + 200)
+                let shape = Path(roundedRect: r, cornerRadius: 152 * sw / 1109, style: .continuous)
+                ctx.fill(shape, with: .color(Ink.night))
+                ctx.stroke(shape, with: .color(.white.opacity(0.12)), lineWidth: 2)
+                for (k, line) in ["Shot pending", beat.note, "from the demo library"].enumerated() {
+                    ctx.draw(Text(line).font(.system(size: 30, weight: k == 0 ? .semibold : .regular)).foregroundColor(k == 0 ? Ink.ink1 : Ink.ink2),
+                             at: CGPoint(x: w / 2, y: 300 + 480 + Double(k) * 44))
+                }
             }
             drawCaption(&ctx, beat.caption, size: 62, pro: beat.pro, centerX: w / 2, centerY: 150, gap: 8)
         }
