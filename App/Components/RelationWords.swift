@@ -56,8 +56,8 @@ struct RelationWords: View {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Image(systemName: "tuningfork")
                         .imageScale(.small)
+                    // SF Pro with the line's monospaced digits, as KeyBadge: not SF Mono (rows.md, 1).
                     Text(verbatim: KeyName.code(played))
-                        .monospaced()
                 }
                 .fontWeight(.semibold)
                 .foregroundStyle(KeyPalette.color(played, scheme: colorScheme))

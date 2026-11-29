@@ -18,6 +18,9 @@ struct TapTempoSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
+    #if os(iOS)
+    @Environment(AppModel.self) private var app
+    #endif
     @State private var taps: [Date] = []
     /// The beat dots filled: one per tap, round the eight, none again after two seconds without a tap.
     @State private var beats = 0
@@ -29,6 +32,8 @@ struct TapTempoSheet: View {
     @State private var padSize: CGSize = .zero
     @State private var emptying: Task<Void, Never>?
     @FocusState private var isFocused: Bool
+    /// What the iPad's sheet is sized to (measured on iOS only).
+    @State private var fit = TapFit()
 
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize: CGFloat = 72
     @ScaledMetric(relativeTo: .title3) private var hintSize: CGFloat = 20
@@ -56,6 +61,7 @@ struct TapTempoSheet: View {
             foot
                 .padding(.horizontal, 20)
                 .padding(.bottom, wraps ? 12 : 8)
+                .measured(\.foot, in: $fit)
         }
         #if os(macOS)
         .frame(width: 420, height: 460)
@@ -89,8 +95,15 @@ struct TapTempoSheet: View {
         }
         .onDisappear { emptying?.cancel() }
         #if os(iOS)
-        // Room for the words at accessibility sizes, where half the screen overprinted the titles.
-        .presentationDetents(wraps ? [.large] : [.medium])
+        // In a compact window (the phone), half the screen, and room for the words at accessibility sizes,
+        // where half overprinted the titles. In a regular one (the iPad), a centred sheet sized to what it
+        // holds, as the Mac's (420 by 460), taller only when the type needs it: as a half-height sheet it sat
+        // left of centre in portrait and low in landscape (the group B gate). The medium detent there cut the
+        // sized sheet in half, so it's the window's size class that asks, not the sheet's (compact on iPad).
+        .presentationDetents(app.isCompact && !wraps ? [.medium] : [.large])
+        // The ideal frame carries the size too: its change has the system ask the sizing again.
+        .frame(idealWidth: 420, idealHeight: fit.height)
+        .presentationSizing(MeasuredSheetSizing(width: 420, height: fit.height))
         #endif
     }
 
@@ -103,12 +116,15 @@ struct TapTempoSheet: View {
             VStack(spacing: 0) {
                 header
                     .padding(.top, 24)
+                    .measured(\.header, in: $fit)
                     .accessibilitySortPriority(2)
                 Spacer(minLength: 16)
                 reading
+                    .measured(\.reading, in: $fit)
                     .accessibilityHidden(true)
                 dots
                     .padding(.top, 22)
+                    .measured(\.dots, in: $fit)
                     .accessibilityHidden(true)
                 Spacer(minLength: 16)
             }
@@ -343,4 +359,29 @@ private struct TapRing: Identifiable {
     let id: Int
     let point: CGPoint
     let start: Date
+}
+
+/// The heights the iPad's sheet is sized to: the pad's header, reading and dots, and the foot.
+private struct TapFit: Equatable {
+    var header: CGFloat = 0
+    var reading: CGFloat = 0
+    var dots: CGFloat = 0
+    var foot: CGFloat = 0
+
+    /// What it holds with room to tap around it, and never less than the Mac's 460.
+    var height: CGFloat {
+        max(460, (header + reading + dots + foot + 2 * 48).rounded(.up))
+    }
+}
+
+private extension View {
+    /// Keeps this view's height in `fit` at `part` (iOS, where the sheet is sized to it).
+    @ViewBuilder
+    func measured(_ part: WritableKeyPath<TapFit, CGFloat>, in fit: Binding<TapFit>) -> some View {
+        #if os(iOS)
+        onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fit.wrappedValue[keyPath: part] = $0 }
+        #else
+        self
+        #endif
+    }
 }

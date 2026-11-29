@@ -43,6 +43,10 @@ struct RouteSheet: View {
     @State private var jotted: Set<RoutePair> = []
     /// A search is under way: the gap says nothing yet.
     @State private var finding = false
+    #if os(iOS)
+    /// What the iPad's sheet is fitted to: the bar above, the path that scrolls, the foot below.
+    @State private var fit = SheetFit()
+    #endif
 
     @ScaledMetric(relativeTo: .body) private var titleSize = RouteType.Base.title
     @ScaledMetric(relativeTo: .subheadline) private var artistSize = RouteType.Base.artists
@@ -92,7 +96,18 @@ struct RouteSheet: View {
                             showInStarMap
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
+                        fit.bars = $0
+                    }
             }
+            // On iPad a centred sheet as tall as its path: 540 wide, and the bar, the path and the foot high,
+            // so To shows without a scroll up to three between (a 3-between path is about 730), and to four
+            // where the window has the room. The system keeps it inside the window's margins; past that the
+            // path scrolls, as on the phone. The phone's sheet is the large detent, the default. The ideal
+            // frame carries the same size: its change is what has the system ask the sizing again as the path
+            // arrives (without it the sheet kept the first height, before there was a path).
+            .frame(idealWidth: 540, idealHeight: fit.height)
+            .presentationSizing(MeasuredSheetSizing(width: 540, height: fit.height))
             #else
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
@@ -203,6 +218,9 @@ struct RouteSheet: View {
                 .padding(.horizontal, RouteLayout.margin)
                 .padding(.top, 4)
                 .padding(.bottom, pinned == nil ? 16 : 28)
+                #if os(iOS)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fit.path = $0 }
+                #endif
             }
             .scrollBounceBehavior(.basedOnSize)
             // The path fades into the night over 24pt above the foot, rather than meeting a hard edge (the
@@ -222,6 +240,10 @@ struct RouteSheet: View {
             if let pinned {
                 foot(pinned.route, type: type)
                     .padding(.horizontal, RouteLayout.margin)
+                    #if os(iOS)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fit.foot = $0 }
+                    .onDisappear { fit.foot = 0 }
+                    #endif
                     .transition(.opacity)
             }
         }
@@ -471,6 +493,20 @@ private struct RouteQuery: Equatable {
 }
 
 /// The path on show, and the mix check for each link that isn't saved, by hop.
+#if os(iOS)
+/// The heights the iPad's sheet is fitted to, as they're measured.
+private struct SheetFit: Equatable {
+    var bars: CGFloat = 0
+    var path: CGFloat = 0
+    var foot: CGFloat = 0
+
+    /// Before the path is measured, a 3-between path's height.
+    var height: CGFloat {
+        path == 0 ? 720 : (bars + path + foot).rounded(.up)
+    }
+}
+#endif
+
 private struct ShownPath {
     let route: Route
     let checks: [Int: MixCheckResult]
@@ -846,7 +882,7 @@ private struct RouteSongLine: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             if let key = song.effectiveKey {
                 Text(verbatim: KeyName.code(key))
-                    .font(.system(size: type.facts, weight: .semibold, design: .monospaced))
+                    .font(.system(size: type.facts, weight: .semibold).monospacedDigit())
                     .foregroundStyle(KeyPalette.color(key, scheme: .dark))
             }
             bpm
@@ -980,10 +1016,19 @@ private struct RouteHopLine: View {
     private var words: some View {
         if let from, let to {
             switch state {
-            case let .proven(flames, transition), let .idea(flames, transition):
+            case let .proven(flames, transition):
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     RelationWords(from: from, to: to, transition: transition, wraps: type.wraps, font: .system(size: type.hop))
                         .layoutPriority(1)
+                    Flames(flames)
+                }
+            case let .idea(flames, transition):
+                // An idea says so, as the set page's line and the Song page's rows do: the relation, the bulb
+                // and "Idea" in `ink2`, then its flames. The dashed line alone read as a new link (the gate).
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    RelationWords(from: from, to: to, transition: transition, wraps: type.wraps, font: .system(size: type.hop))
+                        .layoutPriority(1)
+                    ideaMark
                     Flames(flames)
                 }
             case let .new(check):
@@ -1033,6 +1078,20 @@ private struct RouteHopLine: View {
 
     private var isNew: Bool {
         if case .new = state { true } else { false }
+    }
+
+    /// The bulb and "Idea" in `ink2`, at the hop's size: the Song page's row's mark (`TransitionRow`).
+    private var ideaMark: some View {
+        HStack(spacing: 2) {
+            Image(systemName: "lightbulb")
+            Text(.transitionStatusIdea)
+        }
+        .font(.system(size: type.hop))
+        .foregroundStyle(.ink2)
+        .lineLimit(1)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(.transitionStatusIdea))
     }
 
     private var jottedLabel: some View {
@@ -1222,10 +1281,6 @@ struct RouteHost: ViewModifier {
             .sheet(item: $app.routeRequest) { request in
                 RouteSheet(request: request)
                     .preferredColorScheme(.dark)
-                    #if os(iOS)
-                    .presentationDetents([.large])
-                    .presentationSizing(.form)
-                    #endif
                     // Its saves ask the free plan, over it.
                     .presentsPlans()
             }
