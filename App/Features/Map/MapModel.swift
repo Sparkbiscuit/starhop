@@ -16,6 +16,10 @@ struct MapViewport: Equatable {
 
     var isEmpty: Bool { size.width < 1 || size.height < 1 }
 
+    /// Smaller than any window a map is shown in (the narrowest is an iPhone Duo's outer screen or an iPad
+    /// in Slide Over, both over 250pt across): a layout measuring the column, not a place to frame the map.
+    var isProbe: Bool { safeSize.width < 160 || safeSize.height < 120 }
+
     var safeSize: CGSize {
         CGSize(
             width: max(1, size.width - insets.leading - insets.trailing),

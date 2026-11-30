@@ -43,6 +43,8 @@ struct NetworkLayer: View {
                     // Nothing linked under Linked Songs: the sky with none of the library's stars in it, and the
                     // shell's line under it says why and offers every song (`SkyNoLinksLine`).
                     StarMapSky(model: model)
+                        // As the sky's canvas: the room offered, not the last measurement (`StarMapCanvas`).
+                        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
                         .transition(.opacity)
                         .accessibilityHidden(true)
                 } else {
@@ -207,6 +209,11 @@ struct StarMapCanvas: View {
             StarNameplateLayer(model: model)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
+        // The sky's own size is whatever the screen offers, never the size it measured last: the model's
+        // viewport is that last measurement, and a view sized by its own measurement fed back into it. A
+        // burst of window resizes (Fill, a drag) left the Mac's sky one step behind, 80pt short of the
+        // window's right edge (2026-11-29), and the split view's probe layouts (100x52) fed in too.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.networkSpoken(NetworkText.counts(
             songs: model.looks.count - model.visitorIndices.count, transitions: model.lines.count

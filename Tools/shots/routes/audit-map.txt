@@ -7,6 +7,10 @@ mac|sky-keys|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -St
 phone|sky-links|dark|-StarhopReset YES -StarhopImport @seed -StarhopMapMode links
 ipad|sky-links|dark|-StarhopReset YES -StarhopImport @seed -StarhopMapMode links
 mac|sky-links|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode links
+# A window resized while the sky shows (Window > Fill, from 1100x700): the sky reaches the window's right and
+# bottom edges, with no grey strip past it (it once stopped one resize step behind, 2026-11-29). Check the
+# shot's last columns and rows: night, then the window's border.
+mac|sky-keys-fill|dark|-StarhopReset YES -StarhopScratch YES -StarhopImport @seed -StarhopMapMode keys -StarhopWindowSize 1100x700 -StarhopWindowFill 4
 phone|sky-contrast|dark+contrast|-StarhopReset YES -StarhopImport @seed -StarhopMapMode links -StarhopNetworkSelect Wasted
 phone|sky-route|dark|-StarhopReset YES -StarhopImport @seed -StarhopMapMode links -StarhopNetworkSelect Saving -StarhopNetworkRoute Wasted|Ritual|Saving
 ipad|sky-route|dark|-StarhopReset YES -StarhopImport @seed -StarhopMapMode links -StarhopNetworkSelect Saving -StarhopNetworkRoute Wasted|Ritual|Saving

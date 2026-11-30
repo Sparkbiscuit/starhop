@@ -84,7 +84,9 @@ struct MapScreen: View {
     /// rather than from nothing: the camera keeps its framing instead of fitting afresh. A screen that hasn't
     /// measured itself yet has nothing to give.
     private func stageChanged(to stage: MapStage) {
-        guard !stage.viewport.isEmpty else { return }
+        // Nor does a probe: the Mac's split view lays the column out at 100x52 for a moment while the window
+        // resizes, and taken as the map's area that refitted the camera to it and back (2026-11-29).
+        guard !stage.viewport.isEmpty, !stage.viewport.isProbe else { return }
         let previous = model.viewport
         if previous != stage.viewport || model.device != stage.device || network.device != stage.device {
             model.setDevice(stage.device)
@@ -644,9 +646,12 @@ struct MapScreen: View {
             // The view control in the middle of the bar. On the Mac that's the principal place; on iPad the
             // editor role puts a principal item where the title goes (it took the title's place, and pushed
             // Back and Forward to the trailing side), and puts secondary actions in the middle.
+            // The control brings its own glass, a capsule round a capsule (`StarMapViewControl`), so the bar's
+            // shared glass stays off: around it, the two shapes didn't line up (Nick, 2026-11-29).
             ToolbarItem(placement: Self.viewControlPlacement) {
-                StarMapViewControl(view: viewBinding)
+                StarMapViewControl(view: viewBinding, inToolbar: true)
             }
+            .sharedBackgroundVisibility(.hidden)
             // More is the place's own button, alone; then Add, Search and the inspector, in the order every
             // place keeps (navigation.md, the toolbar).
             ToolbarItem(placement: .primaryAction) {
@@ -931,6 +936,9 @@ struct WindowDevice: DynamicProperty {
 /// centre in glass. "starMap.view" for the tests and the concept tip's anchor.
 struct StarMapViewControl: View {
     @Binding var view: MapViewKind
+    /// In the iPad and Mac toolbar, where its item hides the bar's shared glass: the control wears its own,
+    /// the same distance out all round, as the iPhone's does at the bottom (`MapOverlays`).
+    var inToolbar = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -957,7 +965,8 @@ struct StarMapViewControl: View {
         NightSegmented(
             options: MapViewKind.allCases.map { (value: $0, title: Text($0.title)) },
             selection: $view,
-            label: Text(.starMapView)
+            label: Text(.starMapView),
+            glass: inToolbar
         )
         #else
         Picker(selection: $view) {
@@ -971,10 +980,29 @@ struct StarMapViewControl: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
+        .modifier(ToolbarControlGlass(isOn: inToolbar))
         #endif
     }
 }
 
+
+#if os(iOS)
+/// The iPad toolbar's view control in its own glass capsule, the segmented control's own capsule, so the
+/// chosen segment sits concentric in it and the control stands 44pt, as the bar's buttons do (the bar's
+/// shared glass, which hadn't lined up with it, is hidden).
+private struct ToolbarControlGlass: ViewModifier {
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content
+                .glassEffect(.regular, in: Capsule())
+        } else {
+            content
+        }
+    }
+}
+#endif
 
 /// ⌘↓ and ⌘↑, the view control's extra shortcuts (docs/design/usability-1.md, 8): ⌘↓ is One Song on the
 /// selected star, ⌘↑ the sky view the window last used. A menu item holds one shortcut, and the View menu's

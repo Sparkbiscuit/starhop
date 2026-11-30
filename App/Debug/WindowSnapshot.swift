@@ -18,7 +18,17 @@ enum WindowSnapshot {
                 window.center()
             }
         }
-        let delay = DebugFlags.double("StarhopSnapshotDelay") ?? 3
+        // `-StarhopWindowFill <seconds>`: that long after launch, the window grows to fill the screen, as
+        // Window > Fill does, so a shot can catch a layout that doesn't follow a live resize (the Star Map
+        // stopping short of a filled window, 2026-11-29).
+        if let after = DebugFlags.double("StarhopWindowFill") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + after) {
+                guard let window = mainWindow, let screen = window.screen ?? NSScreen.main else { return }
+                window.setFrame(screen.visibleFrame, display: true, animate: true)
+            }
+        }
+        // A window that fills the screen is shot 2 seconds after it does, whatever the delay says.
+        let delay = max(DebugFlags.double("StarhopSnapshotDelay") ?? 3, (DebugFlags.double("StarhopWindowFill") ?? -2) + 2)
         // `-StarhopSnapshotWindowID <path>`: after the delay, write the window's number there, so the shoot script can
         // take that one window with `screencapture -l` (the window server draws it, Liquid Glass included, even
         // with other windows over it). The app quits by itself after 30 seconds.
