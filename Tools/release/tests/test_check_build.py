@@ -59,6 +59,42 @@ class CheckBuildTests(unittest.TestCase):
         (self.dir / "ExportOptions.plist").write_bytes(plistlib.dumps({"testFlightInternalTestingOnly": True}))
         self.assertEqual(self.export(pkg).returncode, 0)
 
+    def store(self, package, build="57"):
+        return run("export", package, "--bundle-id", BUNDLE_ID, "--build", build, "--store")
+
+    def test_a_store_ipa_passes_only_in_store_mode(self):
+        package = self.ipa(marker=False, options=False)
+        result = self.store(package)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("a store build", result.stdout)
+        self.assertEqual(self.export(package).returncode, 1)
+
+    def test_an_internal_only_ipa_fails_in_store_mode(self):
+        result = self.store(self.ipa())
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("carries TFInternalTestingOnly", result.stderr)
+
+    def test_a_store_ipa_needs_its_options_set_to_false(self):
+        self.assertEqual(self.store(self.ipa(marker=False, options=True)).returncode, 1)
+        (self.dir / "ExportOptions.plist").unlink()
+        result = self.store(self.ipa(marker=False, options=None))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("can't be confirmed a store build", result.stderr)
+
+    def test_a_store_ipa_of_another_app_or_build_fails(self):
+        self.assertEqual(self.store(self.ipa(marker=False, options=False, bundle="com.example.other")).returncode, 1)
+        self.assertEqual(self.store(self.ipa(marker=False, options=False), build="58").returncode, 1)
+
+    def test_a_store_pkg_is_judged_by_its_options(self):
+        pkg = self.dir / "Starhop.pkg"
+        pkg.write_bytes(b"xar!")
+        self.assertEqual(self.store(pkg).returncode, 1)
+        (self.dir / "ExportOptions.plist").write_bytes(plistlib.dumps({"testFlightInternalTestingOnly": True}))
+        self.assertEqual(self.store(pkg).returncode, 1)
+        (self.dir / "ExportOptions.plist").write_bytes(plistlib.dumps({"testFlightInternalTestingOnly": False}))
+        self.assertEqual(self.store(pkg).returncode, 0)
+        self.assertEqual(self.export(pkg).returncode, 1)
+
     def test_a_mac_app_is_read_from_contents(self):
         contents = self.dir / "Starhop.app/Contents"
         contents.mkdir(parents=True)

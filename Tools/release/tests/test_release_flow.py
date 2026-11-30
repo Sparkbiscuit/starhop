@@ -163,6 +163,46 @@ class FlowTests(unittest.TestCase):
 
     # --- upload-testflight.sh ---------------------------------------------------------------------
 
+    def test_a_store_build_sets_the_option_false_and_carries_no_marker(self):
+        result = self.box.script("upload-testflight.sh", "--store")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIs(self.export_options("ios").get("testFlightInternalTestingOnly"), False)
+        self.assertIs(self.export_options("macos").get("testFlightInternalTestingOnly"), False)
+        self.assertNotIn("TFInternalTestingOnly", self.exported_info())
+        self.assertEqual(len(self.calls_with("--upload-app")), 2)
+        self.assertIn("store build", (self.build_dir() / "uploads.txt").read_text())
+        self.assertIn("store build: yes", (self.build_dir() / "build-info.txt").read_text())
+        self.assertIn("STORE build", result.stdout)
+        self.assertEqual(self.calls_with("submit"), [])
+
+    def test_a_store_dry_run_shows_the_option_false(self):
+        shutil.rmtree(self.box.home / ".appstoreconnect")
+        for script in ("archive.sh", "upload-testflight.sh"):
+            with self.subTest(script=script):
+                result = self.box.script(script, "--store", "--dry-run")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("<key>testFlightInternalTestingOnly</key><false/>", result.stdout)
+                self.assertNotIn("<true/>", result.stdout.split("testFlightInternalTestingOnly")[1][:20])
+        self.assertEqual(self.box.calls(), [])
+
+    def test_a_store_build_refuses_every_override(self):
+        for extra in (("--skip-verify", "no time"), ("--allow-branch",), ("--allow-dirty",)):
+            with self.subTest(extra=extra):
+                result = self.box.script("upload-testflight.sh", "--store", *extra)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("--store refuses", result.stderr)
+        self.assertEqual(self.box.calls(), [])
+
+    def test_a_store_build_never_sends_a_package_it_cannot_confirm(self):
+        result = self.box.script("upload-testflight.sh", "--store", "macos", STUB_DROP_OPTIONS="1")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.calls_with("altool"), [])
+
+    def test_an_internal_build_still_refuses_a_store_export(self):
+        result = self.box.script("upload-testflight.sh", "ios")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIs(self.export_options("ios").get("testFlightInternalTestingOnly"), True)
+
     def test_upload_runs_every_step_in_order(self):
         result = self.box.script("upload-testflight.sh", "ios", "--all-users")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

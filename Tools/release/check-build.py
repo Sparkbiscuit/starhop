@@ -2,7 +2,7 @@
 """Read a release build back before it goes any further. Standard library only: no key, no network.
 
   check-build.py app <Starhop.app> --bundle-id ID --version V --build B
-  check-build.py export <Starhop.ipa|Starhop.pkg> --bundle-id ID --build B
+  check-build.py export <Starhop.ipa|Starhop.pkg> --bundle-id ID --build B [--store]
 
 app     The archived app's Info.plist must carry the bundle ID, marketing version and build number the
         release scripts asked for. So must each app extension in its PlugIns (the widget extension), with a
@@ -14,6 +14,10 @@ export  The export must be for internal TestFlight only. For an .ipa, the app's 
         the App Store), and the bundle ID and build number asked for. The ExportOptions.plist that Xcode
         leaves beside the package must have testFlightInternalTestingOnly on. A .pkg can only be judged by
         that ExportOptions.plist, so for a .pkg it must be there.
+        With --store it's the other way round: a store build, which App Store Connect can attach to an App
+        Store version (Nick's yes, 2026-11-29). The .ipa's app must not carry TFInternalTestingOnly, and the
+        ExportOptions.plist must be there with testFlightInternalTestingOnly set to false, for an .ipa as
+        well as a .pkg. So each mode proves the export is the kind that was asked for.
 
 Exit 0: all good. Exit 1: a problem (each is printed on stderr). Exit 2: bad usage.
 """
@@ -77,9 +81,11 @@ def check_app(app: Path, bundle_id: str, version: str, build: str) -> list[str]:
     return problems
 
 
-def check_export(package: Path, bundle_id: str, build: str) -> list[str]:
+def check_export(package: Path, bundle_id: str, build: str, store: bool = False) -> list[str]:
     if not package.is_file() or package.suffix not in (".ipa", ".pkg"):
         return [f"{package} is not an .ipa or .pkg file"]
+    if store:
+        return check_store_export(package, bundle_id, build)
     problems = []
     if package.suffix == ".ipa":
         try:
@@ -108,6 +114,40 @@ def check_export(package: Path, bundle_id: str, build: str) -> list[str]:
     return problems
 
 
+def check_store_export(package: Path, bundle_id: str, build: str) -> list[str]:
+    problems = []
+    if package.suffix == ".ipa":
+        info, problems = read_ipa_info(package)
+        if info is None:
+            return problems
+        if INTERNAL_KEY in info:
+            problems.append(f"the exported app carries {INTERNAL_KEY}, so App Store Connect won't let it be "
+                            "attached to an App Store version")
+        problems += compare(info, "CFBundleIdentifier", bundle_id, "the exported app's")
+        problems += compare(info, "CFBundleVersion", build, "the exported app's")
+    options = package.parent / "ExportOptions.plist"
+    if not options.is_file():
+        return problems + [f"no ExportOptions.plist beside {package.name}, so it can't be confirmed a store build"]
+    try:
+        value = plistlib.loads(options.read_bytes()).get(OPTIONS_KEY)
+    except (plistlib.InvalidFileException, ValueError) as error:
+        return problems + [f"could not read {options.name}: {error}"]
+    if value is not False:
+        problems.append(f"{options.name} has {OPTIONS_KEY} {value!r}; a store build sets it to false")
+    return problems
+
+
+def read_ipa_info(package: Path) -> tuple[dict | None, list[str]]:
+    try:
+        with zipfile.ZipFile(package) as z:
+            names = [n for n in z.namelist() if n.count("/") == 2 and n.endswith(".app/Info.plist")]
+            if len(names) != 1:
+                return None, [f"{package.name} should hold one app Info.plist and holds {len(names)}"]
+            return plistlib.loads(z.read(names[0])), []
+    except (zipfile.BadZipFile, plistlib.InvalidFileException, ValueError, KeyError) as error:
+        return None, [f"could not read {package.name}: {error}"]
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="mode", required=True)
@@ -120,17 +160,19 @@ def main(argv: list[str]) -> int:
     export.add_argument("path", type=Path)
     export.add_argument("--bundle-id", required=True)
     export.add_argument("--build", required=True)
+    export.add_argument("--store", action="store_true",
+                        help="a store build: it must NOT be internal testing only (see above)")
     args = parser.parse_args(argv)
     if args.mode == "app":
         problems = check_app(args.path, args.bundle_id, args.version, args.build)
     else:
-        problems = check_export(args.path, args.bundle_id, args.build)
+        problems = check_export(args.path, args.bundle_id, args.build, args.store)
     for problem in problems:
         print(f"check-build: {problem}", file=sys.stderr)
     if not problems:
         extensions = extensions_of(args.path) if args.mode == "app" else []
         print(f"check-build: {args.path.name} is build {args.build} of {args.bundle_id}"
-              + (", internal testing only" if args.mode == "export" else "")
+              + ((", a store build" if args.store else ", internal testing only") if args.mode == "export" else "")
               + (f", with {', '.join(e.name for e in extensions)}" if extensions else ""))
     return 1 if problems else 0
 
