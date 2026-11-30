@@ -240,6 +240,36 @@ struct EditStepLifecycleTests {
         #expect(try database.transitions.count() == 1)
     }
 
+    // The Library's Delete Song (LibraryActions.deleteSong): its dialog counts what goes, and undo is the
+    // restore of the entry the delete returns.
+    @Test("Deleting one song takes the transitions its dialog counted, and undo brings every one back")
+    func deleteSongAsTheLibraryDoes() throws {
+        let database = try EditorFixture.library("A", "B", "C", "D")
+        let editor = database.editor
+        try editor.addTransition(from: a, to: b, at: date(1))
+        try editor.addTransition(from: c, to: b, kind: .mashup, at: date(1))
+        try editor.addTransition(from: b, to: d, at: date(1))
+        try editor.addTransition(from: a, to: c, at: date(1))
+        let gone = try editor.addTransition(from: d, to: b, at: date(1)).transition
+        try editor.deleteTransition(id: gone.id, at: date(2))
+        let set = try editor.createSetlist(name: "S", kind: .set, songIDs: [a, b, c], at: date(2))
+        let before = try database.transitions.all()
+        #expect(Transition.count(touching: b, in: before) == 3)
+
+        let entry = try #require(try editor.deleteSongs(ids: [b], at: date(3)))
+        #expect(entry.transitionIDs.count == 3, "the dialog's count is what goes")
+        #expect(try database.songs.song(id: b) == nil)
+        #expect(try database.transitions.all().map(\.from) == [a])
+        #expect(try EditorFixture.songIDs(database, set: set.id) == [a, c])
+
+        let redo = try #require(try editor.perform(.restore(entry), at: date(4)))
+        #expect(redo == .deleteSongs(ids: [b]))
+        #expect(try database.songs.song(id: b) != nil)
+        #expect(try Set(database.transitions.all().map(\.id)) == Set(before.map(\.id)))
+        #expect(try database.transitions.transition(id: gone.id) == nil, "one deleted before stays deleted")
+        #expect(try EditorFixture.songIDs(database, set: set.id) == [a, b, c])
+    }
+
     @Test("A new idea undoes and redoes; deleting one returns an undo that names it")
     func ideas() throws {
         let database = try StarhopDatabase.inMemory()

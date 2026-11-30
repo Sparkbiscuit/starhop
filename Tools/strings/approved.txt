@@ -877,3 +877,8 @@ network.empty.line
 transition.fact.energyChange
 # The Mac's Ideas footer says Click (desk/2026-11-28-app-audit.md, the Mac pass), 2026-11-29.
 ideas.footer.click
+# Delete Song in the Library: the trailing swipe, the context menu and its question (Nick, 2026-11-29: "a classic
+# iOS swipe delete, with a confirmation prompt").
+command.deleteSong
+library.deleteSong.message
+library.deleteSong.messageTransitions

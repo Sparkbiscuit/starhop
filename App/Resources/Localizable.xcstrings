@@ -2006,7 +2006,7 @@
       }
     },
     "command.delete" : {
-      "comment" : "Edit menu item on iPad, Delete key: removes the selected song from a set, or deletes the selected idea.",
+      "comment" : "Edit menu item on iPad, Delete key: removes the selected song from a set, deletes the selected idea, or asks to delete the song selected in the Library.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2037,6 +2037,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Set"
+          }
+        }
+      }
+    },
+    "command.deleteSong" : {
+      "comment" : "Song context menu and the Library's trailing swipe (both ask first), and the button in that question; also the undo name (\"Undo Delete Song\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Song"
           }
         }
       }
@@ -4366,6 +4378,42 @@
                       "value" : "%arg songs"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "library.deleteSong.message" : {
+      "comment" : "Message in the question before deleting a song with no transitions, under the song's title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll lose this song."
+          }
+        }
+      }
+    },
+    "library.deleteSong.messageTransitions" : {
+      "comment" : "Message in the question before deleting a song, under the song's title: the transitions to or from it go too. The number is how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You'll lose this song and its transition."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You'll lose this song and its %lld transitions."
                 }
               }
             }
