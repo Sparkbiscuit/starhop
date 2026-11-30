@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # Archives, validates and uploads Starhop to App Store Connect for INTERNAL TestFlight testing, waits
 # for processing, then makes sure the Internal group exists with Nick on it and sets "What to Test".
+# With --store the build is a store build instead: App Store Connect can attach it to an App Store version
+# (it still goes to the Internal group). Use --store only when Nick has said yes to a store build of this
+# version (his yes for 1.0: 2026-11-29). Nothing here submits for App Review; that's his yes, separately.
 #
 #   Tools/release/upload-testflight.sh                    iPhone and iPad, then the Mac, from this commit
 #   Tools/release/upload-testflight.sh ios                iPhone and iPad only (or: macos, all)
 #   Tools/release/upload-testflight.sh --validate-only    archive, export and validate; upload nothing
 #   Tools/release/upload-testflight.sh --dry-run          print the plan; builds and sends nothing, reads no key
 #   Tools/release/upload-testflight.sh --notes "Import your notes and open the map."
+#   Tools/release/upload-testflight.sh --store            a store build of both platforms (Nick's yes first)
 #
 # Options:
 #   --dry-run          print what would run and stop: no archive, no key, no network, no files
@@ -21,6 +25,9 @@
 #                      number is still the commit count
 #   --skip-verify "why"  go on without a passing Tools/verify.sh record for this commit: warns, and appends
 #                      the reason, commit and date to <git common dir>/starhop-verify/skips.log
+#   --store            a store build, not internal testing only (archive.sh --store; check-build.py export
+#                      --store). It refuses --skip-verify, --allow-dirty and --allow-branch: a store build is
+#                      always a verified, clean commit on origin/main
 #
 # Nothing is archived unless HEAD has a record from a default or --full Tools/verify.sh run on a clean tree
 # (the record is in the git common dir, so any worktree's pass counts). --dry-run says what the check would
@@ -59,6 +66,7 @@ allow_branch=0
 allow_dirty=0
 skip_verify=0
 skip_reason=""
+store=0
 names=()
 options=()   # the options that change an upload, as given, for the command that finishes a stopped run
 while [[ $# -gt 0 ]]; do
@@ -72,6 +80,7 @@ while [[ $# -gt 0 ]]; do
     --no-wait) wait=0; options+=("$1"); shift ;;
     --allow-branch) allow_branch=1; options+=("$1"); shift ;;
     --allow-dirty) allow_dirty=1; options+=("$1"); shift ;;
+    --store) store=1; options+=("$1"); shift ;;
     --skip-verify) skip_reason="${2:-}"; [[ -n "$skip_reason" ]] || die '--skip-verify needs the reason, in quotes'; skip_verify=1; options+=("$1" "$2"); shift 2 ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
@@ -79,6 +88,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 expand_platforms ${names[@]+"${names[@]}"}
+if [[ $store -eq 1 ]]; then
+  [[ $skip_verify -eq 0 ]] || die "--store refuses --skip-verify: a store build needs a passing Tools/verify.sh record"
+  [[ $allow_dirty -eq 0 && $allow_branch -eq 0 ]] \
+    || die "--store refuses --allow-dirty and --allow-branch: a store build is a clean commit on origin/main"
+fi
 if [[ -z "$notes" ]]; then
   [[ -f "$notes_file" ]] || die "no What to Test text: $notes_file doesn't exist"
   notes="$(cat "$notes_file")"
@@ -131,17 +145,23 @@ if [[ $dry -eq 0 ]]; then
   resolve_app_id
 fi
 
-say "Starhop $version ($build), commit $commit, internal TestFlight: ${PLATFORMS[*]}$([[ $dry -eq 0 ]] || echo ' (DRY RUN)')"
+kind="internal TestFlight"
+[[ $store -eq 0 ]] || kind="a STORE build (TestFlight's Internal group too; App Review is Nick's separate yes)"
+say "Starhop $version ($build), commit $commit, $kind: ${PLATFORMS[*]}$([[ $dry -eq 0 ]] || echo ' (DRY RUN)')"
 
 # Archive and export into $dir (reuses an untainted archive of this exact clean commit).
 archive_args=()
 [[ $dry -eq 0 ]] || archive_args+=(--dry-run)
+[[ $store -eq 0 ]] || archive_args+=(--store)
+check_mode=()
+[[ $store -eq 0 ]] || check_mode=(--store)
 "$RELEASE_TOOLS/archive.sh" ${archive_args[@]+"${archive_args[@]}"} "${PLATFORMS[@]}"
 
 if [[ $dry -eq 1 ]]; then
   for p in "${PLATFORMS[@]}"; do
     package="$dir/$p/app-store/$APP_NAME.$(package_ext "$p")"
-    note "$p: would read the package back (check-build.py export: it must be internal testing only), then:"
+    if [[ $store -eq 0 ]]; then note "$p: would read the package back (check-build.py export: it must be internal testing only), then:"
+    else note "$p: would read the package back (check-build.py export --store: it must be a store build), then:"; fi
     note "$p:   xcrun altool --validate-app -f ${package#"$ROOT"/} -t $(altool_platform "$p") <api key args>"
     [[ $validate_only -eq 1 ]] && continue
     note "$p:   xcrun altool --upload-app -f ${package#"$ROOT"/} -t $(altool_platform "$p") <api key args>"
@@ -196,8 +216,9 @@ for p in "${PLATFORMS[@]}"; do
   [[ "$package" == *."$ext" ]] || die "$p: expected a .$ext in $dir/$p/app-store, found $(basename "$package")"
 
   # Internal TestFlight only: never send a package that Apple would let reach external testers or the store.
-  python3 -I "$RELEASE_TOOLS/check-build.py" export "$package" --bundle-id "$BUNDLE_ID" --build "$build" \
-    || die "$p: $package isn't an internal-testing-only export of this build; not validating or uploading it"
+  # With --store, the other way round: never send one that App Store Connect couldn't attach to a version.
+  python3 -I "$RELEASE_TOOLS/check-build.py" export "$package" --bundle-id "$BUNDLE_ID" --build "$build" ${check_mode[@]+"${check_mode[@]}"} \
+    || die "$p: $package isn't $([[ $store -eq 0 ]] && echo 'an internal-testing-only' || echo 'a store') export of this build; not validating or uploading it"
 
   validate_log="$dir/logs/validate-$p.log"
   say "$p: validating with Apple"
@@ -222,7 +243,8 @@ for p in "${PLATFORMS[@]}"; do
   note "$p: uploaded"
   uploaded="${uploaded:+$uploaded, }$p"
   RUN_RESUME="$(resume_command)"
-  printf '%s uploaded %s build %s (%s, commit %s)\n' "$(date -u +%FT%TZ)" "$version" "$build" "$p" "$commit" >> "$dir/uploads.txt"
+  printf '%s uploaded %s build %s (%s, commit %s%s)\n' "$(date -u +%FT%TZ)" "$version" "$build" "$p" "$commit" \
+    "$([[ $store -eq 0 ]] || echo ', store build')" >> "$dir/uploads.txt"
 
   # From here on the build is uploaded, so a problem is noted and the next platform still goes up.
   # (asc testflight exits 1 while the API refuses to put Nick in the group; he adds himself once.)

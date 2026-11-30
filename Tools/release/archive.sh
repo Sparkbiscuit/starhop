@@ -8,6 +8,7 @@
 #   Tools/release/archive.sh --dry-run        print the plan; builds nothing, reads no key, asks Apple nothing
 #   Tools/release/archive.sh --allow-dirty    a file changing during the run only warns (see below)
 #   Tools/release/archive.sh --allow-branch   HEAD moving during the run only warns
+#   Tools/release/archive.sh --store all      a store build (see below); only with Nick's yes for the version
 #
 # Before anything is built it looks the app record up by bundle ID (asc.py check, read only). No record
 # means Nick hasn't made it yet, so it stops there: an archive with -allowProvisioningUpdates would
@@ -17,10 +18,14 @@
 # Account Xcode is signed in to (Nick, the Account Holder) first, then the key: the key has the App
 # Manager role, and only Admin keys may use cloud-managed distribution certificates.
 #
-# Internal TestFlight only: every export sets testFlightInternalTestingOnly, which keeps the build away
-# from external TestFlight and the App Store, and every export is read back (check-build.py export) for
-# the TFInternalTestingOnly marker Xcode writes into the app. There's no switch to leave it out; external
-# testing needs Nick's yes and a reviewed change to this script.
+# Internal TestFlight only, by default: every export sets testFlightInternalTestingOnly, which keeps the
+# build away from external TestFlight and the App Store, and every export is read back (check-build.py
+# export) for the TFInternalTestingOnly marker Xcode writes into the app.
+# --store (Nick's yes, 2026-11-29, for the 1.0 App Store build) sets it to false instead, so the build can
+# be attached to an App Store version, and reads the export back for the opposite: no marker, and the
+# option explicitly false. A store build still goes only to App Store Connect; submitting it for App
+# Review is a separate yes from Nick, and nothing here does it. Use --store only when Nick has said yes to
+# a store build of this version.
 #
 # Output, in build/release/<version>-<build>/<platform>/ (<version>-<build>-dirty/ when the tree had
 # uncommitted changes as the run started: edits to tracked files, or untracked files under App/,
@@ -46,12 +51,14 @@ source "$(dirname "$0")/common.sh"
 
 fresh=0
 dry=0
+store=0
 names=()
 allow=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --fresh) fresh=1; shift ;;
     --dry-run) dry=1; shift ;;
+    --store) store=1; shift ;;
     --allow-dirty|--allow-branch) allow+=("$1"); shift ;;
     -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option $1" ;;
@@ -64,7 +71,7 @@ start_run --join ${allow[@]+"${allow[@]}"}   # the values upload-testflight.sh d
 
 if [[ $dry -eq 1 ]]; then   # a dry run never touches the key, the project, Xcode, Apple or the disk
   XCODE_AUTH=(-allowProvisioningUpdates "<signing auth: the App Store Connect key, which a dry run doesn't read>")
-  say "Starhop $version ($build), commit $commit, for: ${PLATFORMS[*]} (DRY RUN: nothing is built, signed or written)"
+  say "Starhop $version ($build), commit $commit, for: ${PLATFORMS[*]}$([[ $store -eq 0 ]] || echo ', a STORE build') (DRY RUN: nothing is built, signed or written)"
   note "would look up the app record first: asc check (stops here if there's none)"
 else
   load_api_key
@@ -77,8 +84,9 @@ else
   {
     printf 'version %s\nbuild %s\ncommit %s\napp record %s\n' "$version" "$build" "$STARHOP_RUN_COMMIT" "$APP_ID"
     run_was_clean || printf 'uncommitted changes: yes\n'
+    [[ $store -eq 0 ]] || printf 'store build: yes\n'
   } > "$dir/build-info.txt"
-  say "Starhop $version ($build), commit $commit, for: ${PLATFORMS[*]}"
+  say "Starhop $version ($build), commit $commit, for: ${PLATFORMS[*]}$([[ $store -eq 0 ]] || echo ', a STORE build')"
   generate_project
 fi
 
@@ -193,9 +201,12 @@ reusable() {
   fi
 }
 
-# Internal TestFlight only. testFlightInternalTestingOnly is Xcode's own export option, and Xcode marks
-# the exported app with TFInternalTestingOnly. It's always on: Nick has said yes to internal builds only.
+# Internal TestFlight only, unless --store. testFlightInternalTestingOnly is Xcode's own export option, and
+# Xcode marks the exported app with TFInternalTestingOnly. A store build writes it as false, explicitly,
+# so check-build.py can tell a store export from one that merely lost the option.
 write_export_options() {  # write_export_options <plist path>
+  local internal="<true/>"
+  [[ $store -eq 0 ]] || internal="<false/>"
   cat >"$1" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -207,7 +218,7 @@ write_export_options() {  # write_export_options <plist path>
   <key>signingStyle</key><string>automatic</string>
   <key>uploadSymbols</key><true/>
   <key>manageAppVersionAndBuildNumber</key><false/>
-  <key>testFlightInternalTestingOnly</key><true/>
+  <key>testFlightInternalTestingOnly</key>$internal
 </dict>
 </plist>
 PLIST
@@ -224,7 +235,8 @@ export_platform() {  # export_platform <platform>
     show xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" -exportOptionsPlist "$options" -allowProvisioningUpdates
     note "$p: and if that fails, through the API key:"
     show xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" -exportOptionsPlist "$options" "${XCODE_AUTH[@]}"
-    note "$p: then read back: check-build.py export (the package must carry TFInternalTestingOnly)"
+    if [[ $store -eq 0 ]]; then note "$p: then read back: check-build.py export (the package must carry TFInternalTestingOnly)"
+    else note "$p: then read back: check-build.py export --store (a store build: no TFInternalTestingOnly)"; fi
     return
   fi
   write_export_options "$options"
@@ -257,8 +269,10 @@ export_platform() {  # export_platform <platform>
   fi
   local package
   package="$(first_package "$out")" || die "$p: the export made no .ipa or .pkg; see $log"
-  python3 -I "$RELEASE_TOOLS/check-build.py" export "$package" --bundle-id "$BUNDLE_ID" --build "$build" \
-    || die "$p: the export isn't internal testing only or isn't this build; do not upload it ($package)"
+  local mode=()
+  [[ $store -eq 0 ]] || mode=(--store)
+  python3 -I "$RELEASE_TOOLS/check-build.py" export "$package" --bundle-id "$BUNDLE_ID" --build "$build" ${mode[@]+"${mode[@]}"} \
+    || die "$p: the export isn't $([[ $store -eq 0 ]] && echo 'internal testing only' || echo 'a store build') or isn't this build; do not upload it ($package)"
 }
 
 for p in "${PLATFORMS[@]}"; do
