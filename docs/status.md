@@ -33,6 +33,7 @@ Newest at the top.
 - **Review screenshots:** the plans screen with Monthly, Yearly and Lifetime showing, one per product, replaced through `asc.py iap-review-screenshot` (all three COMPLETE).
 - **App Accessibility:** iPhone, iPad and Mac drafts saved with Dark Interface, Differentiate Without Color Alone, Sufficient Contrast and Reduced Motion. They publish only once a version is out (Apple's rule), so the Publish button waits for release. Held back: VoiceOver (the audit passes, but nobody has walked the common tasks with VoiceOver on), Voice Control (Jot's key button says "Into plays in" but shows the key; the Mac's Play buttons are all "Play"), and Larger Text (the Star Map's names stop at 1.25x). listing.md has the table.
 - **Nomination:** resubmitted with an accessibility line in the helpful details (433 of 500 characters).
+- **Build 1153 is on internal TestFlight** (iOS and macOS, verify record for a5ee5f8): the One hop icon, wired from the approved Icon Composer document (byte-identical), with sync as in 1142. Nick's sync test on his iPhone and Mac with real libraries is next; then his call on App Review (manual release).
 
 **Downloads:** Nick gave a blanket yes (memory). Apple's official badges are in docs/marketing/store/badges/ with Apple's rules.
 

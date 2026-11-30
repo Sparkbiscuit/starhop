@@ -1,4 +1,5 @@
-iCloud sync is on. This is the first TestFlight build that keeps your library the same on iPhone, iPad and Mac.
+New icon: One hop, the gold hop between two stars over the nebula, in every look (Light, Dark, Tinted and Clear) on iPhone, iPad and Mac.
+iCloud sync is on (since build 1142): your library stays the same on iPhone, iPad and Mac.
 - Sync is part of Starhop Pro. TestFlight purchases are free, so pick a plan if you haven't.
 - The first launch on each device signed in to iCloud uploads its library; a big one takes a few minutes. The line under the Library's songs says "iCloud sync is on" (the foot of the sidebar on iPad, Starhop > Settings on the Mac).
 - Songs, transitions, sets, ideas and settings sync, and so do deletes and undo.
