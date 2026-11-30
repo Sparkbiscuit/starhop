@@ -55,3 +55,33 @@ Tried and dropped:
 
 Next: Nick picks. Then the end cards, the App Preview's sign-off, the site's header and the storyboards' "Wordmark TBD" slots take it, and the sign-off gets built as motion for the trailer and social cuts.
 
+Nick on round 2 (2026-11-29): he likes A1 but isn't sold, and plain A is the fallback. He asked for one more mock-up: A1's r turning into a shooting star's trail, the star itself the full stop after the word, "our own stars, not some classic four-pointed BS", and careful not to look AI-made.
+
+## Round 3, 2026-11-29: A5, the shooting star
+
+[round3/wordmarks.pdf](wordmark/round3/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 3`. Plain A and A1 sit beside A5, each on the end card at the badge's scale and small on dark and on light at 30 and 12 points. Then the two readings that failed, and the sign-off in four stills.
+
+**The star** is drawn as the Star Map draws one (`StarMapRenderer.drawStars`), in the app's StarGold (F7B83D):
+- On the night: a white-hot middle to 30%, its glow at 70%, the gold at the rim, and a soft bloom 4.5 times the core across, its opacity 0.26 at the middle.
+- Under 6 points across (the map's smallest star), or at 12 points of cap height: the gold alone, with no bloom.
+- On light: the full stop in GoldText (8D5E04).
+- No points, no spikes, no flare.
+- Its core is the face's own full stop (187 units across), so at 12 points it is a full stop.
+
+**Three readings tried:**
+1. *One trail, r to full stop* (the arm running on over "hop" and down into the star): round 1's handle again, a stroke laid over the word and crossing the h. Failed.
+2. *The arm as a fading trail* (the arm thinning to nothing short of the h): it reads as a horn, and the eye can't join it to a star at the far end. Failed.
+3. *A1 and a star full stop*: the arm is the launch, the full stop is the landing, and the path over "hop" is left to the eye. This is A5.
+
+**The sign-off:**
+1. 0.0 s: the name is in, its r a bare stem; a star kindles at the stem.
+2. 0.1 to 0.4 s: the star climbs out of the r, drawing the arm in the face's own pen.
+3. 0.4 to 0.8 s: the arm lands on the h; the star carries on alone over "hop", with nothing drawn behind it.
+4. 0.8 s, on the beat: it lands as the full stop; then the line and the badge.
+
+**The full stop lives only in the drawn mark.** The App Store name, the app's own name, and every alt text and accessibility label stay "Starhop". VoiceOver and Siri say just the name, never "Starhop period".
+
+**The art director's verdict.** On the night, at the end card's size and in motion, A5 holds: the star is ours, nothing sparkles, and the flight is the best moment on the sheet. Small and on light, though, it's a gold full stop after a word: a common template move, and the template test a logo has to pass at every size. So A5 shouldn't be the logo. The logo stays A1 (or plain A, if Nick isn't won over), and A5 becomes the trailer's and the social cuts' sign-off on the night, with the star landing as the full stop in the last frame.
+
+Next: Nick picks the logo (A1 or plain A), and whether the shooting-star sign-off closes the videos.
+

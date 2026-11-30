@@ -145,6 +145,68 @@ def lean(h=True, p=True):
     return out
 
 
+# --- Round 3: A5, the shooting star -------------------------------------------------------------------------------
+
+PERIOD_KERN = 0   # the full stop's own spacing after the p, by eye
+
+
+def period_at():
+    """Where the full stop sits after "Starhop" (its centre and radius, in the word's units), and the word's width
+    with it."""
+    xs, width = layout("Starhop")
+    p = font_glyph(".")
+    x = width + TRACK + PERIOD_KERN
+    b = p.bounds
+    cx, cy, r = x + (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, (b[2] - b[0]) / 2
+    return cx, cy, r, x + HMTX[CMAP[ord(".")]][0]
+
+
+def r_trail(leave=250, end_gap=40, rise=640, taper=(0.1, 300)):
+    """A5, the trail: the r's arm leaves the stem as A1's does but never lands, thinning to nothing short of the
+    h, as the trail the star left."""
+    sp = SP
+    xs, _ = layout("Starhop")
+    xr = xs[3] + origin_offset("r")
+    xh = xs[4] + origin_offset("h")
+    pts = hop((xr + sp.V / 2, leave), (xh - end_gap, rise))
+    arm = stroke(pts, sp.V, sp.H, taper1=taper)
+    base, width, _ = plain(swap={3: r4.stem(sp, 0, 0, sp.X)})
+    return U(base, arm), arm
+
+
+def ribbon(pts, v, h, f=lambda u: 1.0):
+    """A long, gentle stroke as one outline: the face's nib width (hypot(v * ty, h * tx), thick moving vertically,
+    thin moving across) laid square across the line at each point, times f(share of the length). The pen's swept
+    union is exact but fails on a stroke this long."""
+    from pen import resample
+    q = resample(pts)
+    L = [0.0]
+    for a, b in zip(q, q[1:]):
+        L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    left, right = [], []
+    for i, p in enumerate(q):
+        a, b = q[max(i - 1, 0)], q[min(i + 1, len(q) - 1)]
+        d = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0
+        tx, ty = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+        w = math.hypot(v * ty, h * tx) / 2 * f(L[i] / L[-1])
+        left.append((p[0] - ty * w, p[1] + tx * w))
+        right.append((p[0] + ty * w, p[1] - tx * w))
+    return fix(poly(left + right[::-1]))
+
+
+def r_over(peak=960, leave=250, taper=None):
+    """A5, over: one trail from the r's arm, over "hop", down to the full stop."""
+    sp = SP
+    xs, _ = layout("Starhop")
+    xr = xs[3] + origin_offset("r")
+    cx, cy, r, _ = period_at()
+    p0 = (xr + sp.V / 2, leave)
+    pts = cubic(p0, (xr + 120, peak + 160), (cx - 380, peak + 120), (cx - r * 0.3, cy + r * 0.6))
+    arm = ribbon(pts, sp.V, sp.H, f=taper or (lambda u: 1.0))
+    base, width, _ = plain(swap={3: r4.stem(sp, 0, 0, sp.X)})
+    return U(base, arm), arm
+
+
 def export():
     out = {}
     def put(name, p, width, xs):
@@ -156,6 +218,19 @@ def export():
     put("hop.arm", arm, width, xs)
     put("bar", *plain(swap=t_bar()))
     put("lean", *plain(swap=lean()))
+    xs, width = layout("Starhop")
+    cx, cy, r, wp = period_at()
+    # A1's arm's centreline (the sign-off's star climbs it), as r_hop draws it.
+    xr = xs[3] + origin_offset("r")
+    xh = xs[4] + origin_offset("h")
+    out["hop.line"] = {"pts": hop((xr + SP.V / 2, 250), (xh + 50, 600))}
+    out["period"] = {"cx": cx, "cy": cy, "r": r, "width": wp}
+    word, arm = r_trail()
+    put("trail", word, width, xs)
+    put("trail.arm", arm, width, xs)
+    word, arm = r_over()
+    put("over", word, width, xs)
+    put("over.arm", arm, width, xs)
     return out
 
 
@@ -186,13 +261,17 @@ if __name__ == "__main__":
             out.update(tried())
         dest = sys.argv[sys.argv.index("--preview") + 1]
         only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
-        rows = [(k, v) for k, v in out.items() if (not only or k in only) and "." not in k]
+        rows = [(k, v) for k, v in out.items() if (not only or k in only) and "." not in k and "d" in v]
         H = 1000
         body = []
         for i, (name, w) in enumerate(rows):
-            body.append(f'<g transform="translate(120 {H * i + 760}) scale(1 -1)"><path d="{w["d"]}" fill="#fff"/></g>')
+            dot = ""
+            if "period" in out and name in ("hop", "trail", "over"):
+                pd = out["period"]
+                dot = f'<circle cx="{pd["cx"]:.0f}" cy="{pd["cy"]:.0f}" r="{pd["r"]:.0f}" fill="#F7B83D"/>'
+            body.append(f'<g transform="translate(120 {H * i + 760}) scale(1 -1)"><path d="{w["d"]}" fill="#fff"/>{dot}</g>')
             body.append(f'<text x="40" y="{H * i + 120}" fill="#8a8fa8" font-size="60" font-family="Helvetica">{name}</text>')
         with open(dest, "w") as f:
             f.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="{H * len(rows)}" '
                     f'viewBox="0 0 4000 {H * len(rows)}"><rect width="100%" height="100%" fill="#060911"/>{"".join(body)}</svg>')
-    print(", ".join(f"{k} {v['width']:.0f}" for k, v in out.items()))
+    print(", ".join(f"{k} {v['width']:.0f}" for k, v in out.items() if "width" in v))

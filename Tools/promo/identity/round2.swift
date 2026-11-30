@@ -105,7 +105,7 @@ func svgPath(_ d: String) -> CGPath {
 let words: [String: Word] = {
     let data = try! Data(contentsOf: URL(fileURLWithPath: "build/identity/r2/words.json"))
     let json = try! JSONSerialization.jsonObject(with: data) as! [String: [String: Any]]
-    return json.mapValues { Word(path: svgPath($0["d"] as! String), width: $0["width"] as! Double) }
+    return json.compactMapValues { w in (w["d"] as? String).map { Word(path: svgPath($0), width: w["width"] as! Double) } }
 }()
 let tagline = setLine("Know what to play next", tracking: 6)
 

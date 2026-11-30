@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # The wordmark sheets: Tools/promo/identity/build.sh [round] [outdir]
 #   1   wordmarks.swift  -> docs/design/wordmark/round1 (four directions)
-#   2   round2.swift     -> docs/design/wordmark/round2 (A made Starhop's own; the default). Its letters come from
-#                           letters.py, run in the face's venv (Tools/promo/face/build.sh makes it).
+#   2   round2.swift     -> docs/design/wordmark/round2 (A made Starhop's own)
+#   3   round3.swift     -> docs/design/wordmark/round3 (A5, the shooting star; the default)
+#   Rounds 2 and 3 take their letters from letters.py, run in the face's venv (Tools/promo/face/build.sh makes it).
 # Needs the One hop render (ictool, below) and the storyboards' galaxy and badge (Tools/promo/storyboard/frames.py, previz.py).
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../.." && pwd)
 cd "$root"
-round=${1:-2}
+round=${1:-3}
 mkdir -p build/identity
 ictool="/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
 icon() { "$ictool" "$1" --export-image --output-file "$2" --platform iOS --rendition Default --width 1024 --height 1024 --scale 1 >/dev/null; }
@@ -28,5 +29,5 @@ json.dump(d, open(p, "w"), indent=2)' build/identity/nohop.icon/icon.json
 fi
 [[ -x build/fontenv/bin/python ]] || { echo "Run Tools/promo/face/build.sh first (it makes build/fontenv)"; exit 1; }
 build/fontenv/bin/python -I "$here/letters.py"
-swiftc -O -o build/identity/round2 "$here/round2.swift"
-build/identity/round2 "${2:-docs/design/wordmark/round2}"
+swiftc -O -o "build/identity/round$round" "$here/round$round.swift"
+"build/identity/round$round" "${2:-docs/design/wordmark/round$round}"
