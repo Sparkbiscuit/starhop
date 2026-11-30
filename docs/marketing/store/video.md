@@ -195,3 +195,19 @@ I check the previews at full size and the trailer at half size:
 - With the sound off, every caption reads, and the story still makes sense.
 - Only the demo library, the status bar at 9:41, no Apple Music, no debug flash in any used frame, no system blue.
 - Nick has passed both songs by ear before the final cut.
+
+## The social cut, made (2026-11-30)
+
+The social cut is rendered: `build/video/social/starhop-social.mp4`, 1080 × 1920, 30 fps, 23.8 s, on the approved social edit (`starhop-v3-social-25`, 126 BPM). It follows `storyboard/social-v3.pdf` shot for shot. **Held for Nick**; nothing is posted, and it isn't in git until he passes it.
+
+How it's made, all headless:
+- `Tools/video/scene.py` exports the boards' own galaxy (the same seed, stars, lines, clouds and names as `previz.py` and `frames.py`) and each board frame's camera as a key, to `build/video/scene.json`.
+- `Tools/video/film/` is a Swift renderer: `kit.swift` draws the sky (clouds in the boards' wash, dust and stars with depth of field and motion blur, the lines and the gold hop) in linear light, then blooms, tonemaps and vignettes it; `ui.swift` draws the app's pieces on top (glass panels, SF Pro and SF Symbols, the demo covers, Starhop Semibold captions with a faint drop shadow, the logo); `main.swift` is the cut, timed from the music's bar map.
+- `Tools/video/build.sh` runs it all: the scene, the renderer in six processes (about 70 s for 714 frames), the stems mixed to one track, then the encode (H.264 high, CRF 16, BT.709, AAC 256k, fast start).
+
+The panels are drawn to the app's specs from the demo library, not screen recordings, so every word and number is the demo store's. What changed from the board, by eye:
+- The map's pull back swings round (to −160°) and widens a little, so the gold hop stays in frame the whole way out; the look slides later in the move.
+- Velvet Static's and Tidewater's names change side where the board's would crop at the frame's edge; any name near the edge fades.
+- The star's landing on the full stop swells its own glow for a moment. No lens flares, light leaks or glows beyond the stars' own light.
+
+Checked: every hard cut lands on its beat's frame (57, 229, 286, 400, 514, 571); each frame is sampled at its centre, so the drop's frame shows the drop; the pull back is one smooth move; the drop's onset in the file is at 1.905 s, as in the music; −13 LUFS integrated, −1.3 dBFS peak. Only demo songs and artists appear.
