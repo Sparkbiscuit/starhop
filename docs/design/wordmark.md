@@ -1,6 +1,6 @@
 # The wordmark
 
-How Starhop signs off: the trailer's and the social cut's end cards, the App Preview's last frame, and anywhere else the name stands alone. Nick on the trailer's stand-in (the word with a gold arc and a green and a pink dot over it), 2026-11-29: "I do not like this logo one bit... It does not look good at all, especially in comparison to everything else around it and about the app." The stand-in is gone; the storyboards' end cards say "Wordmark TBD" until he picks.
+How Starhop signs off: the trailer's and the social cut's end cards, the App Preview's last frame, and anywhere else the name stands alone. Nick on the trailer's stand-in (the word with a gold arc and a green and a pink dot over it), 2026-11-29: "I do not like this logo one bit... It does not look good at all, especially in comparison to everything else around it and about the app." The stand-in is gone. Nick picked on 2026-11-29: plain A is the logo, and A5 is the videos' sign-off in motion (the last section).
 
 ## Round 1, 2026-11-29
 
@@ -84,4 +84,32 @@ Nick on round 2 (2026-11-29): he likes A1 but isn't sold, and plain A is the fal
 **The art director's verdict.** On the night, at the end card's size and in motion, A5 holds: the star is ours, nothing sparkles, and the flight is the best moment on the sheet. Small and on light, though, it's a gold full stop after a word: a common template move, and the template test a logo has to pass at every size. So A5 shouldn't be the logo. The logo stays A1 (or plain A, if Nick isn't won over), and A5 becomes the trailer's and the social cuts' sign-off on the night, with the star landing as the full stop in the last frame.
 
 Next: Nick picks the logo (A1 or plain A), and whether the shooting-star sign-off closes the videos.
+
+## Nick's pick, 2026-11-29
+
+Nick, through the lead: "Logo as plain A, in the trailer with motion we can use A5. I totally agree."
+
+- **The logo is plain A**: One hop beside "Starhop" in the face, with "Know what to play next" under the name where there's room. No arm, no full stop. It goes on every still: the site's header, the App Preview's last frame, every end card that holds, and the storyboards.
+- **A5 is the sign-off, in motion only:** in the trailer and the social cut. The star climbs out of the r drawing the arm, flies over "hop" and lands as the full stop on the beat. The arm and the full stop exist only there.
+- **The usage rule** (research.md): the lockup or the icon alone, never the word alone.
+- **The name stays "Starhop" wherever it's text:** the App Store, the app, alt text and VoiceOver.
+
+**The frame that holds settles to plain A, by a cut.** A5 lands and holds a beat. On the next downbeat the video cuts to the end card: plain A, smaller and higher, with the line, the badge and the price line under it. Why:
+1. The end card is the frame people pause on and screenshot, and one a platform may take as the cover. It should be the logo they see everywhere else.
+2. "Know what to play next" (the App Store subtitle) has no full stop. "Starhop." over it would punctuate one line and not the other.
+3. It's a cut, so the arm and the star never fade away in place. A star going out just after it lands reads as an undo. A new card at a new size and place, with the badge arriving, reads as the next card.
+
+As the storyboards v3 now have it:
+
+| | The sign-off (A5) | The end card (plain A) |
+|---|---|---|
+| Trailer, 16:9 | Bar 26 (47.6 s): cut in on One hop lit and the name, its r a bare stem. The star climbs on beat 2 and lands on beat 4. | Bar 27's downbeat (49.5 s), the ring-out's first beat. Holds 2.5 s and fades at 52 s. |
+| Social cut, 9:16 | The button, 17.14 s; it lands on beat 4. Above the apps' bottom bars. | The next downbeat, 19.05 s. Holds to 23.8 s. |
+| App Preview | None: the store's own frames end still. | 26.7 s, the ring-out: plain A and its line, no badge, in the clear sky between the top bar and the map, where no song's name is. |
+
+`Tools/promo/storyboard/board.swift` draws both as round3.swift does, from letters.py's outlines and Xcode's render of One hop (`Tools/promo/identity/build.sh assets` makes them).
+
+Still to take plain A:
+- **The site's header.** It's One hop beside "Starhop" set live in the system font. Plain A would be the face's drawn word, with alt text "Starhop".
+- **The social cover** (`Tools/promo/site.swift`). It shows "Starhop" alone, small, which the usage rule now rules out.
 

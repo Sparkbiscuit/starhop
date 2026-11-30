@@ -340,7 +340,7 @@ enum Mark {
     case hop((Double, Double), (Double, Double), Double)  // the gold hop from star to star and its lift, in the shot's pixels
     case paint(CGRect, UInt32)                       // the screen's own background over a part of it (a keyboard put away)
 }
-enum Sketch { case lock, island, wordmark, signoff, endCard }   // signoff: the wordmark and its line, no badge
+enum Sketch { case lock, island, sting, signoff, endCard }   // sting: A5 landing; signoff: plain A and its line, no badge
 enum Place {
     case screen                                      // the screen under the caption band, as video.md places it
     case bleed                                       // the crop fills the frame
@@ -525,7 +525,141 @@ let badge: CGImage? = {
     return CGImageSourceCreateImageAtIndex(src, 0, nil)
 }()
 
-/// lock and island are drawn into a phone screen's rect; wordmark and endCard onto the whole frame.
+// --- The logo (docs/design/wordmark.md, Nick's pick 2026-11-29) --------------------------------------------------
+// Plain A on every still: One hop beside "Starhop", the line under the name. A5, the shooting star, only in the
+// trailer's and the social cut's sign-off, as it lands. Drawn as Tools/promo/identity/round3.swift draws them, from
+// letters.py's outlines (build/identity/r2/words.json) and Xcode's render of the icon (build.sh makes both).
+
+/// SVG path data (absolute M, L, H, V, Q, C, Z, as fontTools' SVGPathPen writes it) as a CGPath.
+func logoPath(_ d: String) -> CGPath {
+    let p = CGMutablePath()
+    var tokens: [String] = [], cur = ""
+    for ch in d {
+        if ch.isLetter { if !cur.isEmpty { tokens.append(cur); cur = "" }; tokens.append(String(ch)) }
+        else if ch == " " || ch == "," { if !cur.isEmpty { tokens.append(cur); cur = "" } }
+        else if ch == "-" && !cur.isEmpty && cur.last != "e" { tokens.append(cur); cur = "-" }
+        else { cur.append(ch) }
+    }
+    if !cur.isEmpty { tokens.append(cur) }
+    var i = 0, cmd = "M", last = CGPoint.zero
+    func num() -> Double { defer { i += 1 }; return Double(tokens[i])! }
+    while i < tokens.count {
+        if let c = tokens[i].first, c.isLetter { cmd = tokens[i]; i += 1; if cmd == "Z" { p.closeSubpath(); continue } }
+        switch cmd {
+        case "M": last = CGPoint(x: num(), y: num()); p.move(to: last); cmd = "L"
+        case "L": last = CGPoint(x: num(), y: num()); p.addLine(to: last)
+        case "H": last = CGPoint(x: num(), y: last.y); p.addLine(to: last)
+        case "V": last = CGPoint(x: last.x, y: num()); p.addLine(to: last)
+        case "Q": let c = CGPoint(x: num(), y: num()); last = CGPoint(x: num(), y: num()); p.addQuadCurve(to: last, control: c)
+        case "C": let c1 = CGPoint(x: num(), y: num()), c2 = CGPoint(x: num(), y: num()); last = CGPoint(x: num(), y: num())
+            p.addCurve(to: last, control1: c1, control2: c2)
+        default: i += 1
+        }
+    }
+    return p
+}
+
+/// The name in font units (y up, baseline 0): plain A's, and A1's with the arm (A5's word).
+struct LogoWord { let path: CGPath; let width: Double }
+let logoJSON: [String: Any] = {
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: "build/identity/r2/words.json")),
+          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { print("missing the logo's outlines: run Tools/promo/identity/build.sh assets"); return [:] }
+    return json
+}()
+func logoWord(_ name: String) -> LogoWord? {
+    guard let w = logoJSON[name] as? [String: Any], let d = w["d"] as? String, let width = w["width"] as? Double else { return nil }
+    return LogoWord(path: logoPath(d), width: width)
+}
+let plainWord = logoWord("plain"), armWord = logoWord("hop")
+/// A5's full stop: its centre and radius in the word's units, and the word's width with it.
+let logoStop: (cx: Double, cy: Double, r: Double, width: Double)? = {
+    guard let p = logoJSON["period"] as? [String: Double], let cx = p["cx"], let cy = p["cy"], let r = p["r"], let w = p["width"] else { return nil }
+    return (cx, cy, r, w)
+}()
+/// "Know what to play next" in the face, 6 units of tracking, as round 3 sets it under the name.
+let logoLine: LogoWord? = {
+    guard let base = starhopFace else { return nil }
+    let f = CTFontCreateCopyWithAttributes(base, 1000, nil, nil)
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Know what to play next", attributes: [kCTFontAttributeName as NSAttributedString.Key: f]))
+    let path = CGMutablePath()
+    var width = 0.0
+    for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+        let n = CTRunGetGlyphCount(run)
+        var glyphs = [CGGlyph](repeating: 0, count: n), pos = [CGPoint](repeating: .zero, count: n), adv = [CGSize](repeating: .zero, count: n)
+        CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs); CTRunGetPositions(run, CFRange(location: 0, length: 0), &pos)
+        CTFontGetAdvancesForGlyphs(f, .horizontal, glyphs, &adv, n)
+        for i in 0..<n {
+            let x = pos[i].x + Double(i) * 6
+            if let g = CTFontCreatePathForGlyph(f, glyphs[i], nil) { path.addPath(g, transform: CGAffineTransform(translationX: x, y: 0)) }
+            width = x + adv[i].width
+        }
+    }
+    return LogoWord(path: path, width: width)
+}()
+/// One hop, Xcode's render, at 256 px and 8 bits (the render is 16): enough for the icon at a frame's real size
+/// (224 px at most), and light in the PDFs.
+let logoIcon: CGImage? = {
+    guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: "build/identity/icon-1024.png") as CFURL, nil),
+          let t = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceThumbnailMaxPixelSize: 256,
+                                                               kCGImageSourceCreateThumbnailFromImageAlways: true] as CFDictionary)
+    else { print("missing One hop's render: run Tools/promo/identity/build.sh assets"); return nil }
+    guard let c = CGContext(data: nil, width: t.width, height: t.height, bitsPerComponent: 8, bytesPerRow: 0, space: sRGB,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return t }
+    c.interpolationQuality = .high
+    c.draw(t, in: CGRect(x: 0, y: 0, width: t.width, height: t.height))
+    return c.makeImage()
+}()
+
+/// Fills a font-unit path with its baseline-left at p on the y-down page, k points a unit.
+func fillUnits(_ ctx: CGContext, _ path: CGPath, at p: CGPoint, k: Double, _ c: CGColor) {
+    ctx.saveGState()
+    ctx.translateBy(x: p.x, y: p.y); ctx.scaleBy(x: k, y: -k)
+    ctx.addPath(path); ctx.setFillColor(c); ctx.fillPath(using: .winding)
+    ctx.restoreGState()
+}
+
+/// A5's star, as the Star Map draws one in StarGold: the bloom 4.5 times the core across (0.26 at the middle), then
+/// the core, white-hot to 30%, its glow at 70%, the gold at the rim. Always the whole star here: a board's frame is
+/// the real frame made small.
+func logoStar(_ ctx: CGContext, _ c: CGPoint, r: Double) {
+    ctx.saveGState(); defer { ctx.restoreGState() }
+    let peak = 0.26, br = r * 4.5
+    let bloom = CGGradient(colorsSpace: sRGB, colors: [rgb(0xF7B83D, peak), rgb(0xF7B83D, peak * 0.4), rgb(0xF7B83D, peak * 0.12), rgb(0xF7B83D, 0)] as CFArray,
+                           locations: [0, 0.25, 0.5, 1])!
+    ctx.drawRadialGradient(bloom, startCenter: c, startRadius: 0, endCenter: c, endRadius: br, options: [])
+    ctx.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)); ctx.clip()
+    let core = CGGradient(colorsSpace: sRGB, colors: [rgb(0xFFFFFF, 0.95), rgb(0xFFFFFF, 0.95), rgb(0xFFDB8E), rgb(0xF7B83D)] as CFArray,
+                          locations: [0, 0.3, 0.7, 1])!
+    ctx.drawRadialGradient(core, startCenter: c, startRadius: 0, endCenter: c, endRadius: r, options: [.drawsAfterEndLocation])
+}
+
+/// Plain A's lockup centred on c, `cap` the name's cap height; `line` adds "Know what to play next" under the name.
+/// `sting` draws A5 as it lands instead: A1's arm and the star as the full stop, no line. Returns the icon's box (a nil
+/// context only measures).
+@discardableResult
+func logo(_ ctx: CGContext?, centre c: CGPoint, cap: Double, line: Bool, sting: Bool = false) -> CGRect {
+    let k = cap / 700, ih = cap * 2.7, gap = ih * 0.24, lineK = k * 0.36
+    let word = sting ? armWord : plainWord
+    let nameW = (sting ? logoStop?.width ?? 0 : word?.width ?? 0) * k
+    let textW = max(nameW, line ? (logoLine?.width ?? 0) * lineK : 0), total = ih + gap + textW
+    let x0 = c.x - total / 2
+    let box = CGRect(x: x0, y: c.y - ih / 2, width: total, height: ih)
+    guard let ctx else { return box }
+    if let icon = logoIcon { drawImage(ctx, icon, in: CGRect(x: x0, y: box.minY, width: ih, height: ih)) }
+    // The name and the line as one block, centred on the icon; the face's side bearing pulled in.
+    let block = line ? cap + cap * 0.62 + 700 * lineK : cap
+    let base = c.y - block / 2 + cap
+    let at = CGPoint(x: x0 + ih + gap - 10 * k, y: base)
+    if let word { fillUnits(ctx, word.path, at: at, k: k, white) }
+    if sting, let s = logoStop { logoStar(ctx, CGPoint(x: at.x + s.cx * k, y: at.y - s.cy * k), r: s.r * k) }
+    if line, let l = logoLine {
+        fillUnits(ctx, l.path, at: CGPoint(x: x0 + ih + gap - 10 * lineK, y: base + cap * 0.62 + 700 * lineK), k: lineK, rgb(0xFFFFFF, 0.78))
+    }
+    return box
+}
+
+/// lock and island are drawn into a phone screen's rect; the sting, the sign-off and the end card onto the whole frame.
 func drawSketch(_ ctx: CGContext, _ r: CGRect, _ k: Sketch) {
     let w = r.width, h = r.height
     switch k {
@@ -566,26 +700,30 @@ func drawSketch(_ ctx: CGContext, _ r: CGRect, _ k: Sketch) {
             text(ctx, "Back", back.midX, y3 - w * 0.032, font(w * 0.05, 0.4), rgb(0xFFFFFF, 0.85), align: 0.5)
             text(ctx, "Mixed In", mixed.midX, y3 - w * 0.032, font(w * 0.05, 0.5), rgb(0x1A1A1A), align: 0.5)
         }
-    case .wordmark, .signoff, .endCard:
-        // Tall frames keep the card above the apps' bottom bars (video.md: above 1400 of 1920).
+    case .sting, .signoff, .endCard:
+        // Tall frames keep the card above the apps' bottom bars (video.md: above 1400 of 1920); wide ones sit it a
+        // little above the middle, as round 3's end card does. The App Preview's sign-off is over the Star Map
+        // screen itself, so its lockup takes the clear sky between the top bar and the map (0.12 to 0.26 of the
+        // height), where no song's name is.
         let tall = h > w
-        let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX, cy = tall ? r.minY + h * 0.4 : r.midY - s * 0.1
-        // The wordmark is TBD (docs/design/wordmark.md, round 1 with Nick): its place, dashed, until he picks.
-        let slot = CGRect(x: cx - s * 0.3, y: cy - s * 0.2, width: s * 0.6, height: s * 0.2)
-        stroke(ctx, CGPath(roundedRect: slot, cornerWidth: s * 0.02, cornerHeight: s * 0.02, transform: nil), rgb(0xFFFFFF, 0.45),
-               max(0.5, s * 0.003), dash: [CGFloat(s * 0.012), CGFloat(s * 0.01)])
-        text(ctx, "Wordmark TBD", cx, slot.midY - s * 0.02, font(s * 0.035), rgb(0xFFFFFF, 0.6), align: 0.5)
-        var below = cy + s * 0.1
-        if k != .wordmark {
-            // The App Store subtitle, the line every ad ends on.
-            text(ctx, "Know what to play next", cx, below, face(s * 0.058), rgb(0xFFFFFF, 0.88), align: 0.5)
-            below += s * 0.1
+        let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX
+        let midY = r.minY + h * (k == .signoff ? 0.19 : tall ? 0.4 : 0.47)
+        if k == .sting {
+            // A5 as it lands (wordmark.md, round 3): bigger than the card's lockup and alone, so the cut to the
+            // card reads as a new card, not as the arm and the star taken away.
+            logo(ctx, centre: CGPoint(x: cx, y: midY), cap: s * (tall ? 0.07 : 0.082), line: false, sting: true)
+            break
         }
-        if k == .endCard, let b = badge {
-            // Apple's artwork as it is: flat, still, no glow, subordinate to the wordmark. 9% of a 16:9 frame's
+        // Plain A with its line; on the end card, Apple's badge under it and the price line, as one group.
+        let cap = s * 0.0624
+        let bh = k == .endCard && badge != nil ? (tall ? h * 0.045 : h * 0.09) : 0
+        let air = bh * 0.8, under = bh > 0 ? air + bh * 1.5 + bh * 0.36 : 0
+        let size = logo(nil, centre: .zero, cap: cap, line: true)
+        let box = logo(ctx, centre: CGPoint(x: cx, y: midY - (size.height + under) / 2 + size.height / 2), cap: cap, line: true)
+        if bh > 0, let b = badge {
+            // Apple's artwork as it is: flat, still, no glow, subordinate to the lockup. 9% of a 16:9 frame's
             // height (97 px at 1080), 4.5% of a 9:16 frame's (86 px at 1920); clear space a quarter of its height.
-            let bh = tall ? h * 0.045 : h * 0.09, bw = bh * 119.66407 / 40
-            let top = below + bh * 0.25
+            let bw = bh * 119.66407 / 40, top = box.maxY + air
             drawImage(ctx, b, in: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh))
             text(ctx, "Free to start, on iPhone, iPad and Mac", cx, top + bh * 1.5, font(bh * 0.3), rgb(0xFFFFFF, 0.6), align: 0.5)
         }
@@ -847,10 +985,10 @@ let trailerV2Fills: [Fill] = [
           "No devices: the words carry it. Sync ships in 1.0."),
     space("top", marks: [.pullOut(0.1)], "The camera rises off the disc.", "One long move from here to the end."),
     space("top", dim: 0.3, "The galaxy settles and dims a little, making room.", "The phrase at 25 turns down."),
-    space("wordmark", sketch: .wordmark, "The wordmark lands (TBD: round 1 is with Nick, docs/design/wordmark.md).",
-          "Lands on bar 26's downbeat, the hop over one beat."),
-    space("endcard", sketch: .endCard, "The wordmark (TBD). Know what to play next. The App Store badge.",
-          "Holds through the ring-out; the card fades at 52 s. The badge never moves or glows."),
+    space("wordmark", sketch: .sting, "The sign-off, A5: One hop lit, the name in, its r a bare stem. A star climbs out of the r drawing the arm, flies over \u{201C}hop\u{201D} and lands as the full stop.",
+          "Cut in on bar 26's downbeat; the star climbs on beat 2 and lands on beat 4. The arm and the star live only here."),
+    space("endcard", sketch: .endCard, "The end card, plain A: One hop, Starhop and Know what to play next. The App Store badge under it.",
+          "The cut on bar 27's downbeat, the ring-out's first beat. Holds 2.5 s; the card fades at 52 s. The badge never moves or glows."),
 ]
 for i in trailerV2.indices { trailerV2[i].fill = trailerV2Fills[i] }
 
@@ -861,8 +999,9 @@ func cutPanel(_ bars: ClosedRange<Int>) -> Panel {
 }
 var socialV2 = [cutPanel(12...12), cutPanel(13...13), cutPanel(14...15), cutPanel(16...16), cutPanel(17...17),
                 cutPanel(18...18), cutPanel(19...19), cutPanel(20...20),
-                Panel(bars: 25...28, start: t(25), end: t(25) + socialLength - (t(21) - t(12)), label: "The G minor button",
-                      previewStart: t(21) - t(12))]
+                Panel(bars: 25...25, start: t(25), end: t(26), label: "The G minor button", previewStart: t(21) - t(12)),
+                Panel(bars: 26...28, start: t(26), end: t(25) + socialLength - (t(21) - t(12)), label: "The end card",
+                      previewStart: t(22) - t(12))]
 let socialV2Fills: [Fill] = [
     space("jot-flames", tall: true, caption: cNever, new: true,
           "Frame one: Jot a Transition, Velvet Static into Dovetail, the flames filling one a beat.",
@@ -877,8 +1016,10 @@ let socialV2Fills: [Fill] = [
     space("route", tall: true, caption: cPath, "The path lights, keys stepping down. Path to Tidewater, 4 hops.", "Hops on the beat."),
     space("booth", tall: true, caption: cBooth, new: true, "Booth: Now and Up Next, big, with the cue points and the note.", "Hard cut."),
     space("mixed", tall: true, caption: cBooth, "Mixed In: the gold moves on.", "The fill at 15.24 s: the press on its hits."),
-    space("endcard", tall: true, sketch: .endCard, "The wordmark (TBD). Know what to play next. The App Store badge, above the apps' bottom bars.",
-          "The button at 17.14 s; the card holds as the ring-out fades and fades out at 23.8 s."),
+    space("wordmark", tall: true, sketch: .sting, "The sign-off, A5, as the trailer's: the star climbs out of the r, flies over \u{201C}hop\u{201D} and lands as the full stop.",
+          "Cut in on the button at 17.14 s; it lands on beat 4. Above the apps' bottom bars."),
+    space("endcard", tall: true, sketch: .endCard, "The end card, plain A: One hop, Starhop and its line, the App Store badge, above the apps' bottom bars.",
+          "The cut on the next downbeat, 19.05 s; the card holds as the ring-out fades and fades out at 23.8 s."),
 ]
 for i in socialV2.indices { socialV2[i].fill = socialV2Fills[i] }
 
@@ -922,8 +1063,8 @@ let previewV2Fills: [Fill] = [
     app(set, place: floated, at: capSky, caption: cPlan, new: true, "Friday at Kiln: the energy curve, every mix scored.", "Hard cut."),
     app(set, place: floated, at: capSky, marks: [.zoom(CGRect(x: 40, y: 760, width: 1130, height: 560))], caption: cPlan,
         "Close on the rows: key step, tempo, flames, how.", "Push in across the bar."),
-    app(sky, at: 0.5, marks: [.pullOut(0.1)], dim: 0.55, sketch: .signoff, "The sky pulls back; the wordmark (TBD) and its line over it.",
-        "The ring-out; the whole frame fades by 28.2 s. No badge: the preview plays in the App Store."),
+    app(sky, at: 0.5, marks: [.pullOut(0.1)], dim: 0.55, sketch: .signoff, "The sky pulls back; plain A in the clear sky above the map: One hop, Starhop and its line.",
+        "The ring-out; the whole frame fades by 28.2 s. No badge: the preview plays in the App Store. No A5: the store's frames end still."),
 ]
 for i in previewV2.indices { previewV2[i].fill = previewV2Fills[i] }
 
@@ -940,7 +1081,7 @@ render(Board(file: "trailer-v3", title: "Starhop trailer, 16:9: v3",
              panels: trailerV2, frameAspect: 16.0 / 9, frameName: "16:9", landscape: false, phone: false, filled: true, cut: nil,
              rows: 2), to: out)
 render(Board(file: "social-v3", title: "Starhop social cut, 9:16: v3",
-             subtitle: "23.8 s, 1080 × 1920: the hook on frame one, the save on the drop at 1.9 s, the end card at 17.1 s. Words under the apps' top bar; their bottom fifth and right edge stay clear.",
+             subtitle: "23.8 s, 1080 × 1920: the hook on frame one, the save on the drop at 1.9 s, the sign-off at 17.1 s. Words under the apps' top bar; their bottom fifth and right edge stay clear.",
              panels: socialV2, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil,
              social: false, socialClock: true), to: out)
 render(Board(file: "app-preview-v3", title: "Starhop App Preview: v3",

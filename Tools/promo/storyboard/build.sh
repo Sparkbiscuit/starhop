@@ -10,6 +10,8 @@ root=$(cd "$here/../../.." && pwd)
 mkdir -p "$root/build/promo"
 swiftc -O -swift-version 5 -o "$root/build/promo/storyboard" "$here/board.swift"
 cd "$root"
+# The logo on the end cards (docs/design/wordmark.md: plain A, and A5's sign-off): One hop's render and the name's outlines.
+[[ -f build/identity/r2/words.json && -f build/identity/icon-1024.png ]] || Tools/promo/identity/build.sh assets
 # The App Preview v3 ground (Tools/promo/preview-sky.swift).
 [[ -f build/promo/previz/v3/ap-sky.png ]] || Tools/promo/run.sh ap-sky build/promo/previz/v3 >/dev/null
 # The raw store frames live in the main checkout's build/ (a worktree has none of its own).

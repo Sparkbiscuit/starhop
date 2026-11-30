@@ -146,7 +146,7 @@ Say It Slower bars are 2.000 s; Cherry Lights bars, from bar 9, are 1.935 s.
 | 24 | 45.03 | On beat 1, with the last stab: the end card | (end card) |
 | end | 46.97 | The ring-out under the end card, to 50 s | |
 
-- **The end card:** the app icon (the shipping Rose Window) at 22% of the frame's short side, centred; "Starhop" under it in SF Pro Display Bold in ink1; under that, Apple's "Download on the App Store" badge (Apple's own artwork, unaltered, from Apple's marketing resources) and "christoforakis.com/starhop" in ink2. Nothing else.
+- **The end card:** plain A, the logo (docs/design/wordmark.md): One hop beside "Starhop", "Know what to play next" under the name; under that, Apple's "Download on the App Store" badge (Apple's own artwork, unaltered, from Apple's marketing resources) and "christoforakis.com/starhop" in ink2. Nothing else. The trailer and the social cut reach it through A5's sign-off in motion, the star landing as the full stop, then a cut on the next downbeat. The App Preview ends on plain A, with no badge.
 - **Captions:** New York Bold in ink1, as large as the frame allows in two lines. Pro beats carry the Pro tag (we don't hide what's paid).
 - **9:16 safe areas:** captions between 220 and 700px from the top. Nothing important in the bottom 420px or the right 140px (the apps' buttons and caption text sit there). The end card sits above 1400px.
 - **16:9:** captions in the top 22%; screens centred below.

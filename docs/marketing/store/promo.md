@@ -237,7 +237,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | 17 to 18 | Request Tidewater; the path lights, keys stepping down. "Find the way to any request" |
 | 19 to 20 | Booth, then Mixed In. "Your next mix, mid-set" |
 | 21 to 22 | Friday at Kiln lifts out; every mix checked. "Plan the set, check every mix" |
-| 23 to 28 | Orbit ("On iPhone, iPad and Mac, in sync": sync ships in 1.0), rise, wordmark, end card: Starhop, "Know what to play next", the badge, "Free to start, on iPhone, iPad and Mac" |
+| 23 to 28 | Orbit ("On iPhone, iPad and Mac, in sync": sync ships in 1.0), rise, A5's sign-off (bar 26), then the end card (bar 27): plain A (One hop, Starhop, "Know what to play next"), the badge, "Free to start, on iPhone, iPad and Mac" |
 
 | Social, 9:16, 23.8 s | |
 |---|---|
@@ -247,7 +247,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | 7.6 s | Try Next. "Know what to play next" |
 | 9.5 s, the vocal | Request, then the path. "Find the way to any request" |
 | 13.3 s | Booth, then Mixed In on the fill. "Your next mix, mid-set" |
-| 17.1 s, the button | End card, "Free to start, on iPhone, iPad and Mac" under the badge |
+| 17.1 s, the button | A5's sign-off; at 19.0 s the end card, plain A, "Free to start, on iPhone, iPad and Mac" under the badge |
 
 **The lead's fixes (2026-11-29):** every App Preview caption in clear space (above); the trailer's bar 23 says sync; both end cards say "Free to start" under the badge, Apple's clear space kept (a quarter of the badge's height above, half below). The Jot sheet with the keyboard down is a real demo capture now (`Tools/promo/storyboard/shots.txt`).
 
@@ -276,5 +276,6 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | Wordmark, round 1 | Made 2026-11-29 night, docs/design/wordmark/round1/wordmarks.pdf (wordmark.md): four directions, A icon and name, B icon over name, C the word, D lowercase, each on the end card at the badge's scale and small on dark and light. Nick on the stand-in: "I do not like this logo one bit." The storyboards' end cards say "Wordmark TBD" until he picks. **With the lead, then Nick.** |
 | Wordmark, round 2 | Made 2026-11-29 night, docs/design/wordmark/round2/wordmarks.pdf (wordmark.md). Nick on round 1's A: "A is fine, just a bit plain isn't it". It keeps A's lockup with one detail inside the letters: A1 the r's arm as the hop, A2 the t's bar on the hop's arc, A3 the h and p cut on the t's slant. A4 is the gold line. The sign-off's motion is in four stills. AD pick: A1, A3 the quiet alternative. **With the lead, then Nick.** |
 | Wordmark, round 3 | Made 2026-11-29 night, docs/design/wordmark/round3/wordmarks.pdf (wordmark.md). Nick wanted A1's r to become a shooting star's trail, with the star as the full stop. A5 is A1 plus a Star Map star in StarGold as the full stop; the trail over "hop" and the fading trail both failed. The sign-off flies the star in four stills. AD verdict: the videos' sign-off on the night, not the logo (small and on light it's a template gold full stop); the logo stays A1 or plain A. **With the lead, then Nick.** |
+| Wordmark, decided | 2026-11-29 (wordmark.md). Nick: "Logo as plain A, in the trailer with motion we can use A5." The storyboards v3 now carry both. In the trailer (bar 26) and the social cut (the button), A5 lands as the full stop, then the video cuts on the next downbeat to plain A's end card. The App Preview ends on plain A, with no A5. **With the lead, then Nick.** |
 | First-frame test, Frame B | Made 2026-11-29, `ppo/frame-b-iphone.png` and `ppo/frame-b-iphone-69.png`: Golden Mile's Song page (Mixes Into with flames, Try Next's "Should work"), "Know what to play next", in the live set's own style so only the first frame differs (store-features.md). **For the lead, then Nick; then a Product Page Optimization treatment.** |
 | Product page Header | Made 2026-11-29, `promo/header-5244.png` and `promo/header-3840.png` (`Tools/promo/run.sh header`): the app's own banner render (the route to Tidewater lit, Velvet Static's card), screened over the promo sky, its clouds on the chart's clusters in their keys' colours; the card stays the app's opaque glass. The chart hangs at 96% from the top so the card clears the store's bottom 30%; the left quarter carries stars and faint labels only. No text. Search Results, `promo/search-results-1920.png` (1920 × 1280, `run.sh header-search`), made the same evening by the same rules. It's drawn from the 5244 render, not raw/banner/search.png, which shortens labels at that size ("Velvet Sta…"): the chart at 110% of the width, hung from the top, the card ending at 66%, the sky and clouds drawn for 3:2. It reads at a search result's 230px. **For the lead, then Nick.** |

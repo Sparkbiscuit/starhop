@@ -3,6 +3,7 @@
 #   1   wordmarks.swift  -> docs/design/wordmark/round1 (four directions)
 #   2   round2.swift     -> docs/design/wordmark/round2 (A made Starhop's own)
 #   3   round3.swift     -> docs/design/wordmark/round3 (A5, the shooting star; the default)
+#   assets  only One hop's renders and letters.py's outlines (build/identity), for the storyboards' end cards
 #   Rounds 2 and 3 take their letters from letters.py, run in the face's venv (Tools/promo/face/build.sh makes it).
 # Needs the One hop render (ictool, below) and the storyboards' galaxy and badge (Tools/promo/storyboard/frames.py, previz.py).
 set -euo pipefail
@@ -29,5 +30,6 @@ json.dump(d, open(p, "w"), indent=2)' build/identity/nohop.icon/icon.json
 fi
 [[ -x build/fontenv/bin/python ]] || { echo "Run Tools/promo/face/build.sh first (it makes build/fontenv)"; exit 1; }
 build/fontenv/bin/python -I "$here/letters.py"
+[[ $round == assets ]] && exit
 swiftc -O -o "build/identity/round$round" "$here/round$round.swift"
 "build/identity/round$round" "${2:-docs/design/wordmark/round$round}"
