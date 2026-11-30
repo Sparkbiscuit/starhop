@@ -24,7 +24,7 @@ Nick on round 1 (2026-11-29), after the lead recommended A with B as the quiet a
 
 ## Round 2, 2026-11-29
 
-[round2/wordmarks.pdf](wordmark/round2/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 2`. A's lockup stays: One hop beside the name, the line under it. What makes it Starhop's own lives inside the letters, the way strong consumer marks own their names with one or two drawn details in their own type. Nothing sits on top: no swoosh, dot, ring or glow. Round 1's A leads the sheet for comparison, and every version is shown on the end card at the badge's scale, then small on dark and on light.
+[round2/wordmarks.pdf](wordmark/round2/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 2`. A's lockup stays: One hop beside the name, the line under it. What makes it Starhop's own lives inside the letters ([research.md](wordmark/research.md): what 18 comparable apps do, and where A1 to A4 sit). Nothing sits on top: no swoosh, dot, ring or glow. Round 1's A leads the sheet for comparison, and every version is shown on the end card at the badge's scale, then small on dark and on light.
 
 | | Version | The detail |
 |---|---|---|
