@@ -243,17 +243,18 @@ struct TapTempoSheet: View {
 
     // MARK: - The foot
 
-    /// Cancel leading in `ink2`, Use trailing in gold, as words; Use waits at 40% for four taps. At
-    /// accessibility sizes they stack, full width, Use first.
+    /// Cancel leading as the system's glass button, Use trailing as the gold prominent glass with goldInk words,
+    /// disabled until four taps (2026-11-29; words on the night until then: glass buttons are the native iOS 26
+    /// and macOS 26 controls, not the filled pills art-bar.md 16 means). At accessibility sizes they stack, full
+    /// width, Use first.
     @ViewBuilder
     private var foot: some View {
         if wraps {
-            VStack(spacing: 0) {
+            VStack(spacing: 10) {
                 useButton
-                    .frame(maxWidth: .infinity, minHeight: 56)
                 cancelButton
-                    .frame(maxWidth: .infinity, minHeight: 56)
             }
+            .padding(.vertical, 6)
         } else {
             HStack {
                 cancelButton
@@ -265,13 +266,15 @@ struct TapTempoSheet: View {
     }
 
     private var cancelButton: some View {
-        Button(role: .cancel) { dismiss() }
-            .buttonStyle(.plain)
-            .font(.system(size: footSize))
-            .foregroundStyle(.ink2)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            .keyboardShortcut(.cancelAction)
+        Button(role: .cancel) { dismiss() } label: {
+            Text(.actionCancel)
+                .font(.system(size: footSize))
+                .foregroundStyle(.ink1)
+                .frame(maxWidth: wraps ? .infinity : nil)
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .keyboardShortcut(.cancelAction)
     }
 
     private var useButton: some View {
@@ -282,18 +285,18 @@ struct TapTempoSheet: View {
                     Text(.tapTempoUseTempo("888")).hidden()
                 }
                 Text(.tapTempoUseTempo(bpm.map { BPMText.format($0.rounded()) } ?? ""))
-                    .foregroundStyle(.goldText)
+                    .foregroundStyle(bpm == nil ? Color.ink3 : Color.goldInk)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.system(size: footSize, weight: .semibold))
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
+            .frame(maxWidth: wraps ? .infinity : nil)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glassProminent)
+        .tint(.starGold)
+        .controlSize(.large)
         .keyboardShortcut(.defaultAction)
         .disabled(bpm == nil)
-        .opacity(bpm == nil ? 0.4 : 1)
         .accessibilityIdentifier("tapTempo.use")
     }
 

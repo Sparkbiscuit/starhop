@@ -26,16 +26,13 @@ struct ImportSheet: View {
     var onChooseAnother: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    #if os(macOS)
-    @Environment(\.colorScheme) private var colorScheme
-    #endif
 
     /// From the last line of text to the buttons, in every state.
     private static let buttonGap: CGFloat = 24
 
     private var stacks: Bool { dynamicTypeSize.isAccessibilitySize }
 
-    /// The tiles' fill: on iPad the sheet itself is `surface1` (`ImportSheetSizing`), so they step up to
+    /// The tiles' fill: on iPad the sheet is the system's own (`ImportSheetSizing`), so they step up to
     /// `surface2`.
     private var tileFill: Color {
         #if os(iOS)
@@ -91,19 +88,11 @@ struct ImportSheet: View {
             if origin == .file {
                 Button(role: .cancel, action: onDone) {
                     Text(.actionCancel)
-                        #if os(macOS)
-                        .foregroundStyle(macDoneLabel)
-                        #endif
+                        .foregroundStyle(.ink1)
                 }
-                // Done's look: on the Mac a bordered button all but vanished on this sheet (Mac gate), so
-                // it's filled as Done is.
-                #if os(macOS)
-                .buttonStyle(.borderedProminent)
-                .tint(macDoneFill)
-                #else
-                .buttonStyle(.bordered)
-                .tint(.primary)
-                #endif
+                // Done's look: the system's glass button, on every device (2026-11-29). Not a filled pill
+                // (art-bar.md 16): it's the native iOS 26 and macOS 26 control.
+                .buttonStyle(.glass)
                 .controlSize(.large)
                     .keyboardShortcut(.cancelAction)
                     .padding(.top, 6)
@@ -165,10 +154,11 @@ struct ImportSheet: View {
             .controlSize(.large)
         #else
         Button(action: onDone) {
-            Text(.actionDone).frame(maxWidth: .infinity)
+            Text(.actionDone)
+                .foregroundStyle(.ink1)
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .tint(.primary)
+        .buttonStyle(.glass)
         .controlSize(.large)
         .keyboardShortcut(.defaultAction)
         #endif
@@ -302,8 +292,9 @@ struct ImportSheet: View {
         return lines
     }
 
-    /// Done and the gold action, side by side; at accessibility sizes the gold one over Done. Solid, not
-    /// glass: the sheet is glass on iPhone.
+    /// Done and the gold action, side by side; at accessibility sizes the gold one over Done. The system's
+    /// glass buttons (2026-11-29): Done the plain glass, the action the gold prominent glass with goldInk words.
+    /// The native iOS 26 and macOS 26 controls, not the filled pills art-bar.md 16 means.
     @ViewBuilder
     private func buttons(primary: Text, primaryAction: @escaping () -> Void) -> some View {
         if stacks {
@@ -324,38 +315,13 @@ struct ImportSheet: View {
     private var doneButton: some View {
         Button(action: onDone) {
             Text(.actionDone)
-                #if os(macOS)
-                .foregroundStyle(macDoneLabel)
-                #endif
+                .foregroundStyle(.ink1)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
-        #if os(macOS)
-        // The Mac's bordered button is a faint fill that all but vanished on the night sheet (Mac gate), so
-        // it's filled, standing off the sheet as the iPad's mid-grey does off its own.
-        .buttonStyle(.borderedProminent)
-        .tint(macDoneFill)
-        #else
-        .buttonStyle(.bordered)
-        .tint(.primary)
-        #endif
+        .buttonStyle(.glass)
         .keyboardShortcut(.cancelAction)
     }
-
-    #if os(macOS)
-    /// Done's fill beside a gold button on the Mac: a slate grey in dark (2.4:1 against the night, as the
-    /// iPad's grey is against its sheet), `surface3` in light. Solid, since the Mac draws a see-through tint
-    /// lighter than it is (white at 32% came out #919396).
-    private var macDoneFill: Color {
-        colorScheme == .dark ? Color(red: 0x4A / 255, green: 0x50 / 255, blue: 0x5C / 255) : .surface3
-    }
-
-    /// Done's label: given outright, since inside a filled button the Mac resolves the label colour to white,
-    /// which vanished on the light fill.
-    private var macDoneLabel: Color {
-        colorScheme == .dark ? .white : .black.opacity(0.85)
-    }
-    #endif
 
     private func primaryButton(_ title: Text, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -365,7 +331,7 @@ struct ImportSheet: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .tint(.starGold)
         .keyboardShortcut(.defaultAction)
     }
@@ -561,8 +527,8 @@ private struct CountTile: View {
 
 /// How big the sheet is. iPhone: a detent as tall as the content (never under 200pt, the reading
 /// spinner's). iPad: 440 wide and as tall as the content, sized by the content itself (`.fitted`), which
-/// iPadOS centres in the window, on `surface1` (its glass went olive over a red wash, gate round 3). The
-/// Mac: 440 wide and as tall as the content, 340 at most.
+/// iPadOS centres in the window, on the system's own sheet (2026-11-29; `surface1` until then, after its glass
+/// went olive over a red wash in gate round 3). The Mac: 440 wide and as tall as the content, 340 at most.
 ///
 /// `scrolls` (accessibility sizes): the content scrolls when it's taller than the screen; on iPad the sheet
 /// is the system's form size then, wider than 440.
@@ -605,6 +571,8 @@ private struct ImportSheetSizing: ViewModifier {
             }
             .scrollBounceBehavior(.basedOnSize)
             .presentationSizing(.form)
+            // Solid, not the system glass: over the map the glass takes an olive cast that the navy tiles fight
+            // (gate round 3, item 10). The buttons on it are glass.
             .presentationBackground(Color.surface1)
         } else {
             content

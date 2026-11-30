@@ -1112,9 +1112,10 @@ private struct MapOverlays: ViewModifier {
                                 Haptics.selection()
                             }
                         ))
-                        // Large, so each segment is a 44pt target for a thumb.
+                        // Large, so each segment is a 44pt target for a thumb. The glass goes on the control
+                        // itself, with no padding, as the iPad toolbar's does (`ToolbarControlGlass`): one
+                        // surface, not the segmented track in a capsule of its own (2026-11-29).
                         .controlSize(.large)
-                        .padding(6)
                         .glassEffect(.regular, in: Capsule())
                         // The sky keeps its nameplate and framing clear of it: its height and the 12pt under it.
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in

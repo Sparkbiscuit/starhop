@@ -365,7 +365,8 @@ struct OnboardingView: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.tint(Color.surface1.opacity(0.55)), in: Capsule())
+        // Interactive, so it answers a touch as the system's glass buttons do.
+        .glassEffect(.regular.tint(Color.surface1.opacity(0.55)).interactive(), in: Capsule())
         .accessibilityIdentifier("onboarding.skip")
     }
     #endif
@@ -381,16 +382,18 @@ struct OnboardingView: View {
                 HStack {
                     Spacer()
                     if page < .bring {
+                        // The system's glass button (2026-11-29; a bare word until then): the native macOS 26
+                        // control, not the filled pill art-bar.md 16 means.
                         Button(action: skip) {
                             Text(.onboardingSkip)
+                                .foregroundStyle(Color.ink1)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.ink2)
+                        .buttonStyle(.glass)
                         .keyboardShortcut(.cancelAction)
                         .accessibilityIdentifier("onboarding.skip")
                     }
                 }
-                .frame(height: 22)
+                .frame(height: 28)
                 Spacer(minLength: 12)
                 Group {
                     if page == .bring {
@@ -402,11 +405,12 @@ struct OnboardingView: View {
                 .id(page)
                 .transition(wordsTransition)
                 Spacer(minLength: 12)
-                // Back and Not Now are words on the night, like Skip: neither is the page's action (Continue,
-                // or page 4's rows), so neither is a filled pill (art-bar.md 16; the group C gate's ruling).
+                // Back and Not Now are the system's glass buttons, like Skip: neither is the page's action
+                // (Continue, or page 4's rows), so neither is gold. Glass buttons are the native macOS 26
+                // control, not the filled pills art-bar.md 16 means (words on the night until 2026-11-29).
                 HStack(spacing: 12) {
                     if page > .map {
-                        macWords(.onboardingBack, alignment: .leading, action: goBack)
+                        macGlass(.onboardingBack, action: goBack)
                             .accessibilityIdentifier("onboarding.back")
                     }
                     Spacer()
@@ -414,7 +418,7 @@ struct OnboardingView: View {
                         continueButton
                             .frame(width: 160)
                     } else {
-                        macWords(.onboardingNotNow, alignment: .trailing) { onExit(.notNow) }
+                        macGlass(.onboardingNotNow) { onExit(.notNow) }
                             .keyboardShortcut(.cancelAction)
                             .accessibilityIdentifier("onboarding.notNow")
                     }
@@ -444,17 +448,15 @@ struct OnboardingView: View {
 
     @FocusState private var hasKeys: Bool
 
-    /// A word at the column's foot, `ink2` on the night with no fill, as Skip is at its head: its own edge on the
-    /// column's (Back leading, Not Now trailing), and 44pt tall for a touchscreen Mac.
-    private func macWords(_ words: LocalizedStringResource, alignment: Alignment, action: @escaping () -> Void) -> some View {
+    /// Back or Not Now at the column's foot: the system's glass button, large, as Continue is beside it, with
+    /// `ink1` words.
+    private func macGlass(_ words: LocalizedStringResource, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(words)
-                .font(.body)
-                .foregroundStyle(Color.ink2)
-                .frame(minWidth: 44, minHeight: 44, alignment: alignment)
-                .contentShape(Rectangle())
+                .foregroundStyle(Color.ink1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.glass)
+        .controlSize(.large)
     }
     #endif
 
@@ -512,13 +514,20 @@ struct OnboardingView: View {
         }
         .buttonStyle(.glassProminent)
         .tint(.starGold)
+        #if os(macOS)
+        // A capsule, large, as on iPhone, not the Mac's default rounded rectangle.
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        #endif
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier("onboarding.continue")
     }
 
-    private var platformButtonHeight: CGFloat {
+    /// The Mac's is the large control's own height, as Back's beside it is (a minimum of 28 made Continue
+    /// taller than Back once both were large glass, 2026-11-29).
+    private var platformButtonHeight: CGFloat? {
         #if os(macOS)
-        28
+        nil
         #else
         50
         #endif

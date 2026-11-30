@@ -115,8 +115,9 @@ struct RouteSheet: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
+                    // The system's glass button (2026-11-29; a bare glyph until then).
                     showInStarMap
-                        .buttonStyle(.plain)
+                        .buttonStyle(.glass)
                 }
                 .padding(.horizontal, RouteLayout.margin)
                 .padding(.top, 14)
@@ -381,8 +382,6 @@ struct RouteSheet: View {
             .labelStyle(.iconOnly)
             #if os(macOS)
             .font(.system(size: 17, weight: .semibold))
-            .frame(minWidth: 28, minHeight: 28)
-            .contentShape(Rectangle())
             #endif
         }
         .disabled(shown == nil)
@@ -398,13 +397,15 @@ struct RouteSheet: View {
         let last = library.song(route.songIDs.last ?? "")?.display.title ?? ""
         let summary = Text(.routeChainSummary(songs: route.songIDs.count, first, last))
         #if os(macOS)
+        // Close the system's glass button and Save as Chain the gold prominent glass, goldInk words
+        // (2026-11-29; words on the night until then): the native macOS 26 controls, not the filled pills
+        // art-bar.md 16 means.
         HStack(alignment: .center, spacing: 16) {
             Button(role: .close) { dismiss() }
-                .buttonStyle(.plain)
+                .buttonStyle(.glass)
+                .controlSize(.large)
                 .font(.system(size: type.foot))
-                .foregroundStyle(.ink2)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .foregroundStyle(.ink1)
                 .keyboardShortcut(.cancelAction)
             Spacer(minLength: 8)
             summary
@@ -413,11 +414,11 @@ struct RouteSheet: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Button { saveChain(route) } label: {
-                saveChainLabel(type)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                saveChainLabel(type, ink: .goldInk)
             }
-            .buttonStyle(PressableButtonStyle())
+            .buttonStyle(.glassProminent)
+            .tint(.starGold)
+            .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("route.saveChain")
         }
@@ -442,13 +443,14 @@ struct RouteSheet: View {
         #endif
     }
 
-    private func saveChainLabel(_ type: RouteType) -> some View {
+    /// `ink`: gold words on the night (iOS), goldInk on the Mac's gold glass.
+    private func saveChainLabel(_ type: RouteType, ink: Color = .goldText) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "link")
             Text(.routeSaveChain)
         }
         .font(.system(size: type.foot, weight: .semibold))
-        .foregroundStyle(.goldText)
+        .foregroundStyle(ink)
     }
 
     // MARK: - Saving

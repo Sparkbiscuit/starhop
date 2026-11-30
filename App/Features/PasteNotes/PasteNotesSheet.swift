@@ -189,23 +189,21 @@ struct PasteNotesSheet: View {
             switch pages.last {
             case nil:
                 Spacer(minLength: 0)
-                // Words on the night, as Booth's Mac Close: Cancel in ink2, Read Notes the sheet's one gold. Not
-                // capsules (art-bar.md 16; the group C reshoot, 2026-11-29).
-                HStack(spacing: 20) {
-                    Button { onDone() } label: {
-                        Text(.actionCancel)
-                            .font(.body)
-                            .foregroundStyle(Color.ink2)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("pasteNotes.cancel")
-                    readButton
-                        .buttonStyle(.plain)
+                // The system's glass buttons, as the review page's Back and Import: Cancel the plain glass,
+                // Read Notes the sheet's one gold (`NotesGoldButton`). Bare words until 2026-11-29; glass
+                // buttons are the native macOS 26 control, not the template capsules art-bar.md 16 means.
+                Button { onDone() } label: {
+                    Text(.actionCancel)
+                        .foregroundStyle(Color.ink1)
                 }
-                .padding(.trailing, 4)
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("pasteNotes.cancel")
+                NotesGoldButton(title: .pasteNotesRead) { readNotes() }
+                    .disabled(!hasText)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .accessibilityIdentifier("pasteNotes.read")
             case .review?:
                 Button { pop() } label: { Text(.commandBack) }
                     .keyboardShortcut(.cancelAction)
@@ -325,21 +323,21 @@ struct PasteNotesSheet: View {
     /// Read Notes, the confirm word: `goldText` semibold, as Jot's Save. In the bar on iPhone and iPad (the
     /// sheet's gold tint), and beside Cancel at the Mac's foot, as a word with no capsule. Waits dimmed until
     /// there's text.
+    /// Reads the pasted notes and, if there were any, shows the review.
+    private func readNotes() {
+        if model.read(music: music, library: library) {
+            isEditing = false
+            withAnimation(Motion.standard.current) { pages = [.review] }
+        }
+    }
+
+    /// Read Notes in the iPhone and iPad toolbar (the Mac's is a `NotesGoldButton` in its footer).
     private var readButton: some View {
         Button {
-            if model.read(music: music, library: library) {
-                isEditing = false
-                withAnimation(Motion.standard.current) { pages = [.review] }
-            }
+            readNotes()
         } label: {
             Text(.pasteNotesRead)
                 .fontWeight(.semibold)
-                #if os(macOS)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(hasText ? Color.goldText : Color.ink3)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-                #endif
         }
         .disabled(!hasText)
         .keyboardShortcut(.return, modifiers: .command)
@@ -489,8 +487,8 @@ extension View {
 // MARK: - Parts
 
 /// A gold button (goldInk on starGold, never white on gold): full width on touch, its own width on the Mac.
-/// Disabled, it waits quietly in `surface2` with an `ink3` label, so it reads as waiting, not broken
-/// (desk 2026-11-17-whole-app, item 12).
+/// Disabled, it waits quietly as the system's plain glass with an `ink3` label, so it reads as waiting, not
+/// broken (desk 2026-11-17-whole-app, item 12; a hand-filled `surface2` capsule until 2026-11-29).
 struct NotesGoldButton: View {
     let title: LocalizedStringResource
     let action: () -> Void
@@ -507,11 +505,10 @@ struct NotesGoldButton: View {
             .controlSize(.large)
         } else {
             Button(action: action) {
-                label
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 48)
+                label.foregroundStyle(Color.ink3)
             }
-            .buttonStyle(.secondary)
+            .buttonStyle(.glass)
+            .controlSize(.large)
         }
     }
 
