@@ -110,7 +110,7 @@ As the storyboards v3 now have it:
 `Tools/promo/storyboard/board.swift` draws both as round3.swift does, from letters.py's outlines and Xcode's render of One hop (`Tools/promo/identity/build.sh assets` makes them).
 
 Plain A's other stills, made 2026-11-29 (the lead's yes; on the branch, not deployed or posted until Nick has seen them):
-- **The site's header**, on every page: One hop at 32px beside the face's drawn word, `site/img/starhop.svg` (`letters.py --site`), its caps 12px tall: the round 3 sheet's 12pt tile. The word's alt text is "Starhop", so the link reads "Starhop". It was the icon at 28px and the name set live in the system font.
+- **The site's header**, on every page: One hop at 32px beside the face's drawn word, `site/img/starhop.svg` (`letters.py --site`), its caps 12px tall: the round 3 sheet's 12pt tile. The word's alt text is "Starhop", so the link reads "Starhop". It was the icon at 28px and the name set live in the system font. Preview: [wordmark/site-header.png](wordmark/site-header.png), the bar at 1280 and at 390 wide.
 - **The social cover** (`Tools/promo/logo.swift`, drawn in `site.swift`): plain A small above the 4:5 window, where it was the name alone in New York Bold grey.
 
 Still to take it: **the site's share card** (`site/og.png`), which stacks the icon over "Starhop" in the system font, round 1's B in the wrong type.
