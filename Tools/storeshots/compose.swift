@@ -424,24 +424,97 @@ func scaled(_ image: CGImage, to w: Int, _ h: Int, ground: CGColor) -> CGImage {
 
 /// The Open Graph card: the sky banner at 1200 x 630 with a nightNavy band at 82% over the left third, the app
 /// icon at 120px and "Starhop" in SF Pro Display Bold 64px, ink1, left-aligned on it. No other words.
-func openGraphCard(sky: CGImage, icon: CGImage, palette: Palette) -> CGImage {
+// MARK: - Plain A, the logo (docs/design/wordmark.md)
+
+/// SVG path data (absolute M, L, H, V, Q, C, Z, as fontTools' SVGPathPen writes it) as a CGPath.
+func outlinePath(_ d: String) -> CGPath {
+    let p = CGMutablePath()
+    var tokens: [String] = [], cur = ""
+    for ch in d {
+        if ch.isLetter { if !cur.isEmpty { tokens.append(cur); cur = "" }; tokens.append(String(ch)) }
+        else if ch == " " || ch == "," { if !cur.isEmpty { tokens.append(cur); cur = "" } }
+        else if ch == "-" && !cur.isEmpty && cur.last != "e" { tokens.append(cur); cur = "-" }
+        else { cur.append(ch) }
+    }
+    if !cur.isEmpty { tokens.append(cur) }
+    var i = 0, cmd = "M", last = CGPoint.zero
+    func num() -> CGFloat { defer { i += 1 }; return CGFloat(Double(tokens[i])!) }
+    while i < tokens.count {
+        if let c = tokens[i].first, c.isLetter { cmd = tokens[i]; i += 1; if cmd == "Z" { p.closeSubpath(); continue } }
+        switch cmd {
+        case "M": last = CGPoint(x: num(), y: num()); p.move(to: last); cmd = "L"
+        case "L": last = CGPoint(x: num(), y: num()); p.addLine(to: last)
+        case "H": last = CGPoint(x: num(), y: last.y); p.addLine(to: last)
+        case "V": last = CGPoint(x: last.x, y: num()); p.addLine(to: last)
+        case "Q": let c = CGPoint(x: num(), y: num()); last = CGPoint(x: num(), y: num()); p.addQuadCurve(to: last, control: c)
+        case "C": let c1 = CGPoint(x: num(), y: num()), c2 = CGPoint(x: num(), y: num()); last = CGPoint(x: num(), y: num())
+            p.addCurve(to: last, control1: c1, control2: c2)
+        default: i += 1
+        }
+    }
+    return p
+}
+
+/// The name as plain A draws it, in font units (y up, baseline 0): Tools/promo/identity/letters.py's outlines of
+/// Starhop's face (`Tools/promo/identity/build.sh assets` writes them).
+func plainAName() -> (path: CGPath, width: CGFloat)? {
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: "build/identity/r2/words.json")),
+          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let w = json["plain"] as? [String: Any], let d = w["d"] as? String, let width = w["width"] as? Double
+    else { return nil }
+    return (outlinePath(d), CGFloat(width))
+}
+
+/// A line in Starhop's face at 1000 units, as glyph outlines (y up), `tracking` units between letters.
+func faceLine(_ text: String, tracking: CGFloat) -> (path: CGPath, width: CGFloat)? {
+    let url = URL(fileURLWithPath: "Tools/promo/face/fonts/Starhop-Semibold.otf")
+    guard let d = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first else { return nil }
+    let font = CTFontCreateWithFontDescriptor(d, 1000, nil)
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+    let path = CGMutablePath()
+    var width: CGFloat = 0
+    for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+        let n = CTRunGetGlyphCount(run)
+        var glyphs = [CGGlyph](repeating: 0, count: n), pos = [CGPoint](repeating: .zero, count: n), adv = [CGSize](repeating: .zero, count: n)
+        CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs); CTRunGetPositions(run, CFRange(location: 0, length: 0), &pos)
+        CTFontGetAdvancesForGlyphs(font, .horizontal, glyphs, &adv, n)
+        for i in 0..<n {
+            let x = pos[i].x + CGFloat(i) * tracking
+            if let g = CTFontCreatePathForGlyph(font, glyphs[i], nil) { path.addPath(g, transform: CGAffineTransform(translationX: x, y: 0)) }
+            width = x + adv[i].width
+        }
+    }
+    return (path, width)
+}
+
+/// Fills a font-unit path with its baseline-left at p on a top-left context, k pixels a unit.
+func fillUnits(_ path: CGPath, at p: CGPoint, k: CGFloat, _ color: CGColor, on ctx: CGContext) {
+    ctx.saveGState()
+    ctx.translateBy(x: p.x, y: p.y); ctx.scaleBy(x: k, y: -k)
+    ctx.addPath(path); ctx.setFillColor(color); ctx.fillPath(using: .winding)
+    ctx.restoreGState()
+}
+
+/// The share card (site/og.png): the og sky, and plain A on its clear left side, straight on the sky with no band
+/// behind it (Nick: no plates or bands behind words). One hop beside the face's drawn name, "Know what to play next"
+/// under it, as the end cards set it: the icon 2.7 times the cap height, a quarter of the icon between them, the line
+/// at 36% of the name's size. Nil without plain A's outlines.
+func openGraphCard(sky: CGImage, icon: CGImage, palette: Palette) -> CGImage? {
+    guard let name = plainAName(), let line = faceLine("Know what to play next", tracking: 6) else { return nil }
     let W = 1200, H = 630
     let ctx = makeContext(W, H)
     ctx.setFillColor(palette.night)
     ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
     draw(sky, in: CGRect(x: 0, y: 0, width: W, height: H), on: ctx)
-    ctx.setFillColor(CGColor(colorSpace: srgb, components: [6.0 / 255, 9.0 / 255, 17.0 / 255, 0.82])!)
-    ctx.fill(CGRect(x: 0, y: 0, width: W / 3, height: H))
-    let name = makeLine("Starhop", font: systemFont(64, weight: .bold), color: palette.ink1, kern: 0)
-    var ascent: CGFloat = 0, descent: CGFloat = 0
-    _ = CTLineGetTypographicBounds(name, &ascent, &descent, nil)
-    let gap: CGFloat = 26, iconSize: CGFloat = 120, left: CGFloat = 56
-    let group = iconSize + gap + ascent + descent
-    let top = (CGFloat(H) - group) / 2
-    draw(icon, in: CGRect(x: left, y: top, width: iconSize, height: iconSize), on: ctx)
-    ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-    ctx.textPosition = CGPoint(x: left, y: top + iconSize + gap + ascent)
-    CTLineDraw(name, ctx)
+    // The chart starts at about x 470; the lockup ends by 420.
+    let cap: CGFloat = 40, k = cap / 700, lineK = k * 0.36
+    let ih = cap * 2.7, gap = ih * 0.24, left: CGFloat = 64, cy = CGFloat(H) / 2
+    draw(icon, in: CGRect(x: left, y: cy - ih / 2, width: ih, height: ih), on: ctx)
+    let block = cap + cap * 0.62 + 700 * lineK
+    let base = cy - block / 2 + cap
+    fillUnits(name.path, at: CGPoint(x: left + ih + gap - 10 * k, y: base), k: k, palette.ink1, on: ctx)
+    fillUnits(line.path, at: CGPoint(x: left + ih + gap - 10 * lineK, y: base + cap * 0.62 + 700 * lineK), k: lineK,
+              palette.ink1.copy(alpha: 0.78)!, on: ctx)
     return ctx.makeImage()!
 }
 
@@ -471,7 +544,8 @@ func composeAssets(rawDir: String, outDir: String, palette: Palette) -> Bool {
     }
     // The Open Graph card.
     if let sky = raw("banner/og.png"), let icon = loadImage(URL(fileURLWithPath: "site/icon-288.png")) {
-        write(openGraphCard(sky: sky, icon: icon, palette: palette), "og/og.png")
+        if let card = openGraphCard(sky: sky, icon: icon, palette: palette) { write(card, "og/og.png") }
+        else { print("skip og: no plain A outlines; run Tools/promo/identity/build.sh assets"); ok = false }
     }
     // The website's frames (site/index.html): the sky in plain Links, and the raw screens with no caption.
     if let image = raw("banner/site-sky-wide.png") { write(scaled(image, to: 2400, 1250, ground: palette.night), "site/sky-wide.png") }

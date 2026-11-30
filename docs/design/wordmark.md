@@ -112,6 +112,7 @@ As the storyboards v3 now have it:
 Plain A's other stills, made 2026-11-29 (the lead's yes; on the branch, not deployed or posted until Nick has seen them):
 - **The site's header**, on every page: One hop at 32px beside the face's drawn word, `site/img/starhop.svg` (`letters.py --site`), its caps 12px tall: the round 3 sheet's 12pt tile. The word's alt text is "Starhop", so the link reads "Starhop". It was the icon at 28px and the name set live in the system font. Preview: [wordmark/site-header.png](wordmark/site-header.png), the bar at 1280 and at 390 wide.
 - **The social cover** (`Tools/promo/logo.swift`, drawn in `site.swift`): plain A small above the 4:5 window, where it was the name alone in New York Bold grey.
+- **The site's share card** (`site/og.png`, drawn by `openGraphCard` in `Tools/storeshots/compose.swift`; `Tools/site/make-icons.sh` remakes it): plain A with its line, at 40px of cap height, straight on the og sky's clear left side. The 82% night band behind it is gone (Nick: no plates or bands behind words). It was the icon stacked over "Starhop" in SF Bold, round 1's B in the wrong type.
 
-Still to take it: **the site's share card** (`site/og.png`), which stacks the icon over "Starhop" in the system font, round 1's B in the wrong type.
+Every still use now takes plain A.
 
