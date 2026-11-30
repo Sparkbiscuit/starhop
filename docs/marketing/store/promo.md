@@ -262,7 +262,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
 | Site hero sky | Made 2026-11-28. **Held for Nick.** |
 | Social still and cover | Made 2026-11-28. **Held for Nick.** |
-| Social cut (9:16, 23.8 s) | Made 2026-11-30, `build/video/social/starhop-social.mp4` (`Tools/video/build.sh`; video.md). Rendered headless from the v3 board's own sky and cameras, on the approved social edit. **Held for Nick.** |
+| Social cut (9:16, 24.9 s) | Second cut 2026-11-30, on Nick's notes on the first: room to establish before the drop (now 4.29 s), four captions up 3.5 to 5.3 s, one continuous camera that rides the route as it lights, the app's own Jot sheet and Booth's redesign moving on the app's springs. `build/video/social/starhop-social.mp4` (`Tools/video/build.sh`; video.md). **Held for Nick.** |
 | Trailer look board | Made 2026-11-28. **For Nick to pick.** |
 | In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
 | Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |

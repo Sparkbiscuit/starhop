@@ -36,8 +36,28 @@ func easeInOut(_ x: Double) -> Double { let t = clamp(x); return t < 0.5 ? 4 * t
 func easeOut(_ x: Double) -> Double { let t = clamp(x); return 1 - pow(1 - t, 3) }
 func easeOutQuint(_ x: Double) -> Double { let t = clamp(x); return 1 - pow(1 - t, 5) }
 func easeIn(_ x: Double) -> Double { let t = clamp(x); return t * t * t }
-/// Overshoots a little and settles: a panel landing, a flame popping.
-func easeOutBack(_ x: Double, _ s: Double = 1.6) -> Double { let t = clamp(x) - 1; return 1 + (s + 1) * t * t * t + s * t * t }
+/// A cubic Bézier timing curve, as a motion designer sets one (x1, y1, x2, y2, CSS's order), solved for time.
+struct Bezier {
+    let x1, y1, x2, y2: Double
+    init(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) { self.x1 = x1; self.y1 = y1; self.x2 = x2; self.y2 = y2 }
+    func callAsFunction(_ x: Double) -> Double {
+        if x <= 0 { return 0 }
+        if x >= 1 { return 1 }
+        func at(_ s: Double, _ a: Double, _ b: Double) -> Double { let m = 1 - s; return 3 * m * m * s * a + 3 * m * s * s * b + s * s * s }
+        var lo = 0.0, hi = 1.0, s = x
+        for _ in 0..<32 { s = (lo + hi) / 2; if at(s, x1, x2) < x { lo = s } else { hi = s } }
+        return at(s, y1, y2)
+    }
+}
+/// The app's springs, as SwiftUI runs them (App/Components/Motion.swift): the step from 0 to 1, `dt` seconds in.
+/// `response` is the spring's duration; `damping` is 1 for a critically damped one, 1 minus the bounce otherwise.
+func spring(_ dt: Double, response: Double, damping: Double = 1) -> Double {
+    if dt <= 0 { return 0 }
+    let w0 = 2 * .pi / response
+    if damping >= 1 { return 1 - exp(-w0 * dt) * (1 + w0 * dt) }
+    let wd = w0 * sqrt(1 - damping * damping)
+    return 1 - exp(-damping * w0 * dt) * (cos(wd * dt) + damping * w0 / wd * sin(wd * dt))
+}
 
 // MARK: - Colour
 
@@ -151,10 +171,12 @@ func blend(_ a: Orbit, _ b: Orbit, _ t: Double) -> Orbit {
 // MARK: - What the galaxy shows in a frame
 
 struct Hop { var a, b: Int; var drawn: Double = 1; var glow: Double = 1 }
+/// A hop of a found route: lit in its two keys' colours as it draws on, with a lane of cloud along it.
+struct RouteHop { var a, b: Int; var drawn: Double; var lane: Double }
 struct Look {
     var routes = 0.16                    // the lines' opacity
-    var lit: [(Int, Int, Double)] = []   // lines drawn bright, with how bright
-    var dashed: [(Int, Int, Double)] = []// lines being looked for, drawn on (0 to 1)
+    var edgeDraw: [(Double, Bool)]? = nil// each line drawn on (0 to 1), and whether it grows from its second star
+    var route: [RouteHop] = []           // a found route
     var gold: [Hop] = []                 // gold hops, drawn on
     var bright: [Int: Double] = [:]      // stars blooming (0 to 1)
     var big: [Int: Double] = [:]         // the stars a shot is about (0 to 1)
@@ -164,6 +186,7 @@ struct Look {
     var dim = 0.0                        // the end card's darkening
     var clouds = 1.0
     var focus: Double? = nil             // the distance in focus; nil: the look point
+    var blur = 0.0                       // the lens out of focus, in board units: the sky soft behind the app's words
 }
 
 // MARK: - The galaxy, in light
@@ -214,6 +237,8 @@ final class Canvas {
             }
         }
     }
+    /// The whole canvas out of focus, `sigma` pixels.
+    func blur(_ sigma: Double) { blurRGBA(px, w: w, h: h, sigma: sigma) }
     /// A soft round halo with a gentler fall than a gaussian, out to `reach`.
     func halo(_ x: Double, _ y: Double, reach: Double, _ c: RGB, _ peak: Double) {
         let x0 = max(0, Int(x - reach)), x1 = min(w - 1, Int(x + reach) + 1)
@@ -235,6 +260,44 @@ final class Canvas {
                 i += 4
             }
         }
+    }
+}
+
+/// A gaussian blur of about `sigma` pixels on RGBA floats: three box passes each way. Each box's half width is
+/// fractional (its two end pixels part-weighted), so a blur that grows a little each frame grows smoothly, never in
+/// whole-pixel steps; a running sum makes every pass cost the same whatever the width.
+func blurRGBA(_ p: UnsafeMutablePointer<Float>, w: Int, h: Int, sigma: Double) {
+    guard sigma > 0.05, w > 1, h > 1 else { return }
+    // Three boxes of width 2r+1 have a variance of ((2r+1)^2 - 1) / 4.
+    let r = (sqrt(4 * sigma * sigma + 1) - 1) / 2
+    let n = max(w, h)
+    let a = UnsafeMutablePointer<Float>.allocate(capacity: n * 4), b = UnsafeMutablePointer<Float>.allocate(capacity: n * 4)
+    defer { a.deallocate(); b.deallocate() }
+    for y in 0..<h {
+        let row = p + y * w * 4
+        a.update(from: row, count: w * 4)
+        boxPass(a, b, w, r); boxPass(b, a, w, r); boxPass(a, row, w, r)
+    }
+    for x in 0..<w {
+        for y in 0..<h { let s = (y * w + x) * 4, d = y * 4; a[d] = p[s]; a[d + 1] = p[s + 1]; a[d + 2] = p[s + 2]; a[d + 3] = p[s + 3] }
+        boxPass(a, b, h, r); boxPass(b, a, h, r)
+        boxPass(a, b, h, r)
+        for y in 0..<h { let s = y * 4, d = (y * w + x) * 4; p[d] = b[s]; p[d + 1] = b[s + 1]; p[d + 2] = b[s + 2]; p[d + 3] = b[s + 3] }
+    }
+}
+@inline(__always) func boxPass(_ s: UnsafeMutablePointer<Float>, _ d: UnsafeMutablePointer<Float>, _ n: Int, _ r: Double) {
+    let m = Int(r), fa = Float(r - Double(m)), norm = 1 / Float(2 * r + 1)
+    @inline(__always) func at(_ i: Int) -> Int { (i < 0 ? 0 : (i >= n ? n - 1 : i)) * 4 }
+    var s0: Float = 0, s1: Float = 0, s2: Float = 0, s3: Float = 0
+    for j in -m...m { let k = at(j); s0 += s[k]; s1 += s[k + 1]; s2 += s[k + 2]; s3 += s[k + 3] }
+    for i in 0..<n {
+        let lo = at(i - m - 1), hi = at(i + m + 1), o = i * 4
+        d[o] = (s0 + fa * (s[lo] + s[hi])) * norm
+        d[o + 1] = (s1 + fa * (s[lo + 1] + s[hi + 1])) * norm
+        d[o + 2] = (s2 + fa * (s[lo + 2] + s[hi + 2])) * norm
+        d[o + 3] = (s3 + fa * (s[lo + 3] + s[hi + 3])) * norm
+        let sub = at(i - m)
+        s0 += s[hi] - s[sub]; s1 += s[hi + 1] - s[sub + 1]; s2 += s[hi + 2] - s[sub + 2]; s3 += s[hi + 3] - s[sub + 3]
     }
 }
 
@@ -315,7 +378,10 @@ func drawClouds(_ layer: CloudLayer, _ cam: Cam, opacity: Double) {
             let cl = scene.clouds[ci]
             let rad = cl.r
             guard var e = ellipse(cam, v3(cl.c), V3(rad, rad, rad * 0.32)) else { continue }
-            if max(abs(e.a), abs(e.b), abs(e.c), abs(e.d)) > 4 * Wd || e.z < 0.3 { continue }
+            // A cloud very near, or grown past the frame, fades out rather than being dropped: a dropped one pops.
+            let reach = max(abs(e.a), abs(e.b), abs(e.c), abs(e.d))
+            let keep = smooth((e.z - 0.3) / 0.6) * smooth((4 * Wd - reach) / (2 * Wd))
+            if keep <= 0.001 { continue }
             e.x *= k; e.y *= k; e.a *= k; e.b *= k; e.c *= k; e.d *= k
             // Inverse of [[a, c], [b, d]] (screen = centre + a*ux + c*uy, b*ux + d*uy).
             let det = e.a * e.d - e.c * e.b
@@ -326,7 +392,7 @@ func drawClouds(_ layer: CloudLayer, _ cam: Cam, opacity: Double) {
             let y0 = max(0, Int(e.y - ey)), y1 = min(h - 1, Int(e.y + ey) + 1)
             if x0 > x1 || y0 > y1 { continue }
             let col = hex(cl.col)
-            let op = Float(cl.op * opacity)
+            let op = Float(cl.op * opacity * keep)
             let cr = Float(col.r), cg = Float(col.g), cb = Float(col.b)
             let ox = Float(ci * 37 % 251), oy = Float(ci * 91 % 241)
             let fia = Float(ia), fib = Float(ib), fic = Float(ic), fid = Float(id)
@@ -398,8 +464,7 @@ func drawStarsAndDust(_ c: Canvas, _ cam: Shutter, _ look: Look, time t: Double)
         let br = scene.dust[i].br
         var r = clamp(0.022 * k.focal / q.z, 0.35 * u, 2.2 * u)
         var o = min(1.0, br * (0.5 + 3.0 / q.z))
-        let tw = 0.82 + 0.18 * sin(t * (1.3 + Double(i % 7) * 0.37) + Double(i) * 2.1)
-        o *= tw * (1 + 0.18 * pulse)
+        o *= 1 + 0.18 * pulse
         // Out of focus when very near: bigger and fainter, as a lens would have it.
         if focusZ > 0 {
             let coc = abs(1 / q.z - 1 / focusZ) * 0.9 * u
@@ -433,9 +498,19 @@ func drawStarsAndDust(_ c: Canvas, _ cam: Shutter, _ look: Look, time t: Double)
         let r = clamp(size * k.focal / q.z, 0.7 * u, 5.5 * u)
         let R = r * glow
         let lc = col.linear, mid = mix(col, white, 0.55).linear
-        c.halo(q.x, q.y, reach: R * (1 + 0.6 * flash), lc, 0.75 * bright)
-        c.gauss(q.x, q.y, sigma: max(0.6, R * 0.13), mid, 0.85 * bright)
-        c.dot(q.x, q.y, r: r * 0.75, white.linear, 1.1 * bright)
+        // On a fast move the star smears along its path over the shutter, its light shared along the streak.
+        var n = 1, dx = 0.0, dy = 0.0
+        if let b = cam.before, let qb = b.project(p) {
+            dx = q.x - qb.x; dy = q.y - qb.y
+            let len = sqrt(dx * dx + dy * dy)
+            if len > r { n = min(10, Int(len / max(1, r * 0.9)) + 1) }
+        }
+        for s in 0..<n {
+            let f = n == 1 ? 0 : Double(s) / Double(n - 1) - 1, x = q.x + dx * f, y = q.y + dy * f, e = 1 / Double(n)
+            c.halo(x, y, reach: R * (1 + 0.6 * flash), lc, 0.75 * bright * e)
+            c.gauss(x, y, sigma: max(0.6, R * 0.13), mid, 0.85 * bright * e)
+            c.dot(x, y, r: r * 0.75, white.linear, 1.1 * bright * e)
+        }
     }
 }
 
@@ -457,61 +532,117 @@ func hopPoints(_ a: V3, _ b: V3, lift: Double = 0.32, n: Int = 40) -> [V3] {
     return out
 }
 
+/// A key's colour as the Star Map draws it (the A ring on dark, the B ring lighter): the route lights in these.
+func keyColour(_ k: String) -> RGB {
+    let a: [Int: UInt32] = [1: 0x0BC7A6, 2: 0x68C36D, 3: 0xA8B532, 4: 0xD6A20A, 5: 0xF28E42, 6: 0xFB817A, 7: 0xF37FB0,
+                            8: 0xDA87DE, 9: 0xB296FF, 10: 0x81A8FF, 11: 0x22B8FB, 12: 0x0DC1D0]
+    let c = hex(a[Int(k.dropLast()) ?? 1] ?? 0xFFFFFF)
+    return k.hasSuffix("B") ? mix(c, white, 0.35) : c
+}
+func keyColour(of i: Int) -> RGB { keyColour(scene.songs[i].key) }
+
+/// A path along points, cut at `drawn` of the way, and where it ends.
+func partial(_ pts: [CGPoint], _ drawn: Double) -> (CGMutablePath, CGPoint, Int) {
+    let n = Double(pts.count - 1) * clamp(drawn)
+    let whole = Int(n)
+    let path = CGMutablePath()
+    path.move(to: pts[0])
+    for k in 1...max(1, whole) where k < pts.count { path.addLine(to: pts[k]) }
+    var tip = pts[min(whole, pts.count - 1)]
+    if whole < pts.count - 1 {
+        let f = n - Double(whole), a = pts[whole], b = pts[whole + 1]
+        tip = CGPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f)
+        path.addLine(to: tip)
+    }
+    return (path, tip, whole)
+}
+
 func drawLines(_ c: Canvas, _ cam: Cam, _ look: Look) {
     let ctx = c.ctx
     func width(_ base: Double, _ za: Double, _ zb: Double) -> Double { clamp(base * cam.focal / ((za + zb) / 2), 0.35 * u, 2.2 * u) }
     var skip = Set<Int>()
-    for (a, b, _) in look.lit { skip.insert(a * 1000 + b); skip.insert(b * 1000 + a) }
+    for h in look.route { skip.insert(h.a * 1000 + h.b); skip.insert(h.b * 1000 + h.a) }
     for h in look.gold { skip.insert(h.a * 1000 + h.b); skip.insert(h.b * 1000 + h.a) }
+    // The map's lines, each drawn on from the star nearer where the map started.
     if look.routes > 0.005 {
-        for (i, j) in edges where !skip.contains(i * 1000 + j) {
-            guard let pa = cam.project(P(i)), let pb = cam.project(P(j)) else { continue }
+        for (e, (i, j)) in edges.enumerated() where !skip.contains(i * 1000 + j) {
+            var d = 1.0, from = i, to = j
+            if let ed = look.edgeDraw { d = ed[e].0; if ed[e].1 { from = j; to = i } }
+            if d <= 0.001 { continue }
+            guard let pa = cam.project(P(from)), let pb0 = cam.project(P(to)) else { continue }
+            let pb = (x: pa.x + (pb0.x - pa.x) * d, y: pa.y + (pb0.y - pa.y) * d)
             let col = mix(mix(songCol[i], songCol[j], 0.5), white, 0.25)
-            strokeLine(ctx, CGPoint(x: pa.x, y: pa.y), CGPoint(x: pb.x, y: pb.y), col, width: width(0.012, pa.z, pb.z),
+            strokeLine(ctx, CGPoint(x: pa.x, y: pa.y), CGPoint(x: pb.x, y: pb.y), col, width: width(0.012, pa.z, pb0.z),
                        alpha: min(1, look.routes * (1 + 0.15 * look.pulse)))
         }
     }
-    for (i, j, v) in look.lit {
-        guard let pa = cam.project(P(i)), let pb = cam.project(P(j)) else { continue }
-        let w = width(0.02, pa.z, pb.z)
+    // A found route: each hop a low arc in its two keys' colours, glowing, a bright head while it draws.
+    for h in look.route where h.drawn > 0 {
+        let world = hopPoints(P(h.a), P(h.b), lift: 0.16, n: 32)
+        let pts = world.compactMap { cam.project($0) }
+        guard pts.count == world.count else { continue }
+        let cps = pts.map { CGPoint(x: $0.x, y: $0.y) }
+        let (_, tip, whole) = partial(cps, h.drawn)
+        let ca = keyColour(of: h.a), cb = keyColour(of: h.b)
+        let zs = pts.reduce(0) { $0 + $1.z } / Double(pts.count)
+        let w = clamp(0.022 * cam.focal / zs, 1.3 * u, 3.0 * u)
         ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: 6 * u, color: hex(0xEAF4FF).cg(0.6 * v))
-        strokeLine(ctx, CGPoint(x: pa.x, y: pa.y), CGPoint(x: pb.x, y: pb.y), hex(0xEAF4FF), width: w, alpha: 0.9 * v)
+        ctx.setLineCap(.round)
+        let last = min(whole + 1, cps.count - 1)
+        for k in 0..<last {
+            let a = cps[k], b = k + 1 > whole ? tip : cps[k + 1]
+            let col = mix(ca, cb, Double(k) / Double(cps.count - 1))
+            ctx.setShadow(offset: .zero, blur: 9 * u, color: col.cg(0.9))
+            strokeLine(ctx, a, b, mix(col, white, 0.2), width: w, alpha: 0.95)
+        }
         ctx.restoreGState()
+        // The head of the light, handing over to the star's own flash as it lands.
+        let lead = 1 - smooth(ramp(h.drawn, 0.8, 1))
+        if lead > 0.001 {
+            let col = mix(mix(ca, cb, h.drawn), white, 0.5)
+            c.halo(tip.x, tip.y, reach: 22 * u, col.linear, 0.7 * lead)
+            c.dot(tip.x, tip.y, r: 2.2 * u, white.linear, 1.6 * lead)
+        }
     }
-    for (i, j, drawn) in look.dashed where drawn > 0 {
-        guard let pa = cam.project(P(i)), let pb = cam.project(P(j)) else { continue }
-        let w = width(0.014, pa.z, pb.z) * 1.1
-        let e = CGPoint(x: pa.x + (pb.x - pa.x) * drawn, y: pa.y + (pb.y - pa.y) * drawn)
-        strokeLine(ctx, CGPoint(x: pa.x, y: pa.y), e, white, width: w, alpha: 0.8, dash: [w * 3, w * 2.6])
-    }
+    // Gold hops: the mixes made.
     for h in look.gold where h.drawn > 0 {
         let pts = hopPoints(P(h.a), P(h.b)).compactMap { cam.project($0) }
         guard pts.count > 2 else { continue }
-        let n = Double(pts.count - 1) * clamp(h.drawn)
-        let whole = Int(n)
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: pts[0].x, y: pts[0].y))
-        for k in 1...max(1, whole) where k < pts.count { path.addLine(to: CGPoint(x: pts[k].x, y: pts[k].y)) }
-        var tip = CGPoint(x: pts[min(whole, pts.count - 1)].x, y: pts[min(whole, pts.count - 1)].y)
-        if whole < pts.count - 1 {
-            let f = n - Double(whole), a = pts[whole], b = pts[whole + 1]
-            tip = CGPoint(x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f)
-            path.addLine(to: tip)
-        }
+        let (path, tip, _) = partial(pts.map { CGPoint(x: $0.x, y: $0.y) }, h.drawn)
         let zs = pts.reduce(0) { $0 + $1.z } / Double(pts.count)
-        let w = clamp(0.03 * cam.focal / zs, 1.8 * u, 3.6 * u)
+        let w = clamp(0.03 * cam.focal / zs, 1.6 * u, 3.6 * u)
         ctx.saveGState()
         ctx.setLineCap(.round); ctx.setLineJoin(.round)
         ctx.addPath(path); ctx.setStrokeColor(goldLine.cg(0.35 * h.glow)); ctx.setLineWidth(w * 4.5)
-        ctx.setShadow(offset: .zero, blur: 10 * u, color: goldLine.cg(0.8 * h.glow)); ctx.strokePath()
+        ctx.setShadow(offset: .zero, blur: 10 * u, color: goldLine.cg(min(1, 0.8 * h.glow))); ctx.strokePath()
         ctx.setShadow(offset: .zero, blur: 0, color: nil)
         ctx.addPath(path); ctx.setStrokeColor(mix(goldLine, white, 0.25).cg(0.98)); ctx.setLineWidth(w); ctx.strokePath()
         ctx.restoreGState()
-        if h.drawn < 1 {
-            // The spark leading the line as it draws.
-            c.halo(tip.x, tip.y, reach: 26 * u, starGold.linear, 0.9)
-            c.dot(tip.x, tip.y, r: 2.6 * u, white.linear, 2.0)
+        // The spark leading the line as it draws, handing over to the star's flash as it lands.
+        let lead = 1 - smooth(ramp(h.drawn, 0.8, 1))
+        if lead > 0.001 {
+            c.halo(tip.x, tip.y, reach: 26 * u, starGold.linear, 0.9 * lead)
+            c.dot(tip.x, tip.y, r: 2.6 * u, white.linear, 2.0 * lead)
+        }
+    }
+}
+
+/// The lane of cloud along a lit route (docs/design/nebula-moments.md, Find a Path): soft blobs along each hop in the
+/// blend of its two keys' colours, fading in as the hop draws.
+func drawLane(_ c: Canvas, _ cam: Cam, _ look: Look) {
+    for h in look.route where h.lane > 0.002 {
+        let world = hopPoints(P(h.a), P(h.b), lift: 0.16, n: 24)
+        let ca = keyColour(of: h.a), cb = keyColour(of: h.b)
+        var last: (x: Double, y: Double, z: Double)? = nil
+        for (k, p) in world.enumerated() {
+            let f = Double(k) / Double(world.count - 1)
+            if f > h.drawn + 0.04 { break }
+            guard let q = cam.project(p) else { last = nil; continue }
+            let sigma = clamp(0.12 * cam.focal / q.z, 4 * u, 34 * u)
+            // Blobs closer together than they are wide add up: share the light so the lane is as bright near as far.
+            let gap = last.map { hypot(q.x - $0.x, q.y - $0.y) } ?? sigma * 2.5
+            c.gauss(q.x, q.y, sigma: sigma, mix(ca, cb, f).linear, 0.05 * h.lane * min(1, gap / (sigma * 2.5)))
+            last = q
         }
     }
 }

@@ -1,502 +1,438 @@
-// Starhop's social cut, 9:16, 23.8 s, on music v3's social edit (build/music/v3/sketches/starhop-v3-social-25.m4a).
-// The storyboard is docs/marketing/store/storyboard/social-v3.pdf; the beat map below is its, frame for frame.
+// Starhop's social cut, 9:16, 24.9 s, on music v3: the master's sync take from bar 10's fourth beat into the approved
+// 25-second edit (Tools/video/music.py), so there's room to establish before the drop at 4.29 s.
 //
-//   build/video/film --out build/video/social/frames [--from 0] [--to 714] [--every 1 --part 0] [--scale 1]
+//   build/video/film --out build/video/social/frames [--from 0] [--to 747] [--every 1 --part 0] [--frames a,b] [--scale 1]
 //
-// Bar numbers are the full song's: this cut opens on bar 12 (the build's last bar), drops on bar 13 at 1.905 s, the
-// vocal hook comes in on bar 17 (9.52 s), bar 20 is the fill (15.24 s) and the G minor button lands at 17.14 s.
+// Bar numbers are the full song's. Why each thing happens where it does is in docs/marketing/store/video.md.
 import AppKit
+import simd
 
 let beat = 60.0 / 126.0, bar = beat * 4
-/// A bar (and beats into it) of the full song, as seconds in this cut.
-func T(_ b: Double, _ beats: Double = 0) -> Double { (b - 12) * bar + beats * beat }
-let tDrop = T(13), tMap = T(14), tTry = T(16), tReq = T(17), tPath = T(18), tBooth = T(19), tFill = T(20)
-let tButton = T(21), tCard = T(22), tOut = 23.8
+/// A bar (and beats into it) of the full song, as seconds in this cut, which opens on bar 10's fourth beat.
+func T(_ b: Double, _ beats: Double = 0) -> Double { (b - 12) * bar + (beats + 5) * beat }
+let tDrop = T(13), tMix = T(17), tReq = T(18), tRoute = T(19), tButton = T(21), tCard = T(22), tOut = 24.9
 let frames = Int((tOut * FPS).rounded())
 let sixteenth = beat / 4
+let deg = Double.pi / 180
 
 let C = scene.cast
-let V = C.velvet, D = C.dove, TIDE = C.tide, PATH = C.path, TRY = C.tryNext
-let LTH = PATH[1], LO = PATH[2], GH = PATH[3]
+let V = C.velvet, D = C.dove, TIDE = C.tide
+let LTH = C.path[1], LO = C.path[2], GH = C.path[3]
+/// What Request finds from Glasshouse to Velvet Static over the demo library's saved mixes (StarhopCore's Route).
+let ROUTE = [GH, LO, LTH, V]
+let tide = song("Tidewater"), glass = song("Glasshouse"), velvet = song("Velvet Static")
+func Y(_ v: Double) -> Double { v * p1 }
+func clock(_ s: Double) -> String { String(format: "%d:%02d", Int(max(0, s)) / 60, Int(max(0, s)) % 60) }
+/// The film's ease for anything that starts and settles: quick to leave, long to land.
+let ease = Bezier(0.3, 0, 0.2, 1)
 
-// MARK: - The kick, lifting the stars
+// MARK: - The beat map
+//
+//  0.00  bar 10 b4  The kick. Far out and low over the disc, gliding in to two stars. "Never lose a mix that worked".
+//  1.43  bar 11 b3  Jot a Transition rises: the app's own sheet. The sky goes soft behind it.
+//  2.38  bar 12     The build: a flame set on each beat, 1, 2, 3 and the and of 3.
+//  3.81  bar 12 b4  Save, on the beat of air before the drop.
+//  4.29  bar 13     The drop: the sheet goes, the gold hop draws Velvet Static to Dovetail, and the map's lines trace
+//                   out from it across the galaxy as the camera pulls back. "Your transitions, mapped".
+// 10.00  bar 16     Down to Booth, mid-set: Tidewater playing, Glasshouse up next. "Your next mix, mid-set".
+// 11.90  bar 17     The vocal hook: Mixed In. Glasshouse rises into Now.
+// 13.81  bar 18     Request: "Velvet", Velvet Static, a path of 3 hops. "Find the way to any request".
+// 15.71  bar 19     The route lights hop by hop in its keys' colours, the camera riding the light.
+// 19.52  bar 21     The button: the sky goes out of focus; A5's sign-off.
+// 21.43  bar 22     The end card, held through the ring-out.
+let tSheet = T(11, 2), flameTimes = [T(12), T(12, 1), T(12, 2), T(12, 2.5)], tSave = T(12, 3)
+let tPull0 = tDrop + 0.35, tPull1 = T(15, 2)
+let tBooth = T(16), tGlide0 = T(15, 2), tGlide1 = T(16, 3)
+let tPick = T(18, 3)
+let tChase0 = T(18, 3), tChase1 = T(19, 2)
+let tCrane0 = T(20, 1.5)
+let hopStart = [T(19), T(19, 2), T(20)], hopLen = 0.74
+func land(_ k: Int) -> Double { hopStart[k] + hopLen * 0.9 }
 
-/// Every kick from the drop to the button, four on the floor, plus the build's two filtered ones and the button.
-let kicks: [(Double, Double)] = {
-    var k: [(Double, Double)] = [(T(12, 1), 0.35), (T(12, 2), 0.35)]
-    var t = tDrop
-    while t < tButton - 0.01 { k.append((t, 1)); t += beat }
-    // The fill's snare hits, lighter (from the drums stem: build/music/v3/stems/starhop-v3-social-25/drums.wav).
-    for h in [16.175, 16.30, 16.49, 16.645, 16.785, 16.91] { k.append((h, 0.55)) }
-    k.append((tButton, 1.4))
-    return k
-}()
-func pulse(_ t: Double) -> Double {
-    var p = 0.0
-    for (at, a) in kicks where at <= t && t - at < 0.6 { p = max(p, a * exp(-(t - at) / 0.085)) }
-    return p
-}
+/// A star's flash as a hop lands on it: up in about 40 ms, gone in about a second.
+func flash(_ dt: Double, _ peak: Double) -> Double { dt <= 0 ? 0 : peak * (1 - exp(-dt / 0.04)) * exp(-dt / 0.25) }
 
-// MARK: - Panels (the app's own words and the demo library's songs)
+/// The three hits the whole sky feels: the drop, Mixed In, the button. Nothing else pulses.
+let hits: [(Double, Double)] = [(tDrop, 0.7), (tMix + 0.3, 0.35), (tButton, 0.9)]
+func pulse(_ t: Double) -> Double { hits.reduce(0) { t >= $1.0 ? max($0, $1.1 * exp(-(t - $1.0) / 0.12)) : $0 } }
 
-let U = u
-let panelX = 0.06 * Wd, panelW = 0.82 * Wd
+// MARK: - The camera: one continuous move, each stage taking over from the last with an ease that starts and lands
 
-/// Jot a Transition, as the sheet draws it: From and Into picked, Relative, the flames filling, Save.
-func jotPanel(_ L: Layer, _ t: Double) {
-    let ctx = L.ctx
-    let x = panelX, y = 0.29 * Hd, w = panelW, h = 262 * U
-    L.glass(CGRect(x: x, y: y, width: w, height: h), radius: 26 * U, tint: 0.52)
-    // The header: close, the title, Save.
-    L.fill(CGRect(x: x + 14 * U, y: y + 14 * U, width: 32 * U, height: 32 * U), radius: 16 * U, white, 0.1)
-    drawSymbol(ctx, symbol("xmark", 13 * U, .semibold, starGold), centre: CGPoint(x: x + 30 * U, y: y + 30 * U))
-    text(ctx, "Jot a Transition", x + w / 2, y + 36 * U, sf(16.5 * U, .semibold), ink1, align: 0.5)
-    let lit = ramp(t, flameTimes[4], flameTimes[4] + 0.12)
-    let press = t > flameTimes[4] + 0.3 ? 1 - 0.05 * sin(.pi * ramp(t, flameTimes[4] + 0.3, tDrop)) : 1
-    let sw = 70 * U, sh = 34 * U, sx = x + w - 14 * U - sw, sy = y + 13 * U
-    let sc = CGPoint(x: sx + sw / 2, y: sy + sh / 2)
-    ctx.saveGState()
-    ctx.translateBy(x: sc.x, y: sc.y); ctx.scaleBy(x: press, y: press); ctx.translateBy(x: -sc.x, y: -sc.y)
-    if lit > 0 {
-        ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: 18 * U * lit, color: starGold.cg(0.85 * lit))
-        L.fill(CGRect(x: sx, y: sy, width: sw, height: sh), radius: sh / 2, starGold, 0.95 * lit)
-        ctx.restoreGState()
-    }
-    L.fill(CGRect(x: sx, y: sy, width: sw, height: sh), radius: sh / 2, starGold, 0.2 * (1 - lit))
-    text(ctx, "Save", sc.x, sy + 23 * U, sf(15.5 * U, .semibold), mix(starGold, hex(0x1A1206), lit), align: 0.5)
-    ctx.restoreGState()
-    // From and Into.
-    let fy = y + 62 * U
-    for (k, (lab, title)) in [("From", "Velvet Static"), ("Into", "Dovetail")].enumerated() {
-        let ry = fy + Double(k) * 84 * U
-        L.fill(CGRect(x: x + 14 * U, y: ry, width: w - 28 * U, height: 58 * U), radius: 14 * U, white, 0.07)
-        text(ctx, lab, x + 28 * U, ry + 34 * U, sf(14 * U), ink2)
-        L.coverArt(title, CGRect(x: x + 74 * U, y: ry + 8 * U, width: 42 * U, height: 42 * U), radius: 8 * U)
-        text(ctx, title, x + 128 * U, ry + 27 * U, sf(18 * U, .semibold), ink1)
-        text(ctx, song(title).artist, x + 128 * U, ry + 46 * U, sf(13 * U), ink2)
-        let s = song(title)
-        text(ctx, "\(s.bpm)", x + w - 50 * U, ry + 34 * U, sfDigits(15 * U, .medium), ink1, align: 1)
-        text(ctx, s.key, x + w - 92 * U, ry + 34 * U, sf(15 * U, .semibold), keyColour(s.key), align: 1)
-        L.clearMark(CGPoint(x: x + w - 30 * U, y: ry + 29 * U), size: 15 * U)
-    }
-    // Between them: the line that joins them, Relative, the tempo step.
-    let lx = x + 95 * U
-    ctx.setStrokeColor(keyColour("12A").cg()); ctx.setLineWidth(2 * U)
-    ctx.move(to: CGPoint(x: lx, y: fy + 58 * U)); ctx.addLine(to: CGPoint(x: lx, y: fy + 84 * U)); ctx.strokePath()
-    let pw = L.pill(lx + 12 * U, fy + 71 * U, "Relative", size: 11 * U, bandGood, fillAlpha: 0.16)
-    L.pill(lx + 18 * U + pw, fy + 71 * U, "≈+0.8%", size: 11 * U)
-    // The flames, one landing on each beat of the build, the fifth on the beat of air before the drop.
-    let set = flameTimes.map { t >= $0 ? clamp((t - $0) / 0.22) + (t >= $0 ? 0.0001 : 0) : 0 }
-    L.flames(x + 22 * U, fy + 192 * U, of: 5, set: set, pt: 24 * U, gap: 40 * U)
-}
-/// Flame 1 is set on frame one; then the build: beats 2 and 3, the and of 3, and beat 4 (the air before the drop).
-let flameTimes = [-1.0, T(12, 1), T(12, 2), T(12, 2.5), T(12, 3)]
-
-/// Saved: the pair, five flames, Save turned to its checkmark.
-func savedCard(_ L: Layer) -> CGRect {
-    let ctx = L.ctx
-    let w = 0.8 * Wd, h = 166 * U, cx = 0.47 * Wd, y = 0.3 * Hd, x = cx - w / 2
-    L.glass(CGRect(x: x, y: y, width: w, height: h), radius: 28 * U, tint: 0.5)
-    L.coverArt("Velvet Static", CGRect(x: x + 18 * U, y: y + 18 * U, width: 48 * U, height: 48 * U), radius: 9 * U)
-    L.coverArt("Dovetail", CGRect(x: x + w - 66 * U, y: y + 18 * U, width: 48 * U, height: 48 * U), radius: 9 * U)
-    text(ctx, "Velvet Static", x + 78 * U, y + 40 * U, sf(17 * U, .semibold), ink1)
-    text(ctx, "12A · 127", x + 78 * U, y + 59 * U, sf(12.5 * U, .medium), ink2)
-    text(ctx, "Dovetail", x + w - 78 * U, y + 40 * U, sf(17 * U, .semibold), ink1, align: 1)
-    text(ctx, "12B · 128", x + w - 78 * U, y + 59 * U, sf(12.5 * U, .medium), ink2, align: 1)
-    drawSymbol(ctx, symbol("arrow.right", 17 * U, .semibold, starGold), centre: CGPoint(x: cx, y: y + 41 * U))
-    L.flames(cx - 2 * 38 * U - 12 * U, y + 100 * U, of: 5, set: [1, 1, 1, 1, 1], pt: 24 * U, gap: 38 * U)
-    let f = sf(21 * U, .semibold), tw = width("Saved", f), x0 = cx - (tw + 30 * U) / 2
-    drawSymbol(ctx, symbol("checkmark", 18 * U, .bold, starGold), centre: CGPoint(x: x0 + 10 * U, y: y + 138 * U))
-    text(ctx, "Saved", x0 + 30 * U, y + 145 * U, f, starGold)
-    return CGRect(x: x, y: y, width: w, height: h)
-}
-
-/// Try Next, as a song's page has it: what follows well, each with how well, the best with its reasons. Rows land
-/// one a beat.
-func tryNextPanel(_ L: Layer, rows shown: [Double]) {
-    let ctx = L.ctx
-    let x = panelX, y = 0.29 * Hd, w = 0.8 * Wd
-    let rows: [(String, String, String?)] = [("Dovetail", "Should work", "127 to 128 BPM (+0.8%), 12A to 12B, same energy"),
-                                             (name(TRY[0]), "Should work", nil), (name(TRY[1]), "Worth a try", nil)]
-    let h = (46 + 76 + 2 * 56 + 8) * U
-    L.glass(CGRect(x: x, y: y, width: w, height: h), radius: 24 * U, tint: 0.5)
-    caps(ctx, "Try Next", x + 20 * U, y + 30 * U, size: 11.5 * U)
-    text(ctx, "after Velvet Static", x + w - 20 * U, y + 30 * U, sf(12 * U), ink2, align: 1)
-    var ry = y + 42 * U
-    for (k, (title, band, why)) in rows.enumerated() {
-        let rh = (why == nil ? 56 : 76) * U
-        let a = k < shown.count ? shown[k] : 0
-        if a > 0 {
-            let s = song(title)
-            ctx.saveGState(); ctx.setAlpha(easeOut(a)); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-            ctx.translateBy(x: 0, y: (1 - easeOut(a)) * 10 * U)
-            if k > 0 {
-                ctx.setStrokeColor(white.cg(0.1)); ctx.setLineWidth(1 * U)
-                ctx.move(to: CGPoint(x: x + 72 * U, y: ry)); ctx.addLine(to: CGPoint(x: x + w - 18 * U, y: ry)); ctx.strokePath()
-            }
-            L.coverArt(title, CGRect(x: x + 18 * U, y: ry + 8 * U, width: 42 * U, height: 42 * U), radius: 8 * U)
-            text(ctx, title, x + 72 * U, ry + 27 * U, sf(16.5 * U, .semibold), ink1)
-            let cw = L.chip(x + 72 * U, ry + 42 * U, s.key, size: 11 * U)
-            text(ctx, "\(s.bpm)", x + 72 * U + cw + 7 * U, ry + 46 * U, sfDigits(12.5 * U, .medium), ink1, 0.85)
-            text(ctx, band, x + w - 20 * U, ry + 27 * U, sf(12.5 * U, .semibold), band == "Should work" ? bandGood : bandTrick, align: 1)
-            if let why { text(ctx, why, x + 72 * U, ry + 66 * U, sf(11.5 * U), ink2) }
-            ctx.endTransparencyLayer(); ctx.restoreGState()
-        }
-        ry += rh
-    }
-}
-
-/// Booth's Request: the song you're asked for.
-func requestField(_ L: Layer, typed: String, caret: Double) {
-    let ctx = L.ctx
-    let x = panelX, y = 0.29 * Hd, w = 344 * U, h = 56 * U
-    L.glass(CGRect(x: x, y: y, width: w, height: h), radius: h / 2, tint: 0.52)
-    drawSymbol(ctx, symbol("magnifyingglass", 17 * U, .semibold, starGold), centre: CGPoint(x: x + 29 * U, y: y + h / 2))
-    text(ctx, "Request", x + 52 * U, y + 34 * U, sf(14 * U, .medium), ink2)
-    let f = sf(20 * U, .semibold)
-    let tw = text(ctx, typed, x + 124 * U, y + 35 * U, f, ink1)
-    if caret > 0 { L.fill(CGRect(x: x + 126 * U + tw, y: y + 15 * U, width: 2.4 * U, height: 26 * U), radius: 1.2 * U, starGold, caret) }
-}
-
-struct BoothState { let now, next, cue, how: String; let flames: Int; let note: String; let hops: Int; let at: Double }
-let booth = [
-    BoothState(now: "Last Tram Home", next: "Low Orbit", cue: "Out 4:48  →  In 0:16", how: "Blend · 16 bars", flames: 3,
-               note: "Low cut on Low Orbit as the vocal comes in.", hops: 3, at: 4 * 60 + 12),
-    BoothState(now: "Low Orbit", next: "Glasshouse", cue: "Out 5:12  →  In 0:32", how: "Echo Out · 8 bars", flames: 4,
-               note: "Let the echo ring, then the kick.", hops: 2, at: 16),
-]
-func clock(_ s: Double) -> String { String(format: "%d:%02d", Int(s) / 60, Int(s) % 60) }
-
-/// Booth: Now big, Up Next under it with the cue points, how, the flames and the note; Mixed In. `flip` runs the
-/// change Mixed In makes (0 to 1); `press` the button's press.
-func boothPanel(_ L: Layer, _ t: Double, flip: Double, press: Double) {
-    let ctx = L.ctx
-    let x = panelX, y = 0.28 * Hd, w = 0.8 * Wd, h = 380 * U
-    L.glass(CGRect(x: x, y: y, width: w, height: h), radius: 30 * U, tint: 0.58)
-    ctx.saveGState()
-    ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: 30 * U, cornerHeight: 30 * U, transform: nil))
-    ctx.clip()
-    // The card's frame stays put; only what changes cross-dissolves, so the card is never empty.
-    let cy = y + 170 * U
-    L.fill(CGRect(x: x + 14 * U, y: cy, width: w - 28 * U, height: 130 * U), radius: 18 * U, white, 0.07)
-    caps(ctx, "Now", x + 22 * U, y + 58 * U, size: 11 * U)
-    caps(ctx, "Up Next", x + 30 * U, cy + 27 * U, size: 11 * U)
-    let s = smooth(smooth(flip))   // steep in the middle, so the two overlap for only a few frames
-    for (k, st) in booth.enumerated() {
-        let a = k == 0 ? 1 - s : s
-        if a <= 0.002 { continue }
-        ctx.saveGState(); ctx.setAlpha(a); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        let now = song(st.now), nxt = song(st.next)
-        text(ctx, "Path to Tidewater, \(st.hops) hops", x + 22 * U, y + 32 * U, sf(12.5 * U, .semibold), starGold)
-        text(ctx, st.now, x + 22 * U, y + 100 * U, sf(38 * U, .bold), ink1)
-        text(ctx, now.artist, x + 22 * U, y + 123 * U, sf(15 * U), ink2)
-        let cw = L.chip(x + 22 * U, y + 146 * U, now.key, size: 14 * U, mono: true)
-        text(ctx, "\(now.bpm)", x + 22 * U + cw + 10 * U, y + 151.5 * U, sfMono(16 * U, .medium), ink1, 0.9)
-        let length = st.now == "Last Tram Home" ? 348.0 : 365.0
-        let playing = st.at + max(0, t - (k == 0 ? tBooth : tFill))
-        text(ctx, "≈ \(clock(playing)) / \(clock(length))", x + w - 22 * U, y + 151.5 * U, sfMono(14 * U, .medium), ink2, align: 1)
-        text(ctx, "\(nxt.bpm)", x + w - 30 * U, cy + 27 * U, sfMono(13.5 * U, .medium), ink1, 0.9, align: 1)
-        let kw = width(nxt.key, sfMono(11 * U, .semibold)) + 11 * 0.85 * U
-        L.chip(x + w - 30 * U - width("\(nxt.bpm)", sfMono(13.5 * U, .medium)) - 8 * U - kw, cy + 22.5 * U, nxt.key, size: 11 * U, mono: true)
-        text(ctx, st.next, x + 30 * U, cy + 62 * U, sf(27 * U, .bold), ink1)
-        text(ctx, st.cue, x + 30 * U, cy + 87 * U, sf(15.5 * U, .semibold), ink1, 0.92)
-        let hw = text(ctx, st.how, x + 30 * U, cy + 112 * U, sf(13.5 * U), ink2)
-        L.flames(x + 40 * U + hw, cy + 107 * U, of: st.flames, set: Array(repeating: 1, count: st.flames), pt: 13 * U, gap: 17 * U)
-        text(ctx, "\u{201C}\(st.note)\u{201D}", x + 22 * U, y + 322 * U, sf(13.5 * U), ink2)
-        ctx.endTransparencyLayer(); ctx.restoreGState()
-    }
-    ctx.restoreGState()
-    // Mixed In, pressed on the fill's downbeat.
-    let by = y + h - 50 * U, bw = w - 28 * U, bx = x + 14 * U
-    let k = 1 - 0.04 * press
-    let bc = CGPoint(x: bx + bw / 2, y: by + 20 * U)
-    ctx.saveGState()
-    ctx.translateBy(x: bc.x, y: bc.y); ctx.scaleBy(x: k, y: k); ctx.translateBy(x: -bc.x, y: -bc.y)
-    ctx.saveGState()
-    ctx.setShadow(offset: .zero, blur: (8 + 22 * press) * U, color: starGold.cg(0.35 + 0.55 * press))
-    L.fill(CGRect(x: bx, y: by, width: bw, height: 42 * U), radius: 21 * U, mix(starGold, white, 0.25 * press), 1)
-    ctx.restoreGState()
-    text(ctx, "Mixed In", bc.x, by + 28 * U, sf(17 * U, .semibold), hex(0x1A1206), align: 0.5)
-    ctx.restoreGState()
-}
-
-/// "Path to Tidewater, 4 hops", Booth's words for the route, in a glass pill by the request.
-func pathPill(_ L: Layer, at p: CGPoint) {
-    let f = sf(13.5 * U, .semibold), s = "Path to Tidewater, 4 hops"
-    let tw = width(s, f) + 30 * U, h = 34 * U
-    let bx = min(max(p.x - tw / 2, 0.05 * Wd), 0.86 * Wd - tw)
-    L.glass(CGRect(x: bx, y: p.y, width: tw, height: h), radius: h / 2, tint: 0.5, lift: false)
-    text(L.ctx, s, bx + tw / 2, p.y + 22.5 * U, f, starGold, align: 0.5)
-}
-
-// MARK: - The map's names
-
-/// The whole map, swung round from the board's so the saved hop stays in the lower left as the anchor.
-let mapEnd: Orbit = {
-    var o = key("map")
-    o.look = V3(-1.1, -0.3, -1.0); o.az = -160 * .pi / 180; o.dist *= 1.16
-    return o
-}()
+let jotKey = key("jot")
+/// The open: far out and low over the disc, banked, gliding in and levelling off over the saved pair.
+let openFrom: Orbit = { var o = jotKey.moved(dolly: 1 / 2.7, turn: 34 * deg, rise: -24 * deg); o.roll = 0.07; return o }()
+let openEase = Bezier(0.2, 0.35, 0.15, 1)
+/// The whole map, swung round so the saved hop sits in the lower left as the anchor, turning slowly.
+let mapEnd: Orbit = { var o = key("map"); o.look = V3(-2.2, -0.4, -1.0); o.az = -172 * deg; o.dist *= 1.15; o.shift = 0; return o }()
+func mapOrbit(_ t: Double) -> Orbit { mapEnd.moved(turn: 0.03 * (t - tDrop)) }
 /// Back off the line first, then let the look slide over to the galaxy, so the hop never leaves the frame.
 func pullBack(_ a: Orbit, _ b: Orbit, _ k: Double) -> Orbit {
     var o = blend(a, b, k)
     o.look = lerp(a.look, b.look, smooth(ramp(k, 0.2, 1)))
     return o
 }
+let boothLook = (P(TIDE) + P(GH)) / 2 + V3(0, 1.3, 0)
+func boothOrbit(_ t: Double) -> Orbit {
+    var o = Orbit(look: boothLook, dist: 6.4, az: -108 * deg + 0.012 * (t - tBooth), el: 50 * deg, fov: 56, roll: 0, shift: 0.16)
+    o = o.moved(dolly: 1 + 0.01 * (t - tBooth))
+    // Mixed In: the camera's attention moves to the new Now, as the map refocuses (Motion.refocus).
+    o.look = lerp(o.look, P(GH), 0.25 * spring(t - (tMix + 0.3), response: 0.5, damping: 0.88))
+    return o
+}
+/// The route, as it lights: the head of the light, then the same smoothed over 0.3 s each way so the camera rides
+/// it without a jolt where one hop ends and the next starts.
+let routeArcs: [[V3]] = (0..<3).map { hopPoints(P(ROUTE[$0]), P(ROUTE[$0 + 1]), lift: 0.16, n: 32) }
+func hopDrawn(_ k: Int, _ t: Double) -> Double { Bezier(0.4, 0, 0.3, 1)((t - hopStart[k]) / hopLen) }
+func head(_ t: Double) -> V3 {
+    for k in (0..<3).reversed() where t >= hopStart[k] {
+        let pts = routeArcs[k], x = hopDrawn(k, t) * Double(pts.count - 1), i = min(pts.count - 2, Int(x))
+        return lerp(pts[i], pts[i + 1], x - Double(i))
+    }
+    return P(GH)
+}
+func smoothedHead(_ t: Double) -> V3 {
+    let sigma = 0.3
+    var s = V3.zero, wsum = 0.0
+    for k in -54...54 {
+        let dt = Double(k) / 60, w = exp(-dt * dt / (2 * sigma * sigma))
+        s += head(t + dt) * w; wsum += w
+    }
+    return s / wsum
+}
+func chaseOrbit(_ t: Double) -> Orbit {
+    Orbit(look: smoothedHead(t), dist: 2.6 * exp(-0.09 * max(0, t - tRoute)), az: -98 * deg + 0.025 * (t - tRoute),
+          el: 30 * deg, fov: 58, roll: 0, shift: 0.1)
+}
+func craneOrbit(_ t: Double) -> Orbit {
+    Orbit(look: V3(-7.5, -1.1, -0.05), dist: 8.5, az: -96 * deg + 0.02 * (t - tCrane0), el: 60 * deg, fov: 56, roll: 0, shift: 0.04)
+}
+/// The drop's thump: a few percent in on the beat, sprung back.
+func thump(_ dt: Double) -> Double { dt <= 0 ? 0 : (1 - exp(-dt / 0.05)) * exp(-dt / 0.4) }
 
+let pullEase = Bezier(0.33, 0, 0.15, 1), glideEase = Bezier(0.45, 0, 0.25, 1), craneEase = Bezier(0.35, 0, 0.2, 1)
+func camera(_ t: Double) -> (Orbit, Int) {
+    if t >= tCard { return (key("top").moved(dolly: 1 + 0.004 * (t - tCard), turn: 0.014 * (t - tCard)), 1) }
+    var o = blend(openFrom, jotKey, openEase(t / tDrop)).moved(dolly: 1 + 0.025 * thump(t - tDrop))
+    if t > tPull0 { o = pullBack(o, mapOrbit(t), pullEase(ramp(t, tPull0, tPull1))) }
+    if t > tGlide0 { o = blend(o, boothOrbit(t), glideEase(ramp(t, tGlide0, tGlide1))) }
+    if t > tChase0 { o = blend(o, chaseOrbit(t), smootherstep(ramp(t, tChase0, tChase1))) }
+    if t > tCrane0 { o = blend(o, craneOrbit(t), craneEase(ramp(t, tCrane0, tCard))) }
+    return (o, 0)
+}
+func smootherstep(_ x: Double) -> Double { let t = clamp(x); return t * t * t * (t * (t * 6 - 15) + 10) }
 
-/// The names that show the map is a library: stars in the clear part of the frame at the map's key, nearest first,
-/// spaced, none on another or on the caption.
+// MARK: - The map's lines, traced out from the saved mix
+
+/// When the wave from Velvet Static reaches a point: it leaves on the drop and crosses the galaxy in about 3 s.
+func waveAt(_ p: V3) -> Double { tDrop + 0.25 + simd_length(p - P(V)) * 0.19 }
+let edgeWave: [(start: Double, fromSecond: Bool)] = edges.map { (i, j) in
+    let di = simd_length(P(i) - P(V)), dj = simd_length(P(j) - P(V))
+    return (waveAt(di < dj ? P(i) : P(j)), dj < di)
+}
+func edgeDraw(_ t: Double) -> [(Double, Bool)] { edgeWave.map { (easeOut((t - $0.start) / 0.35), $0.fromSecond) } }
+
+/// A few names to show the map is a library: stars in the lower, quieter half of the wide frame (off the galaxy's
+/// bright core), nearest first, spaced, none on another or on the saved pair.
 let mapNames: [(Int, Side)] = {
-    let cam = mapEnd.moved(turn: 0.012 * (tTry - tMap)).cam
+    let cam = mapOrbit(9.3).cam
     var picked: [(Int, Side)] = [], rects: [CGRect] = []
-    var cands: [(Double, Int, Double, Double)] = []
-    let hero = [cam.pt(P(V))!, cam.pt(P(D))!]
-    for i in 0..<scene.songs.count where i != V && i != D {
+    let skip = Set([V, D, TIDE] + ROUTE + C.tryNext)
+    var used = Set(([V, D, TIDE] + ROUTE).map(name))
+    var cands: [(Double, Int, CGPoint)] = []
+    for i in 0..<scene.songs.count where !skip.contains(i) {
         guard let q = cam.project(P(i)) else { continue }
-        if q.x > 0.06 * Wd && q.x < 0.84 * Wd && q.y > 0.33 * Hd && q.y < 0.78 * Hd { cands.append((q.z, i, q.x, q.y)) }
+        if q.x > 0.1 * Wd && q.x < 0.84 * Wd && q.y > 0.56 * Hd && q.y < 0.8 * Hd { cands.append((q.z, i, CGPoint(x: q.x, y: q.y))) }
     }
     cands.sort { $0.0 < $1.0 }
-    // The cast's names stay for their own shots.
-    var used = Set<String>(([V, D, TIDE] + PATH + TRY).map(name))
-    for (_, i, x, y) in cands where picked.count < 7 {
-        if used.contains(name(i)) { continue }
-        let f = sf(13 * u, .semibold), w = width(name(i), f)
-        let side: Side = x > 0.55 * Wd ? .left : .right
-        let r = side == .right ? CGRect(x: x + 10 * u, y: y - 14 * u, width: w + 6 * u, height: 22 * u)
-                               : CGRect(x: x - 16 * u - w, y: y - 14 * u, width: w + 6 * u, height: 22 * u)
-        if r.minX < 0.04 * Wd || r.maxX > 0.88 * Wd { continue }
-        if rects.contains(where: { $0.insetBy(dx: -40 * u, dy: -26 * u).intersects(r) }) { continue }
-        if picked.contains(where: { hypot(cam.pt(P($0.0))!.x - x, cam.pt(P($0.0))!.y - y) < 110 * u }) { continue }
-        if hero.contains(where: { hypot($0.x - x, $0.y - y) < 150 * u }) { continue }
+    let anchors = [V, D].compactMap { cam.pt(P($0)) }
+    for (_, i, p) in cands where picked.count < 5 && !used.contains(name(i)) {
+        let w = width(name(i), sf(26 * p1, .medium))
+        let side: Side = p.x > 0.55 * Wd ? .left : .right
+        let r = side == .right ? CGRect(x: p.x + 24 * p1, y: p.y - 22 * p1, width: w, height: 32 * p1)
+                               : CGRect(x: p.x - 24 * p1 - w, y: p.y - 22 * p1, width: w, height: 32 * p1)
+        if r.minX < 0.05 * Wd || r.maxX > 0.92 * Wd { continue }
+        if rects.contains(where: { $0.insetBy(dx: -60 * p1, dy: -50 * p1).intersects(r) }) { continue }
+        if anchors.contains(where: { hypot($0.x - p.x, $0.y - p.y) < 180 * p1 }) { continue }
         picked.append((i, side)); rects.append(r); used.insert(name(i))
     }
     return picked
 }()
 
-// MARK: - The cut
+// MARK: - Booth (docs/design/booth.md, iPhone portrait), as type on the darkened sky
+
+let bx = 0.125 * Wd           // every title's left edge
+let bs = bx - 40 * p1         // the star column
+let br = 0.885 * Wd           // the trailing edge
+let boothRect = CGRect(x: 0, y: Y(540), width: Wd, height: Y(800))
+let boothCentre = CGPoint(x: Wd / 2, y: Y(900))
+let tSlide = tMix + 0.3       // Mixed In: the arc draws (0.3 s), then Up Next rises into Now
+let boothShadow = { (c: CGContext) in c.setShadow(offset: CGSize(width: 0, height: -1.5 * p1), blur: 12 * p1, color: CGColor(gray: 0, alpha: 0.6)) }
+
+/// A song's key and BPM as Booth sets them: the code in its key colour, monospaced; the tempo in boothInk2.
+@discardableResult
+func facts(_ c: CGContext, _ s: Song, _ x: Double, _ y: Double, alpha a: Double, align: Double = 0) -> Double {
+    let kf = sfMono(20 * kB, .semibold), bf = sfDigits(20 * kB)
+    let kw = width(s.key, kf), bw = width("\(s.bpm)", bf), gap = 12 * kB, total = kw + gap + bw
+    let x0 = x - total * align
+    text(c, s.key, x0, y, kf, keyColour(s.key), a)
+    text(c, "\(s.bpm)", x0 + kw + gap, y, bf, boothInk2, a)
+    return total
+}
+
+func boothPage(_ L: Layer, _ t: Double) {
+    let out = t - (tReq + 0.04)
+    let slide = spring(t - tSlide, response: 0.4, damping: 0.85)
+    let gone = ramp(t, tSlide, tSlide + 0.15)                 // what Mixed In takes away
+    let newIn = ease(ramp(t, tSlide + 0.22, tSlide + 0.5))     // Glasshouse's Now lines
+    let playing = 306 + (t - T(16, 0.5))
+
+    // Now: Tidewater, then Glasshouse.
+    let la = lens(t - T(16, 0.5), out: out, blur: 20 * p1, outTime: 0.26)
+    L.focus(alpha: la.alpha, blur: la.blur, scale: la.scale, centre: boothCentre, rect: boothRect) {
+        let c = L.ctx
+        boothShadow(c)
+        text(c, "Now", bx, Y(600), sf(15 * kB, .semibold), ink3)
+        let a = 1 - gone
+        if a > 0.002 {
+            boothStar(c, CGPoint(x: bs, y: Y(676) - 0.35 * 40 * kB), keyColour(tide.key), pt: 11, ring: 1, alpha: a)
+            text(c, tide.name, bx, Y(676), sf(40 * kB, .bold), boothInk, a)
+            text(c, tide.artist, bx, Y(722), sf(20 * kB), boothInk2, a)
+            facts(c, tide, bx, Y(768), alpha: a)
+            text(c, "≈ \(clock(playing)) / \(clock(382))", br, Y(768), sfDigits(20 * kB), boothInk2, a, align: 1)
+        }
+        if newIn > 0.002 {
+            text(c, glass.artist, bx, Y(722), sf(20 * kB), boothInk2, newIn)
+            facts(c, glass, bx, Y(768), alpha: newIn)
+            text(c, "≈ \(clock(t - tSlide)) / \(clock(401))", br, Y(768), sfDigits(20 * kB), boothInk2, newIn, align: 1)
+        }
+    }
+
+    // Up Next: Glasshouse, its cues, how, the flames and the note; at Mixed In it rises into Now.
+    let lb = lens(t - T(16, 1.5), out: out, blur: 20 * p1, outTime: 0.26)
+    L.focus(alpha: lb.alpha, blur: lb.blur, scale: lb.scale, centre: boothCentre, rect: boothRect) {
+        let c = L.ctx
+        boothShadow(c)
+        let a = 1 - gone
+        if a > 0.002 {
+            text(c, "Up Next", bx, Y(846), sf(15 * kB, .semibold), ink3, a)
+            facts(c, glass, br, Y(846), alpha: a, align: 1)
+            // The out cue is gold: Now is within 30 seconds of it, the hop is coming.
+            let f = sfDigits(28 * kB, .semibold)
+            var x = bx + text(c, "Out 5:22", bx, Y(968), f, starGold, a)
+            x += text(c, "  →  ", x, Y(968), f, boothInk2, a)
+            text(c, "In 0:00", x, Y(968), f, boothInk, a)
+            let hw = text(c, "Blend", bx, Y(1018), sf(20 * kB), boothInk2, a)
+            for k in 0..<4 {
+                drawSymbol(c, symbol("flame.fill", 17 * kB, .regular, starGold),
+                           centre: CGPoint(x: bx + hw + 22 * kB + Double(k) * 19 * kB, y: Y(1018) - 7 * kB), alpha: a)
+            }
+            var y = Y(1064)
+            for l in wrap("\u{201C}Long blend, 32 bars. Bass swap on the drop.\u{201D}", sf(20 * kB), br - bx) {
+                text(c, l, bx, y, sf(20 * kB), boothInk2, a); y += 25 * kB
+            }
+        }
+        let size = lerp(32, 40, slide) * kB, ty = lerp(Y(908), Y(676), slide)
+        boothStar(c, CGPoint(x: bs, y: ty - 0.35 * size), keyColour(glass.key), pt: lerp(9, 11, slide),
+                  ring: easeOut(ramp(t, tSlide + 0.1, tSlide + 0.45)))
+        text(c, glass.name, bx, ty, sf(size, .bold), boothInk)
+        let pa = ramp(t, tSlide + 0.12, tSlide + 0.35)
+        if pa > 0 {
+            let rise = 1 - spring(t - tSlide - 0.12, response: 0.35, damping: 0.85)
+            text(c, "Pick what's next", bx, Y(908) + rise * Y(24), sf(28 * kB), boothInk2, pa)
+        }
+    }
+
+    // The bottom row: Back, Mixed In (the hop itself), Request.
+    let lc = lens(t - T(16, 2.5), out: out, blur: 20 * p1, outTime: 0.26)
+    L.focus(alpha: lc.alpha, blur: lc.blur, scale: lc.scale, centre: boothCentre, rect: boothRect) {
+        let c = L.ctx
+        boothShadow(c)
+        let rowY = Y(1262), wf = sf(20 * kB, .medium)
+        drawSymbol(c, symbol("arrow.uturn.backward", 19 * kB, .medium, boothInk2), centre: CGPoint(x: bs, y: rowY - 7 * kB))
+        text(c, "Back", bs + 16 * kB, rowY, wf, boothInk2)
+        let rp = 1 - 0.03 * sin(.pi * clamp((t - tReq) / 0.2))
+        let rw = width("Request", wf), gx = br - 10 * kB
+        c.saveGState()
+        c.translateBy(x: gx - rw / 2, y: rowY - 7 * kB); c.scaleBy(x: rp, y: rp); c.translateBy(x: -(gx - rw / 2), y: -(rowY - 7 * kB))
+        text(c, "Request", gx - 16 * kB, rowY, wf, boothInk, align: 1)
+        drawSymbol(c, symbol("magnifyingglass", 19 * kB, .medium, boothInk), centre: CGPoint(x: gx, y: rowY - 7 * kB))
+        c.restoreGState()
+        // Mixed In: Now's star and Up Next's joined by the gold arc, the words under it. Pressed on the vocal hook,
+        // the arc draws again star to star; with no Up Next after it, the far end is a hollow ring and it rests at 40%.
+        let cx = Wd / 2, ay = Y(1236), span = 112 * kB, lift = 22 * kB
+        let off = ease(ramp(t, tSlide + 0.1, tSlide + 0.35))
+        let mp = 1 - 0.03 * sin(.pi * clamp((t - tMix) / 0.2))
+        c.saveGState()
+        c.translateBy(x: cx, y: ay + 20 * kB); c.scaleBy(x: mp, y: mp); c.translateBy(x: -cx, y: -(ay + 20 * kB))
+        let pts = (0...40).map { (k: Int) -> CGPoint in
+            let s = Double(k) / 40, m = 1 - s
+            return CGPoint(x: m * m * (cx - span / 2) + 2 * m * s * cx + s * s * (cx + span / 2), y: m * m * ay + 2 * m * s * (ay - 2 * lift) + s * s * ay)
+        }
+        let drawn = t < tMix ? 1 : easeOut((t - tMix) / 0.3)
+        if drawn > 0.001 {
+            let (path, _, _) = partial(pts, drawn)
+            c.addPath(path); c.setStrokeColor(starGold.cg(1 - 0.6 * off)); c.setLineWidth(3 * kB); c.setLineCap(.round); c.strokePath()
+        }
+        let lead = mix(keyColour(tide.key), keyColour(glass.key), off)
+        boothStar(c, pts[0], lead, pt: 9)
+        boothStar(c, pts[40], keyColour(glass.key), pt: 9, alpha: 1 - off)
+        boothStar(c, pts[40], boothInk2, pt: 9, hollow: true, alpha: off)
+        text(c, "Mixed In", cx, Y(1294), sf(24 * kB, .semibold), starGold, 1 - 0.6 * off, align: 0.5)
+        c.restoreGState()
+    }
+}
+
+/// Request: "Velvet" typed on the sixteenths, Velvet Static found, picked, and the path line: "Path to Velvet
+/// Static, 3 hops".
+let typedAt = (0..<6).map { T(18, 0.75) + Double($0) * sixteenth }
+func requestPage(_ L: Layer, _ t: Double) {
+    let lf = lens(t - (tReq + 0.25), out: t - T(19, 1), blur: 20 * p1)
+    L.focus(alpha: lf.alpha, blur: lf.blur, scale: lf.scale, centre: boothCentre, rect: boothRect) {
+        let c = L.ctx
+        boothShadow(c)
+        // The field.
+        let fy = Y(676), ff = sf(28 * kB, .semibold)
+        drawSymbol(c, symbol("magnifyingglass", 24 * kB, .medium, boothInk2), centre: CGPoint(x: bs, y: fy - 10 * kB))
+        let n = typedAt.filter { t >= $0 }.count
+        let tw = text(c, String("Velvet".prefix(n)), bx, fy, ff, boothInk)
+        let done = typedAt[5] + sixteenth
+        let caret = t > tPick ? 0 : (t < done ? 1 : (fmod(t - done, 1) < 0.55 ? 1 : 0))
+        if caret > 0 {
+            c.setFillColor(starGold.cg()); c.fill(CGRect(x: bx + tw + 3 * p1, y: fy - 24 * kB, width: 2 * kB, height: 30 * kB))
+        }
+        // The song it found.
+        let lr = lens(t - T(18, 2), blur: 14 * p1, inTime: 0.4)
+        let ry = Y(772), rowC = CGPoint(x: Wd / 2, y: ry - 8 * kB)
+        let press = 1 - 0.03 * sin(.pi * clamp((t - tPick) / 0.2))
+        L.focus(alpha: lr.alpha, blur: lr.blur, scale: lr.scale * press, centre: rowC, rect: CGRect(x: 0, y: ry - Y(70), width: Wd, height: Y(100))) {
+            let c = L.ctx
+            boothShadow(c)
+            boothStar(c, CGPoint(x: bs, y: ry - 0.35 * 22 * kB), keyColour(velvet.key), pt: 9, ring: easeOut(ramp(t, tPick, tPick + 0.35)))
+            text(c, velvet.name, bx, ry, sf(22 * kB, .semibold), boothInk)
+            facts(c, velvet, br, ry, alpha: 1, align: 1)
+        }
+        // The path line, plain text on black: the path glyph, "Path to Velvet Static, 3 hops".
+        let lp = lens(t - (tPick + 0.1), blur: 14 * p1, inTime: 0.45)
+        let py = Y(856)
+        L.focus(alpha: lp.alpha, blur: lp.blur, scale: lp.scale, centre: CGPoint(x: Wd / 2, y: py), rect: CGRect(x: 0, y: py - Y(60), width: Wd, height: Y(90))) {
+            let c = L.ctx
+            boothShadow(c)
+            drawSymbol(c, symbol("point.topleft.down.to.point.bottomright.curvepath", 18 * kB, .medium, boothInk2),
+                       centre: CGPoint(x: bs, y: py - 7 * kB))
+            let f = sf(20 * kB), fb = sf(20 * kB, .semibold)
+            var x = bx + text(c, "Path to ", bx, py, f, boothInk2)
+            x += text(c, velvet.name, x, py, fb, boothInk)
+            text(c, ", 3 hops", x, py, f, boothInk2)
+        }
+    }
+}
+
+// MARK: - The cut, frame by frame
 
 struct Frame {
     var cam: Cam
     var before: Cam?
     var look = Look()
-    var glass = false
     var ui: (Layer, Cam) -> Void = { _, _ in }
-}
-
-/// The camera at t, and which shot it belongs to (no streak across a cut).
-func camera(_ t: Double) -> (Orbit, Int) {
-    let drift = { (o: Orbit, t0: Double, rate: Double, turn: Double) -> Orbit in
-        o.moved(dolly: 1 + rate * (t - t0), turn: turn * (t - t0))
-    }
-    switch t {
-    case ..<tDrop:
-        return (drift(key("jot"), 0, 0.02, 0.012), 0)
-    case ..<tMap:
-        // The drop's punch: a touch closer on the beat, easing back.
-        let punch = 1 + 0.025 * (1 - easeOut(ramp(t, tDrop, tDrop + 0.5)))
-        return (drift(key("saved"), tDrop, 0.012, 0.01).moved(dolly: punch), 1)
-    case ..<tTry:
-        let from = key("saved").moved(dolly: 1 + 0.012 * (tMap - tDrop), turn: 0.01 * (tMap - tDrop))
-        let k = easeInOut(ramp(t, tMap, tTry - 0.12))
-        return (pullBack(from, mapEnd, k).moved(turn: 0.012 * (t - tMap)), 2)
-    case ..<tReq:
-        return (drift(key("trynext"), tTry, 0.022, -0.012), 3)
-    case ..<tBooth:
-        return (drift(key("request"), tReq, 0.008, 0.006), 4)
-    case ..<tFill:
-        return (drift(key("booth"), tBooth, 0.016, 0.008), 5)
-    case ..<tButton:
-        let from = key("booth").moved(dolly: 1 + 0.016 * (tFill - tBooth), turn: 0.008 * (tFill - tBooth))
-        let k = easeInOut(ramp(t, tFill + 0.15, tButton - 0.08))
-        return (blend(from, key("mixed"), k), 5)
-    default:
-        return (key("top").moved(dolly: 1 + 0.004 * (t - tButton), turn: 0.014 * (t - tButton)), 6)
-    }
 }
 
 func compose(_ t: Double) -> Frame {
     let (orbit, shot) = camera(t)
-    let cam = orbit.cam
     let (ob, sb) = camera(t - 0.5 / FPS)
-    var f = Frame(cam: cam, before: sb == shot ? ob.cam : nil)
-    f.look.pulse = pulse(t)
-    f.look.focus = orbit.dist
+    var f = Frame(cam: orbit.cam, before: sb == shot ? ob.cam : nil)
+    var L = Look()
+    L.pulse = pulse(t)
+    L.focus = orbit.dist
 
-    switch t {
-    case ..<tDrop:
-        // Bar 12, the build: Jot a Transition, the flames filling. The hook on frame one.
-        f.look.routes = 0.12
-        f.look.dashed = [(V, D, 1)]
-        f.look.bright = [V: 1, D: 1]; f.look.big = [V: 1, D: 1]
-        f.glass = true
-        f.ui = { L, cam in
-            L.label(cam, V, side: .below)
-            L.label(cam, D, side: .below)
-            jotPanel(L, t)
-            L.caption("Never lose a mix that worked", alpha: 1)
+    if t >= tCard {
+        L.routes = 0.3
+        L.edgeDraw = nil
+        L.gold = [Hop(a: V, b: D), Hop(a: TIDE, b: GH)]
+        L.route = (0..<3).map { RouteHop(a: ROUTE[$0], b: ROUTE[$0 + 1], drawn: 1, lane: 1) }
+        L.dim = 0.7
+        L.blur = 4
+        f.look = L
+        f.ui = { layer, _ in endCard(layer, t) }
+        return f
+    }
+
+    // How far each stage has come.
+    let pk = pullEase(ramp(t, tPull0, tPull1))
+    let bp = ease(ramp(t, tBooth, tBooth + 1.0))               // Booth on the sky
+    let rel = ease(ramp(t, tPick + 0.2, T(19, 1.5)))                   // the sky back in focus as the path is found
+    let ck = smootherstep(ramp(t, tChase0, tChase1))
+    let cr = craneEase(ramp(t, tCrane0, tCard))
+    let so = ease(ramp(t, tButton - 0.05, tButton + 0.7))        // the sign-off's sky
+
+    // The sheet: raised on bar 11's third beat with the sheet's own spring, gone on the drop.
+    let sheetIn = spring(t - tSheet, response: 0.55, damping: 0.88)
+    let sheetOut = spring(t - tDrop + 0.02, response: 0.45)
+    let sheetShown = ease(ramp(t, tSheet, tSheet + 0.25)) * (1 - Bezier(0.4, 0, 1, 1)(ramp(t, tDrop - 0.02, tDrop + 0.28)))
+
+    // The lines: none in the open; at the drop they trace out from the saved mix.
+    if t >= tDrop { L.edgeDraw = edgeDraw(t) }
+    L.routes = t < tDrop ? 0 : lerp(lerp(lerp(lerp(0.22, 0.38, pk), 0.14, bp), 0.15, ck), 0.24, cr)
+    L.gold = [Hop(a: V, b: D, drawn: easeOut((t - tDrop) / 0.35), glow: 1 + 0.8 * exp(-max(0, t - tDrop - 0.35) / 0.5))]
+    if t >= tMix { L.gold.append(Hop(a: TIDE, b: GH, drawn: easeOut((t - tMix) / 0.3), glow: 1 + 0.6 * exp(-max(0, t - tMix - 0.3) / 0.5))) }
+    // The pair the sheet is about, a little larger as the camera reaches them.
+    let pair = smooth(ramp(t, 1.0, 2.6)) * (1 - pk)
+    L.big = [V: pair, D: pair]
+    L.bright = [V: max(pair, 0.5), D: max(pair, 0.5), TIDE: bp * (1 - ck), GH: bp]
+    L.flash[D] = flash(t - tDrop - 0.3, 1)
+    // The route, lit hop by hop, with its lane of cloud; each star flashes as the light reaches it.
+    if t >= tRoute {
+        L.route = (0..<3).map { RouteHop(a: ROUTE[$0], b: ROUTE[$0 + 1], drawn: hopDrawn($0, t),
+                                         lane: ease(ramp(t, hopStart[$0] + 0.1, hopStart[$0] + 0.7))) }
+        for k in 0..<3 {
+            L.bright[ROUTE[k + 1]] = max(L.bright[ROUTE[k + 1]] ?? 0, ramp(hopDrawn(k, t), 0.85, 1))
+            L.flash[ROUTE[k + 1]] = flash(t - land(k), 0.45)
         }
-    case ..<tMap:
-        // Bar 13, the drop: Saved. The gold hop snaps between the two stars, the card lands.
-        let snap = easeOut(ramp(t, tDrop, tDrop + 0.13))
-        f.look.routes = 0.16
-        f.look.gold = [Hop(a: V, b: D, drawn: snap, glow: 1 + 0.6 * (1 - ramp(t, tDrop + 0.13, tDrop + 0.8)))]
-        f.look.bright = [V: 1, D: 1]; f.look.big = [V: 1, D: 1]
-        f.look.goldStar = [D: ramp(t, tDrop + 0.1, tDrop + 0.2)]
-        f.look.flash = [D: t > tDrop + 0.13 ? exp(-(t - tDrop - 0.13) / 0.18) : 0]
-        f.glass = true
-        f.ui = { L, cam in
-            L.label(cam, V, side: .below)
-            L.label(cam, D, side: .right)
-            let land = ramp(t, tDrop, tDrop + 0.32)
-            L.piece(alpha: clamp(land * 5), scale: lerp(0.9, 1, easeOutBack(land, 1.4)), centre: CGPoint(x: 0.47 * Wd, y: 0.3 * Hd + 83 * U)) {
-                // The card's warmth as it lands.
-                let glow = 1 - ramp(t, tDrop, tDrop + 0.9)
-                if glow > 0 {
-                    L.ctx.saveGState()
-                    L.ctx.setShadow(offset: .zero, blur: 60 * U, color: starGold.cg(0.55 * glow))
-                    L.fill(CGRect(x: 0.47 * Wd - 0.38 * Wd, y: 0.3 * Hd + 20 * U, width: 0.76 * Wd, height: 126 * U), radius: 24 * U, starGold, 0.25 * glow)
-                    L.ctx.restoreGState()
-                }
-                _ = savedCard(L)
-            }
-            L.caption("Never lose a mix that worked", alpha: 1)
+        L.big[V] = max(L.big[V] ?? 0, 0.35 * ease(ramp(t, land(2), land(2) + 0.4)))
+    }
+    // The lens: soft behind the sheet, behind Booth, and behind the sign-off.
+    // Booth is the one place the night goes almost black, because the room is (booth.md); the map lights back up
+    // when the request finds its path.
+    L.blur = 1.6 * sheetShown + 2.6 * bp * (1 - rel) + 10 * so
+    L.dim = 0.72 * bp * (1 - rel) + 0.45 * so
+    f.look = L
+
+    f.ui = { layer, cam in
+        // Names on the stars.
+        let named = ease(ramp(t, tDrop + 0.12, tDrop + 0.5)) * (1 - ease(ramp(t, tPull0 + 0.9, tPull0 + 1.4)))
+        layer.nameplate(cam, V, alpha: named, side: .below, key: true)
+        layer.nameplate(cam, D, alpha: named, side: .below, key: true)
+        let mapOut = 1 - ease(ramp(t, tGlide0 + 0.2, tGlide0 + 0.6))
+        for (i, side) in mapNames {
+            let a = ease(ramp(t, max(waveAt(P(i)) + 0.3, tPull0 + 1.6), max(waveAt(P(i)) + 0.3, tPull0 + 1.6) + 0.5)) * mapOut
+            layer.nameplate(cam, i, alpha: a, size: 26, side: side, ink: 0.82)
         }
-    case ..<tTry:
-        // Bars 14 and 15: the camera pulls back off the gold line into the whole map, names on the stars.
-        let k = easeInOut(ramp(t, tMap, tTry - 0.12))
-        f.look.routes = lerp(0.16, 0.42, smooth(k))
-        f.look.gold = [Hop(a: V, b: D)]
-        f.look.bright = [V: 1 - 0.5 * k, D: 1 - 0.5 * k]; f.look.big = [V: 1 - k, D: 1 - k]
-        f.look.goldStar = [D: 1]
-        f.glass = t < tMap + 0.4
-        f.ui = { L, cam in
-            let out = ramp(t, tMap, tMap + 0.3)
-            L.label(cam, V, side: .below, alpha: 1 - out)
-            L.label(cam, D, side: .right, chip: k < 0.5, alpha: 1 - ramp(t, tMap + 0.1, tMap + 0.45))
-            if out < 1 {
-                L.piece(alpha: 1 - out, scale: 1 - 0.04 * out, centre: CGPoint(x: 0.47 * Wd, y: 0.3 * Hd + 83 * U), dy: -50 * U * easeIn(out)) {
-                    _ = savedCard(L)
-                }
+        if t > tChase0 {
+            let gone = 1 - ease(ramp(t, tButton - 0.15, tButton + 0.2))
+            layer.nameplate(cam, GH, alpha: ease(ramp(t, tChase1 - 0.6, tChase1 - 0.1)) * (1 - ease(ramp(t, land(1), land(1) + 0.4))), side: .left)
+            layer.nameplate(cam, LO, alpha: ease(ramp(t, land(0), land(0) + 0.4)) * gone, side: .left)
+            layer.nameplate(cam, LTH, alpha: ease(ramp(t, land(1), land(1) + 0.4)) * gone, side: .right)
+            layer.nameplate(cam, V, alpha: ease(ramp(t, land(2), land(2) + 0.4)) * gone, side: .left, key: true)
+            if let q = cam.project(P(V)) {
+                layer.ring(cam, V, radius: clamp(0.2 * cam.focal / q.z, 16 * p1, 44 * p1), drawn: ease(ramp(t, land(2), land(2) + 0.45)), alpha: gone)
             }
-            for (n, (i, side)) in mapNames.enumerated() {
-                let a = smooth(ramp(k, 0.86 + Double(n) * 0.015, 0.96 + Double(n) * 0.015))
-                L.label(cam, i, side: side, size: 13, chip: false, alpha: a, nameAlpha: 0.82)
-            }
-            L.label(cam, D, side: .right, size: 13.5, chip: false, alpha: smooth(ramp(k, 0.7, 0.9)))
-            L.caption("Never lose a mix that worked", alpha: 1 - ramp(t, tMap, tMap + 0.12))
-            let c = ramp(t, tMap, tMap + 0.12)
-            L.caption("Your transitions, mapped", alpha: c, dy: (1 - easeOut(c)) * 14 * U)
         }
-    case ..<tReq:
-        // Bar 16: Try Next, what follows Velvet Static and how well; a dashed line reaches each star on its beat.
-        let cands = [D, TRY[0], TRY[1]]
-        let reach = cands.indices.map { easeOut(ramp(t, tTry + Double($0) * beat, tTry + Double($0) * beat + 0.28)) }
-        f.look.routes = 0.12
-        f.look.dashed = cands.indices.map { (V, cands[$0], reach[$0]) }
-        f.look.big = [V: 1]
-        var b: [Int: Double] = [V: 1]
-        for (n, c) in cands.enumerated() { b[c] = ramp(reach[n], 0.8, 1) }
-        f.look.bright = b
-        f.glass = true
-        f.ui = { L, cam in
-            L.label(cam, V, side: .below)
-            for (n, c) in cands.enumerated() {
-                guard let p = cam.pt(P(c)) else { continue }
-                L.label(cam, c, side: p.x > 0.62 * Wd ? .left : .right, size: 13.5, chip: false, alpha: ramp(reach[n], 0.7, 1))
+        // The app's pieces.
+        if t > tSheet && sheetShown > 0.002 {
+            let sl = lens(t - tSheet, blur: 18 * p1, inTime: 0.45, grow: 0)
+            let top = 0.3 * Hd + Y(170) * (1 - sheetIn) + Y(420) * sheetOut
+            let r = CGRect(x: (Wd - sheetSize.width) / 2, y: top, width: sheetSize.width, height: sheetSize.height).insetBy(dx: -Y(90), dy: -Y(110))
+            layer.focus(alpha: sheetShown, blur: sl.blur, centre: CGPoint(x: r.midX, y: r.midY), rect: r) {
+                layer.jotSheet(t, top: top, alpha: 1, flames: flameTimes, saved: tSave)
             }
-            let land = ramp(t, tTry, tTry + 0.3)
-            L.piece(alpha: clamp(land * 7), scale: lerp(0.94, 1, easeOutBack(land, 1.2)), centre: CGPoint(x: panelX + 0.4 * Wd, y: 0.29 * Hd + 110 * U)) {
-                tryNextPanel(L, rows: cands.indices.map { ramp(t, tTry + Double($0) * beat, tTry + Double($0) * beat + 0.2) })
-            }
-            let c = ramp(t, tTry, tTry + 0.1)
-            L.caption("Know what to play next", alpha: c, dy: (1 - easeOut(c)) * 14 * U)
         }
-    case ..<tBooth:
-        // Bars 17 and 18: Request "Tidewater", far across the map; then the path lights, one hop a beat, the keys
-        // stepping down.
-        let typedN = min(9, max(0, Int((t - tReq - 0.04) / sixteenth) + 1))
-        let found = tReq + 0.04 + 9 * sixteenth
-        f.look.routes = 0.2
-        f.look.big = [TIDE: 1, V: 1]
-        f.look.goldStar = [V: 1]
-        var bright: [Int: Double] = [TIDE: ramp(t, found, found + 0.2)]
-        var hops: [Hop] = []
-        var flash: [Int: Double] = [:]
-        for k in 0..<4 {
-            let t0 = tPath + Double(k) * beat
-            let d = easeOut(ramp(t, t0, t0 + 0.24))
-            if d > 0 { hops.append(Hop(a: PATH[k], b: PATH[k + 1], drawn: d, glow: 1 + 0.5 * (1 - ramp(t, t0 + 0.24, t0 + 0.7)))) }
-            bright[PATH[k + 1]] = max(bright[PATH[k + 1]] ?? 0, ramp(t, t0 + 0.2, t0 + 0.3))
-            if t > t0 + 0.24 { flash[PATH[k + 1]] = exp(-(t - t0 - 0.24) / 0.16) * 0.8 }
-        }
-        f.look.gold = hops; f.look.bright = bright; f.look.flash = flash
-        f.glass = true
-        f.ui = { L, cam in
-            let ringA = ramp(t, found, found + 0.12)
-            if ringA > 0, let q = cam.project(P(TIDE)) {
-                let r = clamp(0.32 * cam.focal / q.z, 9 * u, 26 * u)
-                L.ring(cam, TIDE, radius: r * (1 + 0.5 * (1 - easeOut(ramp(t, found, found + 0.35)))), alpha: ringA)
-            }
-            L.label(cam, V, side: .above, under: "Now")
-            L.label(cam, TIDE, side: .below, alpha: ramp(t, found, found + 0.15), gap: 12 * u)
-            for k in 1..<4 {
-                L.label(cam, PATH[k], side: .below, size: 14, alpha: ramp(t, tPath + Double(k - 1) * beat + 0.18, tPath + Double(k - 1) * beat + 0.32))
-            }
-            let typed = String("Tidewater".prefix(typedN))
-            let caret = t < found + 0.1 ? 1.0 : (t < tPath ? (sin((t - found) * 2 * .pi / (beat * 2)) > -0.2 ? 1 : 0) : 0)
-            let land = ramp(t, tReq, tReq + 0.25)
-            L.piece(alpha: clamp(land * 7), scale: lerp(0.94, 1, easeOutBack(land, 1.2)), centre: CGPoint(x: panelX + 172 * U, y: 0.29 * Hd + 28 * U)) {
-                requestField(L, typed: typed, caret: caret)
-            }
-            let pa = ramp(t, tPath + 3 * beat + 0.2, tPath + 3 * beat + 0.4)
-            if pa > 0, let p = cam.pt(P(TIDE)) {
-                L.piece(alpha: pa, scale: lerp(0.9, 1, easeOutBack(pa, 1.4)), centre: CGPoint(x: p.x, y: p.y - 70 * U)) {
-                    pathPill(L, at: CGPoint(x: p.x, y: p.y - 86 * U))
-                }
-            }
-            let c = ramp(t, tReq, tReq + 0.1)
-            L.caption("Find the way to any request", alpha: c, dy: (1 - easeOut(c)) * 14 * U)
-        }
-    case ..<tButton:
-        // Bars 19 and 20: Booth mid-set, Now and Up Next; on the fill's downbeat Mixed In, and the gold moves on.
-        let pressT = tFill
-        let press = t < pressT ? 0 : exp(-(t - pressT) / 0.22)
-        let flip = ramp(t, pressT + 0.1, pressT + 0.45)
-        let hop2 = easeOut(ramp(t, pressT, pressT + 0.35))
-        f.look.routes = 0.16
-        f.look.gold = t < pressT ? [Hop(a: V, b: LTH)] : [Hop(a: V, b: LTH), Hop(a: LTH, b: LO, drawn: hop2, glow: 1 + 0.6 * press)]
-        f.look.lit = t < pressT ? [(LTH, LO, 1)] : [(LO, GH, ramp(t, pressT + 0.3, pressT + 0.5))]
-        f.look.goldStar = [LTH: 1 - ramp(t, pressT + 0.25, pressT + 0.4), LO: ramp(t, pressT + 0.25, pressT + 0.4)]
-        f.look.big = [LTH: 1 - flip, LO: 1, GH: flip]
-        f.look.bright = [LO: 1, GH: 1, TIDE: 1, LTH: 1]
-        f.look.flash = [LO: t > pressT + 0.35 ? exp(-(t - pressT - 0.35) / 0.18) : 0]
-        f.glass = true
-        f.ui = { L, cam in
-            L.label(cam, LTH, side: .below, size: 14, chip: false, alpha: 1 - ramp(t, tFill + 0.3, tFill + 0.8))
-            L.label(cam, LO, side: .below, size: 14, chip: false)
-            L.label(cam, GH, side: .below, size: 14, chip: false, alpha: ramp(t, tButton - 0.75, tButton - 0.45))
-            let land = ramp(t, tBooth, tBooth + 0.3)
-            L.piece(alpha: clamp(land * 7), scale: lerp(0.94, 1, easeOutBack(land, 1.2)), centre: CGPoint(x: panelX + 0.4 * Wd, y: 0.28 * Hd + 190 * U)) {
-                boothPanel(L, t, flip: flip, press: press)
-            }
-            let c = ramp(t, tBooth, tBooth + 0.1)
-            L.caption("Your next mix, mid-set", alpha: c, dy: (1 - easeOut(c)) * 14 * U)
-        }
-    case ..<tCard:
-        // The G minor button: A5's sign-off on the dimmed sky. The star climbs the r's arm on beat 2, flies over
-        // "hop" and lands as the full stop on beat 4.
-        f.look.routes = 0.3
-        f.look.gold = [Hop(a: V, b: D)] + (0..<4).map { Hop(a: PATH[$0], b: PATH[$0 + 1]) }
-        f.look.dim = 0.5
-        f.ui = { L, _ in signOff(L, t) }
-    default:
-        // The end card: plain A with its line, Apple's badge, the price line. It holds as the ring-out fades.
-        f.look.routes = 0.3
-        f.look.gold = [Hop(a: V, b: D)] + (0..<4).map { Hop(a: PATH[$0], b: PATH[$0 + 1]) }
-        f.look.dim = 0.78
-        f.ui = { L, _ in endCard(L, t) }
+        if t > tBooth && t < T(19, 2) { boothPage(layer, t) }
+        if t > tReq && t < T(19, 2) { requestPage(layer, t) }
+        // The words.
+        layer.caption("Never lose a mix that worked", t, 0.08, tDrop + 0.05)
+        layer.caption("Your transitions, mapped", t, T(13, 2), T(15, 3.5))
+        layer.caption("Your next mix, mid-set", t, T(16, 0.25), T(17, 3.5))
+        layer.caption("Find the way to any request", t, T(18, 0.25), T(20, 3.25))
+        if t >= tButton - 0.05 { signOff(layer, t) }
     }
     return f
 }
@@ -505,15 +441,18 @@ func compose(_ t: Double) -> Frame {
 
 let badge: CGImage? = loadImage("build/video/badge-black.png")
 
+/// The G minor button: A5 comes into focus on the softened sky; the star climbs the r's arm on beat 2, flies over
+/// "hop" and lands as the full stop on beat 4.
 func signOff(_ L: Layer, _ t: Double) {
-    let ctx = L.ctx
-    let s = Wd, cap = s * 0.07
-    let g = lockup(centre: CGPoint(x: Wd / 2, y: Hd * 0.4), cap: cap, line: false, sting: true)
+    let cap = Wd * 0.07, centre = CGPoint(x: Wd / 2, y: Hd * 0.4)
+    let g = lockup(centre: centre, cap: cap, line: false, sting: true)
     let k = g.k
     func at(_ p: CGPoint) -> CGPoint { CGPoint(x: g.name.x + p.x * k, y: g.name.y - p.y * k) }
-    let inA = ramp(t, tButton, tButton + 0.16)
-    let climb0 = tButton + beat, climb1 = climb0 + 0.22, land = tButton + 3 * beat
-    L.piece(alpha: inA, scale: lerp(1.035, 1, easeOut(ramp(t, tButton, tButton + 0.7))), centre: CGPoint(x: Wd / 2, y: Hd * 0.4)) {
+    let climb0 = tButton + beat, climb1 = climb0 + 0.22, landT = tButton + 3 * beat
+    let l = lens(t - tButton + 0.02, blur: 34 * p1, inTime: 0.7, grow: 0.03)
+    let rect = CGRect(x: g.icon.minX - Y(30), y: g.icon.minY - Y(30), width: g.name.x + stop.width * k - g.icon.minX + Y(90), height: g.icon.height + Y(60))
+    L.focus(alpha: l.alpha, blur: l.blur, scale: l.scale, centre: centre, rect: rect) {
+        let ctx = L.ctx
         drawImage(ctx, logoIcon, in: g.icon)
         fillUnits(ctx, hopBase, at: g.name, k: k, white)
         // The arm draws on behind the star as it climbs out of the r.
@@ -530,6 +469,7 @@ func signOff(_ L: Layer, _ t: Double) {
             ctx.restoreGState()
         }
     }
+    let ctx = L.ctx
     // The star: out of the r on beat 2, up the arm, over "hop", down as the full stop on beat 4.
     guard t >= climb0, let last = armLine.last else { return }
     let end = CGPoint(x: stop.cx, y: stop.cy)
@@ -545,51 +485,67 @@ func signOff(_ L: Layer, _ t: Double) {
             return CGPoint(x: armLine[i].x + (armLine[i + 1].x - armLine[i].x) * f, y: armLine[i].y + (armLine[i + 1].y - armLine[i].y) * f)
         }
         // Up and over, slowing at the top, quickening down into the stop, then a soft landing.
-        let v = ramp(tt, climb1, land)
+        let v = ramp(tt, climb1, landT)
         return flight(v < 1 ? 1 - pow(1 - v, 1.6) * (1 - 0.15 * v) : 1)
     }
     let r = stop.r * k
     // A short trail while it flies, gone the moment it lands.
-    if t < land + 0.05 {
+    if t < landT + 0.05 {
         let pts = stride(from: 0.0, through: 0.14, by: 0.01).map { at(pos(max(climb0, t - $0))) }
         for i in 1..<pts.count {
-            let a = (1 - Double(i) / Double(pts.count)) * (1 - ramp(t, land - 0.05, land + 0.05))
+            let a = (1 - Double(i) / Double(pts.count)) * (1 - ramp(t, landT - 0.05, landT + 0.05))
             ctx.setStrokeColor(starGold.cg(0.55 * a)); ctx.setLineWidth(r * 1.5 * (1 - Double(i) / Double(pts.count)) + 1)
             ctx.setLineCap(.round)
             ctx.move(to: pts[i - 1]); ctx.addLine(to: pts[i]); ctx.strokePath()
         }
     }
-    let flare = t > land ? exp(-(t - land) / 0.22) : 0
+    let flare = t > landT ? exp(-(t - landT) / 0.22) : 0
     let grow = lerp(0.55, 1, easeOut(ramp(t, climb0, climb1 + 0.1)))
     logoStar(ctx, at(pos(t)), r: r * grow * (1 + 0.15 * flare), flare: flare)
 }
 
+/// Plain A with its line, Apple's badge and the price line, cut to on bar 22 and held through the ring-out.
 func endCard(_ L: Layer, _ t: Double) {
     let ctx = L.ctx
-    let fade = 1 - smooth(ramp(t, tOut - 0.7, tOut))
-    let s = Wd, cx = Wd / 2, midY = Hd * 0.4
-    let cap = s * 0.0624
+    let fade = 1 - smooth(ramp(t, tOut - 0.45, tOut))
+    let cx = Wd / 2, midY = Hd * 0.42
+    let cap = Wd * 0.0624
     let bh = Hd * 0.045, air = bh * 0.8, under = air + bh * 1.5 + bh * 0.36
     let size = lockup(centre: .zero, cap: cap, line: true).icon
     let c = CGPoint(x: cx, y: midY - (size.height + under) / 2 + size.height / 2)
-    let inA = ramp(t, tCard, tCard + 0.12)
-    L.piece(alpha: inA * fade, scale: lerp(0.98, 1, easeOut(ramp(t, tCard, tCard + 0.6))), centre: CGPoint(x: cx, y: midY)) {
-        let box = drawPlainA(ctx, centre: c, cap: cap, line: true)
-        if let b = badge {
-            let bw = bh * 119.66407 / 40, top = box.maxY + air
-            drawImage(ctx, b, in: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh))
-            text(ctx, "Free to start, on iPhone, iPad and Mac", cx, top + bh * 1.5 + bh * 0.3, sf(bh * 0.3), white, 0.6, align: 0.5)
+    ctx.saveGState(); ctx.setAlpha(fade); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+    let box = drawPlainA(ctx, centre: c, cap: cap, line: true)
+    let top = box.maxY + air
+    if let b = badge {
+        let bw = bh * 119.66407 / 40
+        let l = lens(t - tCard - 0.12, blur: 12 * p1, inTime: 0.35, grow: 0)
+        L.focus(alpha: l.alpha, blur: l.blur, centre: CGPoint(x: cx, y: top + bh / 2), rect: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh)) {
+            drawImage(L.ctx, b, in: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh))
         }
     }
-    if fade < 1 {
-        ctx.setFillColor(CGColor(gray: 0, alpha: 1 - fade)); ctx.fill(CGRect(x: 0, y: 0, width: Wd, height: Hd))
+    let l2 = lens(t - tCard - 0.24, blur: 12 * p1, inTime: 0.35, grow: 0)
+    let ly = top + bh * 1.5 + bh * 0.3
+    L.focus(alpha: l2.alpha, blur: l2.blur, centre: CGPoint(x: cx, y: ly), rect: CGRect(x: 0, y: ly - bh, width: Wd, height: bh * 1.5)) {
+        text(L.ctx, "Free to start, on iPhone, iPad and Mac", cx, ly, sf(bh * 0.3), white, 0.6, align: 0.5)
     }
+    ctx.endTransparencyLayer(); ctx.restoreGState()
+    if fade < 1 { ctx.setFillColor(CGColor(gray: 0, alpha: 1 - fade)); ctx.fill(CGRect(x: 0, y: 0, width: Wd, height: Hd)) }
 }
 
 // MARK: - Render
 
-// --names prints the map's names and their sides, for checking the wide shot's labels.
+// --names prints the wide map's names, for checking them.
 if argv.contains("--names") { print(mapNames.map { (name($0.0), $0.1) }); exit(0) }
+// --probe prints the camera, frame by frame, for checking the moves are smooth.
+if argv.contains("--probe") {
+    for n in 0..<frames {
+        let t = (Double(n) + 0.5) / FPS, (o, _) = camera(t), c = o.cam
+        let v = c.pt(P(V)) ?? .zero
+        print(String(format: "%.4f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.1f %.1f", t, c.pos.x, c.pos.y, c.pos.z, o.look.x, o.look.y, o.look.z,
+                     o.dist, o.az, o.el, v.x, v.y))
+    }
+    exit(0)
+}
 let outDir = arg("--out") ?? "build/video/social/frames"
 try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
 let from = Int(arg("--from") ?? "0") ?? 0, to = Int(arg("--to") ?? "\(frames)") ?? frames
@@ -608,10 +564,11 @@ for n in (only ?? Array(from..<to)) where n % every == part {
     let f = compose(t)
     drawClouds(clouds, f.cam, opacity: f.look.clouds)
     laydown(clouds, into: canvas)
+    drawLane(canvas, f.cam, f.look)
     drawStarsAndDust(canvas, Shutter(now: f.cam, before: f.before), f.look, time: t)
     drawLines(canvas, f.cam, f.look)
+    canvas.blur(f.look.blur * u)
     finisher.run(canvas, into: out8, dim: f.look.dim, frame: n)
-    if f.glass { layer.frost() }
     f.ui(layer, f.cam)
     writePNG(layer.ctx.makeImage()!, String(format: "%@/%04d.png", outDir, n))
     count += 1

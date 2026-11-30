@@ -198,17 +198,44 @@ I check the previews at full size and the trailer at half size:
 
 ## The social cut, made (2026-11-30)
 
-The social cut is rendered: `build/video/social/starhop-social.mp4`, 1080 × 1920, 30 fps, 23.8 s, on the approved social edit (`starhop-v3-social-25`, 126 BPM). It follows `storyboard/social-v3.pdf` shot for shot. **Held for Nick**; nothing is posted, and it isn't in git until he passes it.
+`build/video/social/starhop-social.mp4`: 1080 × 1920, 30 fps, 24.9 s, H.264 high (CRF 16, BT.709), AAC 256k. **Held for Nick**; nothing is posted, and the file isn't in git.
 
-How it's made, all headless:
-- `Tools/video/scene.py` exports the boards' own galaxy (the same seed, stars, lines, clouds and names as `previz.py` and `frames.py`) and each board frame's camera as a key, to `build/video/scene.json`.
-- `Tools/video/film/` is a Swift renderer: `kit.swift` draws the sky (clouds in the boards' wash, dust and stars with depth of field and motion blur, the lines and the gold hop) in linear light, then blooms, tonemaps and vignettes it; `ui.swift` draws the app's pieces on top (glass panels, SF Pro and SF Symbols, the demo covers, Starhop Semibold captions with a faint drop shadow, the logo); `main.swift` is the cut, timed from the music's bar map.
-- `Tools/video/build.sh` runs it all: the scene, the renderer in six processes (about 70 s for 714 frames), the stems mixed to one track, then the encode (H.264 high, CRF 16, BT.709, AAC 256k, fast start).
+### The second cut, on Nick's notes
 
-The panels are drawn to the app's specs from the demo library, not screen recordings, so every word and number is the demo store's. What changed from the board, by eye:
-- The map's pull back swings round (to −160°) and widens a little, so the gold hop stays in frame the whole way out; the look slides later in the move.
-- Velvet Static's and Tidewater's names change side where the board's would crop at the frame's edge; any name near the edge fades.
-- On Mixed In, Booth's card cross-dissolves to its next state (the lead, 2026-11-30: the first render faded out then in, and the card stood empty for a few frames). The card's frame and labels stay put; the two states overlap for about three frames. In the code; the file is re-rendered with Nick's notes.
-- The star's landing on the full stop swells its own glow for a moment. No lens flares, light leaks or glows beyond the stars' own light.
+Nick on the first render (23.8 s): "Pacing is rushed, so text doesn't get a readable amount of time"; the movement round the stars "is not nearly smooth or intentional enough, and it actually doesn't move enough to get close to the path when that lights up"; "2 or so more seconds before the drop, to establish"; and, the sky apart, the motion design read as "default claude", short of the app. So the cut was rebuilt, not retimed:
 
-Checked: every hard cut lands on its beat's frame (57, 229, 286, 400, 514, 571); each frame is sampled at its centre, so the drop's frame shows the drop; the pull back is one smooth move; the drop's onset in the file is at 1.905 s, as in the music; −13 LUFS integrated, −1.3 dBFS peak. Only demo songs and artists appear.
+- **Room before the drop.** The music opens one beat before bar 11, on the sync take, and joins the approved edit at bar 12 (`Tools/video/music.py`): the drop moves from 1.90 s to 4.29 s. The camera glides in over the disc for that time, and the build is the app's own: the Jot sheet rises on bar 11's third beat, a flame is set on each beat of bar 12, Save on the beat of air before the drop.
+- **Four captions, each up 3.5 to 5.3 s**, where there were six at about 1.9: "Never lose a mix that worked", "Your transitions, mapped", "Your next mix, mid-set", "Find the way to any request". Try Next's line went; the end card's "Know what to play next" says it. One size for all four (the widest fits on one line), straight on the picture with a faint shadow.
+- **One camera move, never a cut** until the end card. Each stage takes over from the last with an ease that starts and lands. The view never moves faster than about two of its own widths a second (measured off the camera's path; the first cut's glide into Booth was three, its cuts infinite). Where nothing happens, on the sheet and on Booth while you read, the camera all but holds: "Nothing moves when nothing happened" (art-bar.md).
+- **The camera rides the route.** When the path is found it dives to Glasshouse and follows the light hop by hop, close behind and above it, on a path smoothed over 0.3 s each way so it surges and settles with each hop instead of jolting; then it cranes up over the whole route into the sign-off.
+- **The app's pieces move as the app moves them.** The Jot sheet is the demo capture itself (`Tools/video/sprites.py` lifts its flames and Save's word out so they can animate): each flame set with FlameRating's replace and the symbol's bounce, Save pressed to 97% and replaced by a checkmark. Booth is drawn to its redesign (booth.md): type on black, songs led by their key-coloured stars, no card, rail, chip or pill, the out cue gold because Now is within 30 s of it. Mixed In draws its arc in 0.3 s, then Glasshouse rises into Now on Booth's spring (0.4 s, damping 0.85) and "Pick what's next" takes its place, the arc resting at 40% with no Up Next. Request types "Velvet" on the sixteenths, finds Velvet Static, and shows "Path to Velvet Static, 3 hops". The springs and eases are the app's (Motion.swift, Booth's).
+- **The lens is the one transition.** Words and pieces come into focus and go out of it, as the sky does behind them: soft behind the sheet; almost black behind Booth, the one place the night goes black because the room is; back in focus as the path is found; out of focus again for A5.
+- **The map is traced, not shown.** On the drop the gold hop draws Velvet Static to Dovetail, and the map's lines draw outward from it across the galaxy, each from its nearer star, as the camera pulls back; names come up as the wave reaches them, in the quiet half of the frame. The route lights in its keys' colours with its lane of cloud (nebula-moments.md).
+- **Gone:** the glass cards, tinted key chips and pills, overshooting pops, twinkling, and every star pulsing on every kick. The sky answers three hits only: the drop, Mixed In and the button.
+
+### The beat map
+
+| Time (s) | Bar | What happens |
+|---|---|---|
+| 0.00 | 10, beat 4 | The kick. Far out and low over the disc, banked, gliding in and levelling over Velvet Static and Dovetail. "Never lose a mix that worked" comes into focus. |
+| 1.43 | 11, beat 3 | Jot a Transition rises; the sky goes soft. |
+| 2.38 to 3.57 | 12 | A flame set on beats 1, 2, 3 and the and of 3. |
+| 3.81 | 12, beat 4 | Save. |
+| 4.29 | 13 | The drop. The sheet goes, the gold hop draws, the lines trace out and the camera pulls back over the whole map. "Your transitions, mapped" at 5.24. |
+| 9.05 to 11.43 | 15 to 16 | Down toward Tidewater; the room goes dark and Booth comes into focus a group a beat (10.24, 10.71, 11.19). "Your next mix, mid-set" at 10.12. |
+| 11.90 | 17 | The vocal hook: Mixed In. |
+| 13.81 | 18 | Request. "Find the way to any request" at 13.93. The path is found on beat 4 (15.24): the sky comes back into focus and the camera dives. |
+| 15.71, 16.67, 17.62 | 19 to 20 | The route lights, Glasshouse to Low Orbit, Last Tram Home and Velvet Static, which is ringed; the camera rides it. |
+| 18.33 | 20 | The crane up over the route. |
+| 19.52 | 21 | The button: the sky out of focus, A5 into it; the star lands as the full stop on beat 4. |
+| 21.43 | 22 | Cut to plain A's end card, the badge and "Free to start, on iPhone, iPad and Mac", held through the ring-out; black by 24.9. |
+
+### How it's made
+
+All headless, `Tools/video/build.sh`, about 75 s:
+- `scene.py` exports the boards' own galaxy and cameras to `build/video/scene.json`.
+- `sprites.py` cuts the Jot sheet from the demo capture (`build/storeshots/raw/phone/07-jot-down.png`, `-StarhopDemoStore YES`).
+- `music.py` makes the 24.9 s mix from the music v3 stems.
+- `film/` renders it: `kit.swift` the sky in linear light (clouds in the boards' wash, dust and stars with depth of field and shutter blur, the lines, the route and its lane, a lens blur that grows smoothly), `ui.swift` the app's pieces, the captions and the logo, `main.swift` the cut from the music's bar map. Then the encode, 1 dB under the mix.
+
+Checked: the drop's first frame is the first after 4.286 s, where the music drops; every flame, press and hop lands on its beat; frame-to-frame change spikes only at the cut to the end card (in the first pass, clouds popped as the camera flew through them; they fade now); no caption is up less than 3.4 s; Booth never empties. −14.1 LUFS integrated, −2.0 dBTP. Only demo songs and artists appear, and nothing adds a box, chip or plate to the app's own pieces.

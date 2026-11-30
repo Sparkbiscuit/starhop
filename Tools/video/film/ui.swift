@@ -1,8 +1,15 @@
-// What goes over the galaxy: pieces of the app as glass, names on the stars, the captions, the logo. Drawn y-down in
-// display light on the finished galaxy, in the app's own type (SF Pro, SF Mono, SF Symbols) and colours. Every
-// name is the demo library's (Tools/storeshots/demo), every word on a panel the app's own.
+// What goes over the galaxy: the app's own pieces, the names on the stars, the captions, the logo. Drawn y-down in
+// display light on the finished galaxy, in the app's own type (SF Pro, SF Mono, SF Symbols) and colours. Every name
+// is the demo library's (Tools/storeshots/demo), every word the app's own.
+//
+// The film's one transition is the lens's: words and pieces come into focus and go out of it, as the sky does
+// behind them. Nothing pops, bounces in or slides up from nowhere; where the app moves something (a flame set, a
+// sheet raised, Up Next rising into Now) it moves as the app moves it, with the app's own springs.
 import AppKit
 import CoreText
+
+/// One pixel of the 1080-wide frame, at whatever size this render is.
+let p1 = Wd / 1080
 
 // MARK: - Type
 
@@ -38,10 +45,15 @@ func text(_ ctx: CGContext, _ s: String, _ x: Double, _ y: Double, _ f: CTFont, 
     ctx.restoreGState()
     return w
 }
-/// Small capitals as the app sets its section heads: "TRY NEXT", "UP NEXT", "NOW".
-@discardableResult
-func caps(_ ctx: CGContext, _ s: String, _ x: Double, _ y: Double, size: Double, _ c: RGB = ink2, _ a: Double = 1, align: Double = 0) -> Double {
-    text(ctx, s.uppercased(), x, y, sf(size, .semibold), c, a, align: align, tracking: size * 0.08)
+/// Words broken to a width, greedily, as the app's labels wrap.
+func wrap(_ s: String, _ f: CTFont, _ maxW: Double) -> [String] {
+    var out: [String] = [], cur = ""
+    for w in s.split(separator: " ").map(String.init) {
+        let next = cur.isEmpty ? w : cur + " " + w
+        if width(next, f) > maxW && !cur.isEmpty { out.append(cur); cur = w } else { cur = next }
+    }
+    if !cur.isEmpty { out.append(cur) }
+    return out
 }
 
 // MARK: - Images
@@ -60,14 +72,6 @@ func loadImage(_ path: String, max: Int? = nil) -> CGImage? {
                                                            kCGImageSourceCreateThumbnailFromImageAlways: true] as CFDictionary)
     }
     return CGImageSourceCreateImageAtIndex(src, 0, nil)
-}
-var coverCache: [String: CGImage] = [:]
-func cover(_ title: String) -> CGImage? {
-    let slug = song(title).slug
-    if let c = coverCache[slug] { return c }
-    let img = loadImage("\(scene.covers)/\(slug).png", max: Int(160 * u))
-    coverCache[slug] = img
-    return img
 }
 
 /// An SF Symbol in one colour, rendered at twice its size so it stays crisp; the size it draws at is its own.
@@ -95,66 +99,33 @@ func symbol(_ name: String, _ pt: Double, _ weight: NSFont.Weight = .regular, _ 
 }
 /// Draws a symbol centred at c, scaled by k.
 func drawSymbol(_ ctx: CGContext, _ s: Symbol?, centre c: CGPoint, scale k: Double = 1, alpha: Double = 1) {
-    guard let s else { return }
+    guard let s, alpha > 0.002 else { return }
     let w = s.size.width * k, h = s.size.height * k
     ctx.saveGState(); ctx.setAlpha(alpha)
     drawImage(ctx, s.img, in: CGRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h))
     ctx.restoreGState()
 }
+/// An image centred at c at its size times k.
+func drawSprite(_ ctx: CGContext, _ img: CGImage, centre c: CGPoint, size: CGSize, scale k: Double = 1, alpha: Double = 1) {
+    guard alpha > 0.002, k > 0.001 else { return }
+    let w = size.width * k, h = size.height * k
+    ctx.saveGState(); ctx.setAlpha(alpha)
+    drawImage(ctx, img, in: CGRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h))
+    ctx.restoreGState()
+}
 
-// MARK: - The layer and its glass
+// MARK: - The layer, and the lens
 
-/// The display-light frame the panels are drawn on, and a frosted copy of the galaxy for their glass.
+/// The display-light frame everything is drawn on. `ctx` is where drawing goes now: the frame, or a piece being
+/// drawn on its own so it can be taken out of focus as one.
 final class Layer {
-    let ctx: CGContext
+    var ctx: CGContext
     let px: UnsafeMutablePointer<UInt8>
-    var frosted: CGImage? = nil
-    /// Maps a panel's own coordinates onto the frame while it moves, so its glass frosts what's really behind it.
-    var panel = CGAffineTransform.identity
     init(_ px: UnsafeMutablePointer<UInt8>) {
         self.px = px
         ctx = CGContext(data: px, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: sRGB,
                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.translateBy(x: 0, y: Hd); ctx.scaleBy(x: 1, y: -1)
-    }
-    /// A frosted copy of what's on the frame now (the galaxy, before any panel): three box passes, about a 13-unit blur.
-    func frost() {
-        let n = W * H * 4
-        var a = [UInt8](repeating: 0, count: n), b = [UInt8](repeating: 0, count: n)
-        a.withUnsafeMutableBufferPointer { $0.baseAddress!.update(from: px, count: n) }
-        let radius = Int(15 * u)
-        func boxH(_ s: [UInt8], _ d: inout [UInt8]) {
-            for y in 0..<H {
-                var acc = [Int](repeating: 0, count: 3)
-                let row = y * W * 4
-                for x in -radius...radius { let xx = min(W - 1, max(0, x)); for c in 0..<3 { acc[c] += Int(s[row + xx * 4 + c]) } }
-                let span = 2 * radius + 1
-                for x in 0..<W {
-                    for c in 0..<3 { d[row + x * 4 + c] = UInt8(acc[c] / span) }
-                    d[row + x * 4 + 3] = 255
-                    let out = max(0, x - radius), inn = min(W - 1, x + radius + 1)
-                    for c in 0..<3 { acc[c] += Int(s[row + inn * 4 + c]) - Int(s[row + out * 4 + c]) }
-                }
-            }
-        }
-        func boxV(_ s: [UInt8], _ d: inout [UInt8]) {
-            for x in 0..<W {
-                var acc = [Int](repeating: 0, count: 3)
-                for y in -radius...radius { let yy = min(H - 1, max(0, y)); for c in 0..<3 { acc[c] += Int(s[(yy * W + x) * 4 + c]) } }
-                let span = 2 * radius + 1
-                for y in 0..<H {
-                    for c in 0..<3 { d[(y * W + x) * 4 + c] = UInt8(acc[c] / span) }
-                    d[(y * W + x) * 4 + 3] = 255
-                    let out = max(0, y - radius), inn = min(H - 1, y + radius + 1)
-                    for c in 0..<3 { acc[c] += Int(s[(inn * W + x) * 4 + c]) - Int(s[(out * W + x) * 4 + c]) }
-                }
-            }
-        }
-        for _ in 0..<2 { boxH(a, &b); boxV(b, &a) }
-        let data = Data(a) as CFData
-        frosted = CGImage(width: W, height: H, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: W * 4, space: sRGB,
-                          bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                          provider: CGDataProvider(data: data)!, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
     /// Draws `body` as one piece: faded by alpha, scaled by k about its centre, moved by dy.
@@ -163,154 +134,101 @@ final class Layer {
         ctx.saveGState()
         ctx.setAlpha(alpha)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        let t = CGAffineTransform(translationX: centre.x, y: centre.y + dy).scaledBy(x: k, y: k).translatedBy(x: -centre.x, y: -centre.y)
-        ctx.concatenate(t)
-        let before = panel
-        panel = t.concatenating(panel)
+        ctx.concatenate(CGAffineTransform(translationX: centre.x, y: centre.y + dy).scaledBy(x: k, y: k).translatedBy(x: -centre.x, y: -centre.y))
         body()
-        panel = before
         ctx.endTransparencyLayer()
         ctx.restoreGState()
     }
 
-    /// Liquid Glass, as the boards drew it: what's behind, blurred and darkened, a sheen, a rim brighter at the top.
-    func glass(_ r: CGRect, radius: Double, tint: Double = 0.5, lift: Bool = true) {
-        let path = CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)
-        if lift {
-            ctx.saveGState()
-            ctx.setShadow(offset: CGSize(width: 0, height: -10 * u), blur: 26 * u, color: CGColor(gray: 0, alpha: 0.55))
-            ctx.addPath(path); ctx.setFillColor(CGColor(gray: 0, alpha: 1)); ctx.fillPath()
-            ctx.restoreGState()
-        }
+    /// Draws `body` (which keeps inside `rect`) as one piece through the lens: out of focus by `blur` pixels (about a
+    /// gaussian's sigma), faded, scaled about `centre`.
+    func focus(alpha: Double, blur: Double, scale k: Double = 1, centre: CGPoint, rect: CGRect, _ body: () -> Void) {
+        if alpha <= 0.002 { return }
+        if blur < 0.3 { piece(alpha: alpha, scale: k, centre: centre, body); return }
+        let m = (blur * 3.2 + 4).rounded(.up)
+        let r = rect.insetBy(dx: -m, dy: -m).integral
+        let w = Int(r.width), h = Int(r.height)
+        guard w > 0, h > 0, let off = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: sRGB,
+                                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+        off.translateBy(x: 0, y: Double(h)); off.scaleBy(x: 1, y: -1)
+        off.translateBy(x: -r.minX, y: -r.minY)
+        let frame = ctx
+        ctx = off
+        body()
+        ctx = frame
+        // The shared blur (kit.swift), on the piece's premultiplied pixels, so its edges darken nothing.
+        let n = w * h * 4, bytes = off.data!.assumingMemoryBound(to: UInt8.self)
+        let fl = UnsafeMutablePointer<Float>.allocate(capacity: n)
+        defer { fl.deallocate() }
+        for i in 0..<n { fl[i] = Float(bytes[i]) }
+        blurRGBA(fl, w: w, h: h, sigma: blur)
+        for i in 0..<n { bytes[i] = UInt8(max(0, min(255, fl[i] + 0.5))) }
+        guard let img = off.makeImage() else { return }
         ctx.saveGState()
-        ctx.addPath(path); ctx.clip()
-        if let f = frosted {
-            ctx.saveGState()
-            ctx.concatenate(panel.inverted())
-            drawImage(ctx, f, in: CGRect(x: 0, y: 0, width: Wd, height: Hd))
-            ctx.restoreGState()
-        }
-        ctx.setFillColor(hex(0x0B1020).cg(tint)); ctx.fill(r)
-        let sheen = CGGradient(colorsSpace: sRGB, colors: [white.cg(0.15), white.cg(0.04), white.cg(0.06)] as CFArray, locations: [0, 0.4, 1])!
-        ctx.drawLinearGradient(sheen, start: CGPoint(x: r.midX, y: r.minY), end: CGPoint(x: r.midX, y: r.maxY), options: [])
-        ctx.restoreGState()
-        // The rim: brighter at the top left.
-        ctx.saveGState()
-        ctx.addPath(path); ctx.setLineWidth(1.2 * u); ctx.replacePathWithStrokedPath(); ctx.clip()
-        let rim = CGGradient(colorsSpace: sRGB, colors: [white.cg(0.6), white.cg(0.12), white.cg(0.26)] as CFArray, locations: [0, 0.5, 1])!
-        ctx.drawLinearGradient(rim, start: CGPoint(x: r.minX, y: r.minY), end: CGPoint(x: r.minX + r.width * 0.3, y: r.maxY), options: [])
-        ctx.restoreGState()
-    }
-    func fill(_ r: CGRect, radius: Double, _ c: RGB, _ a: Double) {
-        ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil))
-        ctx.setFillColor(c.cg(a)); ctx.fillPath()
-    }
-    func coverArt(_ title: String, _ r: CGRect, radius: Double) {
-        guard let img = cover(title) else { return }
-        ctx.saveGState()
-        ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil)); ctx.clip()
+        ctx.setAlpha(alpha)
+        ctx.concatenate(CGAffineTransform(translationX: centre.x, y: centre.y).scaledBy(x: k, y: k).translatedBy(x: -centre.x, y: -centre.y))
         drawImage(ctx, img, in: r)
         ctx.restoreGState()
     }
 }
 
-// MARK: - The app's small pieces
-
-func song(forKey k: String) -> String {
-    // The key's colour, as the Star Map's chips have it (the A ring on dark, the B ring lighter).
-    let a: [Int: UInt32] = [1: 0x0BC7A6, 2: 0x68C36D, 3: 0xA8B532, 4: 0xD6A20A, 5: 0xF28E42, 6: 0xFB817A, 7: 0xF37FB0,
-                            8: 0xDA87DE, 9: 0xB296FF, 10: 0x81A8FF, 11: 0x22B8FB, 12: 0x0DC1D0]
-    let n = Int(k.dropLast()) ?? 1
-    var c = hex(a[n] ?? 0xFFFFFF)
-    if k.hasSuffix("B") { c = mix(c, white, 0.35) }
-    return String(format: "#%02X%02X%02X", Int(c.r * 255), Int(c.g * 255), Int(c.b * 255))
-}
-func keyColour(_ k: String) -> RGB { hex(song(forKey: k)) }
-
-extension Layer {
-    /// A key chip: the key's colour, tinted behind, its code in the key's colour.
-    @discardableResult
-    func chip(_ x: Double, _ cy: Double, _ key: String, size: Double, mono: Bool = false) -> Double {
-        let f = mono ? sfMono(size, .semibold) : sf(size, .semibold)
-        let tw = width(key, f)
-        let w = tw + size * 0.85, h = size * 1.5
-        fill(CGRect(x: x, y: cy - h / 2, width: w, height: h), radius: h * 0.26, keyColour(key), 0.2)
-        text(ctx, key, x + w / 2, cy + size * 0.36, f, mix(keyColour(key), white, 0.25), align: 0.5)
-        return w
+/// A piece's way into focus and out of it, `t` seconds after it was asked in and `out` seconds after it was asked
+/// out (negative: not yet): its alpha, blur in pixels, and scale.
+struct Lens { var alpha, blur, scale: Double }
+func lens(_ t: Double, out: Double = -1, blur b: Double = 22, inTime: Double = 0.5, outTime: Double = 0.4, grow: Double = 0.03) -> Lens {
+    if t <= 0 { return Lens(alpha: 0, blur: b, scale: 1 + grow) }
+    let i = Bezier(0.2, 0, 0, 1)(t / inTime)
+    var l = Lens(alpha: clamp(t / (inTime * 0.6)), blur: b * (1 - i), scale: 1 + grow * (1 - i))
+    l.alpha = Bezier(0.3, 0, 0.2, 1)(l.alpha)
+    if out > 0 {
+        let o = Bezier(0.5, 0, 0.75, 0)(out / outTime)
+        l.alpha *= 1 - o; l.blur += b * 0.8 * o
     }
-    /// A grey pill, as the mix chips are: "Relative", "≈+0.8%".
-    @discardableResult
-    func pill(_ x: Double, _ cy: Double, _ label: String, size: Double, _ c: RGB = white, fillAlpha: Double = 0.1) -> Double {
-        let f = sf(size, .semibold), w = width(label, f) + size * 1.1, h = size * 1.6
-        if fillAlpha > 0 { fill(CGRect(x: x, y: cy - h / 2, width: w, height: h), radius: h * 0.3, c, fillAlpha) }
-        text(ctx, label, x + w / 2, cy + size * 0.36, f, c, 0.92, align: 0.5)
-        return w
-    }
-    /// The flames, as FlameRating draws them: the set ones `flame.fill` in StarGold, the rest `flame` in ink3. `pop`
-    /// gives each set flame its landing (0 to 1, the scale overshooting as it fills).
-    func flames(_ x: Double, _ cy: Double, of n: Int, set: [Double], pt: Double, gap: Double) {
-        for k in 0..<n {
-            let c = CGPoint(x: x + Double(k) * gap + pt * 0.5, y: cy)
-            let s = k < set.count ? set[k] : 0
-            if s <= 0 {
-                drawSymbol(ctx, symbol("flame", pt, .regular, ink3), centre: c)
-            } else {
-                let pop = s < 1 ? easeOutBack(s, 2.2) : 1
-                if s < 1 { drawSymbol(ctx, symbol("flame", pt, .regular, ink3), centre: c, alpha: 1 - clamp(s * 3)) }
-                let k2 = lerp(0.4, 1, pop)
-                drawSymbol(ctx, symbol("flame.fill", pt, .regular, starGold), centre: c, scale: k2, alpha: clamp(s * 4))
-            }
-        }
-    }
-    /// The ⊗ that clears a Jot field.
-    func clearMark(_ c: CGPoint, size: Double) {
-        let r = size * 0.55
-        ctx.setFillColor(ink3.cg()); ctx.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-        drawSymbol(ctx, symbol("xmark", size * 0.46, .bold, hex(0x0E1420)), centre: c)
-    }
+    return l
 }
 
 // MARK: - Names on the stars
 
 enum Side { case right, left, below, above }
 extension Layer {
-    /// A star's name as the Star Map writes it, a key chip beside it when the key is the point, a soft shadow under it.
-    @discardableResult
-    func label(_ cam: Cam, _ i: Int, side: Side, size: Double = 15, chip showChip: Bool = true, alpha: Double = 1,
-               under: String? = nil, nameAlpha: Double = 0.94, gap extra: Double = 0) -> CGRect? {
-        guard alpha > 0.002, let p = cam.pt(P(i)) else { return nil }
-        let s = size * u, f = sf(s, .semibold)
-        let nm = name(i), key = scene.songs[i].key
-        let tw = width(nm, f)
-        let cs = s * 0.74
-        let cw = showChip ? width(key, sf(cs, .semibold)) + cs * 0.85 + 7 * u : 0
-        let Wl = tw + cw, gap = 13 * u
+    /// A star's name as the Star Map writes it: plain words beside the star, a faint shadow under them. `key` adds the
+    /// key's code after the name in the key's colour, as Booth sets keys: the code alone, no box.
+    func nameplate(_ cam: Cam, _ i: Int, alpha: Double, size: Double = 30, side: Side = .right, key showKey: Bool = false,
+                   ink: Double = 0.94) {
+        guard alpha > 0.002, let q = cam.project(P(i)) else { return }
+        let s = size * p1, f = sf(s, .medium), kf = sfMono(s * 0.8, .semibold)
+        let nm = name(i), k = scene.songs[i].key
+        let tw = width(nm, f), kw = showKey ? width(k, kf) + s * 0.42 : 0
+        let wl = tw + kw, gap = 24 * p1
         var x0 = 0.0, y = 0.0
         switch side {
-        case .right: x0 = p.x + gap; y = p.y + s * 0.35
-        case .left: x0 = p.x - gap - Wl; y = p.y + s * 0.35
-        case .above: x0 = p.x - Wl / 2; y = p.y - 15 * u - extra - (under != nil ? s * 1.2 : 0)
-        case .below: x0 = p.x - Wl / 2; y = p.y + 15 * u + extra + s * 0.78
+        case .right: x0 = q.x + gap; y = q.y + s * 0.36
+        case .left: x0 = q.x - gap - wl; y = q.y + s * 0.36
+        case .above: x0 = q.x - wl / 2; y = q.y - gap - s * 0.2
+        case .below: x0 = q.x - wl / 2; y = q.y + gap + s * 0.72
         }
         // A name that would run off the frame fades as it nears the edge instead of being cut.
-        let edge = clamp(min(x0 - 0.025 * Wd, 0.975 * Wd - (x0 + Wl)) / (24 * u) + 1)
-        if alpha * edge <= 0.002 { return nil }
+        let edge = clamp(min(x0 - 0.04 * Wd, 0.93 * Wd - (x0 + wl)) / (40 * p1) + 1)
+        let a = alpha * edge
+        if a <= 0.002 { return }
         ctx.saveGState()
-        ctx.setAlpha(alpha * edge)
+        ctx.setAlpha(a)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        ctx.setShadow(offset: CGSize(width: 0, height: -1.2 * u), blur: 7 * u, color: CGColor(gray: 0, alpha: 0.85))
-        text(ctx, nm, x0, y, f, ink1, nameAlpha)
-        if showChip { chip(x0 + tw + 7 * u, y - s * 0.34, key, size: cs) }
-        if let under { caps(ctx, under, x0, y + s * 1.2, size: 10.5 * u, starGold) }
+        ctx.setShadow(offset: CGSize(width: 0, height: -2 * p1), blur: 10 * p1, color: CGColor(gray: 0, alpha: 0.7))
+        text(ctx, nm, x0, y, f, ink1, ink)
+        if showKey { text(ctx, k, x0 + tw + s * 0.42, y, kf, keyColour(k)) }
         ctx.endTransparencyLayer()
         ctx.restoreGState()
-        return CGRect(x: x0, y: y - s, width: Wl, height: s * 1.4)
     }
-    /// A ring round a star: picked, or asked for.
-    func ring(_ cam: Cam, _ i: Int, radius: Double, alpha: Double, width w: Double = 1.6) {
-        guard let p = cam.pt(P(i)), alpha > 0.002 else { return }
-        ctx.setStrokeColor(white.cg(0.88 * alpha)); ctx.setLineWidth(w * u)
-        ctx.strokeEllipse(in: CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2))
+    /// The selection ring round a star, as Booth and the map draw Now's: a thin ring in boothInk, drawn on from the top.
+    func ring(_ cam: Cam, _ i: Int, radius r: Double, drawn: Double, alpha: Double = 1, width w: Double = 3) {
+        guard alpha > 0.002, drawn > 0.001, let p = cam.pt(P(i)) else { return }
+        ctx.saveGState()
+        ctx.setStrokeColor(white.cg(0.9 * alpha)); ctx.setLineWidth(w * p1); ctx.setLineCap(.round)
+        ctx.setShadow(offset: .zero, blur: 6 * p1, color: CGColor(gray: 0, alpha: 0.6 * alpha))
+        ctx.addArc(center: p, radius: r, startAngle: -.pi / 2, endAngle: -.pi / 2 + 2 * .pi * clamp(drawn), clockwise: false)
+        ctx.strokePath()
+        ctx.restoreGState()
     }
 }
 
@@ -325,28 +243,118 @@ func captionLines(_ s: String, _ f: CTFont, _ maxW: Double) -> [String] {
         let a = words[..<i].joined(separator: " "), b = words[i...].joined(separator: " ")
         let m = max(width(a, f), width(b, f))
         let score = m - (a.hasSuffix(",") ? 1e6 : 0)
-        if m <= maxW && score < bestW { best = [a, b]; bestW = score }
+        if m <= maxW && score < bestW && i > 1 && i < words.count - 1 { best = [a, b]; bestW = score }
     }
     return best ?? [s]
 }
+/// One size for every caption, the size the widest one-line caption fits at.
+let captionSize = 0.074 * 1080
 extension Layer {
     /// Big, in the face, straight on the picture: no band, no plate, a faint soft drop shadow (Nick, twice). 9:16:
-    /// under the apps' top bar, centred at a fifth of the height.
-    func caption(_ s: String, alpha: Double, dy: Double = 0) {
-        guard alpha > 0.002 else { return }
-        let size = Wd * 0.084, f = face(size), lh = size * 1.06
+    /// under the apps' top bar, centred at a fifth of the height. It comes into focus at `t0` and goes out at `t1`.
+    func caption(_ s: String, _ t: Double, _ t0: Double, _ t1: Double) {
+        let l = lens(t - t0, out: t - t1, blur: 26 * p1, inTime: 0.55, outTime: 0.4, grow: 0.025)
+        guard l.alpha > 0.002 else { return }
+        let size = captionSize * p1, f = face(size), lh = size * 1.08
         let ls = captionLines(s, f, Wd * 0.86)
-        let cy = Hd * 0.2 + dy
+        let cy = Hd * 0.2
+        let rect = CGRect(x: 0, y: cy - lh * 1.4, width: Wd, height: lh * 2.8)
+        focus(alpha: l.alpha, blur: l.blur, scale: l.scale, centre: CGPoint(x: Wd / 2, y: cy), rect: rect) {
+            ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.03), blur: size * 0.14, color: CGColor(gray: 0, alpha: 0.4))
+            let asc = CTFontGetAscent(f), desc = CTFontGetDescent(f)
+            var y = cy - Double(ls.count) * lh / 2 + (lh - (asc + desc)) / 2 + asc
+            for ln in ls { text(ctx, ln, Wd / 2, y, f, white, align: 0.5); y += lh }
+        }
+    }
+}
+
+// MARK: - Jot a Transition, the app's own sheet (Tools/video/sprites.py)
+
+let spriteDir = arg("--sprites") ?? "build/video/sprites"
+func sprite(_ n: String) -> CGImage {
+    guard let i = loadImage("\(spriteDir)/\(n).png") else { fatalError("no \(n).png in \(spriteDir): run Tools/video/sprites.py") }
+    return i
+}
+let jotGeo: [String: Any] = {
+    guard let d = try? Data(contentsOf: URL(fileURLWithPath: "\(spriteDir)/jot.json")),
+          let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { fatalError("no jot.json: run Tools/video/sprites.py") }
+    return j
+}()
+let jotSheetImg = sprite("jot-sheet"), flameOnImg = sprite("flame-on"), flameOffImg = sprite("flame-off"), saveWordImg = sprite("save-word")
+/// The capture is the phone's 3 pixels a point; on the film the sheet is 0.8 of the frame's width.
+let sheetK = 0.8 * Wd / 1206
+let sheetSize = CGSize(width: 1206 * sheetK, height: Double(jotSheetImg.height) * sheetK)
+
+extension Layer {
+    /// The sheet with its top at `top`. `flames` are when each flame was set (FlameRating: the outline replaced by the
+    /// filled flame, with the symbol's bounce); `saved` when Save was pressed (its word replaced by a checkmark).
+    func jotSheet(_ t: Double, top: Double, alpha: Double, flames: [Double], saved: Double) {
+        guard alpha > 0.002 else { return }
+        let x = (Wd - sheetSize.width) / 2
+        let r = CGRect(x: x, y: top, width: sheetSize.width, height: sheetSize.height)
+        let rad = 112 * sheetK
+        let path = CGPath(roundedRect: r, cornerWidth: rad, cornerHeight: rad, transform: nil)
         ctx.saveGState()
         ctx.setAlpha(alpha)
         ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-        ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.04), blur: size * 0.16, color: CGColor(gray: 0, alpha: 0.45))
-        let asc = CTFontGetAscent(f), desc = CTFontGetDescent(f)
-        var y = cy - Double(ls.count) * lh / 2 + (lh - (asc + desc)) / 2 + asc
-        for l in ls { text(ctx, l, Wd / 2, y, f, white, align: 0.5); y += lh }
+        // Lifted off the sky: a long soft shadow under it, then the sheet, then its hairline edge.
+        ctx.saveGState()
+        ctx.setShadow(offset: CGSize(width: 0, height: -24 * p1), blur: 70 * p1, color: CGColor(gray: 0, alpha: 0.75))
+        ctx.addPath(path); ctx.setFillColor(hex(0x06091A).cg()); ctx.fillPath()
+        ctx.restoreGState()
+        drawImage(ctx, jotSheetImg, in: r)
+        ctx.addPath(path); ctx.setStrokeColor(white.cg(0.13)); ctx.setLineWidth(1.5 * p1); ctx.strokePath()
+        // The flames.
+        let fs = (jotGeo["flameSprite"] as! [Double]), fsz = CGSize(width: fs[0] * sheetK, height: fs[1] * sheetK)
+        for (k, c) in (jotGeo["flames"] as! [[Double]]).enumerated() {
+            let p = CGPoint(x: x + c[0] * sheetK, y: top + c[1] * sheetK)
+            guard k < flames.count, t >= flames[k] else { drawSprite(ctx, flameOffImg, centre: p, size: fsz); continue }
+            let dt = t - flames[k]
+            // .replace: the outline goes small and out as the fill comes up through it; .bounce: the fill's spring.
+            let o = Bezier(0.4, 0, 1, 1)(dt / 0.16)
+            drawSprite(ctx, flameOffImg, centre: p, size: fsz, scale: 1 - 0.45 * o, alpha: 1 - o)
+            drawSprite(ctx, flameOnImg, centre: p, size: fsz, scale: 0.5 + 0.5 * spring(dt - 0.03, response: 0.36, damping: 0.52),
+                       alpha: clamp((dt - 0.03) / 0.1))
+        }
+        // Save: pressed (the app's 0.97), its word replaced by a checkmark.
+        let sc = jotGeo["save"] as! [Double], ss = jotGeo["saveSprite"] as! [Double]
+        let sp = CGPoint(x: x + sc[0] * sheetK, y: top + sc[1] * sheetK)
+        let dt = t - saved
+        let o = Bezier(0.4, 0, 1, 1)(dt / 0.15)
+        drawSprite(ctx, saveWordImg, centre: sp, size: CGSize(width: ss[0] * sheetK, height: ss[1] * sheetK),
+                   scale: (1 - 0.03 * sin(.pi * clamp(dt / 0.2))) * (1 - 0.35 * o), alpha: 1 - o)
+        if dt > 0.05 {
+            drawSymbol(ctx, symbol("checkmark", 19 * 3 * sheetK, .bold, starGold), centre: sp,
+                       scale: 0.45 + 0.55 * spring(dt - 0.05, response: 0.34, damping: 0.6), alpha: clamp((dt - 0.05) / 0.1))
+        }
         ctx.endTransparencyLayer()
         ctx.restoreGState()
     }
+}
+
+// MARK: - Booth's type (docs/design/booth.md, iPhone)
+
+/// Booth's points on the film: its type at 1.75 pixels a point of the 1080 frame, a little under the phone's own.
+let kB = 1.75 * p1
+let boothInk = hex(0xFFFFFF), boothInk2 = hex(0xC9CED8)
+/// A song's star as Booth draws it: a dot in its key colour, `pt` across; hollow when predicted; Now's ringed at 1.9x.
+func boothStar(_ ctx: CGContext, _ c: CGPoint, _ col: RGB, pt: Double, ring: Double = 0, hollow: Bool = false, alpha: Double = 1) {
+    guard alpha > 0.002 else { return }
+    let r = pt * kB / 2
+    ctx.saveGState()
+    if hollow {
+        ctx.setStrokeColor(col.cg(alpha)); ctx.setLineWidth(1.5 * kB)
+        ctx.strokeEllipse(in: CGRect(x: c.x - r + 0.75 * kB, y: c.y - r + 0.75 * kB, width: 2 * r - 1.5 * kB, height: 2 * r - 1.5 * kB))
+    } else {
+        ctx.setFillColor(col.cg(alpha)); ctx.fillEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+    }
+    if ring > 0.001 {
+        let R = r * 1.9
+        ctx.setStrokeColor(boothInk.cg(alpha)); ctx.setLineWidth(1.5 * kB); ctx.setLineCap(.round)
+        ctx.addArc(center: c, radius: R, startAngle: -.pi / 2, endAngle: -.pi / 2 + 2 * .pi * clamp(ring), clockwise: false)
+        ctx.strokePath()
+    }
+    ctx.restoreGState()
 }
 
 // MARK: - The logo (docs/design/wordmark.md): plain A, and A5's sign-off
