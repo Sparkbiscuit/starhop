@@ -93,4 +93,13 @@ extension Transition {
         transition.updatedAt = date
         return transition
     }
+
+    /// How many live transitions in `transitions` touch `songID`, out of it or into it (a mashup once, and one
+    /// from the song to itself too): what deleting the song takes with it (`LibraryEditor.deleteSongs`), so
+    /// its dialog can say how many.
+    public static func count(touching songID: String, in transitions: some Sequence<Transition>) -> Int {
+        transitions.reduce(0) { count, transition in
+            count + (!transition.isDeleted && (transition.from == songID || transition.to == songID) ? 1 : 0)
+        }
+    }
 }

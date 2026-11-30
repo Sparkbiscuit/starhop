@@ -319,6 +319,14 @@ final class LibraryActions {
         }
     }
 
+    /// Deletes a song, with every transition that touches it and its slots in sets. Every way to it asks
+    /// first (`AppModel.deleteSongRequest`); this doesn't. One undo step brings them all back.
+    func deleteSong(_ songID: String) {
+        attempt("delete a song") { editor in
+            register(try editor.deleteSongs(ids: [songID]).map(EditStep.restore), named: .commandDeleteSong)
+        }
+    }
+
     /// Corrects a song's BPM, key or energy (the Song page's menus): an override the estimate never
     /// replaces. One undo step each.
     func correctSong(_ songID: String, _ change: (inout Song) -> Void) {
@@ -352,9 +360,10 @@ final class LibraryActions {
 
     // MARK: - Selection
 
-    /// What Delete (⌫, and Edit > Delete) acts on in `app`: the selected song on the set page on screen, or
-    /// the selected idea while Ideas shows. Nil while a text field has focus, so ⌫ deletes text, and while
-    /// Booth's cover is up, so a key pressed in the night doesn't take a song out of the set behind it.
+    /// What Delete (⌫, and Edit > Delete) acts on in `app`: the selected song on the set page on screen, the
+    /// selected idea while Ideas shows, or the one song selected in the Library's table. Nil while a text
+    /// field has focus, so ⌫ deletes text, and while Booth's cover is up, so a key pressed in the night
+    /// doesn't take a song out of the set behind it.
     func deletableSelection(in app: AppModel) -> AppModel.DeletableSelection? {
         guard !app.isEditingText, !app.isBoothPresented else { return nil }
         if let setID = app.currentSetID, let itemID = app.selectedSetItemID,
@@ -364,10 +373,15 @@ final class LibraryActions {
         if app.isIdeasShowing, let ideaID = app.selectedIdeaID, library.ideas.contains(where: { $0.id == ideaID }) {
             return .idea(ideaID)
         }
+        if app.section == .library, !app.isCompact, app.libraryPath.isEmpty, app.pickerIntent == nil,
+           app.selection.count == 1, let songID = app.selection.first, library.song(songID) != nil {
+            return .song(songID)
+        }
         return nil
     }
 
-    /// Delete: removes the selected set song or deletes the selected idea, without asking (both undo).
+    /// Delete: removes the selected set song or deletes the selected idea, without asking (both undo). A
+    /// selected Library song takes its transitions with it, so that one asks first.
     func deleteSelection(in app: AppModel) {
         switch deletableSelection(in: app) {
         case let .setItem(setID, itemID)?:
@@ -376,6 +390,8 @@ final class LibraryActions {
         case let .idea(ideaID)?:
             deleteIdea(ideaID)
             app.selectedIdeaID = nil
+        case let .song(songID)?:
+            app.requestDeleteSong(songID)
         case nil:
             break
         }

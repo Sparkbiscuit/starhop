@@ -47,6 +47,9 @@ struct SongRow: View {
             .accessibilityAction(named: Text(.commandShowOnMap)) {
                 app.showOnMap(song.id)
             }
+            .accessibilityAction(named: Text(.commandDeleteSong)) {
+                app.requestDeleteSong(song.id)
+            }
         }
         .frame(minHeight: 60)
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -60,6 +63,18 @@ struct SongRow: View {
                 }
             }
             .tint(.swipeSlate)
+        }
+        // Delete asks first (DeleteSongDialog), so no full swipe: it would slide the row away before the
+        // question. Not `role: .destructive`, which has the List take the row out itself; the delete after the
+        // question then took it out again and UICollectionView stopped the app (2026-11-29, "invalid number of
+        // items"). So a plain button, tinted red as iOS's own Delete is, over the window's gold.
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
+                app.requestDeleteSong(song.id)
+            } label: {
+                DeleteSongLabel()
+            }
+            .tint(.red)
         }
         .contextMenu {
             SongMenuItems(
@@ -128,8 +143,8 @@ struct SongRow: View {
 
 /// What a song's context menu offers, in a row or the table: Show on Map, the preview, Add Next… (the Song
 /// Picker), Add to Set ▸, Apple Music, then while it applies Read File Again or Locate File… for its music
-/// file (first instead, in the Couldn't Read list). The models come in as values: the Mac builds a table's
-/// menu where the scene's models can't be found.
+/// file (first instead, in the Couldn't Read list), and last Delete Song, which asks (`DeleteSongDialog`).
+/// The models come in as values: the Mac builds a table's menu where the scene's models can't be found.
 struct SongMenuItems: View {
     let song: Song
     let app: AppModel
@@ -152,6 +167,12 @@ struct SongMenuItems: View {
         if hasFileAction, !fileActionFirst {
             Divider()
             SongFileMenuItem(song: song, files: files, library: library, app: app)
+        }
+        Divider()
+        Button(role: .destructive) {
+            app.requestDeleteSong(song.id)
+        } label: {
+            DeleteSongLabel()
         }
     }
 
@@ -209,6 +230,59 @@ struct SongMenuItems: View {
                 }
             }
         }
+    }
+}
+
+/// "Delete Song" with the trash, for the trailing swipe and the context menu.
+struct DeleteSongLabel: View {
+    var body: some View {
+        Label {
+            Text(.commandDeleteSong)
+        } icon: {
+            Image(systemName: "trash")
+        }
+    }
+}
+
+/// Delete Song's question (docs/design/m1-screens.md, Undo and deleting), which the Library holds for every
+/// way to ask (`AppModel.deleteSongRequest`): a row's swipe or menu, the table's menu, ⌫ on the table. The
+/// song's title, what goes with it ("You'll lose this song and its 3 transitions."), one destructive
+/// "Delete Song" and Cancel. On the screen, as the Sets list's is, not on the row: a destructive swipe
+/// rebuilds its row, and a question held there never showed (2026-11-29). Deleting closes the song wherever
+/// it's open; one undo step brings it back with its transitions and set slots.
+struct DeleteSongDialog: ViewModifier {
+    @Environment(AppModel.self) private var app
+    @Environment(LibraryModel.self) private var library
+    @Environment(LibraryActions.self) private var actions
+
+    func body(content: Content) -> some View {
+        let song = app.deleteSongRequest.flatMap { library.song($0.songID) }
+        content
+            .confirmationDialog(
+                Text(verbatim: song?.display.title ?? ""),
+                isPresented: Binding(
+                    get: { song != nil },
+                    set: { isPresented in if !isPresented { app.clearDeleteSongRequest() } }
+                ),
+                titleVisibility: .visible,
+                presenting: song
+            ) { song in
+                Button(role: .destructive) {
+                    actions.deleteSong(song.id)
+                    app.clearDeleteSongRequest()
+                    app.closeSong(song.id)
+                } label: {
+                    Text(.commandDeleteSong)
+                }
+                Button(role: .cancel) {}
+            } message: { song in
+                Text(Self.message(transitions: Transition.count(touching: song.id, in: library.transitions)))
+            }
+    }
+
+    /// What the question says goes: the song, and its transitions when it has any.
+    static func message(transitions: Int) -> LocalizedStringResource {
+        transitions > 0 ? .libraryDeleteSongMessageTransitions(transitions) : .libraryDeleteSongMessage
     }
 }
 

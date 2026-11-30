@@ -90,8 +90,8 @@ struct RootView: View {
         .task { await flipLayoutForDebug() }
         #endif
         #if os(macOS)
-        // Edit > Delete and ⌫ in a focused list: the selected set song or idea. The Mac's own Delete item
-        // does it, so the Edit menu doesn't list two.
+        // Edit > Delete and ⌫ in a focused list: the selected set song or idea, or the Library's song (which
+        // asks). The Mac's own Delete item does it, so the Edit menu doesn't list two.
         .onDeleteCommand(perform: actions.deletableSelection(in: app) == nil ? nil : { actions.deleteSelection(in: app) })
         #endif
         .modifier(PickerHost())

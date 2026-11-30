@@ -224,6 +224,17 @@ final class AppModel {
         let id = UUID()
     }
 
+    /// Delete Song (a song's trailing swipe and context menu in the Library, ⌫ on its table): a one-off
+    /// request the Library answers with its `confirmationDialog`, then clears with `clearDeleteSongRequest()`.
+    /// Deleting a song always asks, since every transition touching it goes with it.
+    private(set) var deleteSongRequest: SongRequest?
+
+    struct SongRequest: Equatable, Identifiable, Sendable {
+        /// The song's ID.
+        let songID: String
+        let id = UUID()
+    }
+
     /// The Song Picker this window shows, or nil. `PickerHost` presents it (packet D maps it to the
     /// picker); anything can ask for one with `requestPicker(_:)`.
     var pickerIntent: PickerIntent?
@@ -244,6 +255,8 @@ final class AppModel {
     enum DeletableSelection: Hashable, Sendable {
         case setItem(setID: String, itemID: String)
         case idea(String)
+        /// The Library's one selected song (iPad and the Mac), which asks first.
+        case song(String)
     }
 
     /// Go to Song (⌘K): a sheet on iPhone, a popover elsewhere. The Map shows it.
@@ -737,6 +750,14 @@ final class AppModel {
 
     func clearDeleteSetRequest() {
         deleteSetRequest = nil
+    }
+
+    func requestDeleteSong(_ songID: String) {
+        deleteSongRequest = SongRequest(songID: songID)
+    }
+
+    func clearDeleteSongRequest() {
+        deleteSongRequest = nil
     }
 
     /// Closes a transition's sheet or inspector, as deleting it does (docs/design/m1-screens.md,
