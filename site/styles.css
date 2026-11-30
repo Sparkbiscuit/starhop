@@ -118,16 +118,17 @@ a { color: inherit; }
   padding-inline: var(--gutter);
 }
 
+/* Plain A, the logo (docs/design/wordmark.md): One hop beside the face's drawn word (img/starhop.svg, made by
+   Tools/promo/identity/letters.py --site), its caps 12px tall and centred on a 32px icon, a quarter of the icon
+   between them. The word's alt text is "Starhop". */
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--ink-1);
+  gap: 7.7px;
   text-decoration: none;
 }
-.brand img { width: 28px; height: 28px; }
+.brand .icon { width: 32px; height: 32px; }
+.brand .word { width: 61.4px; height: 19.3px; }
 
 .bar nav { display: flex; gap: 24px; }
 .bar nav a {

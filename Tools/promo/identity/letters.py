@@ -234,6 +234,25 @@ def export():
     return out
 
 
+def site_svg(dest, cap_px=12.0, fill="#E8ECF4"):
+    """Plain A's word for the site's header (docs/design/wordmark.md), in the page's --ink-1. The box is centred on
+    the cap height's middle, as the lockup centres the caps on the icon, and starts 10 units right of the origin, the
+    side bearing the lockup pulls in, so the page's gap is the lockup's (a quarter of the icon). Returns the size in
+    CSS pixels at `cap_px` of cap height (the round 3 sheet's 12pt tile: a 32px icon, no line)."""
+    word, width, xs = plain()
+    x0, y0, x1, y1 = word.bounds
+    mid = full.FACE.C / 2
+    half = max(y1 - mid, mid - y0) + 2
+    left, right = min(10, math.floor(x0)), math.ceil(x1) + 2
+    k = cap_px / full.FACE.C
+    w, h = (right - left) * k, 2 * half * k
+    with open(dest, "w") as f:
+        f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {-(mid + half):.0f} {right - left} {2 * half:.0f}" '
+                f'width="{w:.1f}" height="{h:.1f}"><title>Starhop</title>'
+                f'<path transform="scale(1 -1)" fill="{fill}" d="{svg_d(word)}"/></svg>\n')
+    return w, h
+
+
 # Tried and not shown (preview with --tried): the t's top drawn on the hop (convex it reads as a bump; concave, a
 # thorn; overhanging, a pennant); the r's arm running over its shoulder into the h (a lump where it turns up); the
 # h's top hooked like the f (it reads as "fn"); the h's shoulder springing low as the hop (it lost the h).
@@ -275,3 +294,6 @@ if __name__ == "__main__":
             f.write(f'<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="{H * len(rows)}" '
                     f'viewBox="0 0 4000 {H * len(rows)}"><rect width="100%" height="100%" fill="#060911"/>{"".join(body)}</svg>')
     print(", ".join(f"{k} {v['width']:.0f}" for k, v in out.items() if "width" in v))
+    if "--site" in sys.argv:
+        w, h = site_svg(sys.argv[sys.argv.index("--site") + 1])
+        print(f"site word {w:.1f} x {h:.1f} px")
