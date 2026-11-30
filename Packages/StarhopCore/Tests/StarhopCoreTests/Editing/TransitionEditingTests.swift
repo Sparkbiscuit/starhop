@@ -125,4 +125,23 @@ struct TransitionEditingTests {
                 "deleted again since")
         #expect(back.restored(stamp: stamp, liveSongIDs: ["a", "b"], at: later) == nil, "already back")
     }
+
+    @Test("Deleting a song counts every live transition out of it or into it, a mashup once, none tombstoned")
+    func countTouching() {
+        var gone = Transition(from: "a", to: "e", createdAt: day)
+        gone.deletedAt = later
+        let transitions = [
+            Transition(from: "a", to: "b", createdAt: day),
+            Transition(from: "c", to: "a", createdAt: day),
+            Transition(from: "a", to: "d", kind: .mashup, createdAt: day),
+            Transition(from: "b", to: "c", createdAt: day),
+            gone,
+        ]
+        #expect(Transition.count(touching: "a", in: transitions) == 3)
+        #expect(Transition.count(touching: "b", in: transitions) == 2)
+        #expect(Transition.count(touching: "d", in: transitions) == 1, "a mashup counts once from either side")
+        #expect(Transition.count(touching: "e", in: transitions) == 0, "a tombstoned transition isn't lost again")
+        #expect(Transition.count(touching: "z", in: transitions) == 0)
+        #expect(Transition.count(touching: "a", in: []) == 0)
+    }
 }

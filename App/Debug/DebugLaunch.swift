@@ -186,8 +186,8 @@ import SwiftUI
 ///   as an iPhone Duo folding or opening out does, without moving a hinge (read by `RootView`).
 /// - `-StarhopTouchScreen YES` (Mac): act as if the window were on a touchscreen MacBook (read by
 ///   `TouchScreenWatch`).
-/// - Mac only: `-StarhopWindowSize WxH`, `-StarhopSnapshot <png>`, `-StarhopSnapshotDelay <seconds>`
-///   (see `WindowSnapshot`).
+/// - Mac only: `-StarhopWindowSize WxH`, `-StarhopWindowFill <seconds>`, `-StarhopSnapshot <png>`,
+///   `-StarhopSnapshotDelay <seconds>` (see `WindowSnapshot`).
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
 ///   first set whose name contains it (from its first song), else the first song whose title does, and
 ///   `empty` opens the empty state. Then `-StarhopBoothMixed <n>` mixes in the first option n times,

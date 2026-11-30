@@ -305,10 +305,10 @@ One `SongPicker(mode:)` with three modes: `.next(from:)`, `.before(to:)` and `.a
 
 **Tonight.**
 - **One UndoManager per window,** the web's rule: each step puts back only what its action removed or changed, so later work survives.
-- **What's undoable:** add, edit or delete a transition; new, rename, duplicate, delete, reorder or edit a set; add to or remove from a set; new or delete an idea.
+- **What's undoable:** add, edit or delete a transition; new, rename, duplicate, delete, reorder or edit a set; add to or remove from a set; new or delete an idea; delete a song, which brings back its transitions and set slots too.
 - **Action names** show as "Undo Delete Transition" in the Edit menu and the iPad's ⌘ overlay. A field edit is one step when it's committed (a flame tap, a picker choice, leaving a text field).
 - **iPhone** uses the system's shake and three-finger gestures. No toasts.
-- **Asking first:** deleting a set always asks, with a `confirmationDialog` holding one destructive button ("Delete Set") and Cancel. Deleting a transition with its button asks; ⌘⌫ doesn't. Removing a song from a set and deleting an idea never ask.
+- **Asking first:** deleting a set always asks, with a `confirmationDialog` holding one destructive button ("Delete Set") and Cancel. Deleting a transition with its button asks; ⌘⌫ doesn't. Deleting a song from the Library always asks (a trailing swipe with no full swipe, the context menu's last item, ⌫ on the iPad and Mac table): the song's title, "You'll lose this song and its 3 transitions." (just "You'll lose this song." with none), one destructive "Delete Song" and Cancel. Removing a song from a set and deleting an idea never ask.
 
 ## Motion and haptics
 
@@ -330,7 +330,7 @@ With Reduce Motion each is the 0.2s crossfade; the bounce and draw-on are off.
 | Menu | Commands |
 |---|---|
 | File | New Set ⇧⌘N, New Chain ⌥⇧⌘N, Open Backup… ⌘O |
-| Edit | Undo and Redo (with action names), Delete ⌫ (removes the selected song from a set, or deletes the selected idea), Find… ⌘F |
+| Edit | Undo and Redo (with action names), Delete ⌫ (removes the selected song from a set, deletes the selected idea, or asks to delete the Library's selected song), Find… ⌘F |
 | View | Map ⌘1, Library ⌘2, Sets ⌘3, Ideas ⌘4, Import ⌘5, then M0's zoom, Fit Map and inspector items |
 | Go | Back ⌘[, Forward ⌘], Go to Song… ⌘K |
 | Song | Play/Pause Preview (Space), Show on Map ⌘L, Open in Apple Music, Add Next… (N), Add Before… (⇧N), Add to Set ▸ |

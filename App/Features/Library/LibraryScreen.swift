@@ -132,6 +132,8 @@ struct LibraryScreen: View {
             }
         }
         .background(Color.nightNavy)
+        // Delete Song asks here, from a row's swipe or menu, the table's menu, or ⌫ on the table.
+        .modifier(DeleteSongDialog())
         .navigationTitle(Text(.sectionLibrary))
         .navigationSubtitle(subtitle(
             showing: songs.count, searching: !query.isEmpty || fits != nil, unread: showsUnread ? unread.songs.count : nil,

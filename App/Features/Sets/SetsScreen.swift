@@ -261,6 +261,9 @@ struct SetsScreen: View {
         } label: {
             SetLabel(setlist.kind == .chain ? .commandDeleteChain : .commandDeleteSet, "trash")
         }
+        // Red, as iOS's own Delete is: the window's gold tint had turned the swipe gold (2026-11-29), and the
+        // Library's Delete Song beside it is red.
+        .tint(.red)
     }
 
     #if os(macOS)

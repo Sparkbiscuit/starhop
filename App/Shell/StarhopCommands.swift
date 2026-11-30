@@ -14,8 +14,9 @@ import UIKit
 /// - **File:** every way in, as the Add Songs page lists them (Jot a Transition ⌘N, Add from Apple Music…,
 ///   Paste Notes… ⇧⌘V, Import a File… ⌘O, Import from djay… on the Mac), then New Window ⌥⌘N, New Set ⇧⌘N
 ///   and New Chain ⌥⇧⌘N.
-/// - **Edit:** Delete ⌫ removes the selected set song or deletes the selected idea: the Mac's own Delete
-///   item (`RootView`'s `onDeleteCommand`), and on iPad this menu's (UIKit's comes out, MainMenuSetup.swift).
+/// - **Edit:** Delete ⌫ removes the selected set song, deletes the selected idea, or asks to delete the
+///   Library's selected song: the Mac's own Delete item (`RootView`'s `onDeleteCommand`), and on iPad this
+///   menu's (UIKit's comes out, MainMenuSetup.swift).
 /// - **Go:** Back ⌘[ and Forward ⌘] (One Song's songs), Go to Song… ⌘K.
 /// - **Song:** Play Preview Space, Show in Star Map ⌘L, Find a Path… ⌥⌘P, Open in Apple Music, Add Next… N,
 ///   Add Before… ⇧N, Add to Set ▸ (New Set, then every set and chain).
