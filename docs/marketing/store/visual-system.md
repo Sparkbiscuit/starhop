@@ -126,7 +126,7 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 
 - **Length:** 25 seconds (the limit is 30). 30 fps. H.264, the canvas sizes above. Recorded from the simulator with `xcrun simctl io <device> recordVideo` running the demo store, then cut with ffmpeg. Everything is app footage (App Review 2.3.4: no device frames, no people, no footage that isn't the app).
 - **No music** unless Nick supplies a licensed track. Previews autoplay muted, so the cut has to work silent. No voice-over.
-- **Captions:** the same New York Bold captions as the screenshots, drawn over the top of the frame on a nightNavy band (the screen recording scaled to 84% under it, as in a screenshot), changing with each beat. The gold line isn't in the preview.
+- **Captions:** straight on the picture, never on a band, plate or glow (Nick, twice; promo.md, Storyboards v3). The screen recording floats at 82% on the app's own nebula and the caption sits on that sky above it, with only a faint drop shadow, changing with each beat. The gold line isn't in the preview.
 - **Beats:**
 
 | Time | Footage | Caption slot |

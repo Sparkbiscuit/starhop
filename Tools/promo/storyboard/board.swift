@@ -8,6 +8,11 @@
 // Preview is the demo store's own screens, full screen. Captions are big, in Starhop Semibold, on the picture, never on
 // a band. The merged boards and the AD's first boards are in git history.
 //
+// v3 (trailer-v3, social-v3, app-preview-v3; Nick on v2, the second time: "the caption text on the weird black
+// background is so strange... Put the text directly on the background or do some very subtle drop shadow thing"):
+// no glow, plate or band behind any caption, only a faint soft drop shadow. The App Preview's screens float on the
+// app's own nebula (Tools/promo/preview-sky.swift) instead of sitting on flat black under their caption.
+//
 //   python3 -I Tools/promo/storyboard/previz.py   the badge (and the merged boards' stills), into build/promo/previz/
 //   python3 -I Tools/promo/storyboard/frames.py   the v2 stills, into build/promo/previz/v2/
 //   Tools/promo/storyboard/build.sh               writes docs/marketing/store/storyboard/{trailer,app-preview}.pdf (blank)
@@ -259,7 +264,7 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
         if let f = p.fill { drawFrame(ctx, frame, f, wide: board.frameAspect > 1, radius: r) }
         stroke(ctx, CGPath(roundedRect: frame, cornerWidth: r, cornerHeight: r, transform: nil), p.spare ? ink3 : frameLine, 0.8,
                dash: p.spare ? [3, 3] : [])
-        if p.fill != nil { formatLabel(ctx, board.frameName, right: frame.maxX - 5, bottom: frame.maxY - 4) } else {
+        if p.fill != nil { formatLabel(ctx, board.frameName, right: frame.maxX, below: frame.maxY) } else {
             text(ctx, board.frameName, frame.maxX - 6, frame.maxY - 13, font(6.5), ink3, align: 1)
         }
         y += fh + 10
@@ -268,7 +273,7 @@ func drawPage(_ ctx: CGContext, _ board: Board, page: Int, number: Int, pages: I
             let lr = CGRect(x: x + (panelW - lw) / 2, y: y, width: lw, height: landH)
             if let f = p.fill { drawFrame(ctx, lr, f, wide: true, radius: 4) }
             stroke(ctx, CGPath(roundedRect: lr, cornerWidth: 4, cornerHeight: 4, transform: nil), p.spare ? ink3 : frameLine, 0.7, dash: p.spare ? [3, 3] : [])
-            if p.fill != nil { formatLabel(ctx, "16:9", right: lr.maxX - 4, bottom: lr.maxY - 3) } else {
+            if p.fill != nil { formatLabel(ctx, "16:9", right: lr.maxX, below: lr.maxY) } else {
                 text(ctx, "16:9", lr.maxX - 5, lr.maxY - 12, font(6.5), ink3, align: 1)
             }
             y += landH + 16
@@ -346,6 +351,10 @@ enum Place {
     // the clear top. A flat `bg` where the screen's edges are that colour (Song, Set, Booth); nil carries the screen's own
     // edges outward, softened, where its background isn't flat (One Song's blurred sky).
     case sink(from: Double, scale: Double, bg: UInt32?)
+    // App Preview v3: the screen (status bar cropped off above `from`) at `width` of the frame, its top at `top` of the
+    // frame's height, floating on the app's own Star Map, close and out of focus, so the key colours are the ground.
+    // The caption is set straight on that sky: no band, no plate (Nick, twice).
+    case onSky(from: Double, width: Double, top: Double)
 }
 
 struct Fill {
@@ -361,7 +370,6 @@ struct Fill {
     var caption = ""                                 // on the frame
     var newCaption = false                           // false: it carries on from the panel before
     var capAt: Double? = nil                         // the caption's middle, a share of the frame's height (default by format)
-    var scrim = 0.62                                 // how dark the glow behind the caption is at its heart
     var capWidth: Double? = nil                      // the widest a caption line may run, a share of the frame's width
     var social = false                               // the apps cover the top tenth and the bottom fifth: caption and screen sit lower
     var onScreen: String
@@ -425,6 +433,9 @@ func edgeExtension(_ s: Shot, crop: CGRect, frame r: CGRect, screen d: CGRect) -
     let soft = placed.clampedToExtent().applyingGaussianBlur(sigma: 14).cropped(to: out)
     return ciContext.createCGImage(soft, from: out)
 }
+/// The App Preview's ground: the night with the Star Map's own nebula in a ring of key colours
+/// (Tools/promo/preview-sky.swift, `Tools/promo/run.sh ap-sky build/promo/previz/v3`), drawn to cover `r`.
+func skyWash(_ r: CGRect) -> CGImage? { shot("previz/v3/ap-sky.png")?.image }
 /// The shot, drawn whole under a clip so its crop (the original's pixels) fills dst.
 func drawShot(_ ctx: CGContext, _ s: Shot, crop: CGRect, in dst: CGRect) {
     let sx = dst.width / crop.width, sy = dst.height / crop.height
@@ -626,6 +637,17 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
             d = CGRect(x: r.midX - sw / 2, y: r.maxY - sh, width: sw, height: sh)
             if let bg { fillRect(ctx, r, rgb(bg)) } else if let ext = edgeExtension(s, crop: crop, frame: r, screen: d) { drawImage(ctx, ext, in: r) }
             drawShot(ctx, s, crop: crop, in: d)
+        case .onSky(let from, let width, let top):
+            crop = CGRect(x: crop.minX, y: max(crop.minY, from), width: crop.width, height: crop.maxY - max(crop.minY, from))
+            if let wash = skyWash(r) { drawImage(ctx, wash, in: r) }
+            let sw = r.width * width, sh = sw * crop.height / crop.width
+            d = CGRect(x: r.midX - sw / 2, y: r.minY + r.height * top, width: sw, height: sh)
+            let edge = CGPath(roundedRect: d, cornerWidth: sw * 0.07, cornerHeight: sw * 0.07, transform: nil)
+            ctx.saveGState()
+            ctx.setShadow(offset: CGSize(width: 0, height: -r.width * 0.012), blur: r.width * 0.06, color: rgb(0x000000, 0.55))
+            ctx.addPath(edge); ctx.setFillColor(rgb(0x000000)); ctx.fillPath()
+            ctx.restoreGState()
+            ctx.saveGState(); ctx.addPath(edge); ctx.clip(); drawShot(ctx, s, crop: crop, in: d); ctx.restoreGState()
         case .screen, .scroll:
             d = screenRect(crop.width / crop.height)
             var tilted = false
@@ -712,25 +734,19 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
             fillRect(ctx, CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y), rgb(hex))
         }
     }
-    // The caption, big, in the face, on the picture itself: no band. A soft dark glow behind the words, shaped to
-    // them and gone at its edge, keeps them legible over anything. 16:9: the lower fifth. 9:16: under the apps' top
-    // bar, clear of their bottom fifth. App Preview: wherever the screen is quietest (capAt).
+    // The caption, big, in the face, set straight on the picture: no band, no plate, no glow behind it (Nick, twice:
+    // "directly on the background or ... some very subtle drop shadow"). The only help is that shadow, soft, low and
+    // faint. 16:9: the lower fifth. 9:16: under the apps' top bar, clear of their bottom fifth. App Preview: on the sky
+    // above the screen (capAt).
     if !f.caption.isEmpty {
         let size = r.width * (wide ? 0.05 : f.social ? 0.084 : 0.072)
         let cf = face(size), lh = size * 1.06
         let ls = captionLines(f.caption, cf, r.width * (f.capWidth ?? (wide ? 0.8 : 0.86)))
         let at = f.capAt ?? (wide ? 0.85 : 0.2)
         let c = CGPoint(x: r.midX, y: r.minY + r.height * at)
-        let bw = ls.map { widthOf($0, cf) }.max() ?? 0, bh = Double(ls.count) * lh
-        let rx = bw / 2 + size * 1.4, ry = bh / 2 + size * 1.0
+        let bh = Double(ls.count) * lh
         ctx.saveGState()
-        ctx.translateBy(x: c.x, y: c.y); ctx.scaleBy(x: 1, y: ry / rx)
-        let g = CGGradient(colorsSpace: sRGB, colors: [rgb(0x03050B, f.scrim), rgb(0x03050B, f.scrim * 0.72), rgb(0x03050B, 0)] as CFArray,
-                           locations: [0, 0.55, 1])!
-        ctx.drawRadialGradient(g, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: rx, options: [])
-        ctx.restoreGState()
-        ctx.saveGState()
-        ctx.setShadow(offset: .zero, blur: size * 0.3, color: rgb(0x000000, 0.55))
+        ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.04), blur: size * 0.14, color: rgb(0x000000, 0.4))
         var y = c.y - bh / 2 + (lh - size) / 2
         for l in ls {
             text(ctx, l, r.midX, y, cf, white, align: 0.5)
@@ -741,11 +757,9 @@ func drawFrame(_ ctx: CGContext, _ r: CGRect, _ f: Fill, wide: Bool, radius: Dou
     ctx.restoreGState()
 }
 
-/// A frame's format, on a small dark pill so it reads over a shot.
-func formatLabel(_ ctx: CGContext, _ s: String, right: Double, bottom: Double) {
-    let f = font(6.2, 0.3), w = widthOf(s, f)
-    fillRect(ctx, CGRect(x: right - w - 6, y: bottom - 10, width: w + 6, height: 8.5), rgb(0x000000, 0.55), radius: 2.5)
-    text(ctx, s, right - 3, bottom - 9.6, f, rgb(0xFFFFFF, 0.8), align: 1)
+/// A filled frame's format, in grey on the page just under the frame's right corner, so nothing sits on the picture.
+func formatLabel(_ ctx: CGContext, _ s: String, right: Double, below: Double) {
+    text(ctx, s, right, below + 1.6, font(6.2, 0.3), ink3, align: 1)
 }
 
 func filledLines(_ ctx: CGContext, _ f: Fill, x: Double, y: Double, most: Int = 4) {
@@ -788,9 +802,9 @@ let cNext = "Know what to play next", cLeads = "See where every song leads"
 
 func pv(_ name: String, tall: Bool = false) -> String { "previz/v2/\(name)-\(tall ? "9x16" : "16x9").png" }
 func space(_ name: String, tall: Bool = false, dim: Double = 0, sketch: Sketch? = nil, marks: [Mark] = [], caption: String = "",
-           new: Bool = false, _ onScreen: String, _ notes: String) -> Fill {
+           new: Bool = false, at: Double? = nil, _ onScreen: String, _ notes: String) -> Fill {
     Fill(shot: pv(name, tall: tall), place: .bleed, dim: dim, sketch: sketch, marks: marks, caption: caption, newCaption: new,
-         social: tall, onScreen: onScreen, notes: notes)
+         capAt: at, social: tall, onScreen: onScreen, notes: notes)
 }
 
 // The trailer, 16:9, the whole song: the question, the answer, the save on the drop, then what the map does with it.
@@ -815,9 +829,9 @@ let trailerV2Fills: [Fill] = [
     space("map", caption: cMapped, new: true, "The whole map: every song a star, every mix you've played a line, names on the stars.",
           "Your library, mapped. The key-wheel colours wash across the disc."),
     space("map-top", caption: cMapped, "Higher, turning: the gold line small in a galaxy of them.", "Still rising, on the kick."),
-    space("request", caption: cPath, new: true, "Request: \u{201C}Tidewater\u{201D} typed. Velvet Static is Now; Tidewater rings across the map.",
+    space("request", caption: cPath, new: true, at: 0.3, "Request: \u{201C}Tidewater\u{201D} typed. Velvet Static is Now; Tidewater rings across the map.",
           "The turn at 17. The problem every DJ knows: get there from here."),
-    space("route", caption: cPath, "The path lights hop by hop, keys stepping down: 12A, 11A, 10A, 9A, 8A. Path to Tidewater, 4 hops.",
+    space("route", caption: cPath, at: 0.3, "The path lights hop by hop, keys stepping down: 12A, 11A, 10A, 9A, 8A. Path to Tidewater, 4 hops.",
           "The hops land on the beat. The keys on the labels are the reason it works."),
     space("booth", caption: cBooth, new: true, "Booth: Now Last Tram Home, big. Up Next Low Orbit, out 4:48, in 0:16, three flames, the note.",
           "What you need mid-set, readable at arm's length."),
@@ -869,37 +883,41 @@ for i in socialV2.indices { socialV2[i].fill = socialV2Fills[i] }
 func app(_ shot: String, crop: CGRect? = nil, place: Place = .bleed, at: Double, width: Double? = nil, marks: [Mark] = [],
          caption: String = "", new: Bool = false, dim: Double = 0, sketch: Sketch? = nil, _ onScreen: String, _ notes: String) -> Fill {
     Fill(shot: shot, crop: crop, place: place, dim: dim, sketch: sketch, marks: marks, caption: caption, newCaption: new, capAt: at,
-         scrim: 0.86, capWidth: width, onScreen: onScreen, notes: notes, edge: false)
+         capWidth: width, onScreen: onScreen, notes: notes, edge: false)
 }
-// Song, Booth and Set have no quiet area of their own: the status bar goes, the screen sits a tenth smaller on its own
-// background, and the caption takes the clear top, well above the nav buttons, Booth's End and its clock.
-let sunk = Place.sink(from: 150, scale: 0.9, bg: 0x060911), boothSunk = Place.sink(from: 0, scale: 0.9, bg: 0x000000)
+// v3 (Nick, twice: no plates, text straight on the picture): every screen floats on the app's own Star Map, out of
+// focus, at 82% of the frame with even margins, and the caption sits on that sky above it. The status bar is cropped
+// off; Booth has none, so its home-indicator strip goes instead, for the same height. The Star Map itself goes full
+// bleed, its caption in the sky over the galaxy.
+let floated = Place.onSky(from: 150, width: 0.82, top: 0.185)
+let boothCrop = CGRect(x: 0, y: 0, width: 1206, height: 2472)
+let capSky = 0.094
 var previewV2 = preview.filter { !$0.spare }
 let previewV2Fills: [Fill] = [
-    app(jot, at: 0.74, caption: cNever, new: true,
+    app(jot, place: floated, at: capSky, caption: cNever, new: true,
         "Jot a Transition, filled: Velvet Static into Dovetail, Relative, four flames, the note. The keyboard is down.",
-        "The poster frame: what Starhop is for, in one screen. The caption sits on the sheet's empty half."),
-    app(jot, at: 0.74, marks: [.tap(jotFlame4.0, jotFlame4.1)], caption: cNever, "The flames: four.",
+        "The poster frame: what Starhop is for, in one screen. The caption on the sky above the sheet."),
+    app(jot, place: floated, at: capSky, marks: [.tap(jotFlame4.0, jotFlame4.1)], caption: cNever, "The flames: four.",
         "The tap on the downbeat."),
-    app(jot, at: 0.74, marks: [.tap(jotSave.0, jotSave.1)], caption: cNever, "Save. The sheet answers Saved.",
+    app(jot, place: floated, at: capSky, marks: [.tap(jotSave.0, jotSave.1)], caption: cNever, "Save. The sheet answers Saved.",
         "The Saved state, Save turned to a checkmark, still needs its capture: one tap on the shots simulator."),
-    app(song, place: sunk, at: 0.074, caption: cNext, new: true, "Glasshouse's page: key, tempo, energy, length.", "Hard cut into the build."),
-    app(song, place: sunk, at: 0.074, marks: [.zoom(CGRect(x: 40, y: 2040, width: 1130, height: 560))], caption: cNext,
+    app(song, place: floated, at: capSky, caption: cNext, new: true, "Glasshouse's page: key, tempo, energy, length.", "Hard cut into the build."),
+    app(song, place: floated, at: capSky, marks: [.zoom(CGRect(x: 40, y: 2040, width: 1130, height: 560))], caption: cNext,
         "Scroll to Mixes Into: the mixes that worked from here, with flames, and Try Next under them.", "One move across the bar."),
-    app(song, place: sunk, at: 0.074, marks: [.tap(mixesInto.0, mixesInto.1)], caption: cNext, "A tap on Low Orbit.",
+    app(song, place: floated, at: capSky, marks: [.tap(mixesInto.0, mixesInto.1)], caption: cNext, "A tap on Low Orbit.",
         "The tap on beat 3; the drop answers it."),
     app(sky, at: 0.18, caption: cMapped, new: true, "The Star Map: every song a star, every mix a line.", "THE DROP. Hard cut on bar 13."),
-    app(oneSong, place: .sink(from: 150, scale: 0.9, bg: nil), at: 0.074, caption: cLeads, new: true, "One Song: Glasshouse in the middle, what leads in above, what it leads into below.",
+    app(oneSong, place: floated, at: capSky, caption: cLeads, new: true, "One Song: Glasshouse in the middle, what leads in above, what it leads into below.",
         "Hard cut."),
-    app(route, place: sunk, at: 0.074, marks: [.tap(pathFromHere.0, pathFromHere.1)], caption: cPath + " (Pro)", new: true,
+    app(route, place: floated, at: capSky, marks: [.tap(pathFromHere.0, pathFromHere.1)], caption: cPath + " (Pro)", new: true,
         "Velvet Static's card, and Path From Here.", "Pro, marked, as App Review asks."),
-    app(route, place: sunk, at: 0.074, marks: [.bloom(routeStars)], caption: cPath + " (Pro)", "The path lights to Tidewater, star by star.",
+    app(route, place: floated, at: capSky, marks: [.bloom(routeStars)], caption: cPath + " (Pro)", "The path lights to Tidewater, star by star.",
         "The hops on the beat."),
-    app(booth, place: boothSunk, at: 0.085, caption: cBooth + " (Pro)", new: true, "Booth: Now Low Orbit, Up Next with the cue points, the note, Mixed In.",
+    app(booth, crop: boothCrop, place: .onSky(from: 0, width: 0.82, top: 0.185), at: capSky, caption: cBooth + " (Pro)", new: true, "Booth: Now Low Orbit, Up Next with the cue points, the note, Mixed In.",
         "The turn at 17."),
-    app(booth, place: boothSunk, at: 0.085, marks: [.tap(mixedIn.0, mixedIn.1)], caption: cBooth + " (Pro)", "Mixed In.", "The press on beat 1."),
-    app(set, place: sunk, at: 0.074, caption: cPlan, new: true, "Friday at Kiln: the energy curve, every mix scored.", "Hard cut."),
-    app(set, place: sunk, at: 0.074, marks: [.zoom(CGRect(x: 40, y: 760, width: 1130, height: 560))], caption: cPlan,
+    app(booth, crop: boothCrop, place: .onSky(from: 0, width: 0.82, top: 0.185), at: capSky, marks: [.tap(mixedIn.0, mixedIn.1)], caption: cBooth + " (Pro)", "Mixed In.", "The press on beat 1."),
+    app(set, place: floated, at: capSky, caption: cPlan, new: true, "Friday at Kiln: the energy curve, every mix scored.", "Hard cut."),
+    app(set, place: floated, at: capSky, marks: [.zoom(CGRect(x: 40, y: 760, width: 1130, height: 560))], caption: cPlan,
         "Close on the rows: key step, tempo, flames, how.", "Push in across the bar."),
     app(sky, at: 0.5, marks: [.pullOut(0.1)], dim: 0.55, sketch: .signoff, "The sky pulls back; Starhop and its line over it.",
         "The ring-out; the whole frame fades by 28.2 s. No badge: the preview plays in the App Store."),
@@ -914,19 +932,19 @@ render(Board(file: "trailer", title: "Starhop trailer: storyboard",
 render(Board(file: "app-preview", title: "Starhop App Preview: storyboard",
              subtitle: "Bars 7 to 20 of the song (11.4 to 38.1 s), then 1.5 s of ring-out: 28.2 s, under the App Store's 30. iPhone, 886 × 1920. Panel times are the preview's own.",
              panels: preview, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: true, cut: 7...20), to: out)
-render(Board(file: "trailer-v2", title: "Starhop trailer, 16:9: v2",
-             subtitle: "52 s, 1920 × 1080. The galaxy, with pieces of the app floating in it as glass. The drop is a mix being saved. Captions on the picture. Previz; Eevee after approval.",
+render(Board(file: "trailer-v3", title: "Starhop trailer, 16:9: v3",
+             subtitle: "52 s, 1920 × 1080. The galaxy, with pieces of the app floating in it as glass. The drop is a mix being saved. Captions straight on the picture. Previz; Eevee after approval.",
              panels: trailerV2, frameAspect: 16.0 / 9, frameName: "16:9", landscape: false, phone: false, filled: true, cut: nil,
              rows: 2), to: out)
-render(Board(file: "social-v2", title: "Starhop social cut, 9:16: v2",
+render(Board(file: "social-v3", title: "Starhop social cut, 9:16: v3",
              subtitle: "23.8 s, 1080 × 1920: the hook on frame one, the save on the drop at 1.9 s, the end card at 17.1 s. Words under the apps' top bar; their bottom fifth and right edge stay clear.",
              panels: socialV2, frameAspect: 1080.0 / 1920, frameName: "9:16", landscape: false, phone: false, filled: true, cut: nil,
              social: false, socialClock: true), to: out)
-render(Board(file: "app-preview-v2", title: "Starhop App Preview: v2",
-             subtitle: "28.2 s, 886 × 1920. The app itself, each caption in clear space. Save, then know what's next, then the drop on the map. Pro marked. No badge.",
+render(Board(file: "app-preview-v3", title: "Starhop App Preview: v3",
+             subtitle: "28.2 s, 886 × 1920. The app itself, each screen on its own Star Map, each caption straight on that sky. Save, then know what's next, then the drop on the map. Pro marked. No badge.",
              panels: previewV2, frameAspect: 886.0 / 1920, frameName: "886 × 1920", landscape: false, phone: false, filled: true, cut: 7...20), to: out)
 
-// FRAMES=<dir>: every v2 frame alone at its real size (ap-, tr-, so-NN.png), for checking captions against the picture.
+// FRAMES=<dir>: every v3 frame alone at its real size (ap-, tr-, so-NN.png), for checking captions against the picture.
 if let dir = ProcessInfo.processInfo.environment["FRAMES"] {
     for (tag, panels, fw, fh) in [("ap", previewV2, 886.0, 1920.0), ("tr", trailerV2, 1920.0, 1080.0), ("so", socialV2, 1080.0, 1920.0)] {
     for (i, p) in panels.enumerated() {

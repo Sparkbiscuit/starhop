@@ -206,6 +206,15 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 - **Not yet tried:** B, the hop, tracking along the line. It waits on which looks the storyboard keeps.
 - **Fixed on the way:** the first gold star (D) came out as a sunburst, eight even gold rays from a centred star; Nick read radial gold as religious twice. D now has five uneven lines, most leaving one side, the star off centre, and the cloud behind it warm.
 
+## Storyboards v3 (2026-11-29): the words straight on the picture
+
+Nick on v2, the second time he's said it: "having the caption text on the weird black background is so strange and gross... Put the text directly on the background or do some very subtle drop shadow thing. This looks like a powerpoint for no reason." `storyboard/trailer-v3.pdf`, `social-v3.pdf`, `app-preview-v3.pdf`; v2 is in git history. Everything else in v2 stands (below).
+
+- **No backing behind any caption, in any frame.** The soft dark glow is gone. The only help is a drop shadow: soft, faint (40%), a few pixels down. Every frame checked at full size and at phone size; each reads with no box.
+- **The App Preview's screens float on the app's own nebula** (`Tools/promo/preview-sky.swift`, the Star Map's NebulaRenderer in a ring of key colours, kept dark), at 82% of the frame with even margins and a soft shadow under them. Each caption sits on that sky above its screen. v2 sat them on flat black above a shrunken screen, the slide look Nick named. The Star Map itself stays full bleed, its caption in its own sky.
+- **The trailer's request beat** (bars 17 to 18): the caption moves up into clear sky, between the Request bar and the stars, since the lit path now runs through the lower fifth.
+- The boards' size tags sit under each frame on the page, not on the picture.
+
 ## Storyboards v2 (2026-11-29): sell it to someone scrolling
 
 Nick on the merged boards: no text on black bars, the picture fills the frame; far too abstract, more of the app; the drop has to show what the app is for; clear to someone who has never heard of Starhop, at a glance. And: make more of the calls. These boards make them. `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`; the merged boards are in git history.
@@ -261,6 +270,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
 | Storyboard templates (music v3) | Made 2026-11-29, `storyboard/trailer.pdf` (52 s) and `app-preview.pdf` (bars 7 to 20 and a ring-out, 28.2 s), blank. **With Nick, drawing his.** |
 | Storyboards, merged (Nick's and the AD's) | Made 2026-11-29; Nick: too abstract, text on bars, the drop doesn't show the app. Replaced by v2 (in git history). |
-| Storyboards v2 | Made 2026-11-29, `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`: the app's pieces in the galaxy, the drop a mix being saved, captions on the picture (see above). The lead approved them with three fixes, made that evening: App Preview captions in clear space, sync in the trailer, "Free to start" on the end cards. **With the lead, then Nick; Eevee previews after his yes.** |
+| Storyboards v2 | Made 2026-11-29; the lead's three fixes made that evening. Nick: the captions on a black background look like PowerPoint (his second time). Replaced by v3 (in git history). |
+| Storyboards v3 | Made 2026-11-29, `storyboard/trailer-v3.pdf`, `social-v3.pdf`, `app-preview-v3.pdf`: no backing behind any caption, a faint drop shadow only; the App Preview's screens float on the app's own nebula. **With the lead, then Nick; Eevee previews after his yes.** |
 | First-frame test, Frame B | Made 2026-11-29, `ppo/frame-b-iphone.png` and `ppo/frame-b-iphone-69.png`: Golden Mile's Song page (Mixes Into with flames, Try Next's "Should work"), "Know what to play next", in the live set's own style so only the first frame differs (store-features.md). **For the lead, then Nick; then a Product Page Optimization treatment.** |
 | Product page Header | Made 2026-11-29, `promo/header-5244.png` and `promo/header-3840.png` (`Tools/promo/run.sh header`): the app's own banner render (the route to Tidewater lit, Velvet Static's card), screened over the promo sky, its clouds on the chart's clusters in their keys' colours; the card stays the app's opaque glass. The chart hangs at 96% from the top so the card clears the store's bottom 30%; the left quarter carries stars and faint labels only. No text. Search Results, `promo/search-results-1920.png` (1920 × 1280, `run.sh header-search`), made the same evening by the same rules. It's drawn from the 5244 render, not raw/banner/search.png, which shortens labels at that size ("Velvet Sta…"): the chart at 110% of the width, hung from the top, the card ending at 66%, the sky and clouds drawn for 3:2. It reads at a search result's 230px. **For the lead, then Nick.** |

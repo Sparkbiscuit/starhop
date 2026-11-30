@@ -92,7 +92,7 @@ For the music agent. Both songs are synthesised in code from nothing: oscillator
 | | 29.500 | 885 | | The last frame | |
 
 - **Cuts.** In Say It Slower (bars 1 to 6), footage changes by a dissolve one beat long that ends on the downbeat. In Cherry Lights, every cut is hard and lands on the downbeat's frame. The one exception is the drop: bars 6 to 7 are one continuous shot of Booth, so the viewer sees the app do the mix.
-- **Captions.** The same New York Bold as the screenshots, on a night band at the top (below), with the Pro tag on Pro beats (visual-system.md). In bars 1 to 6 they crossfade over 8 frames ending on the downbeat. From bar 7 they cut hard on the downbeat.
+- **Captions.** (Superseded: no band anywhere, captions straight on the picture with a faint drop shadow only; Nick, twice; promo.md, Storyboards v3.) The same New York Bold as the screenshots, on a night band at the top (below), with the Pro tag on Pro beats (visual-system.md). In bars 1 to 6 they crossfade over 8 frames ending on the downbeat. From bar 7 they cut hard on the downbeat.
 - **Action frames.** Every app action (a choice, a tap's result, Mixed In, a hop lighting) lands on its beat's frame. For a motion that lasts a while (Mixed In's arc, the Keys glide, the push to Song), the motion **starts** 2 frames before the beat, so the eye reads it as on the beat.
 - **Poster frame:** 16.8 s (frame 505), bar 9 beat 3: the route fully lit with the nameplate, under "Find the way to any request (Pro)". The poster stands alone as a still, as screenshot 2 does.
 - **Silent.** Previews autoplay muted, so the captions carry the story without sound. The music is a gift to those who unmute.
@@ -100,7 +100,7 @@ For the music agent. Both songs are synthesised in code from nothing: oscillator
 
 ### The three canvases
 
-The recording sits under a night band with the caption, as a screenshot's screen sits under its caption. The band has the same star field as the screenshots (same seed, static), and there is no gold line. No device frames, hands or footage that isn't the app (App Review 2.3.4).
+**Superseded by Storyboards v3 (promo.md):** the screen floats on the app's own nebula and the caption sits on that sky, no band. The sizes below still hold for the screen. The old rule: the recording sits under a night band with the caption, as a screenshot's screen sits under its caption. The band has the same star field as the screenshots (same seed, static), and there is no gold line. No device frames, hands or footage that isn't the app (App Review 2.3.4).
 
 | Preview | Canvas | The screen | The band | Caption size |
 |---|---|---|---|---|
