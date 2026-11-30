@@ -1,13 +1,32 @@
 #!/usr/bin/env bash
-# The wordmark sheet (wordmarks.swift): Tools/promo/identity/build.sh [outdir]
+# The wordmark sheets: Tools/promo/identity/build.sh [round] [outdir]
+#   1   wordmarks.swift  -> docs/design/wordmark/round1 (four directions)
+#   2   round2.swift     -> docs/design/wordmark/round2 (A made Starhop's own; the default). Its letters come from
+#                           letters.py, run in the face's venv (Tools/promo/face/build.sh makes it).
 # Needs the One hop render (ictool, below) and the storyboards' galaxy and badge (Tools/promo/storyboard/frames.py, previz.py).
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../../.." && pwd)
 cd "$root"
+round=${1:-2}
 mkdir -p build/identity
 ictool="/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool"
-[[ -f build/identity/icon-1024.png ]] || "$ictool" App/Resources/AppIcon.icon --export-image --output-file build/identity/icon-1024.png \
-  --platform iOS --rendition Default --width 1024 --height 1024 --scale 1 >/dev/null
-swiftc -O -o build/identity/wordmarks "$here/wordmarks.swift"
-build/identity/wordmarks "${1:-docs/design/wordmark/round1}"
+icon() { "$ictool" "$1" --export-image --output-file "$2" --platform iOS --rendition Default --width 1024 --height 1024 --scale 1 >/dev/null; }
+[[ -f build/identity/icon-1024.png ]] || icon App/Resources/AppIcon.icon build/identity/icon-1024.png
+if [[ $round == 1 ]]; then
+  swiftc -O -o build/identity/wordmarks "$here/wordmarks.swift"
+  build/identity/wordmarks "${2:-docs/design/wordmark/round1}"
+  exit
+fi
+# One hop without its gold and its light, for the sign-off's first stills: the hop's path shows dark in the sand.
+if [[ ! -f build/identity/icon-nohop-1024.png ]]; then
+  rm -rf build/identity/nohop.icon && cp -R App/Resources/AppIcon.icon build/identity/nohop.icon
+  python3 -I -c 'import json, sys; p = sys.argv[1]; d = json.load(open(p))
+d["groups"] = [g for g in d["groups"] if not any(l["name"] in ("Light", "Hop") for l in g["layers"])]
+json.dump(d, open(p, "w"), indent=2)' build/identity/nohop.icon/icon.json
+  icon build/identity/nohop.icon build/identity/icon-nohop-1024.png
+fi
+[[ -x build/fontenv/bin/python ]] || { echo "Run Tools/promo/face/build.sh first (it makes build/fontenv)"; exit 1; }
+build/fontenv/bin/python -I "$here/letters.py"
+swiftc -O -o build/identity/round2 "$here/round2.swift"
+build/identity/round2 "${2:-docs/design/wordmark/round2}"
