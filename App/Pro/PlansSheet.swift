@@ -206,9 +206,13 @@ struct PlansSheet: View {
             add(shown, at: bar + (1 - through) * scrollFrame.scrolled)
         }
         if pinned {
+            // As at the top, the foot fade deepens as the words scroll, up to 32pt: at rest nothing is faded,
+            // and the words' cut (`WordsCut`) alone ends them, never through a block (2026-11-29: at rest
+            // the reassurance faded mid-line above the iPad's cards).
             let plans = height - scrollFrame.insets.bottom + Self.footMargin
+            let depth = scrollFrame.scrolled
             for (through, shown) in Self.ease {
-                add(shown, at: plans - Self.fade + through * Self.fade)
+                add(shown, at: plans - depth + through * depth)
             }
             add(1, at: plans)
         }
@@ -334,17 +338,19 @@ struct PlansSheet: View {
     /// cut by the cards' corners, past the mask (drawn, it seems, by the bar's hard edge effect, which the mask
     /// doesn't reach) (2026-11-29).
     ///
-    /// The cut never falls through a block (2026-11-29): the reassurance or Lifetime that would reach into the
-    /// foot fade, or be cut, is held back whole until it has scrolled clear of the fade, then shows. At rest on
-    /// iPhone, Lifetime's price button was cut in half (its glass draws past the mask, so the cut alone took
-    /// it), and on iPad the reassurance's second line faded mid-line.
+    /// The cut never falls through a block (2026-11-29): the reassurance or Lifetime that would be cut, or, once
+    /// the words scroll, reach into the foot fade, is held back whole until it has scrolled clear, then shows. At
+    /// rest the foot fade is none (`maskStops`), so a block that fits above the cut shows whole and unfaded. At
+    /// rest on iPhone, Lifetime's price button was cut in half (its glass draws past the mask, so the cut alone
+    /// took it), and on iPad the reassurance's second line faded mid-line.
     private var marketing: some View {
         marketingWords
             .mask {
                 WordsCut(
                     contentTop: contentTop,
                     at: typeSize.isAccessibilitySize || scrollFrame.plansTop <= 0 ? nil : scrollFrame.plansTop - Self.night,
-                    blocks: [reassuranceFrame, lifetimeFrame]
+                    blocks: [reassuranceFrame, lifetimeFrame],
+                    fadeDepth: scrollFrame.scrolled
                 )
             }
     }
@@ -362,6 +368,8 @@ struct PlansSheet: View {
         let contentTop: ContentTop
         let at: CGFloat?
         let blocks: [CGRect]
+        /// How deep the foot fade is: none at rest, up to 32pt as the words scroll (`maskStops`).
+        let fadeDepth: CGFloat
 
         var body: some View {
             GeometryReader { proxy in
@@ -376,7 +384,7 @@ struct PlansSheet: View {
             guard let at else { return height }
             let cut = at - contentTop.y
             // The fade's start: from here down to the cut the words are fading (`ease`, all but its night).
-            let fadeTop = cut - (PlansSheet.fade - PlansSheet.night)
+            let fadeTop = cut - max(0, fadeDepth - PlansSheet.night)
             var shown = cut
             for block in blocks where block.height > 0 && block.minY < cut && block.maxY > fadeTop {
                 shown = min(shown, block.minY)
