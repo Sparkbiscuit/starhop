@@ -140,7 +140,7 @@ struct PlansSheet: View {
     }
 
     /// How far the words fade to night, under the toolbar and above the pinned plans.
-    nonisolated private static let fade: CGFloat = 32
+    nonisolated static let fade: CGFloat = 32
 
     /// The store's scroll view as it reports itself, which the fades are measured from. Zero until it reports.
     @State private var scrollFrame = ScrollFrame()
@@ -232,7 +232,7 @@ struct PlansSheet: View {
     /// text just above the cards still showed faintly, cut by their corners (2026-11-29).
     private static let ease: [(CGFloat, Double)] = [(0, 1), (0.1875, 0.84), (0.375, 0.5), (0.5625, 0.16), (0.75, 0), (1, 0)]
     /// The night at the end of a fade, nearest the control: the last quarter of `ease`.
-    private static let night: CGFloat = fade * 0.25
+    static let night: CGFloat = fade * 0.25
 
     private func storeModifiers(_ view: some View) -> some View {
         view
@@ -333,31 +333,55 @@ struct PlansSheet: View {
     /// source: with the store's mask alone, the top of Lifetime's line still showed faintly in those last points,
     /// cut by the cards' corners, past the mask (drawn, it seems, by the bar's hard edge effect, which the mask
     /// doesn't reach) (2026-11-29).
+    ///
+    /// The cut never falls through a block (2026-11-29): the reassurance or Lifetime that would reach into the
+    /// foot fade, or be cut, is held back whole until it has scrolled clear of the fade, then shows. At rest on
+    /// iPhone, Lifetime's price button was cut in half (its glass draws past the mask, so the cut alone took
+    /// it), and on iPad the reassurance's second line faded mid-line.
     private var marketing: some View {
         marketingWords
             .mask {
                 WordsCut(
                     contentTop: contentTop,
-                    at: typeSize.isAccessibilitySize || scrollFrame.plansTop <= 0 ? nil : scrollFrame.plansTop - Self.night
+                    at: typeSize.isAccessibilitySize || scrollFrame.plansTop <= 0 ? nil : scrollFrame.plansTop - Self.night,
+                    blocks: [reassuranceFrame, lifetimeFrame]
                 )
             }
     }
 
+    /// Where the reassurance and Lifetime sit in the words (`wordsSpace`), for `WordsCut`.
+    @State private var reassuranceFrame = CGRect.zero
+    @State private var lifetimeFrame = CGRect.zero
+    private static let wordsSpace = "plans.words"
+
     /// The words' mask: clear from `at` (down from the scroll view's top) on, or none with no `at`. The words
     /// start where the scroll's content does (`contentTop`): StoreKit draws them in a view of their own, where
     /// the scroll view's coordinate space doesn't reach, and measured from there the cut fell below the cards.
+    /// A block (in the words' own space) that reaches past the fade's start above `at` is cut at its top, whole.
     private struct WordsCut: View {
         let contentTop: ContentTop
         let at: CGFloat?
+        let blocks: [CGRect]
 
         var body: some View {
             GeometryReader { proxy in
                 let height = proxy.size.height
-                let shown = at.map { $0 - contentTop.y } ?? height
                 Color.black
-                    .frame(height: min(height, max(0, shown)))
+                    .frame(height: min(height, max(0, shown(height))))
                     .frame(maxHeight: .infinity, alignment: .top)
             }
+        }
+
+        private func shown(_ height: CGFloat) -> CGFloat {
+            guard let at else { return height }
+            let cut = at - contentTop.y
+            // The fade's start: from here down to the cut the words are fading (`ease`, all but its night).
+            let fadeTop = cut - (PlansSheet.fade - PlansSheet.night)
+            var shown = cut
+            for block in blocks where block.height > 0 && block.minY < cut && block.maxY > fadeTop {
+                shown = min(shown, block.minY)
+            }
+            return shown
         }
     }
 
@@ -409,6 +433,7 @@ struct PlansSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 340)
                 .accessibilityIdentifier("plans.reassurance")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.wordsSpace)) } action: { reassuranceFrame = $0 }
                 .padding(.top, 20)
             // Lifetime on the night, set off by space: no hairline over it and no tile under it.
             // Its price button in ink1: Try It Free is the screen's one gold (rows.md 6).
@@ -417,11 +442,13 @@ struct PlansSheet: View {
                 .tint(Color.ink1)
                 .frame(maxWidth: 400)
                 .accessibilityIdentifier("plans.lifetime")
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.wordsSpace)) } action: { lifetimeFrame = $0 }
                 .padding(.top, 32)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity)
+        .coordinateSpace(.named(Self.wordsSpace))
     }
 
     // MARK: - A lifetime owner
@@ -500,34 +527,37 @@ struct PlansSheet: View {
     #else
     /// The Mac's foot, under the plans: what iOS has in its bar, in the Mac's place for a sheet's buttons. The
     /// close at the leading edge, Continue Free in onboarding or Not Now elsewhere, with Esc; Restore Purchases
-    /// at the trailing edge while there's something to buy. Words on the night in `ink1`, as on iOS, not filled
-    /// pills: the subscribe button is the screen's one fill of ours (art-bar.md 16). A row of our own, not the
-    /// sheet's toolbar, whose cancellation place shows only one of two buttons (the group A gate, 2026-11-28).
+    /// at the trailing edge while there's something to buy. Both are the system's glass buttons, large, as on
+    /// iPhone and iPad, in `ink1`: the macOS 26 control, not a template's filled pill (art-bar.md 16), and the
+    /// subscribe button stays the screen's one gold. A row of our own, not the sheet's toolbar, whose
+    /// cancellation place shows only one of two buttons (the group A gate, 2026-11-28). Bare words until
+    /// 2026-11-29, when they read as unfinished beside the store's own buttons.
     private var macFoot: some View {
-        HStack(spacing: 16) {
-            Button {
-                dismiss()
-            } label: {
-                Text(reason == .onboarding ? .plansContinueFree : .plansNotNow)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.ink1)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
-            Spacer(minLength: 0)
-            if pro.status.plan != .lifetime {
-                restoreButton
-                    .buttonStyle(.plain)
-                    .font(.body)
-                    .foregroundStyle(Color.ink1)
-                    .frame(minHeight: 44)
+        GlassEffectContainer {
+            HStack(spacing: 16) {
+                Button {
+                    dismiss()
+                } label: {
+                    Text(reason == .onboarding ? .plansContinueFree : .plansNotNow)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.ink1)
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier(reason == .onboarding ? "plans.continueFree" : "plans.close")
+                Spacer(minLength: 0)
+                if pro.status.plan != .lifetime {
+                    restoreButton
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
+                        .font(.body)
+                        .foregroundStyle(Color.ink1)
+                }
             }
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 4)
+        .padding(.vertical, 12)
         .background(Color.nightNavy)
     }
     #endif

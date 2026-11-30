@@ -111,17 +111,21 @@ private struct FlowCard: View {
                 .foregroundStyle(Color.ink1)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            // The system's glass button with a gold glyph and ink1 words (2026-11-29; a hand-filled surface2
+            // capsule until then): the native iOS 26 and macOS 26 control, not a template pill (art-bar.md 16),
+            // and not a gold fill, which the set page keeps for its own.
             Button(action: onSeePlans) {
                 Label {
                     Text(.plansSee)
+                        .foregroundStyle(Color.ink1)
                 } icon: {
                     Image(systemName: "chart.xyaxis.line")
                 }
+                .labelStyle(GoldGlyphLabelStyle())
                 .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 44)
             }
-            .buttonStyle(.secondary)
+            .buttonStyle(.glass)
+            .controlSize(.large)
             .accessibilityIdentifier("set.flow.seePlans")
         }
         .padding(.vertical, 12)

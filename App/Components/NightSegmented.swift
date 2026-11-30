@@ -10,7 +10,9 @@ import SwiftUI
 /// `glass` is the toolbar's: a glass capsule like the bar's other items, with the chosen segment a capsule
 /// the same distance in all round, so the two curves are concentric. Its toolbar item hides the bar's own
 /// shared glass, which had put a capsule around the rounded rectangles (Nick, 2026-11-29: "looks weird
-/// broken"). Elsewhere (a sheet, the inspector) it keeps the rounded track, its corners concentric too.
+/// broken"). Elsewhere (a sheet, the inspector) the track is `surface2` with a hairline, a capsule too, the
+/// chosen segment a `surface3` capsule in it (2026-11-29: rounded rectangles until then, beside the system's
+/// capsule controls).
 struct NightSegmented<Value: Hashable>: View {
     let options: [(value: Value, title: Text)]
     @Binding var selection: Value
@@ -47,8 +49,7 @@ struct NightSegmented<Value: Hashable>: View {
                                     // surface3 read darker than the glass, the choice sunk in.
                                     Capsule().fill(Color.ink1.opacity(0.14))
                                 } else {
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .fill(Color.surface3)
+                                    Capsule().fill(Color.surface3)
                                 }
                             }
                         }
@@ -66,8 +67,8 @@ struct NightSegmented<Value: Hashable>: View {
     }
 }
 
-/// The track: glass in a capsule in the toolbar, else `surface2` with a hairline, corners 8 (the chosen
-/// segment's 6 plus the 2 between them).
+/// The track: glass in a capsule in the toolbar, else a `surface2` capsule with a hairline, concentric with the
+/// chosen segment's capsule.
 private struct NightSegmentedTrack: ViewModifier {
     let glass: Bool
 
@@ -77,9 +78,9 @@ private struct NightSegmentedTrack: ViewModifier {
                 .glassEffect(.regular, in: Capsule())
         } else {
             content
-                .background(Color.surface2, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Color.surface2, in: Capsule())
                 .overlay {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.hairline)
+                    Capsule().strokeBorder(Color.hairline)
                 }
         }
     }
