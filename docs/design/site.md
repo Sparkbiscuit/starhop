@@ -117,7 +117,7 @@ On `--night` with a hairline above: leading, "© 2026" and the seller name as Ap
 - `<meta name="description">` from web-copy.md.
 - `<meta name="apple-itunes-app" content="app-id=6835251078">` on the landing page (the Smart App Banner). The App Store badge links to `https://apps.apple.com/app/id6835251078`.
 - Open Graph and Twitter cards: `og:image` is a 1200×630 crop of the sky banner with the icon and "Starhop" on it (the store pipeline renders it; visual-system.md, Open Graph).
-- Favicons: `favicon.svg` (the hop, from `Tools/icon`), `apple-touch-icon.png` 180px (the iOS render).
+- Icons, all One hop, made by `Tools/site/make-icons.sh`: `icon-56` to `icon-288.png` are Xcode's own render of the app icon (ictool, iOS Default, masked); `apple-touch-icon.png` is 180px, full square and opaque (the four layers flat; iOS rounds it); `favicon.svg` is a hand-drawn simplification for a tab (the night, two paths meeting at each end, the gold hop between the junctions; at 16px the full icon is static), and `favicon.png` (48px) is that SVG rasterized, so the two match. `og.png` is recomposed with the new icon.
 - `<link rel="canonical">` to the christoforakis.com URL.
 
 ## Pictures

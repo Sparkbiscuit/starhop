@@ -145,6 +145,8 @@ Tinted and Clear turn every line one colour, and the hop vanished into the figur
 
 Wiring, once Nick is happy, is the lead's step: `python3 -I Tools/icon/sand_icon.py --app` writes the same document to `App/Resources/AppIcon.icon` (the build is deterministic). That retires `make-icon.py`, which writes the Rose Window there. **Wired 2026-11-29** by the lead, with the Tinted Dark fix (8d01b46); App/Resources/AppIcon.icon is byte-identical to docs/design/icon-round4/final/AppIcon.icon, and make-icon.py is deleted. Nick picked One hop ("Round 4 icon 2 is my favorite") and sees the finished sheets alongside the build.
 
+The website's icons followed on 2026-11-29 (`Tools/site/make-icons.sh`, site.md): Xcode's render at each size, a flat full-square touch icon, and a simplified vector favicon, since at 16px the sand and the stars turn to static.
+
 ## What the process taught (keep this)
 
 - **Intricacy is what Nick answers to.** The Rose Window and the knot are many parts crossing over and under with colour moving through them. A few flat shapes read as generic, however good their source.
