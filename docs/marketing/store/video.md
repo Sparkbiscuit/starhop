@@ -208,6 +208,7 @@ How it's made, all headless:
 The panels are drawn to the app's specs from the demo library, not screen recordings, so every word and number is the demo store's. What changed from the board, by eye:
 - The map's pull back swings round (to −160°) and widens a little, so the gold hop stays in frame the whole way out; the look slides later in the move.
 - Velvet Static's and Tidewater's names change side where the board's would crop at the frame's edge; any name near the edge fades.
+- On Mixed In, Booth's card cross-dissolves to its next state (the lead, 2026-11-30: the first render faded out then in, and the card stood empty for a few frames). The card's frame and labels stay put; the two states overlap for about three frames. In the code; the file is re-rendered with Nick's notes.
 - The star's landing on the full stop swells its own glow for a moment. No lens flares, light leaks or glows beyond the stars' own light.
 
 Checked: every hard cut lands on its beat's frame (57, 229, 286, 400, 514, 571); each frame is sampled at its centre, so the drop's frame shows the drop; the pull back is one smooth move; the drop's onset in the file is at 1.905 s, as in the music; −13 LUFS integrated, −1.3 dBFS peak. Only demo songs and artists appear.

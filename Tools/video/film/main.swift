@@ -177,16 +177,18 @@ func boothPanel(_ L: Layer, _ t: Double, flip: Double, press: Double) {
     ctx.saveGState()
     ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: 30 * U, cornerHeight: 30 * U, transform: nil))
     ctx.clip()
+    // The card's frame stays put; only what changes cross-dissolves, so the card is never empty.
+    let cy = y + 170 * U
+    L.fill(CGRect(x: x + 14 * U, y: cy, width: w - 28 * U, height: 130 * U), radius: 18 * U, white, 0.07)
+    caps(ctx, "Now", x + 22 * U, y + 58 * U, size: 11 * U)
+    caps(ctx, "Up Next", x + 30 * U, cy + 27 * U, size: 11 * U)
+    let s = smooth(smooth(flip))   // steep in the middle, so the two overlap for only a few frames
     for (k, st) in booth.enumerated() {
-        // The old state slides up and out as the new one comes up from under it.
-        let out = ramp(flip, 0, 0.45), inn = ramp(flip, 0.45, 1)
-        let a = k == 0 ? 1 - smooth(out) : smooth(inn)
+        let a = k == 0 ? 1 - s : s
         if a <= 0.002 { continue }
-        let dy = k == 0 ? -easeIn(out) * 26 * U : (1 - easeOut(inn)) * 34 * U
-        ctx.saveGState(); ctx.setAlpha(a); ctx.beginTransparencyLayer(auxiliaryInfo: nil); ctx.translateBy(x: 0, y: dy)
+        ctx.saveGState(); ctx.setAlpha(a); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
         let now = song(st.now), nxt = song(st.next)
         text(ctx, "Path to Tidewater, \(st.hops) hops", x + 22 * U, y + 32 * U, sf(12.5 * U, .semibold), starGold)
-        caps(ctx, "Now", x + 22 * U, y + 58 * U, size: 11 * U)
         text(ctx, st.now, x + 22 * U, y + 100 * U, sf(38 * U, .bold), ink1)
         text(ctx, now.artist, x + 22 * U, y + 123 * U, sf(15 * U), ink2)
         let cw = L.chip(x + 22 * U, y + 146 * U, now.key, size: 14 * U, mono: true)
@@ -194,9 +196,6 @@ func boothPanel(_ L: Layer, _ t: Double, flip: Double, press: Double) {
         let length = st.now == "Last Tram Home" ? 348.0 : 365.0
         let playing = st.at + max(0, t - (k == 0 ? tBooth : tFill))
         text(ctx, "≈ \(clock(playing)) / \(clock(length))", x + w - 22 * U, y + 151.5 * U, sfMono(14 * U, .medium), ink2, align: 1)
-        let cy = y + 170 * U
-        L.fill(CGRect(x: x + 14 * U, y: cy, width: w - 28 * U, height: 130 * U), radius: 18 * U, white, 0.07)
-        caps(ctx, "Up Next", x + 30 * U, cy + 27 * U, size: 11 * U)
         text(ctx, "\(nxt.bpm)", x + w - 30 * U, cy + 27 * U, sfMono(13.5 * U, .medium), ink1, 0.9, align: 1)
         let kw = width(nxt.key, sfMono(11 * U, .semibold)) + 11 * 0.85 * U
         L.chip(x + w - 30 * U - width("\(nxt.bpm)", sfMono(13.5 * U, .medium)) - 8 * U - kw, cy + 22.5 * U, nxt.key, size: 11 * U, mono: true)
