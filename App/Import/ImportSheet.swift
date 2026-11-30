@@ -571,11 +571,15 @@ private struct ImportSheetSizing: ViewModifier {
             }
             .scrollBounceBehavior(.basedOnSize)
             .presentationSizing(.form)
+            // Solid, not the system glass: over the map the glass takes an olive cast that the navy tiles fight
+            // (gate round 3, item 10). The buttons on it are glass.
+            .presentationBackground(Color.surface1)
         } else {
             content
                 .frame(width: Self.width)
                 .fixedSize(horizontal: false, vertical: true)
                 .presentationSizing(.fitted)
+                .presentationBackground(Color.surface1)
         }
         #endif
     }
