@@ -214,6 +214,7 @@ Nick on v2, the second time he's said it: "having the caption text on the weird 
 - **The App Preview's screens float on the app's own nebula** (`Tools/promo/preview-sky.swift`, the Star Map's NebulaRenderer in a ring of key colours, kept dark), at 82% of the frame with even margins and a soft shadow under them. Each caption sits on that sky above its screen. v2 sat them on flat black above a shrunken screen, the slide look Nick named. The Star Map itself stays full bleed, its caption in its own sky.
 - **The trailer's request beat** (bars 17 to 18): the caption moves up into clear sky, between the Request bar and the stars, since the lit path now runs through the lower fifth.
 - The boards' size tags sit under each frame on the page, not on the picture.
+- **Open, before any App Preview is uploaded:** whether the floating screens on the app's nebula sit within App Review 2.3.4 (the lead, 2026-11-29: keep them for now; 1.0 goes to review without a preview). If the call is full bleed, a dense screen (song page, set, Booth) goes without a caption rather than get a box.
 
 ## Storyboards v2 (2026-11-29): sell it to someone scrolling
 
