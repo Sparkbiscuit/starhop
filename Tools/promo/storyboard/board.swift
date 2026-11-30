@@ -570,8 +570,11 @@ func drawSketch(_ ctx: CGContext, _ r: CGRect, _ k: Sketch) {
         // Tall frames keep the card above the apps' bottom bars (video.md: above 1400 of 1920).
         let tall = h > w
         let s = w > h ? h * 0.95 : min(w, h * 0.5625), cx = r.midX, cy = tall ? r.minY + h * 0.4 : r.midY - s * 0.1
-        hopArc(ctx, CGPoint(x: cx - s * 0.25, y: cy - s * 0.12), CGPoint(x: cx + s * 0.19, y: cy - s * 0.17), lift: s * 0.11, w: max(0.8, s * 0.008))
-        text(ctx, "Starhop", cx, cy - s * 0.09, face(s * 0.17), white, align: 0.5)
+        // The wordmark is TBD (docs/design/wordmark.md, round 1 with Nick): its place, dashed, until he picks.
+        let slot = CGRect(x: cx - s * 0.3, y: cy - s * 0.2, width: s * 0.6, height: s * 0.2)
+        stroke(ctx, CGPath(roundedRect: slot, cornerWidth: s * 0.02, cornerHeight: s * 0.02, transform: nil), rgb(0xFFFFFF, 0.45),
+               max(0.5, s * 0.003), dash: [CGFloat(s * 0.012), CGFloat(s * 0.01)])
+        text(ctx, "Wordmark TBD", cx, slot.midY - s * 0.02, font(s * 0.035), rgb(0xFFFFFF, 0.6), align: 0.5)
         var below = cy + s * 0.1
         if k != .wordmark {
             // The App Store subtitle, the line every ad ends on.
@@ -844,9 +847,9 @@ let trailerV2Fills: [Fill] = [
           "No devices: the words carry it. Sync ships in 1.0."),
     space("top", marks: [.pullOut(0.1)], "The camera rises off the disc.", "One long move from here to the end."),
     space("top", dim: 0.3, "The galaxy settles and dims a little, making room.", "The phrase at 25 turns down."),
-    space("wordmark", sketch: .wordmark, "Starhop, in its own face; the gold hop arcs in over it.",
+    space("wordmark", sketch: .wordmark, "The wordmark lands (TBD: round 1 is with Nick, docs/design/wordmark.md).",
           "Lands on bar 26's downbeat, the hop over one beat."),
-    space("endcard", sketch: .endCard, "Starhop. Know what to play next. The App Store badge.",
+    space("endcard", sketch: .endCard, "The wordmark (TBD). Know what to play next. The App Store badge.",
           "Holds through the ring-out; the card fades at 52 s. The badge never moves or glows."),
 ]
 for i in trailerV2.indices { trailerV2[i].fill = trailerV2Fills[i] }
@@ -874,7 +877,7 @@ let socialV2Fills: [Fill] = [
     space("route", tall: true, caption: cPath, "The path lights, keys stepping down. Path to Tidewater, 4 hops.", "Hops on the beat."),
     space("booth", tall: true, caption: cBooth, new: true, "Booth: Now and Up Next, big, with the cue points and the note.", "Hard cut."),
     space("mixed", tall: true, caption: cBooth, "Mixed In: the gold moves on.", "The fill at 15.24 s: the press on its hits."),
-    space("endcard", tall: true, sketch: .endCard, "Starhop. Know what to play next. The App Store badge, above the apps' bottom bars.",
+    space("endcard", tall: true, sketch: .endCard, "The wordmark (TBD). Know what to play next. The App Store badge, above the apps' bottom bars.",
           "The button at 17.14 s; the card holds as the ring-out fades and fades out at 23.8 s."),
 ]
 for i in socialV2.indices { socialV2[i].fill = socialV2Fills[i] }
@@ -919,7 +922,7 @@ let previewV2Fills: [Fill] = [
     app(set, place: floated, at: capSky, caption: cPlan, new: true, "Friday at Kiln: the energy curve, every mix scored.", "Hard cut."),
     app(set, place: floated, at: capSky, marks: [.zoom(CGRect(x: 40, y: 760, width: 1130, height: 560))], caption: cPlan,
         "Close on the rows: key step, tempo, flames, how.", "Push in across the bar."),
-    app(sky, at: 0.5, marks: [.pullOut(0.1)], dim: 0.55, sketch: .signoff, "The sky pulls back; Starhop and its line over it.",
+    app(sky, at: 0.5, marks: [.pullOut(0.1)], dim: 0.55, sketch: .signoff, "The sky pulls back; the wordmark (TBD) and its line over it.",
         "The ring-out; the whole frame fades by 28.2 s. No badge: the preview plays in the App Store."),
 ]
 for i in previewV2.indices { previewV2[i].fill = previewV2Fills[i] }
