@@ -348,7 +348,10 @@ struct PlansSheet: View {
             .mask {
                 WordsCut(
                     contentTop: contentTop,
-                    at: typeSize.isAccessibilitySize || scrollFrame.plansTop <= 0 ? nil : scrollFrame.plansTop - Self.night,
+                    // The night above the cards deepens with the fade: none at rest, where the cut is the
+                    // cards' top edge, so a block that ends just above them shows (the iPad's reassurance).
+                    at: typeSize.isAccessibilitySize || scrollFrame.plansTop <= 0
+                        ? nil : scrollFrame.plansTop - Self.night * scrollFrame.scrolled / Self.fade,
                     blocks: [reassuranceFrame, lifetimeFrame],
                     fadeDepth: scrollFrame.scrolled
                 )
