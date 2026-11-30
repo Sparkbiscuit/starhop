@@ -44,6 +44,8 @@ Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Ga
 | Archive, validate, upload internal TestFlight builds, set What to Test | Claude (Nick's yes, 2026-11-15) |
 | External TestFlight, App Review | Claude prepares; Nick says yes first |
 
+**Submitting a version with new in-app products.** A version's own Add for Review puts only the version in the draft. The first subscription, its subscription group and the first non-consumable have to go in the same submission: open each one's page (Subscriptions, the group, In-App Purchases) and use its Add for Review into that version's draft. Before Submit for Review, open the draft and check it lists the version and every product. For 1.0 that was five items: the version, Pro Yearly, Pro Monthly, the Starhop Pro group and Pro Lifetime.
+
 ## Testers
 
 Internal testers must be App Store Connect users. Never put a tester's email in the repo, a commit message, a brief or chat; the scripts add only the Account Holder. Don't pass `--all-users` unless Nick asks: his App Store Connect team includes people who aren't Starhop testers. The API refused the tester step on the first upload (409), so Nick adds himself to `Internal` by hand once. External testers (about ten DJs) come through a public link or email invites that Nick sends.
