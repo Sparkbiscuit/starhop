@@ -4,6 +4,7 @@
 #   Tools/video/build.sh                 # the final: Cycles at 1080x1920 (about 10 hours on the M2 Max)
 #   PREVIEW=1 Tools/video/build.sh       # a preview: Cycles at 540x960, 20 samples (about 2 hours)
 #   SKY_ONLY=1 / COMP_ONLY=1             # just the Blender sky, or just the composite and encode over a sky already there
+#   SKY=build/video/sky-mix               # the sky's frames from another folder
 # The sky resumes where it stopped (frames already rendered are kept), so an interrupted night picks up again.
 # Frames go to build/video/sky*/ and build/video/social/frames/; nothing in build/ is committed.
 #   Tools/video/flight.py      the galaxy and the camera path (build/video/flight.json, flight-scene.json)
@@ -26,9 +27,9 @@ jot=${JOT:-$main/build/storeshots/raw/phone/07-jot-down.png}
 [[ -f build/identity/r2/words.json && -f build/identity/icon-1024.png ]] || Tools/promo/identity/build.sh assets
 
 if [[ -n ${PREVIEW:-} ]]; then
-  sky=build/video/sky-prev; res=540x960; samples=${SAMPLES:-20}; out=build/video/social/starhop-social-preview.mp4
+  sky=${SKY:-build/video/sky-prev}; res=540x960; samples=${SAMPLES:-20}; out=build/video/social/starhop-social-preview.mp4
 else
-  sky=build/video/sky; res=1080x1920; samples=${SAMPLES:-32}; out=build/video/social/starhop-social.mp4
+  sky=${SKY:-build/video/sky}; res=1080x1920; samples=${SAMPLES:-32}; out=build/video/social/starhop-social.mp4
 fi
 mkdir -p build/video/social
 # The flight and its galaxy need numpy, which the system Python has.
