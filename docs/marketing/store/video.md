@@ -241,7 +241,7 @@ Nick on the fourth pass's preview: "The most visually impressive part is the hop
 
 - **The drop is the run.** The saved hop lights on the drop, Velvet Static to Dovetail, and the light runs on through the demo library's saved mixes: Dovetail to Iron Bloom, Iron Bloom to Overpass, Overpass to Signal Fire. That's a real chain (make_demo.py's links, part of the Friday at Kiln set) that steps one key round the wheel each hop, 12A, 12B, 1A, 2A, 3A, so the light changes colour as it goes. A hop every two beats, each leaving on a beat and landing on the next, the star flashing as it lands and its name and key coming up beside it. The camera chases it low over the arm, its fastest stretch (1.5 a second at 0.5 over the disc); each star is about 1.3 ahead as the light leaves it, on alternate sides, so every hop crosses the frame. The gimbal's smoothing takes out the side to side, so the camera holds its line while the light zigzags. Then the camera lifts over the map on bar 15 as its lines trace out.
 - **The request's route is lit from above.** It used to be the chase. Now the camera rises from Booth through Request, and the route lights below it, Glasshouse to Night Ferry, Ferris Wheel and Satellite Hearts. It keeps the same beat, one hop per two beats, each landing on the next beat. Glasshouse sits further on, so the route leaves it in frame.
-- **The logo is still.** On the button, plain A with its line comes into focus where it stays, at the size the sign-off had; Apple's badge comes in a beat later, then the price line. Nothing moves, grows or shrinks, and there's no cut to a second card. A5's flight is out of the videos.
+- **The logo stays put.** On the button, the lockup with its line comes into focus where it stays, at the size the sign-off had; Apple's badge comes in a beat later, then the price line. Nothing grows, shrinks or shifts, and there's no cut to a second card. A5's flight is out of the videos. Since 2026-12-01 the lockup carries round 5b's wordmark, and its one motion is the comet's shot (below).
 - Measured: no reversal of travel, look reversals 2 (pitch 3), the fastest turn 22°/s.
 
 ### The beat map
@@ -260,7 +260,7 @@ Nick on the fourth pass's preview: "The most visually impressive part is the hop
 | 11.90 | 17 | The vocal hook: it snaps over to Mixed In. The hop draws gold and the camera takes it; Mixed In holds lit, then Glasshouse rises into Now (12.45) and the cap springs home. |
 | 13.81 | 18 | Request: "Satellite", Satellite Hearts, a path of 3 hops. "Find the way to any request". |
 | 15.71, 16.67, 17.62 | 19 to 20 | The route lights hop by hop below the rising camera. |
-| 19.52 | 21 | The button: up over Satellite Hearts, the sky soft. Plain A comes into focus where it stays; the badge on the next beat, then the price line. |
+| 19.52 | 21 | The button: up over Satellite Hearts, the sky soft. The lockup comes into focus where it stays, and 0.28 s later the comet's star leaves the r and brakes to a stop; the badge on the next beat, then the price line. |
 | 21.43 to 24.9 | 22 | The end card held, unchanged, through the ring-out; black by 24.9. |
 
 ### How it's made
