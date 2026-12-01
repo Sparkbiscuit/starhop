@@ -1009,6 +1009,30 @@
         }
       }
     },
+    "booth.cueSheet.in" : {
+      "comment" : "DRAFT: In cue below the fixed out cue in Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "in %@"
+          }
+        }
+      }
+    },
+    "booth.cueSheet.set" : {
+      "comment" : "DRAFT: Time-column tag for the next song from the set in Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "set"
+          }
+        }
+      }
+    },
     "booth.empty" : {
       "comment" : "Booth with no song on: above the search field. The spec's draft.",
       "extractionState" : "manual",
@@ -1141,30 +1165,6 @@
         }
       }
     },
-    "booth.label.couldWork" : {
-      "comment" : "Booth, section label over Mix check's predictions. Shown in capitals.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could Work"
-          }
-        }
-      }
-    },
-    "booth.label.inTheSet" : {
-      "comment" : "Booth, section label over the set's next song. Shown in capitals.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Set"
-          }
-        }
-      }
-    },
     "booth.label.now" : {
       "comment" : "Booth, section label over the song that's playing. Shown in capitals.",
       "extractionState" : "manual",
@@ -1173,18 +1173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now"
-          }
-        }
-      }
-    },
-    "booth.label.proven" : {
-      "comment" : "Booth, section label over saved transitions from the song that's playing. Shown in capitals.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proven"
           }
         }
       }
@@ -1790,13 +1778,13 @@
       }
     },
     "booth.spoken.now" : {
-      "comment" : "VoiceOver, Booth's Now. The arguments are the title and the artists; the key, tempo and position follow.",
+      "comment" : "DRAFT: VoiceOver, Booth's Now. The arguments are the title and the artists; the key, tempo and position follow.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now, %1$@ by %2$@"
+            "state" : "needs_review",
+            "value" : "Now playing, %1$@ by %2$@"
           }
         }
       }

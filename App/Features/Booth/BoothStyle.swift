@@ -19,7 +19,7 @@ struct BoothMetrics {
     enum Size {
         /// iPhone portrait, and any window too narrow for two columns.
         case phone
-        /// iPhone landscape: two columns, the type at 0.82 of portrait (Now 32, Up Next 27, cues 24).
+        /// iPhone landscape: two columns, the type at 0.82 of portrait.
         case phoneLandscape
         /// iPad portrait: the iPhone's layout at 1.25 times.
         case padPortrait
@@ -65,11 +65,22 @@ struct BoothMetrics {
         (phone * factor).rounded()
     }
 
-    var now: CGFloat { size == .tabletop ? (44 * scale).rounded() : pick(40, 56, landscape: 32) }
+    var now: CGFloat { size == .tabletop ? (44 * scale).rounded() : pick(24, 30, landscape: 20) }
     var upNext: CGFloat { pick(32, 44, landscape: 27) }
+    var cueUpNext: CGFloat { pick(40, 44, landscape: 33) }
     var cues: CGFloat { pick(28, 36, landscape: 24) }
     /// Up Next's how (technique, bars, rating) and its note.
     var note: CGFloat { pick(20, 26, landscape: 17) }
+    var noteItalic: CGFloat { pick(19, 26, landscape: 16) }
+    var nowArtist: CGFloat { pick(16, 20, landscape: 13) }
+    var nextArtist: CGFloat { pick(17, 21, landscape: 14) }
+    var cuePosition: CGFloat { pick(17, 21, landscape: 14) }
+    var cueRemaining: CGFloat { pick(14, 18, landscape: 12) }
+    var cueOut: CGFloat { pick(26, 32, landscape: 21) }
+    var cueIn: CGFloat { pick(15, 19, landscape: 12) }
+    var timeColumn: CGFloat { (70 * factor * min(scale, 1.55)).rounded() }
+    var faderKey: CGFloat { pick(17, 21, landscape: 14) }
+    var faderLegend: CGFloat { pick(15, 19, landscape: 13) }
     var upNextRatingWidth: CGFloat { note * (19.5 / 20) }
     var optionRatingWidth: CGFloat { 15 }
     var optionTitle: CGFloat { pick(23, 28, landscape: 20) }
@@ -78,15 +89,14 @@ struct BoothMetrics {
     /// An option's key and BPM, in their fixed trailing columns.
     var facts: CGFloat { pick(18, 20, landscape: 15) }
     /// Now's and Up Next's key and BPM.
-    var headFacts: CGFloat { pick(20, 22, landscape: 17) }
+    var headFacts: CGFloat { size == .tabletop ? (20 * scale).rounded() : pick(17, 21, landscape: 14) }
     var label: CGFloat { pick(15, 16, landscape: 13) }
     var reason: CGFloat { pick(16, 19, landscape: 14) }
     /// Now's artists, and the titles in Booth's sheets.
     var secondary: CGFloat { pick(20, 24, landscape: 16) }
     /// Back and Request, as words with their glyphs.
     var barText: CGFloat { pick(20, 24, landscape: 17) }
-    /// "Mixed In", under the hop.
-    var hopText: CGFloat { pick(24, 30, landscape: 20) }
+    var controlsText: CGFloat { size == .phone ? (19 * scale).rounded() : barText }
     /// End, the clock and the path line.
     var small: CGFloat { pick(17, 20, landscape: 15) }
 
@@ -107,8 +117,6 @@ struct BoothMetrics {
 
     /// Hollow stars' stroke: 2pt with Increase Contrast.
     var hollowStroke: CGFloat { increasedContrast ? 2 : 1.5 }
-    /// Mixed In's arc: 3pt, 4 with Increase Contrast.
-    var arcWidth: CGFloat { (increasedContrast ? 4 : 3) * factor }
 
     var margin: CGFloat {
         switch size {
@@ -119,21 +127,29 @@ struct BoothMetrics {
     }
 
     /// An option's least height: 56pt rows on iPhone, never under a 44pt target.
-    var optionMinHeight: CGFloat { max(44, length(size == .tabletop ? 60 : 56)) }
+    func optionMinHeight(guess: Bool) -> CGFloat { max(44, length(size == .tabletop ? 60 : guess ? 58 : 50)) }
     /// Back's and Request's least target: 88 by 64 on iPhone. The targets don't grow with the text size (the
     /// words and glyphs do), so the bottom row still fits an iPhone's width at AX5.
     var barTarget: CGSize { CGSize(width: max(88, space(88)), height: max(56, space(64))) }
-    /// The hop's field: at least 136 by 84, whatever the layout; larger text grows it from inside.
-    var hopField: CGSize {
-        CGSize(width: max(136, space(136)), height: max(size == .tabletop ? 96 : 84, space(84)))
-    }
-
     /// Section labels go to `boothInk2` with Increase Contrast.
     var labelColor: Color { increasedContrast ? .boothInk2 : .ink3 }
 }
 
-/// A Booth section label: Now, Up Next, In the Set, Proven, Could Work, title case as written, semibold, no
-/// tracking, `ink3` on black (4.6:1).
+/// A row of Booth's cue sheet (docs/design/booth.md, v3.1). Empty time cells keep every title aligned.
+struct BoothCueRow<Time: View, Content: View>: View {
+    let width: CGFloat
+    @ViewBuilder let time: Time
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            time.frame(width: width, alignment: .leading)
+            content
+        }
+    }
+}
+
+/// The labels on the tabletop monitor (docs/design/booth.md, Tabletop).
 struct BoothLabel: View {
     let text: LocalizedStringResource
     let metrics: BoothMetrics
@@ -163,6 +179,7 @@ struct BoothStar: View {
     /// The ring in the star's key colour, not `boothInk`: Up Next among the tabletop's options.
     var keyRing = false
     var stroke: CGFloat = 1.5
+    var ringDiameter: CGFloat? = nil
 
     var body: some View {
         let color = key.map { KeyPalette.color($0, scheme: .dark) } ?? Color.ink3
@@ -170,7 +187,7 @@ struct BoothStar: View {
             if ringed || keyRing {
                 Circle()
                     .stroke(keyRing ? color : Color.boothInk, lineWidth: keyRing ? max(1.5, stroke) : 1.5)
-                    .frame(width: diameter * 1.9, height: diameter * 1.9)
+                    .frame(width: ringDiameter ?? diameter * 1.9, height: ringDiameter ?? diameter * 1.9)
             }
             if hollow {
                 Circle()
@@ -331,8 +348,9 @@ enum BoothText {
         words.formatted(.list(type: .and, width: .narrow))
     }
 
-    /// Now, read as one element: "Now, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM", and the
+    /// Now, read as one element: "Now playing, brand new chanel$ by Slayyyter, 2B, F sharp major, 126 BPM", and the
     /// position.
+    @MainActor
     static func spokenNow(_ song: Song, playedKey: MusicalKey?, position: String?) -> String {
         var parts = [String(localized: .boothSpokenNow(song.display.title, song.display.artists))]
         if let playedKey {
