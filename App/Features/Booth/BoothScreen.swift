@@ -99,6 +99,7 @@ struct BoothScreen: View {
             .task(id: read) { await settle(read) }
             #if DEBUG
             .task {
+                guard TakeDirector.selected?.name != .duoFold else { return }
                 guard let delay = BoothTabletop.forcedDelay, !isForcedHingeOpen else { return }
                 try? await Task.sleep(for: .seconds(delay))
                 isForcedHingeOpen = true
@@ -184,6 +185,11 @@ struct BoothScreen: View {
             }
             #endif
         }
+        #if DEBUG
+        .takeDirector(.booth, ready: booth.night?.upNext != nil) { action, _ in
+            if case .command(.fold) = action { isForcedHingeOpen = true }
+        }
+        #endif
         .onDisappear { booth.isShowing = false }
         .onChange(of: booth.night?.upNext) { isNoteExpanded = false }
         // A song deleted on another device leaves the night; the songs showing are always ones the library has.

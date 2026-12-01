@@ -257,6 +257,11 @@ struct MapScreen: View {
             model.refocus(to: id, reduceMotion: reduceMotion)
             if mode == .network { network.focusChanged(to: id) }
         }
+        #if DEBUG
+        .takeDirector(.map, ready: mode == .network && arrangement == .constellations && network.isPlaced && !library.songs.isEmpty) { action, _ in
+            performTake(action)
+        }
+        #endif
         .onChange(of: mode, initial: true) { old, new in
             modeChanged(from: old, to: new)
         }
@@ -309,6 +314,38 @@ struct MapScreen: View {
     }
 
     @MainActor private static var didApplyDebugMode = false
+
+    /// Plays the map takes through the same selection, card and view controls as a tap (video.md).
+    private func performTake(_ action: TakeDirector.Action) {
+        switch action {
+        case .command(.intro):
+            network.playIntro()
+        case .command(.oneSong):
+            if let id = library.song(titleContaining: "Say It Slower")?.id {
+                network.select(id)
+                showInTree(id)
+            }
+        case .command(.cherryLightsCard):
+            if let song = library.song(titleContaining: "Cherry Lights"),
+               let card = model.current?.cards.first(where: { $0.songID == song.id && $0.step == 1 }) {
+                model.tap(card, app: app)
+            }
+        case .command(.route):
+            let titles = ["Tidewater", "Glasshouse", "Low Orbit", "Last Tram Home", "Velvet Static"]
+            let ids = titles.compactMap { library.song(titleContaining: $0)?.id }
+            guard ids.count == titles.count else { return }
+            app.skyRoute = ids
+            network.setRoute(ids)
+        case .command(.velvetStatic):
+            network.select(library.song(titleContaining: "Velvet Static")?.id)
+        case .command(.keys):
+            switchView(to: .keys)
+        case .command(.cherryLights):
+            network.select(library.song(titleContaining: "Cherry Lights")?.id)
+        default:
+            break
+        }
+    }
 
     /// `-StarhopMapMode keys|links|onesong` (and the old `network` and `tree`) and `-StarhopNetworkShow
     /// linked|all` (Debug builds, for the shots): the window opens in that view and Show, whatever it

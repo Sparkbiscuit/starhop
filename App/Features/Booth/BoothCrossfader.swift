@@ -93,6 +93,21 @@ struct BoothCrossfader: View {
             }
         }
         .frame(height: max(96, trackY + 42 + metrics.faderLegend / 2))
+        #if DEBUG
+        // Give the real spring time to carry the cap and gold hop across before confirming on the drop (video.md).
+        .takeDirector(.crossfader, ready: pick != nil, faderTravel: reduceMotion ? 0.18 : 0.26) { action, _ in
+            guard let pick, commit == nil else { return }
+            switch action {
+            case .command(.prepareFader):
+                snap(to: .mixed)
+            case .command(.mixedIn):
+                mixIn(pick)
+                reset()
+            default:
+                break
+            }
+        }
+        #endif
         .onChange(of: touching) { _, active in
             // A system cancellation doesn't send onEnded.
             if !active {
