@@ -99,8 +99,11 @@ extension StarhopUITestCase {
         byID(app, "transition.ratingStar").value as? String
     }
 
-    /// Taps a sector of the rating star, clockwise from the top. The adjustable element's frame
-    /// encloses the entire circular target, so the tap can land past the tip.
+    /// Taps a sector of the rating star, clockwise from the top. In a Form row the star is the row's
+    /// only accessibility element, so the element reports the whole row's frame, not the star's 88 pt
+    /// target. Either way the star's centre sits about 45 pt in from the frame's leading edge (the
+    /// row's 20 pt inset plus half the 50 pt star) and level with its middle, so the tap aims from
+    /// there, 28 pt out: past the point's tip and inside the target.
     func tapRatingPoint(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let star = byID(app, "transition.ratingStar")
         if !(star.exists && star.isHittable) {
@@ -108,8 +111,9 @@ extension StarhopUITestCase {
         }
         XCTAssertTrue(star.waitForExistence(timeout: 10), "the rating star never showed", file: file, line: line)
         let angle = -Double.pi / 2 + Double(number - 1) * 2 * .pi / 5
-        let offset = CGVector(dx: 0.5 + 0.36 * cos(angle), dy: 0.5 + 0.36 * sin(angle))
-        star.coordinate(withNormalizedOffset: offset).tap()
+        let centre = star.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: 45, dy: 0))
+        centre.withOffset(CGVector(dx: 28 * cos(angle), dy: 28 * sin(angle))).tap()
         pause(0.8)
     }
 

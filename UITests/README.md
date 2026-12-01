@@ -44,7 +44,7 @@ Accessibility identifiers the app sets, and what each lands on (`byID` and `byID
 | Identifier | Is |
 |---|---|
 | `transition.editor` | The editor's form (the sheet's, or the inspector's). Its length is why the tests scroll it: the notes field and Delete Transition aren't in the tree until they've scrolled in |
-| `transition.ratingStar` | One adjustable element, "Rating", valued "Rated 3 of 5" or "Not rated". The five tap sectors are inside its circular target, clockwise from the top |
+| `transition.ratingStar` | One adjustable element, "Rating", valued "Rated 3 of 5" or "Not rated". The five tap sectors are inside its circular target, clockwise from the top. In a Form row the element reports the row's frame, so aim from its leading edge (`tapRatingPoint`) |
 | `transition.star` | A switch, valued "1" when starred |
 | `transition.status` | The segmented control: Idea, Heard, Tested, Played |
 | `transition.technique`, `transition.notes`, `transition.delete` | The technique menu, the notes field, the Delete Transition row (which asks once; the dialog's own button has no identifier) |
