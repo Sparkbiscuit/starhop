@@ -208,7 +208,19 @@ h2.feature-title,
   --sky-h: min(50vw, 720px);
   --sky-clear: 52%;
   --sky-night: 74%;
-  --hero-words-start: 0.68;
+  --hero-words-start: 0.60;
+  --map-top: 0.06;
+  --map-height: 0.46;
+}
+/* Tablets: a taller sky, so the map isn't a thumbnail between the phone's and the desktop's. */
+@media (min-width: 701px) and (max-width: 1023px) {
+  .hero {
+    --sky-h: 68vw;
+    --sky-clear: 54%;
+    --sky-night: 76%;
+    --hero-words-start: 0.62;
+    --map-height: 0.50;
+  }
 }
 @media (max-width: 700px) {
   .hero {
@@ -216,6 +228,8 @@ h2.feature-title,
     --sky-clear: 56%;
     --sky-night: 76%;
     --hero-words-start: 0.70;
+    --map-top: 0.05;
+    --map-height: 0.51;
   }
 }
 

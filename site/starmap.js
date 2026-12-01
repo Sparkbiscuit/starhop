@@ -235,7 +235,20 @@
     var placed = [];
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
+    function clearOfStars(star, rect) {
+      return !chart.stars.some(function (other) {
+        return other !== star && other.x > rect.left - 6 && other.x < rect.right + 6 &&
+          other.y > rect.top - 6 && other.y < rect.bottom + 6;
+      });
+    }
     names.forEach(function (star) {
+      // A linked star's name can be left out; the current star's never is. With no clear side, its name may
+      // cross a lit link before it may cover a star.
+      if (!place(star, 0) && star === current && !place(star, 1)) place(star, 2);
+    });
+    return placed;
+
+    function place(star, relax) {
       var font = star === current ? chart.currentFont : chart.neighbourFont;
       ctx.font = font;
       var metrics = ctx.measureText(star.title);
@@ -250,7 +263,7 @@
         var away = Math.abs(x) >= Math.abs(y) ? (x >= 0 ? 0 : 1) : (y < 0 ? 2 : 3);
         order = [sides[away]].concat(sides.filter(function (_, i) { return i !== away; }));
       }
-      order.some(function (side) {
+      return order.some(function (side) {
         var dx = side[0], dy = side[1];
         return offsets.some(function (offset) {
           // Slide the label along the side to clear a crossing, keeping its nearest edge 9px from the dot.
@@ -263,16 +276,16 @@
           var rect = { left: x - 3, right: x + width + 3, top: y - 3, bottom: y + height + 3 };
           if (rect.left < area.left || rect.right > area.right || rect.top < area.top || rect.bottom > area.bottom) return false;
           if (placed.some(function (name) { return overlaps(rect, name.rect); })) return false;
+          if (relax < 2 && !clearOfStars(star, rect)) return false;
           var glyphs = { left: x - 1, right: x + width + 1, top: y - 1, bottom: y + height + 1 };
-          if (current.links.some(function (link) {
+          if (!relax && current.links.some(function (link) {
             return link.segments.some(function (p, i, points) { return i && hits(points[i - 1], p, glyphs); });
           })) return false;
           placed.push({ star: star, font: font, x: x + left, y: y + ascent, dx: dx, dy: dy, crossGap: crossGap, rect: rect });
           return true;
         });
       });
-    });
-    return placed;
+    }
   }
 
   function prepareLinks(links, dpr) {
@@ -300,10 +313,16 @@
     var width = bounds.width, height = bounds.height;
     var dpr = window.devicePixelRatio || 1, phone = narrow.matches;
     if (chart && chart.width === width && chart.height === height && chart.dpr === dpr && chart.phone === phone) return;
-    var w = Math.min(width * (phone ? 0.90 : 1), height * (phone ? 0.51 : 0.46) * data.aspect);
-    var box = { x: (width - w) / 2, y: height * (phone ? 0.05 : 0.06), width: w, height: w / data.aspect };
-    var cloudRadius = phone ? 56 : 72;
     var style = window.getComputedStyle(canvas);
+    var mapTop = parseFloat(style.getPropertyValue("--map-top")) || (phone ? 0.05 : 0.06);
+    var mapHeight = parseFloat(style.getPropertyValue("--map-height")) || (phone ? 0.51 : 0.46);
+    var w = Math.min(width * (phone ? 0.90 : 1), height * mapHeight * data.aspect);
+    var box = { x: (width - w) / 2, y: height * mapTop, width: w, height: w / data.aspect };
+    // The clouds and the light's reach are set for the map at 1440 (442px) and on a 390 phone (351px); a smaller
+    // map takes smaller ones, so it doesn't drown in its own colour.
+    var scale = w / (phone ? 351 : 442);
+    var cloudRadius = Math.round(Math.min(phone ? 64 : 72, Math.max(40, (phone ? 56 : 72) * scale)));
+    var range = Math.min(phone ? 120 : 160, Math.max(90, (phone ? 120 : 160) * scale));
     var font = style.getPropertyValue("--font").trim();
 
     function project(p) {
@@ -359,7 +378,7 @@
     base.setTransform(dpr, 0, 0, dpr, -left, -top);
     chart = {
       stars: stars, links: links, home: byID.get("demo:velvet-static"), width: width, height: height,
-      phone: phone, dpr: dpr, box: box, tile: tile, labelArea: labelArea, cloudRadius: cloudRadius,
+      phone: phone, dpr: dpr, box: box, tile: tile, labelArea: labelArea, cloudRadius: cloudRadius, range: range,
       currentFont: currentFont, neighbourFont: neighbourFont, ink: style.getPropertyValue("--ink-1").trim()
     };
     stars.forEach(function (star) { star.cloud = cloud(ctx, star, cloudRadius); });
@@ -408,7 +427,7 @@
   }
 
   function lightChart(now, snap) {
-    var range = chart.phone ? 120 : 160;
+    var range = chart.range;
     var transitioning = false;
     function falloff(p) { return Math.exp(-distanceSquared(p, light) / (range * range)); }
     function update(item, value) {
@@ -532,6 +551,11 @@
     if (!chart || !active() || event.pointerId === linkPointer || onLink(event)) return;
     var point = local(event);
     if (event.pointerType !== "touch") {
+      var area = chart.labelArea;
+      if (point.x < area.left - 40 || point.x > area.right + 40 || point.y < area.top - 40 || point.y > area.bottom + 40) {
+        away();
+        return;
+      }
       setPointer(point, 56);
       return;
     }
@@ -566,11 +590,15 @@
 
   hero.addEventListener("pointerup", finishTouch);
   hero.addEventListener("pointercancel", finishTouch);
-  hero.addEventListener("pointerleave", function (event) {
-    if (event.pointerId === linkPointer) linkPointer = null;
-    if (event.pointerType === "touch" || !chart || atHome || reduced.matches || leaveAt !== null || returning) return;
+  function away() {
+    if (!chart || atHome || reduced.matches || leaveAt !== null || returning) return;
     leaveAt = performance.now() + 1200;
     armReturn();
+  }
+
+  hero.addEventListener("pointerleave", function (event) {
+    if (event.pointerId === linkPointer) linkPointer = null;
+    if (event.pointerType !== "touch") away();
   });
 
   reduced.addEventListener("change", function () {
