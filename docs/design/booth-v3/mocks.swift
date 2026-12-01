@@ -412,13 +412,16 @@ struct Crossfader: View {
     var from: String; var to: String?; var p: CGFloat
     var body: some View {
         GeometryReader { g in
-            let x0: CGFloat = 62, x1 = g.size.width - 62, y = g.size.height / 2, x = x0 + (x1 - x0) * p
+            let x0: CGFloat = 62, x1 = g.size.width - 62, y: CGFloat = 30, x = x0 + (x1 - x0) * p
             ZStack(alignment: .topLeading) {
                 Path { q in q.move(to: CGPoint(x: x0, y: y)); q.addLine(to: CGPoint(x: x1, y: y)) }.stroke(ink3.opacity(to == nil ? 0.25 : 0.55), lineWidth: 1.5)
-                ForEach([0.0, 0.25, 0.5, 0.75, 1.0], id: \.self) { t in
+                ForEach([0.0, 0.25, 0.75, 1.0], id: \.self) { t in
                     let tx = x0 + (x1 - x0) * t
-                    Path { q in q.move(to: CGPoint(x: tx, y: y + 12)); q.addLine(to: CGPoint(x: tx, y: y + (t == 0.5 ? 20 : 17))) }.stroke(ink3.opacity(0.45), lineWidth: 1)
+                    Path { q in q.move(to: CGPoint(x: tx, y: y + 12)); q.addLine(to: CGPoint(x: tx, y: y + 17)) }.stroke(ink3.opacity(0.45), lineWidth: 1)
                 }
+                // The legend, as a mixer prints one under its fader: what the fader does. Gold past the commit point.
+                Text("Mixed In").font(.system(size: 15, weight: .semibold)).foregroundStyle(to == nil ? ink3.opacity(0.5) : (p >= 0.85 ? gold : ink2))
+                    .position(x: (x0 + x1) / 2, y: y + 36)
                 if p > 0 { Path { q in q.move(to: CGPoint(x: x0, y: y)); q.addLine(to: CGPoint(x: x, y: y)) }.stroke(gold, style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
                 KeyText(code: from, size: 17).position(x: 30, y: y)
                 if let to { KeyText(code: to, size: 17).position(x: g.size.width - 30, y: y) }
@@ -428,9 +431,13 @@ struct Crossfader: View {
                     Rectangle().fill(Color.black.opacity(0.75)).frame(width: 2, height: 22)
                 }.position(x: x, y: y)
             }
-        }.frame(height: 64)
+        }.frame(height: 88)
     }
 }
+
+/// Now's mark in the time column: the map's ring round a dot in Now's key colour. It's what says "playing".
+struct NowRing: View { var code: String
+    var body: some View { ZStack { Circle().stroke(ink1, lineWidth: 1.3).frame(width: 13, height: 13); Circle().fill(key(code)).frame(width: 6, height: 6) }.frame(width: 15, height: 15) } }
 
 struct CueSheet: View {
     enum State { case planned, dragging(CGFloat), mixed }
@@ -446,7 +453,7 @@ struct CueSheet: View {
                 Spacer().frame(height: 206)
                 if !mixed {
                     // Now: where it is, and how long it has left.
-                    Cue { Text("5:07").font(mono(17, .semibold)).foregroundStyle(ink2) } content: {
+                    Cue { HStack(spacing: 5) { NowRing(code: "8A").alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }; Text("5:07").font(mono(17, .semibold)).foregroundStyle(ink2) } } content: {
                         HStack(alignment: .firstTextBaseline) { Text("Tidewater").font(.system(size: 24, weight: .bold)).foregroundStyle(ink1); Spacer(); Facts(code: "8A", bpm: 124, size: 17) }
                     }
                     Cue { Text("−1:15").font(mono(14, .regular)).foregroundStyle(ink3) } content: { Text("Juno Ardell").font(.system(size: 16)).foregroundStyle(ink2) }.padding(.top, 2)
@@ -461,7 +468,8 @@ struct CueSheet: View {
                         HStack(alignment: .center, spacing: 12) { Text("Blend, 32 bars").font(.system(size: 20)).foregroundStyle(ink1.opacity(0.92)); Tally(n: 4, h: 18) }
                     }.padding(.top, 12)
                     Cue { Text("") } content: {
-                        Text("swap bass on the drop, let the hats run").font(.system(size: 20)).foregroundStyle(ink2).lineLimit(2)
+                        // The user's own words: italic, so a note never reads as a title.
+                        Text("swap bass on the drop, let the hats run").font(.system(size: 19).italic()).foregroundStyle(ink2).lineLimit(2)
                     }.padding(.top, 6)
                     VStack(alignment: .leading, spacing: 0) {
                         OptLine(o: inSet[0], tag: "set")
@@ -469,7 +477,7 @@ struct CueSheet: View {
                         ForEach(could.indices, id: \.self) { OptLine(o: could[$0], guess: true) }
                     }.padding(.top, 26).frame(maxHeight: .infinity, alignment: .top).clipped()
                 } else {
-                    Cue { Text("0:04").font(mono(17, .semibold)).foregroundStyle(ink2) } content: {
+                    Cue { HStack(spacing: 5) { NowRing(code: "9A").alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }; Text("0:04").font(mono(17, .semibold)).foregroundStyle(ink2) } } content: {
                         HStack(alignment: .firstTextBaseline) { Text("Glasshouse").font(.system(size: 24, weight: .bold)).foregroundStyle(ink1); Spacer(); Facts(code: "9A", bpm: 124, size: 17) }
                     }
                     Cue { Text("−6:44").font(mono(14, .regular)).foregroundStyle(ink3) } content: { Text("Mara Lindqvoss").font(.system(size: 16)).foregroundStyle(ink2) }.padding(.top, 2)

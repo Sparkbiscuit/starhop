@@ -39,7 +39,11 @@ struct RatingMark: View {
             let w = max(1.4, h * 0.14)
             HStack(spacing: 0) {
                 ForEach(0..<5, id: \.self) { i in
-                    Stroke(slant: i == 4 ? 0.7 : 0.05).fill(i < n ? lit : ink3.opacity(0.45)).frame(width: w, height: h).frame(width: 44, alignment: .center)
+                    // Unset is a different shape, not only a different colour: a dot where the stroke's foot will be.
+                    Group {
+                        if i < n { Stroke(slant: i == 4 ? 0.7 : 0.05).fill(lit).frame(width: w, height: h) }
+                        else { Circle().fill(ink3).frame(width: w * 1.6, height: w * 1.6).frame(height: h, alignment: .bottom) }
+                    }.frame(width: 44, alignment: .center)
                 }
             }.padding(.leading, -22 + w / 2)
         case .tally:
@@ -103,6 +107,12 @@ struct Column: View {
             Row(mark: mark, title: "Glasshouse", code: "9A", codeColour: Color(red: 0.72, green: 0.62, blue: 1), bpm: 124, n: 5)
             Row(mark: mark, title: "Low Orbit", code: "10A", codeColour: Color(red: 0.45, green: 0.66, blue: 1), bpm: 125, n: 3)
             Row(mark: mark, title: "Golden Mile", code: "7B", codeColour: Color(red: 1, green: 0.62, blue: 0.78), bpm: 120, n: 1)
+            Text("On the map's edge label").font(.system(size: 13, weight: .medium)).foregroundStyle(ink3).padding(.top, 14).padding(.bottom, 6)
+            HStack(spacing: 6) {
+                Text("Night Ferry").font(.system(size: 11, weight: .semibold)).foregroundStyle(ink2)
+                if mark == .flames { HStack(spacing: 2) { Image(systemName: "flame.fill").font(.system(size: 10)).foregroundStyle(gold); Text("3").font(.system(size: 11, weight: .semibold)).foregroundStyle(ink2) } }
+                else { RatingMark(mark: mark, n: 3, h: 9) }
+            }
             Text("Every value, list size").font(.system(size: 13, weight: .medium)).foregroundStyle(ink3).padding(.top, 16).padding(.bottom, 6)
             VStack(alignment: .leading, spacing: 8) { ForEach(1...5, id: \.self) { RatingMark(mark: mark, n: $0, h: 12) } }
         }.padding(22).frame(width: 300, alignment: .topLeading)

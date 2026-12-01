@@ -104,7 +104,7 @@ func ringRadius(_ c: Cam, _ i: Int) -> Double {
 // MARK: - Booth, redesigned (docs/design/booth.md): type under the sky, the sky itself is the map
 
 let br = 0.885 * Wd           // the trailing edge
-let boothRect = CGRect(x: 0, y: Y(930), width: Wd, height: Y(760))
+let boothRect = CGRect(x: 0, y: Y(930), width: Wd, height: Y(810))
 let boothCentre = CGPoint(x: Wd / 2, y: Y(1240))
 let tSlide = tMix + 0.3       // Mixed In: the hop draws in the sky (0.3 s), then Up Next rises into Now
 let boothShadow = { (c: CGContext) in c.setShadow(offset: CGSize(width: 0, height: -1.5 * p1), blur: 12 * p1, color: CGColor(gray: 0, alpha: 0.6)) }
@@ -125,7 +125,17 @@ func facts(_ c: CGContext, _ s: Song, _ x: Double, _ y: Double, alpha a: Double,
 let tc = 0.075 * Wd           // the time column
 let bc = tc + 70 * kB         // the content column
 let rNow = Y(1048), rNowSub = Y(1090), rNext = Y(1196), rNextSub = Y(1242), rHow = Y(1306), rNote = Y(1356),
-    rFader = Y(1560), rRow = Y(1660)
+    rFader = Y(1520), rRow = Y(1690)
+
+/// Now's mark in the time column: the map's ring round a dot in Now's key colour. It's what says "playing".
+func nowRing(_ c: CGContext, _ s: Song, _ a: Double) {
+    let p = CGPoint(x: tc + 7.5 * kB, y: rNow - 6 * kB)
+    c.saveGState()
+    c.setStrokeColor(boothInk.cg(a)); c.setLineWidth(1.3 * kB)
+    c.strokeEllipse(in: CGRect(x: p.x - 6.5 * kB, y: p.y - 6.5 * kB, width: 13 * kB, height: 13 * kB))
+    c.setFillColor(keyColour(s.key).cg(a)); c.fillEllipse(in: CGRect(x: p.x - 3 * kB, y: p.y - 3 * kB, width: 6 * kB, height: 6 * kB))
+    c.restoreGState()
+}
 
 func boothPage(_ L: Layer, _ t: Double) {
     let out = t - (tReq + 0.04)
@@ -141,14 +151,16 @@ func boothPage(_ L: Layer, _ t: Double) {
         boothShadow(c)
         let a = 1 - gone
         if a > 0.002 {
-            text(c, clock(playing), tc, rNow, sfDigits(17 * kB, .semibold), boothInk2, a)
+            nowRing(c, tide, a)
+            text(c, clock(playing), tc + 20 * kB, rNow, sfDigits(17 * kB, .semibold), boothInk2, a)
             text(c, "−" + clock(382 - playing), tc, rNowSub, sfDigits(14 * kB), ink3, a)
             text(c, tide.name, bc, rNow, sf(26 * kB, .bold), boothInk, a)
             text(c, tide.artist, bc, rNowSub, sf(16 * kB), boothInk2, a)
             facts(c, tide, br, rNow, alpha: a, align: 1, size: 17)
         }
         if newIn > 0.002 {
-            text(c, clock(t - tSlide), tc, rNow, sfDigits(17 * kB, .semibold), boothInk2, newIn)
+            nowRing(c, glass, newIn)
+            text(c, clock(t - tSlide), tc + 20 * kB, rNow, sfDigits(17 * kB, .semibold), boothInk2, newIn)
             text(c, "−" + clock(408 - (t - tSlide)), tc, rNowSub, sfDigits(14 * kB), ink3, newIn)
             text(c, glass.artist, bc, rNowSub, sf(16 * kB), boothInk2, newIn)
             facts(c, glass, br, rNow, alpha: newIn, align: 1, size: 17)
@@ -168,7 +180,7 @@ func boothPage(_ L: Layer, _ t: Double) {
             facts(c, glass, br, rNextSub, alpha: a, align: 1, size: 17)
             let hw = text(c, "Blend, 32 bars", bc, rHow, sf(20 * kB), boothInk, 0.92 * a)
             drawTally(c, x: bc + hw + 16 * kB, foot: rHow + 1 * kB, h: 18 * kB, pitch: 18 * 0.42 * kB, n: 4, starGold, alpha: a)
-            text(c, "swap bass on the drop, let the hats run", bc, rNote, sf(20 * kB), boothInk2, a)
+            text(c, "swap bass on the drop, let the hats run", bc, rNote, sfItalic(19 * kB), boothInk2, a)
         }
         let size = lerp(42, 26, slide) * kB, ty = lerp(rNext, rNow, slide)
         text(c, glass.name, bc, ty, sf(size, .bold), boothInk)
@@ -196,9 +208,9 @@ func boothPage(_ L: Layer, _ t: Double) {
         c.setStrokeColor(ink3.cg(0.55 - 0.3 * rest)); c.setLineWidth(1.5 * kB)
         c.move(to: CGPoint(x: x0, y: y)); c.addLine(to: CGPoint(x: x1, y: y)); c.strokePath()
         c.setStrokeColor(ink3.cg(0.45)); c.setLineWidth(1 * kB)
-        for k in 0...4 {
+        for k in [0, 1, 3, 4] {
             let tx = x0 + (x1 - x0) * Double(k) / 4
-            c.move(to: CGPoint(x: tx, y: y + 12 * kB)); c.addLine(to: CGPoint(x: tx, y: y + (k == 2 ? 20 : 17) * kB)); c.strokePath()
+            c.move(to: CGPoint(x: tx, y: y + 12 * kB)); c.addLine(to: CGPoint(x: tx, y: y + 17 * kB)); c.strokePath()
         }
         // The fill: the hop, gold, as far as the cap has gone (and gone once it's mixed in).
         let fill = (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.4)))
@@ -212,6 +224,11 @@ func boothPage(_ L: Layer, _ t: Double) {
         text(c, tide.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(tide.key), 1 - swap)
         text(c, glass.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(glass.key), swap)
         text(c, glass.key, Wd - 0.075 * Wd - 6 * kB, y + 6 * kB, kf, keyColour(glass.key), 1 - swap, align: 1)
+        // The legend, as a mixer prints one under its fader: it logs the mix, it plays nothing. Gold once it commits.
+        let lit = ramp(p, 0.8, 0.86) * (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.45)))
+        let lf = sf(15 * kB, .semibold)
+        text(c, "Mixed In", Wd / 2, y + 41 * kB, lf, boothInk2, (1 - lit) * (1 - 0.5 * rest), align: 0.5)
+        text(c, "Mixed In", Wd / 2, y + 41 * kB, lf, starGold, lit, align: 0.5)
         // The cap: a fader's, with its index line.
         let cx = x0 + (x1 - x0) * p, cw = 30 * kB, ch = 42 * kB
         let cap = CGPath(roundedRect: CGRect(x: cx - cw / 2, y: y - ch / 2, width: cw, height: ch), cornerWidth: 6 * kB, cornerHeight: 6 * kB, transform: nil)

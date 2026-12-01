@@ -25,26 +25,35 @@ What changes from v2 (everything not listed stays as below):
 
 ### v3.1, the second pass (2026-11-30, late): waiting on Nick
 
-Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read stereotypically AI, and "the flames are quite AI/vibecode-coded everywhere they appear". He left Mixed In to the art director, with the lead consulted. v3.1 keeps v3's map band and changes three things:
+Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read stereotypically AI, and "the flames are quite AI/vibecode-coded everywhere they appear". He left Mixed In to the art director, with the lead consulted; the lead's constraints are folded in below. v3.1 keeps v3's map band and changes three things:
 
 ![v2, v3 and v3.1](booth-v3/v2-v3-v31-iphone-portrait.png)
 
-- **A cue sheet, not labelled blocks.** There's no grey label over every block. A 70pt time column on the leading edge says what each line is. Now's line shows its running position (17pt semibold, `boothInk2`) over the time left ("−1:15", 14pt, `ink3`): a clock that's running is what's playing. Up Next's line shows the out cue (26pt semibold, monospaced digits; gold within 30 s of it, as before) over the in cue ("in 0:00", 15pt): "5:22 Glasshouse" reads as "at 5:22, Glasshouse". No out cue: the column is empty. Titles take the content column: Now 24pt bold, Up Next 40pt bold, each with its artist under it and the key and BPM trailing. Then the technique and the tally, and the note.
-- **The note, as typed.** The user's own words, in their own case, `boothInk2` 20pt, two lines, with no quotes and no label.
-- **The options, unlabelled.** No In the Set, Proven or Could Work, and no dots. The set's next song is first, with "set" in the time column (15pt medium, `ink3`). Proven mixes follow, best first, with their tally trailing. Guesses come last, the title at 70%, with their band in its colour on a second line ("should work", "needs a trick"). The reason moves to Up Next's technique line once a guess is picked.
-- **Mixed In is a crossfader.** It sits above Back and Request, full width less 16pt, and 64pt tall:
-  - **Layout:** Now's key code at the leading end and Up Next's at the trailing end, in their key colours. Between them, a 1.5pt hairline track with five ticks under it.
-  - **The cap:** a 30 × 42pt fader cap, `boothInk` at 94% with its 2pt index line.
-  - **Dragging:** the cap moves across, and the track fills gold behind it as the hop draws gold in the band, in step.
-  - **Mixed in:** release past 85% and it completes with `.success`. Up Next rises into Now, and the cap glides back to the start under the new Now's key.
-  - **Not mixed in:** released short, the cap springs back (Booth's spring) and nothing changes.
-  - **No Up Next:** the cap and track are at 35%, there's no trailing key, and the fader doesn't move.
-  - **Why a fader:** it's a DJ's own gesture, and a stray tap or a pocket can no longer claim a mix.
+- **A cue sheet, not labelled blocks.** There's no grey label over every block. A 70pt time column on the leading edge says what each line is, and the two clocks differ in kind, not only in place:
+  - **Now** shows Now's mark (the map's ring round a dot in its key colour, 15pt) and its running position, which ticks (17pt semibold, `boothInk2`). Under it is the time left, counting down ("−1:15", 14pt, `ink3`).
+  - **Up Next** shows the out cue, fixed (26pt semibold, monospaced digits, gold within 30 s of it as before), over the in cue ("in 0:00", 15pt). "5:22 Glasshouse" reads as "at 5:22, Glasshouse". With no out cue the column is empty.
+  - **Titles** take the content column: Now 24pt bold, Up Next 40pt bold, each with its artist under it and the key and BPM trailing. Then the technique line with its tally, and the note.
+  - **VoiceOver** still says "Now playing" and "Up next": the strings stay, as accessibility labels.
+  - **The gate tests it** at arm's length in a dark room: which song is playing has to be clear in one second.
+- **The note, as typed.** The user's own words, in their own case, in italic `boothInk2` at 19pt, two lines, with no quotes and no label. The italic is its own treatment, so a note never reads as a title.
+- **The options, unlabelled.** No In the Set, Proven or Could Work, and no dots.
+  - The set's next song is first, with "set" in the time column (15pt medium, `ink3`).
+  - Proven mixes follow, best first, with their tally trailing.
+  - Guesses come last, the title at 70%, with their band in its colour on a second line ("should work", "needs a trick"). Once a guess is picked, its reason moves to Up Next's technique line.
+- **Mixed In is a crossfader.** It's a better DJ gesture than a button, and it's felt more than seen. It sits above Back and Request, full width less 16pt.
+  - **Layout:** Now's key code at the leading end and Up Next's at the trailing end, in their key colours. Between them, a 1.5pt hairline track with four ticks under it.
+  - **The legend:** "Mixed In" sits under the track's middle (15pt semibold, `boothInk2`), as a mixer prints one under its fader. It says the fader logs a mix and doesn't play sound, it names the control for Voice Control, and it goes gold past the commit point.
+  - **The cap:** 30 × 42pt, `boothInk` at 94%, with its 2pt index line. Cap and track take touches 44pt tall at least, in a field of 96pt as Mixed In has today. A tap on the bare track doesn't jump the cap.
+  - **Dragging:** only the hop's overlay in the band follows the drag (MixedInHop's `drawn`, 0 to 1). The map is never laid out again per frame, because it has a 25 ms budget.
+  - **Haptics:** a selection tick crossing the commit point (85%), and again on dropping back under it. `.success` on completion, as today.
+  - **Completing:** released past 85%, or flicked past about 60%, it completes. Up Next rises into Now, and the cap glides home under the new Now's key.
+  - **Short of that:** the cap springs back (Booth's spring) and nothing changes. With Reduce Motion it fades back instead.
+  - **No Up Next:** the cap, track and legend are at 35 to 50%, there's no trailing key, and the fader doesn't move.
 - **Mixed In by other means:**
-  - **VoiceOver:** a plain "Mixed In" button, first in the rotor; its activate action completes the mix.
-  - **The Mac:** ⌘Return, and the fader takes a click and drag.
-  - **Switch Control:** the button action.
-  - **Reduce Motion:** the cap and the hop jump to complete instead of travelling.
+  - **The action:** a plain action named "Mixed In" covers VoiceOver (first in the rotor), Voice Control and Switch Control ("tap Mixed In"; neither can drag), and ⌘Return on the Mac.
+  - **Back** still undoes it, ⌘Z too.
+  - **The Live Activity's** expanded island keeps its plain Mixed In button (BoothMixInIntent), and its labels.
+  - **UI tests:** UITests/BoothTests and BoothLiveActivityTests move to the action.
 - **Ratings are a tally,** here and everywhere ([rating-mark.md](rating-mark.md)).
 
 ![The crossfader: planned, mid-drag, mixed in](booth-v3/v31-mixed-in.png)

@@ -15,6 +15,10 @@ let p1 = Wd / 1080
 
 func sf(_ size: Double, _ weight: NSFont.Weight = .regular) -> CTFont { NSFont.systemFont(ofSize: size, weight: weight) as CTFont }
 func sfMono(_ size: Double, _ weight: NSFont.Weight = .regular) -> CTFont { NSFont.monospacedSystemFont(ofSize: size, weight: weight) as CTFont }
+func sfItalic(_ size: Double, _ weight: NSFont.Weight = .regular) -> CTFont {
+    let f = NSFont.systemFont(ofSize: size, weight: weight)
+    return (NSFont(descriptor: f.fontDescriptor.withSymbolicTraits(.italic), size: size) ?? f) as CTFont
+}
 func sfDigits(_ size: Double, _ weight: NSFont.Weight = .regular) -> CTFont { NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight) as CTFont }
 let starhopFace: CTFont = {
     let url = URL(fileURLWithPath: "Tools/promo/face/fonts/Starhop-Semibold.otf")
@@ -309,8 +313,14 @@ extension Layer {
         let row = (jotGeo["flames"] as! [[Double]])
         let sh = 28 * 3 * sheetK, pitch = (row[1][0] - row[0][0]) * sheetK
         let x0 = x + row[0][0] * sheetK, footY = top + row[0][1] * sheetK + sh / 2
-        drawTally(ctx, x: x0, foot: footY, h: sh, pitch: pitch, n: 5, ink3, alpha: 0.45, slots: true)
         let drawn = (0..<5).map { k -> Double in k < flames.count ? Bezier(0.3, 0, 0.2, 1)(clamp((t - flames[k]) / 0.16)) : 0 }
+        // Unset is a dot where the stroke's foot will be: a different shape, not only a different colour.
+        let dw = max(1.4 * p1, sh * 0.14) * 1.6
+        for k in 0..<5 where drawn[k] < 0.25 {
+            let fx = x0 + Double(k) * pitch - (k == 4 ? sh * 0.36 : sh * 0.025)
+            ctx.setFillColor(ink3.cg(1 - drawn[k] * 4))
+            ctx.fillEllipse(in: CGRect(x: fx - dw / 2, y: footY - dw, width: dw, height: dw))
+        }
         drawTally(ctx, x: x0, foot: footY, h: sh, pitch: pitch, n: 5, starGold, drawn: drawn, slots: true)
         // Save: pressed (the app's 0.97), its word replaced by a checkmark.
         let sc = jotGeo["save"] as! [Double], ss = jotGeo["saveSprite"] as! [Double]
