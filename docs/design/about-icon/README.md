@@ -15,3 +15,27 @@ Each is exported at 80 pt, full-bleed (the tile fills the image; only its corner
 - No shadow, border or glow of our own. It's decorative to VoiceOver; the wordmark already says "Starhop".
 
 `about-header-mock.png` compares 60 at 18, 60 at 14, 72 at 18 and 52 at 16, night over day. The first is the pick.
+
+## The hop's other places (2026-12-01)
+
+About was the first of six places that drew `StarhopMark`, the three gold stars on a rising line, the old icon's heart. Nick called it "a relic", and the icon it came from is gone. So it goes from the other five as well (the art director's call; Nick sees it on TestFlight):
+
+| Where | Now | Becomes |
+|---|---|---|
+| Plans, the header (`PlansSheet.marketingWords`) | the hop, 64 pt, drawing on | the icon tile (`AboutIcon`), 64 pt, still |
+| Plans, a lifetime owner (`lifetimeOwned`) | the hop, 64 pt | the icon tile, 64 pt |
+| The Map with no library (`MapEmptyState`), the first screen a new user sees | the hop, 132 pt, drawing on | the icon tile, 80 pt (the files' own size), still, 22 pt over the title as now |
+| The Library with no songs (`LibraryEmptyState`) | the hop, unlit, 56 pt | `music.note.list`, the Library's own symbol, as ContentUnavailableView draws an icon (the Song Picker's empty state already does this) |
+| A set with no songs (`SetPage.emptyState`) | the hop, unlit, 56 pt | `list.number`, the Sets symbol, the same way |
+| The inspector with nothing to show (`InspectorEmpty`, iPad and Mac) | the hop, unlit, 40 pt | nothing: the title and its line alone, as Apple's inspectors do |
+
+- **Why the tile in three places and a symbol in the rest.** The tile is the brand: About, Plans and the welcome are where Starhop introduces itself. An empty list is a working screen, and every other empty state in the app already shows its section's symbol in ink3.
+- **The tile** is the same as About's: the full-bleed `AboutIcon` image with its own corners, and no shadow, border or glow. It's decorative to VoiceOver, since the title beside it speaks.
+- **No motion replaces the hop's draw-on.** The sheet's own presentation is the motion.
+- **The Star Map's symbol** (the `Hop` template image in the tab bar, the sidebar and menus) stays. It's the section's symbol, not a logo, and it says "map of stars" at 17 pt.
+- **Once nothing uses it,** `StarhopMark.swift` and `HopGeometry` can go.
+- **No strings change.**
+- **Shots:**
+  - starhop-phone: Plans (free), Plans (lifetime), the Map with no library, the Library empty, an empty set, each at the default size and AX5.
+  - starhop-ipad: the inspector with nothing selected.
+  - The Mac: Plans and the inspector.
