@@ -682,57 +682,31 @@ struct BoothOptionRow: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: metrics.space(3)) {
-                BoothCueRow(width: optionInset, reservesEmptyTime: metrics.size != .tabletop) {
-                    if isKeyed || isPick {
-                        // The pick stays in its place on the tabletop. Keyboard focus uses the same
-                        // clear mark without adding a star to every option.
-                        BoothStar(key: key, diameter: metrics.star(7), ringed: isKeyed && !isPick, keyRing: isPick)
-                    } else if isSet {
+            Group {
+                if hasCompactLeading {
+                    // In two columns the options don't share an edge with the cue sheet, so their leading
+                    // column is only as wide as "set" plus 8pt, and the title keeps the width (booth.md,
+                    // v3.1's fixes, the recheck). Every row reserves it, so the rows share one left edge.
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
                         Text(.boothCueSheetSet)
                             .font(.booth(metrics.cueIn, weight: .medium))
-                            .foregroundStyle(metrics.labelColor)
-                    }
-                } content: {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        // At accessibility sizes the facts go under the title, so the title has the row: "Saving
-                        // Up" had cut to "S…" beside its key, BPM and rating (usability-2 gate, 2).
-                        VStack(alignment: .leading, spacing: 6) {
-                            title
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
-                                BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                                ratingMark
-                            }
-                        }
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Group {
-                                if metrics.isTwoColumns {
-                                    wrappingTitle
-                                } else {
-                                    title.lineLimit(1)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .layoutPriority(-1)
-                            Spacer(minLength: metrics.space(10))
-                            columns
+                            .hidden()
+                            .overlay(alignment: .leading) { timeMark }
+                            .padding(.trailing, 8)
+                        VStack(alignment: .leading, spacing: metrics.space(3)) {
+                            rowContent
+                            secondLine(inset: 0)
                         }
                     }
-                }
-                if isPick {
-                    // Where a guess's reason goes: picking changes a mark, not the list. The standing half
-                    // carries the pick's band and reason.
-                    Text(.boothLabelUpNext)
-                        .font(.booth(metrics.reason))
-                        .foregroundStyle(Color.boothInk2)
-                        .padding(.leading, optionInset)
-                } else if let prediction {
-                    bandWord(prediction)
-                        .padding(.leading, optionInset)
+                } else {
+                    VStack(alignment: .leading, spacing: metrics.space(3)) {
+                        BoothCueRow(width: optionInset, reservesEmptyTime: metrics.size != .tabletop) {
+                            timeMark
+                        } content: {
+                            rowContent
+                        }
+                        secondLine(inset: optionInset)
+                    }
                 }
             }
             .padding(.vertical, metrics.space(4))
@@ -746,6 +720,70 @@ struct BoothOptionRow: View {
         // A combined element drops the button's own action: on the Mac, VoiceOver's press and the
         // accessibility API did nothing (2026-11-18). iOS fell back to a touch at the centre.
         .accessibilityAction { action() }
+    }
+
+    private var hasCompactLeading: Bool { metrics.isTwoColumns && metrics.size != .tabletop }
+
+    /// The time column's mark: the star of the keyed row or the tabletop's pick, else "set" on the set's slot.
+    @ViewBuilder
+    private var timeMark: some View {
+        if isKeyed || isPick {
+            // The pick stays in its place on the tabletop. Keyboard focus uses the same
+            // clear mark without adding a star to every option.
+            BoothStar(key: key, diameter: metrics.star(7), ringed: isKeyed && !isPick, keyRing: isPick)
+        } else if isSet {
+            Text(.boothCueSheetSet)
+                .font(.booth(metrics.cueIn, weight: .medium))
+                .foregroundStyle(metrics.labelColor)
+        }
+    }
+
+    @ViewBuilder
+    private var rowContent: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // At accessibility sizes the facts go under the title, so the title has the row: "Saving
+            // Up" had cut to "S…" beside its key, BPM and rating (usability-2 gate, 2).
+            VStack(alignment: .leading, spacing: 6) {
+                title
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
+                    BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
+                    ratingMark
+                }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Group {
+                    if metrics.isTwoColumns {
+                        wrappingTitle
+                    } else {
+                        oneLineTitle
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(-1)
+                Spacer(minLength: metrics.space(10))
+                columns
+            }
+        }
+    }
+
+    /// Under the title: the pick's "Up Next" on the tabletop, else a guess's band word.
+    @ViewBuilder
+    private func secondLine(inset: CGFloat) -> some View {
+        if isPick {
+            // Where a guess's reason goes: picking changes a mark, not the list. The standing half
+            // carries the pick's band and reason.
+            Text(.boothLabelUpNext)
+                .font(.booth(metrics.reason))
+                .foregroundStyle(Color.boothInk2)
+                .padding(.leading, inset)
+        } else if let prediction {
+            bandWord(prediction)
+                .padding(.leading, inset)
+        }
     }
 
     private var optionInset: CGFloat {
@@ -762,8 +800,19 @@ struct BoothOptionRow: View {
             .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.7))
     }
 
-    /// Try one line at full size and at 85% before wrapping (docs/design/booth.md, v3.1 gate).
-    /// The tabletop keeps its word-wrapping layout. In either case, keep words whole where they fit.
+    /// One column (iPhone portrait): one line at full size, then at 85%, then the cut, so the rows stay one
+    /// line and the list scans (booth.md, v3.1's fixes, the recheck).
+    private var oneLineTitle: some View {
+        ViewThatFits(in: .horizontal) {
+            titleText(scale: 1).lineLimit(1).fixedSize()
+            titleText(scale: 0.85).lineLimit(1).fixedSize()
+            titleText(scale: 0.85).lineLimit(1)
+        }
+    }
+
+    /// Two columns: one line at full size, then at 85%, then two lines at 85% broken at words. A title never
+    /// breaks inside a word: where its widest word doesn't fit at 85%, it scales down to 70% instead (booth.md,
+    /// v3.1's fixes, the recheck). The tabletop keeps its word-wrapping layout first.
     private var wrappingTitle: some View {
         ViewThatFits(in: .horizontal) {
             if metrics.size == .tabletop {
@@ -773,7 +822,9 @@ struct BoothOptionRow: View {
                 titleText(scale: 0.85).lineLimit(1).fixedSize()
             }
             wordWrapped(scale: 0.85)
-            titleText(scale: 0.85)
+            wordWrapped(scale: 0.78)
+            wordWrapped(scale: 0.7)
+            titleText(scale: 0.7)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
