@@ -7,7 +7,11 @@ Newest at the top.
 **For Nick:** nothing waits on you but the social cut's render on your PC, and your App Store Connect sign-in when 1.0.1 is submitted (the retention message needs it). The lead's handoff is HANDOFF.md, with docs/handoff/lead-prompt.md to start the next lead; the marketing brief is docs/marketing/brief-for-the-marketing-lead.md.
 
 - **The site is live with the new hero** (christoforakis-site eadaf59, from dcaf0f2): the quieter sky with small stars, the live Star Map of the demo library (44 stars, 53 links, titles only) lit around the cursor, and Nick's name in Made by a DJ. The art director gated it at seven widths and made five fixes (2ca3954); Nick said yes to deploy.
-- **1.0.1 in progress on `release-1.0.1`** (worktree codex-101): the rating star committed (f676d41, verify passed); Booth v3.1 built by Codex, its strings approved, verify running at hand-off. Next: UI tests, the art director's gate, merge, then the App Previews and screenshots on that build (HANDOFF.md, "Your first job").
+- **1.0.1 in progress on `release-1.0.1`** (worktree codex-101, at d69fdce):
+  - Committed: the rating star (f676d41), Booth v3.1 (6446f6a), and the take director (Codex, reviewed, merged).
+  - Checks: verify --quick passed on d69fdce; Release builds compile for iOS and the Mac; BoothTests, BoothLiveActivityTests and EditingTests pass on starhop-phone.
+  - EditingTests had failed twice on the star. The star was fine: as its Form row's only accessibility element it reports the row's frame, so the helper's tap missed the star's circle. The helper now aims from the row's leading edge (50ff08a).
+  - The art director has the go to gate Booth v3.1 and the star. Next: its fixes, the merge, then the App Previews (take director) and screenshots on that build (HANDOFF.md, "Your first job").
 - **Cleanup:** 129 merged branches and five old worktrees deleted, old gate shots, logs and pre-1.0 archives removed from build/ (about 5.8 GB). Kept: build/music, build/storeshots, build/verify, the 1.0 store archive (1.0-1171), the build caches, shots/ (the art bar's references). The two unmerged branches stay: `perf-scale` and `analyzer-previews-300-wip` (was worktree-agent-ac0ac45cd79391d8f).
 
 ## 2026-11-29, evening: store admin while the sync soak finishes

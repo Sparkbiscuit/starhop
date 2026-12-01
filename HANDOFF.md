@@ -30,9 +30,16 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 - The three-star hop is retired everywhere: the icon tile on Plans and the Map's welcome, section symbols on the empty Library and set, and no mark in the inspector.
 - `asc.py iap-image`. The three purchases' promotional images are uploaded (PREPARE_FOR_SUBMISSION), so they go to review with 1.0.1.
 
-**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, not merged):
-- **f676d41, the rating star:** one star lit a point at a time replaces the flames everywhere; the Mac's Rating menu says "%lld of 5". Verify passed.
-- **Booth v3.1, uncommitted in that worktree:** the map band, the cue sheet, the note in italics, unlabelled options, and Mixed In as a springy crossfader. Codex built it. Its strings are approved in `Tools/strings/approved.txt`. `Tools/verify.sh --quick` was running on it when this was written; read its log at `.claude/worktrees/codex-101/build/verify/`.
+**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, at d69fdce, not merged into main):
+- **f676d41, the rating star:** one star lit a point at a time replaces the flames everywhere; the Mac's Rating menu says "%lld of 5".
+- **6446f6a, Booth v3.1:** the map band, the cue sheet, the note in italics, unlabelled options, and Mixed In as a springy crossfader. Codex built it. Its strings are approved in `Tools/strings/approved.txt`.
+- **50ff08a, a UI-test fix:** the star is its Form row's only accessibility element, so the element reports the whole row's frame, and the tap helper now aims from the row's leading edge. The star itself was fine.
+- **d69fdce, the take director, merged:** `-StarhopTake` and its flags (`App/Debug/TakeDirector.swift`, `TakeTiming` in StarhopCore). Codex built it; I reviewed it.
+- **Checked on d69fdce:**
+  - `Tools/verify.sh --quick` passed. pkg-core's first try missed only `ImportMatchingScaleTests`, the timing test that misses under load.
+  - Release builds compile for iOS and the Mac.
+  - BoothTests, BoothLiveActivityTests and EditingTests pass on starhop-phone.
+- **The art director has the go** (Dec 1, late afternoon) to gate Booth v3.1 and the star from that worktree. It also has the take director's launch lines, and the one timing call left to it: in booth-mix the cap's spring against "arc 2 frames before bar 7".
 
 **Decided today, for 1.0.1:**
 - Nick approved Booth v3.1 and the rating star.
@@ -47,15 +54,12 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all that is finished, deploy it, put it on the App Store". Take that as his yes for 1.0.1's store build and submission once the art director has passed everything. Ask him one line before you submit: manual or automatic release. 1.0 used manual.
 
 **Steps, in order:**
-1. **Finish Booth v3.1 on `release-1.0.1`.**
-   - If its verify passed, commit it there.
-   - Run the UI tests on `starhop-phone`: `Tools/uitests/run.sh phone -only-testing:StarhopUITests/BoothTests`, then BoothLiveActivityTests and EditingTests. EditingTests uses the star's identifiers now.
-   - The art director shoots its own gate set from that worktree and rules on Codex's departures from the mocks: a 96 pt fader field, 64 pt Back and Request, and on short landscape screens the band scrolls with the cue sheet.
-   - Make its fixes. When it passes, merge `release-1.0.1` into main and run `Tools/cleanup-worktrees.sh`.
+1. **Finish Booth v3.1 on `release-1.0.1`.** It's committed, verified and UI-tested (above).
+   - The art director is shooting its own gate set from that worktree. It's ruling on Codex's departures from the mocks: a 96 pt fader field, 64 pt Back and Request, and on short landscape screens the band scrolls with the cue sheet. Its findings come to you, or land in `docs/status.md`.
+   - Make its fixes. When it passes, merge `release-1.0.1` into main, remove the codex-101 worktree (`git worktree remove`; the cleanup script only handles `agent-*`), and run `Tools/cleanup-worktrees.sh`.
 2. **Upload an internal TestFlight build** of the merged main, for Nick to try the new Booth and star. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
-3. **The take director comes first** (`docs/marketing/store/video.md`, "The take director"). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat. The art director won't shoot the previews without it; that was my call.
-   - If branch `take-director` exists, Codex built it from release-1.0.1. Review it, run verify, and merge it into release-1.0.1.
-   - If not, give Codex `docs/handoff/codex-take-director-prompt.md` in a worktree cut from release-1.0.1, on branch `take-director`.
+3. **The take director is built** and merged into release-1.0.1 (`docs/marketing/store/video.md`, "The take director", has the launch lines as built). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat, with a one-frame white flash two beats before beat 0 for the edit to sync on.
+   - If the art director wants the booth-mix cap timed differently, it's `faderTravel` in `BoothCrossfader`'s `.takeDirector` call.
 
    Then **the art director shoots on that build:**
    - the App Previews (storyboard v3, music v3), and the Jot Saved capture they still need;
@@ -102,6 +106,7 @@ Everything else was merged and deleted on Dec 1, along with old worktrees, old g
 
 - **1.1** (`docs/milestones.md`): Shazam capture, the community knowledge base, screenshot import, sharing, back-to-back listening, learned mix-check weights, and the CNN key model.
   - **My recommendation: lead with sharing,** a shareable route or set card. Every share is marketing, and the marketing lead will want it for January's campus-club wave.
+  - **Nick agreed (2026-12-01):** the share card is 1.1's first feature. The spec is in `docs/milestones.md` under 1.1.
 - **Accessibility, held back from the labels:**
   - a VoiceOver walk of the common tasks;
   - Voice Control: Jot's key button speaks "Into plays in" but shows the key, and the Mac's Play buttons are all "Play";
