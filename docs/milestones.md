@@ -117,8 +117,8 @@ Submit with Nick's yes. Launch at the start of a semester; spring 2027 is the pl
 Moved up from 1.1 on 2026-12-01. It ships as its own update the day 1.0.1 is approved, not inside 1.0.1: 1.0.1's screens are being recorded for the App Previews now, and the art director designs both. The card alone is the release; universal links and the exports' mark can follow in 1.1.
 
 - **The share card** (Nick's yes, 2026-12-01: "The share card can ship literally tomorrow if we want it to"). A route or a set as an image in the Star Map's look: the stars, the gold path, song titles with key codes and BPM, marked "Made with Starhop" with the store link. Shared through the system share sheet (Instagram Stories, TikTok, Messages, AirDrop). Free for everyone, since every share is marketing. The art director designs it; why it matters is in docs/marketing/playbook/strategy.md, section 9. Today the app has no shareable image at all (playbook research/06).
-  - Universal links under christoforakis.com/starhop/ so a shared route or set opens the app, or the App Store when it isn't installed. Today only the `starhop://` scheme exists.
-  - "Made with Starhop" in the set sheet and CSV exports too (today only saved Apple Music playlists and rekordbox XML carry it).
+  - Can follow in 1.1: universal links under christoforakis.com/starhop/ so a shared route or set opens the app, or the App Store when it isn't installed. Today only the `starhop://` scheme exists.
+  - Can follow in 1.1: "Made with Starhop" in the set sheet and CSV exports too (today only saved Apple Music playlists and rekordbox XML carry it).
   - No album art on the card (the Star Map's stars need none), which keeps it clear of Apple Music's artwork rules.
 
 ## 1.1 (about 15 agent-days)
