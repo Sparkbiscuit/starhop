@@ -142,7 +142,7 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 
 ## Open Graph (the site's share card)
 
-1200 × 630: the sky banner (Links, route lit), with the wordmark (docs/design/wordmark.md, round 5b) in its clear left side at 56px of cap height, its comet's stardust sized as if at 2x, "Know what to play next" under it, straight on the sky with no band. No icon beside it: the comet's star stands for it. No other words. (Until 2026-12-01: plain A, One hop beside the face's drawn "Starhop" at 40px. Until 2026-11-29: the icon over "Starhop" in SF Pro Display Bold on an 82% band.)
+1200 × 630: the sky banner (Links, route lit), with the logo (docs/design/wordmark.md) in its clear left side: One hop beside the wordmark, round 5b, at 40px of cap height, its comet's stardust sized as if at 2x, "Know what to play next" under it, straight on the sky with no band. No other words. (Until 2026-12-01: plain A, the face's plain drawn "Starhop" in the same lockup. Until 2026-11-29: the icon over "Starhop" in SF Pro Display Bold on an 82% band.)
 
 ## The pipeline (`Tools/storeshots/`)
 
