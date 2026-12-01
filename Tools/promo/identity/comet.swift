@@ -136,12 +136,44 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
         func clear(_ u: Double) -> Double { clampUnit((u - out - 0.04) / max(1 - out - 0.04, 1e-6)) }
         func band(_ u: Double) -> Double { neck * 1.15 + (1.8 * R - neck * 1.15) * pow(clear(u), 1.5) }   // the stardust's spread
         func body(_ u: Double) -> Double { neck + (max(neck, 1.15 * R) - neck) * pow(clear(u), 1.6) }     // the solid band under it
-        // The body: solid where it leaves the h, easing to a soft core as the grain takes over.
+        // The body: solid where it leaves the h, easing to a soft core as the grain takes over. Its alpha runs 1 to s1,
+        // down to 0.5 by s2, then up to 0.62 at the star, measured along the line from where it leaves the h to the
+        // star. Drawn as plain fills, which a PDF keeps (it drops a gradient's alpha): the whole body at 0.5, then the
+        // rest in nested cuts across the trail, each adding what the profile gains there.
         ctx.saveGState()
-        ctx.addPath(cometRibbon(pts, width: body)); ctx.clip()
+        let ribbon = cometRibbon(pts, width: body)
+        ctx.addPath(ribbon); ctx.clip()
         let s1 = min(out + 0.04, 0.96), s2 = max(s1 + 0.01, min(0.98, out + 0.4))
-        ctx.drawLinearGradient(CGGradient(colorsSpace: cometSpace, colors: [cometColor(ink.body), cometColor(ink.body), cometColor(ink.body, 0.5), cometColor(ink.body, 0.62)] as CFArray,
-                                          locations: [0, s1, s2, 1])!, start: pts[0], end: head, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+        let ax = head.x - pts[0].x, ay = head.y - pts[0].y, al = max(hypot(ax, ay), 1e-9), ex = ax / al, ey = ay / al
+        // Everything on one side of the cut across the line at t (a share of the way to the star).
+        func side(_ t: Double, before: Bool) -> CGPath {
+            let c = CGPoint(x: pts[0].x + ax * t, y: pts[0].y + ay * t), far = 1e5, d = before ? -far : far
+            let p = CGMutablePath()
+            p.addLines(between: [CGPoint(x: c.x - ey * far, y: c.y + ex * far), CGPoint(x: c.x + ey * far, y: c.y - ex * far),
+                                 CGPoint(x: c.x + ey * far + ex * d, y: c.y - ex * far + ey * d), CGPoint(x: c.x - ey * far + ex * d, y: c.y + ex * far + ey * d)])
+            p.closeSubpath()
+            return p
+        }
+        ctx.setFillColor(cometColor(ink.body, 0.5)); ctx.fill(ribbon.boundingBoxOfPath.insetBy(dx: -1, dy: -1))
+        // Over the half: b, where 1 - 0.5 (1 - b) is the profile. It's 1 to s1, 0 at s2 and 0.24 at the star.
+        let steps = 40
+        var cuts: [(t: Double, before: Bool, b: Double)] = (0...steps).map { i in
+            let t = s2 - (s2 - s1) * Double(i) / Double(steps), mid = max(s1, t - (s2 - s1) / Double(steps) / 2)
+            return (t, true, i == steps ? 1 : 1 - (mid - s1) / (s2 - s1))
+        }
+        cuts += (0...steps).map { i in
+            let t = s2 + (1 - s2) * Double(i) / Double(steps), mid = max(s2, t + (1 - s2) / Double(steps) / 2)
+            return (t, false, i == steps ? 0.24 : 0.24 * min(1, (mid - s2) / (1 - s2)))
+        }
+        for half in [true, false] {
+            var had = 0.0
+            for c in cuts where c.before == half {
+                let a = 1 - (1 - c.b) / max(1 - had, 1e-9)
+                had = c.b
+                if a <= 0.001 { continue }
+                ctx.setFillColor(cometColor(ink.body, a)); ctx.addPath(side(c.t, before: c.before)); ctx.fillPath()
+            }
+        }
         ctx.restoreGState()
         // The stardust: grain a point or so across whatever the size, thick at the spine and thinning to the band's
         // edges, coming in where the trail leaves the h and densest at the star. As many grains as at rest, whatever
@@ -179,10 +211,26 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
         // way while it's fast.
         ctx.saveGState()
         ctx.translateBy(x: head.x, y: head.y); ctx.rotate(by: atan2(ty, tx)); ctx.scaleBy(x: 1 + 1.4 * blur, y: 1 - 0.18 * blur)
+        // The glow falls off over 3R: a0 at the middle, 0.4 of it at 0.28, 0.12 at 0.6, nothing at the rim. As discs of
+        // plain alpha from the rim in, each adding what the falloff gains there, since a PDF drops a gradient's alpha
+        // (the kit's PDFs drew it as a flat orange coin).
         let a0 = ink.glowAlpha
-        let glow = CGGradient(colorsSpace: cometSpace, colors: [cometColor(ink.glow, a0), cometColor(ink.glow, a0 * 0.4), cometColor(ink.glow, a0 * 0.12), cometColor(ink.glow, 0)] as CFArray,
-                              locations: [0, 0.28, 0.6, 1])!
-        ctx.drawRadialGradient(glow, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: R * 3.0, options: [])
+        func falloff(_ x: Double) -> Double {
+            let stops: [(Double, Double)] = [(0, a0), (0.28, a0 * 0.4), (0.6, a0 * 0.12), (1, 0)]
+            for j in 1..<stops.count where x <= stops[j].0 {
+                let (x0, y0) = stops[j - 1], (x1, y1) = stops[j]
+                return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            }
+            return 0
+        }
+        let rings = 64
+        var had = 0.0
+        for i in 0..<rings {
+            let r = R * 3.0 * (1 - Double(i) / Double(rings)), want = falloff(1 - (Double(i) + 0.5) / Double(rings))
+            ctx.setFillColor(cometColor(ink.glow, 1 - (1 - want) / (1 - had)))
+            ctx.fillEllipse(in: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
+            had = want
+        }
         ctx.addEllipse(in: CGRect(x: -R * 0.88, y: -R * 0.88, width: R * 1.76, height: R * 1.76)); ctx.clip()
         let core = CGGradient(colorsSpace: cometSpace, colors: [cometMix(cometColor(ink.core[0]), cometColor(ink.core[1]), small),
                                                                 cometColor(ink.core[1]), cometMix(cometColor(ink.core[2]), cometColor(ink.core[1]), small * 0.6)] as CFArray,

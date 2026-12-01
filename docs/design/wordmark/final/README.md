@@ -21,6 +21,7 @@ Every file is a PDF (vector) with a PNG at three times its size, on a clear grou
 - **The comet's files** come at the cap they're used at. The stardust's grain is drawn a point or so across for that size, so use the nearest file. Scaling one up by half or down by a fifth is fine; beyond that, export the size you need.
 - **Small sizes.** Between 10 and 20 pt of cap height the comet is optically sized: the star a little bigger and its middle solid gold, so it reads as a star on light. The 12 pt files are drawn that way; use them from 10 to about 16 pt.
 - **The word alone** (`-word-`) is plain outlines and scales freely. Use it only where the cap height is under 10 pt: the comet is left off there, and the r stays this r. It is never plain A.
+- **The PDFs keep the light soft.** A PDF keeps a fill's alpha but drops a gradient's, so `comet.swift` draws the star's glow as nested discs and the trail's fade as nested cuts, each a plain fill. Until 2026-12-01's re-export the comet PDFs drew the glow as a flat orange coin (the lead caught it in About); the PNGs were always right.
 - **Every file** is 10 units of the face wider than the word on the left, and the word starts at the same place in each. The comet's files are taller only above, for the star and its light.
 
 ## Where it goes
