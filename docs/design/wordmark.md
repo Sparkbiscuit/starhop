@@ -116,3 +116,23 @@ Plain A's other stills, made 2026-11-29 (the lead's yes; on the branch, not depl
 
 Every still use now takes plain A.
 
+
+**The videos' sign-off changed, 2026-12-01.** Nick: "let's not do the A5 with motion. Let's just do the static logo, and ensure that it doesn't get smaller and shift up." The social cut now brings plain A into focus on the button, at the size the sign-off had, and holds it with the badge and the price line under it. Nothing moves, and there's no cut to a second card. A5 is out of the videos.
+
+## Round 4, 2026-12-01: Midflight
+
+Nick, on a frame of that sign-off (20.15 s, the star at the tip of A1's arm with its short gold trail): "what do you think about using my first screenshot (or something similar to it) as the logo/wordmark? Not the star as a period, but midflight coming off the R?"
+
+[round4/wordmarks.pdf](wordmark/round4/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 4`, and [round4/social-end-card.png](wordmark/round4/social-end-card.png): the social cut's end card with plain A beside A6. The sheet has plain A, then the moment held still in three ways. Each is on the trailer's end card at the badge's scale, then small on dark and on light at 30 and 12 points.
+
+| | Version | What it is |
+|---|---|---|
+| | Your frame, as it flew | A1's whole arm, the star at its tip and the motion's trail behind it. Held still, the trail makes a comet: the shooting-star glyph every star app has. |
+| A6 | Midflight | The same flight a beat earlier. The r's arm is drawn 65% of the way up, the star is at its head, mid-air between "Star" and "hop", and the h is plain. The arm is the path it has flown, so nothing trails it. |
+| A7 | Off the arm | Your frame without the trail: A1's whole arm, and the star just past it. Held still, the star sits over the h's top and reads as an accent, "Starḣop", with nothing tying it to the r. Dropped. |
+
+**The star** is A5's: a Star Map star in the app's gold, its core the face's own full stop (187 units across), with a white-hot middle and a soft bloom on the night. On light, and under 6 points across, it's the gold alone.
+
+**The art director's verdict.** Your frame doesn't survive being held still: the trail makes it a comet, and without the trail the star reads as an accent on the h. A6 is the first star mark that holds as a still. It says the name (a star leaving "Star" in mid-air before "hop"), it's our star, and nothing about it is symmetric. Use it on the night at end-card size and up. At 12 points, and on light, it shrinks to a dot at the end of the r's arm, so plain A stays for those.
+
+**If Nick picks A6:** the videos' end card takes it, still (the film draws it with `LOGO=A6`, made the default once picked), and so do the App Preview's last frame, the site's hero and the social cover. Plain A stays in the site's header, on light, and anywhere the name is under about 20 points of cap height. The name stays "Starhop" wherever it's text. If he doesn't, plain A stays everywhere, as it is.

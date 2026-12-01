@@ -16,7 +16,7 @@ import simd
 let beat = 60.0 / 126.0, bar = beat * 4
 /// A bar (and beats into it) of the full song, as seconds in this cut, which opens on bar 10's fourth beat.
 func T(_ b: Double, _ beats: Double = 0) -> Double { (b - 12) * bar + (beats + 5) * beat }
-let tDrop = T(13), tMix = T(17), tReq = T(18), tRoute = T(19), tButton = T(21), tCard = T(22), tOut = 24.9
+let tDrop = T(13), tMix = T(17), tReq = T(18), tRoute = T(19), tButton = T(21), tOut = 24.9
 let frames = Int((tOut * FPS).rounded())
 let sixteenth = beat / 4
 let deg = Double.pi / 180
@@ -39,20 +39,26 @@ let ease = Bezier(0.3, 0, 0.2, 1)
 //  1.43  bar 11 b3  Jot a Transition rises: the app's own sheet. The lens pulls to it; the sky goes to soft discs.
 //  2.38  bar 12     The build: a flame set on each beat, 1, 2, 3 and the and of 3.
 //  3.81  bar 12 b4  Save, on the beat of air before the drop.
-//  4.29  bar 13     The drop: the sheet goes, the gold hop draws Velvet Static to Dovetail and the camera takes it,
-//                   then climbs as the map's lines trace out across the galaxy. "Your transitions, mapped".
+//  4.29  bar 13     The drop: the sheet goes and the saved hop lights, Velvet Static to Dovetail, and the light runs
+//                   on through the library's saved mixes, a hop every two beats, each leaving on a beat and landing
+//                   on the next: Iron Bloom, Overpass, Signal Fire, one key round the wheel each. The camera chases it
+//                   low over the arm, each name up as the light lands. "Your transitions, mapped".
+//  8.10  bar 15     The camera lifts over the map as its lines trace out across the galaxy.
 // 10.00  bar 16     Down to Booth, mid-set: Tidewater playing, Glasshouse up next. "Your next mix, mid-set".
 // 11.43  bar 16 b4  The thumb pulls Mixed In's fader against its detent, for a beat.
 // 11.90  bar 17     The vocal hook: it snaps over to Mixed In. The hop draws gold, the camera takes it; Mixed In
 //                   holds lit, then Glasshouse rises into Now (12.45) and the cap springs home.
 // 13.81  bar 18     Request: "Satellite", Satellite Hearts, a path of 3 hops. "Find the way to any request".
-// 15.71  bar 19     The route lights hop by hop, the camera chasing the light down it.
-// 19.52  bar 21     The button: up and away over the route, the sky goes soft; A5's sign-off.
-// 21.43  bar 22     The end card, held through the ring-out.
+// 15.71  bar 19     The route lights hop by hop below the camera as it rises.
+// 19.52  bar 21     The button: the logo, plain A, comes into focus where it stays; the badge a beat later. Nothing
+//                   moves or changes size (Nick). Held through the ring-out.
 let tSheet = T(11, 2), flameTimes = [T(12), T(12, 1), T(12, 2), T(12, 2.5)], tSave = T(12, 3)
 let tBooth = T(16)
 let tPick = T(18, 3)
-let hopStart = [T(19), T(19, 2), T(20)], hopLen = 0.74
+let hopStart = [T(19), T(19, 2), T(20)], hopLen = beat
+/// The drop's run: the saved hop, then the light on through the library's saved mixes (Tools/video/flight.py).
+let chaseStart = [T(13), T(13, 2), T(14), T(14, 2)]
+let RUN = ["Velvet Static", "Dovetail", "Iron Bloom", "Overpass", "Signal Fire"].map { n in scene.songs.lastIndex { $0.name == n }! }
 func land(_ k: Int) -> Double { hopStart[k] + hopLen * 0.9 }
 
 // MARK: - The flight's camera
@@ -75,9 +81,9 @@ func softness(_ n: Int) -> Double { flight.cams[max(0, min(flight.cams.count - 1
 /// A few names to show the map is a library, as its lines light: stars in the lower half of the climb's view,
 /// nearest first, spaced, none of them the story's, no name twice.
 let mapNames: [(Int, Side)] = {
-    let c = cam(Int(7.6 * FPS))
+    let c = cam(Int(9.0 * FPS))
     var picked: [(Int, Side)] = [], rects: [CGRect] = []
-    let skip = Set([V, D, TIDE] + ROUTE)
+    let skip = Set([V, D, TIDE] + ROUTE + RUN)
     var used = Set(skip.map(name))
     var cands: [(Double, Int, CGPoint)] = []
     for i in 0..<scene.songs.count where !skip.contains(i) {
@@ -96,6 +102,12 @@ let mapNames: [(Int, Side)] = {
     }
     return picked
 }()
+
+/// Which side of a star its name goes, from where the star is in frame when the name comes up: toward the middle.
+func sideAt(_ i: Int, _ t: Double) -> Side {
+    guard let q = cam(Int(t * FPS)).project(P(i)) else { return .right }
+    return q.x < 0.5 * Wd ? .right : .left
+}
 
 /// The selection ring on a star, sized to how near it is.
 func ringRadius(_ c: Cam, _ i: Int) -> Double {
@@ -329,19 +341,19 @@ func compose(_ layer: Layer, _ n: Int) {
     // Under Booth and Request the night goes darker, as Booth's own does (booth.md); the map comes back when the
     // request finds its path. Under the end card, enough for the words.
     let booth = ease(ramp(t, tBooth, tBooth + 0.8)) * (1 - ease(ramp(t, tPick + 0.2, T(19, 1.5))))
-    let card = ease(ramp(t, tCard - 0.2, tCard + 0.4))
+    let card = ease(ramp(t, tButton - 0.2, tButton + 0.4))
     let dim = 0.42 * booth + 0.5 * card
     if dim > 0.002 { ctx.setFillColor(CGColor(gray: 0, alpha: dim)); ctx.fill(CGRect(x: 0, y: 0, width: Wd, height: Hd)) }
 
-    if t >= tCard { endCard(layer, t); return }
-
-    // Names on the stars: the saved pair at the drop, a few of the library as the map lights, the route as it's run.
-    let pairName = ease(ramp(t, tDrop + 0.1, tDrop + 0.4))
-    layer.nameplate(c, V, alpha: pairName * (1 - ease(ramp(t, tDrop + 0.45, tDrop + 0.7))), side: .left, key: true)
-    layer.nameplate(c, D, alpha: pairName * (1 - ease(ramp(t, tDrop + 1.2, tDrop + 1.5))), side: .left, key: true)
-    let mapOut = 1 - ease(ramp(t, 9.2, 9.7))
+    // Names on the stars: the run's as the light lands on each, a few of the library as the map lights, the route's.
+    for (k, i) in RUN.enumerated() {
+        let on = k == 0 ? tDrop + 0.05 : chaseStart[k - 1] + beat * 0.9
+        let off = k < chaseStart.count ? chaseStart[k] + 0.5 : T(15, 0.5)
+        layer.nameplate(c, i, alpha: ease(ramp(t, on, on + 0.25)) * (1 - ease(ramp(t, off, off + 0.35))), side: sideAt(i, on), key: true)
+    }
+    let mapOut = 1 - ease(ramp(t, 9.5, 9.9))
     for (k, (i, side)) in mapNames.enumerated() {
-        let a0 = 6.6 + 0.35 * Double(k)
+        let a0 = 8.4 + 0.3 * Double(k)
         layer.nameplate(c, i, alpha: ease(ramp(t, a0, a0 + 0.5)) * mapOut, size: 26, side: side, ink: 0.82)
     }
     // Now's ring in the sky while Booth is up: Tidewater, then Glasshouse once it's mixed in.
@@ -353,9 +365,9 @@ func compose(_ layer: Layer, _ n: Int) {
     }
     if t > tRoute - 0.2 {
         let gone = 1 - ease(ramp(t, tButton - 0.15, tButton + 0.2))
-        layer.nameplate(c, NF, alpha: ease(ramp(t, land(0), land(0) + 0.35)) * (1 - ease(ramp(t, land(1), land(1) + 0.4))), side: .right, key: true)
-        layer.nameplate(c, FW, alpha: ease(ramp(t, land(1), land(1) + 0.35)) * (1 - ease(ramp(t, land(2), land(2) + 0.4))), side: .left, key: true)
-        layer.nameplate(c, SH, alpha: ease(ramp(t, land(2), land(2) + 0.35)) * gone, side: .right, key: true)
+        layer.nameplate(c, NF, alpha: ease(ramp(t, land(0), land(0) + 0.35)) * (1 - ease(ramp(t, land(1), land(1) + 0.4))), side: sideAt(NF, land(0)), key: true)
+        layer.nameplate(c, FW, alpha: ease(ramp(t, land(1), land(1) + 0.35)) * (1 - ease(ramp(t, land(2), land(2) + 0.4))), side: sideAt(FW, land(1)), key: true)
+        layer.nameplate(c, SH, alpha: ease(ramp(t, land(2), land(2) + 0.35)) * gone, side: sideAt(SH, land(2)), key: true)
         layer.ring(c, SH, radius: ringRadius(c, SH), drawn: ease(ramp(t, land(2), land(2) + 0.45)), alpha: gone)
     }
 
@@ -380,96 +392,56 @@ func compose(_ layer: Layer, _ n: Int) {
     layer.caption("Your transitions, mapped", t, T(13, 2), T(15, 3.5))
     layer.caption("Your next mix, mid-set", t, T(16, 0.25), T(17, 3.5))
     layer.caption("Find the way to any request", t, T(18, 0.25), T(20, 3.25))
-    if t >= tButton - 0.05 { signOff(layer, t) }
+    if t >= tButton - 0.05 { endCard(layer, t) }
 }
 
 // MARK: - The sign-off and the end card
 
 let badge: CGImage? = loadImage("build/video/badge-black.png")
 
-/// The G minor button: A5 comes into focus on the softened sky; the star climbs the r's arm on beat 2, flies over
-/// "hop" and lands as the full stop on beat 4.
-func signOff(_ L: Layer, _ t: Double) {
-    let cap = Wd * 0.07, centre = CGPoint(x: Wd / 2, y: Hd * 0.4)
-    let g = lockup(centre: centre, cap: cap, line: false, sting: true)
-    let k = g.k
-    func at(_ p: CGPoint) -> CGPoint { CGPoint(x: g.name.x + p.x * k, y: g.name.y - p.y * k) }
-    let climb0 = tButton + beat, climb1 = climb0 + 0.22, landT = tButton + 3 * beat
-    let l = lens(t - tButton + 0.02, blur: 34 * p1, inTime: 0.7, grow: 0.03)
-    let rect = CGRect(x: g.icon.minX - Y(30), y: g.icon.minY - Y(30), width: g.name.x + stop.width * k - g.icon.minX + Y(90), height: g.icon.height + Y(60))
-    L.focus(alpha: l.alpha, blur: l.blur, scale: l.scale, centre: centre, rect: rect) {
-        let ctx = L.ctx
-        drawImage(ctx, logoIcon, in: g.icon)
-        fillUnits(ctx, hopBase, at: g.name, k: k, white)
-        // The arm draws on behind the star as it climbs out of the r.
-        let armP = easeOut(ramp(t, climb0, climb1))
-        if armP > 0, armLine.count > 1 {
-            let n = Double(armLine.count - 1) * armP
-            let path = CGMutablePath()
-            path.move(to: armLine[0])
-            for i in 1...max(1, Int(n)) where i < armLine.count { path.addLine(to: armLine[i]) }
-            ctx.saveGState()
-            ctx.translateBy(x: g.name.x, y: g.name.y); ctx.scaleBy(x: k, y: -k)
-            ctx.addPath(path); ctx.setLineWidth(240); ctx.setLineCap(.round); ctx.replacePathWithStrokedPath(); ctx.clip()
-            ctx.addPath(hopArm); ctx.setFillColor(white.cg()); ctx.fillPath()
-            ctx.restoreGState()
-        }
-    }
-    let ctx = L.ctx
-    // The star: out of the r on beat 2, up the arm, over "hop", down as the full stop on beat 4.
-    guard t >= climb0, let last = armLine.last else { return }
-    let end = CGPoint(x: stop.cx, y: stop.cy)
-    let ctrl = CGPoint(x: (last.x + end.x) / 2 + 120, y: 1380)
-    func flight(_ u: Double) -> CGPoint {
-        let s = 1 - u
-        return CGPoint(x: s * s * last.x + 2 * s * u * ctrl.x + u * u * end.x, y: s * s * last.y + 2 * s * u * ctrl.y + u * u * end.y)
-    }
-    func pos(_ tt: Double) -> CGPoint {
-        if tt < climb1 {
-            let a = easeOut(ramp(tt, climb0, climb1)) * Double(armLine.count - 1)
-            let i = min(armLine.count - 2, Int(a)), f = a - Double(i)
-            return CGPoint(x: armLine[i].x + (armLine[i + 1].x - armLine[i].x) * f, y: armLine[i].y + (armLine[i + 1].y - armLine[i].y) * f)
-        }
-        // Up and over, slowing at the top, quickening down into the stop, then a soft landing.
-        let v = ramp(tt, climb1, landT)
-        return flight(v < 1 ? 1 - pow(1 - v, 1.6) * (1 - 0.15 * v) : 1)
-    }
-    let r = stop.r * k
-    // A short trail while it flies, gone the moment it lands.
-    if t < landT + 0.05 {
-        let pts = stride(from: 0.0, through: 0.14, by: 0.01).map { at(pos(max(climb0, t - $0))) }
-        for i in 1..<pts.count {
-            let a = (1 - Double(i) / Double(pts.count)) * (1 - ramp(t, landT - 0.05, landT + 0.05))
-            ctx.setStrokeColor(starGold.cg(0.55 * a)); ctx.setLineWidth(r * 1.5 * (1 - Double(i) / Double(pts.count)) + 1)
-            ctx.setLineCap(.round)
-            ctx.move(to: pts[i - 1]); ctx.addLine(to: pts[i]); ctx.strokePath()
-        }
-    }
-    let flare = t > landT ? exp(-(t - landT) / 0.22) : 0
-    let grow = lerp(0.55, 1, easeOut(ramp(t, climb0, climb1 + 0.1)))
-    logoStar(ctx, at(pos(t)), r: r * grow * (1 + 0.15 * flare), flare: flare)
+/// The logo: plain A, or with LOGO=A6 round 4's Midflight (docs/design/wordmark.md), the r's arm drawn partway up
+/// and the star at its head, for Nick to compare in the cut before he picks.
+let logoA6 = ProcessInfo.processInfo.environment["LOGO"] == "A6"
+func drawLogo(_ ctx: CGContext, centre c: CGPoint, cap: Double) {
+    guard logoA6 else { _ = drawPlainA(ctx, centre: c, cap: cap, line: true); return }
+    let g = lockup(centre: c, cap: cap, line: true)
+    drawImage(ctx, logoIcon, in: g.icon)
+    fillUnits(ctx, hopBase, at: g.name, k: g.k, white)
+    let head = armLine[Int(0.65 * Double(armLine.count - 1))], box = hopArm.boundingBoxOfPath
+    ctx.saveGState()
+    ctx.translateBy(x: g.name.x, y: g.name.y); ctx.scaleBy(x: g.k, y: -g.k)
+    ctx.clip(to: CGRect(x: box.minX - 10, y: box.minY - 10, width: head.x - box.minX + 10, height: box.height + 20))
+    ctx.addPath(hopArm); ctx.setFillColor(white.cg()); ctx.fillPath()
+    ctx.restoreGState()
+    logoStar(ctx, CGPoint(x: g.name.x + head.x * g.k, y: g.name.y - head.y * g.k), r: stop.r * g.k)
+    fillUnits(ctx, logoLine.path, at: g.lineAt, k: g.lineK, white, 0.78)
 }
 
-/// Plain A with its line, Apple's badge and the price line, cut to on bar 22 and held through the ring-out.
+/// The end card, from the G minor button to the end: plain A with its line comes into focus on the button, Apple's
+/// badge a beat later, then the price line, each where it stays. Nothing moves or changes size (Nick, 2026-12-01: no
+/// A5 in motion, and the logo mustn't get smaller and shift up). Held through the ring-out, black by the end.
 func endCard(_ L: Layer, _ t: Double) {
     let ctx = L.ctx
     let fade = 1 - smooth(ramp(t, tOut - 0.45, tOut))
     let cx = Wd / 2, midY = Hd * 0.42
-    let cap = Wd * 0.0624
+    let cap = Wd * 0.07
     let bh = Hd * 0.045, air = bh * 0.8, under = air + bh * 1.5 + bh * 0.36
-    let size = lockup(centre: .zero, cap: cap, line: true).icon
-    let c = CGPoint(x: cx, y: midY - (size.height + under) / 2 + size.height / 2)
+    let ih = lockup(centre: .zero, cap: cap, line: true).icon.height
+    let c = CGPoint(x: cx, y: midY - (ih + under) / 2 + ih / 2)
+    let at = lockup(centre: c, cap: cap, line: true)
     ctx.saveGState(); ctx.setAlpha(fade); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-    let box = drawPlainA(ctx, centre: c, cap: cap, line: true)
-    let top = box.maxY + air
+    let l0 = lens(t - tButton + 0.02, blur: 20 * p1, inTime: 0.4, grow: 0)
+    let logoRect = CGRect(x: at.icon.minX - Y(40), y: at.icon.minY - Y(40), width: Wd - 2 * (at.icon.minX - Y(40)), height: at.icon.height + Y(80))
+    L.focus(alpha: l0.alpha, blur: l0.blur, centre: c, rect: logoRect) { drawLogo(L.ctx, centre: c, cap: cap) }
+    let top = at.icon.maxY + air
     if let b = badge {
         let bw = bh * 119.66407 / 40
-        let l = lens(t - tCard - 0.12, blur: 12 * p1, inTime: 0.35, grow: 0)
+        let l = lens(t - tButton - beat, blur: 12 * p1, inTime: 0.35, grow: 0)
         L.focus(alpha: l.alpha, blur: l.blur, centre: CGPoint(x: cx, y: top + bh / 2), rect: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh)) {
             drawImage(L.ctx, b, in: CGRect(x: cx - bw / 2, y: top, width: bw, height: bh))
         }
     }
-    let l2 = lens(t - tCard - 0.24, blur: 12 * p1, inTime: 0.35, grow: 0)
+    let l2 = lens(t - tButton - beat - 0.18, blur: 12 * p1, inTime: 0.35, grow: 0)
     let ly = top + bh * 1.5 + bh * 0.3
     L.focus(alpha: l2.alpha, blur: l2.blur, centre: CGPoint(x: cx, y: ly), rect: CGRect(x: 0, y: ly - bh, width: Wd, height: bh * 1.5)) {
         text(L.ctx, "Free to start, on iPhone, iPad and Mac", cx, ly, sf(bh * 0.3), white, 0.6, align: 0.5)

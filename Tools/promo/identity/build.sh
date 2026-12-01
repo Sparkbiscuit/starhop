@@ -3,6 +3,7 @@
 #   1   wordmarks.swift  -> docs/design/wordmark/round1 (four directions)
 #   2   round2.swift     -> docs/design/wordmark/round2 (A made Starhop's own)
 #   3   round3.swift     -> docs/design/wordmark/round3 (A5, the shooting star; the default)
+#   4   round4.swift     -> docs/design/wordmark/round4 (Midflight: the star off the r's arm, held still)
 #   assets  only One hop's renders and letters.py's outlines (build/identity), for the storyboards' end cards
 #   Rounds 2 and 3 take their letters from letters.py, run in the face's venv (Tools/promo/face/build.sh makes it).
 # Needs the One hop render (ictool, below) and the storyboards' galaxy and badge (Tools/promo/storyboard/frames.py, previz.py).

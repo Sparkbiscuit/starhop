@@ -148,7 +148,7 @@ Say It Slower bars are 2.000 s; Cherry Lights bars, from bar 9, are 1.935 s.
 | 24 | 45.03 | On beat 1, with the last stab: the end card | (end card) |
 | end | 46.97 | The ring-out under the end card, to 50 s | |
 
-- **The end card:** plain A, the logo (docs/design/wordmark.md): One hop beside "Starhop", "Know what to play next" under the name; under that, Apple's "Download on the App Store" badge (Apple's own artwork, unaltered, from Apple's marketing resources) and "christoforakis.com/starhop" in ink2. Nothing else. The trailer and the social cut reach it through A5's sign-off in motion, the star landing as the full stop, then a cut on the next downbeat. The App Preview ends on plain A, with no badge.
+- **The end card:** plain A, the logo (docs/design/wordmark.md): One hop beside "Starhop", "Know what to play next" under the name; under that, Apple's "Download on the App Store" badge (Apple's own artwork, unaltered, from Apple's marketing resources) and "christoforakis.com/starhop" in ink2. Nothing else. The logo comes into focus where it stays and holds, with no A5 flight and no cut to a smaller card (Nick, 2026-12-01: "let's not do the A5 with motion. Let's just do the static logo"). The App Preview ends on plain A, with no badge.
 - **Captions:** New York Bold in ink1, as large as the frame allows in two lines. Pro beats carry the Pro tag (we don't hide what's paid).
 - **9:16 safe areas:** captions between 220 and 700px from the top. Nothing important in the bottom 420px or the right 140px (the apps' buttons and caption text sit there). The end card sits above 1400px.
 - **16:9:** captions in the top 22%; screens centred below.
@@ -235,22 +235,33 @@ Nick on the third cut's preview: the camera is "not energetic enough. It's a fin
 - **Full height.** A sparser, thicker layer of dust (16,000 points, 0.6 deep) that the camera flies inside, so specks pass above it as well as below. And the gas billows up in places, to 2.2 times its depth. Taller gas everywhere, and high veils, were tried and turned the sky to haze.
 - **Readable UI.** Mixed In takes a beat to pull, snaps on the hook, and holds lit for half a second before Up Next rises; the cap springs home after it. Tally strokes draw in 0.26 s (was 0.16). Mixed In's gold hop in the sky settles half a second after it lands (the drop's still holds for the map), so it isn't left bright behind Glasshouse's title.
 
+### The fifth pass: the hops on the drop (2026-12-01)
+
+Nick on the fourth pass's preview: "The most visually impressive part is the hopping between songs, and it's saved til the end for some reason. It needs to be right during/after the drop, synced to the beat." And for the logo: "let's not do the A5 with motion. Let's just do the static logo, and ensure that it doesn't get smaller and shift up."
+
+- **The drop is the run.** The saved hop lights on the drop, Velvet Static to Dovetail, and the light runs on through the demo library's saved mixes: Dovetail to Iron Bloom, Iron Bloom to Overpass, Overpass to Signal Fire. That's a real chain (make_demo.py's links, part of the Friday at Kiln set) that steps one key round the wheel each hop, 12A, 12B, 1A, 2A, 3A, so the light changes colour as it goes. A hop every two beats, each leaving on a beat and landing on the next, the star flashing as it lands and its name and key coming up beside it. The camera chases it low over the arm, its fastest stretch (1.5 a second at 0.5 over the disc); each star is about 1.3 ahead as the light leaves it, on alternate sides, so every hop crosses the frame. The gimbal's smoothing takes out the side to side, so the camera holds its line while the light zigzags. Then the camera lifts over the map on bar 15 as its lines trace out.
+- **The request's route is lit from above.** It used to be the chase. Now the camera rises from Booth through Request, and the route lights below it, Glasshouse to Night Ferry, Ferris Wheel and Satellite Hearts. It keeps the same beat, one hop per two beats, each landing on the next beat. Glasshouse sits further on, so the route leaves it in frame.
+- **The logo is still.** On the button, plain A with its line comes into focus where it stays, at the size the sign-off had; Apple's badge comes in a beat later, then the price line. Nothing moves, grows or shrinks, and there's no cut to a second card. A5's flight is out of the videos.
+- Measured: no reversal of travel, look reversals 2 (pitch 3), the fastest turn 22°/s.
+
 ### The beat map
 
 | Time (s) | Bar | What happens |
 |---|---|---|
-| 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward Velvet Static and Dovetail. "Never lose a mix that worked". |
+| 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward the run's five stars. "Never lose a mix that worked". |
 | 1.43 | 11, beat 3 | Jot a Transition rises; the lens pulls to it and the sky goes to soft discs. |
 | 2.38 to 3.57 | 12 | A tally stroke drawn on beats 1, 2, 3 and the and of 3. |
 | 3.81 | 12, beat 4 | Save. |
-| 4.29 | 13 | The drop. The sheet goes as the camera flies through it, the gold hop draws Velvet Static to Dovetail and the camera takes it, then climbs as the map's lines trace out. "Your transitions, mapped". |
+| 4.29 | 13 | The drop. The sheet goes as the camera flies through it, and the saved hop lights, Velvet Static to Dovetail. "Your transitions, mapped". |
+| 5.24, 6.19, 7.14 | 13 to 14 | The light runs on through the saved mixes, each hop on the beat: Iron Bloom, Overpass, Signal Fire. The camera chases it. |
+| 8.10 | 15 | The camera lifts over the map as its lines trace out; a few of the library's names. |
 | 10.00 | 16 | Down over Tidewater and Glasshouse; Booth comes into focus under them. "Your next mix, mid-set". |
 | 11.43 | 16, beat 4 | The thumb pulls Mixed In's fader for a beat, slowing against its detent. |
 | 11.90 | 17 | The vocal hook: it snaps over to Mixed In. The hop draws gold and the camera takes it; Mixed In holds lit, then Glasshouse rises into Now (12.45) and the cap springs home. |
 | 13.81 | 18 | Request: "Satellite", Satellite Hearts, a path of 3 hops. "Find the way to any request". |
-| 15.71, 16.67, 17.62 | 19 to 20 | The route lights hop by hop, the camera chasing the light. |
-| 19.52 | 21 | The button: up over Satellite Hearts, the sky soft; A5's sign-off. |
-| 21.43 | 22 | The end card, held through the ring-out; black by 24.9. |
+| 15.71, 16.67, 17.62 | 19 to 20 | The route lights hop by hop below the rising camera. |
+| 19.52 | 21 | The button: up over Satellite Hearts, the sky soft. Plain A comes into focus where it stays; the badge on the next beat, then the price line. |
+| 21.43 to 24.9 | 22 | The end card held, unchanged, through the ring-out; black by 24.9. |
 
 ### How it's made
 

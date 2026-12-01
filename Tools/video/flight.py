@@ -9,10 +9,12 @@ forward like an FPV drone along the disc, cinematic and smooth: never back to wh
 looking down by pitching. So the film is one flight inward along a spiral arm. It skims the arm's inner edge,
 with the arm's gas on one side and the core across the gap on the other, and the story's stars sit on the way:
 
-    Velvet Static into Dovetail    the saved hop; the camera flies the hop the moment it lights (the drop)
+    Velvet Static to Signal Fire   the drop: the saved hop lights and the light runs on through the library's
+                                   saved mixes, Dovetail, Iron Bloom, Overpass (Tools/storeshots/demo/make_demo.py),
+                                   a hop every two beats, one key round the wheel each, the camera chasing it
     Tidewater into Glasshouse      Booth's Now and Up Next; Mixed In draws the hop and the camera takes it
-    Glasshouse to Satellite Hearts the request: Night Ferry, Ferris Wheel, three hops over the demo library's
-                                   saved mixes (Tools/storeshots/demo/make_demo.py), lit and chased hop by hop
+    Glasshouse to Satellite Hearts the request: Night Ferry, Ferris Wheel, three hops, lit hop by hop below the
+                                   camera as it rises into the sign-off
 
 The rest of the sky is the demo library's names on the arms' stars, a key-wheel colour wash round the disc (the
 Keys view's order), and the map's lines between neighbours. Everything is in one frame: the disc in the xy plane,
@@ -45,8 +47,12 @@ def T(b, beats=0.0):
 
 tSheet, tSave, tDrop = T(11, 2), T(12, 3), T(13)
 tBooth, tMix, tReq, tRoute, tButton, tCard = T(16), T(17), T(18), T(19), T(21), T(22)
+# The hops are the cut's best moment, so they're the drop (Nick, 2026-12-01): every hop leaves on a beat and lands on
+# the next. The drop's run, a hop every two beats through bars 13 and 14; the request's route, through 19 and 20.
+RUN = ["Velvet Static", "Dovetail", "Iron Bloom", "Overpass", "Signal Fire"]
+CHASE = [T(13), T(13, 2), T(14), T(14, 2)]
 HOPS = [T(19), T(19, 2), T(20)]
-HOP_LEN = 0.74
+HOP_LEN = BEAT
 
 # The key colours on dark (KeyPaletteTable.swift), the A ring and the B ring.
 KEY = {"1A": "#0BC7A6", "2A": "#68C36D", "3A": "#A8B532", "4A": "#D6A20A", "5A": "#F28E42", "6A": "#FB817A",
@@ -146,8 +152,10 @@ def smooth_curve(knots, sigma, dt=1 / 240):
 # Second pass (Nick: "not energetic enough... less wobbly"): faster where it was slowest, lower, and steadier.
 # The path is the arm, rim to core, so speed is a budget: the open gets most of it (it's low and close, where speed
 # shows), and the sign-off gives some back, since the path curls tighter the nearer the core it ends.
-SPEED = [(0.0, 0.82), (1.3, 0.56), (4.0, 0.52), (4.3, 0.9), (5.1, 1.4), (6.6, 1.3), (9.2, 0.95), (10.3, 0.5),
-         (11.9, 0.48), (12.5, 1.0), (13.4, 0.62), (15.3, 0.58), (16.0, 1.45), (18.4, 1.35), (19.6, 0.92), (21.4, 0.42),
+# Third pass (Nick: the hops belong on the drop): the drop is the fastest stretch now, the camera chasing the run's
+# light low over the arm; the request's route is lit below it as it rises, so it flies slower there.
+SPEED = [(0.0, 0.82), (1.3, 0.56), (4.0, 0.52), (4.3, 1.0), (4.9, 1.5), (7.8, 1.45), (8.8, 0.95), (10.3, 0.5),
+         (11.9, 0.48), (12.5, 0.9), (13.4, 0.5), (15.3, 0.45), (16.2, 0.9), (18.4, 0.9), (19.6, 0.75), (21.4, 0.42),
          (24.9, 0.3)]
 _tv, _v = smooth_curve(SPEED, 0.28)
 _sv = np.concatenate([[0], np.cumsum((_v[1:] + _v[:-1]) / 2 * np.diff(_tv))])
@@ -161,8 +169,8 @@ def s_at(t):
 
 # Height above the disc's plane. Low in the arm's own gas for the open and the hops, up over the disc while the
 # map lights, and up and away for the sign-off, looking down at the route.
-HEIGHT = [(0.0, 0.46), (4.2, 0.46), (5.4, 0.52), (6.2, 0.8), (8.6, 2.1), (9.6, 1.85), (10.8, 1.0), (12.2, 0.85),
-          (15.4, 0.7), (16.2, 0.56), (18.2, 0.62), (19.6, 1.6), (21.4, 3.3), (24.9, 4.6)]
+HEIGHT = [(0.0, 0.46), (4.2, 0.46), (7.9, 0.5), (9.2, 1.6), (9.8, 1.5), (10.8, 1.0), (12.2, 0.85), (13.9, 0.9),
+          (15.6, 1.35), (17.6, 1.9), (19.6, 2.5), (21.4, 3.3), (24.9, 4.6)]
 _th_t, _h = smooth_curve(HEIGHT, 0.4)
 
 
@@ -185,16 +193,21 @@ def on_path(t, ahead=0.0, side=0.0, z=0.0):
 
 
 CAST = {
-    # The saved pair: the camera passes over Velvet Static just after the drop and runs the hop to Dovetail.
-    "Velvet Static": on_path(tDrop + 0.55, side=-0.42, z=-0.04),
-    "Dovetail": on_path(tDrop + 1.65, side=-0.22, z=0.02),
+    # The drop's run: each star is about 1.3 ahead as the light leaves it, so the light leads and the camera chases,
+    # passing over each star a beat or two after its hop. Alternate sides, so every hop crosses the camera's line.
+    "Velvet Static": on_path(CHASE[0] + 0.85, side=-0.24, z=-0.04),
+    "Dovetail": on_path(CHASE[1] + 0.85, side=0.24, z=0.02),
+    "Iron Bloom": on_path(CHASE[2] + 0.85, side=-0.24, z=-0.03),
+    "Overpass": on_path(CHASE[3] + 0.85, side=0.24, z=0.03),
+    "Signal Fire": on_path(CHASE[3] + 2 * BEAT + 0.85, side=-0.2, z=0.0),
     # Booth: Tidewater is below and ahead as Booth comes up; the hop to Glasshouse bends right, round the arm.
-    "Tidewater": on_path(tMix + 0.6, ahead=0.9, side=0.55, z=0.05),
-    "Glasshouse": on_path(tMix + 1.8, ahead=0.9, side=-0.35, z=0.1),
-    # The route: Night Ferry, Ferris Wheel, Satellite Hearts, each just off the line the camera flies.
-    "Night Ferry": on_path(HOPS[0] + HOP_LEN + 1.2, side=0.34, z=-0.05),
-    "Ferris Wheel": on_path(HOPS[1] + HOP_LEN + 1.2, side=-0.30, z=0.03),
-    "Satellite Hearts": on_path(HOPS[2] + HOP_LEN + 2.8, side=0.22, z=-0.02),
+    "Tidewater": on_path(tMix + 0.6, ahead=1.3, side=0.5, z=0.05),
+    # Glasshouse is far enough on that the request's route can leave it in frame, the camera slowing while it's typed.
+    "Glasshouse": on_path(tMix + 1.8, ahead=1.9, side=-0.35, z=0.1),
+    # The route, lit below and ahead of the camera as it rises: wider apart than the run, so it reads from above.
+    "Night Ferry": on_path(HOPS[0] + HOP_LEN, ahead=2.0, side=0.45, z=-0.05),
+    "Ferris Wheel": on_path(HOPS[1] + HOP_LEN, ahead=2.3, side=-0.4, z=0.03),
+    "Satellite Hearts": on_path(HOPS[2] + HOP_LEN, ahead=2.9, side=0.3, z=-0.02),
 }
 ROUTE = ["Glasshouse", "Night Ferry", "Ferris Wheel", "Satellite Hearts"]
 
@@ -283,8 +296,8 @@ def lines(stars):
     """The map's lines: each star to one or two neighbours on its arm, the story's hops always among them."""
     P = np.array([s["p"] for s in stars])
     name_at = {s["name"]: i for i, s in enumerate(stars) if s["role"] == "cast"}
-    gold = {(name_at["Velvet Static"], name_at["Dovetail"]), (name_at["Tidewater"], name_at["Glasshouse"])}
-    route = {(name_at[a], name_at[b]) for a, b in zip(ROUTE, ROUTE[1:])}
+    gold = {(name_at["Tidewater"], name_at["Glasshouse"])}
+    route = {(name_at[a], name_at[b]) for a, b in list(zip(ROUTE, ROUTE[1:])) + list(zip(RUN, RUN[1:]))}
     edges = set()
     for i in range(len(P)):
         d = np.linalg.norm(P - P[i], axis=1)
@@ -301,8 +314,10 @@ def lines(stars):
         mid = (P[a] + P[b]) / 2
         # The map traces out from the saved hop the moment it lands: a wave across the disc, 3.4 units a second.
         out.append(dict(a=a, b=b, on=round(tDrop + 0.3 + float(np.linalg.norm(mid - v)) / 3.4, 3), kind="map"))
-    out.append(dict(a=name_at["Velvet Static"], b=name_at["Dovetail"], on=round(tDrop, 3), dur=0.32, kind="gold"))
     out.append(dict(a=name_at["Tidewater"], b=name_at["Glasshouse"], on=round(tMix, 3), dur=0.3, kind="gold"))
+    # The run and the route light in their keys' colours, with the light running them (sky.py).
+    for k, (a, b) in enumerate(zip(RUN, RUN[1:])):
+        out.append(dict(a=name_at[a], b=name_at[b], on=round(CHASE[k], 3), dur=HOP_LEN, kind="run"))
     for k, (a, b) in enumerate(zip(ROUTE, ROUTE[1:])):
         out.append(dict(a=name_at[a], b=name_at[b], on=round(HOPS[k], 3), dur=HOP_LEN, kind="route"))
     return out
@@ -329,17 +344,15 @@ def blend_track(t, track):
     return acc / tot_w, min(1.0, best)
 
 
-def route_head(t):
-    """Where the light is on the route: between the stars of the hop under way, eased along it."""
-    P = [np.array(CAST[n]) for n in ROUTE]
-    for k in range(3):
-        t0 = HOPS[k]
-        if t < t0 + HOP_LEN or k == 2:
-            u = np.clip((t - t0) / HOP_LEN, 0, 1)
-            u = u * u * (3 - 2 * u)
-            if k > 0 and t < t0:
-                return P[k]
-            return P[k] + (P[k + 1] - P[k]) * u
+def light_at(t, names, times):
+    """Where a run's light is: on the star it last landed on, or between the stars of the hop under way."""
+    P = [np.array(CAST[n]) for n in names]
+    for k, t0 in enumerate(times):
+        if t < t0:
+            return P[k]
+        if t < t0 + HOP_LEN:
+            u = (t - t0) / HOP_LEN
+            return P[k] + (P[k + 1] - P[k]) * u * u * (3 - 2 * u)
     return P[-1]
 
 
@@ -370,28 +383,31 @@ def glide(keys):
 # holds, long ones, and the subject glides from star to star inside a hold instead of a new hold cutting in: every
 # change of hold swung the look off the path and back, which read as wobble.
 TG = C["Tidewater"] * 0.6 + C["Glasshouse"] * 0.4
+# The run's light, smoothed over a third of a second: the eye leans toward where the light is going, and the gimbal's
+# smoothing takes out the side to side of each hop, so the camera holds a line while the light crosses the frame.
+# The route's eye glides from star to star ahead of its light, so the whole route lies in the frame below.
+RUN_EYE = lambda t: smoothed(lambda u: light_at(u, RUN, CHASE), t, sigma=0.35)
 EYE = [
-    (-1.0, tDrop + 1.3, glide([(tDrop - 0.5, (C["Velvet Static"] + C["Dovetail"]) / 2), (tDrop + 0.6, C["Dovetail"])]), 0.45, 0.6),
+    (-1.0, CHASE[3] + 1.4, RUN_EYE, 0.5, 0.6),
     (tBooth - 0.4, tReq + 0.4, glide([(tMix, TG), (tMix + 0.9, C["Glasshouse"])]), 0.8, 0.7),
-    (tReq + 0.4, HOPS[2] + 0.6, glide([(tReq + 0.4, C["Glasshouse"]), (tReq + 1.6, C["Night Ferry"]),
-                                        (HOPS[0] + 0.5, C["Night Ferry"]), (HOPS[1] + 0.5, C["Ferris Wheel"]),
-                                        (HOPS[2] + 0.6, C["Satellite Hearts"])]), 0.55, 0.7),
+    (tReq + 0.4, HOPS[2] + 0.6, glide([(tReq + 0.4, (C["Glasshouse"] + C["Night Ferry"]) / 2), (HOPS[0] + 0.5, C["Night Ferry"]),
+                                        (HOPS[1] + 0.5, C["Ferris Wheel"]), (HOPS[2] + 0.6, C["Satellite Hearts"])]), 0.6, 0.7),
     # The sign-off holds the last star only while it's ahead: once the camera is over it the look would have to
     # spin to keep it, so it lets go and flies on.
     (HOPS[2] + 0.6, 21.9, C["Satellite Hearts"], 0.75, 0.8),
 ]
 # The gimbal's own tilt below the horizon when the eye is free, degrees: level for the open, down over the disc while
 # it lights, down hard at the end so the route lies under the logo.
-TILT = [(0.0, 7.0), (4.3, 6.0), (5.6, 10.0), (7.0, 30.0), (9.4, 28.0), (10.6, 18.0), (15.4, 14.0), (18.4, 16.0),
-        (20.0, 42.0), (22.0, 56.0), (24.9, 58.0)]
+TILT = [(0.0, 7.0), (4.3, 8.0), (7.8, 11.0), (9.0, 30.0), (9.8, 27.0), (10.6, 18.0), (13.9, 16.0), (15.6, 30.0),
+        (18.4, 38.0), (20.0, 44.0), (22.0, 56.0), (24.9, 58.0)]
 _tt, _tilt = smooth_curve(TILT, 0.45)
 
 # Aim below the subject when the app's type sits under it, so the stars it's about stay in the open sky above.
 BIAS = [(0.0, 0.0), (tBooth - 0.8, 0.0), (tBooth, 11.0), (tRoute - 0.3, 11.0), (tRoute + 0.5, 0.0), (DUR + 1, 0.0)]
 _tb, _bias = smooth_curve(BIAS, 0.35)
 
-FOV = [(0.0, 62.0), (4.2, 62.0), (5.0, 67.0), (6.8, 64.0), (10.5, 60.0), (15.8, 64.0), (18.4, 66.0), (21.0, 60.0),
-       (24.9, 58.0)]
+FOV = [(0.0, 62.0), (4.2, 62.0), (5.0, 68.0), (7.8, 66.0), (9.2, 63.0), (10.5, 60.0), (15.8, 62.0), (18.4, 62.0),
+       (21.0, 60.0), (24.9, 58.0)]
 _tf, _fov = smooth_curve(FOV, 0.5)
 
 
@@ -494,9 +510,9 @@ def build():
     return dict(
         fps=FPS, frames=N, duration=DUR,
         beats=dict(sheet=tSheet, save=tSave, drop=tDrop, booth=tBooth, mix=tMix, req=tReq, route=tRoute,
-                   button=tButton, card=tCard, hops=HOPS, hopLen=HOP_LEN),
+                   button=tButton, card=tCard, chase=CHASE, hops=HOPS, hopLen=HOP_LEN),
         galaxy=dict(radius=R_DISC, arms=ARMS, wind=WIND, r0=R0, phase=PHASE, wheelOffset=WHEEL_OFFSET, keys=[KEY[f"{k}A"] for k in range(1, 13)]),
-        route=ROUTE, cams=cams, stars=stars, dust=dust(thick=int(os.environ.get("THICK", "16000"))), lines=lines(stars),
+        run=RUN, route=ROUTE, cams=cams, stars=stars, dust=dust(thick=int(os.environ.get("THICK", "16000"))), lines=lines(stars),
     )
 
 

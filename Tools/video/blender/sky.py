@@ -383,8 +383,10 @@ def flash_expr(n, t, at, peak):
 def star_flash_times():
     names = {s["name"]: i for i, s in enumerate(F["stars"]) if s["role"] == "cast"}
     at = np.full(len(F["stars"]), -100.0)
-    at[names["Velvet Static"]] = B["drop"]
-    at[names["Dovetail"]] = B["drop"] + 0.3
+    # Each star flashes as a hop lands on it: the run's on the drop, Glasshouse on Mixed In, the route's.
+    at[names[F["run"][0]]] = B["drop"]
+    for k, t0 in enumerate(B["chase"]):
+        at[names[F["run"][k + 1]]] = t0 + B["hopLen"] * 0.9
     at[names["Glasshouse"]] = B["mix"] + 0.3
     route = F["route"]
     for k in range(3):
@@ -544,7 +546,7 @@ def make_lines():
     S = F["stars"]
     names = {s["name"]: i for i, s in enumerate(S) if s["role"] == "cast"}
     v = np.array(S[names["Velvet Static"]]["p"])
-    kinds = {"map": [], "gold": [], "route": []}
+    kinds = {"map": [], "gold": [], "run": [], "route": []}
     for l in F["lines"]:
         a, b = l["a"], l["b"]
         if l["kind"] == "map" and np.linalg.norm(np.array(S[b]["p"]) - v) < np.linalg.norm(np.array(S[a]["p"]) - v):
@@ -558,23 +560,23 @@ def make_lines():
         pts = bezier_pts(pa, pb, bend, 40)[int(40 * trim): 40 - int(40 * trim)]
         ca, cb = hexlin(S[a]["col"]), hexlin(S[b]["col"])
         dur = l.get("dur", 0.55)
-        rad = {"map": P("maplw", 0.0045), "gold": P("goldlw", 0.0045), "route": P("routelw", 0.0045)}[l["kind"]]
+        rad = {"map": P("maplw", 0.0045), "gold": P("goldlw", 0.0045), "run": P("routelw", 0.0045), "route": P("routelw", 0.0045)}[l["kind"]]
         kinds[l["kind"]].append((pts, l["on"], dur, ca, cb, rad))
     # The map steps back while the app's type is over the sky (Booth on), so only the story's hops stay bright.
     tubes("map-lines", kinds["map"], 0, line_material("map", P("mapline", 3.2), dim=(B["booth"] - 0.4, B["booth"] + 0.3, 0.3)))
-    # The drop's hop holds its light while the map traces out from it. Mixed In's settles sooner: by the time
-    # Glasshouse rises into Now, its line would otherwise run bright behind Booth's type.
-    drop_hop = [g for g in kinds["gold"] if g[1] < B["booth"]]
-    mix_hop = [g for g in kinds["gold"] if g[1] >= B["booth"]]
-    tubes("gold-hops", drop_hop, 0, line_material("gold", P("goldline", 14.0), head=3.0, colour=GOLD, after=(0.9, 1.9, 0.25)))
-    tubes("mix-hop", mix_hop, 0, line_material("gold-mix", P("goldline", 14.0), head=3.0, colour=GOLD, after=(0.2, 0.65, 0.2)))
+    # Mixed In's gold hop settles soon after it lands: by the time Glasshouse rises into Now, its line would otherwise
+    # run bright behind Booth's type.
+    tubes("mix-hop", kinds["gold"], 0, line_material("gold-mix", P("goldline", 14.0), head=3.0, colour=GOLD, after=(0.2, 0.65, 0.2)))
+    # The drop's run and the request's route, in their keys' colours. The run's hops hold a few beats behind the light,
+    # then settle, so the stretch it ran glows behind the camera without leaving beams over the rest of the film.
+    tubes("run", kinds["run"], 0, line_material("run", P("routeline", 12.0), head=3.5, after=(1.6, 3.4, 0.35)))
     tubes("route", kinds["route"], 0, line_material("route", P("routeline", 12.0), head=3.5))
-    return kinds["route"]
+    return kinds["run"], kinds["route"]
 
 
-def make_route_light(route_segs):
-    """The request's light: a small sun that runs the route hop by hop, lighting the gas as it goes."""
-    hops = B["hops"]
+def make_route_light(runs):
+    """The light that runs each hop: a small sun, hop by hop, lighting the gas as it goes. `runs` is the drop's run
+    and the request's route, each a list of hop segments in order."""
     L = B["hopLen"]
     mat, n = material("head")
     em = n.node("ShaderNodeEmission")
@@ -595,16 +597,20 @@ def make_route_light(route_segs):
     lo.parent = head
     for f in range(F["frames"]):
         t = f / FPS
-        k = next((i for i in range(3) if t < hops[i] + L), 2)
+        # The run under way (or the one nearest), the hop in it, and how far along that hop the light is.
+        segs = min(runs, key=lambda r: 0 if r[0][1] <= t <= r[-1][1] + L + 0.15 else min(abs(t - r[0][1]), abs(t - r[-1][1])))
+        hops = [g[1] for g in segs]
+        n = len(segs)
+        k = next((i for i in range(n) if t < hops[i] + L), n - 1)
         u = min(max((t - hops[k]) / L, 0.0), 1.0)
-        pts = route_segs[k][0]
+        pts = segs[k][0]
         p = pts[min(int(u * (len(pts) - 1)), len(pts) - 1)]
-        visible = hops[0] <= t <= hops[2] + L + 0.15 and (u > 0 or k == 0)
+        visible = hops[0] <= t <= hops[-1] + L + 0.15 and (u > 0 or k == 0)
         head.location = tuple(p)
         head.scale = (1, 1, 1) if visible else (0.001, 0.001, 0.001)
         head.keyframe_insert("location", frame=f + 1)
         head.keyframe_insert("scale", frame=f + 1)
-        c = route_segs[k][3]
+        c = segs[k][3]
         ld.color = tuple(0.5 + 0.5 * v for v in c[:3])
         ld.energy = P("headlight", 30.0) if visible and 0 < u < 1 else 0.0
         ld.keyframe_insert("energy", frame=f + 1)
