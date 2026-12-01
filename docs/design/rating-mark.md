@@ -1,6 +1,16 @@
 # The rating mark: a tally, not flames
 
-**Proposed 2026-11-30, waiting on Nick.** Nick: "the flames are quite AI/vibecode-coded everywhere they appear, including in the video." A row of gold flame symbols reads as emoji, the stock "hot" rating of a generated app. This replaces them everywhere a rating shows or is set.
+**2026-12-01: the tally is out.** Nick, on seeing it in the video: it "doesn't read as much of anything except weird little vertical lines". Three options went to him, each drawn where the video shows it (the Jot sheet, Booth's line, a song page's saved transitions):
+
+![Three options](rating-mark/options.png)
+
+- **A. Stars** (the pick put to Nick). Five stars to set it, gold filled, unset ones hollow (a shape, not only a colour). Lists and Booth show the stars it earned. It's the DJ's own scale: rekordbox, Traktor and Apple Music rate tracks in stars. Starhop's star has a fuller body than a regular star (inner radius half the outer) and softly rounded points.
+- **B. Pips.** Five dots, lit from the left, unset ones rings. Ruled against: the sheet already has a key-colour dot beside each song, and a row of dots reads as a page indicator.
+- **C. One star and the number.** The same five stars to set it; lists and Booth show "★ 4". Compact, but a digit is read where stars are seen.
+
+Whichever Nick picks replaces the flames in the app too, so the video shows the app as it ships. `rating-mark/options.swift` draws the board. The tally write-up below stays as the record of what was tried.
+
+**Proposed 2026-11-30, superseded 2026-12-01.** Nick: "the flames are quite AI/vibecode-coded everywhere they appear, including in the video." A row of gold flame symbols reads as emoji, the stock "hot" rating of a generated app. This replaces them everywhere a rating shows or is set.
 
 ![The candidates in context](rating-mark/candidates.png)
 
