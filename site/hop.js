@@ -1,5 +1,5 @@
 /* The hop: one gold line draws from the app icon down to the iPhone shot's top, once, on load (docs/design/site.md,
-   The hero). It is the page's only script. With scripts off the page is whole without it; with reduced motion
+   The hero). With scripts off the page is whole without it; with reduced motion
    the line is simply there. Nothing is requested, stored or measured beyond the positions of three elements. */
 (function () {
   "use strict";
