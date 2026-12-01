@@ -399,21 +399,19 @@ func compose(_ layer: Layer, _ n: Int) {
 
 let badge: CGImage? = loadImage("build/video/badge-black.png")
 
-/// The logo: plain A, or with LOGO=A6 round 4's Midflight (docs/design/wordmark.md), the r's arm drawn partway up
-/// and the star at its head, for Nick to compare in the cut before he picks.
-let logoA6 = ProcessInfo.processInfo.environment["LOGO"] == "A6"
+/// The logo: the wordmark Nick picked on 2026-12-01 (docs/design/wordmark.md, round 5b): the r's arm thinning into
+/// the h and turning gold, the comet leaving the h's far side in stardust, its star over the o. It's drawn by
+/// Tools/promo/identity/comet.swift, as the sheets draw it. LOGO=A draws plain A, for comparison.
+let logoPlain = ProcessInfo.processInfo.environment["LOGO"] == "A"
 func drawLogo(_ ctx: CGContext, centre c: CGPoint, cap: Double) {
-    guard logoA6 else { _ = drawPlainA(ctx, centre: c, cap: cap, line: true); return }
+    guard !logoPlain else { _ = drawPlainA(ctx, centre: c, cap: cap, line: true); return }
     let g = lockup(centre: c, cap: cap, line: true)
     drawImage(ctx, logoIcon, in: g.icon)
-    fillUnits(ctx, hopBase, at: g.name, k: g.k, white)
-    let head = armLine[Int(0.65 * Double(armLine.count - 1))], box = hopArm.boundingBoxOfPath
     ctx.saveGState()
     ctx.translateBy(x: g.name.x, y: g.name.y); ctx.scaleBy(x: g.k, y: -g.k)
-    ctx.clip(to: CGRect(x: box.minX - 10, y: box.minY - 10, width: head.x - box.minX + 10, height: box.height + 20))
-    ctx.addPath(hopArm); ctx.setFillColor(white.cg()); ctx.fillPath()
+    // The grain is sized in points on the sheets; here a point is a pixel at the 1080 frame's scale.
+    drawCometMark(ctx, logoMark, k: g.k * 1080 / Wd, ink: cometNight)
     ctx.restoreGState()
-    logoStar(ctx, CGPoint(x: g.name.x + head.x * g.k, y: g.name.y - head.y * g.k), r: stop.r * g.k)
     fillUnits(ctx, logoLine.path, at: g.lineAt, k: g.lineK, white, 0.78)
 }
 

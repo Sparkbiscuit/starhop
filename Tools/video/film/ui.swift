@@ -437,10 +437,16 @@ func logoWord(_ name: String) -> CGPath {
     guard let w = logoJSON[name] as? [String: Any], let d = w["d"] as? String else { fatalError("no \(name) in words.json") }
     return logoPath(d)
 }
-let plainWord = logoWord("plain"), hopBase = logoWord("hop.base"), hopArm = logoWord("hop.arm")
+let plainWord = logoWord("plain"), hopBase = logoWord("hop.base")
 let plainWidth = 3605.0
-/// A1's arm's centreline, from the r's stem to the h: the sign-off's star climbs it.
-let armLine: [CGPoint] = ((logoJSON["hop.line"] as? [String: Any])?["pts"] as? [[Double]] ?? []).map { CGPoint(x: $0[0], y: $0[1]) }
+/// The wordmark (round 5b): the word with the r's stem alone, the r's narrowing arm, the comet's way and the arm's fade.
+let logoMark: CometMark = {
+    guard let fade = logoJSON["comet.fade"] as? [String: Any], let flight = logoJSON["hop.flight"] as? [String: Any]
+    else { fatalError("no comet in words.json: run Tools/promo/identity/build.sh assets") }
+    func pt(_ a: Any?) -> CGPoint { let v = a as! [Double]; return CGPoint(x: v[0], y: v[1]) }
+    return CometMark(base: hopBase, arm: logoWord("comet.arm"), flight: (flight["pts"] as! [[Double]]).map { CGPoint(x: $0[0], y: $0[1]) },
+                     fadeFrom: pt(fade["from"]), fadeTo: pt(fade["to"]), neck: fade["w"] as! Double)
+}()
 let stop: (cx: Double, cy: Double, r: Double, width: Double) = {
     let p = logoJSON["period"] as! [String: Double]
     return (p["cx"]!, p["cy"]!, p["r"]!, p["width"]!)

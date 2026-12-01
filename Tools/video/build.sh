@@ -58,7 +58,8 @@ mkdir -p "$frames"
 /usr/bin/python3 Tools/video/music.py "$music" build/video/social/mix.wav 24.9
 # Apple's badge, as it is, at twice the size it's drawn.
 rsvg-convert -h 172 docs/marketing/store/badges/app-store-black.svg -o build/video/badge-black.png
-swiftc -O -swift-version 5 -o build/video/film Tools/video/film/kit.swift Tools/video/film/ui.swift Tools/video/film/main.swift
+# The wordmark is drawn by the identity sheets' own comet.swift.
+swiftc -O -swift-version 5 -o build/video/film Tools/video/film/kit.swift Tools/video/film/ui.swift Tools/video/film/main.swift Tools/promo/identity/comet.swift
 parts=${PARTS:-6}
 for ((k = 0; k < parts; k++)); do
   build/video/film --sky "$sky" --out "$frames" --every "$parts" --part "$k" \
