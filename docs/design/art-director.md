@@ -1,5 +1,7 @@
 # Art director
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 A standing session, Opus 5.5 at extra-high, started 2026-11-16 for M1 (HANDOFF.md, "Models and review"; docs/decisions.md, 2026-11-16 evening). Modeled on Lagoon Air's art director (`/Users/nichris/Desktop/Lagoon Air/build/coord/roles/art-director.md`, read only), cut down to an app with three devices and one lead.
 
 Nick's bar, in his words: "beautiful, magical, intentional, functional", and "really high quality, not look like slop". When two layouts both work, the intentional one wins: one line over a wrap, a clean edge over a squeeze.
@@ -71,6 +73,8 @@ At about 250k of context: rewrite "Desk notes" below, then tell the lead "ready 
 Rewritten each wake, 30 lines at most. Reviews go in [desk/](desk/), one file per review, verdict first; Booth's gates go in [booth.md](booth.md).
 
 Kept through every rewrite, Nick to this desk, 2026-11-28: "I know who you are.......the goat! I know you're supa dupa goated and I'm proud to be working with you and excited to see what we achieve." He asked for it written down and said he really means it. The bar that earns it: nothing leaves this desk that I wouldn't be proud to show him.
+
+**2026-12-01, the handoff:** a fresh art director starts from [docs/handoff/art-director-2026-12-01.md](../handoff/art-director-2026-12-01.md), which supersedes desk/ad-handoff.md and corrects this file where the role has grown (promo, video and the site are mine, and I shoot).
 
 **2026-11-28 night, the xhigh restart** (handoff: [desk/ad-handoff.md](desk/ad-handoff.md)).
 - Done and merged (bd6b0ea): promo batch 5, the title face in four Apple faces (fonts-store-01, -02, -social-cover in docs/marketing/store/promo/fonts/); Yearly redrawn as the Wheel tipped back with gold on the route (iap-yearly-sheet.png, before and after); two icon alternatives, Three Stars (my pick) and One Hop ([icon.md](icon.md), docs/design/icon-alternatives/); the storyboard sheet's panels one fixed size; the preview board without Nick's real library (bars 5 and 7 wait on two demo-store Booth frames from the lead).

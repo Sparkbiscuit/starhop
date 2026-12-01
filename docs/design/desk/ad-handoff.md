@@ -1,5 +1,7 @@
 # Art director: handoff, 2026-11-28 night
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 Written by the outgoing art director session for the fresh one Nick is starting around 23:00 (Opus 5.5, extra-high: "I'd like it maximally smart and really trying"). It's an upgrade, not a reprimand. Read this first, then the standards in the order below. The standards live in their own docs; this file links them and holds only what isn't written anywhere else.
 
 ## 1. The role and how the work runs
