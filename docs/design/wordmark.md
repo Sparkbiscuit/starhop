@@ -177,7 +177,7 @@ Nick on round 5: "That looks great, much better. However, I need you to take the
 [round5/mark.pdf](wordmark/round5/mark.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 5b`: the mark up close on the night and on light, then plain A and the mark at two points in flight.
 
 **The mark** is one stroke, drawn by `Tools/promo/identity/comet.swift`, which the film shares:
-- **The arm.** A1's arm, on A1's own line, keeps its full nib off the stem and thins over its last 300 units (a smoothstep) to about 21 units where it meets the h. That's `letters.py` `comet_arm`, written to `words.json` as `comet.arm`, with the fade's ends and the neck's width as `comet.fade`.
+- **The arm.** A1's arm, on A1's own line, keeps its full nib off the stem and thins over its last 280 units (a smoothstep) to about 52 units where it meets the h. The first try went to 21, and Nick: "The R narrows a bit too much now, I'd rather the trail a little thicker than the R pinched". That's `letters.py` `comet_arm`, written to `words.json` as `comet.arm`, with the fade's ends and the neck's width as `comet.fade`.
 - **The fade.** From x 1780 the arm's ink turns to the band's gold by the h. The r's stem and the start of its arm are untouched.
 - **Behind the h.** The stroke passes behind the h, and the trail leaves the h's far side at the same width and gold, solid.
 - **The trail.** It loosens into the icon's stardust as it grows into the star: grain a point or so across at any size, over a soft band.

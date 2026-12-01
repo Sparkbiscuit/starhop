@@ -141,12 +141,14 @@ def hop_flight(end=(2750, 800), a_end=6, h=(0.4, 0.35), n=200):
     return arm + on, len(arm) - 1
 
 
-def comet_arm(taper=(0.12, 300), fade_x=1780):
+def comet_arm(taper=(0.38, 280), fade_x=1780):
     """Round 5b. Nick on round 5: "narrow [the r's arm] as it approaches the star's trail, such that it looks like the
     star's trail is not separate from the R, but actually both coming from and a part of the R's arm", with the ink
     fading to the star's gold on the way, "such that the R itself is untouched". So A1's arm, on A1's own line, keeps
-    its full nib off the stem and thins over its last 300 units, a smoothstep, to an eighth of itself; it passes
-    behind the h, and the trail leaves the h's far side at the width and colour it had going in. Returns the arm, the
+    its full nib off the stem and thins over its last 280 units, a smoothstep, to 38% of itself (round 5b's first try
+    went to an eighth, and Nick: "The R narrows a bit too much now, I'd rather the trail a little thicker than the R
+    pinched"); it passes behind the h, and the trail leaves the h's far side at the width and colour it had going
+    in. Returns the arm, the
     point the fade starts, the point it ends (where the arm meets the h's stem) and the arm's width there."""
     sp = SP
     xs, _ = layout("Starhop")
