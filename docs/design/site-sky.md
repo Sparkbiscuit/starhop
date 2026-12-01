@@ -30,19 +30,21 @@ The stills in `site-sky/` are drawn on the real sky with the real star positions
 
 The map needs the sky's top half clear of the words.
 
-| | Desktop | Phone (max-width 700px) |
-|---|---|---|
-| `--sky-h` | `min(50vw, 720px)` (was `min(45vw, 650px)`) | `125vw` (was `108vw`) |
-| The fade (`.sky::after`) | clear to 52%, night by 74% (was 22% to 58%) | clear to 56%, night by 76% |
-| The words start (`.hero-words` padding-top) | `0.68 × --sky-h` (was 0.6) | `0.70 × --sky-h` |
+| | Desktop | Tablet (701 to 1023px) | Phone (max-width 700px) |
+|---|---|---|---|
+| `--sky-h` | `min(50vw, 720px)` (was `min(45vw, 650px)`) | `68vw` | `125vw` (was `108vw`) |
+| The fade (`.sky::after`) | clear to 52%, night by 74% (was 22% to 58%) | clear to 54%, night by 76% | clear to 56%, night by 76% |
+| The words start (`.hero-words` padding-top) | `0.60 × --sky-h`, so the badge sits inside a 1440 × 900 window | `0.62 × --sky-h` | `0.70 × --sky-h` |
+| The map's box (`--map-top`, `--map-height`) | 6%, 46% | 6%, 50% | 5%, 51% |
 
 Keep the short fade at the top, from night at 0 to clear at 40px.
 
 ## The map's box
 
 The overlay is one `<canvas>` filling `.sky`. It sits under `.sky::after`, so the map dims into the words with the sky. The map is fitted (contain) into a box:
-- **Desktop:** centred, its top at 6% of `--sky-h`, 46% of `--sky-h` tall. At 1440 that's about 440 × 330px.
+- **Desktop and tablet:** centred, its top at `--map-top` and `--map-height` tall, both fractions of `--sky-h`. At 1440 that's about 440 × 330px; at 820, 370 × 280.
 - **Phone:** centred, its top at 5%, 90% of the viewport wide. If that runs past 56% of `--sky-h`, shrink it to end there.
+- **A smaller map takes smaller clouds and a shorter reach.** The numbers below are for the map at 442px wide (1440) and at 351px (a 390 phone). Below those, the clouds scale with the map's width down to 40px, and the light's reach R down to 90px.
 
 The box holds the star centres. Leave room past them for a lit star's halo and its name, so nothing clips at the box's edge.
 
@@ -86,7 +88,7 @@ Call the pointer's position the light. For anything at distance d (CSS px) from 
   - The current star's title at 13px semibold in `--ink1`.
   - Its linked stars' titles at 12px regular in `--ink1` at 72%. On a phone only the current star is named.
   - Use the site's text font. Starhop Semibold is for titles.
-  - A name sits 9px from its star's edge, on the first side that crosses no lit link, no other name and not the box's edge: right, left, above, below. A linked star's name tries the side away from the current star first.
+  - A name sits 9px from its star's edge, on the first side that covers no other star, crosses no lit link and no other name, and stays inside the box's name area: right, left, above, below, sliding along a side to clear. A linked star's name tries the side away from the current star first, and is left out when no side is clear. The current star's name always shows: with no clear side it may cross a lit link, and only then cover a star.
   - Shadow `0 1px 2px rgb(0 0 0 / 0.6)`, and no plate behind it.
 
 **Off the map:** with no star within reach there's no current star, only the falloff. Nothing is named.
@@ -98,7 +100,7 @@ Call the pointer's position the light. For anything at distance d (CSS px) from 
 - **The light follows the pointer, eased:** each frame, `light += (pointer − light) × (1 − e^(−dt / 90ms))`.
 - **Brightness** changes ease over 160ms.
 - **When a star becomes current,** its links draw from it outward over 240ms, ease-out, as a route lights in the app. Its names fade in over the same time.
-- **When the pointer leaves the hero,** wait 1.2 s, then the light eases back to Velvet Static over 600ms.
+- **When the pointer leaves the map,** whether it leaves the hero or moves more than 40px past the map's name area (onto the headline, say), wait 1.2 s, then the light eases back to Velvet Static over 600ms.
 - **On load,** the map fades in over 400ms as the hop line starts to draw.
 - **With Reduce Motion:**
   - The light jumps to the pointer, and the current star's links and names appear at once (a 100ms opacity change at most).
@@ -133,3 +135,12 @@ There's no hover, so a touch is the light:
 7. The words read clearly over the fade.
 8. No gold but the hop line.
 9. The frame time while moving.
+
+## The gate, 2026-12-01: passed with five fixes
+
+The build (site-sky, 1732a43) was gated in headless Chrome at 1440, 1920, 1024, 820, 701, 700 and 390 wide. Every state was checked: rest, a star in three clusters, off the map, the pointer on the headline, leaving and the return, a tap, a sideways drag, a vertical drag (it scrolls the page), Reduce Motion and no script. There were no console errors, and frames held at 16.7ms while the pointer crossed the map. The fixes are in 2ca3954 and are written into this spec above:
+1. The badge was below the fold at 1440 × 900, so the words now start at 0.60 of the sky, not 0.68.
+2. Between 701 and 1023px the map was a 215px thumbnail drowned in its own clouds. Those widths now get a sky of their own, and the clouds and reach scale with the map.
+3. With the pointer on the headline the map went dark and stayed dark. Off the map now counts as leaving.
+4. A name could cover another star ("Say It Slower"). Names now keep clear of stars.
+5. On a phone, the edge star's name fell back onto a neighbour star. It now crosses its own lit link instead.
