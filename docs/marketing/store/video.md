@@ -171,20 +171,28 @@ The edit needs app motion to land on the beat to the frame, and a UI test's taps
 - `-StarhopBoothUpNext <title>` (an extension of the existing flag) makes that song Up Next, as well as `YES`, `proven` or `predicted`.
 - **Built (2026-12-01)** in `App/Debug/TakeDirector.swift`, with the clock and parser in StarhopCore (`TakeTiming`). Each launch line below also takes the demo store's flags (`-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopAppearance dark`; on the Mac `-StarhopScratch YES` too). Open for the gate: in `booth-mix` the cap starts its 0.26 s spring before beat 8 and Mixed In confirms on beat 8, so check the arc against "2 frames before bar 7".
 
+**Preview v3 (2026-12-01, the art director's notes; app-preview-v3.pdf, music v3 at 126 BPM).** Every take is at 126 BPM. The table's "Used in" column is v2's beat map; v3 uses these, with beat 0 on the bar named:
+- Bars 7 to 9: `jot-flames` (beat 0 is bar 7; Save lands on bar 9, the turn).
+- Bars 10 to 12: `song` (beat 0 is bar 10; bar 12 taps Low Orbit).
+- Bars 13 and 21: `sky-arrive`. Bar 14: a still of `-StarhopMapMode onesong -StarhopFocus Glasshouse`.
+- Bars 15 to 16: `route` (beat 0 is bar 15).
+- Bars 17 to 18: `booth-mix` with the store's 04-booth flags, beat 0 on bar 16, so Mixed In lands on bar 18.
+- Bars 19 to 20: a still of `-StarhopSet "Friday at Kiln"`.
+
 | Take | Device(s) | Launch arguments (on top of the demo store's) | Script (beat: action) | Used in |
 |---|---|---|---|---|
-| `sky-arrive` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 120` | 0: play the first look's intro (`playIntro`), so the lines finish drawing on by beat 8 | Preview 1 to 2; trailer 5 to 6 (as plate) |
-| `onesong` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake onesong -StarhopTakeBPM 120` | 0: choose Say It Slower and open One Song on it; 4: pick the Cherry Lights card | Preview 3 to 4 |
-| `booth-mix` | phone, ipad, mac (Booth window), duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 120` | 0: hold (this is bar 5's downbeat); 8: fire Mixed In (bar 7's downbeat, the drop); then hold 4 beats | Preview 5 to 7; trailer 7 to 9 |
-| `route` | phone, ipad, mac | `-StarhopMapMode links -StarhopRouteHopSeconds 0.4839 -StarhopTake route -StarhopTakeBPM 124` | 0: light the route Tidewater, Glasshouse, Low Orbit, Last Tram Home, Velvet Static; 4: choose Velvet Static (its nameplate) | Preview 8 to 9; trailer 9 to 10 |
-| `song` | phone, ipad, mac | `-StarhopSection library -StarhopSort bpm -StarhopTake song -StarhopTakeBPM 124` | 0: open Glasshouse's Song page; 4: scroll Try Next into view, landing at 8 | Preview 10 to 11; trailer 13 to 14 |
-| `keys` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake keys -StarhopTakeBPM 124` | 0: switch to Keys (the glide) | Preview 12; trailer 15 to 16 |
-| `jot-flames` | phone, ipad, mac | `-StarhopJot "Velvet Static|Dovetail" -StarhopTake jot-flames -StarhopTakeBPM 124` (`|` preselects both songs) | 0, 1, 2, 3: set the rating to 1, 2, 3, 4 | Preview 13 |
-| `jot-type` | phone | `-StarhopJot open -StarhopTake jot-type -StarhopTakeBPM 120` | From 0: type "Say It Slower > Cherry Lights" one character per sixteenth note; 16 to 19: rating 1 to 4 | Trailer 3 to 4 |
-| `sky-end` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-end -StarhopTakeBPM 124` | 0: choose Cherry Lights (its line from Say It Slower lights) | Preview 14 |
-| `set-chart` | phone, ipad, mac | `-StarhopSet "Friday at Kiln" -StarhopTake set-chart -StarhopTakeBPM 124` | 0: scroll the flow chart into view, landing at 4; 4 to 8: scroll on through the chain | Trailer 17 to 18 |
-| `paste` | phone | `-StarhopPasteNotes YES -StarhopPasteNotesText "<the five lines from shots.txt 09-paste>" -StarhopTake paste -StarhopTakeBPM 124` | 0 to 4: read one line per beat into a transition | Trailer 21 to 22 |
-| `duo-fold` | duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothTabletop tabletop,2 -StarhopTake duo-fold -StarhopTakeBPM 124 -StarhopTakeLead 2` | 0: the stand-in hinge half opens (2 s after the first frame, on the take's clock); record straight through | Trailer 20 (screen plate under the 3D fold) |
+| `sky-arrive` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-arrive -StarhopTakeBPM 126` | 0: play the first look's intro (`playIntro`), so the lines finish drawing on by beat 8 | Preview 1 to 2; trailer 5 to 6 (as plate) |
+| `onesong` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake onesong -StarhopTakeBPM 126` | 0: choose Say It Slower and open One Song on it; 4: pick the Cherry Lights card | Preview 3 to 4 |
+| `booth-mix` | phone, ipad, mac (Booth window), duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothClock "11:41 PM" -StarhopTake booth-mix -StarhopTakeBPM 126` | 0: hold (this is bar 5's downbeat); 8: fire Mixed In (bar 7's downbeat, the drop); then hold 4 beats | Preview 5 to 7; trailer 7 to 9 |
+| `route` | phone, ipad, mac | `-StarhopMapMode links -StarhopNetworkSelect "Velvet Static" -StarhopRouteHopSeconds 0.4762 -StarhopTake route -StarhopTakeBPM 126` | 0: choose Velvet Static; 3: light Path From Here toward the request, Velvet Static, Last Tram Home, Low Orbit, Glasshouse, Tidewater, one hop a beat, landing on bar 16's four beats | Preview 8 to 9; trailer 9 to 10 |
+| `song` | phone, ipad, mac | `-StarhopSection library -StarhopSort bpm -StarhopTake song -StarhopTakeBPM 126` | 0: open Glasshouse's Song page; 4: scroll Mixes Into to the top, landing at 8 (Low Orbit's row near the top for bar 12) | Preview 10 to 11; trailer 13 to 14 |
+| `keys` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake keys -StarhopTakeBPM 126` | 0: switch to Keys (the glide) | Preview 12; trailer 15 to 16 |
+| `jot-flames` | phone, ipad, mac | `-StarhopJot "Velvet Static|Dovetail" -StarhopJotNote "Swap the hats first, then the bass on the drop" -StarhopTake jot-flames -StarhopTakeBPM 126` (`|` preselects both songs) | 0, 2, 4, 6: set the rating to 1, 2, 3, 4; 8: Save (its checkmark, then the sheet goes), bar 9 | Preview 13 |
+| `jot-type` | phone | `-StarhopJot open -StarhopTake jot-type -StarhopTakeBPM 126` | From 0: type "Say It Slower > Cherry Lights" one character per sixteenth note; 16 to 19: rating 1 to 4 | Trailer 3 to 4 |
+| `sky-end` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-end -StarhopTakeBPM 126` | 0: choose Cherry Lights (its line from Say It Slower lights) | Preview 14 |
+| `set-chart` | phone, ipad, mac | `-StarhopSet "Friday at Kiln" -StarhopTake set-chart -StarhopTakeBPM 126` | 0: scroll the flow chart into view, landing at 4; 4 to 8: scroll on through the chain | Trailer 17 to 18 |
+| `paste` | phone | `-StarhopPasteNotes YES -StarhopPasteNotesText "<the five lines from shots.txt 09-paste>" -StarhopTake paste -StarhopTakeBPM 126` | 0 to 4: read one line per beat into a transition | Trailer 21 to 22 |
+| `duo-fold` | duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothTabletop tabletop,2 -StarhopTake duo-fold -StarhopTakeBPM 126 -StarhopTakeLead 2` | 0: the stand-in hinge half opens (2 s after the first frame, on the take's clock); record straight through | Trailer 20 (screen plate under the 3D fold) |
 
 - **iPhone** takes record on `starhop-shots-max` (1320 × 2868) for the 6.9" preview; **iPad** on `starhop-ipad13` in portrait; the **Mac** at `-StarhopWindowSize 1440x900`; the **Duo** on `starhop-duo`.
 - `Tools/video/take.sh <phone|ipad|duo> <take> -- <launch arguments>` records a take: it builds Debug, takes `build/shots.lock`, boots and holds the simulator, installs the demo library, makes one throwaway launch, and runs `xcrun simctl io <device> recordVideo --codec=h264 --force` around the take's launch. It then reports the flash's frames, where beat 0 falls, and the longest stretch with no frames. The recorder writes a frame only when the screen changes, so a still count-in leaves a gap.
