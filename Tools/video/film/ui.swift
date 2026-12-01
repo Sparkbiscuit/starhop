@@ -3,7 +3,7 @@
 // is the demo library's (Tools/storeshots/demo), every word the app's own.
 //
 // The film's one transition is the lens's: words and pieces come into focus and go out of it, as the sky does
-// behind them. Nothing pops, bounces in or slides up from nowhere; where the app moves something (a flame set, a
+// behind them. Nothing pops, bounces in or slides up from nowhere; where the app moves something (a rating set, a
 // sheet raised, Up Next rising into Now) it moves as the app moves it, with the app's own springs.
 import AppKit
 import CoreText
@@ -280,14 +280,14 @@ let jotGeo: [String: Any] = {
           let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { fatalError("no jot.json: run Tools/video/sprites.py") }
     return j
 }()
-let jotSheetImg = sprite("jot-sheet"), flameOnImg = sprite("flame-on"), flameOffImg = sprite("flame-off"), saveWordImg = sprite("save-word")
+let jotSheetImg = sprite("jot-sheet"), saveWordImg = sprite("save-word")
 /// The capture is the phone's 3 pixels a point; on the film the sheet is 0.8 of the frame's width.
 let sheetK = 0.8 * Wd / 1206
 let sheetSize = CGSize(width: 1206 * sheetK, height: Double(jotSheetImg.height) * sheetK)
 
 extension Layer {
-    /// The sheet with its top at `top`. `flames` are when each flame was set (FlameRating: the outline replaced by the
-    /// filled flame, with the symbol's bounce); `saved` when Save was pressed (its word replaced by a checkmark).
+    /// The sheet with its top at `top`. `flames` are when each point of the rating was set (a tally stroke drawn on);
+    /// `saved` when Save was pressed (its word replaced by a checkmark).
     func jotSheet(_ t: Double, top: Double, alpha: Double, flames: [Double], saved: Double) {
         guard alpha > 0.002 else { return }
         let x = (Wd - sheetSize.width) / 2
@@ -304,18 +304,14 @@ extension Layer {
         ctx.restoreGState()
         drawImage(ctx, jotSheetImg, in: r)
         ctx.addPath(path); ctx.setStrokeColor(white.cg(0.13)); ctx.setLineWidth(1.5 * p1); ctx.strokePath()
-        // The flames.
-        let fs = (jotGeo["flameSprite"] as! [Double]), fsz = CGSize(width: fs[0] * sheetK, height: fs[1] * sheetK)
-        for (k, c) in (jotGeo["flames"] as! [[Double]]).enumerated() {
-            let p = CGPoint(x: x + c[0] * sheetK, y: top + c[1] * sheetK)
-            guard k < flames.count, t >= flames[k] else { drawSprite(ctx, flameOffImg, centre: p, size: fsz); continue }
-            let dt = t - flames[k]
-            // .replace: the outline goes small and out as the fill comes up through it; .bounce: the fill's spring.
-            let o = Bezier(0.4, 0, 1, 1)(dt / 0.16)
-            drawSprite(ctx, flameOffImg, centre: p, size: fsz, scale: 1 - 0.45 * o, alpha: 1 - o)
-            drawSprite(ctx, flameOnImg, centre: p, size: fsz, scale: 0.5 + 0.5 * spring(dt - 0.03, response: 0.36, damping: 0.52),
-                       alpha: clamp((dt - 0.03) / 0.1))
-        }
+        // The rating, as a tally (docs/design/rating-mark.md): the four strokes and the gate wait in ink3; each one
+        // set draws on in gold, foot to top, as a pen would jot it.
+        let row = (jotGeo["flames"] as! [[Double]])
+        let sh = 28 * 3 * sheetK, pitch = (row[1][0] - row[0][0]) * sheetK
+        let x0 = x + row[0][0] * sheetK, footY = top + row[0][1] * sheetK + sh / 2
+        drawTally(ctx, x: x0, foot: footY, h: sh, pitch: pitch, n: 5, ink3, alpha: 0.45, slots: true)
+        let drawn = (0..<5).map { k -> Double in k < flames.count ? Bezier(0.3, 0, 0.2, 1)(clamp((t - flames[k]) / 0.16)) : 0 }
+        drawTally(ctx, x: x0, foot: footY, h: sh, pitch: pitch, n: 5, starGold, drawn: drawn, slots: true)
         // Save: pressed (the app's 0.97), its word replaced by a checkmark.
         let sc = jotGeo["save"] as! [Double], ss = jotGeo["saveSprite"] as! [Double]
         let sp = CGPoint(x: x + sc[0] * sheetK, y: top + sc[1] * sheetK)
@@ -355,6 +351,40 @@ func boothStar(_ ctx: CGContext, _ c: CGPoint, _ col: RGB, pt: Double, ring: Dou
         ctx.strokePath()
     }
     ctx.restoreGState()
+}
+
+/// One tally stroke (docs/design/rating-mark.md): a pen line, even in width, round at both ends. `drawn` draws it on
+/// from the foot.
+func tallyStroke(_ ctx: CGContext, foot: CGPoint, top: CGPoint, width w: Double, _ col: RGB, alpha: Double = 1, drawn: Double = 1) {
+    guard alpha > 0.002, drawn > 0.001 else { return }
+    let t = CGPoint(x: foot.x + (top.x - foot.x) * drawn, y: foot.y + (top.y - foot.y) * drawn)
+    ctx.saveGState()
+    ctx.setStrokeColor(col.cg(alpha)); ctx.setLineWidth(w); ctx.setLineCap(.round)
+    ctx.move(to: foot); ctx.addLine(to: t); ctx.strokePath()
+    ctx.restoreGState()
+}
+
+/// A rating as a tally: a stroke a point, five the gate (four crossed by the fifth). `x` is the first stroke's foot,
+/// `foot` the strokes' feet, `h` their height, `pitch` stroke to stroke. `drawn[k]` draws stroke k on (the gate is 4).
+/// `slots` is the input's form: each point in its own finger-wide slot, the fifth a lone diagonal in the last one.
+func drawTally(_ ctx: CGContext, x: Double, foot: Double, h: Double, pitch: Double, n: Int, _ col: RGB, alpha: Double = 1,
+               drawn: [Double]? = nil, slots: Bool = false) {
+    let w = max(1.4 * p1, h * 0.14), lean = h * 0.05
+    if slots && n >= 5 {
+        let fx = x + 4 * pitch, dx = h * 0.36
+        tallyStroke(ctx, foot: CGPoint(x: fx - dx, y: foot - w / 2), top: CGPoint(x: fx + dx, y: foot - h + w / 2), width: w, col,
+                    alpha: alpha, drawn: drawn?[4] ?? 1)
+    }
+    for k in 0..<min(n, 4) {
+        let fx = x + Double(k) * pitch
+        tallyStroke(ctx, foot: CGPoint(x: fx - lean / 2, y: foot - w / 2), top: CGPoint(x: fx + lean / 2, y: foot - h + w / 2), width: w, col,
+                    alpha: alpha, drawn: drawn?[k] ?? 1)
+    }
+    if n >= 5 && !slots {
+        let cx = x + 1.5 * pitch, cy = foot - h / 2, gw = 1.9 * pitch, gh = 0.62 * h
+        tallyStroke(ctx, foot: CGPoint(x: cx - gw / 2, y: cy + gh / 2), top: CGPoint(x: cx + gw / 2, y: cy - gh / 2), width: w, col,
+                    alpha: alpha, drawn: drawn?[4] ?? 1)
+    }
 }
 
 // MARK: - The logo (docs/design/wordmark.md): plain A, and A5's sign-off

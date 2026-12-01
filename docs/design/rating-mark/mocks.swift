@@ -11,20 +11,15 @@ enum Mark: CaseIterable { case flames, tally, meter, pips, numeral
     var name: String { switch self { case .flames: "Today: flames"; case .tally: "A. Tally"; case .meter: "B. Meter"; case .pips: "C. Pips"; case .numeral: "D. Numeral" } }
 }
 
-/// A stroke in the map's line language: tapered, half its width at the foot, round at both ends.
+/// A tally stroke: a pen line, even in width, round at both ends, leaning `slant` of its height forward.
 struct Stroke: Shape {
     var slant: CGFloat = 0.05
     func path(in r: CGRect) -> Path {
-        let w = r.width, top = CGPoint(x: r.midX + r.height * slant / 2, y: r.minY + w / 2), foot = CGPoint(x: r.midX - r.height * slant / 2, y: r.maxY - w / 4)
-        let dx = top.x - foot.x, dy = top.y - foot.y, l = hypot(dx, dy), nx = -dy / l, ny = dx / l
-        var p = Path()
-        p.move(to: CGPoint(x: foot.x + nx * w / 4, y: foot.y + ny * w / 4))
-        p.addLine(to: CGPoint(x: top.x + nx * w / 2, y: top.y + ny * w / 2))
-        p.addArc(center: top, radius: w / 2, startAngle: .radians(atan2(ny, nx)), endAngle: .radians(atan2(-ny, -nx)), clockwise: true)
-        p.addLine(to: CGPoint(x: foot.x - nx * w / 4, y: foot.y - ny * w / 4))
-        p.addArc(center: foot, radius: w / 4, startAngle: .radians(atan2(-ny, -nx)), endAngle: .radians(atan2(ny, nx)), clockwise: true)
-        p.closeSubpath()
-        return p
+        let w = r.width
+        var line = Path()
+        line.move(to: CGPoint(x: r.midX - r.height * slant / 2, y: r.maxY - w / 2))
+        line.addLine(to: CGPoint(x: r.midX + r.height * slant / 2, y: r.minY + w / 2))
+        return line.strokedPath(StrokeStyle(lineWidth: w, lineCap: .round))
     }
 }
 
@@ -39,8 +34,16 @@ struct RatingMark: View {
                     Image(systemName: i < n ? "flame.fill" : "flame").font(.system(size: h, weight: .semibold)).foregroundStyle(i < n ? lit : ink3)
                 }
             }
+        case .tally where empty:
+            // The input: a finger-wide slot a point, four upright strokes and the gate's diagonal on its own.
+            let w = max(1.4, h * 0.14)
+            HStack(spacing: 0) {
+                ForEach(0..<5, id: \.self) { i in
+                    Stroke(slant: i == 4 ? 0.7 : 0.05).fill(i < n ? lit : ink3.opacity(0.45)).frame(width: w, height: h).frame(width: 44, alignment: .center)
+                }
+            }.padding(.leading, -22 + w / 2)
         case .tally:
-            // A jotted tally: a stroke per point; five is the gate, four crossed by the hop's own stroke.
+            // A jotted tally: a stroke per point; five is the gate, four crossed by the fifth.
             let w = max(1.4, h * 0.14), pitch = h * 0.42
             ZStack(alignment: .leading) {
                 HStack(spacing: pitch - w) {

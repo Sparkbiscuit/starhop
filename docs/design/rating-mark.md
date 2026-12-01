@@ -8,7 +8,7 @@
 
 A rating of 1 to 5 is that many strokes, jotted. Five is the gate: four strokes crossed by a fifth. It's the mark you'd make in a notebook, and the sheet that sets it is called Jot.
 
-- **The stroke** is the map's line language: tapered from half width at the foot to full width at the top, with round ends, leaning 3° forward. Star gold, as the flames were.
+- **The stroke** is a pen line: even in width, round at both ends, leaning 3° forward. Star gold, as the flames were. (A taper, the map's line, was tried: at the input's size it read as a row of matchsticks.)
 - **Sizes:**
 
   | Where | Height | Stroke width | Spacing |
@@ -17,9 +17,9 @@ A rating of 1 to 5 is that many strokes, jotted. Five is the gate: four strokes 
   | The input | 26pt | as above | as above |
 
 - **The input** (FlameRating, renamed RatingTally):
-  - The four strokes and the gate all show. Unset ones are `ink3` at 55%.
-  - A tap on stroke n sets n, and a tap on the gate sets 5. A tap on the current rating clears it to 0, as before.
-  - Each target stays 44pt on touch.
+  - Five slots, one per point, each 44pt wide on touch as today: four upright strokes, 28pt tall, and a fifth that's a lone diagonal in the last slot (the gate's stroke, before it crosses). Unset ones are `ink3` at 45%.
+  - A tap on slot n sets n. A tap on the current rating clears it to 0, as before.
+  - Saved, a 5 shows as the gate everywhere else.
   - A tap draws the stroke on, foot to top, in 0.15 s. With Reduce Motion it fades in.
 - **Unchanged:**
   - VoiceOver still says "Rated 3 of 5" and "Not rated", and the input is still one adjustable element.

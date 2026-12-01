@@ -350,20 +350,15 @@ struct MomentStrip: View {
 // are quite AI/vibecode-coded everywhere they appear". So: no grey label over every block (a time column says what's
 // playing and when to go), Mixed In is a crossfader you drag from Now's key to Up Next's, and ratings are a tally.
 
-/// A stroke in the map's line language: tapered, half its width at the foot, round at both ends.
+/// A tally stroke: a pen line, even in width, round at both ends, leaning `slant` of its height forward.
 struct Stroke: Shape {
     var slant: CGFloat = 0.05
     func path(in r: CGRect) -> Path {
-        let w = r.width, top = CGPoint(x: r.midX + r.height * slant / 2, y: r.minY + w / 2), foot = CGPoint(x: r.midX - r.height * slant / 2, y: r.maxY - w / 4)
-        let dx = top.x - foot.x, dy = top.y - foot.y, l = hypot(dx, dy), nx = -dy / l, ny = dx / l
-        var p = Path()
-        p.move(to: CGPoint(x: foot.x + nx * w / 4, y: foot.y + ny * w / 4))
-        p.addLine(to: CGPoint(x: top.x + nx * w / 2, y: top.y + ny * w / 2))
-        p.addArc(center: top, radius: w / 2, startAngle: .radians(atan2(ny, nx)), endAngle: .radians(atan2(-ny, -nx)), clockwise: true)
-        p.addLine(to: CGPoint(x: foot.x - nx * w / 4, y: foot.y - ny * w / 4))
-        p.addArc(center: foot, radius: w / 4, startAngle: .radians(atan2(-ny, -nx)), endAngle: .radians(atan2(ny, nx)), clockwise: true)
-        p.closeSubpath()
-        return p
+        let w = r.width
+        var line = Path()
+        line.move(to: CGPoint(x: r.midX - r.height * slant / 2, y: r.maxY - w / 2))
+        line.addLine(to: CGPoint(x: r.midX + r.height * slant / 2, y: r.minY + w / 2))
+        return line.strokedPath(StrokeStyle(lineWidth: w, lineCap: .round))
     }
 }
 /// The rating as a jotted tally: a stroke a point, and five is the gate (docs/design/rating-mark.md).

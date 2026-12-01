@@ -103,8 +103,6 @@ func ringRadius(_ c: Cam, _ i: Int) -> Double {
 
 // MARK: - Booth, redesigned (docs/design/booth.md): type under the sky, the sky itself is the map
 
-let bx = 0.125 * Wd           // every title's left edge
-let bs = bx - 40 * p1         // the star column
 let br = 0.885 * Wd           // the trailing edge
 let boothRect = CGRect(x: 0, y: Y(930), width: Wd, height: Y(760))
 let boothCentre = CGPoint(x: Wd / 2, y: Y(1240))
@@ -113,8 +111,8 @@ let boothShadow = { (c: CGContext) in c.setShadow(offset: CGSize(width: 0, heigh
 
 /// A song's key and BPM as Booth sets them: the code in its key colour, monospaced; the tempo in boothInk2.
 @discardableResult
-func facts(_ c: CGContext, _ s: Song, _ x: Double, _ y: Double, alpha a: Double, align: Double = 0) -> Double {
-    let kf = sfMono(20 * kB, .semibold), bf = sfDigits(20 * kB)
+func facts(_ c: CGContext, _ s: Song, _ x: Double, _ y: Double, alpha a: Double, align: Double = 0, size: Double = 20) -> Double {
+    let kf = sfDigits(size * kB, .semibold), bf = sfDigits(size * kB)
     let kw = width(s.key, kf), bw = width("\(s.bpm)", bf), gap = 12 * kB, total = kw + gap + bw
     let x0 = x - total * align
     text(c, s.key, x0, y, kf, keyColour(s.key), a)
@@ -122,91 +120,115 @@ func facts(_ c: CGContext, _ s: Song, _ x: Double, _ y: Double, alpha a: Double,
     return total
 }
 
-// Rows, top to bottom.
-let rNowLabel = Y(1010), rNow = Y(1068), rNextLabel = Y(1170), rNext = Y(1240), rCues = Y(1318), rHow = Y(1376),
-    rNote = Y(1426), rRow = Y(1600)
+// Booth v3.1 (docs/design/booth.md): a cue sheet. A time column says what each line is: Now's running position
+// over its time left, Up Next's out cue (gold, Now is within 30 s of it) over its in cue. No labels, no dots.
+let tc = 0.075 * Wd           // the time column
+let bc = tc + 70 * kB         // the content column
+let rNow = Y(1048), rNowSub = Y(1090), rNext = Y(1196), rNextSub = Y(1242), rHow = Y(1306), rNote = Y(1356),
+    rFader = Y(1560), rRow = Y(1660)
 
 func boothPage(_ L: Layer, _ t: Double) {
     let out = t - (tReq + 0.04)
     let slide = spring(t - tSlide, response: 0.4, damping: 0.85)
     let gone = ramp(t, tSlide, tSlide + 0.15)                 // what Mixed In takes away
     let newIn = ease(ramp(t, tSlide + 0.22, tSlide + 0.5))     // Glasshouse's Now line
-    let playing = 306 + (t - T(16, 0.5))
+    let playing = 307 + (t - T(16, 0.5))
 
-    // Now: Tidewater, then Glasshouse. The ring marks it, as it does on the map.
+    // Now: Tidewater, then Glasshouse.
     let la = lens(t - T(16, 0.5), out: out, blur: 20 * p1, outTime: 0.26)
     L.focus(alpha: la.alpha, blur: la.blur, scale: la.scale, centre: boothCentre, rect: boothRect) {
         let c = L.ctx
         boothShadow(c)
-        text(c, "Now", bx, rNowLabel, sf(15 * kB, .semibold), ink3)
         let a = 1 - gone
         if a > 0.002 {
-            text(c, "≈ \(clock(playing)) / \(clock(382))", br, rNowLabel, sfDigits(18 * kB), boothInk2, a, align: 1)
-            boothStar(c, CGPoint(x: bs, y: rNow - 0.35 * 34 * kB), keyColour(tide.key), pt: 10, ring: 1, alpha: a)
-            text(c, tide.name, bx, rNow, sf(34 * kB, .bold), boothInk, a)
-            facts(c, tide, br, rNow, alpha: a, align: 1)
+            text(c, clock(playing), tc, rNow, sfDigits(17 * kB, .semibold), boothInk2, a)
+            text(c, "−" + clock(382 - playing), tc, rNowSub, sfDigits(14 * kB), ink3, a)
+            text(c, tide.name, bc, rNow, sf(26 * kB, .bold), boothInk, a)
+            text(c, tide.artist, bc, rNowSub, sf(16 * kB), boothInk2, a)
+            facts(c, tide, br, rNow, alpha: a, align: 1, size: 17)
         }
         if newIn > 0.002 {
-            text(c, "≈ \(clock(t - tSlide)) / \(clock(401))", br, rNowLabel, sfDigits(18 * kB), boothInk2, newIn, align: 1)
-            facts(c, glass, br, rNow, alpha: newIn, align: 1)
+            text(c, clock(t - tSlide), tc, rNow, sfDigits(17 * kB, .semibold), boothInk2, newIn)
+            text(c, "−" + clock(408 - (t - tSlide)), tc, rNowSub, sfDigits(14 * kB), ink3, newIn)
+            text(c, glass.artist, bc, rNowSub, sf(16 * kB), boothInk2, newIn)
+            facts(c, glass, br, rNow, alpha: newIn, align: 1, size: 17)
         }
     }
 
-    // Up Next: Glasshouse, where to leave and where to come in, how, the flames, the note in plain words.
+    // Up Next: at 5:22, Glasshouse; how, its tally, and the note as it was typed.
     let lb = lens(t - T(16, 1.5), out: out, blur: 20 * p1, outTime: 0.26)
     L.focus(alpha: lb.alpha, blur: lb.blur, scale: lb.scale, centre: boothCentre, rect: boothRect) {
         let c = L.ctx
         boothShadow(c)
         let a = 1 - gone
         if a > 0.002 {
-            text(c, "Up Next", bx, rNextLabel, sf(15 * kB, .semibold), ink3, a)
-            facts(c, glass, br, rNextLabel, alpha: a, align: 1)
-            // The out cue is gold: Now is within 30 seconds of it, the hop is coming.
-            let f = sfDigits(28 * kB, .semibold)
-            var x = bx + text(c, "Out 5:22", bx, rCues, f, starGold, a)
-            x += text(c, "  →  ", x, rCues, f, boothInk2, a)
-            text(c, "In 0:00", x, rCues, f, boothInk, a)
-            let hw = text(c, "Blend, 32 bars", bx, rHow, sf(20 * kB), boothInk2, a)
-            for k in 0..<4 {
-                drawSymbol(c, symbol("flame.fill", 17 * kB, .regular, starGold),
-                           centre: CGPoint(x: bx + hw + 22 * kB + Double(k) * 19 * kB, y: rHow - 7 * kB), alpha: a)
-            }
-            text(c, "Bass swap on the drop, then let the hats run.", bx, rNote, sf(20 * kB), boothInk2, a)
+            text(c, "5:22", tc, rNext, sfDigits(26 * kB, .semibold), starGold, a)
+            text(c, "in 0:00", tc, rNextSub, sfDigits(15 * kB, .medium), boothInk2, a)
+            text(c, glass.artist, bc, rNextSub, sf(17 * kB), boothInk2, a)
+            facts(c, glass, br, rNextSub, alpha: a, align: 1, size: 17)
+            let hw = text(c, "Blend, 32 bars", bc, rHow, sf(20 * kB), boothInk, 0.92 * a)
+            drawTally(c, x: bc + hw + 16 * kB, foot: rHow + 1 * kB, h: 18 * kB, pitch: 18 * 0.42 * kB, n: 4, starGold, alpha: a)
+            text(c, "swap bass on the drop, let the hats run", bc, rNote, sf(20 * kB), boothInk2, a)
         }
-        let size = lerp(42, 34, slide) * kB, ty = lerp(rNext, rNow, slide)
-        boothStar(c, CGPoint(x: bs, y: ty - 0.35 * size), keyColour(glass.key), pt: lerp(9, 10, slide),
-                  ring: easeOut(ramp(t, tSlide + 0.1, tSlide + 0.45)))
-        text(c, glass.name, bx, ty, sf(size, .bold), boothInk)
+        let size = lerp(42, 26, slide) * kB, ty = lerp(rNext, rNow, slide)
+        text(c, glass.name, bc, ty, sf(size, .bold), boothInk)
         let pa = ramp(t, tSlide + 0.12, tSlide + 0.35)
         if pa > 0 {
             let rise = 1 - spring(t - tSlide - 0.12, response: 0.35, damping: 0.85)
-            text(c, "Pick what's next", bx, rNext + rise * Y(24), sf(28 * kB), boothInk2, pa)
+            text(c, "Pick what's next", bc, rNext + rise * Y(24), sf(28 * kB), boothInk2, pa)
         }
     }
 
-    // The bottom row: Back, Mixed In, Request. Words and the system's symbols; Mixed In is the one gold word, and its
-    // hop is the gold line in the sky above, so nothing has to be drawn round it.
+    // Mixed In, the crossfader: Now's key at the left, Up Next's at the right. On the vocal hook the cap is drawn
+    // across, the track filling gold behind it in step with the hop drawing in the sky; then Up Next rises into Now and
+    // the cap glides home under the new Now's key, dimmed, with nothing to mix into. Back and Request under it.
     let lc = lens(t - T(16, 2.5), out: out, blur: 20 * p1, outTime: 0.26)
     L.focus(alpha: lc.alpha, blur: lc.blur, scale: lc.scale, centre: boothCentre, rect: boothRect) {
         let c = L.ctx
         boothShadow(c)
-        let wf = sf(20 * kB, .medium)
-        drawSymbol(c, symbol("arrow.uturn.backward", 19 * kB, .medium, boothInk2), centre: CGPoint(x: bs, y: rRow - 7 * kB))
-        text(c, "Back", bs + 16 * kB, rRow, wf, boothInk2)
+        let x0 = 0.155 * Wd, x1 = Wd - 0.155 * Wd, y = rFader
+        let drag = Bezier(0.45, 0, 0.25, 1)(ramp(t, tMix, tSlide))
+        let home = spring(t - (tSlide + 0.15), response: 0.45, damping: 0.9)
+        let p = t < tSlide + 0.15 ? drag : 1 - home
+        let rest = ease(ramp(t, tSlide + 0.15, tSlide + 0.5))     // no Up Next: the fader rests dimmed
+        c.saveGState()
+        c.setLineCap(.butt)
+        c.setStrokeColor(ink3.cg(0.55 - 0.3 * rest)); c.setLineWidth(1.5 * kB)
+        c.move(to: CGPoint(x: x0, y: y)); c.addLine(to: CGPoint(x: x1, y: y)); c.strokePath()
+        c.setStrokeColor(ink3.cg(0.45)); c.setLineWidth(1 * kB)
+        for k in 0...4 {
+            let tx = x0 + (x1 - x0) * Double(k) / 4
+            c.move(to: CGPoint(x: tx, y: y + 12 * kB)); c.addLine(to: CGPoint(x: tx, y: y + (k == 2 ? 20 : 17) * kB)); c.strokePath()
+        }
+        // The fill: the hop, gold, as far as the cap has gone (and gone once it's mixed in).
+        let fill = (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.4)))
+        if p > 0.002 && fill > 0.002 {
+            c.setStrokeColor(starGold.cg(fill)); c.setLineWidth(3 * kB); c.setLineCap(.round)
+            c.move(to: CGPoint(x: x0, y: y)); c.addLine(to: CGPoint(x: x0 + (x1 - x0) * p, y: y)); c.strokePath()
+        }
+        c.restoreGState()
+        let kf = sfDigits(17 * kB, .semibold)
+        let swap = ease(ramp(t, tSlide + 0.1, tSlide + 0.4))
+        text(c, tide.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(tide.key), 1 - swap)
+        text(c, glass.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(glass.key), swap)
+        text(c, glass.key, Wd - 0.075 * Wd - 6 * kB, y + 6 * kB, kf, keyColour(glass.key), 1 - swap, align: 1)
+        // The cap: a fader's, with its index line.
+        let cx = x0 + (x1 - x0) * p, cw = 30 * kB, ch = 42 * kB
+        let cap = CGPath(roundedRect: CGRect(x: cx - cw / 2, y: y - ch / 2, width: cw, height: ch), cornerWidth: 6 * kB, cornerHeight: 6 * kB, transform: nil)
+        c.saveGState()
+        c.addPath(cap); c.setFillColor(boothInk.cg(0.94 - 0.59 * rest)); c.fillPath()
+        c.setFillColor(CGColor(gray: 0, alpha: 0.75)); c.fill(CGRect(x: cx - 1 * kB, y: y - 11 * kB, width: 2 * kB, height: 22 * kB))
+        c.restoreGState()
+        // Back and Request, words and the system's symbols.
+        let wf = sf(19 * kB, .medium)
+        drawSymbol(c, symbol("arrow.uturn.backward", 18 * kB, .medium, boothInk2), centre: CGPoint(x: tc + 10 * kB, y: rRow - 7 * kB))
+        text(c, "Back", tc + 26 * kB, rRow, wf, boothInk2)
         let rp = 1 - 0.03 * sin(.pi * clamp((t - tReq) / 0.2))
         let rw = width("Request", wf), gx = br - 10 * kB
         c.saveGState()
         c.translateBy(x: gx - rw / 2, y: rRow - 7 * kB); c.scaleBy(x: rp, y: rp); c.translateBy(x: -(gx - rw / 2), y: -(rRow - 7 * kB))
         text(c, "Request", gx - 16 * kB, rRow, wf, boothInk, align: 1)
-        drawSymbol(c, symbol("magnifyingglass", 19 * kB, .medium, boothInk), centre: CGPoint(x: gx, y: rRow - 7 * kB))
-        c.restoreGState()
-        // Pressed on the vocal hook; with no Up Next after it, it rests at 40%.
-        let off = ease(ramp(t, tSlide + 0.1, tSlide + 0.35))
-        let mp = 1 - 0.035 * sin(.pi * clamp((t - tMix) / 0.2))
-        let cx = Wd / 2
-        c.saveGState()
-        c.translateBy(x: cx, y: rRow - 9 * kB); c.scaleBy(x: mp, y: mp); c.translateBy(x: -cx, y: -(rRow - 9 * kB))
-        text(c, "Mixed In", cx, rRow + 1 * kB, sf(23 * kB, .semibold), starGold, 1 - 0.6 * off, align: 0.5)
+        drawSymbol(c, symbol("magnifyingglass", 18 * kB, .medium, boothInk), centre: CGPoint(x: gx, y: rRow - 7 * kB))
         c.restoreGState()
     }
 }
@@ -222,35 +244,34 @@ func requestPage(_ L: Layer, _ t: Double) {
         boothShadow(c)
         // The field.
         let fy = rNow, ff = sf(28 * kB, .semibold)
-        drawSymbol(c, symbol("magnifyingglass", 24 * kB, .medium, boothInk2), centre: CGPoint(x: bs, y: fy - 10 * kB))
+        drawSymbol(c, symbol("magnifyingglass", 24 * kB, .medium, boothInk2), centre: CGPoint(x: tc + 12 * kB, y: fy - 10 * kB))
         let n = typedAt.filter { t >= $0 }.count
-        let tw = text(c, String(query.prefix(n)), bx, fy, ff, boothInk)
+        let tw = text(c, String(query.prefix(n)), bc, fy, ff, boothInk)
         let done = typedAt[typedAt.count - 1] + sixteenth
         let caret = t > tPick ? 0 : (t < done ? 1 : (fmod(t - done, 1) < 0.55 ? 1 : 0))
         if caret > 0 {
-            c.setFillColor(starGold.cg()); c.fill(CGRect(x: bx + tw + 3 * p1, y: fy - 24 * kB, width: 2 * kB, height: 30 * kB))
+            c.setFillColor(starGold.cg()); c.fill(CGRect(x: bc + tw + 3 * p1, y: fy - 24 * kB, width: 2 * kB, height: 30 * kB))
         }
         // The song it found, as the third letter lands.
         let lr = lens(t - typedAt[2], blur: 14 * p1, inTime: 0.4)
-        let ry = rNextLabel + Y(36), rowC = CGPoint(x: Wd / 2, y: ry - 8 * kB)
+        let ry = rNext, rowC = CGPoint(x: Wd / 2, y: ry - 8 * kB)
         let press = 1 - 0.03 * sin(.pi * clamp((t - tPick) / 0.2))
         L.focus(alpha: lr.alpha, blur: lr.blur, scale: lr.scale * press, centre: rowC, rect: CGRect(x: 0, y: ry - Y(70), width: Wd, height: Y(100))) {
             let c = L.ctx
             boothShadow(c)
-            boothStar(c, CGPoint(x: bs, y: ry - 0.35 * 22 * kB), keyColour(target.key), pt: 9, ring: easeOut(ramp(t, tPick, tPick + 0.35)))
-            text(c, target.name, bx, ry, sf(22 * kB, .semibold), boothInk)
+            text(c, target.name, bc, ry, sf(24 * kB, .semibold), boothInk)
             facts(c, target, br, ry, alpha: 1, align: 1)
         }
         // The path line, plain words: the path glyph, "Path to Satellite Hearts, 3 hops".
         let lp = lens(t - (tPick + 0.1), blur: 14 * p1, inTime: 0.45)
-        let py = rNext + Y(40)
+        let py = rNext + Y(84)
         L.focus(alpha: lp.alpha, blur: lp.blur, scale: lp.scale, centre: CGPoint(x: Wd / 2, y: py), rect: CGRect(x: 0, y: py - Y(60), width: Wd, height: Y(90))) {
             let c = L.ctx
             boothShadow(c)
             drawSymbol(c, symbol("point.topleft.down.to.point.bottomright.curvepath", 18 * kB, .medium, boothInk2),
-                       centre: CGPoint(x: bs, y: py - 7 * kB))
+                       centre: CGPoint(x: tc + 12 * kB, y: py - 7 * kB))
             let f = sf(20 * kB), fb = sf(20 * kB, .semibold)
-            var x = bx + text(c, "Path to ", bx, py, f, boothInk2)
+            var x = bc + text(c, "Path to ", bc, py, f, boothInk2)
             x += text(c, target.name, x, py, fb, boothInk)
             text(c, ", 3 hops", x, py, f, boothInk2)
         }
