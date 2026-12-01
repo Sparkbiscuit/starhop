@@ -403,14 +403,28 @@ let badge: CGImage? = loadImage("build/video/badge-black.png")
 /// the h and turning gold, the comet leaving the h's far side in stardust, its star over the o. It's drawn by
 /// Tools/promo/identity/comet.swift, as the sheets draw it. LOGO=A draws plain A, for comparison.
 let logoPlain = ProcessInfo.processInfo.environment["LOGO"] == "A"
-func drawLogo(_ ctx: CGContext, centre c: CGPoint, cap: Double) {
+/// The comet's shot. Nick, 2026-12-01: "the star shooting off the R and settling into its final position with a speed
+/// ramp down akin to a sort of time stop effect ... to have a bit of dynamic energy whilst still freezing mid-air". The
+/// gold comes up the r's arm in 0.15 s as the logo sharpens; then the star leaves from behind the h, fast, streaked,
+/// and brakes on an exponential (shotK) to rest over shotLen, sharp and still for the rest of the card.
+let tShot = tButton + 0.28, shotLen = 1.1, shotK = 6.5
+func shot(_ t: Double) -> (progress: Double, blur: Double, charge: Double) {
+    let charge = smooth(ramp(t, tShot - 0.15, tShot))
+    guard t > tShot else { return (0, 0, charge) }
+    let x = clamp((t - tShot) / shotLen)
+    let p = (1 - exp(-shotK * x)) / (1 - exp(-shotK))
+    let blur = x >= 1 ? 0 : clamp(exp(-shotK * x) / (1 - exp(-shotK)) - 0.03)
+    return (p, blur, charge)
+}
+func drawLogo(_ ctx: CGContext, centre c: CGPoint, cap: Double, t: Double = .infinity) {
     guard !logoPlain else { _ = drawPlainA(ctx, centre: c, cap: cap, line: true); return }
     let g = lockup(centre: c, cap: cap, line: true)
     drawImage(ctx, logoIcon, in: g.icon)
     ctx.saveGState()
     ctx.translateBy(x: g.name.x, y: g.name.y); ctx.scaleBy(x: g.k, y: -g.k)
     // The grain is sized in points on the sheets; here a point is a pixel at the 1080 frame's scale.
-    drawCometMark(ctx, logoMark, k: g.k * 1080 / Wd, ink: cometNight)
+    let m = shot(t)
+    drawCometMark(ctx, logoMark, k: g.k * 1080 / Wd, ink: cometNight, progress: m.progress, blur: m.blur, charge: m.charge)
     ctx.restoreGState()
     fillUnits(ctx, logoLine.path, at: g.lineAt, k: g.lineK, white, 0.78)
 }
@@ -430,7 +444,7 @@ func endCard(_ L: Layer, _ t: Double) {
     ctx.saveGState(); ctx.setAlpha(fade); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
     let l0 = lens(t - tButton + 0.02, blur: 20 * p1, inTime: 0.4, grow: 0)
     let logoRect = CGRect(x: at.icon.minX - Y(40), y: at.icon.minY - Y(40), width: Wd - 2 * (at.icon.minX - Y(40)), height: at.icon.height + Y(80))
-    L.focus(alpha: l0.alpha, blur: l0.blur, centre: c, rect: logoRect) { drawLogo(L.ctx, centre: c, cap: cap) }
+    L.focus(alpha: l0.alpha, blur: l0.blur, centre: c, rect: logoRect) { drawLogo(L.ctx, centre: c, cap: cap, t: t) }
     let top = at.icon.maxY + air
     if let b = badge {
         let bw = bh * 119.66407 / 40

@@ -272,3 +272,12 @@ Nick on the fourth pass's preview: "The most visually impressive part is the hop
 - `film/` draws the app's pieces, the names on the stars, the captions and the logo over the sky, on the flight's own cameras, so every name sits on its star. Then the encode, 1 dB under the mix.
 
 The second cut's checks still apply: every flame, press and hop on its beat, no caption up less than 3.4 s, only demo songs and artists, no box, chip or plate on the app's pieces.
+
+## The end card's shot (2026-12-01)
+
+The end card draws the wordmark Nick picked (docs/design/wordmark.md, round 5b) and puts it in motion, at his ask: "the star shooting off the R and settling into its final position with a speed ramp down akin to a sort of time stop effect ... to have a bit of dynamic energy whilst still freezing mid-air". Tools/video/film main.swift, `shot`:
+- **19.52, the button.** The logo comes into focus as before, the word with the r's arm in plain white.
+- **19.65 to 19.80.** The gold comes up the r's arm to the h.
+- **19.80.** The star leaves from behind the h, streaked along its way, and brakes on an exponential: half its way in the first 0.1 s and nine tenths by 0.35 s. It creeps to rest by 20.90.
+- **From 20.90.** It's sharp and still for the rest of the card, the mark exactly as the sheets draw it (Tools/promo/identity/comet.swift, which the film compiles).
+
