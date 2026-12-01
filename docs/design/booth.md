@@ -41,13 +41,16 @@ Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read s
   - Proven mixes follow, best first, with their tally trailing.
   - Guesses come last, the title at 70%, with their band in its colour on a second line ("should work", "needs a trick"). Once a guess is picked, its reason moves to Up Next's technique line.
 - **Mixed In is a crossfader.** It's a better DJ gesture than a button, and it's felt more than seen. It sits above Back and Request, full width less 16pt.
-  - **Layout:** Now's key code at the leading end and Up Next's at the trailing end, in their key colours. Between them, a 1.5pt hairline track with four ticks under it.
-  - **The legend:** "Mixed In" sits under the track's middle (15pt semibold, `boothInk2`), as a mixer prints one under its fader. It says the fader logs a mix and doesn't play sound, it names the control for Voice Control, and it goes gold past the commit point.
+  - **Layout:** Now's key code at the leading end and Up Next's at the trailing end, in their key colours. Between them, a 1.5pt hairline track with four ticks under it. The track's ends sit 72pt in from the screen's edges, so the cap's bounce never reaches the key codes.
+  - **The legend:** "Mixed In" sits under the track's middle (15pt semibold, `boothInk2`), as a mixer prints one under its fader. It says the fader logs a mix and doesn't play sound, it names the control for Voice Control, and it goes gold when the cap snaps to the far end.
   - **The cap:** 30 × 42pt, `boothInk` at 94%, with its 2pt index line. Cap and track take touches 44pt tall at least, in a field of 96pt as Mixed In has today. A tap on the bare track doesn't jump the cap.
-  - **Dragging:** only the hop's overlay in the band follows the drag (MixedInHop's `drawn`, 0 to 1). The map is never laid out again per frame, because it has a 25 ms budget.
-  - **Haptics:** a selection tick crossing the commit point (85%), and again on dropping back under it. `.success` on completion, as today.
-  - **Completing:** released past 85%, or flicked past about 60%, it completes. Up Next rises into Now, and the cap glides home under the new Now's key.
-  - **Short of that:** the cap springs back (Booth's spring) and nothing changes. With Reduce Motion it fades back instead.
+  - **A toggle, not a slider** (Nick: "intensely springy… pretty clear that it's a binary toggle despite the form factor"). It has two states, home and Mixed In, and the cap never rests anywhere between them:
+    - **Dragging:** the cap follows the finger with resistance, rubber-banded at 0.6 of the finger's travel.
+    - **The commit point** is halfway. Past it, the cap stops following and snaps to the far end on its own, on a stiff spring that overshoots (response 0.26 s, damping 0.5). The end of the track is a soft stop: the cap presses into it, rubber-banded as a scroll view's edge is (at most 4% of the track; about 2% at this spring's peak), and bounces back, settled in about 0.4 s. Drag back under halfway and it snaps home the same way. Each snap gives a selection tick.
+    - **Letting go** at the far end completes it, with `.success`. A flick toward the far end completes from anywhere past a third. Letting go at home does nothing.
+    - **After Mixed In:** Up Next rises into Now. The cap springs home on the same overshooting spring, under the new Now's key, ready for the next mix.
+    - **Only the hop's overlay** in the band follows the cap (MixedInHop's `drawn`, 0 to 1). The map is never laid out again per frame, because it has a 25 ms budget.
+    - **Reduce Motion:** no springs. The cap and the hop crossfade between the two ends.
   - **No Up Next:** the cap, track and legend are at 35 to 50%, there's no trailing key, and the fader doesn't move.
 - **Mixed In by other means:**
   - **The action:** a plain action named "Mixed In" covers VoiceOver (first in the rotor), Voice Control and Switch Control ("tap Mixed In"; neither can drag), and ⌘Return on the Mac.

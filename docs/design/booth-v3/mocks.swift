@@ -412,15 +412,15 @@ struct Crossfader: View {
     var from: String; var to: String?; var p: CGFloat
     var body: some View {
         GeometryReader { g in
-            let x0: CGFloat = 62, x1 = g.size.width - 62, y: CGFloat = 30, x = x0 + (x1 - x0) * p
+            let x0: CGFloat = 72, x1 = g.size.width - 72, y: CGFloat = 30, x = x0 + (x1 - x0) * p
             ZStack(alignment: .topLeading) {
                 Path { q in q.move(to: CGPoint(x: x0, y: y)); q.addLine(to: CGPoint(x: x1, y: y)) }.stroke(ink3.opacity(to == nil ? 0.25 : 0.55), lineWidth: 1.5)
                 ForEach([0.0, 0.25, 0.75, 1.0], id: \.self) { t in
                     let tx = x0 + (x1 - x0) * t
                     Path { q in q.move(to: CGPoint(x: tx, y: y + 12)); q.addLine(to: CGPoint(x: tx, y: y + 17)) }.stroke(ink3.opacity(0.45), lineWidth: 1)
                 }
-                // The legend, as a mixer prints one under its fader: what the fader does. Gold past the commit point.
-                Text("Mixed In").font(.system(size: 15, weight: .semibold)).foregroundStyle(to == nil ? ink3.opacity(0.5) : (p >= 0.85 ? gold : ink2))
+                // The legend, as a mixer prints one under its fader: what the fader does. Gold once the cap snaps to the far end.
+                Text("Mixed In").font(.system(size: 15, weight: .semibold)).foregroundStyle(to == nil ? ink3.opacity(0.5) : (p >= 0.5 ? gold : ink2))
                     .position(x: (x0 + x1) / 2, y: y + 36)
                 if p > 0 { Path { q in q.move(to: CGPoint(x: x0, y: y)); q.addLine(to: CGPoint(x: x, y: y)) }.stroke(gold, style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
                 KeyText(code: from, size: 17).position(x: 30, y: y)
@@ -445,7 +445,7 @@ struct CueSheet: View {
     var body: some View {
         let mixed: Bool = { if case .mixed = state { return true }; return false }()
         let p: CGFloat = { if case .dragging(let v) = state { return v }; return 0 }()
-        let moment: Band.Moment = mixed ? .settled : (p > 0 ? .mixing(min(1, p / 0.85)) : .planned)
+        let moment: Band.Moment = mixed ? .settled : (p > 0 ? .mixing(p) : .planned)
         ZStack(alignment: .top) {
             Band(moment: moment).frame(width: 402)
             VStack(alignment: .leading, spacing: 0) {
@@ -520,6 +520,6 @@ MainActor.assumeIsolated {
     save(Portrait(moment: .settled), "iphone-portrait-after-mixed-in.png", scale: 3, dir: dir)
     save(MomentStrip(), "mixed-in-moment.png", scale: 2, dir: dir)
     save(CueSheet(state: .planned), "v31-iphone-portrait.png", scale: 3, dir: dir)
-    save(CueSheet(state: .dragging(0.55)), "v31-iphone-portrait-mixing.png", scale: 3, dir: dir)
+    save(CueSheet(state: .dragging(0.42)), "v31-iphone-portrait-mixing.png", scale: 3, dir: dir)
     save(CueSheet(state: .mixed), "v31-iphone-portrait-after-mixed-in.png", scale: 3, dir: dir)
 }

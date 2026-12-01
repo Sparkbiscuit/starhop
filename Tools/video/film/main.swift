@@ -198,10 +198,18 @@ func boothPage(_ L: Layer, _ t: Double) {
     L.focus(alpha: lc.alpha, blur: lc.blur, scale: lc.scale, centre: boothCentre, rect: boothRect) {
         let c = L.ctx
         boothShadow(c)
-        let x0 = 0.155 * Wd, x1 = Wd - 0.155 * Wd, y = rFader
-        let drag = Bezier(0.45, 0, 0.25, 1)(ramp(t, tMix, tSlide))
-        let home = spring(t - (tSlide + 0.15), response: 0.45, damping: 0.9)
-        let p = t < tSlide + 0.15 ? drag : 1 - home
+        let x0 = 0.18 * Wd, x1 = Wd - 0.18 * Wd, y = rFader   // inset so the bounce clears the key codes
+        // A toggle, not a slider: the thumb pulls the cap halfway against its resistance, then it snaps to the far end
+        // on a stiff spring that overshoots; after Mixed In it snaps home the same way. It never rests between.
+        let tSnap = tMix + 0.1
+        let pull = 0.5 * Bezier(0.4, 0, 0.6, 1)(ramp(t, tMix - 0.02, tSnap))
+        let snap = 0.5 * spring(t - tSnap, response: 0.26, damping: 0.5)
+        let home = spring(t - (tSlide + 0.15), response: 0.26, damping: 0.5)
+        // Past either end the cap presses into a soft stop, rubber-banded as a scroll view's edge is (at most 4% of the
+        // track), so the bounce reads without the cap leaving the track for the key codes.
+        let stop = { (o: Double) -> Double in o <= 0 ? 0 : (1 - 1 / (o * 0.55 / 0.04 + 1)) * 0.04 }
+        let raw = t < tSlide + 0.15 ? (t < tSnap ? pull : 0.5 + snap) : 1 - home
+        let p = raw > 1 ? 1 + stop(raw - 1) : raw < 0 ? -stop(-raw) : raw
         let rest = ease(ramp(t, tSlide + 0.15, tSlide + 0.5))     // no Up Next: the fader rests dimmed
         c.saveGState()
         c.setLineCap(.butt)
@@ -214,9 +222,9 @@ func boothPage(_ L: Layer, _ t: Double) {
         }
         // The fill: the hop, gold, as far as the cap has gone (and gone once it's mixed in).
         let fill = (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.4)))
-        if p > 0.002 && fill > 0.002 {
+        if p > 0.002 && fill > 0.002 {  // the fill stops at the track's end
             c.setStrokeColor(starGold.cg(fill)); c.setLineWidth(3 * kB); c.setLineCap(.round)
-            c.move(to: CGPoint(x: x0, y: y)); c.addLine(to: CGPoint(x: x0 + (x1 - x0) * p, y: y)); c.strokePath()
+            c.move(to: CGPoint(x: x0, y: y)); c.addLine(to: CGPoint(x: x0 + (x1 - x0) * min(p, 1), y: y)); c.strokePath()
         }
         c.restoreGState()
         let kf = sfDigits(17 * kB, .semibold)
@@ -225,7 +233,7 @@ func boothPage(_ L: Layer, _ t: Double) {
         text(c, glass.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(glass.key), swap)
         text(c, glass.key, Wd - 0.075 * Wd - 6 * kB, y + 6 * kB, kf, keyColour(glass.key), 1 - swap, align: 1)
         // The legend, as a mixer prints one under its fader: it logs the mix, it plays nothing. Gold once it commits.
-        let lit = ramp(p, 0.8, 0.86) * (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.45)))
+        let lit = ramp(p, 0.75, 0.95) * (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.45)))
         let lf = sf(15 * kB, .semibold)
         text(c, "Mixed In", Wd / 2, y + 41 * kB, lf, boothInk2, (1 - lit) * (1 - 0.5 * rest), align: 0.5)
         text(c, "Mixed In", Wd / 2, y + 41 * kB, lf, starGold, lit, align: 0.5)
