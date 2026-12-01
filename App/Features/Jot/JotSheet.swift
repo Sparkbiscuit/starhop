@@ -136,6 +136,18 @@ struct JotSheet: View {
             highlight = 0
             if !intoQuery.isEmpty { listenNotes[.into] = nil }
         }
+        #if DEBUG
+        .takeDirector(.jot, ready: didStart && (TakeDirector.selected?.name == .jotType || (from != nil && into != nil))) { action, _ in
+            switch action {
+            case .type(let count):
+                fromQuery = String(TakeDirector.Name.jotLine.prefix(count))
+            case .rating(let value):
+                rating = value
+            default:
+                break
+            }
+        }
+        #endif
     }
 
     // MARK: - iPhone and iPad

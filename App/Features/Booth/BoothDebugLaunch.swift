@@ -71,7 +71,8 @@ enum BoothDebugLaunch {
         if DebugFlags.string("StarhopBoothDemo")?.lowercased() == "after", let nowID = booth.night?.nowID {
             await addDemoLinks(from: nowID, booth: booth, library: library)
         }
-        switch DebugFlags.string("StarhopBoothUpNext")?.lowercased() {
+        let upNext = DebugFlags.string("StarhopBoothUpNext")
+        switch upNext?.lowercased() {
         case "proven":
             if let link = booth.plan.proven.first { booth.choose(link.songID, source: .proven) }
         case "predicted":
@@ -82,8 +83,20 @@ enum BoothDebugLaunch {
             }
         case "yes", "1", "true":
             _ = chooseFirst(booth)
-        default:
+        case nil, "", "no", "0", "false":
             break
+        default:
+            if let title = upNext, let song = library.songs.first(where: {
+                $0.title.localizedStandardCompare(title) == .orderedSame
+            }) {
+                let plan = booth.plan
+                if let next = plan.setNext, next.songID == song.id {
+                    booth.choose(song.id, slotID: next.item.itemID, source: .set)
+                } else {
+                    let source: BoothNight.Source = plan.proven.contains { $0.songID == song.id } ? .proven : .picked
+                    booth.choose(song.id, source: source)
+                }
+            }
         }
         if let title = DebugFlags.string("StarhopBoothRequest"), let song = library.song(titleContaining: title) {
             booth.request(song.id)

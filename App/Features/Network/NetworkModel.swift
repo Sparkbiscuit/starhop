@@ -1416,6 +1416,9 @@ final class NetworkModel {
         if routeIndices.count > 1 {
             routeNeedsFraming = false
             routeStart = CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.35)
+            #if DEBUG
+            if Self.takeHopSeconds != nil { routeStart = CACurrentMediaTime() }
+            #endif
             routeProgress = 0
             frameRoute()
         }
@@ -1781,6 +1784,9 @@ final class NetworkModel {
         requestLaneNebula()
         routeProgress = 0
         routeStart = routeIndices.count > 1 ? CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.2) : nil
+        #if DEBUG
+        if routeStart != nil, Self.takeHopSeconds != nil { routeStart = CACurrentMediaTime() }
+        #endif
         updateEmphasis()
         relabel()
         if routeNeedsFraming, routeIndices.count > 1, isPlaced, computedKey == wantedKey {
@@ -1841,7 +1847,11 @@ final class NetworkModel {
             routeStart = nil
             return false
         }
+        #if DEBUG
+        let t = max(0, now - start) / (Self.takeHopSeconds ?? 0.22)
+        #else
         let t = max(0, now - start) / 0.22
+        #endif
         routeProgress = min(hops, t)
         if routeProgress >= hops {
             routeStart = nil
@@ -1849,6 +1859,14 @@ final class NetworkModel {
         }
         return true
     }
+
+    #if DEBUG
+    /// For the route take (video.md), the first hop starts on cue and every hop gets one beat.
+    private static let takeHopSeconds: Double? = {
+        guard let seconds = DebugFlags.double("StarhopRouteHopSeconds"), seconds.isFinite, seconds > 0 else { return nil }
+        return seconds
+    }()
+    #endif
 
     // MARK: - Pins
 
@@ -3555,6 +3573,13 @@ extension NetworkModel {
         for (step, l) in lineOrder.enumerated() { lineDelays[l] = starsIn + Double(step) * Intro.lineStagger }
         appear = Array(repeating: 0, count: looks.count)
         lineDraw = Array(repeating: 0, count: lines.count)
+        #if DEBUG
+        if TakeDirector.selected?.name == .skyArrive {
+            intro = Intro(start: CACurrentMediaTime(), starDelays: starDelays, lineDelays: lineDelays)
+            kick()
+            return
+        }
+        #endif
         intro = Intro(start: CACurrentMediaTime() + 0.1, starDelays: starDelays, lineDelays: lineDelays)
         kick()
     }
@@ -3570,7 +3595,15 @@ extension NetworkModel {
 
     fileprivate func stepIntro(_ now: CFTimeInterval) -> Bool {
         guard let intro else { return false }
+        #if DEBUG
+        // Keep the first look's ordering and ease when the larger demo sky has to fit eight beats (video.md).
+        let speed = if let take = TakeDirector.selected, take.name == .skyArrive {
+            max(1, intro.duration / (8 * take.timing.secondsPerBeat))
+        } else { 1.0 }
+        let t = (now - intro.start) * speed
+        #else
         let t = now - intro.start
+        #endif
         for i in 0..<min(appear.count, intro.starDelays.count) {
             let u = min(1, max(0, (t - intro.starDelays[i]) / Intro.starFade))
             appear[i] = u * u * (3 - 2 * u)

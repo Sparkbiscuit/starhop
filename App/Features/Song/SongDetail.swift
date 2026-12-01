@@ -102,6 +102,9 @@ struct SongSectionHeader: View {
 /// view. It draws the inset grouped look itself rather than using `List`: Liquid Glass inside a list cell
 /// leaves a grey box at the cell's edges in light mode, and a list tints its rows' text.
 private struct SongScroll: View {
+    #if DEBUG
+    private static let tryNextID = "take.tryNext"
+    #endif
     let song: Song
     let links: SongLinks
     let layout: SongDetail.Layout
@@ -160,6 +163,9 @@ private struct SongScroll: View {
                     )
                     .padding(.top, 24)
                     SongTryNext(song: song, linked: Set(links.into.map(\.other.id)))
+                        #if DEBUG
+                        .id(Self.tryNextID)
+                        #endif
                     notes
                 }
                 .padding(.horizontal, margin)
@@ -180,6 +186,12 @@ private struct SongScroll: View {
                 scrolled = offset
             }
             #if DEBUG
+            .onChange(of: TakeDirector.selected?.tryNextScrollSeconds) { _, seconds in
+                guard song.id == "demo:glasshouse", let seconds else { return }
+                withAnimation(.easeInOut(duration: seconds)) {
+                    proxy.scrollTo(Self.tryNextID, anchor: .top)
+                }
+            }
             .task {
                 guard DebugLaunch.songScrollsToSections else { return }
                 try? await Task.sleep(for: .milliseconds(700))

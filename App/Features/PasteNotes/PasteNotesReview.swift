@@ -18,6 +18,10 @@ struct NotesReview: View {
         // stops short of the top, mid-row; pick one the list can reach.)
         ScrollViewReader { proxy in
             list
+                .task(id: parsed.links.last?.id) {
+                    guard TakeDirector.selected?.name == .paste, let last = parsed.links.last else { return }
+                    withAnimation(Motion.standard.current) { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
                 .task {
                     guard let value = DebugFlags.string("StarhopPasteNotesScroll") else { return }
                     try? await Task.sleep(for: .milliseconds(1500))

@@ -216,6 +216,18 @@ struct RootView: View {
         .onChange(of: library.revision) {
             app.ensureFocus(in: library)
         }
+        #if DEBUG
+        .takeDirector(.library, ready: app.section == .library && app.sort.key == .bpm && !library.songs.isEmpty) { action, _ in
+            switch action {
+            case .command(.song):
+                if let song = library.song(titleContaining: "Glasshouse") { app.showSong(song.id) }
+            case .command(.tryNext):
+                TakeDirector.selected?.scrollToTryNext()
+            default:
+                break
+            }
+        }
+        #endif
         .task {
             await library.open()
             app.ensureFocus(in: library)
