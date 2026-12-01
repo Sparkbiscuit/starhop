@@ -38,6 +38,7 @@ ap.add_argument("--part", type=int, default=0)
 ap.add_argument("--skip-existing", action="store_true")
 ap.add_argument("--set", action="append", default=[])
 ap.add_argument("--save", default="")
+ap.add_argument("--device", default="auto", help="Cycles' GPU: auto is Metal on a Mac, else OptiX, then CUDA, HIP, oneAPI")
 args = ap.parse_args(argv)
 SET = {k: float(v) for k, v in (a.split("=") for a in args.set)}
 
@@ -690,11 +691,28 @@ def setup_render(w, h):
     scene.frame_start, scene.frame_end = 1, F["frames"]
     if args.engine == "cycles":
         r.engine = "CYCLES"
+        # The GPU: Metal on Nick's Mac; on a PC (docs/marketing/store/video.md, the PC render) an NVIDIA card's OptiX,
+        # else CUDA, HIP or oneAPI. With no GPU it stops rather than crawl on the CPU for days.
         prefs = bpy.context.preferences.addons["cycles"].preferences
-        prefs.compute_device_type = "METAL"
-        prefs.get_devices()
-        for dv in prefs.devices:
-            dv.use = dv.type == "METAL"
+        kinds = {"auto": ["METAL"] if sys.platform == "darwin" else ["OPTIX", "CUDA", "HIP", "ONEAPI"]}.get(
+            args.device.lower(), [args.device.upper()])
+        used = []
+        for kind in kinds:
+            try:
+                prefs.compute_device_type = kind
+            except TypeError:
+                continue
+            prefs.get_devices()
+            gpus = [dv for dv in prefs.devices if dv.type == kind]
+            if gpus:
+                for dv in prefs.devices:
+                    dv.use = dv.type == kind
+                used = [f"{kind} {dv.name}" for dv in gpus]
+                break
+        if not used:
+            print("NO_GPU: Cycles found no GPU (" + ", ".join(kinds) + ")", flush=True)
+            sys.exit(3)
+        print("DEVICE " + ", ".join(used), flush=True)
         c = scene.cycles
         c.device = "GPU"
         c.samples = args.samples

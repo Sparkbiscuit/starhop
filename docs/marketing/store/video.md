@@ -289,3 +289,22 @@ Nick, on the preview: the tally "doesn't read as much of anything except weird l
 - `ratingStar` in `Tools/video/film/ui.swift` draws both. The seams are cut, so the sheet and the sky show through.
 
 The App Previews and the trailer (above) are captures of the app itself, so they show whatever the app ships with: flames in 1.0, the star from 1.0.1.
+
+## The PC render (2026-12-01)
+
+The sky is the only long step. The Mac takes about 60 s a frame at the final's 1080 × 1920 and 32 samples, about 12½ hours for 747 frames, and Nick needs the Mac during the day. So it can render on Nick's home PC instead: an RTX 3090 on OptiX, with the same Steam Blender 5.3, which should take about 4 to 6 hours. The compositor and the encode stay on the Mac (CoreGraphics), a few minutes.
+- **The kit:** `Tools/video/pc/make-kit.sh` packs `build/video/starhop-sky-pc.zip` (0.7 MB): `sky.py`, `flight.json`, "Render Starhop sky.bat", `render.ps1` and a README for whoever runs it.
+- **What the .bat does:**
+  - finds Steam's Blender in any Steam library and checks it's 5.3;
+  - checks the drive has room and keeps the PC awake;
+  - renders into `frames\`, restarting Blender after a crash at the first missing frame;
+  - stops with a plain message if Blender sees no GPU;
+  - packs `starhop-sky-frames.zip` (about 1.6 GB) for the trip back.
+- **sky.py picks the GPU itself** (`--device auto`): Metal on a Mac, else OptiX, then CUDA, HIP or oneAPI. It stops with `NO_GPU` rather than render on the CPU.
+- **Back on the Mac:** unzip the frames to `build/video/sky-pc`, then run `SKY=build/video/sky-pc COMP_ONLY=1 Tools/video/build.sh`. `flight.py` rebuilds the same `flight.json` byte for byte, so the app's pieces land where the PC's stars are.
+- **Checked on the Mac:**
+  - `render.ps1` parses in PowerShell 7.7;
+  - its loop ran against a stand-in Blender that crashed at frame 120 and picked up there;
+  - its no-GPU stop works;
+  - `sky.py`'s device choice works on the Mac (Metal) and stops cleanly when none is found.
+- **Not checked:** the Windows-only parts (the registry, the keep-awake call, `tar.exe`). They fail safe or fall back.

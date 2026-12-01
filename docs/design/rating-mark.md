@@ -46,9 +46,9 @@ This one is Starhop's: one star per mix, the brand's own thing, and one glyph at
 - **The Live Activity and the widgets** show no rating.
 - **web/** is the old prototype, not shipped. It waits for the rebuild.
 
-## Strings that change (new ones go to Nick)
+## Strings that change
 
-- The Mac's Rating menu, `command.rating.flames` ("%lld Flame/Flames"), becomes "%lld of 5", which matches VoiceOver's "Rated 3 of 5".
+- The Mac's Rating menu, `command.rating.flames` ("%lld Flame/Flames"), becomes "%lld of 5", which matches VoiceOver's "Rated 3 of 5". Approved by Nick, 2026-12-01.
 - The store description's "your flame ratings" becomes "your ratings" with 1.0.1. 1.0's copy is locked.
 
 ## Where
