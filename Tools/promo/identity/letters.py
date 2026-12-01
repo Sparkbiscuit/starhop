@@ -301,11 +301,13 @@ def export():
 
 
 def site_svg(dest, cap_px=12.0, fill="#E8ECF4"):
-    """Plain A's word for the site's header (docs/design/wordmark.md), in the page's --ink-1. The box is centred on
-    the cap height's middle, as the lockup centres the caps on the icon, and starts 10 units right of the origin, the
-    side bearing the lockup pulls in, so the page's gap is the lockup's (a quarter of the icon). Returns the size in
-    CSS pixels at `cap_px` of cap height (the round 3 sheet's 12pt tile: a 32px icon, no line)."""
-    word, width, xs = plain()
+    """The wordmark's word for the site's header (docs/design/wordmark.md, round 5b), in the page's --ink-1: at 12px
+    of cap height the comet is left off, so it's the word with A1's r, its arm narrowing into the h, all in ink. The
+    box is centred on the cap height's middle, as the header centres the caps on the icon, and starts 10 units right
+    of the origin, the face's side bearing, so the page's gap is the old lockup's (a quarter of the icon). Returns the
+    size in CSS pixels at `cap_px` of cap height (a 32px icon beside it)."""
+    _, base, _, _, _ = r_hop()
+    word = U(base, comet_arm()[0])
     x0, y0, x1, y1 = word.bounds
     mid = full.FACE.C / 2
     half = max(y1 - mid, mid - y0) + 2

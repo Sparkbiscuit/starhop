@@ -5,7 +5,7 @@
 #   apple-touch-icon.png        180 px, full square and opaque (iOS rounds it): the four layers flat over the fill.
 #   favicon.png                 48 px, site/favicon.svg rasterized by Chrome, so the fallback and the tab match.
 #   favicon.svg                 hand-drawn simplification for 16 and 32 px; edit it directly.
-#   og.png                      the share card: plain A on the og sky, drawn by Tools/storeshots/compose.swift.
+#   og.png                      the share card: the wordmark on the og sky, drawn by Tools/storeshots/compose.swift.
 #
 #   Tools/site/make-icons.sh            (needs Xcode, ffmpeg, Chrome; the og card needs build/storeshots/raw/banner/og.png)
 set -eu
@@ -38,12 +38,11 @@ HTML
   "file://$BUILD/favicon.html" >/dev/null 2>&1
 rm -rf "$BUILD/chrome"
 
-# The share card: compose.swift's openGraphCard draws plain A (site/icon-288.png and the face's drawn name, from
-# Tools/promo/identity) on the og sky.
+# The share card: compose.swift's openGraphCard draws the wordmark (round 5b, from Tools/promo/identity) on the og
+# sky.
 if [ -f "$ROOT/build/storeshots/raw/banner/og.png" ]; then
   [ -f "$ROOT/build/identity/r2/words.json" ] || "$ROOT/Tools/promo/identity/build.sh" assets
-  [ -x "$BUILD/compose" ] && [ "$BUILD/compose" -nt "$ROOT/Tools/storeshots/compose.swift" ] || \
-    swiftc -O "$ROOT/Tools/storeshots/compose.swift" -o "$BUILD/compose"
+  "$ROOT/Tools/storeshots/compile.sh" "$BUILD/compose"
   (cd "$ROOT" && "$BUILD/compose" --config Tools/storeshots/config.json --raw build/storeshots/raw --out "$BUILD/assets" --mode assets >/dev/null || true)
   cp "$BUILD/assets/og/og.png" "$ROOT/site/og.png"
 else

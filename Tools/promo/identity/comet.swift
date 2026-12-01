@@ -6,10 +6,12 @@
 //
 // So it's one stroke. A1's arm keeps its nib off the stem and thins into the h (letters.py comet_arm), its ink turning
 // to the band's gold on the way; it passes behind the h. The trail leaves the h's far side at the width and colour the
-// arm went in with, solid, and loosens into the icon's stardust as it grows into the star. The including program
-// defines `sRGB`.
+// arm went in with, solid, and loosens into the icon's stardust as it grows into the star. It needs nothing from the
+// program that includes it: build the mark with cometMark(words:outline:) from words.json and its own path reader.
 import CoreGraphics
 import Foundation
+
+let cometSpace = CGColorSpace(name: CGColorSpace.sRGB)!
 
 /// The mark in font units (y up, the baseline at 0), as letters.py writes it to words.json.
 struct CometMark {
@@ -19,6 +21,17 @@ struct CometMark {
     var fadeFrom: CGPoint     // where the arm's ink starts turning gold
     var fadeTo: CGPoint       // where the arm meets the h's stem, gold
     var neck: Double          // the arm's width there, in units
+}
+
+/// The mark from words.json (Tools/promo/identity/letters.py), with the includer's reader for its SVG path data.
+func cometMark(words json: [String: Any], outline: (String) -> CGPath) -> CometMark? {
+    func d(_ k: String) -> String? { (json[k] as? [String: Any])?["d"] as? String }
+    func pt(_ a: Any?) -> CGPoint? { (a as? [Double]).map { CGPoint(x: $0[0], y: $0[1]) } }
+    guard let base = d("hop.base"), let arm = d("comet.arm"), let fade = json["comet.fade"] as? [String: Any],
+          let pts = (json["hop.flight"] as? [String: Any])?["pts"] as? [[Double]],
+          let from = pt(fade["from"]), let to = pt(fade["to"]), let w = fade["w"] as? Double
+    else { return nil }
+    return CometMark(base: outline(base), arm: outline(arm), flight: pts.map { CGPoint(x: $0[0], y: $0[1]) }, fadeFrom: from, fadeTo: to, neck: w)
 }
 
 /// The mark's colours on one ground.
@@ -31,7 +44,7 @@ struct CometInk {
 }
 
 func cometColor(_ hex: UInt32, _ a: Double = 1) -> CGColor {
-    CGColor(colorSpace: sRGB, components: [Double((hex >> 16) & 255) / 255, Double((hex >> 8) & 255) / 255, Double(hex & 255) / 255, a])!
+    CGColor(colorSpace: cometSpace, components: [Double((hex >> 16) & 255) / 255, Double((hex >> 8) & 255) / 255, Double(hex & 255) / 255, a])!
 }
 /// On the night: the icon's pale gold, its warm glow, a white-hot star.
 let cometNight = CometInk(word: cometColor(0xFFFFFF), body: 0xFFD98A, grain: [0xFFE6B0, 0xFFD27A, 0xFFFFFF],
@@ -67,9 +80,9 @@ func cometRibbon(_ pts: [CGPoint], width: (Double) -> Double) -> CGPath {
 
 /// The mix of a CGColor (sRGB) toward another, f of the way.
 func cometMix(_ a: CGColor, _ b: CGColor, _ f: Double) -> CGColor {
-    let x = a.converted(to: sRGB, intent: .defaultIntent, options: nil)?.components ?? [1, 1, 1, 1]
-    let y = b.converted(to: sRGB, intent: .defaultIntent, options: nil)?.components ?? [1, 1, 1, 1]
-    return CGColor(colorSpace: sRGB, components: (0..<4).map { x[$0] + (y[$0] - x[$0]) * f })!
+    let x = a.converted(to: cometSpace, intent: .defaultIntent, options: nil)?.components ?? [1, 1, 1, 1]
+    let y = b.converted(to: cometSpace, intent: .defaultIntent, options: nil)?.components ?? [1, 1, 1, 1]
+    return CGColor(colorSpace: cometSpace, components: (0..<4).map { x[$0] + (y[$0] - x[$0]) * f })!
 }
 
 /// Draws the mark into ctx, already in font units (y up), `k` points to the unit (the grain is sized in points).
@@ -89,7 +102,7 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
     // The arm: the word's ink until the fade, then on to the band's gold where it meets the h.
     ctx.saveGState()
     ctx.addPath(m.arm); ctx.clip()
-    ctx.drawLinearGradient(CGGradient(colorsSpace: sRGB, colors: [ink.word, cometMix(ink.word, cometColor(ink.body), charge)] as CFArray, locations: [0, 1])!,
+    ctx.drawLinearGradient(CGGradient(colorsSpace: cometSpace, colors: [ink.word, cometMix(ink.word, cometColor(ink.body), charge)] as CFArray, locations: [0, 1])!,
                            start: m.fadeFrom, end: m.fadeTo, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
     ctx.restoreGState()
 
@@ -123,7 +136,7 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
         ctx.saveGState()
         ctx.addPath(cometRibbon(pts, width: body)); ctx.clip()
         let s1 = min(out + 0.04, 0.96), s2 = max(s1 + 0.01, min(0.98, out + 0.4))
-        ctx.drawLinearGradient(CGGradient(colorsSpace: sRGB, colors: [cometColor(ink.body), cometColor(ink.body), cometColor(ink.body, 0.5), cometColor(ink.body, 0.62)] as CFArray,
+        ctx.drawLinearGradient(CGGradient(colorsSpace: cometSpace, colors: [cometColor(ink.body), cometColor(ink.body), cometColor(ink.body, 0.5), cometColor(ink.body, 0.62)] as CFArray,
                                           locations: [0, s1, s2, 1])!, start: pts[0], end: head, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
         ctx.restoreGState()
         // The stardust: grain a point or so across whatever the size, thick at the spine and thinning to the band's
@@ -163,11 +176,11 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
         ctx.saveGState()
         ctx.translateBy(x: head.x, y: head.y); ctx.rotate(by: atan2(ty, tx)); ctx.scaleBy(x: 1 + 1.4 * blur, y: 1 - 0.18 * blur)
         let a0 = ink.glowAlpha
-        let glow = CGGradient(colorsSpace: sRGB, colors: [cometColor(ink.glow, a0), cometColor(ink.glow, a0 * 0.4), cometColor(ink.glow, a0 * 0.12), cometColor(ink.glow, 0)] as CFArray,
+        let glow = CGGradient(colorsSpace: cometSpace, colors: [cometColor(ink.glow, a0), cometColor(ink.glow, a0 * 0.4), cometColor(ink.glow, a0 * 0.12), cometColor(ink.glow, 0)] as CFArray,
                               locations: [0, 0.28, 0.6, 1])!
         ctx.drawRadialGradient(glow, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: R * 3.0, options: [])
         ctx.addEllipse(in: CGRect(x: -R * 0.88, y: -R * 0.88, width: R * 1.76, height: R * 1.76)); ctx.clip()
-        let core = CGGradient(colorsSpace: sRGB, colors: ink.core.map { cometColor($0) } as CFArray, locations: [0, 0.4, 1])!
+        let core = CGGradient(colorsSpace: cometSpace, colors: ink.core.map { cometColor($0) } as CFArray, locations: [0, 0.4, 1])!
         ctx.drawRadialGradient(core, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: R * 0.88, options: [.drawsAfterEndLocation])
         ctx.restoreGState()
     }

@@ -40,10 +40,7 @@ fi
 # docs/lessons.md, 2026-11-18).
 bin="$root/build/storeshots/bin/compose"
 mkdir -p "$root/build/storeshots/bin"
-if [[ ! -x $bin || $here/compose.swift -nt $bin ]]; then
-  echo "compiling compose.swift" >&2
-  /Users/nichris/Desktop/Starhop/Tools/time-limit.sh 600 swiftc -O "$here/compose.swift" -o "$bin" || { echo "compose.swift didn't compile" >&2; exit 1; }
-fi
+/Users/nichris/Desktop/Starhop/Tools/time-limit.sh 600 "$here/compile.sh" "$bin" || { echo "compose.swift didn't compile" >&2; exit 1; }
 "$bin" --config "$here/config.json" --raw "$root/build/storeshots/raw" --out "$root/build/storeshots/out" || status=1
 
 echo >&2

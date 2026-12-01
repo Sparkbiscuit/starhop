@@ -32,7 +32,7 @@ for k in ("iphone", "iphone-69"):
     out["devices"][k] = d
 json.dump(out, open(sys.argv[1], "w"), indent=1)
 PY
-swiftc -O Tools/storeshots/compose.swift -o "$tmp/compose"
+Tools/storeshots/compile.sh "$tmp/compose"
 "$tmp/compose" --config "$tmp/config.json" --raw build/storeshots/raw --out "$tmp/out" --mode sets
 mkdir -p docs/marketing/store/ppo
 cp "$tmp/out/iphone/b-frame.png" docs/marketing/store/ppo/frame-b-iphone.png

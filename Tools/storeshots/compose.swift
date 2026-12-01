@@ -8,7 +8,8 @@
 // device (<out>/<device>/contact.png, frames in a row; contact-search.png, the first three at the 230px a
 // search result shows). Everything is seeded: the same inputs give the same files.
 //
-// Build: swiftc -O Tools/storeshots/compose.swift -o build/storeshots/bin/compose (run.sh does).
+// Build: Tools/storeshots/compile.sh build/storeshots/bin/compose (run.sh does), which adds the wordmark's
+// Tools/promo/identity/comet.swift.
 
 import AppKit
 import CoreGraphics
@@ -455,14 +456,13 @@ func outlinePath(_ d: String) -> CGPath {
     return p
 }
 
-/// The name as plain A draws it, in font units (y up, baseline 0): Tools/promo/identity/letters.py's outlines of
-/// Starhop's face (`Tools/promo/identity/build.sh assets` writes them).
-func plainAName() -> (path: CGPath, width: CGFloat)? {
+/// The wordmark (docs/design/wordmark.md, round 5b, signed off 2026-12-01) in font units (y up, baseline 0), from
+/// Tools/promo/identity/letters.py's outlines of Starhop's face (`Tools/promo/identity/build.sh assets` writes them).
+/// Tools/promo/identity/comet.swift draws it; this file is compiled with it, as main.swift.
+func starhopMark() -> CometMark? {
     guard let data = try? Data(contentsOf: URL(fileURLWithPath: "build/identity/r2/words.json")),
-          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let w = json["plain"] as? [String: Any], let d = w["d"] as? String, let width = w["width"] as? Double
-    else { return nil }
-    return (outlinePath(d), CGFloat(width))
+          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+    return cometMark(words: json, outline: outlinePath)
 }
 
 /// A line in Starhop's face at 1000 units, as glyph outlines (y up), `tracking` units between letters.
@@ -495,25 +495,27 @@ func fillUnits(_ path: CGPath, at p: CGPoint, k: CGFloat, _ color: CGColor, on c
     ctx.restoreGState()
 }
 
-/// The share card (site/og.png): the og sky, and plain A on its clear left side, straight on the sky with no band
-/// behind it (Nick: no plates or bands behind words). One hop beside the face's drawn name, "Know what to play next"
-/// under it, as the end cards set it: the icon 2.7 times the cap height, a quarter of the icon between them, the line
-/// at 36% of the name's size. Nil without plain A's outlines.
-func openGraphCard(sky: CGImage, icon: CGImage, palette: Palette) -> CGImage? {
-    guard let name = plainAName(), let line = faceLine("Know what to play next", tracking: 6) else { return nil }
+/// The share card (site/og.png): the og sky, and the wordmark on its clear left side, straight on the sky with no band
+/// behind it (Nick: no plates or bands behind words). The comet and its star stand for the icon, so the icon isn't
+/// beside it. "Know what to play next" under it at 36% of the name's size, as the end cards set it. Nil without the
+/// mark's outlines.
+func openGraphCard(sky: CGImage, palette: Palette) -> CGImage? {
+    guard let mark = starhopMark(), let line = faceLine("Know what to play next", tracking: 6) else { return nil }
     let W = 1200, H = 630
     let ctx = makeContext(W, H)
     ctx.setFillColor(palette.night)
     ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
     draw(sky, in: CGRect(x: 0, y: 0, width: W, height: H), on: ctx)
-    // The chart starts at about x 470; the lockup ends by 420.
-    let cap: CGFloat = 40, k = cap / 700, lineK = k * 0.36
-    let ih = cap * 2.7, gap = ih * 0.24, left: CGFloat = 64, cy = CGFloat(H) / 2
-    draw(icon, in: CGRect(x: left, y: cy - ih / 2, width: ih, height: ih), on: ctx)
+    // The chart starts at about x 470; the mark ends by 370, its star's light by 380.
+    let cap: CGFloat = 56, k = cap / 700, lineK = k * 0.36, left: CGFloat = 72
     let block = cap + cap * 0.62 + 700 * lineK
-    let base = cy - block / 2 + cap
-    fillUnits(name.path, at: CGPoint(x: left + ih + gap - 10 * k, y: base), k: k, palette.ink1, on: ctx)
-    fillUnits(line.path, at: CGPoint(x: left + ih + gap - 10 * lineK, y: base + cap * 0.62 + 700 * lineK), k: lineK,
+    let base = CGFloat(H) / 2 - block / 2 + cap
+    ctx.saveGState()
+    ctx.translateBy(x: left - 10 * k, y: base); ctx.scaleBy(x: k, y: -k)
+    // The card is seen at about half its pixels, so the stardust is sized as if at 2x.
+    drawCometMark(ctx, mark, k: Double(k) / 2, ink: cometNight)
+    ctx.restoreGState()
+    fillUnits(line.path, at: CGPoint(x: left - 10 * lineK, y: base + cap * 0.62 + 700 * lineK), k: lineK,
               palette.ink1.copy(alpha: 0.78)!, on: ctx)
     return ctx.makeImage()!
 }
@@ -543,9 +545,9 @@ func composeAssets(rawDir: String, outDir: String, palette: Palette) -> Bool {
         }
     }
     // The Open Graph card.
-    if let sky = raw("banner/og.png"), let icon = loadImage(URL(fileURLWithPath: "site/icon-288.png")) {
-        if let card = openGraphCard(sky: sky, icon: icon, palette: palette) { write(card, "og/og.png") }
-        else { print("skip og: no plain A outlines; run Tools/promo/identity/build.sh assets"); ok = false }
+    if let sky = raw("banner/og.png") {
+        if let card = openGraphCard(sky: sky, palette: palette) { write(card, "og/og.png") }
+        else { print("skip og: no wordmark outlines; run Tools/promo/identity/build.sh assets"); ok = false }
     }
     // The website's frames (site/index.html): the sky in plain Links, and the raw screens with no caption.
     if let image = raw("banner/site-sky-wide.png") { write(scaled(image, to: 2400, 1250, ground: palette.night), "site/sky-wide.png") }

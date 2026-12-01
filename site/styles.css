@@ -118,9 +118,9 @@ a { color: inherit; }
   padding-inline: var(--gutter);
 }
 
-/* Plain A, the logo (docs/design/wordmark.md): One hop beside the face's drawn word (img/starhop.svg, made by
-   Tools/promo/identity/letters.py --site), its caps 12px tall and centred on a 32px icon, a quarter of the icon
-   between them. The word's alt text is "Starhop". */
+/* The wordmark (docs/design/wordmark.md, round 5b): at 12px of cap height the comet is left off, so the header sets
+   One hop beside the word with A1's r, all in ink (img/starhop.svg, made by Tools/promo/identity/letters.py --site),
+   its caps centred on a 32px icon, a quarter of the icon between them. The word's alt text is "Starhop". */
 .brand {
   display: inline-flex;
   align-items: center;
