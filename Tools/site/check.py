@@ -220,7 +220,7 @@ for name in PAGES:
             fail(name, f"a dash character in the text: ...{text[max(0, at - 30):at + 30]!r}")
 
 # the CSS and JS: no outside requests
-for name in ("styles.css", "hop.js"):
+for name in ("styles.css", "hop.js", "starmap.js"):
     source = read(os.path.join(SITE, name))
     for match in re.finditer(r"https?://[^\s\"')]+", source):
         fail(name, f"absolute URL {match.group(0)}")

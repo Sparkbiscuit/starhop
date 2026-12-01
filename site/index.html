@@ -45,12 +45,13 @@
 <section class="hero" aria-labelledby="top-title">
   <div class="hero-words">
     <div class="sky" aria-hidden="true">
-      <!-- Stand-in sky (Tools/site/make-art.py). The real one is the store pipeline's sky banner in plain Links, no route lit (the hop line is the first view's one gold): sky-wide at 2400x1250 and sky-narrow at 1200x1300, same names. The chart sits in the top 45%; the page fades the rest to night behind the words. -->
+      <!-- The night-sky picture and live demo Star Map are described in docs/design/site-sky.md. -->
       <picture>
         <source media="(max-width: 700px)" type="image/webp" srcset="img/sky-narrow@1x.webp 600w, img/sky-narrow.webp 1200w" sizes="100vw">
         <source type="image/webp" srcset="img/sky-wide@1x.webp 1200w, img/sky-wide.webp 2400w" sizes="100vw">
         <img src="img/sky-wide.png" alt="" width="2400" height="1250" fetchpriority="high" decoding="async">
       </picture>
+      <canvas class="sky-map" aria-hidden="true"></canvas>
     </div>
 
     <div class="inner">
@@ -224,7 +225,7 @@
   <div class="wrap">
     <div class="made">
       <h2 class="section-title" id="made-title">Made by a DJ</h2>
-      <p>Starhop is made by a DJ, for DJs who prep.</p>
+      <p>Starhop is made by Nick Christoforakis, a college DJ, for DJs who prep.</p>
       <p>The name comes from stargazing: you find a faint star by hopping from bright ones you know. Your proven transitions are the bright stars.</p>
     </div>
   </div>
@@ -291,5 +292,6 @@
 
 </div>
 <script src="hop.js" defer></script>
+<script src="starmap.js" defer></script>
 </body>
 </html>

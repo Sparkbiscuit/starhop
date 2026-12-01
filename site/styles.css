@@ -204,14 +204,36 @@ h2.feature-title,
 .site { isolation: isolate; }
 .hero {
   position: relative;
-  /* The sky starts under the bar (which stays on plain night) and is this tall; the words start 60% of the way
-     down it, where the fade has made it solid night. */
-  --sky-h: min(45vw, 650px);
+  /* Keep the upper sky clear for the map (docs/design/site-sky.md). */
+  --sky-h: min(50vw, 720px);
+  --sky-clear: 52%;
+  --sky-night: 74%;
+  --hero-words-start: 0.60;
+  --map-top: 0.06;
+  --map-height: 0.46;
+}
+/* Tablets: a taller sky, so the map isn't a thumbnail between the phone's and the desktop's. */
+@media (min-width: 701px) and (max-width: 1023px) {
+  .hero {
+    --sky-h: 68vw;
+    --sky-clear: 54%;
+    --sky-night: 76%;
+    --hero-words-start: 0.62;
+    --map-height: 0.50;
+  }
 }
 @media (max-width: 700px) {
-  .hero { --sky-h: 108vw; }
+  .hero {
+    --sky-h: 125vw;
+    --sky-clear: 56%;
+    --sky-night: 76%;
+    --hero-words-start: 0.70;
+    --map-top: 0.05;
+    --map-height: 0.51;
+  }
 }
 
+.sky, .hero-words { touch-action: pan-y; }
 .sky {
   position: absolute;
   top: 0;
@@ -228,6 +250,14 @@ h2.feature-title,
   object-fit: cover;
   object-position: top center;
 }
+.sky-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
 /* A plain fade from clear to night, and a short one at the top so the banner doesn't start on a hard edge. */
 .sky::after {
   content: "";
@@ -235,12 +265,12 @@ h2.feature-title,
   inset: 0;
   background:
     linear-gradient(to bottom, var(--night) 0, rgb(6 9 17 / 0) 40px),
-    linear-gradient(to bottom, rgb(6 9 17 / 0) 22%, var(--night) 58%);
+    linear-gradient(to bottom, rgb(6 9 17 / 0) var(--sky-clear), var(--night) var(--sky-night));
 }
 
 .hero-words {
   position: relative;
-  padding: calc(var(--sky-h) * 0.6) var(--gutter) 40px;
+  padding: calc(var(--sky-h) * var(--hero-words-start)) var(--gutter) 40px;
   text-align: center;
 }
 .hero-words .inner { max-width: 1000px; margin: 0 auto; }
