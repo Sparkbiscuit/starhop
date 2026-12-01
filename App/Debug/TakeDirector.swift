@@ -159,7 +159,9 @@ private typealias TakeWindow = NSWindow
 private typealias TakeNativeView = NSView
 #endif
 
-/// Uses the display's monotonic timestamps both to cue the actions and to show white for one refresh.
+/// Uses the display's monotonic timestamps both to cue the actions and to show white for 50 ms (three 60 Hz
+/// refreshes): `simctl io recordVideo` writes frames only when the screen changes, and it missed a single
+/// 120 Hz refresh (the art director's gate, 2026-12-01).
 private struct TakeFrameSource {
     let take: TakeDirector
     let ready: Bool
@@ -175,6 +177,8 @@ private struct TakeFrameSource {
         private var didFlash = false
         private var didPrepareFader = false
         private var flash: TakeNativeView?
+        private var flashUntil: CFTimeInterval = 0
+        private static let flashSeconds: CFTimeInterval = 3.0 / 60
 
         #if os(iOS)
         override func didMoveToWindow() {
@@ -196,7 +200,7 @@ private struct TakeFrameSource {
             #else
             let link = window.displayLink(target: target, selector: #selector(Tick.frame(_:)))
             #endif
-            // The capture is 60 fps where available. One 60 Hz refresh gives the white frame a full sample.
+            // The capture is 60 fps where available.
             link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
             link.add(to: .main, forMode: .common)
             self.link = link
@@ -216,8 +220,10 @@ private struct TakeFrameSource {
         }
 
         private func frame(at timestamp: CFTimeInterval) {
-            flash?.removeFromSuperview()
-            flash = nil
+            if flash != nil, timestamp >= flashUntil {
+                flash?.removeFromSuperview()
+                flash = nil
+            }
             guard let source, let window else { stop(); return }
             let take = source.take
             if firstFrame == nil {
@@ -232,6 +238,7 @@ private struct TakeFrameSource {
             if !didFlash, elapsed >= timing.seconds(at: -2) {
                 didFlash = true
                 flash = Self.flash(in: window)
+                flashUntil = timestamp + Self.flashSeconds
             }
             while nextCue < take.cues.count {
                 let cue = take.cues[nextCue]

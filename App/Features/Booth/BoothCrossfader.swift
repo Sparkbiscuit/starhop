@@ -94,8 +94,10 @@ struct BoothCrossfader: View {
         }
         .frame(height: max(96, trackY + 42 + metrics.faderLegend / 2))
         #if DEBUG
-        // Give the real spring time to carry the cap and gold hop across before confirming on the drop (video.md).
-        .takeDirector(.crossfader, ready: pick != nil, faderTravel: reduceMotion ? 0.18 : 0.26) { action, _ in
+        // Start the real spring so the cap hits the stop on the drop, where Mixed In confirms (video.md). The
+        // spring (response 0.26, damping 0.5) first reaches the end about 0.10 s in and peaks about 0.15 s in;
+        // Reduce Motion's crossfade takes 0.18 s.
+        .takeDirector(.crossfader, ready: pick != nil, faderTravel: reduceMotion ? 0.18 : 0.15) { action, _ in
             guard let pick, commit == nil else { return }
             switch action {
             case .command(.prepareFader):
