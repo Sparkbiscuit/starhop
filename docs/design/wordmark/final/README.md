@@ -26,7 +26,7 @@ Every file is a PDF (vector) with a PNG at three times its size, on a clear grou
 
 ## Where it goes
 
-- **The app:** About's header (Settings ▸ About, and the Mac's Settings window), at 20 pt of cap height, night or day with the appearance. Its accessibility label is "Starhop".
+- **The app:** About's header (Settings ▸ About, and the Mac's Settings window), at 20 pt of cap height under the icon (docs/design/about-icon), and the iPad sidebar's inline title at 12 pt. Always night: the app is dark everywhere (Nick, 2026-11-17), so the day files ride along as each image set's light variant and nothing draws them. Its accessibility label is "Starhop". Built on main in 0c74d96.
 - **The videos:** the end card of the social cut and the trailer, the App Preview's last frame, with the shot (the star leaves the r and brakes to a stop mid-air).
 - **Promotion:** the share card, the site's header (12px, `site/img/starhop@2x.png` and `@3x`), the social cover, the store art. Each goes to Nick before it goes anywhere.
 - **Everywhere else it can go.** Nick: "Ideally, the comet goes everywhere it possibly can." Reach for the word alone only under 10 pt.
