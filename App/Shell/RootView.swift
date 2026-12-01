@@ -221,8 +221,8 @@ struct RootView: View {
             switch action {
             case .command(.song):
                 if let song = library.song(titleContaining: "Glasshouse") { app.showSong(song.id) }
-            case .command(.tryNext):
-                TakeDirector.selected?.scrollToTryNext()
+            case .command(.mixesInto):
+                TakeDirector.selected?.scrollToMixesInto()
             default:
                 break
             }

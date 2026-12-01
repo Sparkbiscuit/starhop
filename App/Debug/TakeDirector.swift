@@ -43,22 +43,20 @@ final class TakeDirector {
             }
         }
 
-        var bpm: Double {
-            switch self {
-            case .skyArrive, .oneSong, .boothMix, .jotType: 120
-            default: 124
-            }
-        }
+        /// Every take is on App Preview v3's music, 126 BPM (video.md).
+        var bpm: Double { 126 }
 
         var script: String {
             switch self {
             case .skyArrive: "0: intro"
             case .oneSong: "0: oneSong\n4: cherryLightsCard"
             case .boothMix: "0: hold\n8: mixedIn\n12: hold"
-            case .route: "0: route\n4: velvetStatic"
-            case .song: "0: song\n4: tryNext"
+            // Path From Here, toward the request: one hop a beat through bar 16 (preview v3).
+            case .route: "0: velvetStatic\n3: route"
+            case .song: "0: song\n4: mixesInto"
             case .keys: "0: keys"
-            case .jotFlames: Self.ratings(from: 0)
+            // A point every two beats from bar 7, then Save on bar 9, the turn (preview v3).
+            case .jotFlames: "0: rating 1\n2: rating 2\n4: rating 3\n6: rating 4\n8: save"
             case .jotType:
                 ((0..<Self.jotLine.count).map { index in
                     "\(Double(index) / 4): type \(index + 1)"
@@ -82,8 +80,8 @@ final class TakeDirector {
         case type(Int), rating(Int), pasteLine(Int)
 
         enum Command: String {
-            case intro, oneSong, cherryLightsCard, hold, mixedIn, route, velvetStatic, song, tryNext, keys
-            case cherryLights, flowChart, setChain, fold
+            case intro, oneSong, cherryLightsCard, hold, mixedIn, route, velvetStatic, song, mixesInto, keys
+            case cherryLights, flowChart, setChain, fold, save
             /// The cap travels before the beat where the mix is confirmed.
             case prepareFader
         }
@@ -121,7 +119,7 @@ final class TakeDirector {
     let timing: TakeTiming
     fileprivate let cues: [TakeCue<Action>]
     @ObservationIgnored fileprivate var didStart = false
-    private(set) var tryNextScrollSeconds: Double?
+    private(set) var mixesIntoScrollSeconds: Double?
 
     private init(name: Name, timing: TakeTiming, cues: [TakeCue<Action>]) {
         self.name = name
@@ -129,7 +127,8 @@ final class TakeDirector {
         self.cues = cues
     }
 
-    func scrollToTryNext() { tryNextScrollSeconds = 4 * timing.secondsPerBeat }
+    /// The song take scrolls Mixes Into to the top over four beats, so Low Orbit's row is there for bar 12.
+    func scrollToMixesInto() { mixesIntoScrollSeconds = 4 * timing.secondsPerBeat }
 }
 
 extension View {

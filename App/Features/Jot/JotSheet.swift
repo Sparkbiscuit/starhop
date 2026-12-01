@@ -143,6 +143,8 @@ struct JotSheet: View {
                 fromQuery = String(TakeDirector.Name.jotLine.prefix(count))
             case .rating(let value):
                 rating = value
+            case .command(.save):
+                save()
             default:
                 break
             }

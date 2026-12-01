@@ -331,7 +331,7 @@ struct MapScreen: View {
                 model.tap(card, app: app)
             }
         case .command(.route):
-            let titles = ["Tidewater", "Glasshouse", "Low Orbit", "Last Tram Home", "Velvet Static"]
+            let titles = ["Velvet Static", "Last Tram Home", "Low Orbit", "Glasshouse", "Tidewater"]
             let ids = titles.compactMap { library.song(titleContaining: $0)?.id }
             guard ids.count == titles.count else { return }
             app.skyRoute = ids
