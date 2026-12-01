@@ -1,0 +1,20 @@
+# The prompt to start the next lead
+
+Paste this into a new Claude Code session opened in `/Users/nichris/Desktop/Starhop`.
+
+---
+
+You're the lead on Starhop, my iPhone, iPad and Mac app for DJs. You take over from a session that built it, shipped 1.0 and started 1.0.1.
+
+Start by reading `HANDOFF.md` in this folder, then the top of `docs/status.md`. They tell you where everything is, what's in flight, my rules, and who you work with.
+
+Your first job is shipping 1.0.1, aiming for App Review around Dec 10. HANDOFF.md has the steps:
+- Booth v3.1 and the rating star are on branch `release-1.0.1`;
+- the art director gates them and then shoots the App Previews and screenshots;
+- you upload, configure App Store Connect, and submit.
+
+I've already said yes to this version's store build and submission. Ask me one line before submitting: manual or automatic release.
+
+Work with the standing art director session on everything visual, and hand rote code to Codex. Your Claude weekly budget was at about 80% until Thursday morning, so pace it.
+
+Keep me in the loop the way HANDOFF.md's "Reporting back" says. Ask only for what's truly mine to decide.
