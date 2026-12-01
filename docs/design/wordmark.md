@@ -1,12 +1,14 @@
 # The wordmark
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 How Starhop signs off: the trailer's and the social cut's end cards, the App Preview's last frame, and anywhere else the name stands alone. Nick on the trailer's stand-in (the word with a gold arc and a green and a pink dot over it), 2026-11-29: "I do not like this logo one bit... It does not look good at all, especially in comparison to everything else around it and about the app." The stand-in is gone. Nick picked on 2026-11-29: plain A is the logo, and A5 is the videos' sign-off in motion (the last section).
 
 **The wordmark now (2026-12-01):** round 5b, "One stroke", signed off by Nick as the permanent wordmark everywhere: the videos, the promotional materials and the app's About. The final files are in [wordmark/final](wordmark/final/README.md). Plain A and A5 are retired. The rounds below are the record of how it got there.
 
 ## Round 1, 2026-11-29
 
-[round1/wordmarks.pdf](wordmark/round1/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh`. Four directions, each on the trailer's end card over the galaxy with Apple's badge at its real scale (9% of the frame's height), then small on dark and on light at 30 and 12 points of cap height.
+`round1/wordmarks.pdf` (and `.png`), made by `Tools/promo/identity/build.sh`. Four directions, each on the trailer's end card over the galaxy with Apple's badge at its real scale (9% of the frame's height), then small on dark and on light at 30 and 12 points of cap height.
 
 | | Direction | What it is |
 |---|---|---|
@@ -26,7 +28,7 @@ Nick on round 1 (2026-11-29), after the lead recommended A with B as the quiet a
 
 ## Round 2, 2026-11-29
 
-[round2/wordmarks.pdf](wordmark/round2/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 2`. A's lockup stays: One hop beside the name, the line under it. What makes it Starhop's own lives inside the letters ([research.md](wordmark/research.md): what 18 comparable apps do, and where A1 to A4 sit). Nothing sits on top: no swoosh, dot, ring or glow. Round 1's A leads the sheet for comparison, and every version is shown on the end card at the badge's scale, then small on dark and on light.
+`round2/wordmarks.pdf` (and `.png`), made by `Tools/promo/identity/build.sh 2`. A's lockup stays: One hop beside the name, the line under it. What makes it Starhop's own lives inside the letters ([research.md](wordmark/research.md): what 18 comparable apps do, and where A1 to A4 sit). Nothing sits on top: no swoosh, dot, ring or glow. Round 1's A leads the sheet for comparison, and every version is shown on the end card at the badge's scale, then small on dark and on light.
 
 | | Version | The detail |
 |---|---|---|
@@ -61,7 +63,7 @@ Nick on round 2 (2026-11-29): he likes A1 but isn't sold, and plain A is the fal
 
 ## Round 3, 2026-11-29: A5, the shooting star
 
-[round3/wordmarks.pdf](wordmark/round3/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 3`. Plain A and A1 sit beside A5, each on the end card at the badge's scale and small on dark and on light at 30 and 12 points. Then the two readings that failed, and the sign-off in four stills.
+`round3/wordmarks.pdf` (and `.png`), made by `Tools/promo/identity/build.sh 3`. Plain A and A1 sit beside A5, each on the end card at the badge's scale and small on dark and on light at 30 and 12 points. Then the two readings that failed, and the sign-off in four stills.
 
 **The star** is drawn as the Star Map draws one (`StarMapRenderer.drawStars`), in the app's StarGold (F7B83D):
 - On the night: a white-hot middle to 30%, its glow at 70%, the gold at the rim, and a soft bloom 4.5 times the core across, its opacity 0.26 at the middle.
@@ -125,7 +127,7 @@ Every still use now takes plain A.
 
 Nick, on a frame of that sign-off (20.15 s, the star at the tip of A1's arm with its short gold trail): "what do you think about using my first screenshot (or something similar to it) as the logo/wordmark? Not the star as a period, but midflight coming off the R?"
 
-[round4/wordmarks.pdf](wordmark/round4/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 4`, and [round4/social-end-card.png](wordmark/round4/social-end-card.png): the social cut's end card with plain A beside A6. The sheet has plain A, then the moment held still in three ways. Each is on the trailer's end card at the badge's scale, then small on dark and on light at 30 and 12 points.
+`round4/wordmarks.pdf` (and `.png`), made by `Tools/promo/identity/build.sh 4`, and `round4/social-end-card.png`: the social cut's end card with plain A beside A6. The sheet has plain A, then the moment held still in three ways. Each is on the trailer's end card at the badge's scale, then small on dark and on light at 30 and 12 points.
 
 | | Version | What it is |
 |---|---|---|
@@ -143,7 +145,7 @@ Nick, on a frame of that sign-off (20.15 s, the star at the tip of A1's arm with
 
 Nick on round 4: "If we had this frame but just a hair later (when the shooting star is slightly further along), what would it look like? Can you give me a comparison with the shooting star at different points in flight as compared to the plain A?"
 
-[round4/frames.pdf](wordmark/round4/frames.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 4b`. Plain A, then the sign-off held at seven instants from his frame on: 20.15, 20.19, 20.23, 20.27, 20.31, 20.36 and 20.43 s. Each is drawn with the film's own flight: the star climbs A1's arm in 0.22 s, drawing it, then arcs over "hop", with its trail the last 0.14 s of its way. Each row has the end card up close, then the lockup at 30 and 12 points on the night and on light.
+`round4/frames.pdf` (and `.png`), made by `Tools/promo/identity/build.sh 4b`. Plain A, then the sign-off held at seven instants from his frame on: 20.15, 20.19, 20.23, 20.27, 20.31, 20.36 and 20.43 s. Each is drawn with the film's own flight: the star climbs A1's arm in 0.22 s, drawing it, then arcs over "hop", with its trail the last 0.14 s of its way. Each row has the end card up close, then the lockup at 30 and 12 points on the night and on light.
 
 What the frames show:
 - **20.15 to 20.23:** the star sits on the h's top corner, a ball on the letter, with the trail lying along the arm.
@@ -156,7 +158,7 @@ Nick on the frames, with 20.31 and 20.36 marked up: "The arc of the shooting sta
 
 ## Round 5, 2026-12-01: The comet's way
 
-[round5/comet.pdf](wordmark/round5/comet.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 5`. Plain A, then the comet drawn three ways. Each row has the end card up close, then the lockup at 30 and 12 points on the night and on light.
+`round5/comet.pdf` (and `.png`), made by `Tools/promo/identity/build.sh 5`. Plain A, then the comet drawn three ways. Each row has the end card up close, then the lockup at 30 and 12 points on the night and on light.
 
 **The way.** The r keeps A1's arm, landing on the h, as in the frames he marked. The comet flies that arm's own arc on through the top of the h and out over "op", his red line (`letters.py`, `hop_flight`, written to `words.json` as `hop.flight`). It is A1's centreline, carried on as one cubic that leaves at the arm's angle and eases out a little above the parabola's own course. Left to itself, that course tops out at the cap height and reads as an overline. The h hides the way where it crosses, so the trail leaves the h's right side just where the arm goes into its left side. The arm can't launch the star clear over the h: the h's stem is too close, and every arm steep enough to clear it stopped reading as an r (the ski jump).
 
@@ -176,7 +178,7 @@ Nick on the frames, with 20.31 and 20.36 marked up: "The arc of the shooting sta
 
 Nick on round 5: "That looks great, much better. However, I need you to take the R's arm and I need you to narrow it as it approaches the star's trail, such that it looks like the star's trail is not separate from the R, but actually both coming from and a part of the R's arm. Then I need you to make a gradient from the R's white or black to the star's yellow as we approach it, such that the R itself is untouched, but there's not a perceptible transition point between the R and the star ... Stardust is the way to go for sure stylistically btw, on both light and dark."
 
-[round5/mark.pdf](wordmark/round5/mark.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 5b`: the mark up close on the night and on light, then plain A and the mark at two points in flight.
+`round5/mark.pdf` (and `.png`), made by `Tools/promo/identity/build.sh 5b`: the mark up close on the night and on light, then plain A and the mark at two points in flight.
 
 **The mark** is one stroke, drawn by `Tools/promo/identity/comet.swift`, which the film shares:
 - **The arm.** A1's arm, on A1's own line, at the nib's own width off the stem. Between x 1700 and 1900 it narrows to 64 units, on a smoothstep that starts and ends level, and it holds that width on into the h. That's `letters.py` `comet_arm`, written to `words.json` as `comet.arm`, with the fade's ends and the neck as `comet.fade`. The first tries tapered to the arm's end, to 21 units and then 52. Nick: "The R narrows a bit too much now", then "The top of the R is pinching just slightly too much, which gives it a rounded curve that starts to face down, which in turn lends itself to the same improper path jumping off effect that we had with the trail earlier." A taper still closing at the h turned the arm's top edge down just as the widening trail turned its own up. Now both edges are parallel to the line where it goes behind the h, and the trail holds the same width until it's clear of the h, so the edges run straight on through.

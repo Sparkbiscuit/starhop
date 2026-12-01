@@ -1,5 +1,7 @@
 # The app icon
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 The working record for Starhop's icon. The pictures live on the design canvas, **Starhop Design** (https://claude.ai/artifact/RnPL5CD8f1tFrBAi444Rs2, private to Nick): its "App icon" row has round 2 and the process. That canvas is also the standing home of the design language (principles, colour and type, Star Map anatomy) and grows as features land.
 
 **Now (2026-11-29):** Nick picked round 4's One hop ("Round 4 icon 2 is my favorite"). The finished icon is [icon-round4/final/](icon-round4/final/) ("Round 4 final" below), waiting on Nick's look before it goes into the app. Until then the app ships the Rose Window.
@@ -35,11 +37,11 @@ M3 step 5 asks for the icon "with Nick's eye". Three finished directions, each r
 
 | | Sheet | What it is |
 |---|---|---|
-| **1. Rose Window** (the shipping icon) | [icon-finals/rosefull.png](icon-finals/rosefull.png) | Nick's pick from round 4, finished. The key wheel as stained glass, the hop at its heart. |
-| **2. Rose Window in stone** | [icon-finals/rosestone.png](icon-finals/rosestone.png) | The same window in carved limestone (round 5). Warmer, more of a place. |
-| **3. Gilded Sky** | [icon-finals/gilded.png](icon-finals/gilded.png) | Round 2's other craft: Giotto's blue with gilded stars, the hop in gold leaf. Quieter, and the hop reads first. |
+| **1. Rose Window** (the shipping icon) | `icon-finals/rosefull.png` | Nick's pick from round 4, finished. The key wheel as stained glass, the hop at its heart. |
+| **2. Rose Window in stone** | `icon-finals/rosestone.png` | The same window in carved limestone (round 5). Warmer, more of a place. |
+| **3. Gilded Sky** | `icon-finals/gilded.png` | Round 2's other craft: Giotto's blue with gilded stars, the hop in gold leaf. Quieter, and the hop reads first. |
 
-[icon-finals/small.png](icon-finals/small.png) has all three at 29, 40 and 64 points, on dark and light.
+`icon-finals/small.png` has all three at 29, 40 and 64 points, on dark and light.
 
 **My pick stays 1.** At Home Screen size it's the most colourful thing on the page without a glow, and the ring of key colours is Starhop's own (nobody else's wheel has 24 panes). 3 is the strongest alternative if Nick wants the hop to be the first thing seen; on a light Home Screen it's the calmest of the three. 2 is the most romantic up close and the weakest small: the stone turns grey at 29pt.
 
@@ -51,8 +53,8 @@ Nick, on the first Yearly art: it "reads as almost a religious symbol... (that's
 
 Two alternatives keep the icon's identity (the key colours, a hop, the night) and lose the window, the radial panes and the haloed centre. Both are the Star Map's own drawing (the app's nebula renderer, the map's round white-hot stars, Find a Path's route light), so the icon, the promo and the app are one look. Sheets:
 
-- [icon-alternatives/sizes.png](icon-alternatives/sizes.png): now and both alternatives at the 1024 and at 64pt (Home Screen, App Store search), 40pt (Spotlight) and 29pt (Settings), on dark and light.
-- [icon-alternatives/alt-three.png](icon-alternatives/alt-three.png) and [alt-one.png](icon-alternatives/alt-one.png): each on an iPhone Home Screen, dark and light, and in the Mac's Dock.
+- `icon-alternatives/sizes.png`: now and both alternatives at the 1024 and at 64pt (Home Screen, App Store search), 40pt (Spotlight) and 29pt (Settings), on dark and light.
+- `icon-alternatives/alt-three.png` and `alt-one.png`: each on an iPhone Home Screen, dark and light, and in the Mac's Dock.
 
 | | What it is |
 |---|---|
@@ -76,7 +78,7 @@ How it got here (three rounds, all in `Tools/promo/icon.swift`'s header):
 
 Nick on the alternatives above: the Rose Window "looks religious" and Three Stars and One Hop "look like low effort ai slop", with background texture that "sucks". He asked for the first round's method back: research real crafts and art that suit Starhop and spin them, not "simple star elements".
 
-Six directions, each from one checked reference, drawn as thumbnails (`Tools/icon/round2.py`, [icon-round2/thumbs.png](icon-round2/thumbs.png)):
+Six directions, each from one checked reference, drawn as thumbnails (`Tools/icon/round2.py`, `icon-round2/thumbs.png`):
 
 | | Source | Verdict |
 |---|---|---|
@@ -87,11 +89,11 @@ Six directions, each from one checked reference, drawn as thumbnails (`Tools/ico
 | The Fifth | Lissajous figures (1857) | Dropped: an atom, or a Celtic knot |
 | Up Next | Solari split-flap boards (1950s) | Dropped: a folder |
 
-The three went to layered Icon Composer files, glass on each pane (`Tools/icon/round2_finals.py`, [icon-round2/finals-sketch.png](icon-round2/finals-sketch.png)). Nick, before they were finished: they "look very generic and plain", and he "lowkey liked" the Celtic-knot one. He asked for concepts before any more crafting.
+The three went to layered Icon Composer files, glass on each pane (`Tools/icon/round2_finals.py`, `icon-round2/finals-sketch.png`). Nick, before they were finished: they "look very generic and plain", and he "lowkey liked" the Celtic-knot one. He asked for concepts before any more crafting.
 
 ## Round 3, 2026-11-29: concepts first
 
-[icon-round3/concepts.png](icon-round3/concepts.png) (`Tools/icon/round3_concepts.py`). Sketches of the idea and the shape only; no material until Nick picks. Every concept is built of many parts that cross over and under, with colour moving through them.
+`icon-round3/concepts.png` (`Tools/icon/round3_concepts.py`). Sketches of the idea and the shape only; no material until Nick picks. Every concept is built of many parts that cross over and under, with colour moving through them.
 
 1. **The Fifth, tied** (my pick). Round 2's knot tied as mizuhiki ties a gift: a flat bundle of cords, each a key colour, with the gold cord (the song that's playing) between its neighbours. The knot is the figure of a fifth, 3:2, the step between neighbours on the key wheel. It holds its shape at 29pt, and each cord can be its own pane of glass.
 2. **The Fifth, drawn.** The harmonograph: pendulums tuned to a fifth draw its figure again and again as they slow, so the lines weave. The pen starts on gold and walks the wheel inward. The most magical large, the most delicate small; it belongs in the promo whichever icon wins.
@@ -103,11 +105,11 @@ One fix to the harmonograph before it went on the board: with the gold drawn las
 
 The credits on this board were checked against museum and library records on 2026-11-29, and all of them hold. Two caveats for later use: Blackburn's pendulum (about 1844) is one bob on a Y-shaped cord, not a double pendulum, and the harmonograph's invention is only "attributed" to him. Wright's Coonley Playhouse windows are his "kinder-symphony" (MoMA's spelling).
 
-Nick's answer: "Something between tied fifth and the sound figure, with stunning liquid glass compatible nebula/glow elements." That became **The Fifth, sounded**: the knot lit like a sand figure, with three takes ([icon-round3/takes.png](icon-round3/takes.png), `Tools/icon/round3_icon.py`). On those, he liked the sand figure on its own more than the knot, said the icon "could actually be asymmetric", and that it "needs to communicate purpose just a bit better maybe? Nothing intense".
+Nick's answer: "Something between tied fifth and the sound figure, with stunning liquid glass compatible nebula/glow elements." That became **The Fifth, sounded**: the knot lit like a sand figure, with three takes (`icon-round3/takes.png`, `Tools/icon/round3_icon.py`). On those, he liked the sand figure on its own more than the knot, said the icon "could actually be asymmetric", and that it "needs to communicate purpose just a bit better maybe? Nothing intense".
 
 ## Round 4, 2026-11-29: the sand figure
 
-[icon-round4/concepts.png](icon-round4/concepts.png) (`Tools/icon/round4_sand.py`, `board` for the sheet). Chladni (1787): sand on a sounding plate gathers on the lines that stay still and heaps where they cross, so a sand figure is already a star map: heaps joined by the lines the sand found.
+`icon-round4/concepts.png` (`Tools/icon/round4_sand.py`, `board` for the sheet). Chladni (1787): sand on a sounding plate gathers on the lines that stay still and heaps where they cross, so a sand figure is already a star map: heaps joined by the lines the sand found.
 
 The asymmetry comes from the framing, not from distorting the figure. The plate is bowed off-centre, so a mode and its mirror sound unequally (weights 1 and 0.9), and the tile is a turned window onto a larger plate.
 

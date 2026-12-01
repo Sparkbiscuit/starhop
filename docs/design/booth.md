@@ -1,10 +1,12 @@
 # Booth
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 The app on the night. The phone or iPad sits beside the controller in a dark room, and Nick glances at it between mixes. Everything here serves one glance and one thumb.
 
 Sources: docs/spec/design.md ("Booth (Pro)"), docs/spec/product.md item 8, docs/spec/mix-check.md. The language is the Star Map's (docs/design/star-map.md), turned down to what survives a dark booth.
 
-**Redesigned 2026-11-28 evening** after Nick's note on the store frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side." The first version (2026-11-17) put a bordered card round every option, a coloured rail down each card's side, a tinted box round every key, a gold slab for Mixed In and a filled pill for Request. All of that is gone. What it's for hasn't changed: a dark booth, one glance, one thumb. The mocks and the before and after are in [booth-redesign/](booth-redesign/); `mocks.swift` there draws them.
+**Redesigned 2026-11-28 evening** after Nick's note on the store frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side." The first version (2026-11-17) put a bordered card round every option, a coloured rail down each card's side, a tinted box round every key, a gold slab for Mixed In and a filled pill for Request. All of that is gone. What it's for hasn't changed: a dark booth, one glance, one thumb. The mocks and the before and after are in `booth-redesign/`; `mocks.swift` there draws them.
 
 ## Booth v3 (2026-11-30): waiting on Nick
 
@@ -66,7 +68,7 @@ Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read s
 
 Booth is a star chart's page, not a dashboard. Type on black, grouped by space, with each song led by its star: a dot in its key colour, as the Star Map draws it. Now's star wears the selection ring. A proven option's star is filled, a predicted one is hollow (the map's "not tried yet"). Keys are their code in the key colour, never a box. There is no card, no border, no rail, no tinted chip and no filled pill anywhere on the screen. The one gold thing is Mixed In, and it's drawn as the hop itself: Now's star and Up Next's star joined by a gold arc, the words under it.
 
-![Before and after, iPhone](booth-redesign/before-after-iphone-portrait.png)
+*(picture removed: `booth-redesign/before-after-iphone-portrait.png`)*
 
 ## Calls
 
@@ -136,7 +138,7 @@ Why two steps and not one: you choose the next song while the current one plays,
 └──────────────────────────────────┘
 ```
 
-![iPhone portrait](booth-redesign/after-iphone-portrait.png)
+*(picture removed: `booth-redesign/after-iphone-portrait.png`)*
 
 - **The star column.** A 26pt gutter on the leading edge holds each song's star; every title starts at the gutter's edge, so Now, Up Next and the options share one left line. The stars are discrete dots, never joined by a line down the side.
 - Now and Up Next stay pinned at the top. The options scroll under them.
@@ -145,7 +147,7 @@ Why two steps and not one: you choose the next song while the current one plays,
 - **End** (top leading, text button, ink2) opens the end sheet. The cover can't be swiped away (`interactiveDismissDisabled`), so a pocket can't end the night.
 - **Landscape on iPhone:** two columns, as on iPad, with the type at 0.82 of portrait (Now 32, Up Next 27, cues 24, note one line). Now and Up Next keep the left half, top to bottom, and Mixed In sits at the foot of that half, under Up Next; it never covers it. The options and Request take the right half. Fixes the old landscape, where Mixed In hid Up Next.
 
-![iPhone landscape, before and after](booth-redesign/before-after-iphone-landscape.png)
+*(picture removed: `booth-redesign/before-after-iphone-landscape.png`)*
 
 ## iPad and the Mac window
 
@@ -154,9 +156,9 @@ Landscape (and any Mac window wider than 900pt) is two columns:
 - **Right, 45%:** the options, with Request at the column's foot, trailing.
 - The night's strip and the path line run across the top, over both columns.
 
-![iPad, before and after](booth-redesign/before-after-ipad.png)
+*(picture removed: `booth-redesign/before-after-ipad.png`)*
 
-The Mac window is the same at 1.1 (mock: [after-mac-window.png](booth-redesign/after-mac-window.png)), with the title bar hidden and 40pt of top inset for the window buttons.
+The Mac window is the same at 1.1 (mock: `after-mac-window.png`), with the title bar hidden and 40pt of top inset for the window buttons.
 
 iPad portrait is the iPhone layout at 1.25× the type sizes.
 

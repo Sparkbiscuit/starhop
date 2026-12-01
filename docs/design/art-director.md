@@ -1,5 +1,7 @@
 # Art director
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 A standing session, Opus 5.5 at extra-high, started 2026-11-16 for M1 (HANDOFF.md, "Models and review"; docs/decisions.md, 2026-11-16 evening). Modeled on Lagoon Air's art director (`/Users/nichris/Desktop/Lagoon Air/build/coord/roles/art-director.md`, read only), cut down to an app with three devices and one lead.
 
 Nick's bar, in his words: "beautiful, magical, intentional, functional", and "really high quality, not look like slop". When two layouts both work, the intentional one wins: one line over a wrap, a clean edge over a squeeze.

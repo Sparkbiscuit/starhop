@@ -1,5 +1,7 @@
 # Promo: the bar, the kit, the pieces
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 Written 2026-11-28 by the art director, for Nick's rulings at 20:50. **Nothing in this file goes into App Store Connect or out anywhere until Nick has seen it.** Each piece's status is in the table at the end.
 
 ## The bar

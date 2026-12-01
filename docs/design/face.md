@@ -1,5 +1,7 @@
 # Starhop Display
 
+> **Cleared 2026-12-01:** the pictures of superseded rounds that this page names were removed to declutter the repo. Each is still in git: `git show dcaf0f2:<its path>` brings one back.
+
 Starhop's own display face: the store captions, the site's headlines and (next, in the identity exploration) the wordmark. In-app type stays SF. Nick asked for it on 2026-11-28 ("I like the idea of a custom font"), after asking that C3 be "less 'jumbled-looking'" with "just a bit more of the serif-y elements from New York".
 
 ## Drawn from nothing
