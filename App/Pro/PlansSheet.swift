@@ -398,7 +398,7 @@ struct PlansSheet: View {
 
     private var marketingWords: some View {
         VStack(spacing: 0) {
-            StarhopMark(animated: true, size: 64)
+            AppIconTile(size: 64)
                 .padding(.top, 8)
             Text(headline)
                 .font(.largeTitle.bold())
@@ -467,7 +467,7 @@ struct PlansSheet: View {
     private var lifetimeOwned: some View {
         VStack(spacing: 20) {
             Spacer()
-            StarhopMark(animated: false, size: 64)
+            AppIconTile(size: 64)
             Text(.plansLifetimeOwned)
                 .font(.title2.bold())
                 .foregroundStyle(Color.ink1)
