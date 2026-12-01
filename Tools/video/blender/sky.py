@@ -562,7 +562,12 @@ def make_lines():
         kinds[l["kind"]].append((pts, l["on"], dur, ca, cb, rad))
     # The map steps back while the app's type is over the sky (Booth on), so only the story's hops stay bright.
     tubes("map-lines", kinds["map"], 0, line_material("map", P("mapline", 3.2), dim=(B["booth"] - 0.4, B["booth"] + 0.3, 0.3)))
-    tubes("gold-hops", kinds["gold"], 0, line_material("gold", P("goldline", 14.0), head=3.0, colour=GOLD, after=(0.9, 1.9, 0.25)))
+    # The drop's hop holds its light while the map traces out from it. Mixed In's settles sooner: by the time
+    # Glasshouse rises into Now, its line would otherwise run bright behind Booth's type.
+    drop_hop = [g for g in kinds["gold"] if g[1] < B["booth"]]
+    mix_hop = [g for g in kinds["gold"] if g[1] >= B["booth"]]
+    tubes("gold-hops", drop_hop, 0, line_material("gold", P("goldline", 14.0), head=3.0, colour=GOLD, after=(0.9, 1.9, 0.25)))
+    tubes("mix-hop", mix_hop, 0, line_material("gold-mix", P("goldline", 14.0), head=3.0, colour=GOLD, after=(0.2, 0.65, 0.2)))
     tubes("route", kinds["route"], 0, line_material("route", P("routeline", 12.0), head=3.5))
     return kinds["route"]
 

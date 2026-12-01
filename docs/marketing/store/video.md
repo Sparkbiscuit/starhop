@@ -233,7 +233,7 @@ Nick on the third cut's preview: the camera is "not energetic enough. It's a fin
 - **Steadier.** The look used to cut between seven holds, each swinging off the travel and back. Now there are four long ones, and the subject glides from star to star inside them. Half a second of smoothing on every axis, and the sign-off's last star tilts the look without turning it, because looking steeply down, a turn spins the frame. Measured: direction reversals in the look went from 8 to 2 (pitch 9 to 3), and the fastest turn from 95°/s (the end's spin) to 22°/s.
 - **More drive.** Lower (0.46 over the disc for the open, was 0.62) and faster where it was slowest: the open, Booth and Request. The path is the arm, rim to core, so speed is a budget. The sign-off gives some back, because the path curls tighter near the core. The bank commits to the arm's turn: up to 14°, was 11°.
 - **Full height.** A sparser, thicker layer of dust (16,000 points, 0.6 deep) that the camera flies inside, so specks pass above it as well as below. And the gas billows up in places, to 2.2 times its depth. Taller gas everywhere, and high veils, were tried and turned the sky to haze.
-- **Readable UI.** Mixed In takes a beat to pull, snaps on the hook, and holds lit for half a second before Up Next rises; the cap springs home after it. Tally strokes draw in 0.26 s (was 0.16).
+- **Readable UI.** Mixed In takes a beat to pull, snaps on the hook, and holds lit for half a second before Up Next rises; the cap springs home after it. Tally strokes draw in 0.26 s (was 0.16). Mixed In's gold hop in the sky settles half a second after it lands (the drop's still holds for the map), so it isn't left bright behind Glasshouse's title.
 
 ### The beat map
 
