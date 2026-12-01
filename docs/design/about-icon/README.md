@@ -20,6 +20,8 @@ Each is exported at 80 pt, full-bleed (the tile fills the image; only its corner
 
 About was the first of six places that drew `StarhopMark`, the three gold stars on a rising line, the old icon's heart. Nick called it "a relic", and the icon it came from is gone. So it goes from the other five as well (the art director's call; Nick sees it on TestFlight):
 
+**Built in 831e0b9 (main, for 1.0.1); gated by the art director the same day, passing on every shot** (phone at the default size and AX5, iPad, Mac). About and the five places share one view, `AppIconTile`. `StarhopMark.swift` is gone.
+
 | Where | Now | Becomes |
 |---|---|---|
 | Plans, the header (`PlansSheet.marketingWords`) | the hop, 64 pt, drawing on | the icon tile (`AboutIcon`), 64 pt, still |
