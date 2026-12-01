@@ -22,14 +22,19 @@ struct Cuts: Decodable {
     let shots: [Shot]
     let lockup: Lockup
     let fadeOut: [Double]
+    /// A touch's radius, a share of the frame's width: a fingertip at the screen's scale (0.036 on the phone).
+    let touch: Double?
 }
 /// Where a floated screen sits: `width` of the frame, its top at `top` of the frame's height; the corner a share of
 /// its width.
 struct Screen: Decodable { let width, top, corner: Double }
 struct CaptionStyle: Decodable { let size, lineHeight, maxWidth, sky, bleed: Double }
-struct Tap: Decodable { let t: Double; let x: Double; let y: Double }
-/// A move on the whole picture (the sky and the screen; never the caption): scale `from` to `to` round (x, y), in the
-/// frame's pixels, between times a and b, eased in and out (push) or out only (pull).
+/// A touch at t on (x, y), in the take's pixels. With x2, y2 and d it's a drag: the finger lands, slides to (x2, y2)
+/// over d seconds at an even pace, as the cap's spring travels, and lifts there.
+struct Tap: Decodable { let t, x, y: Double; let x2, y2, d: Double? }
+/// A move: scale `from` to `to` round (x, y), in the frame's pixels, between times a and b, eased in and out (push)
+/// or out only (pull). On the sky it moves the screen and its touches, and the sky stays (the screen comes to the
+/// camera); full bleed it moves the picture. Never the caption.
 struct Move: Decodable { let a, b, from, to, x, y: Double; let ease: String }
 struct Shot: Decodable {
     let start, end: Double
@@ -114,22 +119,24 @@ func drawCrop(_ ctx: CGContext, _ img: CGImage, crop c: [Double], in dst: CGRect
                                    width: Double(img.width) * sx, height: Double(img.height) * sy))
     ctx.restoreGState()
 }
-/// A touch on the screen, as a finger's: a soft disc that arrives, presses, and lifts away, 0.45 s in all.
-func touch(_ ctx: CGContext, _ p: CGPoint, _ dt: Double) {
-    guard dt > -0.12, dt < 0.36 else { return }
-    let r0 = fw * 0.036
-    let press = dt < 0 ? 1.0 + 0.15 * (-dt / 0.12) : dt < 0.08 ? 1 - 0.12 * smooth(dt / 0.08) : 0.88 + 0.32 * easeOut((dt - 0.08) / 0.28)
-    let a = dt < 0 ? 1 - (-dt / 0.12) : dt < 0.08 ? 1.0 : 1 - smooth((dt - 0.08) / 0.28)
+/// A touch on the screen, as a finger's: a soft disc that arrives, presses, holds `hold` seconds (a drag's length),
+/// and lifts away, 0.45 s in all for a tap.
+func touch(_ ctx: CGContext, _ p: CGPoint, _ dt: Double, hold: Double = 0) {
+    guard dt > -0.12, dt < 0.36 + hold else { return }
+    let r0 = fw * (cuts.touch ?? 0.036), u = r0 / 0.036
+    let up = max(0, dt - hold)
+    let press = dt < 0 ? 1.0 + 0.15 * (-dt / 0.12) : dt < 0.08 ? 1 - 0.12 * smooth(dt / 0.08) : 0.88 + 0.32 * easeOut(max(0, up - 0.08) / 0.28)
+    let a = dt < 0 ? 1 - (-dt / 0.12) : up < 0.08 ? 1.0 : 1 - smooth((up - 0.08) / 0.28)
     let r = r0 * press
     ctx.saveGState()
     ctx.setAlpha(a)
-    ctx.setShadow(offset: CGSize(width: 0, height: -fw * 0.002), blur: fw * 0.012, color: CGColor(gray: 0, alpha: 0.35))
+    ctx.setShadow(offset: CGSize(width: 0, height: -u * 0.002), blur: u * 0.012, color: CGColor(gray: 0, alpha: 0.35))
     ctx.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
     ctx.setFillColor(CGColor(gray: 1, alpha: 0.28)); ctx.fillPath()
     ctx.restoreGState()
     ctx.saveGState(); ctx.setAlpha(a)
     ctx.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
-    ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.7)); ctx.setLineWidth(fw * 0.0035); ctx.strokePath()
+    ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.7)); ctx.setLineWidth(u * 0.0035); ctx.strokePath()
     ctx.restoreGState()
 }
 /// The caption, in the face, straight on the picture: no band, no plate; only a faint shadow (Nick, twice).
@@ -173,12 +180,14 @@ for n in 0..<frames {
         img = await take.frame(st)
     } else if let p = s.still { img = stills[p] }
     ctx.saveGState()
-    if let m = s.move {
+    func moved() {
+        guard let m = s.move else { return }
         let k = lerp(m.from, m.to, eased(m, t))
         ctx.translateBy(x: m.x, y: m.y); ctx.scaleBy(x: k, y: k); ctx.translateBy(x: -m.x, y: -m.y)
     }
     var dst = frame
     if s.place == "bleed" {
+        moved()
         let c = s.crop, k = max(fw / c[2], fh / c[3])
         dst = CGRect(x: fw / 2 - c[2] * k / 2, y: fh / 2 - c[3] * k / 2, width: c[2] * k, height: c[3] * k)
         if let img { drawCrop(ctx, img, crop: c, in: dst) }
@@ -188,6 +197,7 @@ for n in 0..<frames {
         let sk = max(fw / Double(sky.width), fh / Double(sky.height)) * (1 + 0.06 * t / cuts.duration)
         drawImage(ctx, sky, in: CGRect(x: fw / 2 - Double(sky.width) * sk / 2, y: fh / 2 - Double(sky.height) * sk / 2,
                                        width: Double(sky.width) * sk, height: Double(sky.height) * sk))
+        moved()
         let c = s.crop, sw = fw * cuts.screen.width, sh = sw * c[3] / c[2]
         dst = CGRect(x: fw / 2 - sw / 2, y: fh * cuts.screen.top, width: sw, height: sh)
         let edge = CGPath(roundedRect: dst, cornerWidth: sw * cuts.screen.corner, cornerHeight: sw * cuts.screen.corner, transform: nil)
@@ -202,8 +212,13 @@ for n in 0..<frames {
     // Taps, in the take's pixels, mapped onto the screen as drawn.
     for tap in s.taps ?? [] {
         let c = s.crop
-        let p = CGPoint(x: dst.minX + (tap.x - c[0]) / c[2] * dst.width, y: dst.minY + (tap.y - c[1]) / c[3] * dst.height)
-        touch(ctx, p, t - tap.t)
+        var x = tap.x, y = tap.y, hold = 0.0
+        if let x2 = tap.x2, let y2 = tap.y2, let d = tap.d {
+            let k = ramp(t, tap.t + 0.04, tap.t + 0.04 + d)
+            x = lerp(tap.x, x2, k); y = lerp(tap.y, y2, k); hold = d
+        }
+        let p = CGPoint(x: dst.minX + (x - c[0]) / c[2] * dst.width, y: dst.minY + (y - c[1]) / c[3] * dst.height)
+        touch(ctx, p, t - tap.t, hold: hold)
     }
     ctx.restoreGState()
     if let m = s.mask {

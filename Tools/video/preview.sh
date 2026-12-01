@@ -19,7 +19,7 @@ export PROMO_RAW=${PROMO_RAW:-$main/build/storeshots/raw}
 out=build/video/preview
 mkdir -p "$out"
 [[ -f build/identity/r2/words.json && -f build/identity/icon-1024.png ]] || Tools/promo/identity/build.sh assets
-[[ -f build/promo/previz/v3/ap-sky.png ]] || Tools/promo/run.sh ap-sky build/promo/previz/v3 >/dev/null
+[[ -f build/promo/previz/v3/ap-sky.png && -f build/promo/previz/v3/ap-sky-ipad.png ]] || Tools/promo/run.sh ap-sky build/promo/previz/v3 >/dev/null
 # The music: the take from 0.05 beat before bar 7, the 25-second edit's button from bar 21, faded over the last 0.9 s.
 /usr/bin/python3 Tools/video/music.py "$music" "$out/mix.wav" 29.5 23.95 0.9
 /usr/bin/python3 Tools/video/preview_cuts.py "$device" "$raw" "$out/cuts-$device.json"
