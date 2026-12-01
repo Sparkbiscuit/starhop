@@ -116,6 +116,31 @@ def r_hop(leave=250, land=600, into=50, k=(0.15, 0.69), taper=(0.82, 140)):
     return U(base, arm), base, arm, width, xs
 
 
+def hop_flight(end=(2750, 800), a_end=6, h=(0.4, 0.35), n=200):
+    """Round 5: the comet's way. Nick on round 4's frames: the trail "originates inside the stalk of the h and jumps
+    upwards at an awkward angle that doesn't track the r's arm whatsoever"; his red line runs up the arm, on through
+    the top of the h and out over "op". So the way is A1's arm's own centreline (r_hop's), carried on past the h as
+    one cubic that leaves at the arm's angle and eases out a little above the parabola's own course (which tops out at
+    the cap height, an overline). The h hides it where it crosses. Returns the points and where the arm ends."""
+    sp = SP
+    xs, _ = layout("Starhop")
+    xr = xs[3] + origin_offset("r")
+    xh = xs[4] + origin_offset("h")
+    arm = hop((xr + sp.V / 2, 250), (xh + 50, 600), n=n)
+    p2, c = arm[-1], arm[-2]
+    a = math.atan2(p2[1] - c[1], p2[0] - c[0])
+    span = math.hypot(end[0] - p2[0], end[1] - p2[1])
+    p1 = (p2[0] + math.cos(a) * span * h[0], p2[1] + math.sin(a) * span * h[0])
+    q = (end[0] - math.cos(math.radians(a_end)) * span * h[1], end[1] - math.sin(math.radians(a_end)) * span * h[1])
+    on = []
+    for i in range(1, n + 1):
+        t = i / n
+        m = 1 - t
+        on.append((m ** 3 * p2[0] + 3 * m * m * t * p1[0] + 3 * m * t * t * q[0] + t ** 3 * end[0],
+                   m ** 3 * p2[1] + 3 * m * m * t * p1[1] + 3 * m * t * t * q[1] + t ** 3 * end[1]))
+    return arm + on, len(arm) - 1
+
+
 def t_bar(rise=110, drop=40, reach=30, k=(0.15, 0.69)):
     """A2. The t's crossbar on the hop's arc: it rises left to right, steep off its left end, flattening out past
     the stem, as the t's slanted top already does."""
@@ -225,6 +250,8 @@ def export():
     xh = xs[4] + origin_offset("h")
     out["hop.line"] = {"pts": hop((xr + SP.V / 2, 250), (xh + 50, 600))}
     out["period"] = {"cx": cx, "cy": cy, "r": r, "width": wp}
+    pts, arm_end = hop_flight()
+    out["hop.flight"] = {"pts": [[round(x, 2), round(y, 2)] for x, y in pts], "arm_end": arm_end}
     word, arm = r_trail()
     put("trail", word, width, xs)
     put("trail.arm", arm, width, xs)

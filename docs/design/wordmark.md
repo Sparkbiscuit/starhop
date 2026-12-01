@@ -149,3 +149,23 @@ What the frames show:
 - **20.36 and on:** the star is over "op" and the trail comes loose from the letters. It's a comet flying over the word, the most generic of the seven.
 
 Every trailed frame turns into a gold squiggle at 12 points, so plain A stays the small size whichever is picked.
+
+Nick on the frames, with 20.31 and 20.36 marked up: "The arc of the shooting star does not align with the r it supposedly shoots off. I've highlighted the path it should have followed in red ... it originates inside the stalk of the h and jumps upwards at an awkward angle that doesn't track the r's arm whatsoever", and "The star/trail look kind of plain/low-quality compared to the rest of the logo". He also said a star wordmark can't fall back to plain A when small, "because the letter r is visibly different". Then, on a first try that redrew the r's arm to climb clear over the h: "whatever ski jump flick you're doing with the R does not look good at all. So, I actually liked the shape of the R in the other logos, it's just the comet's path that I was concerned about."
+
+## Round 5, 2026-12-01: The comet's way
+
+[round5/comet.pdf](wordmark/round5/comet.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 5`. Plain A, then the comet drawn three ways. Each row has the end card up close, then the lockup at 30 and 12 points on the night and on light.
+
+**The way.** The r keeps A1's arm, landing on the h, as in the frames he marked. The comet flies that arm's own arc on through the top of the h and out over "op", his red line (`letters.py`, `hop_flight`, written to `words.json` as `hop.flight`). It is A1's centreline, carried on as one cubic that leaves at the arm's angle and eases out a little above the parabola's own course. Left to itself, that course tops out at the cap height and reads as an overline. The h hides the way where it crosses, so the trail leaves the h's right side just where the arm goes into its left side. The arm can't launch the star clear over the h: the h's stem is too close, and every arm steep enough to clear it stopped reading as an r (the ski jump).
+
+**The star and trail** are one shape now: a ribbon that tapers from the star's width to a point at the h, with a smooth fade along it. Round 4 drew the trail as stepped round-capped strokes behind a blurred ball. The star is 120 units across, a little under the stem, where round 4's was a small bloom.
+
+| | Version | What it is |
+|---|---|---|
+| B | Flat | Crisp gold vector: the tapering ribbon fading in, the star a solid disc. It's the one-colour version, used on light, in one-colour print, and where nothing glows. |
+| C | Lit | A white-hot core runs up the trail into the star, the star has a white middle with gold at the rim, and a soft light sits round it, as the Star Map draws its stars. On the night only. Shown over the o (his red line) and just clear of the h. |
+| D | Stardust | The trail in fine grain, as the icon draws its hop, ending in the icon's warm glow. On the night only. |
+
+**Small sizes.** Under 20 points of cap height the comet is left off and the word keeps A1's r, as `words.json`'s `hop`. It's never plain A, so the r is the same at every size.
+
+**The art director's pick: C, over the o.** It is the only one of the three with light in it, and the logo needs that: the gold says "star" without any glyph, and the white-hot core ties it to the app's own stars. B is the same mark for light grounds and one colour. D is the closest to the icon, but its grain turns to fizz at the sizes the lockup mostly lives at. Against plain A: C says the name (the r's arm hops through the h and becomes a star) and it is ours, where plain A is only a good typeface. Plain A is simpler, and it stays the better choice if the comet has to work in places that can't hold two versions.
