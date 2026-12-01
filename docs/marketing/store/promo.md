@@ -255,28 +255,35 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 
 ## Status
 
-| Piece | Status |
+Rewritten 2026-12-01: what waits on Nick, then what's settled. Every path is under docs/marketing/store/ unless it says otherwise; `build/nick-review/` holds phone-sized sheets of the pieces that have none.
+
+**Waiting on Nick's yes or no**
+
+| Piece | Newest file | A yes sets going |
+|---|---|---|
+| Purchases (Yearly, Lifetime, Monthly) | `promo/iap-*.png`, the three on one sheet in `build/nick-review/purchases.png` | Upload as the purchases' promotional images in App Store Connect |
+| Retention image | `promo/retention-3840.png` (and `-5244`) | Attach to the Retention Messaging message in App Store Connect |
+| Store screenshots in Starhop Semibold | `build/nick-review/store-iphone.png`, `store-ipad.png`, `store-mac.png` (1.0's captures, new captions) | Recapture on 1.0.1, with the star, and upload with 1.0.1 |
+| Product page Header and Search Results | `promo/header-3840.png` (and `-5244`), `promo/search-results-1920.png` | Upload with 1.0.1's version page |
+| Frame B (first-frame test) | `ppo/frame-b-iphone.png`, re-rendered 2026-12-01 in Starhop Semibold; still 1.0's flames | Recapture on 1.0.1 and run it as a Product Page Optimization treatment |
+| The site: comet header, Starhop Semibold titles, share card, hero sky | `build/nick-review/site-phone.png` (and `site-desktop.png`), `site/og.png`, `promo/site-hero-preview.png` | A site redeploy |
+| Storyboards v3, trailer and App Preview | `storyboard/trailer-v3.pdf`, `storyboard/app-preview-v3.pdf`; the words say the star (2026-12-01), the pictures still show 1.0's flames | The App Preview shot on 1.0.1 (Booth v3.1, the star) and the trailer's production |
+
+**Not ready for him yet**
+
+| Piece | What's owed |
 |---|---|
-| Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28; Yearly redone that night. **Held for Nick.** |
-| Retention image (both sizes) | Made 2026-11-28. **Held for Nick.** |
-| Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
-| Site hero sky | Made 2026-11-28. **Held for Nick.** |
-| Social still and cover | Made 2026-11-28. **Held for Nick.** |
-| Social cut (9:16, 24.9 s) | Second cut 2026-11-30, on Nick's notes on the first: room to establish before the drop (now 4.29 s), four captions up 3.5 to 5.3 s, one continuous camera that rides the route as it lights, the app's own Jot sheet and Booth's redesign moving on the app's springs. `build/video/social/starhop-social.mp4` (`Tools/video/build.sh`; video.md). **Held for Nick.** |
-| Trailer look board | Made 2026-11-28. **For Nick to pick.** |
-| In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
-| Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
-| Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29; Nick: combine all three, slightly nearer SF. Round 6 (`fonts6-store-01`, the three in one at 30% and 60% toward SF) made 2026-11-29. **Nick picked F2** (2026-11-29, "F2 is perfect"). Finished 2026-11-29 as Starhop Semibold (`face-starhop`: every capital, the figures, the punctuation); with Nick. Next: Frame B. |
-| Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
-| Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
-| Storyboard templates (music v3) | Made 2026-11-29, `storyboard/trailer.pdf` (52 s) and `app-preview.pdf` (bars 7 to 20 and a ring-out, 28.2 s), blank. **With Nick, drawing his.** |
-| Storyboards, merged (Nick's and the AD's) | Made 2026-11-29; Nick: too abstract, text on bars, the drop doesn't show the app. Replaced by v2 (in git history). |
-| Storyboards v2 | Made 2026-11-29; the lead's three fixes made that evening. Nick: the captions on a black background look like PowerPoint (his second time). Replaced by v3 (in git history). |
-| Storyboards v3 | Made 2026-11-29, `storyboard/trailer-v3.pdf`, `social-v3.pdf`, `app-preview-v3.pdf`: no backing behind any caption, a faint drop shadow only; the App Preview's screens float on the app's own nebula. **With the lead, then Nick; Eevee previews after his yes.** |
-| Wordmark, round 1 | Made 2026-11-29 night, docs/design/wordmark/round1/wordmarks.pdf (wordmark.md): four directions, A icon and name, B icon over name, C the word, D lowercase, each on the end card at the badge's scale and small on dark and light. Nick on the stand-in: "I do not like this logo one bit." The storyboards' end cards say "Wordmark TBD" until he picks. **With the lead, then Nick.** |
-| Wordmark, round 2 | Made 2026-11-29 night, docs/design/wordmark/round2/wordmarks.pdf (wordmark.md). Nick on round 1's A: "A is fine, just a bit plain isn't it". It keeps A's lockup with one detail inside the letters: A1 the r's arm as the hop, A2 the t's bar on the hop's arc, A3 the h and p cut on the t's slant. A4 is the gold line. The sign-off's motion is in four stills. AD pick: A1, A3 the quiet alternative. **With the lead, then Nick.** |
-| Wordmark, round 3 | Made 2026-11-29 night, docs/design/wordmark/round3/wordmarks.pdf (wordmark.md). Nick wanted A1's r to become a shooting star's trail, with the star as the full stop. A5 is A1 plus a Star Map star in StarGold as the full stop; the trail over "hop" and the fading trail both failed. The sign-off flies the star in four stills. AD verdict: the videos' sign-off on the night, not the logo (small and on light it's a template gold full stop); the logo stays A1 or plain A. **With the lead, then Nick.** |
-| Wordmark, decided | 2026-11-29 (wordmark.md). Nick: "Logo as plain A, in the trailer with motion we can use A5." The storyboards v3 now carry both. In the trailer (bar 26) and the social cut (the button), A5 lands as the full stop, then the video cuts on the next downbeat to plain A's end card. The App Preview ends on plain A, with no A5. The site's header, its share card and the social cover take plain A too (on the branch; the site isn't deployed with them). **With the lead, then Nick.** |
-| First-frame test, Frame B | Made 2026-11-29, `ppo/frame-b-iphone.png` and `ppo/frame-b-iphone-69.png`: Golden Mile's Song page (Mixes Into with flames, Try Next's "Should work"), "Know what to play next", in the live set's own style so only the first frame differs (store-features.md). **For the lead, then Nick; then a Product Page Optimization treatment.** |
-| Product page Header | Made 2026-11-29, `promo/header-5244.png` and `promo/header-3840.png` (`Tools/promo/run.sh header`): the app's own banner render (the route to Tidewater lit, Velvet Static's card), screened over the promo sky, its clouds on the chart's clusters in their keys' colours; the card stays the app's opaque glass. The chart hangs at 96% from the top so the card clears the store's bottom 30%; the left quarter carries stars and faint labels only. No text. Search Results, `promo/search-results-1920.png` (1920 × 1280, `run.sh header-search`), made the same evening by the same rules. It's drawn from the 5244 render, not raw/banner/search.png, which shortens labels at that size ("Velvet Sta…"): the chart at 110% of the width, hung from the top, the card ending at 66%, the sky and clouds drawn for 3:2. It reads at a search result's 230px. **For the lead, then Nick.** |
+| Social still and cover | Re-rendered 2026-12-01 in Starhop Semibold with the comet. The reshoot is owed before he sees them: the screen on the sky with no phone body or status bar, and the truncated labels (ad-handoff.md 1 and 2). |
+| Social cut (9:16, 24.9 s) | The final render runs on the PC tonight (video.md, The PC render); then it goes to him. |
+
+**Settled**
+
+| Piece | How |
+|---|---|
+| Store frames 1 and 2 | Shipped in 1.0. |
+| Title face | Starhop Semibold, from Nick's F2 (2026-11-29). |
+| Wordmark | Round 5b, the comet, signed off 2026-12-01 (wordmark/final). |
+| Icon alternatives, trailer look board, Blender look-dev | The icon shipped; the videos fly forward through Blender galaxies (video.md). |
+| In-app nebula mocks | Built in the 04:00 wave. |
+| Storyboard sheet, templates, merged boards, v2, preview board | Superseded by storyboards v3. |
+| The rating mark | One star lit a point at a time (docs/design/rating-mark.md); in the film, and in the app with 1.0.1. |
