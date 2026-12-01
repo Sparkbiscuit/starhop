@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs the StarhopUITests (UITests/README.md) on starhop-phone or starhop-ipad.
+# Runs the StarhopUITests (UITests/README.md) on starhop-phone or starhop-ipad (or starhop-ipad13, iPadOS 27.2).
 #
-#   Tools/uitests/run.sh [--no-build] phone|ipad [-only-testing:StarhopUITests/Class[/test] ...]
+#   Tools/uitests/run.sh [--no-build] phone|ipad|ipad13 [-only-testing:StarhopUITests/Class[/test] ...]
 #
 # It builds the tests for the iOS Simulator (unless --no-build), then takes the shots lock that
 # Tools/shots/shoot.sh uses (build/shots.lock in the main checkout; it waits up to 20 minutes), boots the
@@ -30,6 +30,9 @@ if [[ ${1:-} == --no-build ]]; then build=0; shift; fi
 case ${1:-} in
   phone) udid=D4680B39-4477-4588-97E9-897D1DBEFB1C ;;
   ipad) udid=E241C8FC-F418-4CBD-A082-ACCAB379564B ;;
+  # The store's 13" iPad, on iPadOS 27.2 (starhop-ipad is 26.5): for what changed between them, like the roots'
+  # Show Sidebar (SidebarTests).
+  ipad13) udid=ECDB0035-11EE-4993-B848-8DCDF8426C0F ;;
   *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
 device=$1

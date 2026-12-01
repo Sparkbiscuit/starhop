@@ -261,6 +261,9 @@ final class SidebarTests: StarhopUITestCase {
                                      "\(root.name), \(orientation): Show Sidebar at the bar's leading edge (\(show.frame), bar \(bar))")
             XCTAssertEqual(buttons.first?.label, "Show Sidebar",
                            "\(root.name), \(orientation): Show Sidebar first in the bar, before \(buttons.map(\.label))")
+            // One, never two: iPadOS 27.2 draws its own on the roots, and ours doubled it (the App Preview's iPad takes).
+            XCTAssertEqual(buttons.filter { $0.label == "Show Sidebar" }.count, 1,
+                           "\(root.name), \(orientation): one Show Sidebar in the bar, among \(buttons.map(\.label))")
             if root.flag == "library" { attachShot("sidebar-root-library-\(orientation)") }
             if root.mode == "onesong" { attachShot("sidebar-root-onesong-\(orientation)") }
 
