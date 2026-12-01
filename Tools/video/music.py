@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """The social cut's music: the approved 25-second edit, opened one beat before bar 11 so the drop has room.
 
-    /usr/bin/python3 Tools/video/music.py <music root> <out.wav> <seconds>
+    /usr/bin/python3 Tools/video/music.py <music root> <out.wav> <seconds> [<start beat> <fade seconds>]
+
+The App Preview (Tools/video/preview.sh) opens at bar 7 instead: start beat 23.95, the piano's chord being struck
+24 ms ahead of the bar, so the cut takes its attack. It runs on through the edit's button and lets it ring.
 
 <music root> is build/music/v3 in the main checkout. Nick asked for about two more seconds before the drop
 (2026-11-30). The 25-second edit (starhop-v3-social-25) starts on bar 12; the full sync take (the master) has the
@@ -38,10 +41,10 @@ def mix(folder):
     return sum(load(os.path.join(folder, s + ".wav")) for s in STEMS)
 
 
-def main(root, out, seconds):
+def main(root, out, seconds, start_beat=39.0, fade=0.5):
     take = mix(os.path.join(root, "master", "stems", "starhop-v3-808-sync"))
     edit = mix(os.path.join(root, "stems", "starhop-v3-social-25"))
-    start = int(39 * BEAT * SR)                   # bar 10 beat 4 (39 beats in)
+    start = int(start_beat * BEAT * SR)           # the social cut: bar 10 beat 4 (39 beats in)
     bar12 = 1005714                               # bar 12 in the take: where the edit's first sample sits
     a, b, n = int(0.005 * SR), int(0.015 * SR), int(0.010 * SR)
     head = take[start:bar12 + b].copy()           # to 15 ms past bar 12
@@ -51,7 +54,7 @@ def main(root, out, seconds):
     song = np.concatenate([head, tail[n:]])
     song = song[:int(seconds * SR)]
     song[:int(0.003 * SR)] *= np.linspace(0, 1, int(0.003 * SR))[:, None]
-    f = int(0.5 * SR)
+    f = int(fade * SR)
     song[-f:] *= np.linspace(1, 0, f)[:, None] ** 2
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-",
@@ -61,4 +64,4 @@ def main(root, out, seconds):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], float(sys.argv[3]))
+    main(sys.argv[1], sys.argv[2], float(sys.argv[3]), *map(float, sys.argv[4:6]))
