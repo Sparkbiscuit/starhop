@@ -187,7 +187,8 @@ The edit needs app motion to land on the beat to the frame, and a UI test's taps
 | `duo-fold` | duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothTabletop tabletop,2 -StarhopTake duo-fold -StarhopTakeBPM 124 -StarhopTakeLead 2` | 0: the stand-in hinge half opens (2 s after the first frame, on the take's clock); record straight through | Trailer 20 (screen plate under the 3D fold) |
 
 - **iPhone** takes record on `starhop-shots-max` (1320 × 2868) for the 6.9" preview; **iPad** on `starhop-ipad13` in portrait; the **Mac** at `-StarhopWindowSize 1440x900`; the **Duo** on `starhop-duo`.
-- `xcrun simctl io <device> recordVideo --codec=h264 --force <file>` around each launch, under `build/shots.lock`, released between devices (15 minutes at most).
+- `Tools/video/take.sh <phone|ipad|duo> <take> -- <launch arguments>` records a take: it builds Debug, takes `build/shots.lock`, boots and holds the simulator, installs the demo library, makes one throwaway launch, and runs `xcrun simctl io <device> recordVideo --codec=h264 --force` around the take's launch. It then reports the flash's frames, where beat 0 falls, and the longest stretch with no frames. The recorder writes a frame only when the screen changes, so a still count-in leaves a gap.
+  - First run (2026-12-01, booth-mix on starhop-shots-max): the flash is one frame at 8.505 s, so beat 0 is at 9.505 s. The cap's spring starts at 13.36 s, and by 13.505 s (beat 8) Cherry Lights is Now.
 - Raw takes go to `build/video/raw/<device>/<take>.mov`; the edit lives in `Tools/video/` (ffmpeg, with a cut list generated from `tempo.json` and the beat map above, so a change of tempo re-cuts everything). Nothing in `build/` is committed. The finished files go to `docs/marketing/store/video/` once I've passed them.
 
 ## The gate
