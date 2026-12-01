@@ -126,11 +126,11 @@ If the frames don't come, the Mac can render the sky itself: 12½ hours, overnig
 
 Storyboard v3 is the plan: `docs/marketing/store/storyboard/app-preview-v3.pdf`, with music v3, for iPhone, iPad and the Mac (30 s at most each).
 - **No pipeline makes them yet.** `Tools/video/build.sh` makes only the social cut.
-- **The take director was never built.** video.md specifies it ("The take director") so that the app's motion lands on the beat, but App/ has no `-StarhopTake`. Choose one:
-  - ask the lead to have Codex build it on main (DEBUG only, in `App/Debug/`);
-  - or record takes with `xcrun simctl io <device> recordVideo` and cut each on the beat in the edit.
-
-  Taps by UI test jitter by 100 ms or more, so the director is the cleaner choice.
+- **Shoot them with the take director.** video.md specifies it ("The take director") so that the app's motion lands on the beat to the frame.
+  - **The lead's call (2026-12-01):** Codex builds `-StarhopTake` to that spec. It works in its own worktree, branched from release-1.0.1 once Booth v3.1 is committed, and its branch merges into release-1.0.1.
+  - If it isn't done when this round ends, it's step 3 in HANDOFF.md for the next lead.
+  - **Don't shoot the previews with `recordVideo` and hand cuts in the meantime.** Taps by UI test jitter by 100 ms or more, and these are the store's most-watched asset.
+  - When it lands, check each take against the table in video.md "What to capture" (its sync flash, its beats, the demo store) before cutting.
 - **App Review wants footage of the app itself.** The previews are captures. A drawn frame may only frame them (v3 floats the screen on the app's own nebula at 82%).
 - **The Jot Saved capture is still owed:** Save turned to a checkmark for half a second (promo.md, the Open note). It needs one tap on the shots simulator.
 - **Pro features** are marked "(Pro)" in the App Preview, as App Review asks. The ads aren't marked.
