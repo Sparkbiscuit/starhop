@@ -869,6 +869,59 @@ def cmd_iap_review_screenshot(args):
         die("the review screenshot did not process")
 
 
+def cmd_iap_image(args):
+    """A purchase's promotional image (1024 x 1024): the picture the App Store shows beside a promoted purchase
+    and an offer-code redemption (docs/marketing/store/store-features.md). It replaces an existing one only with
+    --replace."""
+    if not os.path.isfile(args.file):
+        die(f"no such file: {args.file}")
+    size = png_size(args.file)
+    if size != (1024, 1024):
+        die(f"{os.path.basename(args.file)} is {'%dx%d' % size if size else 'not a PNG'}; Apple wants 1024x1024")
+    pid, a = args.product, app_id()
+    subs = [s for g in get_all(f"/v1/apps/{a}/subscriptionGroups")
+            for s in get_all(f"/v1/subscriptionGroups/{g['id']}/subscriptions")]
+    sub = next((s for s in subs if s["attributes"].get("productId") == pid), None)
+    if sub:
+        kind, coll, rtype = "subscription", "/v1/subscriptionImages", "subscriptionImages"
+        rel = {"subscription": {"data": {"type": "subscriptions", "id": sub["id"]}}}
+        listing = f"/v1/subscriptions/{sub['id']}/images"
+    else:
+        iaps = get_all(f"/v1/apps/{a}/inAppPurchasesV2", {"filter[productId]": pid})
+        iap = next((i for i in iaps if i["attributes"].get("productId") == pid), None)
+        if iap is None:
+            die(f"no subscription or in-app purchase with the product ID {pid}")
+        kind, coll, rtype = "in-app purchase", "/v1/inAppPurchaseImages", "inAppPurchaseImages"
+        rel = {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iap["id"]}}}
+        listing = f"/v2/inAppPurchases/{iap['id']}/images"
+    old = get_all(listing)
+    for o in old:
+        at = o["attributes"]
+        print(f"{pid}: has {at.get('fileName')} ({at.get('state') or (at.get('assetDeliveryState') or {}).get('state')})")
+    print(f"{pid}: {kind}; {os.path.basename(args.file)} {os.path.getsize(args.file)} bytes 1024x1024")
+    if old and not args.replace:
+        die("it already has an image; pass --replace to swap it")
+    if args.dry_run:
+        print("dry run: nothing changed")
+        return
+    for o in old:
+        call("DELETE", f"{coll}/{o['id']}")
+        print(f"deleted {o['attributes'].get('fileName')}")
+    aid = reserve_and_upload(coll, rtype, rel, args.file)
+    deadline = time.time() + UPLOAD_WAIT
+    while True:
+        at = call("GET", f"{coll}/{aid}")["data"]["attributes"]
+        state = at.get("state") or (at.get("assetDeliveryState") or {}).get("state") or "?"
+        if state not in ("AWAITING_UPLOAD", "UPLOAD_COMPLETE", "?"):
+            break
+        if time.time() > deadline:
+            die(f"{pid}: still {state} after {UPLOAD_WAIT} seconds")
+        time.sleep(3)
+    print(f"{pid}: {state}")
+    if state in ("FAILED", "REJECTED"):
+        die("the image did not process")
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -922,6 +975,13 @@ def main(argv=None):
     ir.add_argument("--file", required=True)
     ir.add_argument("--dry-run", action="store_true")
     ir.set_defaults(fn=cmd_iap_review_screenshot)
+
+    ii = sub.add_parser("iap-image")
+    ii.add_argument("--product", required=True)
+    ii.add_argument("--file", required=True)
+    ii.add_argument("--replace", action="store_true")
+    ii.add_argument("--dry-run", action="store_true")
+    ii.set_defaults(fn=cmd_iap_image)
 
     args = p.parse_args(argv)
     try:
