@@ -136,3 +136,16 @@ Nick, on a frame of that sign-off (20.15 s, the star at the tip of A1's arm with
 **The art director's verdict.** Your frame doesn't survive being held still: the trail makes it a comet, and without the trail the star reads as an accent on the h. A6 is the first star mark that holds as a still. It says the name (a star leaving "Star" in mid-air before "hop"), it's our star, and nothing about it is symmetric. Use it on the night at end-card size and up. At 12 points, and on light, it shrinks to a dot at the end of the r's arm, so plain A stays for those.
 
 **If Nick picks A6:** the videos' end card takes it, still (the film draws it with `LOGO=A6`, made the default once picked), and so do the App Preview's last frame, the site's hero and the social cover. Plain A stays in the site's header, on light, and anywhere the name is under about 20 points of cap height. The name stays "Starhop" wherever it's text. If he doesn't, plain A stays everywhere, as it is.
+
+### Round 4, frame by frame
+
+Nick on round 4: "If we had this frame but just a hair later (when the shooting star is slightly further along), what would it look like? Can you give me a comparison with the shooting star at different points in flight as compared to the plain A?"
+
+[round4/frames.pdf](wordmark/round4/frames.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 4b`. Plain A, then the sign-off held at seven instants from his frame on: 20.15, 20.19, 20.23, 20.27, 20.31, 20.36 and 20.43 s. Each is drawn with the film's own flight: the star climbs A1's arm in 0.22 s, drawing it, then arcs over "hop", with its trail the last 0.14 s of its way. Each row has the end card up close, then the lockup at 30 and 12 points on the night and on light.
+
+What the frames show:
+- **20.15 to 20.23:** the star sits on the h's top corner, a ball on the letter, with the trail lying along the arm.
+- **20.27 to 20.31:** the star is clear of the h and rising, and the trail bends up off the arm's end. This is the clearest "coming off the r", and 20.31 is the art director's pick of the trailed frames.
+- **20.36 and on:** the star is over "op" and the trail comes loose from the letters. It's a comet flying over the word, the most generic of the seven.
+
+Every trailed frame turns into a gold squiggle at 12 points, so plain A stays the small size whichever is picked.
