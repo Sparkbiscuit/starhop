@@ -78,15 +78,25 @@ struct AboutView: View {
     }
 }
 
-/// The hop, the name, the version, and the plan under it.
+/// The icon, the wordmark, the version, and the plan under it.
 private struct AboutHeader: View {
+    /// The wordmark's size against About's 20 pt of cap height: 1 at the default text size, growing with title2,
+    /// never under 1 (the art director's spec for About).
+    @ScaledMetric(relativeTo: .title2) private var wordmarkScale: CGFloat = 1
+
     var body: some View {
+        let cap = 20 * max(1, wordmarkScale)
         // The plan sits close under the version: two lines of the same quiet facts.
         VStack(spacing: 4) {
             VStack(spacing: 10) {
-                StarhopMark(animated: false, size: 72)
-                Text(.appName)
-                    .font(.title2.weight(.semibold))
+                ZStack(alignment: Alignment(horizontal: .center, vertical: .lastTextBaseline)) {
+                    // The name's line as the text laid it out, hidden: the gap from its baseline to the version
+                    // line stays what it was when the name was text.
+                    Text(.appName)
+                        .font(.title2.weight(.semibold))
+                        .hidden()
+                    AboutLockup(cap: cap)
+                }
                 Text(verbatim: AboutVersion.line)
                     .font(.subheadline)
                     .foregroundStyle(Color.ink2)
@@ -97,6 +107,30 @@ private struct AboutHeader: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
+    }
+}
+
+/// The app's icon over the wordmark (docs/design/about-icon: the art director's call on Nick's note of
+/// 2026-12-01, which retired the three-star hop here). The tile is the icon as the system draws it, from
+/// AppIcon.icon by `ictool`: the iOS tile on iPhone and iPad, the Mac's on the Mac, decorative to VoiceOver. It's
+/// 3 times the cap height (60 pt at 20) up to 80 pt, centred over the wordmark's file, with 0.9 times the cap
+/// height (18 pt at 20) from its bottom edge to the cap top, which keeps the comet's light clear of its corner.
+/// The lockup ends at the wordmark's baseline, so it stands on a line of text by it.
+private struct AboutLockup: View {
+    let cap: CGFloat
+
+    var body: some View {
+        let tile = min(3 * cap, 80)
+        VStack(spacing: 0) {
+            Image(.aboutIcon)
+                .resizable()
+                .frame(width: tile, height: tile)
+                .accessibilityHidden(true)
+            StarhopWordmark(cap: cap)
+                .padding(.top, 0.9 * cap - StarhopWordmark.overCap(cap))
+                // Under the baseline it draws without taking room: the text's line below holds that.
+                .padding(.bottom, -StarhopWordmark.underBaseline(cap))
+        }
     }
 }
 
