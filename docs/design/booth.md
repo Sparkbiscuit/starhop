@@ -326,6 +326,29 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### v3.1 and the star's gate (2026-12-01)
+
+Shots in the art director's worktree, `build/gate-101/` (`shots/`, `shots-ipad/`, `shots-duo/`), from release-1.0.1 at d69fdce on the demo library: iPhone 17 Pro portrait and landscape (Up Next, none, a guess, a long title, from a song, a request, empty, AX5, Increase Contrast), the 17 Pro Max, iPad 11" in both orientations, the Duo flat and in its tabletop, and the star in Jot on the phone and the iPad. No Mac (it wasn't awake). **Verdict: send back, with three fixes. The star passes.**
+
+**The departures from the mocks:**
+- **The fader's 96pt field and the 64pt Back and Request pass** in portrait and on the iPad. They're touch area, not ink: on the 17 Pro the track, the "Mixed In" legend and Back's words sit at the mock's exact heights (766, 802 and 857 of 900). In iPhone landscape they take 72pt and 52pt (fix 1).
+- **The band scrolling with the cue sheet on short landscape screens fails.** At a scroll of 0 on the 17 Pro in landscape, Up Next isn't on screen at all: the band, Now's row and then 50pt of black above Back (`shots/phone-land-upnext.png`).
+- **The fader under the leading column in two columns passes** (iPad landscape, the Duo flat): it sits under Now and Up Next, with Back under it and Request at the trailing edge.
+
+**Fixes, most severe first:**
+1. **iPhone landscape: Up Next must show without scrolling.** When the window is under 500pt tall, nothing scrolls at the top level. The band gives way first: it takes the height left after Now's row, Up Next's title, artist and both cues, the fader and the bar, which is about 140pt on a 17 Pro. The fader's field there is 72pt (its track 30pt down, the legend under it), and Back and Request are 52pt. The technique line and the note scroll inside the leading column, and the options inside theirs. The check: Now, and Up Next's title, artist, out cue and in cue, all show on a 17 Pro in landscape, with the long titles too.
+2. **Every title takes the content column.** The 70pt time column is on the leading edge of every row, empty when it has nothing to say, so the cue sheet and the options share one left edge. Today, Up Next with no out cue starts at the margin while its technique line and note are indented (`phone-predicted`, `phone-song`, `phone-request`), and every option except the set's starts at the margin while its reason line is indented (`phone-upnext`, `shots-ipad/ipad-land-upnext`). That reads as a ragged edge: a title hanging left of its own lines.
+3. **Now's title cuts on one line in portrait** ("Bis die Sonne ko…", `phone-long.png`). The rule since 2026-11-28 holds in every layout: shrink to 85%, then take a second line, and cut only after two.
+
+**The star passes.** In Jot it's 50pt where the flames' row was, with four gold points and one dark, and the seams are cut. On Up Next and the options it's small and reads as a rating, not a decoration.
+
+**Later (into art-gaps.md):**
+- The tabletop still has the labelled blocks ("Now", "Up Next", "Out 3:12 → In 0:32", the pick ringed in the options with "Up Next" under it). That's as specified: the standing half keeps its strip until it's mocked (v3, above). But these are the captions Nick called AI, so the tabletop in v3.1's language is the next Booth mock.
+- On the Duo flat, option titles wrap to two lines ("Night / Ferry") in a narrow column. They should shrink to 85% before wrapping, as Now and Up Next do.
+- The band's name under the current star can sit on its own route line and a far star's dot ("Paper Lanterns").
+
+**What the gate couldn't see:** the cap mid-drag (a still can't hold a drag, and the recording missed it), the springs' feel and the haptics, Reduce Motion, VoiceOver, and the Mac. These go on Nick's hand-check list.
+
 ### Booth round 3's recheck (2026-11-29, 11:50)
 
 Shots in `shots/booth-3/fix/`, from main at fba0e6f (9ebb993). **Passes.**
