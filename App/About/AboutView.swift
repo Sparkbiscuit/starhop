@@ -122,10 +122,7 @@ private struct AboutLockup: View {
     var body: some View {
         let tile = min(3 * cap, 80)
         VStack(spacing: 0) {
-            Image(.aboutIcon)
-                .resizable()
-                .frame(width: tile, height: tile)
-                .accessibilityHidden(true)
+            AppIconTile(size: tile)
             StarhopWordmark(cap: cap)
                 .padding(.top, 0.9 * cap - StarhopWordmark.overCap(cap))
                 // Under the baseline it draws without taking room: the text's line below holds that.

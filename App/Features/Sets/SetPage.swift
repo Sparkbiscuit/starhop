@@ -474,8 +474,9 @@ private struct SetPageContent: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
-                StarhopMark(animated: false, size: 56, lit: false)
+                // The Sets symbol, as every other empty list shows its section's (docs/design/about-icon).
+                Image(systemName: AppSection.sets.systemImage)
+                    .foregroundStyle(.ink3)
             }
         } actions: {
             SetsGoldButton(title: .commandAddSongs, systemImage: "plus") {

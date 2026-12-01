@@ -80,13 +80,14 @@ struct EmptyStateDropLine: View {
     }
 }
 
-/// The Map with no library (docs/design/m0-screens.md, States): the mark with its hop drawing on once,
-/// "Your transitions, mapped.", the line under it, and the ways in. Always night, like the map.
+/// The Map with no library (docs/design/m0-screens.md, States), the first screen a new user sees: the app's icon,
+/// still, at the files' own 80 pt (docs/design/about-icon), "Your transitions, mapped.", the line under it, and the
+/// ways in. Always night, like the map.
 struct MapEmptyState: View {
     var body: some View {
         ContentUnavailableView {
             VStack(spacing: 22) {
-                StarhopMark(animated: true)
+                AppIconTile(size: 80)
                 Text(.mapEmptyTitle)
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
@@ -118,8 +119,9 @@ struct LibraryEmptyState: View {
                     .font(.emptyStateTitle)
                     .foregroundStyle(.primary)
             } icon: {
-                // The hop, unlit: nothing charted here yet (desk 2026-11-17-whole-app, item 9).
-                StarhopMark(animated: false, size: 56, lit: false)
+                // The Library's own symbol, as every other empty list shows its section's (docs/design/about-icon).
+                Image(systemName: AppSection.library.systemImage)
+                    .foregroundStyle(.ink3)
             }
         } description: {
             Text(.libraryEmptyMessage)

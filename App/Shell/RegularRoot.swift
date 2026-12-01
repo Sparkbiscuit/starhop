@@ -696,8 +696,8 @@ private struct LibraryInspectorEmpty: View {
     }
 }
 
-/// The inspector with nothing to show: the hop, unlit, a title in ink2 and a line under it. Quiet, centred a
-/// little above the middle, on the night.
+/// The inspector with nothing to show: a title in ink2 and a line under it, with no mark, as Apple's inspectors
+/// do (docs/design/about-icon). Quiet, centred a little above the middle, on the night.
 private struct InspectorEmpty: View {
     let title: LocalizedStringResource
     let detail: LocalizedStringResource
@@ -705,8 +705,6 @@ private struct InspectorEmpty: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            StarhopMark(animated: false, size: 40, lit: false)
-                .accessibilityHidden(true)
             Text(title)
                 .font(.headline)
                 .foregroundStyle(Color.ink2)

@@ -80,6 +80,7 @@ import SwiftUI
 ///   it leads to is the system's share sheet (Pro) or the plans sheet (`-StarhopPlans export`, free).
 /// - `-StarhopSong <title text>`: open Song (pushed on iPhone, the inspector on iPad and the Mac).
 ///   `-StarhopSongDelay <seconds>` opens it that long after launch instead, so the map shows first.
+/// - `-StarhopInspector YES`: open the inspector with nothing in it (iPad and the Mac), for `InspectorEmpty`.
 /// - `-StarhopDemoSet YES`: the longest chain from the start of the map, saved as a set named "Longest
 ///   chain" through the existing repository (once: not again if the database already has it).
 /// - `-StarhopDemoChain YES`: a chain named "Into Ritual" holding brand new chanel$, Wasted and Ritual (or
@@ -87,6 +88,8 @@ import SwiftUI
 ///   repository (once: not again if the database already has it).
 /// - `-StarhopDemoMixSet YES`: a set named "Mix check" of four songs with no transitions between them, so
 ///   each line between two songs shows the mix check (once).
+/// - `-StarhopDemoEmptySet YES`: a set named "Friday warm-up" with no songs, for a set's empty state (once).
+///   `-StarhopSet Friday` opens it.
 /// - `-StarhopDemoNoBeat YES`: add "Drift Glass", whose preview had no steady beat: a key and energy from
 ///   the preview and no BPM, so the Song page says why its BPM is blank.
 /// - `-StarhopDemoKeyless YES|pending`: add songs with no transitions, so every song in the sky has
@@ -253,7 +256,7 @@ enum DebugLaunch {
     /// to look. `-StarhopScratch` isn't here: `LibraryModel.databaseURL` reads it when the database opens.
     static let windowFlags = [
         "StarhopDemoStore", "StarhopImport", "StarhopImportAgain", "StarhopImportWrong", "StarhopDemoLinks", "StarhopDemoSet",
-        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong",
+        "StarhopDemoChain", "StarhopDemoMixSet", "StarhopDemoEmptySet", "StarhopDemoKeyless", "StarhopDemoNoBeat", "StarhopDemoFiles", "StarhopDemoTransitions", "StarhopOrientation", "StarhopSection", "StarhopFocus", "StarhopSort", "StarhopSearch", "StarhopSong", "StarhopInspector",
         "StarhopSet", "StarhopTransition", "StarhopPlay", "StarhopPlayThen", "StarhopGoToSong", "StarhopHop", "StarhopShowInStarMap",
         "StarhopJot", "StarhopRoute", "StarhopPasteNotes", "StarhopFileReview", "StarhopImportMusic", "StarhopFits", "StarhopLibraryScroll", "StarhopUnreadFiles",
         "StarhopSpotlight", "StarhopSpotlightFind", "StarhopLink", "StarhopTryNextOpen", "StarhopVanish", "StarhopRekey",
@@ -360,6 +363,8 @@ enum DebugLaunch {
             if let sort = SongSort(storageValue: value) { app.sort = sort }
         case "StarhopSearch":
             app.searchText = value
+        case "StarhopInspector":
+            if DebugFlags.bool(flag) { app.isInspectorPresented = true }
         case "StarhopSong":
             if let song = library.song(titleContaining: value) {
                 if let delay = DebugFlags.double("StarhopSongDelay") {
@@ -416,6 +421,8 @@ enum DebugLaunch {
             if DebugFlags.bool(flag) { await addDemoChain(library: library) }
         case "StarhopDemoMixSet":
             if DebugFlags.bool(flag) { await addDemoMixSet(library: library) }
+        case "StarhopDemoEmptySet":
+            if DebugFlags.bool(flag) { await addDemoEmptySet(library: library) }
         case "StarhopDemoNoBeat":
             if DebugFlags.bool(flag) { await addDemoNoBeat(library: library) }
         case "StarhopDemoKeyless":
@@ -737,6 +744,18 @@ enum DebugLaunch {
         }
         guard !songIDs.isEmpty else { return }
         let set = Setlist(kind: .set, name: name, items: songIDs.map { SetItem(songID: $0) })
+        guard (try? database.setlists.save(set)) != nil else { return }
+        for _ in 0..<50 where library.setlist(set.id) == nil {
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+    }
+
+    /// `-StarhopDemoEmptySet`: "Friday warm-up", a set with no songs, so its page shows the empty state.
+    private static func addDemoEmptySet(library: LibraryModel) async {
+        let name = "Friday warm-up"
+        guard let database = library.database else { return }
+        if let existing = try? database.setlists.all(), existing.contains(where: { $0.name == name }) { return }
+        let set = Setlist(kind: .set, name: name, items: [])
         guard (try? database.setlists.save(set)) != nil else { return }
         for _ in 0..<50 where library.setlist(set.id) == nil {
             try? await Task.sleep(for: .milliseconds(40))
