@@ -8,6 +8,14 @@
 - **B. Pips.** Five dots, lit from the left, unset ones rings. Ruled against: the sheet already has a key-colour dot beside each song, and a row of dots reads as a page indicator.
 - **C. One star and the number.** The same five stars to set it; lists and Booth show "★ 4". Compact, but a digit is read where stars are seen.
 
+**Round two, the same day.** Nick: the stars are "a bit default and plain, but a good backup. Is there anything else we can do with the star concept?"
+
+![The star, three more ways](rating-mark/options-star.png)
+
+- **D. One star, lit point by point** (the pick put to Nick). One star per mix; a rating lights that many of its five points, clockwise from the top, and a 5 is the whole star. The star is always whole: unlit points are dim, and hairline seams in the ground's own dark keep each point countable. It's one glyph at every size, so lists, Booth and the map's edge label all take it without a number. In the video the points light on the build's beats. As the input, a tap on a point sets the rating to that point; VoiceOver stays one adjustable element.
+- **E. Hops.** The set points join with gold arcs, as the icon's hop does. At list size it turns into a squiggle, and the dots are B's pips again.
+- **F. Lit stars.** A's stars with the icon's light: a hot middle and a soft glow. Prettier in the sheet, but glowing gold stars are a mobile game's level score, and in lists it's A.
+
 Whichever Nick picks replaces the flames in the app too, so the video shows the app as it ships. `rating-mark/options.swift` draws the board. The tally write-up below stays as the record of what was tried.
 
 **Proposed 2026-11-30, superseded 2026-12-01.** Nick: "the flames are quite AI/vibecode-coded everywhere they appear, including in the video." A row of gold flame symbols reads as emoji, the stock "hot" rating of a generated app. This replaces them everywhere a rating shows or is set.
