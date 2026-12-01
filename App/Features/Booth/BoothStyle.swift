@@ -81,6 +81,19 @@ struct BoothMetrics {
     var timeColumn: CGFloat { (70 * factor * min(scale, 1.55)).rounded() }
     var faderKey: CGFloat { pick(17, 21, landscape: 14) }
     var faderLegend: CGFloat { pick(15, 19, landscape: 13) }
+    /// The short landscape controls leave room for the cue sheet (docs/design/booth.md, v3.1 gate).
+    var faderTrackY: CGFloat { size == .phone ? 46 : 30 }
+    var faderLegendOffset: CGFloat { size == .phoneLandscape ? 32 : 36 }
+    var faderLegendSize: CGFloat { size == .phoneLandscape ? min(faderLegend, 16) : faderLegend }
+    var faderHeight: CGFloat {
+        size == .phoneLandscape ? 72 : max(96, faderTrackY + 42 + faderLegend / 2)
+    }
+    /// End and the clock keep their strip when the cue sheet takes the rest of the height.
+    var shortMapMinimum: CGFloat { 44 }
+    /// The cap starts 9pt into the field. Leave another 3pt so the cues clear it by 12pt.
+    var shortCueClearance: CGFloat { 3 }
+    /// The optional lines borrow room from the map when opened (docs/design/booth.md, v3.1 gate).
+    var shortDetailsHeight: CGFloat { max(44, note * 2.5) }
     var upNextRatingWidth: CGFloat { note * (19.5 / 20) }
     var optionRatingWidth: CGFloat { 15 }
     var optionTitle: CGFloat { pick(23, 28, landscape: 20) }
@@ -128,9 +141,9 @@ struct BoothMetrics {
 
     /// An option's least height: 56pt rows on iPhone, never under a 44pt target.
     func optionMinHeight(guess: Bool) -> CGFloat { max(44, length(size == .tabletop ? 60 : guess ? 58 : 50)) }
-    /// Back's and Request's least target: 88 by 64 on iPhone. The targets don't grow with the text size (the
-    /// words and glyphs do), so the bottom row still fits an iPhone's width at AX5.
-    var barTarget: CGSize { CGSize(width: max(88, space(88)), height: max(56, space(64))) }
+    /// Back and Request take 52pt in short landscape and use the 64pt base elsewhere. The target
+    /// doesn't scale with Dynamic Type, so the bar still fits at AX5 (docs/design/booth.md, v3.1 gate).
+    var barTarget: CGSize { CGSize(width: max(88, space(88)), height: size == .phoneLandscape ? 52 : max(56, space(64))) }
     /// Section labels go to `boothInk2` with Increase Contrast.
     var labelColor: Color { increasedContrast ? .boothInk2 : .ink3 }
 }
@@ -138,12 +151,18 @@ struct BoothMetrics {
 /// A row of Booth's cue sheet (docs/design/booth.md, v3.1). Empty time cells keep every title aligned.
 struct BoothCueRow<Time: View, Content: View>: View {
     let width: CGFloat
+    var reservesEmptyTime = true
     @ViewBuilder let time: Time
     @ViewBuilder let content: Content
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            time.frame(width: width, alignment: .leading)
+            if reservesEmptyTime {
+                HStack(alignment: .firstTextBaseline, spacing: 0) { time }
+                    .frame(width: width, alignment: .leading)
+            } else {
+                time.frame(width: width, alignment: .leading)
+            }
             content
         }
     }

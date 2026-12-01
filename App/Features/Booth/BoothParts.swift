@@ -48,14 +48,8 @@ struct BoothNowBlock: View {
                 }
             } content: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if metrics.isTwoColumns && !dynamicTypeSize.isAccessibilitySize {
-                        BoothFittedTitle(text: song.display.title, size: metrics.now)
-                    } else {
-                        Text(verbatim: song.display.title)
-                            .font(.booth(metrics.now, weight: .bold))
-                            .lineLimit(lineLimit)
-                    }
-                    Spacer(minLength: 0)
+                    BoothFittedTitle(text: song.display.title, size: metrics.now)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if !dynamicTypeSize.isAccessibilitySize { keyAndBPM(played) }
                 }
             }
@@ -167,19 +161,23 @@ struct BoothFittedTitle: View {
     var lines = 2
 
     var body: some View {
-        let small = (size * 0.85).rounded()
+        let small = size * 0.85
         if let split = BoothText.parentheticalSplit(text) {
             ViewThatFits(in: .horizontal) {
                 title(text, size)
                     .lineLimit(1)
+                    .fixedSize()
                 title(text, small)
                     .lineLimit(1)
+                    .fixedSize()
                 // Each line whole on its own, so the break falls before the "(".
                 VStack(alignment: .leading, spacing: 0) {
                     title(split.head, small)
                         .lineLimit(1)
+                        .fixedSize()
                     title(split.parenthetical, small)
                         .lineLimit(1)
+                        .fixedSize()
                 }
                 wrapped(small)
             }
@@ -187,8 +185,10 @@ struct BoothFittedTitle: View {
             ViewThatFits(in: .horizontal) {
                 title(text, size)
                     .lineLimit(1)
+                    .fixedSize()
                 title(text, small)
                     .lineLimit(1)
+                    .fixedSize()
                 wrapped(small)
             }
         }
@@ -218,10 +218,12 @@ struct BoothUpNextBlock: View {
     /// On the tabletop's standing half: the note on one line, nothing to tap. The pick's row on the flat
     /// half opens the rest of the note here (`isNoteExpanded`).
     var isStanding = false
-    /// Whole lines left off the bottom where the column is too short for all of them (iPhone landscape with a
-    /// long Now): 1 leaves off the note, 2 the technique and rating as well. The title and the cues always
+    /// Whole lines left off the bottom where the column is too short for all of them: 1 leaves off the
+    /// note, 2 the technique and rating as well. The title and the cues always
     /// show, and a tap on the block brings back what's left off (`isNoteExpanded`).
     var dropping = 0
+    /// Short landscape opens the optional lines in their own scroll view under the pinned cues.
+    var scrollsDetails = false
     @Binding var isNoteExpanded: Bool
 
     @Environment(BoothModel.self) private var booth
@@ -235,7 +237,13 @@ struct BoothUpNextBlock: View {
 
     var body: some View {
         Group {
-            if dropping > 0 {
+            if scrollsDetails && hasDetails {
+                content
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
+                    }
+            } else if dropping > 0 {
                 content
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -313,15 +321,50 @@ struct BoothUpNextBlock: View {
             .padding(.top, metrics.space(2))
             VStack(alignment: .leading, spacing: 0) {
                 if dynamicTypeSize.isAccessibilitySize { headerFacts }
-                if dropping < 2 {
-                    how.padding(.top, metrics.space(12))
-                }
-                if dropping < 1 {
-                    note.padding(.top, metrics.space(6))
+                if scrollsDetails {
+                    if isNoteExpanded, hasDetails {
+                        scrollingDetails
+                            .padding(.top, metrics.space(6))
+                    }
+                } else {
+                    if dropping < 2 {
+                        how.padding(.top, metrics.space(12))
+                    }
+                    if dropping < 1 {
+                        note.padding(.top, metrics.space(6))
+                    }
                 }
             }
             .padding(.leading, metrics.timeColumn)
         }
+    }
+
+    private var hasDetails: Bool {
+        guard let link else { return true }
+        return link.technique != nil || (link.bars ?? 0) > 0 || link.rating.value > 0
+            || !link.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The technique and note move inside the leading column. Draw only whole lines at its edges so
+    /// nothing is cut against the fader (docs/design/booth.md, the long-title and v3.1 gates).
+    private var scrollingDetails: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: metrics.space(6)) {
+                how
+                    .visualEffect { content, proxy in
+                        let visible = proxy.boothVisibleLines
+                        let fits = visible.map { $0.lowerBound <= 0 && $0.upperBound >= proxy.size.height }
+                        return content.opacity(fits == false ? 0 : 1)
+                    }
+                if let note = link?.notes, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    BoothScrollingNote(text: noteText(note))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: metrics.shortDetailsHeight)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private var block: some View {
@@ -473,6 +516,7 @@ struct BoothUpNextBlock: View {
                 noteText(note)
                     .lineLimit(isNoteExpanded ? nil : 1)
                     .fixedSize(horizontal: false, vertical: isNoteExpanded)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Button {
                     withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
@@ -480,6 +524,7 @@ struct BoothUpNextBlock: View {
                     noteText(note)
                         .lineLimit(isNoteExpanded ? nil : noteLines)
                         .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         // A one-line note is a 44pt target too: the button reaches 12pt above and below
                         // the words, and the layout doesn't move for it.
                         .padding(.vertical, 12)
@@ -491,11 +536,10 @@ struct BoothUpNextBlock: View {
         }
     }
 
-    private func noteText(_ note: String) -> some View {
+    private func noteText(_ note: String) -> Text {
         Text(verbatim: note)
             .font(.booth(metrics.noteItalic).italic())
             .foregroundStyle(Color.boothInk2)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func howText(_ words: [String]) -> some View {
@@ -531,6 +575,45 @@ struct BoothUpNextBlock: View {
         let note = link.notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !note.isEmpty { parts.append(String(localized: .boothSpokenNote(note))) }
         return parts.joined(separator: ", ")
+    }
+}
+
+private extension GeometryProxy {
+    /// The scroll window's vertical bounds in the row's own coordinates.
+    var boothVisibleLines: ClosedRange<CGFloat>? {
+        let scroll = NamedCoordinateSpace.scrollView(axis: .vertical)
+        guard let bounds = bounds(of: scroll) else { return nil }
+        let top = -frame(in: scroll).minY
+        return top...(top + bounds.height)
+    }
+}
+
+/// The full note is readable in short landscape without drawing a partial line at the scroll edge.
+private struct BoothScrollingNote: View {
+    let text: Text
+    @State private var visible: ClosedRange<CGFloat>?
+
+    var body: some View {
+        text
+            .textRenderer(WholeLines(visible: visible))
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: ClosedRange<CGFloat>?.self, of: { $0.boothVisibleLines }) {
+                visible = $0
+            }
+    }
+
+    private struct WholeLines: TextRenderer {
+        let visible: ClosedRange<CGFloat>?
+
+        func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+            guard let visible else { return }
+            for line in layout {
+                let bounds = line.typographicBounds.rect
+                if visible.contains(bounds.minY), visible.contains(bounds.maxY) {
+                    context.draw(line)
+                }
+            }
+        }
     }
 }
 
@@ -600,7 +683,7 @@ struct BoothOptionRow: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: metrics.space(3)) {
-                BoothCueRow(width: optionInset) {
+                BoothCueRow(width: optionInset, reservesEmptyTime: metrics.size != .tabletop) {
                     if isKeyed || isPick {
                         // The pick stays in its place on the tabletop. Keyboard focus uses the same
                         // clear mark without adding a star to every option.
@@ -675,16 +758,20 @@ struct BoothOptionRow: View {
 
     private func titleText(scale: CGFloat) -> some View {
         Text(verbatim: song.display.title)
-            .font(.booth((titleSize * scale).rounded(), weight: .semibold))
+            .font(.booth(titleSize * scale, weight: .semibold))
             .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.7))
     }
 
-    /// In two columns a title wraps to a second line before it's cut (booth.md, rulings), and only between its
-    /// words: where its widest word doesn't fit the column (open flat landscape's "Lemonad / e Lido"), it
-    /// shrinks to 85% first. Narrower still, it breaks where it must.
+    /// Try one line at full size and at 85% before wrapping (docs/design/booth.md, v3.1 gate).
+    /// The tabletop keeps its word-wrapping layout. In either case, keep words whole where they fit.
     private var wrappingTitle: some View {
         ViewThatFits(in: .horizontal) {
-            wordWrapped(scale: 1)
+            if metrics.size == .tabletop {
+                wordWrapped(scale: 1)
+            } else {
+                titleText(scale: 1).lineLimit(1).fixedSize()
+                titleText(scale: 0.85).lineLimit(1).fixedSize()
+            }
             wordWrapped(scale: 0.85)
             titleText(scale: 0.85)
                 .lineLimit(2)
@@ -696,7 +783,7 @@ struct BoothOptionRow: View {
         BoothWordWrap {
             // One word a line: as wide as the widest word.
             Text(verbatim: song.display.title.replacingOccurrences(of: " ", with: "\n"))
-                .font(.booth((titleSize * scale).rounded(), weight: .semibold))
+                .font(.booth(titleSize * scale, weight: .semibold))
                 .fixedSize()
                 .hidden()
                 .accessibilityHidden(true)

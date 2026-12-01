@@ -338,8 +338,8 @@ struct BoothScreen: View {
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    /// Two columns with one chart across the top. The short iPhone landscape window scrolls the chart
-    /// with the sheet so the full 220pt band and the cue lines have room above the controls.
+    /// Two columns with one chart across the top. In short landscape the chart gives up its height
+    /// first so the cue sheet and controls stay within reach (docs/design/booth.md, v3.1 gate).
     private func wide(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, fold: MapRect? = nil) -> some View {
         let inner = width - 2 * metrics.margin
         let gap = max(metrics.space(40), fold.map { CGFloat($0.width) + 24 } ?? 0)
@@ -350,23 +350,7 @@ struct BoothScreen: View {
         } ?? (inner * split - gap / 2))
         return VStack(alignment: .leading, spacing: 0) {
             if metrics.size == .phoneLandscape {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: 220, fold: fold, scrolls: true)
-                            .padding(.bottom, -30)
-                        routeLine(metrics)
-                            .frame(maxWidth: fold == nil ? .infinity : leading, alignment: .leading)
-                            .padding(.horizontal, metrics.margin)
-                        HStack(alignment: .firstTextBaseline, spacing: gap) {
-                            playing(plan: plan, metrics: metrics, gap: metrics.space(18))
-                                .frame(width: leading)
-                            options(plan: plan, metrics: metrics, firstTop: 0)
-                        }
-                        .padding(.horizontal, metrics.margin)
-                        .padding(.bottom, 12)
-                    }
-                }
-                .scrollIndicators(.hidden)
+                shortWide(plan: plan, metrics: metrics, width: width, edges: edges, leading: leading, gap: gap, fold: fold)
             } else {
                 mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: 220, fold: fold)
                 routeLine(metrics)
@@ -403,12 +387,73 @@ struct BoothScreen: View {
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    /// The two columns' leading one: Now and Up Next. A line shows whole or not at all (the reshoot gate's
-    /// send-back 1): where the column is too short for all of Up Next (iPhone landscape with Now on two
-    /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and rating, and
-    /// a tap on it brings them back with the column scrolling. The title and the cues never go. The column
-    /// ends above the crossfader, so the last line clears its cap. At
-    /// accessibility sizes, and once Up Next is opened up, the column scrolls (`scrollingPlaying`).
+    /// The cue rows set the columns' height. The options scroll beside them and a tap on Up Next
+    /// opens its details below the cues. If the rows run out of room at large text sizes, scroll the
+    /// leading column while End, the options and the bottom controls keep their places.
+    private func shortWide(
+        plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, leading: CGFloat, gap: CGFloat, fold: MapRect?
+    ) -> some View {
+        let trailing = max(0, width - 2 * metrics.margin - leading - gap)
+        return ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                GeometryReader { proxy in
+                    mapHeader(
+                        plan: plan, metrics: metrics, edges: edges, width: width, height: proxy.size.height,
+                        fold: fold, inSafeArea: true
+                    )
+                }
+                .frame(minHeight: metrics.shortMapMinimum)
+                routeLine(metrics)
+                    .frame(maxWidth: fold == nil ? .infinity : leading, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, metrics.margin)
+                playing(plan: plan, metrics: metrics, gap: metrics.space(18), scrollsDetails: true)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .topTrailing) {
+                        shortOptions(plan: plan, metrics: metrics)
+                            .frame(width: trailing)
+                    }
+                    .padding(.horizontal, metrics.margin)
+            }
+            VStack(spacing: 0) {
+                mapHeader(
+                    plan: plan, metrics: metrics, edges: edges, width: width, height: metrics.shortMapMinimum,
+                    fold: fold, inSafeArea: true
+                )
+                HStack(alignment: .top, spacing: gap) {
+                    ScrollView {
+                        routeLine(metrics)
+                        widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                            .padding(.bottom, metrics.space(24))
+                    }
+                    .scrollIndicators(.hidden)
+                    .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
+                    .frame(width: leading)
+                    shortOptions(plan: plan, metrics: metrics)
+                        .frame(width: trailing)
+                }
+                .padding(.horizontal, metrics.margin)
+                .padding(.bottom, metrics.space(12))
+            }
+        }
+        .padding(.bottom, metrics.shortCueClearance)
+    }
+
+    private func shortOptions(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+        ScrollView {
+            options(plan: plan, metrics: metrics, firstTop: 0)
+                .padding(.bottom, metrics.space(24))
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .overlay(alignment: .bottom) { fade(metrics.space(24)) }
+    }
+
+    /// In a tall two-column window, leave off the whole note and then the technique and rating if
+    /// necessary to clear the fader (docs/design/booth.md, the long-title gate). Tapping Up Next
+    /// opens the full cue sheet in the scrolling column, which also serves accessibility sizes.
     @ViewBuilder
     private func wideLeading(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if scrollsTogether || isNoteExpanded {
@@ -650,7 +695,7 @@ struct BoothScreen: View {
 
     private func mapHeader(
         plan: BoothPlan, metrics: BoothMetrics, edges: Edges, width: CGFloat, height: CGFloat,
-        fold: MapRect? = nil, scrolls: Bool = false
+        fold: MapRect? = nil, inSafeArea: Bool = false
     ) -> some View {
         ZStack(alignment: .top) {
             if let night = booth.night {
@@ -660,7 +705,7 @@ struct BoothScreen: View {
             }
             topBar(metrics)
                 .padding(.horizontal, metrics.margin)
-                .padding(.top, mapControlsTop(edges, scrolls: scrolls))
+                .padding(.top, mapControlsTop(edges, inSafeArea: inSafeArea))
             if let fold {
                 Color.boothBlack
                     .frame(width: fold.width, height: height)
@@ -670,14 +715,14 @@ struct BoothScreen: View {
             }
         }
         .frame(width: width, height: height)
-        .padding(.top, scrolls ? 0 : -edges.safeTop)
+        .padding(.top, inSafeArea ? 0 : -edges.safeTop)
     }
 
-    private func mapControlsTop(_ edges: Edges, scrolls: Bool) -> CGFloat {
+    private func mapControlsTop(_ edges: Edges, inSafeArea: Bool) -> CGFloat {
         #if os(macOS)
         return edges.top + edges.safeTop
         #else
-        return scrolls ? 0 : max(2, edges.top)
+        return inSafeArea ? 0 : max(2, edges.top)
         #endif
     }
 
@@ -806,14 +851,16 @@ struct BoothScreen: View {
     // MARK: - Now, Up Next, Mixed In
 
     /// Now, then Up Next, with as much of the technique and note as the column can show.
-    private func playing(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0) -> some View {
+    private func playing(
+        plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0, scrollsDetails: Bool = false
+    ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
                 BoothNowBlock(song: now, metrics: metrics)
                     .id(booth.night?.now)
                     .transition(nowTransition)
             }
-            upNext(plan: plan, metrics: metrics, dropping: dropping)
+            upNext(plan: plan, metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails)
                 .padding(.top, gap)
         }
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.now)
@@ -840,14 +887,14 @@ struct BoothScreen: View {
 
     /// Up Next, or with nothing picked one line, "Pick what's next" (28pt, `boothInk2`), and the options rise.
     @ViewBuilder
-    private func upNext(plan: BoothPlan, metrics: BoothMetrics, dropping: Int = 0) -> some View {
+    private func upNext(plan: BoothPlan, metrics: BoothMetrics, dropping: Int, scrollsDetails: Bool) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
             BoothUpNextBlock(
                 song: song, link: link,
                 untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
                 isOnRoute: next.source == .route && booth.night?.request != nil,
-                metrics: metrics, dropping: dropping, isNoteExpanded: $isNoteExpanded
+                metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails, isNoteExpanded: $isNoteExpanded
             )
             .id(next.songID)
             .transition(upNextTransition)

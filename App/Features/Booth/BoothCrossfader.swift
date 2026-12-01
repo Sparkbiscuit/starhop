@@ -38,8 +38,7 @@ struct BoothCrossfader: View {
     private let spring = Animation.spring(response: 0.26, dampingFraction: 0.5)
     private let fade = Animation.easeInOut(duration: 0.2)
 
-    /// In portrait the larger touch fields extend above the ink, keeping the mixer close to the thumb.
-    private var trackY: CGFloat { metrics.size == .phone ? 46 : 30 }
+    private var trackY: CGFloat { metrics.faderTrackY }
 
     var body: some View {
         GeometryReader { proxy in
@@ -60,7 +59,7 @@ struct BoothCrossfader: View {
                         .position(x: proxy.size.width - keyX, y: trackY)
                 }
                 legend
-                    .position(x: proxy.size.width / 2, y: trackY + 36)
+                    .position(x: proxy.size.width / 2, y: trackY + metrics.faderLegendOffset)
             }
             .accessibilityHidden(true)
             .overlay(alignment: .top) {
@@ -92,7 +91,7 @@ struct BoothCrossfader: View {
                 #endif
             }
         }
-        .frame(height: max(96, trackY + 42 + metrics.faderLegend / 2))
+        .frame(height: metrics.faderHeight)
         #if DEBUG
         // Start the real spring so the cap hits the stop on the drop, where Mixed In confirms (video.md). The
         // spring (response 0.26, damping 0.5) first reaches the end about 0.10 s in and peaks about 0.15 s in;
@@ -135,7 +134,7 @@ struct BoothCrossfader: View {
 
     private var legend: some View {
         Text(.boothMixedIn)
-            .font(.booth(metrics.faderLegend, weight: .semibold))
+            .font(.booth(metrics.faderLegendSize, weight: .semibold))
             .foregroundStyle(pick == nil ? metrics.labelColor.opacity(0.5) : motion.isSnapped ? Color.starGold : Color.boothInk2)
             .lineLimit(1)
             .minimumScaleFactor(0.65)
