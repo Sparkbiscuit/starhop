@@ -1,0 +1,129 @@
+# Operations: how agents run Starhop's marketing
+
+Written 2026-12-01 by the marketing lead session. This is the page an agent reads before doing anything. strategy.md says what we're doing and why; series.md says how each video is made; this page says who may do what, when, and how it's logged.
+
+## The one-paragraph version
+
+Agents research, draft, cut, caption, schedule, post and measure. Nick films about an hour a week on camera (face and voice), approves each new format once, and vetoes a Sunday email. Agents post what he approved from his signed-in Chrome. Nothing goes out in his name without his yes, and nothing costs money without it. Everything that goes out is logged.
+
+## What agents do without asking
+
+- Research: forums, comments, competitors, App Store ranks, creator lists.
+- Drafts: captions, posts, replies, review replies, emails (as Gmail drafts only), moderator notes, press pitches.
+- Video: cutting episodes of an approved series from Nick's recordings or the simulator's demo library; the art director gates every cut at phone size.
+- Store copy within the approved message (promotional text rotation, screenshot captions, custom product page text). The lead session makes the App Store Connect changes; agents send it the exact text.
+- Numbers: the Monday note, the daily rank check, the log.
+- Internal docs in docs/marketing/.
+
+## What needs Nick's yes
+
+| Thing | How he says yes |
+|---|---|
+| The first episode of any new series or format | Explicitly, once. After that, episodes ride in the Sunday batch |
+| Each week's batch of posts | A veto: he answers "no 3" or "3: change X"; anything not vetoed goes out. If he hasn't seen the batch, nothing goes out |
+| Every email or DM sent | Its exact text in the Sunday batch; agents send it after his yes |
+| Every reply under his name, and every review reply | In the batch, or same day if urgent |
+| Moderator notes, launch posts in communities | Explicitly, per community |
+| New accounts, free tools included | Explicitly; he creates them himself |
+| Any money | Explicitly, per spend |
+| His face, name or school in a new context | Explicitly |
+| The app's name, subtitle or lead message | Explicitly |
+| Paid partnerships and their terms | Explicitly |
+
+Nick's standing words (decisions.md, 2026-11-18): "Don't let asking me for approval slow you down, especially not for something as trivial as words." So never ask about wording inside an approved format. Batch every ask. The Sunday batch is an email from the mirror Gmail (the Gmail connector) to Nick's own address (the userEmail Claude Code is given; never write it into the repo). Keep it to one numbered list, about ten items, each with what, where, when and the exact text or a link to the exact video. He replies "no 3" or "3: change X"; anything not vetoed by Monday goes out. An approved item that hasn't gone out in seven days comes back once for a fresh yes.
+
+## Hard limits
+
+These protect the app and Nick's accounts. They aren't preferences; breaking one can get the app pulled or an account banned.
+
+1. **Agents post only what Nick approved,** from his signed-in Chrome (Claude in Chrome), at a human pace: X, TikTok, Instagram, YouTube and Reddit (Nick, Dec 1). They never sign in as him, type a password, create accounts, run bots (no automated likes, follows, comments or DMs) or use second accounts. If a platform asks for a login, a code or a captcha, stop and tell Nick.
+2. **Ratings come only through Apple's own prompt.** Never ask for five stars, never trade a code or anything else for a rating, never show the prompt only to happy users (App Review guidelines 3, 5.6.1, 5.6.3).
+3. **Store metadata:** no prices in screenshots; no other app's name in the subtitle or keyword field (2.3.7). Other apps can be named in the description's import and export lines with the non-affiliation note, as today.
+4. **Every claim is true of the shipped app.** Check research/06-app-facts-from-code.md. Pro features say Pro. No made-up reviews, numbers, users or testimonials.
+5. **Paid posts are disclosed** (#ad or the platform's paid-partnership label), and a paid boost uses audio cleared for ads.
+6. **Never put Nick's personal details** (address, phone, personal email) into an outside service or a draft. Middlebury, his school, can be named in public (Nick, Dec 1). The public contact is support@christoforakis.com.
+7. **Never publish** `DJ notes.segue.json` or `DJ notes.enriched.segue.json` (his real library).
+8. **Reddit is careful territory,** even though Nick lets agents post there (Dec 1: "the less work I have to do the better"). His account is six years old with plenty of karma. Post only approved items; put "I made this" in the first line of anything about Starhop; follow each subreddit's rules and ask moderators where they require it; and mostly ask and answer as a beginner learning to mix, mentioning Starhop only when it truly answers the question. At most one Starhop post per subreddit every few weeks. A ban there sticks to his name.
+
+## Rules loosened on 2026-12-01 (Nick's words)
+
+Older docs (strategy-2026-11-29.md, strategy.md, short-videos.md, the brief) still carry these; this page wins.
+
+- **Agents may post (Dec 1),** from Nick's Chrome, approved items only, Reddit included. See hard limit 1.
+- **Music in videos: allowed.** Nick: "nobody follows that rule... we mustn't cripple ourselves by adhering to arbitrary restrictions." Real transitions with real songs are the content. Mechanics that still matter: TikTok Business accounts can only use the Commercial Music Library, so Nick's accounts are Creator accounts; a paid boost needs cleared audio; TikTok LIVE mutes copyrighted music. The worst case for an organic post is a muted clip.
+- **djay and the tagline.** Nick: "nobody really uses djay Pro, so we don't need to change our tagline." "Know what to play next" stays. Don't rewrite positioning in reaction to a competitor's launch.
+- **"Proven" isn't banned.** The site and store already use it. Use whatever reads naturally; DJs mostly say "worked", "mixes well", "goes with".
+- **Other DJ apps can be named in content** when it helps a DJ ("for rekordbox users", "works beside djay"). Never trash-talk, never in the subtitle or keywords, never their logos.
+- **Album art:** the Star Map has none. In close-ups of a Song page, blur covers if a shot will be boosted with money; in organic posts it's a judgment call, and nobody has been penalized for it that we know of.
+
+## Nick's taste rules (from his notes, several said twice)
+
+- Professional, never AI-made. "Really clean and professional, but not vibecoded claude-y."
+- App footage and real DJ footage are the only pictures. No generated people, scenes, voices, AI art or stock.
+- Captions sit directly on the picture, with a subtle drop shadow at most. No plates, bars, boxes or glow behind text ("looks like a powerpoint").
+- The nebula from the app's Star Map is the signature. No radial, symmetric gold-star emblems (they read as religious to him). Stars look like Starhop's own stars, never four-pointed sparkles or lens flares.
+- Social cuts: the drop lands within 5 seconds. Trailers and ads: the camera only flies forward.
+- A new kind of promo piece goes past Nick before release. The art director gates every visual.
+
+## The week
+
+| Day | Who | What |
+|---|---|---|
+| Monday | Agents | The five numbers to Nick (template below). Read the week's forum threads and comments; pick 3 threads worth his answer and write him notes (facts and gist, not a finished post). Pick the week's songs and requests for episodes. |
+| Once a week | Nick | Films about an hour in one sitting on his FLX4, face and voice: four episodes' worth. At parties, a friend films. Drops files in the folder agents name. |
+| Wed to Fri | Agents, art director | Cut 4 episodes, captions in Nick's voice, search words, hashtags, campaign link. The AD gates each at phone size. |
+| Saturday | Agents | Assemble the Sunday email: every post, reply, comment and message for the week, numbered, with exact text. |
+| Sunday | Nick | Replies to the email with vetoes (about 15 minutes). Agents post the rest from his Chrome on schedule. |
+| Daily | Agents | Check comments, reviews and ranks. Draft replies. Only something urgent (a bad review, a viral comment, a moderator reply) reaches Nick, by email. |
+
+During finals (Dec 14 to 18) Nick's week is the Sunday email only; agents keep queued episodes posting. Winter break (Dec 19 to Jan 10) is his main filming window.
+
+## The Monday note (five lines, nothing else)
+
+```text
+Week of [date]
+Downloads: [n] ([+/-] vs last week). Top sources: [search n, web n, campaign x n]
+Store page conversion from search: [x.x%]
+Ratings: [n total, avg x.x] ([+n] this week)
+Trial starts: [n] ([x%] of downloads). Codes redeemed: [code n, ...]
+Best and worst this week: [the post or channel that moved the most, and the one that did nothing]
+```
+
+Numbers come from App Store Connect through the lead (Analytics: Acquisition, Sources and campaigns; Subscriptions; Offer codes). Video numbers come from each platform's own analytics, which Nick can screenshot or agents read if he grants access; the metric is sends and saves per 1,000 views.
+
+## The log
+
+Every item that goes out gets one line in `docs/marketing/log.md` (create it on the first post): date, what, where, link, campaign token, who approved. Nothing goes out twice, and the Monday note can trace results to posts.
+
+## Campaign links and offer codes
+
+- **Campaign link:** `https://apps.apple.com/app/apple-store/id6835251078?pt=[PROVIDER_TOKEN]&ct=[CAMPAIGN]&mt=8`. The lead gets the provider token from App Store Connect. One `ct` per place: `tiktok-nick`, `ig-nick`, `yt-nick`, `tiktok-starhop`, `web`, `reddit-[sub]`, `discord-[server]`, `creator-[name]`, `press-[outlet]`, `campushub`, `sharecard`. Apple shows a campaign once it has 5 first-time downloads.
+- **Offer codes** (the lead creates them in App Store Connect; launch-plan.md has the full program):
+  - `STUDENT` (public): the current student terms, so nobody has to email. Track redemptions.
+  - One per creator for their audience, one per creator for themselves (free year or lifetime), `FOUNDINGDJ` for early testers. No club codes: Nick says DJs adopt tools as individuals and a couple of friends (Dec 1).
+  - Custom code names appear in sales reports, so each code is its own attribution.
+  - Redemption: in Starhop, About or the Library's More menu, Redeem Code. Put that in every message carrying a code.
+
+## Scheduled tasks to set up after Nick's yes
+
+| Task | When | What it does |
+|---|---|---|
+| Pulse | Daily, 8am | Read DJ forums (djay community, DJ TechTools, Digital DJ Tips comments), Reddit through PullPush (api.pullpush.io) and alert emails; flag threads and comments worth answering |
+| Rank check | Daily | App Store web search for: starhop, dj set planner, dj transition map, dj transitions, dj planner, set planner, harmonic mixing, dj notes, setlist, tracklist, key finder, bpm key, dj requests, camelot wheel, transition map. Log positions |
+| Monday note | Mondays, 9am | The five lines above |
+| Competitor watch | Weekly | New DJ planner apps and updates; djay, rekordbox and Serato feature news |
+
+## Tools
+
+- **App Store Connect** through the lead (analytics, codes, store changes).
+- **The App Store's web search** for ranks (no account).
+- **PullPush** (api.pullpush.io) to read Reddit posts and subreddit sizes; Reddit itself blocks automated reading.
+- **Gmail connector** (the mirror Gmail): the Sunday email and urgent notes to Nick; approved outreach.
+- **Claude in Chrome** in Nick's signed-in Chrome: posting approved items, and the platforms' own schedulers (TikTok Studio, Meta Business Suite, YouTube Studio, X). Instagram may need Nick to fix its login first (Dec 1).
+- **Nick OS** is optional; its writes failed on Dec 1.
+- **Grok** (Nick's) for an optional daily X digest; agents write the prompt, Nick sets it up.
+- **Codex** for rote code work (see HANDOFF.md).
+
+## Writing as Nick
+
+Captions, replies and emails go out under his name, so write them in his voice: the `my-writing-style` skill. In short: point first, short sentences, contractions, plain words, dry humor now and then, no em or en dashes (a hyphen, comma or parentheses instead), no "AI", "algorithm", "delve", "elevate", "game-changer" or any of the profile's banned words, no exclamation-mark runs. Emails open "Hi [name]," and sign off "Best," then "Nick". He's a college DJ talking to DJs; never sound like a brand.

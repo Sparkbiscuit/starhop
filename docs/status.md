@@ -11,7 +11,10 @@ Newest at the top.
   - Committed: the rating star (f676d41), Booth v3.1 (6446f6a), and the take director (Codex, reviewed, merged).
   - Checks: verify --quick passed on d69fdce; Release builds compile for iOS and the Mac; BoothTests, BoothLiveActivityTests and EditingTests pass on starhop-phone.
   - EditingTests had failed twice on the star. The star was fine: as its Form row's only accessibility element it reports the row's frame, so the helper's tap missed the star's circle. The helper now aims from the row's leading edge (50ff08a).
-  - The art director has the go to gate Booth v3.1 and the star. Next: its fixes, the merge, then the App Previews (take director) and screenshots on that build (HANDOFF.md, "Your first job").
+  - The art director's gate sent Booth back with three fixes, passed the star, and found that the sync flash didn't record (a 120 Hz refresh, and `recordVideo` writes only on change). Both are fixed: the flash holds 50 ms (c2149a8, checked with the new `Tools/video/take.sh`) and the Booth fixes went through Codex (4556f7a). The takes moved to App Preview v3 at 126 BPM (f6e5ba5).
+  - Checks on 58e67a6: verify --quick passed, Release builds compile for iOS and the Mac, and the Booth and editing UI tests pass. The art director is reshooting and cutting the previews.
+- **The share card moves to 1.0.2,** right behind 1.0.1 (Nick's yes, relayed by the marketing session; docs/milestones.md). The art director designs it after 1.0.1's previews and screenshots.
+- **The marketing playbook is merged** (8fbcff3): `docs/marketing/playbook/` and `docs/marketing/social/`.
 - **Cleanup:** 129 merged branches and five old worktrees deleted, old gate shots, logs and pre-1.0 archives removed from build/ (about 5.8 GB). Kept: build/music, build/storeshots, build/verify, the 1.0 store archive (1.0-1171), the build caches, shots/ (the art bar's references). The two unmerged branches stay: `perf-scale` and `analyzer-previews-300-wip` (was worktree-agent-ac0ac45cd79391d8f).
 
 ## 2026-11-29, evening: store admin while the sync soak finishes

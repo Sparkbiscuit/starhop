@@ -30,16 +30,28 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 - The three-star hop is retired everywhere: the icon tile on Plans and the Map's welcome, section symbols on the empty Library and set, and no mark in the inspector.
 - `asc.py iap-image`. The three purchases' promotional images are uploaded (PREPARE_FOR_SUBMISSION), so they go to review with 1.0.1.
 
-**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, at d69fdce, not merged into main):
+**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, at 58e67a6, not merged into main):
 - **f676d41, the rating star:** one star lit a point at a time replaces the flames everywhere; the Mac's Rating menu says "%lld of 5".
 - **6446f6a, Booth v3.1:** the map band, the cue sheet, the note in italics, unlabelled options, and Mixed In as a springy crossfader. Codex built it. Its strings are approved in `Tools/strings/approved.txt`.
 - **50ff08a, a UI-test fix:** the star is its Form row's only accessibility element, so the element reports the whole row's frame, and the tap helper now aims from the row's leading edge. The star itself was fine.
 - **d69fdce, the take director, merged:** `-StarhopTake` and its flags (`App/Debug/TakeDirector.swift`, `TakeTiming` in StarhopCore). Codex built it; I reviewed it.
-- **Checked on d69fdce:**
+- **The art director's gate on d69fdce** sent Booth back with three fixes, passed the star, and found that the sync flash didn't record. All of it is in:
+  - **c2149a8:** the flash holds 50 ms, because `recordVideo` writes a frame only when the screen changes. The cap's spring starts 0.15 s before the drop.
+  - **9e112de, `Tools/video/take.sh`:** records one take on the demo library and reports the flash, beat 0 and the longest gap.
+  - **4556f7a, the Booth fixes (Codex):**
+    1. iPhone landscape shows Up Next without scrolling: the band gives way, the fader is 72 pt and Back and Request 52 pt.
+    2. Every title sits on the content column; an empty time cell had collapsed.
+    3. Now's title shrinks to 85%, then wraps to two lines.
+    4. Option titles shrink before they wrap.
+  - **f6e5ba5, the takes on App Preview v3** at 126 BPM (jot-flames Saves on bar 9, song scrolls to Mixes Into, route runs from Velvet Static). video.md has the lines (58e67a6).
+- **Checked on 58e67a6:**
   - `Tools/verify.sh --quick` passed. pkg-core's first try missed only `ImportMatchingScaleTests`, the timing test that misses under load.
   - Release builds compile for iOS and the Mac.
   - BoothTests, BoothLiveActivityTests and EditingTests pass on starhop-phone.
-- **The art director has the go** (Dec 1, late afternoon) to gate Booth v3.1 and the star from that worktree. It also has the take director's launch lines, and the one timing call left to it: in booth-mix the cap's spring against "arc 2 frames before bar 7".
+- **The art director** (Dec 1, evening):
+  - It shot sky-arrive, the set and One Song on shots-max and the iPad 13.
+  - It's reshooting the Booth fixes, then Jot, song, route and Booth on both devices, and cutting the preview edit.
+  - **Open:** through `take.sh`, `-StarhopMapMode onesong -StarhopFocus Glasshouse` draws no tree on shots-max; frames stop about 5 s after launch. A plain launch draws it by 12 s, and the iPad 13 draws it. The art director uses a still for that bar; the throwaway first launch's state is the likely cause.
 
 **Decided today, for 1.0.1:**
 - Nick approved Booth v3.1 and the rating star.
@@ -54,12 +66,12 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all that is finished, deploy it, put it on the App Store". Take that as his yes for 1.0.1's store build and submission once the art director has passed everything. Ask him one line before you submit: manual or automatic release. 1.0 used manual.
 
 **Steps, in order:**
-1. **Finish Booth v3.1 on `release-1.0.1`.** It's committed, verified and UI-tested (above).
-   - The art director is shooting its own gate set from that worktree. It's ruling on Codex's departures from the mocks: a 96 pt fader field, 64 pt Back and Request, and on short landscape screens the band scrolls with the cue sheet. Its findings come to you, or land in `docs/status.md`.
-   - Make its fixes. When it passes, merge `release-1.0.1` into main, remove the codex-101 worktree (`git worktree remove`; the cleanup script only handles `agent-*`), and run `Tools/cleanup-worktrees.sh`.
+1. **Finish Booth v3.1 on `release-1.0.1`.** The gate's fixes are in, verified and UI-tested (above). The art director is reshooting the frames they touch.
+   - If it passes, merge `release-1.0.1` into main, remove the codex-101 worktree (`git worktree remove`; the cleanup script only handles `agent-*`), and run `Tools/cleanup-worktrees.sh`.
+   - If not, make its fixes (Codex for anything sizeable) and repeat: verify, the three UI test classes, then its reshoot.
 2. **Upload an internal TestFlight build** of the merged main, for Nick to try the new Booth and star. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
-3. **The take director is built** and merged into release-1.0.1 (`docs/marketing/store/video.md`, "The take director", has the launch lines as built). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat, with a one-frame white flash two beats before beat 0 for the edit to sync on.
-   - If the art director wants the booth-mix cap timed differently, it's `faderTravel` in `BoothCrossfader`'s `.takeDirector` call.
+3. **The take director is built** and on release-1.0.1, on App Preview v3's beat map at 126 BPM (`docs/marketing/store/video.md`, "The take director", has the launch lines and v3's bars). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat, with a 50 ms white flash two beats before beat 0 for the edit to sync on. `Tools/video/take.sh` records one take.
+   - If the art director wants the booth-mix cap timed differently, it's `faderTravel` in `BoothCrossfader`'s `.takeDirector` call (0.15 s now).
 
    Then **the art director shoots on that build:**
    - the App Previews (storyboard v3, music v3), and the Jot Saved capture they still need;
@@ -79,10 +91,22 @@ The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all t
      - publish the Mac's accessibility labels (the draft is saved) once the Mac version is out.
 5. **Store build and submit:** `upload-testflight.sh --store`, attach it to both 1.0.1 versions, check the draft, submit. Nick does any sign-in.
 
+## Then 1.0.2: the share card
+
+Nick wants the share card shipped now, not in 1.1. The marketing session relayed his words on Dec 1: "The share card can ship literally tomorrow if we want it to". I put it in **1.0.2, submitted the day 1.0.1 is approved,** so 1.0.1's recorded screens stay put; the art director designs both. The spec is in `docs/milestones.md`, "1.0.2: the share card"; why it matters is in `docs/marketing/playbook/strategy.md`, section 9.
+1. **The art director designs it** after 1.0.1's previews and screenshots (it has the ask): a mock and `docs/design/share-card.md`.
+2. **Codex builds it** from that spec, on a branch cut from main after 1.0.1 merges. The likely pieces:
+   - an `ImageRenderer` of a route or a set in the Star Map's drawing;
+   - a `ShareLink` from the route and the set page;
+   - "Made with Starhop" and the store link;
+   - no album art.
+   New strings go into `Tools/strings/approved.txt`.
+3. **The gate, an internal TestFlight build for Nick, then `--store` and submit.** It's a new version, so ask Nick for his yes per version and for manual or automatic release.
+
 ## The sessions you work with
 
 - **The art director:** a standing Claude session that owns every visual: frames, video, store art, the site's look, and the gate on every screen a user sees. It works on branch `ad/m3-design` in `.claude/worktrees/ad-m3`, and you merge that branch into main. Nick is replacing it too. Its successor starts from its own handoff, `docs/handoff/art-director-2026-12-01.md` (if the path differs, look in `docs/handoff/`).
-- **The marketing lead:** new; it starts from the brief above.
+- **The marketing lead:** a standing Claude session ("Starhop marketing strategy"), running from the brief above. Its playbook is merged on main (`docs/marketing/playbook/`, `docs/marketing/social/`), and it commits on branch `marketing/playbook` in `.claude/worktrees/marketing`. You merge that branch when it asks, never during an upload, archive or verify. Its social profile art hasn't been through the art director's gate.
 - **Codex** (OpenAI's coding agent) for rote and well-specified code. Nick is happy to spend that plan freely.
   - The CLI is `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`. Run it as `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write --add-dir <repo>/.git -C <worktree> -o <report.md> - < <prompt.md>` in the background.
   - Give it a worktree of its own, a spec file, exact files and house rules, and tell it not to commit.
