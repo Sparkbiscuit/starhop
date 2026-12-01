@@ -53,7 +53,11 @@ The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all t
    - The art director shoots its own gate set from that worktree and rules on Codex's departures from the mocks: a 96 pt fader field, 64 pt Back and Request, and on short landscape screens the band scrolls with the cue sheet.
    - Make its fixes. When it passes, merge `release-1.0.1` into main and run `Tools/cleanup-worktrees.sh`.
 2. **Upload an internal TestFlight build** of the merged main, for Nick to try the new Booth and star. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
-3. **The art director shoots on that build:**
+3. **The take director comes first** (`docs/marketing/store/video.md`, "The take director"). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat. The art director won't shoot the previews without it; that was my call.
+   - If branch `take-director` exists, Codex built it from release-1.0.1. Review it, run verify, and merge it into release-1.0.1.
+   - If not, give Codex `docs/handoff/codex-take-director-prompt.md` in a worktree cut from release-1.0.1, on branch `take-director`.
+
+   Then **the art director shoots on that build:**
    - the App Previews (storyboard v3, music v3), and the Jot Saved capture they still need;
    - the store screenshots for iPhone, iPad and Mac, recaptured with the star;
    - Frame B;
