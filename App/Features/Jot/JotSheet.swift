@@ -17,7 +17,7 @@ import UIKit
 /// for a mashup work too). With From picked and Into empty, Into opens on the library's best matches for
 /// From, with the words that say why.
 ///
-/// Once both are picked, flames and a note are optional; Save (⌘Return, or Return in the note) saves it
+/// Once both are picked, a rating and a note are optional; Save (⌘Return, or Return in the note) saves it
 /// and closes, and the window says "Saved" with a way to see it on the Star Map. Text in From with nothing
 /// picked can be kept as an idea instead. One undo takes the whole jot back, songs it added included.
 ///
@@ -682,7 +682,7 @@ struct JotSheet: View {
         savesAsHeard ? .listenHeardNote(Date().formatted(.dateTime.month(.abbreviated).day())) : .jotNotePrompt
     }
 
-    /// Flames, Into's key and Mashup as words, and a note in the system's own field, once both songs are
+    /// A rating, Into's key and Mashup as words, and a note in the system's own field, once both songs are
     /// in, under the mix check's line (docs/design/rows.md, 6).
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -692,16 +692,15 @@ struct JotSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("jot.mixCheck")
             }
-            // Flames, then Into's key and Mashup: on one line where they fit (iPad, the Mac), under the
-            // flames on a phone, so nothing pushes the sheet past the screen.
+            // The rating, Into's key and Mashup share one line where they fit.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 16) {
-                    FlameRating(rating: rating) { rating = $0 }
+                    RatingStar(rating: rating) { rating = $0 }
                     Spacer(minLength: 0)
                     pairOptions
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    FlameRating(rating: rating) { rating = $0 }
+                    RatingStar(rating: rating) { rating = $0 }
                     HStack(spacing: 20) {
                         pairOptions
                         Spacer(minLength: 0)
@@ -1046,7 +1045,7 @@ struct JotSheet: View {
         if let id = request.fromSongID, let song = library.song(id) {
             from = JotPick(song: song, source: .library)
             if let toID = request.toSongID, toID != id, let next = library.song(toID) {
-                // Try Next: both songs are in, so the flames and the note are next.
+                // Try Next: both songs are in, so the rating and the note are next.
                 into = JotPick(song: next, source: .library)
                 focus = nil
             } else {

@@ -303,7 +303,7 @@ private struct SongTryNext: View {
         }
     }
 
-    /// The Mixes Into row, with the band line where its relation and flames would be (rows.md, 4): the art,
+    /// The Mixes Into row, with the band line where its relation and rating would be (rows.md, 4): the art,
     /// the names, "Should work: 115 to 128 BPM …"; trailing, the key's code and BPM. On the night, no card.
     private func row(_ suggestion: MixSuggestion) -> some View {
         let other = suggestion.song

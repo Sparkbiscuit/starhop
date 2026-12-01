@@ -294,7 +294,7 @@ enum SoakDriver {
         case "1":
             let one = Song(id: jotFrom, title: "Soak \(runTag) Jot One", artist: "Soak")
             let two = Song(id: jotTo, title: "Soak \(runTag) Jot Two", artist: "Soak")
-            // As Jot saves: the new songs, then the transition, an idea with no flames.
+            // As Jot saves: the new songs, then the transition, an unrated idea.
             let added = try editor.addSongs([one, two])
             let from = added.songIDs[one.id] ?? one.id, to = added.songIDs[two.id] ?? two.id
             let details = Transition(from: from, to: to, notes: "", status: .idea, source: .manual)
@@ -391,7 +391,7 @@ enum SoakDriver {
         return nil
     }
 
-    /// As the flames do (`LibraryActions.setRating`): rating an idea makes it Tested.
+    /// As the rating star does (`LibraryActions.setRating`): rating an idea makes it Tested.
     private static func rate(_ rating: Int, _ editor: LibraryEditor) throws {
         let step = try editor.editTransition(id: transitionID) { transition in
             transition.rating = Rating(rating)

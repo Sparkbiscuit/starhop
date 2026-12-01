@@ -265,14 +265,14 @@ struct MixCheckSummary: View {
 }
 
 /// A row's mark in the Library's Fits filter, after the artist: the band as a word, or for a proven link its
-/// flames (its status, "Idea", while it has none).
+/// rating (its status, "Idea", while it has none).
 struct LibraryFitMark: View {
     let result: MixCheckResult
 
     var body: some View {
         if result.band == .proven, let transition = result.transition {
             if transition.rating.value > 0 {
-                Flames(transition.rating.value)
+                RatingStarMark(transition.rating.value)
             } else {
                 Text(verbatim: MapText.status(transition))
                     .font(.caption.weight(.medium))

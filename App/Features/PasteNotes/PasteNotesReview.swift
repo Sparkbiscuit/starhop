@@ -307,7 +307,7 @@ struct NoteCover: View {
 
 // MARK: - A transition
 
-/// One transition the notes make: from, an arrow (a cross for a mashup), into, and its flames; under it the
+/// One transition the notes make: from, an arrow (a cross for a mashup), into, and its rating; under it the
 /// notes, or why it isn't a transition (an end that isn't a song is kept as an idea).
 private struct NoteLinkRow: View {
     struct End {
@@ -380,7 +380,7 @@ private struct NoteLinkRow: View {
                 .font(.body)
                 .foregroundStyle(isKept ? Color.primary : Color.ink2)
                 Spacer(minLength: 8)
-                Flames(link.rating)
+                RatingStarMark(link.rating)
             }
             if let caption {
                 Text(caption)

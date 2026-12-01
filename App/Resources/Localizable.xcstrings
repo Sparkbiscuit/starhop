@@ -2354,7 +2354,7 @@
       }
     },
     "command.rating" : {
-      "comment" : "Transition menu submenu: the flames.",
+      "comment" : "Transition menu submenu for the rating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2365,38 +2365,26 @@
         }
       }
     },
-    "command.rating.flames" : {
-      "comment" : "Transition menu, Rating submenu, keys 1 to 5 (\"3 Flames\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Flame"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Flames"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "command.rating.none" : {
-      "comment" : "Transition menu, Rating submenu, key 0: clears the flames.",
+      "comment" : "Transition menu, Rating submenu, key 0 clears the rating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Rating"
+          }
+        }
+      }
+    },
+    "command.rating.ofFive" : {
+      "comment" : "Transition menu, Rating submenu, keys 1 to 5 (\"3 of 5\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of 5"
           }
         }
       }
@@ -7566,7 +7554,7 @@
       }
     },
     "rating.spoken" : {
-      "comment" : "VoiceOver for a transition's flames.",
+      "comment" : "VoiceOver for a transition's rating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9784,7 +9772,7 @@
       }
     },
     "transition.rating.none" : {
-      "comment" : "VoiceOver for the flames when a transition has none, said where \"Rated 3 of 5\" would be.",
+      "comment" : "VoiceOver for an unrated transition, said where \"Rated 3 of 5\" would be.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9808,7 +9796,7 @@
       }
     },
     "transition.section.howItWent" : {
-      "comment" : "Transition editor: the section holding the flames, the status and the technique.",
+      "comment" : "Transition editor: the section holding the rating, status and technique.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

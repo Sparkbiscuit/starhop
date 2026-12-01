@@ -176,8 +176,8 @@ command.moveUp
 command.newChain
 command.newSet
 command.rating
-command.rating.flames
 command.rating.none
+command.rating.ofFive
 command.removeFromChain
 command.removeFromSet
 command.rename

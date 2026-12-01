@@ -68,8 +68,10 @@ struct BoothMetrics {
     var now: CGFloat { size == .tabletop ? (44 * scale).rounded() : pick(40, 56, landscape: 32) }
     var upNext: CGFloat { pick(32, 44, landscape: 27) }
     var cues: CGFloat { pick(28, 36, landscape: 24) }
-    /// Up Next's how (technique, bars, flames) and its note.
+    /// Up Next's how (technique, bars, rating) and its note.
     var note: CGFloat { pick(20, 26, landscape: 17) }
+    var upNextRatingWidth: CGFloat { note * (19.5 / 20) }
+    var optionRatingWidth: CGFloat { 15 }
     var optionTitle: CGFloat { pick(23, 28, landscape: 20) }
     /// Could Work's titles are two smaller than Proven's, so a guess never looks like your own work.
     var predictedTitle: CGFloat { pick(21, 26, landscape: 18) }
@@ -259,27 +261,18 @@ struct BoothBPM: View {
     }
 }
 
-/// Flames at Booth size, gold: the one other gold besides Mixed In, since flames are gold everywhere.
-struct BoothFlames: View {
+/// The rating star on the capitals of Booth's line (docs/design/rating-mark.md).
+struct BoothRatingMark: View {
     let rating: Int
-    let size: CGFloat
-
-    /// Nonisolated, as `Flames` does it: a closure written in `body` is main-actor isolated, and SwiftUI
-    /// can lay a row out off the main thread.
-    private nonisolated static func flame(_: Int) -> Image {
-        Image(systemName: "flame.fill")
-    }
+    let width: CGFloat
+    let lineSize: CGFloat
 
     var body: some View {
         if rating > 0 {
-            HStack(spacing: 1) {
-                ForEach(0..<min(rating, 5), id: \.self, content: Self.flame)
-            }
-            .font(.booth(size, weight: .semibold))
-            .foregroundStyle(.starGold)
-            .fixedSize()
-            .accessibilityElement()
-            .accessibilityLabel(Text(.ratingSpoken(rating)))
+            // The same cap-height alignment as the gutter star.
+            let lift = lineSize * 0.35
+            RatingStarMark(rating, width: width)
+                .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + lift }
         }
     }
 }

@@ -11,9 +11,9 @@ import AppKit
 /// another label (Nick, build 143: "the labels are overlapping a bit"). Three styles, by the room there is:
 ///
 /// - **full:** the status glyph (a mashup, an idea or a heard one), how the keys and tempos relate, and the
-///   flames, as the pill always was;
-/// - **compact:** the status glyph and the flames;
-/// - **mark:** the flames and their number, or the status glyph on a line with none.
+///   rating star, as the pill always had its rating;
+/// - **compact:** the status glyph and the rating star;
+/// - **mark:** the rating star alone, or the status glyph on an unrated line.
 ///
 /// The pill is drawn in exactly the box the layout placed (`size`), so what was checked for room is what's
 /// on screen; its type follows Dynamic Type, which is why the sizes are measured (`MapEdgeLabelSizing`)
@@ -24,6 +24,7 @@ struct MapEdgePill: View {
     let to: Song
     let style: MapLineLabel.Style
     let size: CGSize
+    let ratingWidth: CGFloat
 
     var body: some View {
         content
@@ -43,25 +44,18 @@ struct MapEdgePill: View {
             HStack(spacing: 6) {
                 if let glyph = MapEdgeLabelSizing.statusGlyph(transition, always: false) { glyphView(glyph) }
                 RelationWords(from: from, to: to, transition: transition, font: .caption2)
-                Flames(transition.rating.value)
+                if transition.rating.value > 0 { RatingStarMark(transition.rating.value, width: ratingWidth) }
             }
         case .compact:
             HStack(spacing: 4) {
                 if let glyph = MapEdgeLabelSizing.statusGlyph(transition, always: transition.rating.value == 0) {
                     glyphView(glyph)
                 }
-                Flames(transition.rating.value)
+                if transition.rating.value > 0 { RatingStarMark(transition.rating.value, width: ratingWidth) }
             }
         case .mark:
             if transition.rating.value > 0 {
-                HStack(spacing: 2) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 11 * MapEdgeLabelSizing.textScale, weight: .semibold))
-                        .foregroundStyle(Color.starGold)
-                    Text(verbatim: "\(transition.rating.value)")
-                        .font(.caption2.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(Color.ink2)
-                }
+                RatingStarMark(transition.rating.value, width: MapEdgeLabelSizing.markWidth)
             } else if let glyph = MapEdgeLabelSizing.statusGlyph(transition, always: true) {
                 glyphView(glyph)
             }
@@ -79,6 +73,8 @@ struct MapEdgePill: View {
 /// fonts the pill draws in, a little generously, so the layout's check for room is the pill's.
 @MainActor
 enum MapEdgeLabelSizing {
+    static let markWidth: CGFloat = 11
+
     /// How much the system's caption text has grown past its default: 1 on the Mac, which has no Dynamic
     /// Type, and at the default size on iOS.
     static var textScale: CGFloat {
@@ -90,7 +86,7 @@ enum MapEdgeLabelSizing {
     }
 
     /// The status glyph a label shows: `always` for the styles with nothing else to say on an unrated line.
-    /// The full style leaves a tested or played line to its flames and chips, as the pill always did.
+    /// The full style leaves a tested or played line to its rating and chips.
     static func statusGlyph(_ transition: StarhopCore.Transition, always: Bool) -> String? {
         if transition.kind == .mashup { return "arrow.triangle.merge" }
         switch transition.status {
@@ -102,10 +98,10 @@ enum MapEdgeLabelSizing {
     }
 
     /// The three sizes for one line, in points (the layout's, which a label's type doesn't scale with).
-    static func sizes(transition: StarhopCore.Transition, from: Song, to: Song) -> MapLabelSizes {
+    static func sizes(transition: StarhopCore.Transition, from: Song, to: Song, ratingWidth: CGFloat) -> MapLabelSizes {
         let s = Double(textScale)
-        let rating = transition.rating.value
-        let flames = rating > 0 ? Double(rating) * (11 * s * 0.95 + 1) - 1 : 0
+        let rated = transition.rating.value > 0
+        let star = rated ? Double(ratingWidth) : 0
         let glyph = 13 * s
         func glyphs(_ always: Bool) -> Double { statusGlyph(transition, always: always) == nil ? 0 : glyph }
 
@@ -117,13 +113,12 @@ enum MapEdgeLabelSizing {
             let present = parts.filter { $0 > 0 }
             return present.reduce(0, +) + spacing * Double(max(0, present.count - 1))
         }
-        let fullWidth = 20 + row([glyphs(false), relation, flames], spacing: 6)
-        let compactWidth = 16 + row([glyphs(transition.rating.value == 0), flames], spacing: 4)
-        let digit = 7 * s
-        let markWidth = 16 + (rating > 0 ? 11 * s * 0.95 + 2 + digit : glyph)
+        let fullWidth = 20 + row([glyphs(false), relation, star], spacing: 6)
+        let compactWidth = 16 + row([glyphs(!rated), star], spacing: 4)
+        let markWidth = 16 + (rated ? Double(Self.markWidth) : glyph)
 
-        let full = MapSize(width: ceil(max(fullWidth, 44)), height: ceil(14 + wordsHeight))
-        let compact = MapSize(width: ceil(max(compactWidth, 28)), height: ceil(12 + 11 * s))
+        let full = MapSize(width: ceil(max(fullWidth, 44)), height: ceil(max(14 + wordsHeight, star)))
+        let compact = MapSize(width: ceil(max(compactWidth, 28)), height: ceil(max(12 + 11 * s, star)))
         let mark = MapSize(width: ceil(max(markWidth, 26)), height: ceil(8 + 11 * s))
         // Each style is never wider or taller than the one above it, so a tighter fit never needs more room.
         let clampedCompact = MapSize(width: min(compact.width, full.width), height: min(compact.height, full.height))

@@ -10,7 +10,7 @@ import SwiftUI
 struct SongRow: View {
     let song: Song
     /// While the Library fits a song: what the mix check says about this one after it, shown after the
-    /// artist (the band, or a proven link's flames).
+    /// artist (the band, or a proven link's rating).
     var fit: MixCheckResult?
     /// In the Couldn't Read list: why its music file wasn't read, after the artist ("Dom Dolla · File not
     /// found"). Its context menu then leads with the file's action.

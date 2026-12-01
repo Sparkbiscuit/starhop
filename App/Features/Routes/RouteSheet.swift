@@ -323,8 +323,8 @@ struct RouteSheet: View {
         guard let saved = hop.savedStatus else { return .new(check) }
         let transition = library.graph.outgoing[hop.from]?.first(where: { $0.to == hop.to })?.transition
         return saved.status == .idea
-            ? .idea(flames: saved.flames, transition: transition)
-            : .proven(flames: saved.flames, transition: transition)
+            ? .idea(rating: saved.rating, transition: transition)
+            : .proven(rating: saved.rating, transition: transition)
     }
 
     // MARK: - The gutter's line
@@ -521,10 +521,10 @@ private struct RoutePair: Hashable {
 }
 
 extension Route.Hop {
-    /// The saved transition's status and flames, when this hop is one.
-    fileprivate var savedStatus: (status: TransitionStatus, flames: Int)? {
+    /// The saved transition's status and rating, when this hop is one.
+    fileprivate var savedStatus: (status: TransitionStatus, rating: Int)? {
         for reason in reasons {
-            if case let .savedTransition(_, flames, status, _) = reason { return (status, flames) }
+            if case let .savedTransition(_, rating, status, _) = reason { return (status, rating) }
         }
         return nil
     }
@@ -972,14 +972,13 @@ private struct RouteGapLine: View {
 
 // MARK: - Between two songs
 
-/// The hop between two songs, under the title column. A proven link reads its relation in words and its
-/// flames ("Key +1, +1.6%" 🔥🔥🔥); a new one the mix check's word in its band colour, then the relation
-/// ("Should work, key +1, +0.8%"), with Jot trailing in gold; an idea reads like a proven link without the
-/// solid line. No chips.
+/// The hop between two songs, under the title column. A proven link shows its relation in words
+/// ("Key +1, +1.6%") beside its rating star. A new one leads with the mix check's word in its band colour,
+/// then the relation ("Should work, key +1, +0.8%"), with Jot trailing in gold. An idea uses a dashed line.
 private struct RouteHopLine: View {
     enum Link {
-        case proven(flames: Int, transition: StarhopCore.Transition?)
-        case idea(flames: Int, transition: StarhopCore.Transition?)
+        case proven(rating: Int, transition: StarhopCore.Transition?)
+        case idea(rating: Int, transition: StarhopCore.Transition?)
         case new(MixCheckResult?)
     }
 
@@ -1018,20 +1017,20 @@ private struct RouteHopLine: View {
     private var words: some View {
         if let from, let to {
             switch state {
-            case let .proven(flames, transition):
+            case let .proven(rating, transition):
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     RelationWords(from: from, to: to, transition: transition, wraps: type.wraps, font: .system(size: type.hop))
                         .layoutPriority(1)
-                    Flames(flames)
+                    RatingStarMark(rating)
                 }
-            case let .idea(flames, transition):
+            case let .idea(rating, transition):
                 // An idea says so, as the set page's line and the Song page's rows do: the relation, the bulb
-                // and "Idea" in `ink2`, then its flames. The dashed line alone read as a new link (the gate).
+                // and "Idea" in `ink2`, then its rating. The dashed line alone read as a new link (the gate).
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     RelationWords(from: from, to: to, transition: transition, wraps: type.wraps, font: .system(size: type.hop))
                         .layoutPriority(1)
                     ideaMark
-                    Flames(flames)
+                    RatingStarMark(rating)
                 }
             case let .new(check):
                 if let check, let band = MixCheckText.bandWord(check) {

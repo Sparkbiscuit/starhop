@@ -398,7 +398,7 @@ struct BoothScreen: View {
 
     /// The two columns' leading one: Now and Up Next. A line shows whole or not at all (the reshoot gate's
     /// send-back 1): where the column is too short for all of Up Next (iPhone landscape with Now on two
-    /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and flames, and
+    /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and rating, and
     /// a tap on it brings them back with the column scrolling. The title and the cues never go. The column
     /// ends `space(8)` above the bottom row, so the last line clears Mixed In's arc by more than 12pt. At
     /// accessibility sizes, and once Up Next is opened up, the column scrolls (`scrollingPlaying`).
@@ -888,8 +888,7 @@ struct BoothScreen: View {
     // MARK: - Options
 
     /// In the Set, Proven and Could Work: each label 14pt under the group before it (on iPhone), and the
-    /// rows under it with no dividers. Every row's flames column is as wide as the most flames in the list, so
-    /// the key and BPM keep one edge (rows.md, the rows send-back's reshoot, 4).
+    /// rows under it with no dividers. The key, BPM and rating line up in fixed columns.
     /// - Parameter firstTop: the space over the first label.
     /// - Parameter oneLine: the tabletop's flat half: no reasons, a guess's band word alone under its title.
     /// - Parameter pick: Up Next, kept in its place in its group and marked (the tabletop's flat half, with
@@ -900,15 +899,13 @@ struct BoothScreen: View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
         let hasSetNext = plan.setNext.flatMap { library.song($0.songID) } != nil
         let between = metrics.space(14)
-        let rated = (plan.setNext?.link.map { [$0] } ?? []) + plan.proven
-        let flameSlots = min(5, rated.map(\.rating.value).max() ?? 0)
         return VStack(alignment: .leading, spacing: 0) {
             if let next = plan.setNext, let song = library.song(next.songID) {
                 let isPick = next.songID == pick
                 optionLabel(.boothLabelInTheSet, metrics, top: firstTop)
                 BoothOptionRow(
                     song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID,
-                    oneLine: oneLine, flameSlots: flameSlots, isPick: isPick
+                    oneLine: oneLine, isPick: isPick
                 ) {
                     if isPick {
                         openPick(next.link)
@@ -925,7 +922,7 @@ struct BoothScreen: View {
                         let isPick = link.songID == pick
                         BoothOptionRow(
                             song: song, link: link, prediction: nil, metrics: metrics, isKeyed: keyedOption == link.songID,
-                            oneLine: oneLine, flameSlots: flameSlots, isPick: isPick
+                            oneLine: oneLine, isPick: isPick
                         ) {
                             if isPick {
                                 openPick(link)
@@ -944,7 +941,7 @@ struct BoothScreen: View {
                         let isPick = prediction.songID == pick
                         BoothOptionRow(
                             song: song, link: nil, prediction: prediction, metrics: metrics,
-                            isKeyed: keyedOption == prediction.songID, oneLine: oneLine, flameSlots: flameSlots,
+                            isKeyed: keyedOption == prediction.songID, oneLine: oneLine,
                             isPick: isPick
                         ) {
                             if isPick {

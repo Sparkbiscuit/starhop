@@ -4,7 +4,7 @@ import SwiftUI
 /// A saved transition on the Song screen (docs/design/rows.md, 4), on the night with no card, border or
 /// divider: the other song's art (44pt; it previews), its title (17 semibold) over its artists (14, `ink2`),
 /// then how the two relate in words (13, `ink2`); trailing, its key's code and BPM on one line and the
-/// flames under them, a gold star before the flames when it's starred. An idea keeps its bulb and "Idea", one
+/// the rating under them, a gold star before it when it's starred. An idea keeps its bulb and "Idea", one
 /// heard out its ear, a mashup the merge arrows and "Mashup", before the words. 9pt above and below.
 ///
 /// Tapping it opens the transition, to rate and edit it (docs/design/m1-screens.md, call 1): the sheet on
@@ -100,7 +100,7 @@ struct TransitionRow: View {
         .disabled(!player.canPlay(other))
     }
 
-    /// The names and the words, then the key, BPM and flames trailing.
+    /// The names and the words, then the key, BPM and rating trailing.
     private var regular: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
@@ -120,7 +120,7 @@ struct TransitionRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 6) {
                 SongRowFacts(song: other)
-                starAndFlames
+                starAndRating
             }
             .fixedSize()
         }
@@ -147,13 +147,13 @@ struct TransitionRow: View {
                     words(wrapping: true)
                 }
             }
-            starAndFlames
+            starAndRating
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A starred transition's gold star (10pt) before its flames. VoiceOver hears it in the row's label.
-    private var starAndFlames: some View {
+    /// A starred transition's gold star (10pt) before its rating. VoiceOver hears it in the row's label.
+    private var starAndRating: some View {
         HStack(spacing: 4) {
             if transition.starred {
                 Image(systemName: "star.fill")
@@ -161,7 +161,7 @@ struct TransitionRow: View {
                     .foregroundStyle(.starGold)
                     .accessibilityHidden(true)
             }
-            Flames(transition.rating.value)
+            RatingStarMark(transition.rating.value)
         }
     }
 

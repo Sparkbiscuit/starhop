@@ -172,8 +172,8 @@ struct BoothFittedTitle: View {
 /// Up Next: the song picked, and how to mix into it, largest first, as type on black (no card). Its label
 /// with the key it plays in and the BPM on the right; its star in the gutter (filled for a saved
 /// transition, hollow for a guess) and the title (32pt bold); the cues ("Out 3:12 → In 0:32", a missing one
-/// left out, and the line with neither); the how (technique, bars, flames); the note in quotes, two lines
-/// and the rest a tap away. An untried pick has the band and its reason in place of the flames and note.
+/// left out, and the line with neither); the how (technique, bars, rating); the note in quotes, two lines
+/// and the rest a tap away. An untried pick has the band and its reason in place of the rating and note.
 struct BoothUpNextBlock: View {
     let song: Song
     let link: BoothPlan.Link?
@@ -185,7 +185,7 @@ struct BoothUpNextBlock: View {
     /// half opens the rest of the note here (`isNoteExpanded`).
     var isStanding = false
     /// Whole lines left off the bottom where the column is too short for all of them (iPhone landscape with a
-    /// long Now): 1 leaves off the note, 2 the technique and flames as well. The title and the cues always
+    /// long Now): 1 leaves off the note, 2 the technique and rating as well. The title and the cues always
     /// show, and a tap on the block brings back what's left off (`isNoteExpanded`).
     var dropping = 0
     @Binding var isNoteExpanded: Bool
@@ -341,28 +341,32 @@ struct BoothUpNextBlock: View {
             .foregroundStyle(gold ? Color.starGold : Color.boothInk)
     }
 
-    /// The technique and bars, then the flames, on one line ("Echo out, 8 bars"), each left out when empty.
+    /// The technique and bars, then the rating, on one line ("Echo out, 8 bars"), each left out when empty.
     /// An untried pick has the Mix check's band and reason instead, as Could Work's rows say it.
     @ViewBuilder
     private var how: some View {
         if let link {
             let words = howWords(link)
             if !words.isEmpty || link.rating.value > 0 {
-                // One line while it fits; at the largest sizes the flames go under the words, which wrap.
+                // One line while it fits; at the largest sizes the rating goes under the words, which wrap.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: metrics.space(10)) {
+                    HStack(alignment: .firstTextBaseline, spacing: metrics.space(11)) {
                         if !words.isEmpty {
                             howText(words)
                                 .fixedSize()
                         }
-                        BoothFlames(rating: link.rating.value, size: metrics.note * 0.9)
+                        BoothRatingMark(
+                            rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
+                        )
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         if !words.isEmpty {
                             howText(words)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        BoothFlames(rating: link.rating.value, size: metrics.note * 0.9)
+                        BoothRatingMark(
+                            rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
+                        )
                     }
                 }
             }
@@ -422,8 +426,8 @@ struct BoothUpNextBlock: View {
         return words
     }
 
-    /// "Up next, Wasted, played in 2B, out at 3 minutes 12 seconds, in at 32 seconds, Echo Out, 8 bars, 4
-    /// flames, note: ...".
+    /// "Up next, Wasted, played in 2B, out at 3 minutes 12 seconds, in at 32 seconds, Echo Out, 8 bars,
+    /// Rated 4 of 5, note: ...".
     private var spoken: String {
         var parts = [String(localized: .boothSpokenUpNext(song.display.title))]
         if isOnRoute { parts.append(String(localized: .boothRouteMark)) }
@@ -460,10 +464,9 @@ struct BoothUpNextRoom: View {
             }
             line(metrics.upNext, .bold)
             line(metrics.cues, .semibold)
-            // The how's flames stand a little taller than its words.
-            HStack(alignment: .firstTextBaseline, spacing: metrics.space(10)) {
+            HStack(alignment: .firstTextBaseline, spacing: metrics.space(11)) {
                 line(metrics.note)
-                BoothFlames(rating: 1, size: metrics.note * 0.9)
+                BoothRatingMark(rating: 1, width: metrics.upNextRatingWidth, lineSize: metrics.note)
             }
             line(metrics.note)
         }
@@ -480,11 +483,9 @@ struct BoothUpNextRoom: View {
 }
 
 /// An option: In the Set, Proven or Could Work, as one line of type led by its star (docs/design/booth.md,
-/// The look). The title, then the key's code, the BPM and the flames in fixed trailing columns (40, 36 and
-/// at least 52pt on iPhone). The flames' column is as wide as the most flames in the list (`flameSlots`), so
-/// the key and BPM keep one edge down the list and four flames take their room from the title, which cuts
-/// first (rows.md, the rows send-back's reshoot, 4). Mix check's guesses are quieter: a hollow star, a title
-/// two smaller at 85%, no flames, and a second line led by the band's word ("Needs a trick: ride the pitch,
+/// The look). The title, then the key's code, the BPM and the rating in fixed trailing columns (40, 36
+/// and 52pt on iPhone), so the key and BPM keep one edge down the list. Mix check's guesses are quieter:
+/// a hollow star, a title two smaller at 85%, and a second line led by the band's word ("Needs a trick: ride the pitch,
 /// 126 to 130 BPM"). No card, no rule, no divider: rows are 56pt and grouped by space. Tap and it's Up Next.
 ///
 /// On the tabletop's flat half Up Next stays in its place in its group (`isPick`): its star wears a ring in
@@ -496,11 +497,9 @@ struct BoothOptionRow: View {
     let metrics: BoothMetrics
     /// The Mac's arrow keys are on it: its star wears the selection ring.
     let isKeyed: Bool
-    /// One line (the tabletop's flat half): title, key, BPM and flames; a guess's band word, with no reason,
+    /// One line (the tabletop's flat half): title, key, BPM and rating. A guess's band word goes
     /// under its title.
     var oneLine = false
-    /// The most flames any row in this list shows: the flames' column is that wide on every row.
-    var flameSlots = 0
     /// It's Up Next, kept in its place among the tabletop's options.
     var isPick = false
     let action: () -> Void
@@ -529,7 +528,7 @@ struct BoothOptionRow: View {
                 ) {
                     if dynamicTypeSize.isAccessibilitySize {
                         // At accessibility sizes the facts go under the title, so the title has the row: "Saving
-                        // Up" had cut to "S…" beside its key, BPM and flames (usability-2 gate, 2).
+                        // Up" had cut to "S…" beside its key, BPM and rating (usability-2 gate, 2).
                         VStack(alignment: .leading, spacing: 6) {
                             title
                                 .lineLimit(2)
@@ -537,7 +536,7 @@ struct BoothOptionRow: View {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                                 BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                                flames
+                                ratingMark
                             }
                         }
                     } else {
@@ -566,7 +565,7 @@ struct BoothOptionRow: View {
                     if oneLine {
                         // The tabletop's narrow half: the band's word alone, always under the title, so the half
                         // has one row shape at every text size and the key keeps its edge (Booth round 3's
-                        // gate). In the flames' column it had pushed its row's key and BPM about 25pt left.
+                        // gate). In the rating column it had pushed its row's key and BPM about 25pt left.
                         bandWord(prediction)
                             .padding(.leading, metrics.gutter)
                     } else {
@@ -624,10 +623,8 @@ struct BoothOptionRow: View {
         }
     }
 
-    /// The key, the BPM and the flames in their fixed columns, so they line up down the list. A guess's
-    /// flames column stays empty, keeping its width. The flames' column holds the list's most flames
-    /// (`flameSlots`, drawn nowhere), at least 52pt: four flames had pushed their row's key and BPM about 13pt
-    /// left of the rest.
+    /// The key, BPM and rating in their fixed columns, so they line up down the list. Every row
+    /// reserves the rating column's width.
     private var columns: some View {
         HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
@@ -636,26 +633,19 @@ struct BoothOptionRow: View {
             BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
                 .frame(minWidth: metrics.length(36), alignment: .trailing)
                 .accessibilityIdentifier("booth.option.fact")
-            ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
-                if flameSlots > 0 {
-                    BoothFlames(rating: flameSlots, size: metrics.facts * 0.85)
-                        .hidden()
-                        .accessibilityHidden(true)
-                }
-                flames
-            }
-            .frame(minWidth: metrics.length(52), alignment: .leading)
+            ratingMark
+                .frame(minWidth: metrics.length(52), alignment: .leading)
         }
         .fixedSize()
     }
 
-    /// The link's flames; nothing for a guess.
+    /// The link's rating star.
     @ViewBuilder
-    private var flames: some View {
+    private var ratingMark: some View {
         if prediction != nil {
             Color.clear.frame(width: 1, height: 1)
         } else {
-            BoothFlames(rating: link?.rating.value ?? 0, size: metrics.facts * 0.85)
+            BoothRatingMark(rating: link?.rating.value ?? 0, width: metrics.optionRatingWidth, lineSize: metrics.facts)
         }
     }
 

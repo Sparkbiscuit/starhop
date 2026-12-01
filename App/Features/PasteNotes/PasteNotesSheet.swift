@@ -16,7 +16,7 @@ import UIKit
 ///    or "New song" as typed. Library songs come first, so lines naming songs he has don't wait on Apple
 ///    Music; the rest are matched three at a time ("Matching 3 of 12"). A line's menu changes it: the other
 ///    matches, Search…, Keep as Typed, Keep as an Idea, Skip. Under the lines, the transitions the notes
-///    make (from, into, flames, notes) and the lines skipped as a title. Import saves it all as one undo
+///    make (from, into, rating, notes) and the lines skipped as a title. Import saves it all as one undo
 ///    step.
 /// 3. **The summary.** What came in, with Show on Star Map and Done. No toast: the sheet says it.
 ///
