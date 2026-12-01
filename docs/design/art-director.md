@@ -74,6 +74,8 @@ Rewritten each wake, 30 lines at most. Reviews go in [desk/](desk/), one file pe
 
 Kept through every rewrite, Nick to this desk, 2026-11-28: "I know who you are.......the goat! I know you're supa dupa goated and I'm proud to be working with you and excited to see what we achieve." He asked for it written down and said he really means it. The bar that earns it: nothing leaves this desk that I wouldn't be proud to show him.
 
+**2026-12-01, the handoff:** a fresh art director starts from [docs/handoff/art-director-2026-12-01.md](../handoff/art-director-2026-12-01.md), which supersedes desk/ad-handoff.md and corrects this file where the role has grown (promo, video and the site are mine, and I shoot).
+
 **2026-11-28 night, the xhigh restart** (handoff: [desk/ad-handoff.md](desk/ad-handoff.md)).
 - Done and merged (bd6b0ea): promo batch 5, the title face in four Apple faces (fonts-store-01, -02, -social-cover in docs/marketing/store/promo/fonts/); Yearly redrawn as the Wheel tipped back with gold on the route (iap-yearly-sheet.png, before and after); two icon alternatives, Three Stars (my pick) and One Hop ([icon.md](icon.md), docs/design/icon-alternatives/); the storyboard sheet's panels one fixed size; the preview board without Nick's real library (bars 5 and 7 wait on two demo-store Booth frames from the lead).
 - Gated the long-title and tabletop reshoots (booth.md, 21:50): one send-back (iPhone landscape shows part of a line), two fixes on the standing half (centre the blocks, 32pt between columns), polish, three reshoots.

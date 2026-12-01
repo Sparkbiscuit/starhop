@@ -25,7 +25,7 @@ What changes from v2 (everything not listed stays as below):
 ![After Mixed In](booth-v3/iphone-portrait-after-mixed-in.png)
 ![The Mixed In moment in the band](booth-v3/mixed-in-moment.png)
 
-### v3.1, the second pass (2026-11-30, late): waiting on Nick
+### v3.1, the second pass (2026-11-30, late): in 1.0.1 (branch release-1.0.1), gated before it merges
 
 Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read stereotypically AI, and "the flames are quite AI/vibecode-coded everywhere they appear". He left Mixed In to the art director, with the lead consulted; the lead's constraints are folded in below. v3.1 keeps v3's map band and changes three things:
 
@@ -60,7 +60,7 @@ Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read s
   - **Back** still undoes it, ⌘Z too.
   - **The Live Activity's** expanded island keeps its plain Mixed In button (BoothMixInIntent), and its labels.
   - **UI tests:** UITests/BoothTests and BoothLiveActivityTests move to the action.
-- **Ratings are a tally,** here and everywhere ([rating-mark.md](rating-mark.md)).
+- **Ratings are one star, lit a point at a time,** here and everywhere ([rating-mark.md](rating-mark.md), D; it replaced the tally on 2026-12-01).
 
 ![The crossfader: planned, mid-drag, mixed in](booth-v3/v31-mixed-in.png)
 
