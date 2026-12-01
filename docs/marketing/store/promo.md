@@ -47,7 +47,7 @@ Tools/promo/run.sh iap
 | Store frame 2, the route | `promo/store-02-route.png` | The same. The sky is one panorama cut into frames, so the clouds and the hop run on from frame 1 into frame 2. The Pro tag is the plain serif word (no capsule), as visual-system.md already says. |
 | Site hero sky (2400 × 1250) | `promo/site-sky-wide.png`, with `promo/site-hero-preview.png` showing the page's words over it | The real Star Map (the sky banner) over its own nebula: the clouds sit on the chart's clusters in their colours, so it reads as the map's. Same name and size as `site/img/sky-wide.png`. |
 | Social still (1080 × 1350) | `promo/social-still.png` | The route frame bigger, the caption over it, one gold hop. No Pro tag off the store. |
-| Social cover (1080 × 1920) | `promo/social-cover.png` | The same post as a 9:16 cover: caption and route inside the middle 1080 × 1350 (what a grid shows), "Starhop" small above it. |
+| Social cover (1080 × 1920) | `promo/social-cover.png` | The same post as a 9:16 cover: caption and route inside the middle 1080 × 1350 (what a grid shows), plain A small above it (the logo, never the name alone). At the reshoot (with the truncated labels, ad-handoff.md 1 and 2), the screen goes on the sky with no phone body or status bar, as the store frames sit the window on the night: the lead, 2026-11-29, holding the still to Nick's rule for social video. |
 
 - The store frames' changes to visual-system.md (the sky, the hop's light, the app star in place of the eight-point star) go into that doc and the pipeline once Nick passes these.
 - Frames 3 to 10 follow the same panorama once he has; the cloud list and the hop's segments extend in `store.swift`.
@@ -206,6 +206,16 @@ Look-dev only, as agreed: no shot production before Nick's storyboard. `Tools/pr
 - **Not yet tried:** B, the hop, tracking along the line. It waits on which looks the storyboard keeps.
 - **Fixed on the way:** the first gold star (D) came out as a sunburst, eight even gold rays from a centred star; Nick read radial gold as religious twice. D now has five uneven lines, most leaving one side, the star off centre, and the cloud behind it warm.
 
+## Storyboards v3 (2026-11-29): the words straight on the picture
+
+Nick on v2, the second time he's said it: "having the caption text on the weird black background is so strange and gross... Put the text directly on the background or do some very subtle drop shadow thing. This looks like a powerpoint for no reason." `storyboard/trailer-v3.pdf`, `social-v3.pdf`, `app-preview-v3.pdf`; v2 is in git history. Everything else in v2 stands (below).
+
+- **No backing behind any caption, in any frame.** The soft dark glow is gone. The only help is a drop shadow: soft, faint (40%), a few pixels down. Every frame checked at full size and at phone size; each reads with no box.
+- **The App Preview's screens float on the app's own nebula** (`Tools/promo/preview-sky.swift`, the Star Map's NebulaRenderer in a ring of key colours, kept dark), at 82% of the frame with even margins and a soft shadow under them. Each caption sits on that sky above its screen. v2 sat them on flat black above a shrunken screen, the slide look Nick named. The Star Map itself stays full bleed, its caption in its own sky.
+- **The trailer's request beat** (bars 17 to 18): the caption moves up into clear sky, between the Request bar and the stars, since the lit path now runs through the lower fifth.
+- The boards' size tags sit under each frame on the page, not on the picture.
+- **Open, before any App Preview is uploaded:** whether the floating screens on the app's nebula sit within App Review 2.3.4 (the lead, 2026-11-29: keep them for now; 1.0 goes to review without a preview). If the call is full bleed, a dense screen (song page, set, Booth) goes without a caption rather than get a box.
+
 ## Storyboards v2 (2026-11-29): sell it to someone scrolling
 
 Nick on the merged boards: no text on black bars, the picture fills the frame; far too abstract, more of the app; the drop has to show what the app is for; clear to someone who has never heard of Starhop, at a glance. And: make more of the calls. These boards make them. `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`; the merged boards are in git history.
@@ -227,7 +237,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | 17 to 18 | Request Tidewater; the path lights, keys stepping down. "Find the way to any request" |
 | 19 to 20 | Booth, then Mixed In. "Your next mix, mid-set" |
 | 21 to 22 | Friday at Kiln lifts out; every mix checked. "Plan the set, check every mix" |
-| 23 to 28 | Orbit ("On iPhone, iPad and Mac, in sync": sync ships in 1.0), rise, wordmark, end card: Starhop, "Know what to play next", the badge, "Free to start, on iPhone, iPad and Mac" |
+| 23 to 28 | Orbit ("On iPhone, iPad and Mac, in sync": sync ships in 1.0), rise, A5's sign-off (bar 26), then the end card (bar 27): plain A (One hop, Starhop, "Know what to play next"), the badge, "Free to start, on iPhone, iPad and Mac" |
 
 | Social, 9:16, 23.8 s | |
 |---|---|
@@ -237,7 +247,7 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 | 7.6 s | Try Next. "Know what to play next" |
 | 9.5 s, the vocal | Request, then the path. "Find the way to any request" |
 | 13.3 s | Booth, then Mixed In on the fill. "Your next mix, mid-set" |
-| 17.1 s, the button | End card, "Free to start, on iPhone, iPad and Mac" under the badge |
+| 17.1 s, the button | A5's sign-off; at 19.0 s the end card, plain A, "Free to start, on iPhone, iPad and Mac" under the badge |
 
 **The lead's fixes (2026-11-29):** every App Preview caption in clear space (above); the trailer's bar 23 says sync; both end cards say "Free to start" under the badge, Apple's clear space kept (a quarter of the badge's height above, half below). The Jot sheet with the keyboard down is a real demo capture now (`Tools/promo/storyboard/shots.txt`).
 
@@ -245,22 +255,35 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 
 ## Status
 
-| Piece | Status |
+Rewritten 2026-12-01: what waits on Nick, then what's settled. Every path is under docs/marketing/store/ unless it says otherwise; `build/nick-review/` holds phone-sized sheets of the pieces that have none.
+
+**Waiting on Nick's yes or no**
+
+| Piece | Newest file | A yes sets going |
+|---|---|---|
+| Purchases (Yearly, Lifetime, Monthly) | `promo/iap-*.png`, the three on one sheet in `build/nick-review/purchases.png` | Upload as the purchases' promotional images in App Store Connect |
+| Retention image | `promo/retention-3840.png` (and `-5244`) | Attach to the Retention Messaging message in App Store Connect |
+| Store screenshots in Starhop Semibold | `build/nick-review/store-iphone.png`, `store-ipad.png`, `store-mac.png` (1.0's captures, new captions) | Recapture on 1.0.1, with the star, and upload with 1.0.1 |
+| Product page Header and Search Results | `promo/header-3840.png` (and `-5244`), `promo/search-results-1920.png` | Upload with 1.0.1's version page |
+| Frame B (first-frame test) | `ppo/frame-b-iphone.png`, re-rendered 2026-12-01 in Starhop Semibold; still 1.0's flames | Recapture on 1.0.1 and run it as a Product Page Optimization treatment |
+| The site: comet header, Starhop Semibold titles, share card, hero sky | `build/nick-review/site-phone.png` (and `site-desktop.png`), `site/og.png`, `promo/site-hero-preview.png` | A site redeploy |
+| Storyboards v3, trailer and App Preview | `storyboard/trailer-v3.pdf`, `storyboard/app-preview-v3.pdf`; the words say the star (2026-12-01), the pictures still show 1.0's flames | The App Preview shot on 1.0.1 (Booth v3.1, the star) and the trailer's production |
+
+**Not ready for him yet**
+
+| Piece | What's owed |
 |---|---|
-| Purchases (Yearly, Lifetime, Monthly) | Made 2026-11-28; Yearly redone that night. **Held for Nick.** |
-| Retention image (both sizes) | Made 2026-11-28. **Held for Nick.** |
-| Store frames 1 and 2 | Made 2026-11-28. **Held for Nick.** |
-| Site hero sky | Made 2026-11-28. **Held for Nick.** |
-| Social still and cover | Made 2026-11-28. **Held for Nick.** |
-| Trailer look board | Made 2026-11-28. **For Nick to pick.** |
-| In-app nebula mocks | Made 2026-11-28. Into the 04:00 wave unless Nick objects. |
-| Storyboard sheet | Made 2026-11-28; boxes fixed that night. **For Nick to sketch into.** |
-| Preview board (iPhone) | Draft 2026-11-28; Booth's bars wait on two demo-library frames. **For Nick.** |
-| Title-face sheets | Made 2026-11-28 night; Nick leans C "slightly more like A". Round 2 (`fonts2-*`) made that night; Nick asked for C3 less jumbled with more New York, then a custom face. Round 3 (`fonts3-*`, Starhop Display) made that night; Nick passed on all three ("none of them look fantastic"). Round 4 (`fonts4-store-01`, three directions on one rule each) made 2026-11-29; Nick: none good, D2 closest. Round 5 (`fonts5-store-01`, D2 three ways) made 2026-11-29; Nick: combine all three, slightly nearer SF. Round 6 (`fonts6-store-01`, the three in one at 30% and 60% toward SF) made 2026-11-29. **Nick picked F2** (2026-11-29, "F2 is perfect"). Finished 2026-11-29 as Starhop Semibold (`face-starhop`: every capital, the figures, the punctuation); with Nick. Next: Frame B. |
-| Icon alternatives | Made 2026-11-28 night, in docs/design/icon.md. **For Nick's pick at the cut** (my pick A, Three Stars). |
-| Blender look-dev (A and D, a push in) | Made 2026-11-28 night, `promo/lookdev-sheet.png`. **For Nick, with his storyboard.** |
-| Storyboard templates (music v3) | Made 2026-11-29, `storyboard/trailer.pdf` (52 s) and `app-preview.pdf` (bars 7 to 20 and a ring-out, 28.2 s), blank. **With Nick, drawing his.** |
-| Storyboards, merged (Nick's and the AD's) | Made 2026-11-29; Nick: too abstract, text on bars, the drop doesn't show the app. Replaced by v2 (in git history). |
-| Storyboards v2 | Made 2026-11-29, `storyboard/trailer-v2.pdf`, `social-v2.pdf`, `app-preview-v2.pdf`: the app's pieces in the galaxy, the drop a mix being saved, captions on the picture (see above). The lead approved them with three fixes, made that evening: App Preview captions in clear space, sync in the trailer, "Free to start" on the end cards. **With the lead, then Nick; Eevee previews after his yes.** |
-| First-frame test, Frame B | Made 2026-11-29, `ppo/frame-b-iphone.png` and `ppo/frame-b-iphone-69.png`: Golden Mile's Song page (Mixes Into with flames, Try Next's "Should work"), "Know what to play next", in the live set's own style so only the first frame differs (store-features.md). **For the lead, then Nick; then a Product Page Optimization treatment.** |
-| Product page Header | Made 2026-11-29, `promo/header-5244.png` and `promo/header-3840.png` (`Tools/promo/run.sh header`): the app's own banner render (the route to Tidewater lit, Velvet Static's card), screened over the promo sky, its clouds on the chart's clusters in their keys' colours; the card stays the app's opaque glass. The chart hangs at 96% from the top so the card clears the store's bottom 30%; the left quarter carries stars and faint labels only. No text. Search Results, `promo/search-results-1920.png` (1920 × 1280, `run.sh header-search`), made the same evening by the same rules. It's drawn from the 5244 render, not raw/banner/search.png, which shortens labels at that size ("Velvet Sta…"): the chart at 110% of the width, hung from the top, the card ending at 66%, the sky and clouds drawn for 3:2. It reads at a search result's 230px. **For the lead, then Nick.** |
+| Social still and cover | Re-rendered 2026-12-01 in Starhop Semibold with the comet. The reshoot is owed before he sees them: the screen on the sky with no phone body or status bar, and the truncated labels (ad-handoff.md 1 and 2). |
+| Social cut (9:16, 24.9 s) | The final render runs on the PC tonight (video.md, The PC render); then it goes to him. |
+
+**Settled**
+
+| Piece | How |
+|---|---|
+| Store frames 1 and 2 | Shipped in 1.0. |
+| Title face | Starhop Semibold, from Nick's F2 (2026-11-29). |
+| Wordmark | Round 5b, the comet, signed off 2026-12-01 (wordmark/final). |
+| Icon alternatives, trailer look board, Blender look-dev | The icon shipped; the videos fly forward through Blender galaxies (video.md). |
+| In-app nebula mocks | Built in the 04:00 wave. |
+| Storyboard sheet, templates, merged boards, v2, preview board | Superseded by storyboards v3. |
+| The rating mark | One star lit a point at a time (docs/design/rating-mark.md); in the film, and in the app with 1.0.1. |

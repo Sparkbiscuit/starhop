@@ -6,7 +6,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
 bin="$root/build/promo/kit"
 mkdir -p "$root/build/promo"
-srcs=("$here"/*.swift "$root/App/Features/Network/StarMapNebula.swift" "$root/Packages/StarhopCore/Sources/StarhopCore/Design/KeyPaletteTable.swift")
+srcs=("$here"/*.swift "$root/Tools/promo/identity/comet.swift" "$root/App/Features/Network/StarMapNebula.swift" "$root/Packages/StarhopCore/Sources/StarhopCore/Design/KeyPaletteTable.swift")
 newest=$(ls -t "${srcs[@]}" | head -1)
 if [[ ! -x $bin || $newest -nt $bin ]]; then
   swiftc -O -swift-version 5 -module-name Promo -o "$bin" "${srcs[@]}"

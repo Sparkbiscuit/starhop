@@ -36,7 +36,7 @@ The app's own colours (App/Resources/Assets.xcassets, dark), as CSS custom prope
 
 **Key colours** (for the star field and any key badge), from the app's `keyColor`: Camelot number n has hue `(175 − (n − 1) × 30) mod 360`; minor (A) is `oklch(74% 0.15 h)`, major (B) is `oklch(85% 0.115 h)`.
 
-**Type.** The system's own: `font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. Numbers that are data (BPM, keys, prices in the table) use `font-variant-numeric: tabular-nums`. `-webkit-font-smoothing: antialiased`.
+**Type.** The system's own: `font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. The home page's titles (`.hero-title`, `.section-title`, `.feature-title`) are set in Starhop Semibold, our own face (`Tools/promo/face`), served from the site itself as `fonts/starhop-semibold.woff2`: subset to Latin and its punctuation, 16 KB, preloaded, `font-display: swap`, no tracking. Nick, 2026-12-01: the promotional titles should use "our font that we created". The legal and support pages keep the system type. Numbers that are data (BPM, keys, prices in the table) use `font-variant-numeric: tabular-nums`. `-webkit-font-smoothing: antialiased`.
 
 | Role | Size | Weight | Line height | Tracking |
 |---|---|---|---|---|
@@ -116,7 +116,7 @@ On `--night` with a hairline above: leading, "© 2026" and the seller name as Ap
 - `<title>`: "Starhop: DJ Transition Map" on the landing page; "Support · Starhop" and so on elsewhere.
 - `<meta name="description">` from web-copy.md.
 - `<meta name="apple-itunes-app" content="app-id=6835251078">` on the landing page (the Smart App Banner). The App Store badge links to `https://apps.apple.com/app/id6835251078`.
-- Open Graph and Twitter cards: `og:image` is a 1200×630 crop of the sky banner with the icon and "Starhop" on it (the store pipeline renders it; visual-system.md, Open Graph).
+- Open Graph and Twitter cards: `og:image` is a 1200×630 crop of the sky banner with the logo on it: One hop beside the wordmark (round 5b, wordmark.md) at 40px of cap height, its line under it (the store pipeline renders it; visual-system.md, Open Graph). The header is One hop beside the wordmark with its comet, `img/starhop@2x.png` and `@3x` (`build/identity/round5b --site site/img`), its caps 12px tall, the star optically sized.
 - Icons, all One hop, made by `Tools/site/make-icons.sh`: `icon-56` to `icon-288.png` are Xcode's own render of the app icon (ictool, iOS Default, masked); `apple-touch-icon.png` is 180px, full square and opaque (the four layers flat; iOS rounds it); `favicon.svg` is a hand-drawn simplification for a tab (the night, two paths meeting at each end, the gold hop between the junctions; at 16px the full icon is static), and `favicon.png` (48px) is that SVG rasterized, so the two match. `og.png` is recomposed with the new icon.
 - `<link rel="canonical">` to the christoforakis.com URL.
 

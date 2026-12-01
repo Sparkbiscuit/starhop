@@ -6,6 +6,62 @@ Sources: docs/spec/design.md ("Booth (Pro)"), docs/spec/product.md item 8, docs/
 
 **Redesigned 2026-11-28 evening** after Nick's note on the store frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side." The first version (2026-11-17) put a bordered card round every option, a coloured rail down each card's side, a tinted box round every key, a gold slab for Mixed In and a filled pill for Request. All of that is gone. What it's for hasn't changed: a dark booth, one glance, one thumb. The mocks and the before and after are in [booth-redesign/](booth-redesign/); `mocks.swift` there draws them.
 
+## Booth v3 (2026-11-30): waiting on Nick
+
+**Proposed, not yet approved: don't build it until Nick has seen the mocks.** On the second social cut, with Booth's frame in front of him, Nick said it "looks pretty AI, especially the Mixed In part at the bottom and the caption under Glasshouse", and that he isn't pleased with Booth itself either. He chose a redesign for the app and the video. iOS 1.0 shipped with v2; v3 goes in an update. The mocks are in [booth-v3/](booth-v3/); `mocks.swift` there draws them.
+
+![v2 and v3, iPhone](booth-v3/before-after-iphone-portrait.png)
+
+What changes from v2 (everything not listed stays as below):
+- **The map is the top band.** The constellation strip goes. The top 270pt (iPhone portrait) is the Star Map itself, StarMapRenderer as the map draws it, framed on Now and Up Next and fading to black over its last 60pt. Now wears the selection ring. The planned hop, Now to Up Next, is a full-strength map line; Now's other options are its quieter lines (dashed for guesses); the night so far is the route line in its keys' colours, leading in to Now. Now and Up Next are named in the map's label type, and no other star is. End and the clock sit over the band's top corners. Nothing moves at rest.
+- **Up Next is the hero.** Up Next's title goes to 40pt bold, Now's comes down to 26pt bold on one line with its key and BPM trailing, the artist and the position estimate under it at 17pt. The order stays Now, then Up Next.
+- **The note is plain words,** with no quotation marks, in `boothInk2` at 20pt, two lines. The technique line keeps the bars ("Blend, 32 bars"), so the note doesn't repeat them.
+- **Mixed In is one gold word.** No arc, no stars, no shape: "Mixed In" in 26pt semibold `starGold`, centred between Back and Request, on a target of at least 150 × 84pt. With no Up Next the word is at 40%. Its hop is drawn in the band instead.
+- **On Mixed In** the planned hop draws on in gold in the band (0.3s), then the band glides to frame the new Now (0.4s, Booth's spring), and the hop settles into the night's route line in its keys' colours. Up Next rises into Now as before. Reduce Motion: the band cuts to the new framing and the hop appears drawn.
+- **iPad, the Mac and landscape** take the band across the top of both columns at 220pt. The tabletop's standing half keeps its strip until it's mocked; that's the next mock if Nick likes this one.
+
+![After Mixed In](booth-v3/iphone-portrait-after-mixed-in.png)
+![The Mixed In moment in the band](booth-v3/mixed-in-moment.png)
+
+### v3.1, the second pass (2026-11-30, late): waiting on Nick
+
+Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read stereotypically AI, and "the flames are quite AI/vibecode-coded everywhere they appear". He left Mixed In to the art director, with the lead consulted; the lead's constraints are folded in below. v3.1 keeps v3's map band and changes three things:
+
+![v2, v3 and v3.1](booth-v3/v2-v3-v31-iphone-portrait.png)
+
+- **A cue sheet, not labelled blocks.** There's no grey label over every block. A 70pt time column on the leading edge says what each line is, and the two clocks differ in kind, not only in place:
+  - **Now** shows Now's mark (the map's ring round a dot in its key colour, 15pt) and its running position, which ticks (17pt semibold, `boothInk2`). Under it is the time left, counting down ("−1:15", 14pt, `ink3`).
+  - **Up Next** shows the out cue, fixed (26pt semibold, monospaced digits, gold within 30 s of it as before), over the in cue ("in 0:00", 15pt). "5:22 Glasshouse" reads as "at 5:22, Glasshouse". With no out cue the column is empty.
+  - **Titles** take the content column: Now 24pt bold, Up Next 40pt bold, each with its artist under it and the key and BPM trailing. Then the technique line with its tally, and the note.
+  - **VoiceOver** still says "Now playing" and "Up next": the strings stay, as accessibility labels.
+  - **The gate tests it** at arm's length in a dark room: which song is playing has to be clear in one second.
+- **The note, as typed.** The user's own words, in their own case, in italic `boothInk2` at 19pt, two lines, with no quotes and no label. The italic is its own treatment, so a note never reads as a title.
+- **The options, unlabelled.** No In the Set, Proven or Could Work, and no dots.
+  - The set's next song is first, with "set" in the time column (15pt medium, `ink3`).
+  - Proven mixes follow, best first, with their tally trailing.
+  - Guesses come last, the title at 70%, with their band in its colour on a second line ("should work", "needs a trick"). Once a guess is picked, its reason moves to Up Next's technique line.
+- **Mixed In is a crossfader.** It's a better DJ gesture than a button, and it's felt more than seen. It sits above Back and Request, full width less 16pt.
+  - **Layout:** Now's key code at the leading end and Up Next's at the trailing end, in their key colours. Between them, a 1.5pt hairline track with four ticks under it. The track's ends sit 72pt in from the screen's edges, so the cap's bounce never reaches the key codes.
+  - **The legend:** "Mixed In" sits under the track's middle (15pt semibold, `boothInk2`), as a mixer prints one under its fader. It says the fader logs a mix and doesn't play sound, it names the control for Voice Control, and it goes gold when the cap snaps to the far end.
+  - **The cap:** 30 × 42pt, `boothInk` at 94%, with its 2pt index line. Cap and track take touches 44pt tall at least, in a field of 96pt as Mixed In has today. A tap on the bare track doesn't jump the cap.
+  - **A toggle, not a slider** (Nick: "intensely springy… pretty clear that it's a binary toggle despite the form factor"). It has two states, home and Mixed In, and the cap never rests anywhere between them:
+    - **Dragging:** the cap follows the finger with resistance, rubber-banded at 0.6 of the finger's travel. Call that the drag position, 0 at home and 1 at the far end. The thresholds below are measured on it, never on where the cap is drawn, so a snap moving the cap can't cross a threshold by itself.
+    - **The commit point:** when the drag position passes 50%, the cap stops following and snaps to the far end on its own, on a stiff spring that overshoots (response 0.26 s, damping 0.5). It snaps home only when the drag position falls below 40%. Between the two it stays where it last snapped, so a finger resting near halfway doesn't make it chatter. Each snap gives one selection tick.
+    - **The soft stop:** the ends of the track are soft. Any overshoot past either end, from a snap or from the spring home, goes through a scroll view's rubber-band curve before it's drawn: an overshoot of `o` (a fraction of the track) draws as `(1 − 1 / (0.55 · o / 0.04 + 1)) · 0.04`. However hard the spring throws, the cap goes at most 4% past the end. This spring's peaks draw at about 2% (the snap from halfway, about 8% raw) and 3% (the spring home after Mixed In, about 16% raw). The cap presses into the stop, bounces back, and is settled in about 0.4 s.
+    - **Letting go** at the far end completes it, with `.success`. A flick toward the far end completes it from anywhere past a third. Letting go at home does nothing.
+    - **After Mixed In:** Up Next rises into Now. The cap springs home on the same overshooting spring, under the new Now's key, ready for the next mix.
+    - **Only the hop's overlay** in the band follows the cap (MixedInHop's `drawn`, 0 to 1). The map is never laid out again per frame, because it has a 25 ms budget.
+    - **Reduce Motion:** no springs. The cap and the hop crossfade between the two ends.
+  - **No Up Next:** the cap, track and legend are at 35 to 50%, there's no trailing key, and the fader doesn't move.
+- **Mixed In by other means:**
+  - **The action:** a plain action named "Mixed In" covers VoiceOver (first in the rotor), Voice Control and Switch Control ("tap Mixed In"; neither can drag), and ⌘Return on the Mac.
+  - **Back** still undoes it, ⌘Z too.
+  - **The Live Activity's** expanded island keeps its plain Mixed In button (BoothMixInIntent), and its labels.
+  - **UI tests:** UITests/BoothTests and BoothLiveActivityTests move to the action.
+- **Ratings are a tally,** here and everywhere ([rating-mark.md](rating-mark.md)).
+
+![The crossfader: planned, mid-drag, mixed in](booth-v3/v31-mixed-in.png)
+
 ## The look, in one paragraph
 
 Booth is a star chart's page, not a dashboard. Type on black, grouped by space, with each song led by its star: a dot in its key colour, as the Star Map draws it. Now's star wears the selection ring. A proven option's star is filled, a predicted one is hollow (the map's "not tried yet"). Keys are their code in the key colour, never a box. There is no card, no border, no rail, no tinted chip and no filled pill anywhere on the screen. The one gold thing is Mixed In, and it's drawn as the hop itself: Now's star and Up Next's star joined by a gold arc, the words under it.

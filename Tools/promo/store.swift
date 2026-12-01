@@ -40,7 +40,7 @@ enum StoreSky {
 struct StoreFrame: View {
     var index: Int
     var shot: StoreShot
-    var face: CaptionFace = .newYorkBold
+    var face: CaptionFace = .starhop
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height, k = w / 1320  // spec numbers are on the 1320 canvas
@@ -105,7 +105,7 @@ func drawScreen(_ ctx: inout GraphicsContext, _ img: CGImage, in rect: CGRect, r
 /// The caption: New York Bold in ink1, 1.08 line height, centred on `centerY` as a block that always leaves room
 /// for the Pro tag (so frames with and without it line up); the tag in ink2 at 60%.
 func drawCaption(_ ctx: inout GraphicsContext, _ lines: [String], size: Double, pro: Bool, centerX: Double, centerY: Double, gap: Double, reserveTag: Bool = true,
-                 face: CaptionFace = .newYorkBold) {
+                 face: CaptionFace = .starhop) {
     let fs = size * face.scale, lh = fs * face.leading, proSize = fs * 0.6
     let block = Double(lines.count) * lh + (reserveTag ? gap + proSize * 1.1 : 0)
     var y = centerY - block / 2 + lh / 2

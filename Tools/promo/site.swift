@@ -45,7 +45,7 @@ struct SiteHero: View {
 /// the caption and the screen's top inside the middle 1080 × 1350, which is what a grid shows of a 9:16 cover.
 struct SocialPost: View {
     var tall: Bool
-    var face: CaptionFace = .newYorkBold
+    var face: CaptionFace = .starhop
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
@@ -74,8 +74,9 @@ struct SocialPost: View {
             drawStar(&ctx, at: star, color: Ink.gold, magnitude: .first, scale: 2.0, glow: 1.6)
             drawCaption(&ctx, ["Find the way", "to any request"], size: 88, pro: false, centerX: w / 2, centerY: top + 1350 * 0.10, gap: 0, reserveTag: false, face: face)
             if tall {
-                // Below the window: the app's name, small, where a reel's own text doesn't sit.
-                drawFaced(&ctx, Text("Starhop").font(face.font(52 * face.scale)).tracking(face.tracking * 52 * face.scale).foregroundColor(Ink.ink2), at: CGPoint(x: w / 2, y: top / 2 + 10), smear: face.smear * 52 * face.scale)
+                // Above the window, where a reel's own text doesn't sit: the logo, small (logo.swift). The lockup,
+                // never the name alone.
+                drawLogo(&ctx, centre: CGPoint(x: w / 2, y: top / 2 + 10), cap: 30)
             }
         }
     }

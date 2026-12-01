@@ -44,7 +44,7 @@ Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB. ASC takes 
 
 ### The caption
 
-- **Type:** New York, the system serif (`.serif` design), Bold, in ink1 `#E8ECF4`. A serif caption over a night sky reads like a star atlas's plate titles, and nothing else on the store looks like it.
+- **Type:** Starhop Semibold, the face drawn for Starhop (`Tools/promo/face`), in ink1 `#E8ECF4`, at 0.952 of the caption size (its x-height evens with New York Bold's, so a caption fills the same space), leading 1.04, no tracking. Nick, 2026-12-01: the promotional titles should use "our font that we created. It makes no sense not to." The same face sets the promo kit's captions (store.swift's `CaptionFace.starhop`, now the default), the social cover and the films. The Pro tag stays in the system face, as the app draws its own. (Until 2026-12-01: New York Bold, the system serif, which read like a star atlas's plate titles.)
 - **Size:** 104px on the 1320 iPhone canvas, 1.08 line height, −0.5% tracking; iPad 128px; the Duo scaled from iPhone by width; Mac 112px.
 - **At most two lines,** centred, balanced (break the line where it reads best, not where it overflows; the pipeline takes a manual break from the caption file with `\n`).
 - **No second line of smaller text,** apart from the Pro tag. The caption has to read at search-result size, where a subline is mush.
@@ -126,7 +126,7 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 
 - **Length:** 25 seconds (the limit is 30). 30 fps. H.264, the canvas sizes above. Recorded from the simulator with `xcrun simctl io <device> recordVideo` running the demo store, then cut with ffmpeg. Everything is app footage (App Review 2.3.4: no device frames, no people, no footage that isn't the app).
 - **No music** unless Nick supplies a licensed track. Previews autoplay muted, so the cut has to work silent. No voice-over.
-- **Captions:** the same New York Bold captions as the screenshots, drawn over the top of the frame on a nightNavy band (the screen recording scaled to 84% under it, as in a screenshot), changing with each beat. The gold line isn't in the preview.
+- **Captions:** straight on the picture, never on a band, plate or glow (Nick, twice; promo.md, Storyboards v3). The screen recording floats at 82% on the app's own nebula and the caption sits on that sky above it, with only a faint drop shadow, changing with each beat. The gold line isn't in the preview.
 - **Beats:**
 
 | Time | Footage | Caption slot |
@@ -142,7 +142,7 @@ The captions for these are screenshots.md's; if it has none, the default set's c
 
 ## Open Graph (the site's share card)
 
-1200 × 630: the sky banner (Links, route lit), with the app icon at 120px and "Starhop" in SF Pro Display Bold 64px, ink1, left-aligned in the left third over a solid nightNavy band at 82% opacity. No other words.
+1200 × 630: the sky banner (Links, route lit), with the logo (docs/design/wordmark.md) in its clear left side: One hop beside the wordmark, round 5b, at 40px of cap height, its comet's stardust sized as if at 2x, "Know what to play next" under it, straight on the sky with no band. No other words. (Until 2026-12-01: plain A, the face's plain drawn "Starhop" in the same lockup. Until 2026-11-29: the icon over "Starhop" in SF Pro Display Bold on an 82% band.)
 
 ## The pipeline (`Tools/storeshots/`)
 

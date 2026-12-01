@@ -1,5 +1,5 @@
 // Composes the store screenshots (docs/marketing/store/visual-system.md, The frame): each raw frame from
-// build/storeshots/raw/<device>/ on the night sky, with its caption in New York Bold, the gold hop line that
+// build/storeshots/raw/<device>/ on the night sky, with its caption in Starhop Semibold, the gold hop line that
 // runs through the whole set, and the Pro tag on frames whose caption ends " (Pro)".
 //
 //   compose [--config config.json] [--raw dir] [--out dir] [--device iphone|ipad|mac|duo]... [--mode sets|assets|all]
@@ -8,7 +8,8 @@
 // device (<out>/<device>/contact.png, frames in a row; contact-search.png, the first three at the 230px a
 // search result shows). Everything is seeded: the same inputs give the same files.
 //
-// Build: swiftc -O Tools/storeshots/compose.swift -o build/storeshots/bin/compose (run.sh does).
+// Build: Tools/storeshots/compile.sh build/storeshots/bin/compose (run.sh does), which adds the wordmark's
+// Tools/promo/identity/comet.swift.
 
 import AppKit
 import CoreGraphics
@@ -113,15 +114,16 @@ func seed(for text: String) -> UInt64 {
 
 // MARK: - Type
 
-/// New York, the system serif, in Bold: the system font's serif design, resolved to its PostScript name.
-func serifBold(_ size: CGFloat) -> CTFont {
-    let base = NSFont.systemFont(ofSize: size, weight: .bold)
-    guard let descriptor = base.fontDescriptor.withDesign(.serif), let font = NSFont(descriptor: descriptor, size: size) else {
-        fatalError("the serif design of the system font didn't resolve")
+/// The captions' face: Starhop Semibold, the face drawn for Starhop (Tools/promo/face). Nick, 2026-12-01: the
+/// titles on the promotional materials should use "our font that we created". Set at 0.952 of the size asked for,
+/// which evens its x-height with New York Bold's, so a caption fills the space it did (store.swift's CaptionFace).
+let captionFaceScale: CGFloat = 0.952
+func captionFace(_ size: CGFloat) -> CTFont {
+    let url = URL(fileURLWithPath: "Tools/promo/face/fonts/Starhop-Semibold.otf")
+    guard let d = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first else {
+        fatalError("Starhop Semibold isn't built: run Tools/promo/face/build.sh --full")
     }
-    // NSFont and CTFont are one object (toll-free bridged). The system faces can't be made by name:
-    // ".NewYork-Bold" falls back to Times.
-    return unsafeBitCast(font, to: CTFont.self)
+    return CTFontCreateWithFontDescriptor(d, size * captionFaceScale, nil)
 }
 
 func systemFont(_ size: CGFloat, weight: NSFont.Weight) -> CTFont {
@@ -150,8 +152,8 @@ func width(of line: CTLine) -> CGFloat {
 func layoutCaption(_ text: String, size: CGFloat, maxWidth: CGFloat, color: CGColor) -> (font: CTFont, lines: [CTLine], strings: [String]) {
     var size = size
     for _ in 0..<40 {
-        let font = serifBold(size)
-        let kern = -0.005 * size
+        let font = captionFace(size)
+        let kern: CGFloat = 0
         func line(_ s: String) -> CTLine { makeLine(s, font: font, color: color, kern: kern) }
         var options: [[String]]
         if text.contains("\n") {
@@ -271,7 +273,7 @@ func compose(device: Device, deviceName: String, index: Int, raw: CGImage, palet
     if isPro { text = String(text.dropLast(" (Pro)".count)) }
     let layout = layoutCaption(text, size: CGFloat(device.captionSize) * w, maxWidth: CGFloat(device.captionWidth) * w, color: palette.ink1)
     let fontSize = CTFontGetSize(layout.font)
-    let lineHeight = fontSize * 1.08
+    let lineHeight = fontSize * 1.04   // the face's own leading (store.swift's CaptionFace)
     let blockHeight = lineHeight * CGFloat(layout.lines.count)
     let areaHeight = CGFloat(device.captionArea) * h
     let blockTop = (areaHeight - blockHeight) / 2
@@ -424,24 +426,100 @@ func scaled(_ image: CGImage, to w: Int, _ h: Int, ground: CGColor) -> CGImage {
 
 /// The Open Graph card: the sky banner at 1200 x 630 with a nightNavy band at 82% over the left third, the app
 /// icon at 120px and "Starhop" in SF Pro Display Bold 64px, ink1, left-aligned on it. No other words.
-func openGraphCard(sky: CGImage, icon: CGImage, palette: Palette) -> CGImage {
+// MARK: - Plain A, the logo (docs/design/wordmark.md)
+
+/// SVG path data (absolute M, L, H, V, Q, C, Z, as fontTools' SVGPathPen writes it) as a CGPath.
+func outlinePath(_ d: String) -> CGPath {
+    let p = CGMutablePath()
+    var tokens: [String] = [], cur = ""
+    for ch in d {
+        if ch.isLetter { if !cur.isEmpty { tokens.append(cur); cur = "" }; tokens.append(String(ch)) }
+        else if ch == " " || ch == "," { if !cur.isEmpty { tokens.append(cur); cur = "" } }
+        else if ch == "-" && !cur.isEmpty && cur.last != "e" { tokens.append(cur); cur = "-" }
+        else { cur.append(ch) }
+    }
+    if !cur.isEmpty { tokens.append(cur) }
+    var i = 0, cmd = "M", last = CGPoint.zero
+    func num() -> CGFloat { defer { i += 1 }; return CGFloat(Double(tokens[i])!) }
+    while i < tokens.count {
+        if let c = tokens[i].first, c.isLetter { cmd = tokens[i]; i += 1; if cmd == "Z" { p.closeSubpath(); continue } }
+        switch cmd {
+        case "M": last = CGPoint(x: num(), y: num()); p.move(to: last); cmd = "L"
+        case "L": last = CGPoint(x: num(), y: num()); p.addLine(to: last)
+        case "H": last = CGPoint(x: num(), y: last.y); p.addLine(to: last)
+        case "V": last = CGPoint(x: last.x, y: num()); p.addLine(to: last)
+        case "Q": let c = CGPoint(x: num(), y: num()); last = CGPoint(x: num(), y: num()); p.addQuadCurve(to: last, control: c)
+        case "C": let c1 = CGPoint(x: num(), y: num()), c2 = CGPoint(x: num(), y: num()); last = CGPoint(x: num(), y: num())
+            p.addCurve(to: last, control1: c1, control2: c2)
+        default: i += 1
+        }
+    }
+    return p
+}
+
+/// The wordmark (docs/design/wordmark.md, round 5b, signed off 2026-12-01) in font units (y up, baseline 0), from
+/// Tools/promo/identity/letters.py's outlines of Starhop's face (`Tools/promo/identity/build.sh assets` writes them).
+/// Tools/promo/identity/comet.swift draws it; this file is compiled with it, as main.swift.
+func starhopMark() -> CometMark? {
+    guard let data = try? Data(contentsOf: URL(fileURLWithPath: "build/identity/r2/words.json")),
+          let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+    return cometMark(words: json, outline: outlinePath)
+}
+
+/// A line in Starhop's face at 1000 units, as glyph outlines (y up), `tracking` units between letters.
+func faceLine(_ text: String, tracking: CGFloat) -> (path: CGPath, width: CGFloat)? {
+    let url = URL(fileURLWithPath: "Tools/promo/face/fonts/Starhop-Semibold.otf")
+    guard let d = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first else { return nil }
+    let font = CTFontCreateWithFontDescriptor(d, 1000, nil)
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+    let path = CGMutablePath()
+    var width: CGFloat = 0
+    for run in CTLineGetGlyphRuns(line) as! [CTRun] {
+        let n = CTRunGetGlyphCount(run)
+        var glyphs = [CGGlyph](repeating: 0, count: n), pos = [CGPoint](repeating: .zero, count: n), adv = [CGSize](repeating: .zero, count: n)
+        CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs); CTRunGetPositions(run, CFRange(location: 0, length: 0), &pos)
+        CTFontGetAdvancesForGlyphs(font, .horizontal, glyphs, &adv, n)
+        for i in 0..<n {
+            let x = pos[i].x + CGFloat(i) * tracking
+            if let g = CTFontCreatePathForGlyph(font, glyphs[i], nil) { path.addPath(g, transform: CGAffineTransform(translationX: x, y: 0)) }
+            width = x + adv[i].width
+        }
+    }
+    return (path, width)
+}
+
+/// Fills a font-unit path with its baseline-left at p on a top-left context, k pixels a unit.
+func fillUnits(_ path: CGPath, at p: CGPoint, k: CGFloat, _ color: CGColor, on ctx: CGContext) {
+    ctx.saveGState()
+    ctx.translateBy(x: p.x, y: p.y); ctx.scaleBy(x: k, y: -k)
+    ctx.addPath(path); ctx.setFillColor(color); ctx.fillPath(using: .winding)
+    ctx.restoreGState()
+}
+
+/// The share card (site/og.png): the og sky, and the logo on its clear left side, straight on the sky with no band
+/// behind it (Nick: no plates or bands behind words). The lockup as round 5b's sheet sets it (docs/design/wordmark.md):
+/// One hop beside the wordmark, "Know what to play next" under it, the icon 2.7 times the cap height, a quarter of the
+/// icon between them, the line at 36% of the name's size. Nil without the mark's outlines.
+func openGraphCard(sky: CGImage, icon: CGImage, palette: Palette) -> CGImage? {
+    guard let mark = starhopMark(), let line = faceLine("Know what to play next", tracking: 6) else { return nil }
     let W = 1200, H = 630
     let ctx = makeContext(W, H)
     ctx.setFillColor(palette.night)
     ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
     draw(sky, in: CGRect(x: 0, y: 0, width: W, height: H), on: ctx)
-    ctx.setFillColor(CGColor(colorSpace: srgb, components: [6.0 / 255, 9.0 / 255, 17.0 / 255, 0.82])!)
-    ctx.fill(CGRect(x: 0, y: 0, width: W / 3, height: H))
-    let name = makeLine("Starhop", font: systemFont(64, weight: .bold), color: palette.ink1, kern: 0)
-    var ascent: CGFloat = 0, descent: CGFloat = 0
-    _ = CTLineGetTypographicBounds(name, &ascent, &descent, nil)
-    let gap: CGFloat = 26, iconSize: CGFloat = 120, left: CGFloat = 56
-    let group = iconSize + gap + ascent + descent
-    let top = (CGFloat(H) - group) / 2
-    draw(icon, in: CGRect(x: left, y: top, width: iconSize, height: iconSize), on: ctx)
-    ctx.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-    ctx.textPosition = CGPoint(x: left, y: top + iconSize + gap + ascent)
-    CTLineDraw(name, ctx)
+    // The chart starts at about x 470; the lockup ends by 420.
+    let cap: CGFloat = 40, k = cap / 700, lineK = k * 0.36
+    let ih = cap * 2.7, gap = ih * 0.24, left: CGFloat = 64, cy = CGFloat(H) / 2
+    draw(icon, in: CGRect(x: left, y: cy - ih / 2, width: ih, height: ih), on: ctx)
+    let block = cap + cap * 0.62 + 700 * lineK
+    let base = cy - block / 2 + cap
+    ctx.saveGState()
+    ctx.translateBy(x: left + ih + gap - 10 * k, y: base); ctx.scaleBy(x: k, y: -k)
+    // The card is seen at about half its pixels, so the stardust is sized as if at 2x.
+    drawCometMark(ctx, mark, k: Double(k) / 2, ink: cometNight)
+    ctx.restoreGState()
+    fillUnits(line.path, at: CGPoint(x: left + ih + gap - 10 * lineK, y: base + cap * 0.62 + 700 * lineK), k: lineK,
+              palette.ink1.copy(alpha: 0.78)!, on: ctx)
     return ctx.makeImage()!
 }
 
@@ -471,7 +549,8 @@ func composeAssets(rawDir: String, outDir: String, palette: Palette) -> Bool {
     }
     // The Open Graph card.
     if let sky = raw("banner/og.png"), let icon = loadImage(URL(fileURLWithPath: "site/icon-288.png")) {
-        write(openGraphCard(sky: sky, icon: icon, palette: palette), "og/og.png")
+        if let card = openGraphCard(sky: sky, icon: icon, palette: palette) { write(card, "og/og.png") }
+        else { print("skip og: no wordmark outlines; run Tools/promo/identity/build.sh assets"); ok = false }
     }
     // The website's frames (site/index.html): the sky in plain Links, and the raw screens with no caption.
     if let image = raw("banner/site-sky-wide.png") { write(scaled(image, to: 2400, 1250, ground: palette.night), "site/sky-wide.png") }
@@ -510,12 +589,11 @@ guard let configData = FileManager.default.contents(atPath: configPath),
 else { fatalError("can't read \(configPath)") }
 let palette = Palette(ink1: hex(config.ink1), night: hex(config.nightNavy), gold: hex(config.starGold), surface3: hex(config.surface3))
 
-// The face must really be New York Bold, not a fallback.
-let check = serifBold(104)
+// The face must really be Starhop Semibold, not a fallback.
+let check = captionFace(104)
 print("caption face: \(describe(check))")
-// The system serif's real names are ".NewYork-Bold" (PostScript) and ".New York Bold" (full): hidden system faces.
-guard (CTFontCopyPostScriptName(check) as String).contains("NewYork-Bold"), (CTFontCopyFullName(check) as String).contains("New York Bold") else {
-    fatalError("the caption face resolved to something other than New York Bold")
+guard (CTFontCopyFamilyName(check) as String).hasPrefix("Starhop") else {
+    fatalError("the caption face resolved to something other than Starhop Semibold")
 }
 print("tag face: \(describe(systemFont(40, weight: .semibold)))")
 
