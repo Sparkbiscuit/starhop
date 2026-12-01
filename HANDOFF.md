@@ -61,15 +61,24 @@ Nick is the developer: a student and a college DJ. He approves what's consequent
 
 **Marketing** has gone to a new, separate Claude session that starts from `docs/marketing/brief-for-the-marketing-lead.md`. It researches from public sources first, then forms a strategy, and only then reads the code. You support it: App Store Connect changes, offer codes and site deploys go through you. Nick's accounts are TikTok, Instagram, YouTube and X. He won't use Threads or Bluesky.
 
-## Your first job: ship 1.0.1
+## Your first job: ship 1.0.1, with the share card, as soon as it's ready
 
-The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all that is finished, deploy it, put it on the App Store". Take that as his yes for 1.0.1's store build and submission once the art director has passed everything. Ask him one line before you submit: manual or automatic release. 1.0 used manual.
+Nick, Dec 1 at night: "I'd like to fold it into 1.0.1, and ship it ASAP." So 1.0.1 carries the share card too, and there's no date to wait for: submit when everything below has passed. Earlier that day he said "once all that is finished, deploy it, put it on the App Store". Take the two together as his yes for 1.0.1's store build and submission once the art director has passed everything. Ask him one line before you submit: manual or automatic release. 1.0 used manual.
 
 **Steps, in order:**
 1. **Finish Booth v3.1 on `release-1.0.1`.** The gate's fixes are in, verified and UI-tested (above). The art director is reshooting the frames they touch.
    - If it passes, merge `release-1.0.1` into main, remove the codex-101 worktree (`git worktree remove`; the cleanup script only handles `agent-*`), and run `Tools/cleanup-worktrees.sh`.
    - If not, make its fixes (Codex for anything sizeable) and repeat: verify, the three UI test classes, then its reshoot.
-2. **Upload an internal TestFlight build** of the merged main, for Nick to try the new Booth and star. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
+1b. **The share card, into 1.0.1. Start it on day one, in parallel with everything else.** The spec is in `docs/milestones.md`, "1.0.1: the share card joins it"; why it matters is in `docs/marketing/playbook/strategy.md`, section 9.
+   - **The art director designs it first:** a mock and `docs/design/share-card.md`. A route or a set as an image in the Star Map's look: the stars, the gold path, titles with key codes and BPM. It's marked "Made with Starhop" with the store link, shared through the system share sheet, free for everyone, with no album art.
+   - **Codex starts the plumbing at the same time,** on its own branch and worktree, cut from `release-1.0.1` (or from main once that merges):
+     - an `ImageRenderer` of a route or a set in the Star Map's own drawing (`StarMapRenderer`);
+     - a `ShareLink` from the route and from the set page;
+     - "Made with Starhop" and the store link, https://apps.apple.com/app/id6835251078.
+     Then the look, from the art director's spec when it lands. New strings go into `Tools/strings/approved.txt`.
+   - **Before it merges:** verify; UI tests for the share entry points (add a test that opens the share sheet from a set); and the art director's gate on the card at every size it renders, on the demo library.
+   - It doesn't have to appear in the previews or screenshots. The art director decides whether a screenshot earns it.
+2. **Upload an internal TestFlight build** of the merged main for Nick to try: the new Booth and star as soon as they pass, then again with the card. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
 3. **The take director is built** and on release-1.0.1, on App Preview v3's beat map at 126 BPM (`docs/marketing/store/video.md`, "The take director", has the launch lines and v3's bars). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat, with a 50 ms white flash two beats before beat 0 for the edit to sync on. `Tools/video/take.sh` records one take.
    - If the art director wants the booth-mix cap timed differently, it's `faderTravel` in `BoothCrossfader`'s `.takeDirector` call (0.15 s now).
 
@@ -91,28 +100,16 @@ The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all t
      - publish the Mac's accessibility labels (the draft is saved) once the Mac version is out.
 5. **Store build and submit:** `upload-testflight.sh --store`, attach it to both 1.0.1 versions, check the draft, submit. Nick does any sign-in.
 
-## Then 1.0.2: the share card
-
-Nick wants the share card shipped now, not in 1.1. The marketing session relayed his words on Dec 1: "The share card can ship literally tomorrow if we want it to". I put it in **1.0.2, submitted the day 1.0.1 is approved,** so 1.0.1's recorded screens stay put; the art director designs both. The spec is in `docs/milestones.md`, "1.0.2: the share card"; why it matters is in `docs/marketing/playbook/strategy.md`, section 9.
-1. **The art director designs it** after 1.0.1's previews and screenshots (it has the ask): a mock and `docs/design/share-card.md`.
-2. **Codex builds it** from that spec, on a branch cut from main after 1.0.1 merges. The likely pieces:
-   - an `ImageRenderer` of a route or a set in the Star Map's drawing;
-   - a `ShareLink` from the route and the set page;
-   - "Made with Starhop" and the store link;
-   - no album art.
-   New strings go into `Tools/strings/approved.txt`.
-3. **The gate, an internal TestFlight build for Nick, then `--store` and submit.** It's a new version, so ask Nick for his yes per version and for manual or automatic release.
-
 ## The sessions you work with
 
-- **The art director:** a standing Claude session that owns every visual: frames, video, store art, the site's look, and the gate on every screen a user sees. It works on branch `ad/m3-design` in `.claude/worktrees/ad-m3`, and you merge that branch into main. Nick is replacing it too. Its successor starts from its own handoff, `docs/handoff/art-director-2026-12-01.md` (if the path differs, look in `docs/handoff/`).
+- **The art director:** a standing Claude session that owns every visual: frames, video, store art, the site's look, and the gate on every screen a user sees. It works on branch `ad/m3-design` in `.claude/worktrees/ad-m3`, and you merge that branch into main. Nick is starting a new art director with you. It starts from its own handoff, `docs/handoff/art-director-2026-12-01.md` (if the path differs, look in `docs/handoff/`).
 - **The marketing lead:** a standing Claude session ("Starhop marketing strategy"), running from the brief above. Its playbook is merged on main (`docs/marketing/playbook/`, `docs/marketing/social/`), and it commits on branch `marketing/playbook` in `.claude/worktrees/marketing`. You merge that branch when it asks, never during an upload, archive or verify. Its social profile art hasn't been through the art director's gate.
 - **Codex** (OpenAI's coding agent) for rote and well-specified code. Nick is happy to spend that plan freely.
   - The CLI is `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`. Run it as `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write --add-dir <repo>/.git -C <worktree> -o <report.md> - < <prompt.md>` in the background.
   - Give it a worktree of its own, a spec file, exact files and house rules, and tell it not to commit.
   - **Its sandbox can't run `Tools/verify.sh`** (the lock is in the main checkout's build/) and can't build with the default module caches. So it type-checks, and you run verify, review the diff and commit.
   - Today it built the rating star, Booth v3.1 and the site's map, each in one pass from a spec. Keep taste and review with Claude.
-- **Claude budget:** the weekly limit was at about 80% on Dec 1, resetting **Thu Dec 4 at 9am** Eastern. Pace subagents until then and give code to Codex.
+- **Claude budget:** not a constraint for this sprint. Nick has a limit reset to use (Dec 1). Still give rote code to Codex: it runs in parallel and keeps your context for review and taste.
 
 ## Branches and worktrees
 
@@ -130,7 +127,7 @@ Everything else was merged and deleted on Dec 1, along with old worktrees, old g
 
 - **1.1** (`docs/milestones.md`): Shazam capture, the community knowledge base, screenshot import, sharing, back-to-back listening, learned mix-check weights, and the CNN key model.
   - **My recommendation: lead with sharing,** a shareable route or set card. Every share is marketing, and the marketing lead will want it for January's campus-club wave.
-  - **Nick agreed (2026-12-01):** the share card is 1.1's first feature. The spec is in `docs/milestones.md` under 1.1.
+  - **Nick moved the share card into 1.0.1 (2026-12-01, night).** Universal links and "Made with Starhop" in the CSV and set-sheet exports stay in 1.1.
 - **Accessibility, held back from the labels:**
   - a VoiceOver walk of the common tasks;
   - Voice Control: Jot's key button speaks "Into plays in" but shows the key, and the Mac's Play buttons are all "Play";

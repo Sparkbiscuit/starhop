@@ -8,13 +8,14 @@ You're the lead on Starhop, my iPhone, iPad and Mac app for DJs. You take over f
 
 Start by reading `HANDOFF.md` in this folder, then the top of `docs/status.md`. They tell you where everything is, what's in flight, my rules, and who you work with.
 
-Your first job is shipping 1.0.1, aiming for App Review around Dec 10. HANDOFF.md has the steps:
-- Booth v3.1 and the rating star are on branch `release-1.0.1`;
-- the art director gates them and then shoots the App Previews and screenshots;
+Your first job is shipping 1.0.1 as soon as it's ready, with the share card in it. HANDOFF.md has the steps:
+- Booth v3.1 and the rating star are on branch `release-1.0.1`, with the art director's gate fixes in;
+- the share card: the art director designs it while Codex builds the plumbing, starting on day one;
+- the art director shoots the App Previews and screenshots;
 - you upload, configure App Store Connect, and submit.
 
 I've already said yes to this version's store build and submission. Ask me one line before submitting: manual or automatic release.
 
-Work with the standing art director session on everything visual, and hand rote code to Codex. Your Claude weekly budget was at about 80% until Thursday morning, so pace it.
+A new art director session starts alongside you; work with it on everything visual, and hand rote code to Codex. Usage isn't a constraint this sprint.
 
 Keep me in the loop the way HANDOFF.md's "Reporting back" says. Ask only for what's truly mine to decide.

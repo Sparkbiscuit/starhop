@@ -112,9 +112,9 @@ Ordered so every TestFlight build adds something Nick can touch (decided 2026-11
 
 Submit with Nick's yes. Launch at the start of a semester; spring 2027 is the planned window.
 
-## 1.0.2: the share card (right behind 1.0.1)
+## 1.0.1: the share card joins it
 
-Moved up from 1.1 on 2026-12-01. It ships as its own update the day 1.0.1 is approved, not inside 1.0.1: 1.0.1's screens are being recorded for the App Previews now, and the art director designs both. The card alone is the release; universal links and the exports' mark can follow in 1.1.
+Moved up from 1.1 on 2026-12-01, then into 1.0.1 the same night (Nick: "I'd like to fold it into 1.0.1, and ship it ASAP"). 1.0.1 already carries the rating star, Booth v3.1 and the wordmark; the card is the one addition. Universal links and the exports' mark can follow in 1.1.
 
 - **The share card** (Nick's yes, 2026-12-01: "The share card can ship literally tomorrow if we want it to"). A route or a set as an image in the Star Map's look: the stars, the gold path, song titles with key codes and BPM, marked "Made with Starhop" with the store link. Shared through the system share sheet (Instagram Stories, TikTok, Messages, AirDrop). Free for everyone, since every share is marketing. The art director designs it; why it matters is in docs/marketing/playbook/strategy.md, section 9. Today the app has no shareable image at all (playbook research/06).
   - Can follow in 1.1: universal links under christoforakis.com/starhop/ so a shared route or set opens the app, or the App Store when it isn't installed. Today only the `starhop://` scheme exists.
