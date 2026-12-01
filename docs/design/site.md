@@ -36,7 +36,7 @@ The app's own colours (App/Resources/Assets.xcassets, dark), as CSS custom prope
 
 **Key colours** (for the star field and any key badge), from the app's `keyColor`: Camelot number n has hue `(175 − (n − 1) × 30) mod 360`; minor (A) is `oklch(74% 0.15 h)`, major (B) is `oklch(85% 0.115 h)`.
 
-**Type.** The system's own: `font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. Numbers that are data (BPM, keys, prices in the table) use `font-variant-numeric: tabular-nums`. `-webkit-font-smoothing: antialiased`.
+**Type.** The system's own: `font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`. The home page's titles (`.hero-title`, `.section-title`, `.feature-title`) are set in Starhop Semibold, our own face (`Tools/promo/face`), served from the site itself as `fonts/starhop-semibold.woff2`: subset to Latin and its punctuation, 16 KB, preloaded, `font-display: swap`, no tracking. Nick, 2026-12-01: the promotional titles should use "our font that we created". The legal and support pages keep the system type. Numbers that are data (BPM, keys, prices in the table) use `font-variant-numeric: tabular-nums`. `-webkit-font-smoothing: antialiased`.
 
 | Role | Size | Weight | Line height | Tracking |
 |---|---|---|---|---|

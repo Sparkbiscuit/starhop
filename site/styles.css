@@ -1,5 +1,15 @@
 /* Starhop's site: the app's night, its tokens, system type, one gold (docs/design/site.md). No fonts, scripts or
-   images from anywhere else. */
+   images from anywhere else. The one font is our own: Starhop Semibold for the home page's titles. */
+
+/* Starhop Semibold (Tools/promo/face), subset to Latin with its punctuation, 16 KB. Nick, 2026-12-01: the
+   promotional titles should use "our font that we created". Declared for 600 to 700 so no title gets a faked bold. */
+@font-face {
+  font-family: "Starhop";
+  src: url("fonts/starhop-semibold.woff2") format("woff2");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   color-scheme: dark;
@@ -14,6 +24,7 @@
   --gold: #f7b83d;
   --gold-ink: #261704;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: "Starhop", var(--font);
   --gutter: 16px;
   --section: 80px;
   --body: 17px;
@@ -141,26 +152,30 @@ a { color: inherit; }
 
 /* ---------- type ---------- */
 
+/* The titles in Starhop's own face, set as the store's captions are: no tracking, its own leading. */
+.hero-title,
+h2.section-title,
+h2.feature-title,
+.feature-title {
+  font-family: var(--display);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
 .hero-title {
   font-size: clamp(40px, 7vw, 76px);
-  font-weight: 700;
   line-height: 1.04;
-  letter-spacing: -0.025em;
 }
 
 h2.section-title {
   font-size: clamp(30px, 4vw, 48px);
-  font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.02em;
 }
 
 h2.feature-title,
 .feature-title {
   font-size: clamp(22px, 2.4vw, 28px);
-  font-weight: 650;
   line-height: 1.2;
-  letter-spacing: -0.01em;
 }
 
 .lead {
