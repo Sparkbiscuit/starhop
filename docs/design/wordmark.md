@@ -2,6 +2,8 @@
 
 How Starhop signs off: the trailer's and the social cut's end cards, the App Preview's last frame, and anywhere else the name stands alone. Nick on the trailer's stand-in (the word with a gold arc and a green and a pink dot over it), 2026-11-29: "I do not like this logo one bit... It does not look good at all, especially in comparison to everything else around it and about the app." The stand-in is gone. Nick picked on 2026-11-29: plain A is the logo, and A5 is the videos' sign-off in motion (the last section).
 
+**The wordmark now (2026-12-01):** round 5b, "One stroke", signed off by Nick as the permanent wordmark everywhere: the videos, the promotional materials and the app's About. The final files are in [wordmark/final](wordmark/final/README.md). Plain A and A5 are retired. The rounds below are the record of how it got there.
+
 ## Round 1, 2026-11-29
 
 [round1/wordmarks.pdf](wordmark/round1/wordmarks.pdf) (and `.png`), made by `Tools/promo/identity/build.sh`. Four directions, each on the trailer's end card over the galaxy with Apple's badge at its real scale (9% of the frame's height), then small on dark and on light at 30 and 12 points of cap height.
@@ -170,7 +172,7 @@ Nick on the frames, with 20.31 and 20.36 marked up: "The arc of the shooting sta
 
 **The art director's pick: C, over the o.** It is the only one of the three with light in it, and the logo needs that: the gold says "star" without any glyph, and the white-hot core ties it to the app's own stars. B is the same mark for light grounds and one colour. D is the closest to the icon, but its grain turns to fizz at the sizes the lockup mostly lives at. Against plain A: C says the name (the r's arm hops through the h and becomes a star) and it is ours, where plain A is only a good typeface. Plain A is simpler, and it stays the better choice if the comet has to work in places that can't hold two versions.
 
-### Round 5b, 2026-12-01: One stroke (Nick's pick)
+### Round 5b, 2026-12-01: One stroke (signed off)
 
 Nick on round 5: "That looks great, much better. However, I need you to take the R's arm and I need you to narrow it as it approaches the star's trail, such that it looks like the star's trail is not separate from the R, but actually both coming from and a part of the R's arm. Then I need you to make a gradient from the R's white or black to the star's yellow as we approach it, such that the R itself is untouched, but there's not a perceptible transition point between the R and the star ... Stardust is the way to go for sure stylistically btw, on both light and dark."
 
@@ -187,4 +189,6 @@ Nick on round 5: "That looks great, much better. However, I need you to take the
 **Small sizes.** Under 20 points of cap height the comet is left off and the word is `comet` (the stem and the narrowing arm) in the word's ink. The r is the same shape at every size; plain A is retired with it.
 
 **Where it goes.** The star sits over the o, where his red line takes it. The videos' end card takes the mark, still (`Tools/video/film`, `drawLogo`). Then the App Preview's last frame, the site's hero and header, the social cover and the store art follow, each held for Nick as usual.
+
+**Signed off, 2026-12-01.** Nick: "Done, signed off. That should now be our permanent word mark everywhere that it would appear, including the videos, the promotional materials, and even the About section in the app." Plain A is retired. The final files are in [wordmark/final](wordmark/final/README.md).
 

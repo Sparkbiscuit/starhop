@@ -1,0 +1,28 @@
+# The wordmark, final
+
+Round 5b, "One stroke", signed off by Nick on 2026-12-01 as Starhop's permanent wordmark everywhere: the videos, the promotional materials and the app's About ([wordmark.md](../../wordmark.md)). Plain A is retired.
+
+**What it is.** The word in Starhop's face, with A1's r. The r's arm narrows and fades from the word's ink to gold, then passes behind the h. A comet leaves the h's far side, its trail in stardust and its star at rest over the o.
+
+**Made by** `Tools/promo/identity/build.sh 5b`, then `build/identity/round5b --export docs/design/wordmark/final`. `Tools/promo/identity/comet.swift` draws it, and the film compiles that same file, so the end card is the same drawing.
+
+## The files
+
+Every file is a PDF (vector) with a PNG at three times its size, on a clear ground. **Night** is for dark grounds: a white word, the icon's pale gold, a white-hot star. **Day** is for light grounds: the word in 0E1220, and the same star with each gold a step richer.
+
+| File | Size (pt) | Cap height | Baseline above the bottom edge |
+|---|---|---|---|
+| `starhop-wordmark-night-20pt`, `-day-20pt` | 103.6 × 34.6 | 20 | 6.3 |
+| `starhop-wordmark-night-32pt`, `-day-32pt` | 165.7 × 55.3 | 32 | 10.1 |
+| `starhop-wordmark-night-64pt`, `-day-64pt` | 331.4 × 110.6 | 64 | 20.1 |
+| `starhop-wordmark-word-night`, `-word-day` | 103.6 × 27.7 | 20 | 6.3 |
+
+- **The comet's files** come at the cap they're used at. The stardust's grain is drawn a point or so across for that size, so use the nearest file. Scaling one up by half or down by a fifth is fine; beyond that, export the size you need.
+- **The word alone** (`-word-`) is plain outlines and scales freely. Use it wherever the cap height is under 20 pt: the comet is left off there, and the r stays this r. It is never plain A.
+- **Every file** is 10 units of the face wider than the word on the left, and the word starts at the same place in each. The comet's files are taller only above, for the star and its light.
+
+## Where it goes
+
+- **The app:** About's header (Settings ▸ About, and the Mac's Settings window), at 20 pt of cap height, night or day with the appearance. Its accessibility label is "Starhop".
+- **The videos:** the end card of the social cut and the trailer, the App Preview's last frame, with the shot (the star leaves the r and brakes to a stop mid-air).
+- **Promotion:** the site's hero and header (the header is the word alone), the social cover and avatar lockups, the store art. Each goes to Nick before it goes anywhere.

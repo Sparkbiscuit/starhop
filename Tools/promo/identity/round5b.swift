@@ -301,6 +301,41 @@ func drawSheet(_ ctx: CGContext) {
     }
 }
 
+// MARK: The final files (--export dir): the signed-off mark, for the app, the site and the promo tools
+
+/// The mark as PDF (vector) and PNG (@3x), on a clear ground. The comet's grain is sized for the size it's drawn at,
+/// so the comet's files come at the caps they're used at; the word alone is plain outlines and scales freely.
+func exportKit(_ dir: String) {
+    try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    let left = -10.0, right = 3615.0, bottom = -220.0
+    var rows: [String] = []
+    for (cap, comet) in [(20.0, true), (32.0, true), (64.0, true), (20.0, false)] {
+        for night in [true, false] {
+            let k = cap / capH, top = comet ? 990.0 : 750.0
+            let w = (right - left) * k, h = (top - bottom) * k
+            let name = "starhop-wordmark\(comet ? "" : "-word")-\(night ? "night" : "day")\(comet ? "-\(Int(cap))pt" : "")"
+            func draw(_ c: CGContext) {
+                c.translateBy(x: -left * k, y: -bottom * k); c.scaleBy(x: k, y: k)
+                drawCometMark(c, mark, k: k, ink: night ? cometNight : cometDay, comet: comet)
+            }
+            var box = CGRect(x: 0, y: 0, width: w, height: h)
+            let pdf = CGContext(URL(fileURLWithPath: "\(dir)/\(name).pdf") as CFURL, mediaBox: &box, nil)!
+            pdf.beginPDFPage(nil); draw(pdf); pdf.endPDFPage(); pdf.closePDF()
+            let sc = 3.0
+            let bm = CGContext(data: nil, width: Int((w * sc).rounded(.up)), height: Int((h * sc).rounded(.up)), bitsPerComponent: 8, bytesPerRow: 0,
+                               space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            bm.scaleBy(x: sc, y: sc); draw(bm)
+            let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(dir)/\(name)@3x.png") as CFURL, UTType.png.identifier as CFString, 1, nil)!
+            CGImageDestinationAddImage(dest, bm.makeImage()!, nil); CGImageDestinationFinalize(dest)
+            rows.append(String(format: "| `%@` | %.1f × %.1f pt | %.0f pt | %.1f pt |", name, w, h, cap, -bottom * k))
+        }
+    }
+    print(rows.joined(separator: "\n"))
+}
+if let i = CommandLine.arguments.firstIndex(of: "--export"), i + 1 < CommandLine.arguments.count {
+    exportKit(CommandLine.arguments[i + 1]); exit(0)
+}
+
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "docs/design/wordmark/round5"
 try? FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
 var media = CGRect(x: 0, y: 0, width: pageW, height: pageH)
