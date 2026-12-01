@@ -37,7 +37,7 @@ let ease = Bezier(0.3, 0, 0.2, 1)
 //
 //  0.00  bar 10 b4  The kick. Low over a spiral arm, flying in toward two stars. "Never lose a mix that worked".
 //  1.43  bar 11 b3  Jot a Transition rises: the app's own sheet. The lens pulls to it; the sky goes to soft discs.
-//  2.38  bar 12     The build: a flame set on each beat, 1, 2, 3 and the and of 3.
+//  2.38  bar 12     The build: the rating's star lit a point on each beat, 1, 2, 3 and the and of 3.
 //  3.81  bar 12 b4  Save, on the beat of air before the drop.
 //  4.29  bar 13     The drop: the sheet goes and the saved hop lights, Velvet Static to Dovetail, and the light runs
 //                   on through the library's saved mixes, a hop every two beats, each leaving on a beat and landing
@@ -52,7 +52,7 @@ let ease = Bezier(0.3, 0, 0.2, 1)
 // 15.71  bar 19     The route lights hop by hop below the camera as it rises.
 // 19.52  bar 21     The button: the logo, plain A, comes into focus where it stays; the badge a beat later. Nothing
 //                   moves or changes size (Nick). Held through the ring-out.
-let tSheet = T(11, 2), flameTimes = [T(12), T(12, 1), T(12, 2), T(12, 2.5)], tSave = T(12, 3)
+let tSheet = T(11, 2), pointTimes = [T(12), T(12, 1), T(12, 2), T(12, 2.5)], tSave = T(12, 3)
 let tBooth = T(16)
 let tPick = T(18, 3)
 let hopStart = [T(19), T(19, 2), T(20)], hopLen = beat
@@ -186,7 +186,7 @@ func boothPage(_ L: Layer, _ t: Double) {
         }
     }
 
-    // Up Next: at 5:22, Glasshouse; how, its tally, and the note as it was typed.
+    // Up Next: at 5:22, Glasshouse; how, its rating's star, and the note as it was typed.
     let lb = lens(t - T(16, 1.5), out: out, blur: 20 * p1, outTime: 0.26)
     L.focus(alpha: lb.alpha, blur: lb.blur, scale: lb.scale, centre: boothCentre, rect: boothRect) {
         let c = L.ctx
@@ -198,7 +198,8 @@ func boothPage(_ L: Layer, _ t: Double) {
             text(c, glass.artist, bc, rNextSub, sf(17 * kB), boothInk2, a)
             facts(c, glass, br, rNextSub, alpha: a, align: 1, size: 17)
             let hw = text(c, "Blend, 32 bars", bc, rHow, sf(20 * kB), boothInk, 0.92 * a)
-            drawTally(c, x: bc + hw + 16 * kB, foot: rHow + 1 * kB, h: 18 * kB, pitch: 18 * 0.42 * kB, n: 4, starGold, alpha: a)
+            let sd = 19.5 * kB
+            ratingStar(c, centre: CGPoint(x: bc + hw + 11 * kB + sd / 2, y: rHow - 6.2 * kB), d: sd, lit: [1, 1, 1, 1], alpha: a)
             text(c, "swap bass on the drop, let the hats run", bc, rNote, sfItalic(19 * kB), boothInk2, a)
         }
         let size = lerp(42, 26, slide) * kB, ty = lerp(rNext, rNow, slide)
@@ -382,7 +383,7 @@ func compose(_ layer: Layer, _ n: Int) {
         let grow = 1 + 0.35 * sheetOut
         let r = CGRect(x: (Wd - sheetSize.width) / 2, y: top, width: sheetSize.width, height: sheetSize.height).insetBy(dx: -Y(90), dy: -Y(110))
         layer.focus(alpha: sheetShown, blur: sl.blur + 30 * p1 * sheetOut, scale: grow, centre: CGPoint(x: Wd / 2, y: top + sheetSize.height / 2), rect: r) {
-            layer.jotSheet(t, top: top, alpha: 1, flames: flameTimes, saved: tSave)
+            layer.jotSheet(t, top: top, alpha: 1, points: pointTimes, saved: tSave)
         }
     }
     if t > tBooth && t < T(19, 2) { boothPage(layer, t) }

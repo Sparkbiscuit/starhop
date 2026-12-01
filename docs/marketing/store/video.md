@@ -250,7 +250,7 @@ Nick on the fourth pass's preview: "The most visually impressive part is the hop
 |---|---|---|
 | 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward the run's five stars. "Never lose a mix that worked". |
 | 1.43 | 11, beat 3 | Jot a Transition rises; the lens pulls to it and the sky goes to soft discs. |
-| 2.38 to 3.57 | 12 | A tally stroke drawn on beats 1, 2, 3 and the and of 3. |
+| 2.38 to 3.57 | 12 | The rating's star lights a point on beats 1, 2, 3 and the and of 3. |
 | 3.81 | 12, beat 4 | Save. |
 | 4.29 | 13 | The drop. The sheet goes as the camera flies through it, and the saved hop lights, Velvet Static to Dovetail. "Your transitions, mapped". |
 | 5.24, 6.19, 7.14 | 13 to 14 | The light runs on through the saved mixes, each hop on the beat: Iron Bloom, Overpass, Signal Fire. The camera chases it. |
@@ -271,7 +271,7 @@ Nick on the fourth pass's preview: "The most visually impressive part is the hop
 - `sprites.py` cuts the Jot sheet from the demo capture; `music.py` makes the 24.9 s mix from the music v3 stems.
 - `film/` draws the app's pieces, the names on the stars, the captions and the logo over the sky, on the flight's own cameras, so every name sits on its star. Then the encode, 1 dB under the mix.
 
-The second cut's checks still apply: every flame, press and hop on its beat, no caption up less than 3.4 s, only demo songs and artists, no box, chip or plate on the app's pieces.
+The second cut's checks still apply: every point of the star, press and hop on its beat, no caption up less than 3.4 s, only demo songs and artists, no box, chip or plate on the app's pieces.
 
 ## The end card's shot (2026-12-01)
 
@@ -281,3 +281,11 @@ The end card draws the wordmark Nick picked (docs/design/wordmark.md, round 5b) 
 - **19.80.** The star leaves from behind the h, streaked along its way, and brakes on an exponential: half its way in the first 0.1 s and nine tenths by 0.35 s. It creeps to rest by 20.90.
 - **From 20.90.** It's sharp and still for the rest of the card, the mark exactly as the sheets draw it (Tools/promo/identity/comet.swift, which the film compiles).
 
+## The rating star (2026-12-01)
+
+Nick, on the preview: the tally "doesn't read as much of anything except weird little vertical lines". The rating is now one star, lit a point at a time (docs/design/rating-mark.md, D), and the app takes the same mark with 1.0.1:
+- **The Jot sheet.** One 50 pt star where the flames' row started. A point lights from the star's middle out to its tip on each beat of the build, 0.26 s each, and the star gives a 6% bounce as it takes it. By Save it's four points of five.
+- **Booth.** Up Next's "Blend, 32 bars" is followed by the star with four points lit, 19.5 pt.
+- `ratingStar` in `Tools/video/film/ui.swift` draws both. The seams are cut, so the sheet and the sky show through.
+
+The App Previews and the trailer (above) are captures of the app itself, so they show whatever the app ships with: flames in 1.0, the star from 1.0.1.

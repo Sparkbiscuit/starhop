@@ -290,9 +290,9 @@ let sheetK = 0.8 * Wd / 1206
 let sheetSize = CGSize(width: 1206 * sheetK, height: Double(jotSheetImg.height) * sheetK)
 
 extension Layer {
-    /// The sheet with its top at `top`. `flames` are when each point of the rating was set (a tally stroke drawn on);
+    /// The sheet with its top at `top`. `points` are when each point of the rating was set (a point of its star lit);
     /// `saved` when Save was pressed (its word replaced by a checkmark).
-    func jotSheet(_ t: Double, top: Double, alpha: Double, flames: [Double], saved: Double) {
+    func jotSheet(_ t: Double, top: Double, alpha: Double, points: [Double], saved: Double) {
         guard alpha > 0.002 else { return }
         let x = (Wd - sheetSize.width) / 2
         let r = CGRect(x: x, y: top, width: sheetSize.width, height: sheetSize.height)
@@ -308,20 +308,18 @@ extension Layer {
         ctx.restoreGState()
         drawImage(ctx, jotSheetImg, in: r)
         ctx.addPath(path); ctx.setStrokeColor(white.cg(0.13)); ctx.setLineWidth(1.5 * p1); ctx.strokePath()
-        // The rating, as a tally (docs/design/rating-mark.md): the four strokes and the gate wait in ink3; each one
-        // set draws on in gold, foot to top, as a pen would jot it.
+        // The rating, as one star (docs/design/rating-mark.md): each point set lights from the star's middle out to its
+        // tip, and the star gives the app's small bounce as it takes it.
         let row = (jotGeo["flames"] as! [[Double]])
-        let sh = 28 * 3 * sheetK, pitch = (row[1][0] - row[0][0]) * sheetK
-        let x0 = x + row[0][0] * sheetK, footY = top + row[0][1] * sheetK + sh / 2
-        let drawn = (0..<5).map { k -> Double in k < flames.count ? Bezier(0.3, 0, 0.2, 1)(clamp((t - flames[k]) / 0.26)) : 0 }
-        // Unset is a dot where the stroke's foot will be: a different shape, not only a different colour.
-        let dw = max(1.4 * p1, sh * 0.14) * 1.6
-        for k in 0..<5 where drawn[k] < 0.25 {
-            let fx = x0 + Double(k) * pitch - (k == 4 ? sh * 0.36 : sh * 0.025)
-            ctx.setFillColor(ink3.cg(1 - drawn[k] * 4))
-            ctx.fillEllipse(in: CGRect(x: fx - dw / 2, y: footY - dw, width: dw, height: dw))
-        }
-        drawTally(ctx, x: x0, foot: footY, h: sh, pitch: pitch, n: 5, starGold, drawn: drawn, slots: true)
+        let d = 50 * 3 * sheetK
+        let sc0 = CGPoint(x: x + (row[0][0] - 42) * sheetK + d / 2, y: top + row[0][1] * sheetK)
+        let lit = (0..<5).map { k -> Double in k < points.count ? Bezier(0.3, 0, 0.2, 1)(clamp((t - points[k]) / 0.26)) : 0 }
+        let last = points.last(where: { $0 <= t }).map { t - $0 } ?? 1
+        let pop = 1 + 0.06 * sin(.pi * clamp(last / 0.24))
+        ctx.saveGState()
+        ctx.translateBy(x: sc0.x, y: sc0.y); ctx.scaleBy(x: pop, y: pop); ctx.translateBy(x: -sc0.x, y: -sc0.y)
+        ratingStar(ctx, centre: sc0, d: d, lit: lit)
+        ctx.restoreGState()
         // Save: pressed (the app's 0.97), its word replaced by a checkmark.
         let sc = jotGeo["save"] as! [Double], ss = jotGeo["saveSprite"] as! [Double]
         let sp = CGPoint(x: x + sc[0] * sheetK, y: top + sc[1] * sheetK)
@@ -363,38 +361,50 @@ func boothStar(_ ctx: CGContext, _ c: CGPoint, _ col: RGB, pt: Double, ring: Dou
     ctx.restoreGState()
 }
 
-/// One tally stroke (docs/design/rating-mark.md): a pen line, even in width, round at both ends. `drawn` draws it on
-/// from the foot.
-func tallyStroke(_ ctx: CGContext, foot: CGPoint, top: CGPoint, width w: Double, _ col: RGB, alpha: Double = 1, drawn: Double = 1) {
-    guard alpha > 0.002, drawn > 0.001 else { return }
-    let t = CGPoint(x: foot.x + (top.x - foot.x) * drawn, y: foot.y + (top.y - foot.y) * drawn)
+/// The rating as one star (docs/design/rating-mark.md): its five points lit one per point of the rating, clockwise from
+/// the top, and a 5 the whole star. The star is always whole: unlit points are a dim ink3, and hairline seams cut between
+/// the points so each one counts on its own. `lit[k]` lights point k from the star's middle out to its tip. `d` is the
+/// star's width across; it sits centred in its own box, not on its centre of rotation.
+func ratingStar(_ ctx: CGContext, centre c: CGPoint, d: Double, lit: [Double], alpha: Double = 1) {
+    guard alpha > 0.002 else { return }
+    let R = d / 2 / 0.951, j = R * 0.2, Rg = R - j / 2, rg = Rg * 0.5
+    let o = CGPoint(x: c.x, y: c.y + (R - R * 0.809) / 2)
+    func ray(_ a: Double, _ r: Double) -> CGPoint { CGPoint(x: o.x + r * cos(a), y: o.y + r * sin(a)) }
+    // Five points a little fuller than a regular star's (the inner radius half the outer), softly rounded.
+    let p = CGMutablePath()
+    for i in 0..<10 {
+        let pt = ray(-.pi / 2 + Double(i) * .pi / 5, i % 2 == 0 ? Rg : rg)
+        if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+    }
+    p.closeSubpath()
+    let shape = p.union(p.copy(strokingWithWidth: j, lineCap: .round, lineJoin: .round, miterLimit: 10))
+    let seamAngle = { (k: Int) -> Double in -.pi / 2 + (Double(k) - 0.5) * 2 * .pi / 5 }
     ctx.saveGState()
-    ctx.setStrokeColor(col.cg(alpha)); ctx.setLineWidth(w); ctx.setLineCap(.round)
-    ctx.move(to: foot); ctx.addLine(to: t); ctx.strokePath()
+    ctx.setAlpha(alpha)
+    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+    ctx.addPath(shape); ctx.clip()
+    for k in 0..<5 {
+        let a0 = seamAngle(k), a1 = a0 + 2 * .pi / 5
+        let w = CGMutablePath()
+        w.move(to: o); w.addLine(to: ray(a0, 2 * R)); w.addLine(to: ray((a0 + a1) / 2, 2 * R)); w.addLine(to: ray(a1, 2 * R))
+        w.closeSubpath()
+        ctx.addPath(w); ctx.setFillColor(ink3.cg(0.38)); ctx.fillPath()
+        let l = k < lit.count ? clamp(lit[k]) : 0
+        if l > 0.001 {
+            ctx.saveGState()
+            ctx.addPath(w); ctx.clip()
+            let r = l * R * 1.05
+            ctx.setFillColor(starGold.cg()); ctx.fillEllipse(in: CGRect(x: o.x - r, y: o.y - r, width: 2 * r, height: 2 * r))
+            ctx.restoreGState()
+        }
+    }
+    // The seams are cut, not drawn, so the sheet or the sky shows through them.
+    ctx.setBlendMode(.clear)
+    ctx.setStrokeColor(CGColor(gray: 0, alpha: 1)); ctx.setLineWidth(max(1.6 * p1, d * 0.035))
+    for k in 0..<5 { ctx.move(to: o); ctx.addLine(to: ray(seamAngle(k), 2 * R)) }
+    ctx.strokePath()
+    ctx.endTransparencyLayer()
     ctx.restoreGState()
-}
-
-/// A rating as a tally: a stroke a point, five the gate (four crossed by the fifth). `x` is the first stroke's foot,
-/// `foot` the strokes' feet, `h` their height, `pitch` stroke to stroke. `drawn[k]` draws stroke k on (the gate is 4).
-/// `slots` is the input's form: each point in its own finger-wide slot, the fifth a lone diagonal in the last one.
-func drawTally(_ ctx: CGContext, x: Double, foot: Double, h: Double, pitch: Double, n: Int, _ col: RGB, alpha: Double = 1,
-               drawn: [Double]? = nil, slots: Bool = false) {
-    let w = max(1.4 * p1, h * 0.14), lean = h * 0.05
-    if slots && n >= 5 {
-        let fx = x + 4 * pitch, dx = h * 0.36
-        tallyStroke(ctx, foot: CGPoint(x: fx - dx, y: foot - w / 2), top: CGPoint(x: fx + dx, y: foot - h + w / 2), width: w, col,
-                    alpha: alpha, drawn: drawn?[4] ?? 1)
-    }
-    for k in 0..<min(n, 4) {
-        let fx = x + Double(k) * pitch
-        tallyStroke(ctx, foot: CGPoint(x: fx - lean / 2, y: foot - w / 2), top: CGPoint(x: fx + lean / 2, y: foot - h + w / 2), width: w, col,
-                    alpha: alpha, drawn: drawn?[k] ?? 1)
-    }
-    if n >= 5 && !slots {
-        let cx = x + 1.5 * pitch, cy = foot - h / 2, gw = 1.9 * pitch, gh = 0.62 * h
-        tallyStroke(ctx, foot: CGPoint(x: cx - gw / 2, y: cy + gh / 2), top: CGPoint(x: cx + gw / 2, y: cy - gh / 2), width: w, col,
-                    alpha: alpha, drawn: drawn?[4] ?? 1)
-    }
 }
 
 // MARK: - The logo (docs/design/wordmark.md): plain A, and A5's sign-off
