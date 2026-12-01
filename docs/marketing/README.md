@@ -6,6 +6,7 @@ Everything for the 1.0 launch, written 2026-11-28 (sprint track D). Files only: 
 
 | File | What it is | Who uses it |
 |---|---|---|
+| [brief-for-the-marketing-lead.md](brief-for-the-marketing-lead.md) | The brief for the new marketing lead (2026-12-01): research from what's public first, then the strategy, then the code; the app, where things stand, what's made, the hard rules, the open questions | The marketing lead, first |
 | [strategy-2026-11-29.md](strategy-2026-11-29.md) | The rebuilt strategy: the message test, channels for zero friends and $150, the first 30 days, the agent operation and its approval step. Wins where it disagrees with strategy.md and launch-plan.md | Nick, first |
 | [strategy.md](strategy.md) | Positioning, audiences, competitors, the message hierarchy, brand voice, ten taglines, the pricing story, launch goals, and the rules that keep us out of trouble | Everyone, first |
 | [app-store/listing.md](app-store/listing.md) | Every App Store Connect field with exact text and character counts, for iOS and the Mac; the review notes; the in-app purchases | The lead (track F) |
