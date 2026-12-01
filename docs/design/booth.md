@@ -23,6 +23,32 @@ What changes from v2 (everything not listed stays as below):
 ![After Mixed In](booth-v3/iphone-portrait-after-mixed-in.png)
 ![The Mixed In moment in the band](booth-v3/mixed-in-moment.png)
 
+### v3.1, the second pass (2026-11-30, late): waiting on Nick
+
+Nick on v3: "booth looks better", but "the captions and 'Mixed In'" still read stereotypically AI, and "the flames are quite AI/vibecode-coded everywhere they appear". He left Mixed In to the art director, with the lead consulted. v3.1 keeps v3's map band and changes three things:
+
+![v2, v3 and v3.1](booth-v3/v2-v3-v31-iphone-portrait.png)
+
+- **A cue sheet, not labelled blocks.** There's no grey label over every block. A 70pt time column on the leading edge says what each line is. Now's line shows its running position (17pt semibold, `boothInk2`) over the time left ("−1:15", 14pt, `ink3`): a clock that's running is what's playing. Up Next's line shows the out cue (26pt semibold, monospaced digits; gold within 30 s of it, as before) over the in cue ("in 0:00", 15pt): "5:22 Glasshouse" reads as "at 5:22, Glasshouse". No out cue: the column is empty. Titles take the content column: Now 24pt bold, Up Next 40pt bold, each with its artist under it and the key and BPM trailing. Then the technique and the tally, and the note.
+- **The note, as typed.** The user's own words, in their own case, `boothInk2` 20pt, two lines, with no quotes and no label.
+- **The options, unlabelled.** No In the Set, Proven or Could Work, and no dots. The set's next song is first, with "set" in the time column (15pt medium, `ink3`). Proven mixes follow, best first, with their tally trailing. Guesses come last, the title at 70%, with their band in its colour on a second line ("should work", "needs a trick"). The reason moves to Up Next's technique line once a guess is picked.
+- **Mixed In is a crossfader.** It sits above Back and Request, full width less 16pt, and 64pt tall:
+  - **Layout:** Now's key code at the leading end and Up Next's at the trailing end, in their key colours. Between them, a 1.5pt hairline track with five ticks under it.
+  - **The cap:** a 30 × 42pt fader cap, `boothInk` at 94% with its 2pt index line.
+  - **Dragging:** the cap moves across, and the track fills gold behind it as the hop draws gold in the band, in step.
+  - **Mixed in:** release past 85% and it completes with `.success`. Up Next rises into Now, and the cap glides back to the start under the new Now's key.
+  - **Not mixed in:** released short, the cap springs back (Booth's spring) and nothing changes.
+  - **No Up Next:** the cap and track are at 35%, there's no trailing key, and the fader doesn't move.
+  - **Why a fader:** it's a DJ's own gesture, and a stray tap or a pocket can no longer claim a mix.
+- **Mixed In by other means:**
+  - **VoiceOver:** a plain "Mixed In" button, first in the rotor; its activate action completes the mix.
+  - **The Mac:** ⌘Return, and the fader takes a click and drag.
+  - **Switch Control:** the button action.
+  - **Reduce Motion:** the cap and the hop jump to complete instead of travelling.
+- **Ratings are a tally,** here and everywhere ([rating-mark.md](rating-mark.md)).
+
+![The crossfader: planned, mid-drag, mixed in](booth-v3/v31-mixed-in.png)
+
 ## The look, in one paragraph
 
 Booth is a star chart's page, not a dashboard. Type on black, grouped by space, with each song led by its star: a dot in its key colour, as the Star Map draws it. Now's star wears the selection ring. A proven option's star is filled, a predicted one is hollow (the map's "not tried yet"). Keys are their code in the key colour, never a box. There is no card, no border, no rail, no tinted chip and no filled pill anywhere on the screen. The one gold thing is Mixed In, and it's drawn as the hop itself: Now's star and Up Next's star joined by a gold arc, the words under it.

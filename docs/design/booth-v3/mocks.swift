@@ -345,6 +345,165 @@ struct MomentStrip: View {
     }
 }
 
+// MARK: - v3.1 (2026-11-30, second pass): a cue sheet, a crossfader, the tally
+// Nick on v3: "booth looks better but the captions and 'mixed in'" still read stereotypically AI, and "the flames
+// are quite AI/vibecode-coded everywhere they appear". So: no grey label over every block (a time column says what's
+// playing and when to go), Mixed In is a crossfader you drag from Now's key to Up Next's, and ratings are a tally.
+
+/// A stroke in the map's line language: tapered, half its width at the foot, round at both ends.
+struct Stroke: Shape {
+    var slant: CGFloat = 0.05
+    func path(in r: CGRect) -> Path {
+        let w = r.width, top = CGPoint(x: r.midX + r.height * slant / 2, y: r.minY + w / 2), foot = CGPoint(x: r.midX - r.height * slant / 2, y: r.maxY - w / 4)
+        let dx = top.x - foot.x, dy = top.y - foot.y, l = hypot(dx, dy), nx = -dy / l, ny = dx / l
+        var p = Path()
+        p.move(to: CGPoint(x: foot.x + nx * w / 4, y: foot.y + ny * w / 4))
+        p.addLine(to: CGPoint(x: top.x + nx * w / 2, y: top.y + ny * w / 2))
+        p.addArc(center: top, radius: w / 2, startAngle: .radians(atan2(ny, nx)), endAngle: .radians(atan2(-ny, -nx)), clockwise: true)
+        p.addLine(to: CGPoint(x: foot.x - nx * w / 4, y: foot.y - ny * w / 4))
+        p.addArc(center: foot, radius: w / 4, startAngle: .radians(atan2(-ny, -nx)), endAngle: .radians(atan2(ny, nx)), clockwise: true)
+        p.closeSubpath()
+        return p
+    }
+}
+/// The rating as a jotted tally: a stroke a point, and five is the gate (docs/design/rating-mark.md).
+struct Tally: View {
+    var n: Int; var h: CGFloat; var lit: Color = gold
+    var body: some View {
+        let w = max(1.4, h * 0.14), pitch = h * 0.42
+        ZStack(alignment: .leading) {
+            HStack(spacing: pitch - w) { ForEach(0..<min(n, 4), id: \.self) { _ in Stroke().fill(lit).frame(width: w, height: h) } }
+            if n == 5 { Stroke(slant: 1.7).fill(lit).frame(width: w, height: h * 0.62).offset(x: (pitch * 3 + w) / 2 - w / 2) }
+        }.frame(width: pitch * 3 + w + h * 0.25, height: h, alignment: .leading)
+    }
+}
+
+let timeCol: CGFloat = 70
+let mono = { (size: CGFloat, w: Font.Weight) in Font.system(size: size, weight: w).monospacedDigit() }
+
+/// One line of the cue sheet: the time column, then the content.
+struct Cue<T: View, C: View>: View {
+    var time: T; var content: C
+    init(@ViewBuilder time: () -> T, @ViewBuilder content: () -> C) { self.time = time(); self.content = content() }
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) { time.frame(width: timeCol, alignment: .leading); content }
+    }
+}
+
+struct OptLine: View {
+    var o: Opt; var guess = false; var tag = ""
+    var body: some View {
+        Cue {
+            Text(tag).font(.system(size: 15, weight: .medium)).foregroundStyle(ink3)
+        } content: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text(o.title).font(.system(size: guess ? 21 : 23, weight: .semibold)).foregroundStyle(guess ? ink1.opacity(0.7) : ink1).lineLimit(1)
+                    Spacer(minLength: 10)
+                    KeyText(code: o.key, size: 18).frame(width: 40, alignment: .trailing)
+                    Text("\(o.bpm)").font(mono(18, .regular)).foregroundStyle(ink2).frame(width: 40, alignment: .trailing)
+                    Tally(n: o.flames, h: 15).frame(width: 52, alignment: .trailing)
+                }
+                // A guess says how it would go, in its band's colour, where a proven mix shows its tally.
+                if let b = o.band { Text(b.0.lowercased()).font(.system(size: 15, weight: .semibold)).foregroundStyle(b.1) }
+            }
+        }.frame(height: guess ? 58 : 50)
+    }
+}
+
+/// Mixed In as a crossfader: Now's key at the left, Up Next's at the right; drag the cap across and the hop draws
+/// gold behind it (and in the map above, in step). Past 85% it's mixed in; short of that it springs back.
+struct Crossfader: View {
+    var from: String; var to: String?; var p: CGFloat
+    var body: some View {
+        GeometryReader { g in
+            let x0: CGFloat = 62, x1 = g.size.width - 62, y = g.size.height / 2, x = x0 + (x1 - x0) * p
+            ZStack(alignment: .topLeading) {
+                Path { q in q.move(to: CGPoint(x: x0, y: y)); q.addLine(to: CGPoint(x: x1, y: y)) }.stroke(ink3.opacity(to == nil ? 0.25 : 0.55), lineWidth: 1.5)
+                ForEach([0.0, 0.25, 0.5, 0.75, 1.0], id: \.self) { t in
+                    let tx = x0 + (x1 - x0) * t
+                    Path { q in q.move(to: CGPoint(x: tx, y: y + 12)); q.addLine(to: CGPoint(x: tx, y: y + (t == 0.5 ? 20 : 17))) }.stroke(ink3.opacity(0.45), lineWidth: 1)
+                }
+                if p > 0 { Path { q in q.move(to: CGPoint(x: x0, y: y)); q.addLine(to: CGPoint(x: x, y: y)) }.stroke(gold, style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
+                KeyText(code: from, size: 17).position(x: 30, y: y)
+                if let to { KeyText(code: to, size: 17).position(x: g.size.width - 30, y: y) }
+                // The cap: a fader's, with its index line.
+                ZStack {
+                    RoundedRectangle(cornerRadius: 6).fill(ink1.opacity(to == nil ? 0.35 : 0.94)).frame(width: 30, height: 42)
+                    Rectangle().fill(Color.black.opacity(0.75)).frame(width: 2, height: 22)
+                }.position(x: x, y: y)
+            }
+        }.frame(height: 64)
+    }
+}
+
+struct CueSheet: View {
+    enum State { case planned, dragging(CGFloat), mixed }
+    var state: State
+    var body: some View {
+        let mixed: Bool = { if case .mixed = state { return true }; return false }()
+        let p: CGFloat = { if case .dragging(let v) = state { return v }; return 0 }()
+        let moment: Band.Moment = mixed ? .settled : (p > 0 ? .mixing(min(1, p / 0.85)) : .planned)
+        ZStack(alignment: .top) {
+            Band(moment: moment).frame(width: 402)
+            VStack(alignment: .leading, spacing: 0) {
+                TopRow().padding(.top, 14)
+                Spacer().frame(height: 206)
+                if !mixed {
+                    // Now: where it is, and how long it has left.
+                    Cue { Text("5:07").font(mono(17, .semibold)).foregroundStyle(ink2) } content: {
+                        HStack(alignment: .firstTextBaseline) { Text("Tidewater").font(.system(size: 24, weight: .bold)).foregroundStyle(ink1); Spacer(); Facts(code: "8A", bpm: 124, size: 17) }
+                    }
+                    Cue { Text("−1:15").font(mono(14, .regular)).foregroundStyle(ink3) } content: { Text("Juno Ardell").font(.system(size: 16)).foregroundStyle(ink2) }.padding(.top, 2)
+                    // Up Next: when to go, and how.
+                    Cue { Text("5:22").font(mono(26, .semibold)).foregroundStyle(gold) } content: {
+                        Text("Glasshouse").font(.system(size: 40, weight: .bold)).foregroundStyle(ink1).lineLimit(1)
+                    }.padding(.top, 26)
+                    Cue { Text("in 0:00").font(mono(15, .medium)).foregroundStyle(ink2) } content: {
+                        HStack(alignment: .firstTextBaseline) { Text("Mara Lindqvoss").font(.system(size: 17)).foregroundStyle(ink2); Spacer(); Facts(code: "9A", bpm: 124, size: 17) }
+                    }.padding(.top, 2)
+                    Cue { Text("") } content: {
+                        HStack(alignment: .center, spacing: 12) { Text("Blend, 32 bars").font(.system(size: 20)).foregroundStyle(ink1.opacity(0.92)); Tally(n: 4, h: 18) }
+                    }.padding(.top, 12)
+                    Cue { Text("") } content: {
+                        Text("swap bass on the drop, let the hats run").font(.system(size: 20)).foregroundStyle(ink2).lineLimit(2)
+                    }.padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 0) {
+                        OptLine(o: inSet[0], tag: "set")
+                        ForEach(proven.indices, id: \.self) { OptLine(o: proven[$0]) }
+                        ForEach(could.indices, id: \.self) { OptLine(o: could[$0], guess: true) }
+                    }.padding(.top, 26).frame(maxHeight: .infinity, alignment: .top).clipped()
+                } else {
+                    Cue { Text("0:04").font(mono(17, .semibold)).foregroundStyle(ink2) } content: {
+                        HStack(alignment: .firstTextBaseline) { Text("Glasshouse").font(.system(size: 24, weight: .bold)).foregroundStyle(ink1); Spacer(); Facts(code: "9A", bpm: 124, size: 17) }
+                    }
+                    Cue { Text("−6:44").font(mono(14, .regular)).foregroundStyle(ink3) } content: { Text("Mara Lindqvoss").font(.system(size: 16)).foregroundStyle(ink2) }.padding(.top, 2)
+                    Cue { Text("") } content: { Text("Pick what's next").font(.system(size: 28)).foregroundStyle(ink2) }.padding(.top, 26)
+                    VStack(alignment: .leading, spacing: 0) {
+                        OptLine(o: Opt(title: "Night Ferry", key: "9B", bpm: 124, flames: 3), tag: "set")
+                        OptLine(o: Opt(title: "Low Orbit", key: "10A", bpm: 125, flames: 5))
+                        OptLine(o: Opt(title: "Tidewater", key: "8A", bpm: 124, flames: 2))
+                        OptLine(o: Opt(title: "Kalimba Rain", key: "10A", bpm: 123, flames: 0, band: ("Should work", bandGood)), guess: true)
+                        OptLine(o: Opt(title: "Sundial", key: "8B", bpm: 116, flames: 0, band: ("Needs a trick", bandTrick)), guess: true)
+                    }.padding(.top, 30).frame(maxHeight: .infinity, alignment: .top).clipped()
+                }
+            }.padding(.horizontal, 16).frame(width: 402, height: 874, alignment: .top).clipped()
+            VStack(spacing: 0) {
+                Spacer()
+                Fade(h: 36)
+                VStack(spacing: 4) {
+                    Crossfader(from: mixed ? "9A" : "8A", to: mixed ? nil : "9A", p: p)
+                    HStack {
+                        HStack(spacing: 8) { Image(systemName: "arrow.uturn.backward"); Text("Back") }.font(.system(size: 19, weight: .medium)).foregroundStyle(ink2)
+                        Spacer()
+                        HStack(spacing: 8) { Text("Request"); Image(systemName: "magnifyingglass") }.font(.system(size: 19, weight: .medium)).foregroundStyle(ink1)
+                    }.frame(height: 52).padding(.horizontal, 16)
+                }.padding(.bottom, 16).background(Color.black)
+            }.frame(width: 402, height: 874)
+        }.frame(width: 402, height: 874).background(Color.black)
+    }
+}
+
 // MARK: render
 @MainActor func save<V: View>(_ v: V, _ name: String, scale: CGFloat, dir: String) {
     let r = ImageRenderer(content: v.environment(\.colorScheme, .dark)); r.scale = scale
@@ -357,4 +516,7 @@ MainActor.assumeIsolated {
     save(Portrait(moment: .planned), "iphone-portrait.png", scale: 3, dir: dir)
     save(Portrait(moment: .settled), "iphone-portrait-after-mixed-in.png", scale: 3, dir: dir)
     save(MomentStrip(), "mixed-in-moment.png", scale: 2, dir: dir)
+    save(CueSheet(state: .planned), "v31-iphone-portrait.png", scale: 3, dir: dir)
+    save(CueSheet(state: .dragging(0.55)), "v31-iphone-portrait-mixing.png", scale: 3, dir: dir)
+    save(CueSheet(state: .mixed), "v31-iphone-portrait-after-mixed-in.png", scale: 3, dir: dir)
 }
