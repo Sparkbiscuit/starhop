@@ -6,6 +6,23 @@ Sources: docs/spec/design.md ("Booth (Pro)"), docs/spec/product.md item 8, docs/
 
 **Redesigned 2026-11-28 evening** after Nick's note on the store frames: "it looks incredibly stereotypically vibecoded. All of the buttons, all of the boxes, and especially the colored rail on the side." The first version (2026-11-17) put a bordered card round every option, a coloured rail down each card's side, a tinted box round every key, a gold slab for Mixed In and a filled pill for Request. All of that is gone. What it's for hasn't changed: a dark booth, one glance, one thumb. The mocks and the before and after are in [booth-redesign/](booth-redesign/); `mocks.swift` there draws them.
 
+## Booth v3 (2026-11-30): waiting on Nick
+
+**Proposed, not yet approved: don't build it until Nick has seen the mocks.** On the second social cut, with Booth's frame in front of him, Nick said it "looks pretty AI, especially the Mixed In part at the bottom and the caption under Glasshouse", and that he isn't pleased with Booth itself either. He chose a redesign for the app and the video. iOS 1.0 shipped with v2; v3 goes in an update. The mocks are in [booth-v3/](booth-v3/); `mocks.swift` there draws them.
+
+![v2 and v3, iPhone](booth-v3/before-after-iphone-portrait.png)
+
+What changes from v2 (everything not listed stays as below):
+- **The map is the top band.** The constellation strip goes. The top 270pt (iPhone portrait) is the Star Map itself, StarMapRenderer as the map draws it, framed on Now and Up Next and fading to black over its last 60pt. Now wears the selection ring. The planned hop, Now to Up Next, is a full-strength map line; Now's other options are its quieter lines (dashed for guesses); the night so far is the route line in its keys' colours, leading in to Now. Now and Up Next are named in the map's label type, and no other star is. End and the clock sit over the band's top corners. Nothing moves at rest.
+- **Up Next is the hero.** Up Next's title goes to 40pt bold, Now's comes down to 26pt bold on one line with its key and BPM trailing, the artist and the position estimate under it at 17pt. The order stays Now, then Up Next.
+- **The note is plain words,** with no quotation marks, in `boothInk2` at 20pt, two lines. The technique line keeps the bars ("Blend, 32 bars"), so the note doesn't repeat them.
+- **Mixed In is one gold word.** No arc, no stars, no shape: "Mixed In" in 26pt semibold `starGold`, centred between Back and Request, on a target of at least 150 × 84pt. With no Up Next the word is at 40%. Its hop is drawn in the band instead.
+- **On Mixed In** the planned hop draws on in gold in the band (0.3s), then the band glides to frame the new Now (0.4s, Booth's spring), and the hop settles into the night's route line in its keys' colours. Up Next rises into Now as before. Reduce Motion: the band cuts to the new framing and the hop appears drawn.
+- **iPad, the Mac and landscape** take the band across the top of both columns at 220pt. The tabletop's standing half keeps its strip until it's mocked; that's the next mock if Nick likes this one.
+
+![After Mixed In](booth-v3/iphone-portrait-after-mixed-in.png)
+![The Mixed In moment in the band](booth-v3/mixed-in-moment.png)
+
 ## The look, in one paragraph
 
 Booth is a star chart's page, not a dashboard. Type on black, grouped by space, with each song led by its star: a dot in its key colour, as the Star Map draws it. Now's star wears the selection ring. A proven option's star is filled, a predicted one is hollow (the map's "not tried yet"). Keys are their code in the key colour, never a box. There is no card, no border, no rail, no tinted chip and no filled pill anywhere on the screen. The one gold thing is Mixed In, and it's drawn as the hop itself: Now's star and Up Next's star joined by a gold arc, the words under it.

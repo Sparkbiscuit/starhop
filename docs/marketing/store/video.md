@@ -213,29 +213,39 @@ Nick on the first render (23.8 s): "Pacing is rushed, so text doesn't get a read
 - **The map is traced, not shown.** On the drop the gold hop draws Velvet Static to Dovetail, and the map's lines draw outward from it across the galaxy, each from its nearer star, as the camera pulls back; names come up as the wave reaches them, in the quiet half of the frame. The route lights in its keys' colours with its lane of cloud (nebula-moments.md).
 - **Gone:** the glass cards, tinted key chips and pills, overshooting pops, twinkling, and every star pulsing on every kick. The sky answers three hits only: the drop, Mixed In and the button.
 
+### The third cut: rendered, and flying forward
+
+Nick on the second cut: "still just... fine". The galaxy "doesn't look like it was made in Blender. It looks like it was just made out of plain code"; Booth's frame "looks pretty AI, especially the Mixed In part at the bottom and the caption under Glasshouse"; and the camera should have momentum: "don't backtrack the camera… keep moving forward", like "an FPV drone… much more cinematic and smooth… as if we're actually flying along this disc of stars." He chose a Booth redesign for the app and the video, and Cycles overnight for the final, with a low-res preview first.
+
+- **The galaxy is rendered in Blender** (`Tools/video/blender/sky.py`, Nick's Steam Blender 5.3, headless). One procedural volume makes the disc: two log-spiral arms, warped twice, banks of gas cut into ridged filaments, voids, dust lanes on the arms' inner edges, hot patches and a warm core, coloured round the key wheel so the flight runs blue, violet, pink, then the warm core. About 30,000 dust points, 141 song stars with white-hot cores, key-coloured halos and their own light, the map's lines as lit tubes that draw on, Cycles' depth of field and motion blur, AgX and a bloom.
+- **One forward flight** (`Tools/video/flight.py`): in along arm 0's inner edge from r 11.8 to past r 1.7. Speed, height, a gimbal tilt and a bank from the turn rate (11° at most); the eye holds the story's stars, but never more than 38° off the travel, so it only ever looks ahead. To go down the camera pitches down and follows; it never reverses, orbits back or pulls out to where it was. `flight.py --probe` checks it: 0 reversals, 0 frames looking more than 60° off the travel.
+- **The story's stars are placed on the way**, each where the camera finds it in open sky: Velvet Static and Dovetail for the drop, Tidewater and Glasshouse above Booth's type (upper left and upper right, 10 to 12 s), and the route's Night Ferry, Ferris Wheel and Satellite Hearts each mid-frame as its hop's light lands. Satellite Hearts stays under the logo through the sign-off.
+- **Booth is Booth v3** (booth.md): the sky above is its map; Now is compact, Up Next the hero, the note plain words with no quotes, and Mixed In one gold word between Back and Request, no arc. On Mixed In the hop draws gold in the sky and the camera takes it toward Glasshouse.
+- **Request** now types "Satellite" and finds Satellite Hearts, "Path to Satellite Hearts, 3 hops", by Night Ferry and Ferris Wheel.
+- The map's lines step back to 30% while Booth's type is up, and a gold hop settles to a quarter of its light a second after it lands, so no beam is left across the type.
+
 ### The beat map
 
 | Time (s) | Bar | What happens |
 |---|---|---|
-| 0.00 | 10, beat 4 | The kick. Far out and low over the disc, banked, gliding in and levelling over Velvet Static and Dovetail. "Never lose a mix that worked" comes into focus. |
-| 1.43 | 11, beat 3 | Jot a Transition rises; the sky goes soft. |
+| 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward Velvet Static and Dovetail. "Never lose a mix that worked". |
+| 1.43 | 11, beat 3 | Jot a Transition rises; the lens pulls to it and the sky goes to soft discs. |
 | 2.38 to 3.57 | 12 | A flame set on beats 1, 2, 3 and the and of 3. |
 | 3.81 | 12, beat 4 | Save. |
-| 4.29 | 13 | The drop. The sheet goes, the gold hop draws, the lines trace out and the camera pulls back over the whole map. "Your transitions, mapped" at 5.24. |
-| 9.05 to 11.43 | 15 to 16 | Down toward Tidewater; the room goes dark and Booth comes into focus a group a beat (10.24, 10.71, 11.19). "Your next mix, mid-set" at 10.12. |
-| 11.90 | 17 | The vocal hook: Mixed In. |
-| 13.81 | 18 | Request. "Find the way to any request" at 13.93. The path is found on beat 4 (15.24): the sky comes back into focus and the camera dives. |
-| 15.71, 16.67, 17.62 | 19 to 20 | The route lights, Glasshouse to Low Orbit, Last Tram Home and Velvet Static, which is ringed; the camera rides it. |
-| 18.33 | 20 | The crane up over the route. |
-| 19.52 | 21 | The button: the sky out of focus, A5 into it; the star lands as the full stop on beat 4. |
-| 21.43 | 22 | Cut to plain A's end card, the badge and "Free to start, on iPhone, iPad and Mac", held through the ring-out; black by 24.9. |
+| 4.29 | 13 | The drop. The sheet goes as the camera flies through it, the gold hop draws Velvet Static to Dovetail and the camera takes it, then climbs as the map's lines trace out. "Your transitions, mapped". |
+| 10.00 | 16 | Down over Tidewater and Glasshouse; Booth comes into focus under them. "Your next mix, mid-set". |
+| 11.90 | 17 | The vocal hook: Mixed In. The hop draws gold, the camera takes it, Glasshouse rises into Now. |
+| 13.81 | 18 | Request: "Satellite", Satellite Hearts, a path of 3 hops. "Find the way to any request". |
+| 15.71, 16.67, 17.62 | 19 to 20 | The route lights hop by hop, the camera chasing the light. |
+| 19.52 | 21 | The button: up over Satellite Hearts, the sky soft; A5's sign-off. |
+| 21.43 | 22 | The end card, held through the ring-out; black by 24.9. |
 
 ### How it's made
 
-All headless, `Tools/video/build.sh`, about 75 s:
-- `scene.py` exports the boards' own galaxy and cameras to `build/video/scene.json`.
-- `sprites.py` cuts the Jot sheet from the demo capture (`build/storeshots/raw/phone/07-jot-down.png`, `-StarhopDemoStore YES`).
-- `music.py` makes the 24.9 s mix from the music v3 stems.
-- `film/` renders it: `kit.swift` the sky in linear light (clouds in the boards' wash, dust and stars with depth of field and shutter blur, the lines, the route and its lane, a lens blur that grows smoothly), `ui.swift` the app's pieces, the captions and the logo, `main.swift` the cut from the music's bar map. Then the encode, 1 dB under the mix.
+`Tools/video/build.sh` (`PREVIEW=1` for 540 × 960 at 20 samples, about 2 hours; the final is 1080 × 1920 at 32 samples, about 10 hours, and resumes where it stopped):
+- `flight.py` lays out the galaxy and the flight: `build/video/flight.json` (cameras, stars, dust, lines, beats) and `flight-scene.json` (the same stars in the storyboards' shape, for the compositor).
+- `blender/sky.py` renders the sky to `build/video/sky/`, film frame n as Blender frame n + 1.
+- `sprites.py` cuts the Jot sheet from the demo capture; `music.py` makes the 24.9 s mix from the music v3 stems.
+- `film/` draws the app's pieces, the names on the stars, the captions and the logo over the sky, on the flight's own cameras, so every name sits on its star. Then the encode, 1 dB under the mix.
 
-Checked: the drop's first frame is the first after 4.286 s, where the music drops; every flame, press and hop lands on its beat; frame-to-frame change spikes only at the cut to the end card (in the first pass, clouds popped as the camera flew through them; they fade now); no caption is up less than 3.4 s; Booth never empties. −14.1 LUFS integrated, −2.0 dBTP. Only demo songs and artists appear, and nothing adds a box, chip or plate to the app's own pieces.
+The second cut's checks still apply: every flame, press and hop on its beat, no caption up less than 3.4 s, only demo songs and artists, no box, chip or plate on the app's pieces.

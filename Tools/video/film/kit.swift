@@ -129,6 +129,14 @@ struct Cam {
         self.focal = (Hd / 2) / tan(fov * .pi / 360)
         self.shift = shift
     }
+    /// A camera as Blender's: forward, up, the vertical fov, no shift (Tools/video/flight.py's frames).
+    init(pos: V3, forward: V3, up u: V3, fov: Double) {
+        self.pos = pos
+        let f = simd_normalize(forward), r = simd_normalize(simd_cross(f, u))
+        self.f = f; self.r = r; self.up = simd_cross(r, f)
+        self.focal = (Hd / 2) / tan(fov * .pi / 360)
+        self.shift = 0
+    }
     @inline(__always) func project(_ p: V3) -> (x: Double, y: Double, z: Double)? {
         let d = p - pos, z = simd_dot(d, f)
         if z < 0.05 { return nil }
