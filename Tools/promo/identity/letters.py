@@ -141,34 +141,39 @@ def hop_flight(end=(2750, 800), a_end=6, h=(0.4, 0.35), n=200):
     return arm + on, len(arm) - 1
 
 
-def comet_arm(taper=(0.38, 280), fade_x=1780):
+def comet_arm(neck=64, thin=(1700, 1900), fade_x=1780):
     """Round 5b. Nick on round 5: "narrow [the r's arm] as it approaches the star's trail, such that it looks like the
     star's trail is not separate from the R, but actually both coming from and a part of the R's arm", with the ink
-    fading to the star's gold on the way, "such that the R itself is untouched". So A1's arm, on A1's own line, keeps
-    its full nib off the stem and thins over its last 280 units, a smoothstep, to 38% of itself (round 5b's first try
-    went to an eighth, and Nick: "The R narrows a bit too much now, I'd rather the trail a little thicker than the R
-    pinched"); it passes behind the h, and the trail leaves the h's far side at the width and colour it had going
-    in. Returns the arm, the
-    point the fade starts, the point it ends (where the arm meets the h's stem) and the arm's width there."""
+    fading to the star's gold on the way, "such that the R itself is untouched". Then, on the first two tries (a taper
+    to the arm's end, to an eighth and then to 38%): "The top of the R is pinching just slightly too much, which gives
+    it a rounded curve that starts to face down, which in turn lends itself to the same improper path jumping off
+    effect that we had with the trail earlier." A taper still closing at the h turns the arm's top edge down just as
+    the trail, widening, turns its own up.
+
+    So the arm is drawn on A1's own line with its edges square to the line (the way the trail is drawn), at the
+    nib's own width (hypot(V ty, H tx)) off the stem; between x `thin[0]` and `thin[1]` it narrows, on a smoothstep
+    that starts and ends level, to `neck`, and it holds that width on into the h. Its edges are parallel to the line
+    where it goes behind the h, and the trail comes out at the same width, so both edges run straight on through.
+    Returns the arm, the point the fade starts, the point it ends (where the arm meets the h's stem) and the neck."""
     sp = SP
     xs, _ = layout("Starhop")
     xr = xs[3] + origin_offset("r")
     xh = xs[4] + origin_offset("h")
-    pts = hop((xr + sp.V / 2, 250), (xh + 50, 600))
-    arm = stroke(pts, sp.V, sp.H, taper1=taper)
-    s = [0.0]
-    for a, b in zip(pts, pts[1:]):
-        s.append(s[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    pts = hop((xr + sp.V / 2, 250), (xh + 50, 600), n=240)
+    sm = lambda u: u * u * (3 - 2 * u)
+    top, bot = [], []
+    for i, p in enumerate(pts):
+        a, b = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        tx, ty = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+        f = sm(max(0.0, min(1.0, (p[0] - thin[0]) / (thin[1] - thin[0]))))
+        hw = (math.hypot(sp.V * ty, sp.H * tx) * (1 - f) + neck * f) / 2
+        top.append((p[0] - ty * hw, p[1] + tx * hw))
+        bot.append((p[0] + ty * hw, p[1] - tx * hw))
+    arm = fix(poly(top + bot[::-1]))
     i = next(j for j, p in enumerate(pts) if p[0] >= xh)
-    a, b = pts[i - 1], pts[i + 1]
-    d = math.hypot(b[0] - a[0], b[1] - a[1])
-    tx, ty = (b[0] - a[0]) / d, (b[1] - a[1]) / d
-    t, L = taper
-    left = s[-1] - s[i]
-    f = t + (1 - t) * (lambda u: u * u * (3 - 2 * u))(max(0.0, min(1.0, left / L)))
-    w = math.hypot(sp.V * ty, sp.H * tx) * f
     start = next(p for p in pts if p[0] >= fade_x)
-    return arm, start, pts[i], w
+    return arm, start, pts[i], float(neck)
 
 
 def t_bar(rise=110, drop=40, reach=30, k=(0.15, 0.69)):

@@ -111,8 +111,11 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
         // Where it comes out of the h, as a share of its length: solid until a little past there.
         let out = min(1, (s[pts.firstIndex { $0.x >= cometHRight } ?? ns]) / total)
         let R = cometHeadR, neck = m.neck
-        func band(_ u: Double) -> Double { neck * 1.15 + (1.8 * R - neck * 1.15) * pow(u, 1.5) }   // the stardust's spread
-        func body(_ u: Double) -> Double { neck + (1.15 * R - neck) * pow(u, 1.3) }              // the solid band under it
+        // The trail holds the arm's width until it's clear of the h (its edges run straight on from the arm's), then
+        // widens toward the star.
+        func clear(_ u: Double) -> Double { clampUnit((u - out - 0.04) / max(1 - out - 0.04, 1e-6)) }
+        func band(_ u: Double) -> Double { neck * 1.15 + (1.8 * R - neck * 1.15) * pow(clear(u), 1.5) }   // the stardust's spread
+        func body(_ u: Double) -> Double { neck + (max(neck, 1.15 * R) - neck) * pow(clear(u), 1.6) }     // the solid band under it
         // The body: solid where it leaves the h, easing to a soft core as the grain takes over.
         ctx.saveGState()
         ctx.addPath(cometRibbon(pts, width: body)); ctx.clip()
