@@ -186,9 +186,17 @@ Nick on round 5: "That looks great, much better. However, I need you to take the
 - **The star.** The icon's warm glow and a white-hot middle, on the night and on light.
 - **The colours.** On the night: white, the icon's pale gold (FFD98A), its grain, a white-hot star with the icon's warm glow. On light: the word's ink (0E1220), then the night's star as little changed as white allows. It has the same make-up (a near-white middle, a gold rim, a warm light round it, pale grain), each gold a step richer: F0B23C, F7C04A, FFD878, E19A22, glow FFA22E. The first light version was a bead in GoldText's darker golds. Nick: "the dark-text star/trail needs to be more luminous to read as more star, less yellow blob ... the star itself actually shouldn't change much, only to the degree that it needs to to be clearly readable against the white background."
 
-**Small sizes.** Under 20 points of cap height the comet is left off and the word is `comet` (the stem and the narrowing arm) in the word's ink. The r is the same shape at every size; plain A is retired with it.
+**Small sizes.** Under 10 points of cap height the comet is left off and the word is `comet` (the stem and the narrowing arm) in the word's ink. The r is the same shape at every size; plain A is retired with it. Between 10 and 20 points the comet is optically sized (`comet.swift`): at 10 the star is 30% bigger, and its white middle and darker rim move toward the middle gold, so on light it reads as a gold bead, not a ring; at 20 and over nothing changes. (Until the sweep after the sign-off the floor was 20 points. Nick, 2026-12-01: "Ideally, the comet goes everywhere it possibly can." At 12 points, 2x, it still reads as a comet on both grounds.)
 
 **Where it goes.** The star sits over the o, where his red line takes it. The videos' end card takes the mark, still (`Tools/video/film`, `drawLogo`). Then the App Preview's last frame, the site's hero and header, the social cover and the store art follow, each held for Nick as usual.
 
 **Signed off, 2026-12-01.** Nick: "Done, signed off. That should now be our permanent word mark everywhere that it would appear, including the videos, the promotional materials, and even the About section in the app." Plain A is retired. The final files are in [wordmark/final](wordmark/final/README.md).
+
+**The sweep, 2026-12-01.** The comet now goes everywhere a logo appears, each piece held for Nick and nothing deployed or posted. Every one is the lockup (One hop beside the mark), as the sheet sets it:
+- the share card (`site/og.png`, compose.swift's `openGraphCard`), at 40px of cap height with its line;
+- the site's header on every page (`site/img/starhop@2x.png` and `@3x`, from `round5b --site`), at 12px of cap height, optically sized; it was the word alone in an SVG;
+- the social cover (`Tools/promo/logo.swift`, `drawLogo`), at 30;
+- the storyboards v3's cards (`Tools/promo/storyboard/board.swift`), the sign-off frames now the shot;
+- the film's end card, with the shot (`Tools/video/film`);
+- the app's About header, at 20 points (the lead builds it from the final files).
 

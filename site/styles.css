@@ -118,8 +118,8 @@ a { color: inherit; }
   padding-inline: var(--gutter);
 }
 
-/* The wordmark (docs/design/wordmark.md, round 5b): at 12px of cap height the comet is left off, so the header sets
-   One hop beside the word with A1's r, all in ink (img/starhop.svg, made by Tools/promo/identity/letters.py --site),
+/* The logo (docs/design/wordmark.md, round 5b): One hop beside the wordmark with its comet, at 12px of cap height,
+   where the star is optically sized (img/starhop@2x.png and @3x, made by build/identity/round5b --site site/img),
    its caps centred on a 32px icon, a quarter of the icon between them. The word's alt text is "Starhop". */
 .brand {
   display: inline-flex;
@@ -128,7 +128,7 @@ a { color: inherit; }
   text-decoration: none;
 }
 .brand .icon { width: 32px; height: 32px; }
-.brand .word { width: 61.4px; height: 19.3px; }
+.brand .word { width: 61.4px; height: 21.9px; }
 
 .bar nav { display: flex; gap: 24px; }
 .bar nav a {

@@ -46,7 +46,7 @@ let starhopMark: (mark: CometMark, width: Double)? = {
 let logoIcon = loadImage("build/identity/icon-1024.png")
 
 /// The logo centred on c, without its line, as round 5b's sheet sets it: the icon 2.7 times the cap height, a quarter
-/// of the icon between them less the face's side bearing, the caps centred on the icon. Under 20 of cap height the
+/// of the icon between them less the face's side bearing, the caps centred on the icon. Under 10 of cap height the
 /// comet is left off and the word keeps the mark's r. `day` is the light ground's colours. The stardust is sized
 /// as the film sizes it: a point is a pixel of a 1080-wide piece.
 func drawLogo(_ ctx: inout GraphicsContext, centre c: CGPoint, cap: Double, day: Bool = false) {
@@ -57,6 +57,6 @@ func drawLogo(_ ctx: inout GraphicsContext, centre c: CGPoint, cap: Double, day:
     let at = CGPoint(x: x0 + ih + gap - 10 * k, y: c.y + cap / 2)
     ctx.withCGContext { cg in
         cg.translateBy(x: at.x, y: at.y); cg.scaleBy(x: k, y: -k)
-        drawCometMark(cg, mark, k: k, ink: day ? cometDay : cometNight, comet: cap >= 20)
+        drawCometMark(cg, mark, k: k, ink: day ? cometDay : cometNight, comet: cap >= 10)
     }
 }

@@ -3,7 +3,7 @@
 // both coming from and a part of the R's arm. Then ... a gradient from the R's white or black to the star's yellow as
 // we approach it, such that the R itself is untouched, but there's not a perceptible transition point between the R
 // and the star", and "Stardust is the way to go for sure stylistically btw, on both light and dark". The mark itself
-// is drawn by comet.swift, which the film shares. Plain A first; at small sizes the comet is left off.
+// is drawn by comet.swift, which the film shares. Plain A first; under 10 points of cap height the comet is left off, and between 10 and 20 it's optically sized.
 //
 //   Tools/promo/identity/build.sh 5b       -> docs/design/wordmark/round5/mark.pdf and .png
 import CoreGraphics
@@ -149,7 +149,7 @@ func fillUnits(_ ctx: CGContext?, _ path: CGPath, at p: CGPoint, k: Double, _ c:
 
 // MARK: The lockup
 
-/// A's lockup, centred on `c`, `cap` the name's cap height in points: plain A, or the mark. Under 20 points of cap
+/// A's lockup, centred on `c`, `cap` the name's cap height in points: plain A, or the mark. Under 10 points of cap
 /// height the comet is left off and the word keeps the mark's r.
 @discardableResult
 func lockup(_ ctx: CGContext?, _ m: Mark, centre c: CGPoint, cap: Double, ink: Ink, line: Bool, dark: Bool) -> CGRect {
@@ -167,7 +167,7 @@ func lockup(_ ctx: CGContext?, _ m: Mark, centre c: CGPoint, cap: Double, ink: I
         if m.comet {
             ctx.saveGState()
             ctx.translateBy(x: at.x, y: at.y); ctx.scaleBy(x: k, y: -k)
-            drawCometMark(ctx, mark, k: k, ink: dark ? cometNight : cometDay, starX: m.starX, comet: cap >= 20)
+            drawCometMark(ctx, mark, k: k, ink: dark ? cometNight : cometDay, starX: m.starX, comet: cap >= 10)
             ctx.restoreGState()
         } else {
             fillUnits(ctx, word.path, at: at, k: k, ink.word)
@@ -262,7 +262,7 @@ let pageH = headH + rowH * Double(marks.count) + 40
 func drawSheet(_ ctx: CGContext) {
     ctx.setFillColor(rgb(0xFFFFFF)); ctx.fill(CGRect(x: 0, y: 0, width: pageW, height: pageH))
     label(ctx, "Starhop: the wordmark, round 5b, one stroke", left, 64, size: 30, weight: 0.3, color: rgb(0x1C1C1E))
-    label(ctx, "The r\u{2019}s arm now thins as it reaches the h, and its ink turns to the star\u{2019}s gold on the way. It passes behind the h, and the trail leaves the h\u{2019}s far side at the width and colour it went in with, then loosens into stardust as it grows into the star, on the night and on light. The r\u{2019}s stem and the start of its arm are untouched. Up close first, then plain A and the mark at two points in flight: the end card, then the lockup at 30 and 12 points. At 12 points the comet is left off.",
+    label(ctx, "The r\u{2019}s arm now thins as it reaches the h, and its ink turns to the star\u{2019}s gold on the way. It passes behind the h, and the trail leaves the h\u{2019}s far side at the width and colour it went in with, then loosens into stardust as it grows into the star, on the night and on light. The r\u{2019}s stem and the start of its arm are untouched. Up close first, then plain A and the mark at two points in flight: the end card, then the lockup at 30 and 12 points. At 12 points the star is drawn a little bigger, its middle solid, so it still reads.",
           left, 100, size: 14, color: rgb(0x6E6E73), width: pageW - left * 2)
     // Up close, on the night and on light, the word at 90 points of cap height.
     for j in 0..<2 {
@@ -309,7 +309,7 @@ func exportKit(_ dir: String) {
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     let left = -10.0, right = 3615.0, bottom = -220.0
     var rows: [String] = []
-    for (cap, comet) in [(20.0, true), (32.0, true), (64.0, true), (20.0, false)] {
+    for (cap, comet) in [(12.0, true), (20.0, true), (32.0, true), (64.0, true), (20.0, false)] {
         for night in [true, false] {
             let k = cap / capH, top = comet ? 990.0 : 750.0
             let w = (right - left) * k, h = (top - bottom) * k
@@ -334,6 +334,27 @@ func exportKit(_ dir: String) {
 }
 if let i = CommandLine.arguments.firstIndex(of: "--export"), i + 1 < CommandLine.arguments.count {
     exportKit(CommandLine.arguments[i + 1]); exit(0)
+}
+
+/// The site's header word (site/img/starhop@2x.png and @3x): the mark on the night at 12px of cap height, beside the
+/// 32px icon. The box starts 10 units right of the origin (the face's side bearing, so the page's gap is the
+/// lockup's) and is centred on the cap height's middle, as the header centres the caps on the icon, with room above
+/// for the star's light.
+func exportSite(_ dir: String) {
+    let cap = 12.0, k = cap / capH, left = 10.0, right = 3590.0, top = 990.0, bottom = capH - top
+    let w = (right - left) * k, h = (top - bottom) * k
+    for sc in [2.0, 3.0] {
+        let bm = CGContext(data: nil, width: Int((w * sc).rounded(.up)), height: Int((h * sc).rounded(.up)), bitsPerComponent: 8, bytesPerRow: 0,
+                           space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        bm.scaleBy(x: sc, y: sc); bm.translateBy(x: -left * k, y: -bottom * k); bm.scaleBy(x: k, y: k)
+        drawCometMark(bm, mark, k: k, ink: cometNight)
+        let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: "\(dir)/starhop@\(Int(sc))x.png") as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, bm.makeImage()!, nil); CGImageDestinationFinalize(dest)
+    }
+    print(String(format: "site word %.1f x %.1f px", w, h))
+}
+if let i = CommandLine.arguments.firstIndex(of: "--site"), i + 1 < CommandLine.arguments.count {
+    exportSite(CommandLine.arguments[i + 1]); exit(0)
 }
 
 let outDir = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "docs/design/wordmark/round5"

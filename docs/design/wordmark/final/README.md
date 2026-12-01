@@ -12,17 +12,20 @@ Every file is a PDF (vector) with a PNG at three times its size, on a clear grou
 
 | File | Size (pt) | Cap height | Baseline above the bottom edge |
 |---|---|---|---|
+| `starhop-wordmark-night-12pt`, `-day-12pt` | 62.1 × 20.7 | 12 | 3.8 |
 | `starhop-wordmark-night-20pt`, `-day-20pt` | 103.6 × 34.6 | 20 | 6.3 |
 | `starhop-wordmark-night-32pt`, `-day-32pt` | 165.7 × 55.3 | 32 | 10.1 |
 | `starhop-wordmark-night-64pt`, `-day-64pt` | 331.4 × 110.6 | 64 | 20.1 |
 | `starhop-wordmark-word-night`, `-word-day` | 103.6 × 27.7 | 20 | 6.3 |
 
 - **The comet's files** come at the cap they're used at. The stardust's grain is drawn a point or so across for that size, so use the nearest file. Scaling one up by half or down by a fifth is fine; beyond that, export the size you need.
-- **The word alone** (`-word-`) is plain outlines and scales freely. Use it wherever the cap height is under 20 pt: the comet is left off there, and the r stays this r. It is never plain A.
+- **Small sizes.** Between 10 and 20 pt of cap height the comet is optically sized: the star a little bigger and its middle solid gold, so it reads as a star on light. The 12 pt files are drawn that way; use them from 10 to about 16 pt.
+- **The word alone** (`-word-`) is plain outlines and scales freely. Use it only where the cap height is under 10 pt: the comet is left off there, and the r stays this r. It is never plain A.
 - **Every file** is 10 units of the face wider than the word on the left, and the word starts at the same place in each. The comet's files are taller only above, for the star and its light.
 
 ## Where it goes
 
 - **The app:** About's header (Settings ▸ About, and the Mac's Settings window), at 20 pt of cap height, night or day with the appearance. Its accessibility label is "Starhop".
 - **The videos:** the end card of the social cut and the trailer, the App Preview's last frame, with the shot (the star leaves the r and brakes to a stop mid-air).
-- **Promotion:** the site's hero and header (the header is the word alone), the social cover and avatar lockups, the store art. Each goes to Nick before it goes anywhere.
+- **Promotion:** the share card, the site's header (12px, `site/img/starhop@2x.png` and `@3x`), the social cover, the store art. Each goes to Nick before it goes anywhere.
+- **Everywhere else it can go.** Nick: "Ideally, the comet goes everywhere it possibly can." Reach for the word alone only under 10 pt.

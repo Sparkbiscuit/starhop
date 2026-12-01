@@ -86,7 +86,9 @@ func cometMix(_ a: CGColor, _ b: CGColor, _ f: Double) -> CGColor {
 }
 
 /// Draws the mark into ctx, already in font units (y up), `k` points to the unit (the grain is sized in points).
-/// With `comet` false (under 20 points of cap height) it's the word alone, its r's arm whole, in the word's ink.
+/// With `comet` false it's the word alone, its r's arm whole, in the word's ink: under 10 points of cap height, where
+/// the star is a speck. Between 10 and 20 the star is drawn a little bigger and its middle solid gold, so it reads as
+/// a star and not a ring (optical sizing; nothing changes at 20 and over).
 /// In motion (the film's end card): `progress` is how far the star has flown, 0 at the arm's neck behind the h and 1
 /// at rest; `blur` (0 to 1) streaks the grain and stretches the star along its way while it's fast; `charge` is how
 /// much of the gold has come up the arm (0, the word's ink alone). The trail keeps its shape as it lengthens, so
@@ -126,7 +128,9 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
         let tx = hd.x / hl, ty = hd.y / hl
         // Where it comes out of the h, as a share of its length: solid until a little past there.
         let out = min(1, (s[pts.firstIndex { $0.x >= cometHRight } ?? ns]) / total)
-        let R = cometHeadR, neck = m.neck
+        // Optical sizing: 0 at 20 points of cap height and over, 1 at 10.
+        let small = clampUnit((20 - 700 * k) / 10)
+        let R = cometHeadR * (1 + 0.3 * small), neck = m.neck
         // The trail holds the arm's width until it's clear of the h (its edges run straight on from the arm's), then
         // widens toward the star.
         func clear(_ u: Double) -> Double { clampUnit((u - out - 0.04) / max(1 - out - 0.04, 1e-6)) }
@@ -180,7 +184,9 @@ func drawCometMark(_ ctx: CGContext, _ m: CometMark, k: Double, ink: CometInk, s
                               locations: [0, 0.28, 0.6, 1])!
         ctx.drawRadialGradient(glow, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: R * 3.0, options: [])
         ctx.addEllipse(in: CGRect(x: -R * 0.88, y: -R * 0.88, width: R * 1.76, height: R * 1.76)); ctx.clip()
-        let core = CGGradient(colorsSpace: cometSpace, colors: ink.core.map { cometColor($0) } as CFArray, locations: [0, 0.4, 1])!
+        let core = CGGradient(colorsSpace: cometSpace, colors: [cometMix(cometColor(ink.core[0]), cometColor(ink.core[1]), small),
+                                                                cometColor(ink.core[1]), cometMix(cometColor(ink.core[2]), cometColor(ink.core[1]), small * 0.6)] as CFArray,
+                              locations: [0, 0.4, 1])!
         ctx.drawRadialGradient(core, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: R * 0.88, options: [.drawsAfterEndLocation])
         ctx.restoreGState()
     }
