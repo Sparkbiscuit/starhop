@@ -141,6 +141,34 @@ def hop_flight(end=(2750, 800), a_end=6, h=(0.4, 0.35), n=200):
     return arm + on, len(arm) - 1
 
 
+def comet_arm(taper=(0.12, 300), fade_x=1780):
+    """Round 5b. Nick on round 5: "narrow [the r's arm] as it approaches the star's trail, such that it looks like the
+    star's trail is not separate from the R, but actually both coming from and a part of the R's arm", with the ink
+    fading to the star's gold on the way, "such that the R itself is untouched". So A1's arm, on A1's own line, keeps
+    its full nib off the stem and thins over its last 300 units, a smoothstep, to an eighth of itself; it passes
+    behind the h, and the trail leaves the h's far side at the width and colour it had going in. Returns the arm, the
+    point the fade starts, the point it ends (where the arm meets the h's stem) and the arm's width there."""
+    sp = SP
+    xs, _ = layout("Starhop")
+    xr = xs[3] + origin_offset("r")
+    xh = xs[4] + origin_offset("h")
+    pts = hop((xr + sp.V / 2, 250), (xh + 50, 600))
+    arm = stroke(pts, sp.V, sp.H, taper1=taper)
+    s = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        s.append(s[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    i = next(j for j, p in enumerate(pts) if p[0] >= xh)
+    a, b = pts[i - 1], pts[i + 1]
+    d = math.hypot(b[0] - a[0], b[1] - a[1])
+    tx, ty = (b[0] - a[0]) / d, (b[1] - a[1]) / d
+    t, L = taper
+    left = s[-1] - s[i]
+    f = t + (1 - t) * (lambda u: u * u * (3 - 2 * u))(max(0.0, min(1.0, left / L)))
+    w = math.hypot(sp.V * ty, sp.H * tx) * f
+    start = next(p for p in pts if p[0] >= fade_x)
+    return arm, start, pts[i], w
+
+
 def t_bar(rise=110, drop=40, reach=30, k=(0.15, 0.69)):
     """A2. The t's crossbar on the hop's arc: it rises left to right, steep off its left end, flattening out past
     the stem, as the t's slanted top already does."""
@@ -252,6 +280,10 @@ def export():
     out["period"] = {"cx": cx, "cy": cy, "r": r, "width": wp}
     pts, arm_end = hop_flight()
     out["hop.flight"] = {"pts": [[round(x, 2), round(y, 2)] for x, y in pts], "arm_end": arm_end}
+    arm, f0, f1, w = comet_arm()
+    put("comet.arm", arm, width, xs)
+    put("comet", U(base, arm), width, xs)
+    out["comet.fade"] = {"from": list(f0), "to": list(f1), "w": w}
     word, arm = r_trail()
     put("trail", word, width, xs)
     put("trail.arm", arm, width, xs)

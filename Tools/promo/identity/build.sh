@@ -6,6 +6,7 @@
 #   4   round4.swift     -> docs/design/wordmark/round4 (Midflight: the star off the r's arm, held still)
 #   4b  round4b.swift    -> docs/design/wordmark/round4/frames (the sign-off's flight held at seven instants)
 #   5   round5.swift     -> docs/design/wordmark/round5/comet (the comet on the arm's own arc; its star and trail three ways)
+#   5b  round5b.swift    -> docs/design/wordmark/round5/mark (one stroke: the arm thins and turns gold into the stardust trail; comet.swift draws it)
 #   assets  only One hop's renders and letters.py's outlines (build/identity), for the storyboards' end cards
 #   Rounds 2 and 3 take their letters from letters.py, run in the face's venv (Tools/promo/face/build.sh makes it).
 # Needs the One hop render (ictool, below) and the storyboards' galaxy and badge (Tools/promo/storyboard/frames.py, previz.py).
@@ -34,5 +35,11 @@ fi
 [[ -x build/fontenv/bin/python ]] || { echo "Run Tools/promo/face/build.sh first (it makes build/fontenv)"; exit 1; }
 build/fontenv/bin/python -I "$here/letters.py"
 [[ $round == assets ]] && exit
-swiftc -O -o "build/identity/round$round" "$here/round$round.swift"
+if [[ $round == 5b ]]; then
+  # Round 5b's mark is drawn by comet.swift, which the film shares; with two files the sheet's must be main.swift.
+  mkdir -p build/identity/round5b.src && cp "$here/round5b.swift" build/identity/round5b.src/main.swift
+  swiftc -O -o build/identity/round5b build/identity/round5b.src/main.swift "$here/comet.swift"
+else
+  swiftc -O -o "build/identity/round$round" "$here/round$round.swift"
+fi
 "build/identity/round$round" "${2:-docs/design/wordmark/round${round%b}}"

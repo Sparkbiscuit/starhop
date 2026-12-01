@@ -169,3 +169,22 @@ Nick on the frames, with 20.31 and 20.36 marked up: "The arc of the shooting sta
 **Small sizes.** Under 20 points of cap height the comet is left off and the word keeps A1's r, as `words.json`'s `hop`. It's never plain A, so the r is the same at every size.
 
 **The art director's pick: C, over the o.** It is the only one of the three with light in it, and the logo needs that: the gold says "star" without any glyph, and the white-hot core ties it to the app's own stars. B is the same mark for light grounds and one colour. D is the closest to the icon, but its grain turns to fizz at the sizes the lockup mostly lives at. Against plain A: C says the name (the r's arm hops through the h and becomes a star) and it is ours, where plain A is only a good typeface. Plain A is simpler, and it stays the better choice if the comet has to work in places that can't hold two versions.
+
+### Round 5b, 2026-12-01: One stroke (Nick's pick)
+
+Nick on round 5: "That looks great, much better. However, I need you to take the R's arm and I need you to narrow it as it approaches the star's trail, such that it looks like the star's trail is not separate from the R, but actually both coming from and a part of the R's arm. Then I need you to make a gradient from the R's white or black to the star's yellow as we approach it, such that the R itself is untouched, but there's not a perceptible transition point between the R and the star ... Stardust is the way to go for sure stylistically btw, on both light and dark."
+
+[round5/mark.pdf](wordmark/round5/mark.pdf) (and `.png`), made by `Tools/promo/identity/build.sh 5b`: the mark up close on the night and on light, then plain A and the mark at two points in flight.
+
+**The mark** is one stroke, drawn by `Tools/promo/identity/comet.swift`, which the film shares:
+- **The arm.** A1's arm, on A1's own line, keeps its full nib off the stem and thins over its last 300 units (a smoothstep) to about 21 units where it meets the h. That's `letters.py` `comet_arm`, written to `words.json` as `comet.arm`, with the fade's ends and the neck's width as `comet.fade`.
+- **The fade.** From x 1780 the arm's ink turns to the band's gold by the h. The r's stem and the start of its arm are untouched.
+- **Behind the h.** The stroke passes behind the h, and the trail leaves the h's far side at the same width and gold, solid.
+- **The trail.** It loosens into the icon's stardust as it grows into the star: grain a point or so across at any size, over a soft band.
+- **The star.** On the night it has the icon's warm glow and a white-hot middle. On light it's a gold bead.
+- **The colours.** On the night: white, the icon's pale gold (FFD98A) and its grain. On light: the word's ink (0E1220), GoldText's family (C88A22, E0A63C, 8D5E04).
+
+**Small sizes.** Under 20 points of cap height the comet is left off and the word is `comet` (the stem and the narrowing arm) in the word's ink. The r is the same shape at every size; plain A is retired with it.
+
+**Where it goes.** The star sits over the o, where his red line takes it. The videos' end card takes the mark, still (`Tools/video/film`, `drawLogo`). Then the App Preview's last frame, the site's hero and header, the social cover and the store art follow, each held for Nick as usual.
+
