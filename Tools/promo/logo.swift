@@ -1,7 +1,8 @@
-// Plain A, the logo (docs/design/wordmark.md, Nick's pick 2026-11-29): One hop beside the face's drawn "Starhop", for
-// the promo pieces' stills. The word's outlines come from Tools/promo/identity/letters.py (build/identity/r2/words.json)
-// and the icon from Xcode's render; `Tools/promo/identity/build.sh assets` makes both. The lockup or the icon alone,
-// never the word alone.
+// The logo (docs/design/wordmark.md): One hop beside the wordmark, round 5b, signed off by Nick on 2026-12-01, for the
+// promo pieces' stills. The word's outlines come from Tools/promo/identity/letters.py (build/identity/r2/words.json),
+// the comet is drawn by Tools/promo/identity/comet.swift (run.sh compiles it in), and the icon is Xcode's render;
+// `Tools/promo/identity/build.sh assets` makes the outlines and the icon. The lockup or the icon alone, never the
+// word alone.
 import SwiftUI
 
 /// SVG path data (absolute M, L, H, V, Q, C, Z, as fontTools' SVGPathPen writes it) as a CGPath.
@@ -33,23 +34,29 @@ func outlinePath(_ d: String) -> CGPath {
     return p
 }
 
-/// Plain A's word in font units (y up, baseline 0, the S's origin at 0), and its advance.
-let plainAWord: (path: CGPath, width: Double)? = {
+/// The wordmark in font units (y up, baseline 0, the S's origin at 0), and its advance.
+let starhopMark: (mark: CometMark, width: Double)? = {
     guard let data = try? Data(contentsOf: URL(fileURLWithPath: "build/identity/r2/words.json")),
           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-          let w = json["plain"] as? [String: Any], let d = w["d"] as? String, let width = w["width"] as? Double
-    else { print("missing plain A's outlines: run Tools/promo/identity/build.sh assets"); return nil }
-    return (outlinePath(d), width)
+          let mark = cometMark(words: json, outline: outlinePath),
+          let width = (json["comet"] as? [String: Any])?["width"] as? Double
+    else { print("missing the wordmark's outlines: run Tools/promo/identity/build.sh assets"); return nil }
+    return (mark, width)
 }()
-let plainAIcon = loadImage("build/identity/icon-1024.png")
+let logoIcon = loadImage("build/identity/icon-1024.png")
 
-/// Plain A centred on c, without its line, as round 3's sheet sets it: the icon 2.7 times the cap height, a quarter
-/// of the icon between them less the face's side bearing, the caps centred on the icon.
-func drawPlainA(_ ctx: inout GraphicsContext, centre c: CGPoint, cap: Double, color: Color) {
-    guard let word = plainAWord else { return }
+/// The logo centred on c, without its line, as round 5b's sheet sets it: the icon 2.7 times the cap height, a quarter
+/// of the icon between them less the face's side bearing, the caps centred on the icon. Under 20 of cap height the
+/// comet is left off and the word keeps the mark's r. `day` is the light ground's colours. The stardust is sized
+/// as the film sizes it: a point is a pixel of a 1080-wide piece.
+func drawLogo(_ ctx: inout GraphicsContext, centre c: CGPoint, cap: Double, day: Bool = false) {
+    guard let (mark, width) = starhopMark else { return }
     let k = cap / 700, ih = cap * 2.7, gap = ih * 0.24
-    let x0 = c.x - (ih + gap + word.width * k) / 2
-    if let icon = plainAIcon { ctx.draw(Image(decorative: icon, scale: 1), in: CGRect(x: x0, y: c.y - ih / 2, width: ih, height: ih)) }
+    let x0 = c.x - (ih + gap + width * k) / 2
+    if let icon = logoIcon { ctx.draw(Image(decorative: icon, scale: 1), in: CGRect(x: x0, y: c.y - ih / 2, width: ih, height: ih)) }
     let at = CGPoint(x: x0 + ih + gap - 10 * k, y: c.y + cap / 2)
-    ctx.fill(Path(word.path).applying(CGAffineTransform(a: k, b: 0, c: 0, d: -k, tx: at.x, ty: at.y)), with: .color(color))
+    ctx.withCGContext { cg in
+        cg.translateBy(x: at.x, y: at.y); cg.scaleBy(x: k, y: -k)
+        drawCometMark(cg, mark, k: k, ink: day ? cometDay : cometNight, comet: cap >= 20)
+    }
 }
