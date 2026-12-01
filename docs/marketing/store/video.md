@@ -72,6 +72,8 @@ For the music agent. Both songs are synthesised in code from nothing: oscillator
 
 29.5 seconds, 30 fps. Times are from the tempo; frames are rounded to the nearest frame. Say It Slower runs bars 1 to 6 and Cherry Lights bars 7 to 14.
 
+**When (2026-11-30):** 1.0's store page is locked, so the App Previews ship with 1.0.1, with the new header art and any frame changes. If Booth v3 is in 1.0.1, the previews show v3's Booth, so they're shot after Nick's call on v3.
+
 | Bar | Starts | Frame | Music | On screen | Caption |
 |---|---|---|---|---|---|
 | 1 | 0.000 | 0 | Keys | The Star Map in Links, arriving: the first look's intro, stars fading in | Your transitions, mapped |
