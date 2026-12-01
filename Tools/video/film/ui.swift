@@ -313,7 +313,7 @@ extension Layer {
         let row = (jotGeo["flames"] as! [[Double]])
         let sh = 28 * 3 * sheetK, pitch = (row[1][0] - row[0][0]) * sheetK
         let x0 = x + row[0][0] * sheetK, footY = top + row[0][1] * sheetK + sh / 2
-        let drawn = (0..<5).map { k -> Double in k < flames.count ? Bezier(0.3, 0, 0.2, 1)(clamp((t - flames[k]) / 0.16)) : 0 }
+        let drawn = (0..<5).map { k -> Double in k < flames.count ? Bezier(0.3, 0, 0.2, 1)(clamp((t - flames[k]) / 0.26)) : 0 }
         // Unset is a dot where the stroke's foot will be: a different shape, not only a different colour.
         let dw = max(1.4 * p1, sh * 0.14) * 1.6
         for k in 0..<5 where drawn[k] < 0.25 {

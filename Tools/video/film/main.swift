@@ -42,7 +42,9 @@ let ease = Bezier(0.3, 0, 0.2, 1)
 //  4.29  bar 13     The drop: the sheet goes, the gold hop draws Velvet Static to Dovetail and the camera takes it,
 //                   then climbs as the map's lines trace out across the galaxy. "Your transitions, mapped".
 // 10.00  bar 16     Down to Booth, mid-set: Tidewater playing, Glasshouse up next. "Your next mix, mid-set".
-// 11.90  bar 17     The vocal hook: Mixed In. The hop draws gold, the camera takes it, Glasshouse rises into Now.
+// 11.43  bar 16 b4  The thumb pulls Mixed In's fader against its detent, for a beat.
+// 11.90  bar 17     The vocal hook: it snaps over to Mixed In. The hop draws gold, the camera takes it; Mixed In
+//                   holds lit, then Glasshouse rises into Now (12.45) and the cap springs home.
 // 13.81  bar 18     Request: "Satellite", Satellite Hearts, a path of 3 hops. "Find the way to any request".
 // 15.71  bar 19     The route lights hop by hop, the camera chasing the light down it.
 // 19.52  bar 21     The button: up and away over the route, the sky goes soft; A5's sign-off.
@@ -106,7 +108,12 @@ func ringRadius(_ c: Cam, _ i: Int) -> Double {
 let br = 0.885 * Wd           // the trailing edge
 let boothRect = CGRect(x: 0, y: Y(930), width: Wd, height: Y(810))
 let boothCentre = CGPoint(x: Wd / 2, y: Y(1240))
-let tSlide = tMix + 0.3       // Mixed In: the hop draws in the sky (0.3 s), then Up Next rises into Now
+// Mixed In, slow enough to read as what it is (Nick): the thumb pulls the cap for a beat against its resistance, it
+// snaps over on the vocal hook as the hop draws gold in the sky, Mixed In holds lit, then Up Next rises into Now and
+// the cap springs home under it.
+let tDrag = T(16, 3)
+let tSlide = tMix + 0.55
+let tHome = tSlide + 0.3
 let boothShadow = { (c: CGContext) in c.setShadow(offset: CGSize(width: 0, height: -1.5 * p1), blur: 12 * p1, color: CGColor(gray: 0, alpha: 0.6)) }
 
 /// A song's key and BPM as Booth sets them: the code in its key colour, monospaced; the tempo in boothInk2.
@@ -139,9 +146,9 @@ func nowRing(_ c: CGContext, _ s: Song, _ a: Double) {
 
 func boothPage(_ L: Layer, _ t: Double) {
     let out = t - (tReq + 0.04)
-    let slide = spring(t - tSlide, response: 0.4, damping: 0.85)
-    let gone = ramp(t, tSlide, tSlide + 0.15)                 // what Mixed In takes away
-    let newIn = ease(ramp(t, tSlide + 0.22, tSlide + 0.5))     // Glasshouse's Now line
+    let slide = spring(t - tSlide, response: 0.5, damping: 0.85)
+    let gone = ramp(t, tSlide, tSlide + 0.25)                 // what Mixed In takes away
+    let newIn = ease(ramp(t, tSlide + 0.3, tSlide + 0.6))      // Glasshouse's Now line
     let playing = 307 + (t - T(16, 0.5))
 
     // Now: Tidewater, then Glasshouse.
@@ -184,9 +191,9 @@ func boothPage(_ L: Layer, _ t: Double) {
         }
         let size = lerp(42, 26, slide) * kB, ty = lerp(rNext, rNow, slide)
         text(c, glass.name, bc, ty, sf(size, .bold), boothInk)
-        let pa = ramp(t, tSlide + 0.12, tSlide + 0.35)
+        let pa = ramp(t, tSlide + 0.3, tSlide + 0.6)
         if pa > 0 {
-            let rise = 1 - spring(t - tSlide - 0.12, response: 0.35, damping: 0.85)
+            let rise = 1 - spring(t - tSlide - 0.3, response: 0.4, damping: 0.85)
             text(c, "Pick what's next", bc, rNext + rise * Y(24), sf(28 * kB), boothInk2, pa)
         }
     }
@@ -201,16 +208,16 @@ func boothPage(_ L: Layer, _ t: Double) {
         let x0 = 0.18 * Wd, x1 = Wd - 0.18 * Wd, y = rFader   // inset so the bounce clears the key codes
         // A toggle, not a slider: the thumb pulls the cap halfway against its resistance, then it snaps to the far end
         // on a stiff spring that overshoots; after Mixed In it snaps home the same way. It never rests between.
-        let tSnap = tMix + 0.1
-        let pull = 0.5 * Bezier(0.4, 0, 0.6, 1)(ramp(t, tMix - 0.02, tSnap))
-        let snap = 0.5 * spring(t - tSnap, response: 0.26, damping: 0.5)
-        let home = spring(t - (tSlide + 0.15), response: 0.26, damping: 0.5)
+        // The pull slows as it nears the commit point, as a detent resists, and breaks free on the hook.
+        let pull = 0.5 * Bezier(0.35, 0, 0.45, 1)(ramp(t, tDrag, tMix))
+        let snap = 0.5 * spring(t - tMix, response: 0.26, damping: 0.5)
+        let home = spring(t - tHome, response: 0.26, damping: 0.5)
         // Past either end the cap presses into a soft stop, rubber-banded as a scroll view's edge is (at most 4% of the
         // track), so the bounce reads without the cap leaving the track for the key codes.
         let stop = { (o: Double) -> Double in o <= 0 ? 0 : (1 - 1 / (o * 0.55 / 0.04 + 1)) * 0.04 }
-        let raw = t < tSlide + 0.15 ? (t < tSnap ? pull : 0.5 + snap) : 1 - home
+        let raw = t < tHome ? (t < tMix ? pull : 0.5 + snap) : 1 - home
         let p = raw > 1 ? 1 + stop(raw - 1) : raw < 0 ? -stop(-raw) : raw
-        let rest = ease(ramp(t, tSlide + 0.15, tSlide + 0.5))     // no Up Next: the fader rests dimmed
+        let rest = ease(ramp(t, tHome, tHome + 0.35))             // no Up Next: the fader rests dimmed
         c.saveGState()
         c.setLineCap(.butt)
         c.setStrokeColor(ink3.cg(0.55 - 0.3 * rest)); c.setLineWidth(1.5 * kB)
@@ -221,19 +228,19 @@ func boothPage(_ L: Layer, _ t: Double) {
             c.move(to: CGPoint(x: tx, y: y + 12 * kB)); c.addLine(to: CGPoint(x: tx, y: y + 17 * kB)); c.strokePath()
         }
         // The fill: the hop, gold, as far as the cap has gone (and gone once it's mixed in).
-        let fill = (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.4)))
+        let fill = (t < tHome ? 1 : 1 - ease(ramp(t, tHome, tHome + 0.25)))
         if p > 0.002 && fill > 0.002 {  // the fill stops at the track's end
             c.setStrokeColor(starGold.cg(fill)); c.setLineWidth(3 * kB); c.setLineCap(.round)
             c.move(to: CGPoint(x: x0, y: y)); c.addLine(to: CGPoint(x: x0 + (x1 - x0) * min(p, 1), y: y)); c.strokePath()
         }
         c.restoreGState()
         let kf = sfDigits(17 * kB, .semibold)
-        let swap = ease(ramp(t, tSlide + 0.1, tSlide + 0.4))
+        let swap = ease(ramp(t, tSlide + 0.15, tSlide + 0.45))
         text(c, tide.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(tide.key), 1 - swap)
         text(c, glass.key, 0.075 * Wd + 6 * kB, y + 6 * kB, kf, keyColour(glass.key), swap)
         text(c, glass.key, Wd - 0.075 * Wd - 6 * kB, y + 6 * kB, kf, keyColour(glass.key), 1 - swap, align: 1)
         // The legend, as a mixer prints one under its fader: it logs the mix, it plays nothing. Gold once it commits.
-        let lit = ramp(p, 0.75, 0.95) * (t < tSlide + 0.15 ? 1 : 1 - ease(ramp(t, tSlide + 0.15, tSlide + 0.45)))
+        let lit = ramp(p, 0.75, 0.95) * (t < tHome ? 1 : 1 - ease(ramp(t, tHome, tHome + 0.3)))
         let lf = sf(15 * kB, .semibold)
         text(c, "Mixed In", Wd / 2, y + 41 * kB, lf, boothInk2, (1 - lit) * (1 - 0.5 * rest), align: 0.5)
         text(c, "Mixed In", Wd / 2, y + 41 * kB, lf, starGold, lit, align: 0.5)

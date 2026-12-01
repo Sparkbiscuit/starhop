@@ -143,13 +143,16 @@ def smooth_curve(knots, sigma, dt=1 / 240):
 
 # Ground speed along the path, units a second. Slow where there's something to read, a surge on the drop, a run
 # down the route, and never zero: the camera always has somewhere to go.
-SPEED = [(0.0, 0.62), (1.3, 0.42), (4.0, 0.40), (4.3, 0.75), (5.1, 1.35), (6.6, 1.3), (9.2, 1.0), (10.3, 0.48),
-         (11.9, 0.44), (12.5, 0.95), (13.4, 0.6), (15.3, 0.55), (16.0, 1.45), (18.4, 1.35), (19.6, 0.95), (21.4, 0.5),
-         (24.9, 0.38)]
+# Second pass (Nick: "not energetic enough... less wobbly"): faster where it was slowest, lower, and steadier.
+# The path is the arm, rim to core, so speed is a budget: the open gets most of it (it's low and close, where speed
+# shows), and the sign-off gives some back, since the path curls tighter the nearer the core it ends.
+SPEED = [(0.0, 0.82), (1.3, 0.56), (4.0, 0.52), (4.3, 0.9), (5.1, 1.4), (6.6, 1.3), (9.2, 0.95), (10.3, 0.5),
+         (11.9, 0.48), (12.5, 1.0), (13.4, 0.62), (15.3, 0.58), (16.0, 1.45), (18.4, 1.35), (19.6, 0.92), (21.4, 0.42),
+         (24.9, 0.3)]
 _tv, _v = smooth_curve(SPEED, 0.28)
 _sv = np.concatenate([[0], np.cumsum((_v[1:] + _v[:-1]) / 2 * np.diff(_tv))])
 _sv -= np.interp(0.0, _tv, _sv)
-S_START = 0.35                                   # where on the path t = 0 sits
+S_START = 0.0                                    # where on the path t = 0 sits: the rim
 
 
 def s_at(t):
@@ -158,8 +161,8 @@ def s_at(t):
 
 # Height above the disc's plane. Low in the arm's own gas for the open and the hops, up over the disc while the
 # map lights, and up and away for the sign-off, looking down at the route.
-HEIGHT = [(0.0, 0.62), (4.2, 0.6), (5.4, 0.62), (6.2, 0.85), (8.6, 2.2), (9.6, 1.9), (10.8, 1.05), (12.2, 0.9),
-          (15.4, 0.8), (16.2, 0.72), (18.2, 0.78), (19.6, 1.7), (21.4, 3.4), (24.9, 4.8)]
+HEIGHT = [(0.0, 0.46), (4.2, 0.46), (5.4, 0.52), (6.2, 0.8), (8.6, 2.1), (9.6, 1.85), (10.8, 1.0), (12.2, 0.85),
+          (15.4, 0.7), (16.2, 0.56), (18.2, 0.62), (19.6, 1.6), (21.4, 3.3), (24.9, 4.6)]
 _th_t, _h = smooth_curve(HEIGHT, 0.4)
 
 
@@ -200,17 +203,18 @@ ROUTE = ["Glasshouse", "Night Ferry", "Ferris Wheel", "Satellite Hearts"]
 rng = np.random.default_rng(20261130)
 
 
-def disc_sample(n, arm_sigma, z_sigma, rmin=2.0, rmax=R_DISC, arm_frac=0.8):
+def disc_sample(n, arm_sigma, z_sigma, rmin=2.0, rmax=R_DISC, arm_frac=0.8, g=None):
     """n points on the disc: most on the arms (a Gaussian in arm phase), the rest spread, denser inward."""
+    rng_ = g or rng
     out = []
     while len(out) < n:
-        r = rmin + (rmax - rmin) * (rng.random() ** 0.8)
-        th = rng.random() * 2 * math.pi
+        r = rmin + (rmax - rmin) * (rng_.random() ** 0.8)
+        th = rng_.random() * 2 * math.pi
         x, y = r * math.cos(th), r * math.sin(th)
         ph = arm_phase(x, y)
         on_arm = math.exp(-0.5 * (ph * r / arm_sigma) ** 2)
-        if rng.random() < arm_frac * on_arm + (1 - arm_frac) * 0.35:
-            z = rng.normal(0, z_sigma * (1 + 0.6 * math.exp(-r / 3)))
+        if rng_.random() < arm_frac * on_arm + (1 - arm_frac) * 0.35:
+            z = rng_.normal(0, z_sigma * (1 + 0.6 * math.exp(-r / 3)))
             out.append((x, y, z))
     return np.array(out)
 
@@ -246,7 +250,7 @@ def songs():
     return out
 
 
-def dust(n=26000):
+def dust(n=26000, thick=0):
     pts = disc_sample(n, arm_sigma=1.1, z_sigma=0.16, rmin=0.4, rmax=R_DISC + 0.8, arm_frac=0.72)
     # The bulge: a dense round swarm at the core.
     m = n // 7
@@ -264,6 +268,14 @@ def dust(n=26000):
         t = wheel_t(p[0], p[1])
         out.append([round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4), round(t, 4),
                     round(float(rng.random() ** 2.2), 3)])
+    # A thicker, sparser layer the camera flies inside, so dust passes above it as well as below and speed shows
+    # across the whole height of the frame. Its own random stream, so the map's lines don't change with it.
+    g = np.random.default_rng(20261201)
+    for p in disc_sample(thick, arm_sigma=1.4, z_sigma=0.6, rmin=1.0, rmax=R_DISC + 0.5, arm_frac=0.6, g=g) if thick else []:
+        if np.min(np.linalg.norm(corridor - p, axis=1)) < 0.12:
+            continue
+        out.append([round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4), round(wheel_t(p[0], p[1]), 4),
+                    round(float(g.random() ** 1.5), 3)])
     return out
 
 
@@ -338,20 +350,40 @@ def smoothed(fn, t, sigma=0.3, n=13):
 
 
 C = {k: np.array(v) for k, v in CAST.items()}
-# What the eye holds, when, how strongly (0 is "straight down the path"), and how long each crossfade takes.
+
+
+def glide(keys):
+    """A point that glides through (t, point) keys, smoothstepped between each pair, and holds at either end."""
+    def at(t):
+        if t <= keys[0][0]:
+            return np.array(keys[0][1])
+        for (t0, p0), (t1, p1) in zip(keys, keys[1:]):
+            if t <= t1:
+                u = (t - t0) / (t1 - t0)
+                u = u * u * (3 - 2 * u)
+                return np.array(p0) + (np.array(p1) - np.array(p0)) * u
+        return np.array(keys[-1][1])
+    return at
+
+
+# What the eye holds, when, how strongly (0 is "straight down the path"), and how long each crossfade takes. Few
+# holds, long ones, and the subject glides from star to star inside a hold instead of a new hold cutting in: every
+# change of hold swung the look off the path and back, which read as wobble.
+TG = C["Tidewater"] * 0.6 + C["Glasshouse"] * 0.4
 EYE = [
-    (-1.0, tDrop - 0.1, (C["Velvet Static"] + C["Dovetail"]) / 2, 0.55, 0.5),
-    (tDrop + 0.2, tDrop + 1.3, C["Dovetail"], 0.35, 0.35),
-    (tBooth - 0.4, tMix + 0.2, (C["Tidewater"] * 0.6 + C["Glasshouse"] * 0.4), 0.85, 0.6),
-    (tMix + 0.4, tReq + 0.6, C["Glasshouse"], 0.5, 0.45),
-    (tReq + 1.0, tRoute - 0.1, C["Night Ferry"], 0.35, 0.5),
-    (tRoute, HOPS[2] + HOP_LEN, lambda t: smoothed(route_head, t + 0.35), 0.5, 0.35),
-    (HOPS[2] + HOP_LEN + 0.2, DUR + 1, C["Satellite Hearts"], 0.85, 0.7),
+    (-1.0, tDrop + 1.3, glide([(tDrop - 0.5, (C["Velvet Static"] + C["Dovetail"]) / 2), (tDrop + 0.6, C["Dovetail"])]), 0.45, 0.6),
+    (tBooth - 0.4, tReq + 0.4, glide([(tMix, TG), (tMix + 0.9, C["Glasshouse"])]), 0.8, 0.7),
+    (tReq + 0.4, HOPS[2] + 0.6, glide([(tReq + 0.4, C["Glasshouse"]), (tReq + 1.6, C["Night Ferry"]),
+                                        (HOPS[0] + 0.5, C["Night Ferry"]), (HOPS[1] + 0.5, C["Ferris Wheel"]),
+                                        (HOPS[2] + 0.6, C["Satellite Hearts"])]), 0.55, 0.7),
+    # The sign-off holds the last star only while it's ahead: once the camera is over it the look would have to
+    # spin to keep it, so it lets go and flies on.
+    (HOPS[2] + 0.6, 21.9, C["Satellite Hearts"], 0.75, 0.8),
 ]
 # The gimbal's own tilt below the horizon when the eye is free, degrees: level for the open, down over the disc while
 # it lights, down hard at the end so the route lies under the logo.
 TILT = [(0.0, 7.0), (4.3, 6.0), (5.6, 10.0), (7.0, 30.0), (9.4, 28.0), (10.6, 18.0), (15.4, 14.0), (18.4, 16.0),
-        (20.0, 42.0), (22.0, 58.0), (24.9, 62.0)]
+        (20.0, 42.0), (22.0, 56.0), (24.9, 58.0)]
 _tt, _tilt = smooth_curve(TILT, 0.45)
 
 # Aim below the subject when the app's type sits under it, so the stars it's about stay in the open sky above.
@@ -390,25 +422,29 @@ def eye(t):
     bias = -math.radians(float(np.interp(t, _tb, _bias)))
     if sub is None:
         return yaw0, pitch0 + bias
+    # Looking steeply down, a turn of the look spins the whole frame, so for the sign-off the last star only tilts
+    # the look down to it; the heading keeps the turn.
+    w_yaw = w * float(np.interp(t, [HOPS[2] + 0.4, HOPS[2] + 1.8], [1.0, 0.3]))
     d = sub - pos
     yaw_s = math.atan2(d[1], d[0])
     pitch_s = math.atan2(d[2], math.hypot(d[0], d[1]))
     dy = ang_wrap(yaw_s - yaw0)
     dy = max(-math.radians(38), min(math.radians(38), dy))   # the subject is always ahead: never a look back
-    return yaw0 + w * dy, pitch0 + w * (pitch_s - pitch0) + bias
+    return yaw0 + w_yaw * dy, pitch0 + w * (pitch_s - pitch0) + bias
 
 
 def frame_cams():
     ts = np.arange(N) / FPS
     yaw = np.unwrap(np.array([eye(t)[0] for t in ts]))
     pitch = np.array([eye(t)[1] for t in ts])
-    # Bank into turns as a flier does: from the turn rate and the speed, gently, never more than 11 degrees.
+    # Bank into turns as a flier does: from the turn rate and the speed, committed, never more than 14 degrees.
     hd = np.unwrap(np.array([math.atan2(*heading(t)[::-1]) for t in ts]))
     rate = np.gradient(hd, 1 / FPS)
     speed = np.array([np.linalg.norm(cam_pos(t + 0.02)[:2] - cam_pos(t - 0.02)[:2]) / 0.04 for t in ts])
-    bank = np.clip(-0.55 * rate * speed, -math.radians(11), math.radians(11))
+    bank = np.clip(-0.75 * rate * speed, -math.radians(14), math.radians(14))
+    # A heavier gimbal: half a second of smoothing on every axis, so the look commits to a line and holds it.
     for arr in (yaw, pitch, bank):
-        k = 9
+        k = 15
         g = np.exp(-0.5 * (np.arange(-3 * k, 3 * k + 1) / k) ** 2)
         g /= g.sum()
         arr[:] = np.convolve(np.pad(arr, 3 * k, mode="edge"), g, mode="valid")
@@ -460,7 +496,7 @@ def build():
         beats=dict(sheet=tSheet, save=tSave, drop=tDrop, booth=tBooth, mix=tMix, req=tReq, route=tRoute,
                    button=tButton, card=tCard, hops=HOPS, hopLen=HOP_LEN),
         galaxy=dict(radius=R_DISC, arms=ARMS, wind=WIND, r0=R0, phase=PHASE, wheelOffset=WHEEL_OFFSET, keys=[KEY[f"{k}A"] for k in range(1, 13)]),
-        route=ROUTE, cams=cams, stars=stars, dust=dust(), lines=lines(stars),
+        route=ROUTE, cams=cams, stars=stars, dust=dust(thick=int(os.environ.get("THICK", "16000"))), lines=lines(stars),
     )
 
 

@@ -222,9 +222,18 @@ Nick on the second cut: "still just... fine". The galaxy "doesn't look like it w
 - **The galaxy is rendered in Blender** (`Tools/video/blender/sky.py`, Nick's Steam Blender 5.3, headless). One procedural volume makes the disc: two log-spiral arms, warped twice, banks of gas cut into ridged filaments, voids, dust lanes on the arms' inner edges, hot patches and a warm core, coloured round the key wheel so the flight runs blue, violet, pink, then the warm core. About 30,000 dust points, 141 song stars with white-hot cores, key-coloured halos and their own light, the map's lines as lit tubes that draw on, Cycles' depth of field and motion blur, AgX and a bloom.
 - **One forward flight** (`Tools/video/flight.py`): in along arm 0's inner edge from r 11.8 to past r 1.7. Speed, height, a gimbal tilt and a bank from the turn rate (11° at most); the eye holds the story's stars, but never more than 38° off the travel, so it only ever looks ahead. To go down the camera pitches down and follows; it never reverses, orbits back or pulls out to where it was. `flight.py --probe` checks it: 0 reversals, 0 frames looking more than 60° off the travel.
 - **The story's stars are placed on the way**, each where the camera finds it in open sky: Velvet Static and Dovetail for the drop, Tidewater and Glasshouse above Booth's type (upper left and upper right, 10 to 12 s), and the route's Night Ferry, Ferris Wheel and Satellite Hearts each mid-frame as its hop's light lands. Satellite Hearts stays under the logo through the sign-off.
-- **Booth is Booth v3** (booth.md): the sky above is its map; Now is compact, Up Next the hero, the note plain words with no quotes, and Mixed In one gold word between Back and Request, no arc. On Mixed In the hop draws gold in the sky and the camera takes it toward Glasshouse.
+- **Booth is Booth v3.1** (booth.md): the sky above is its map; a cue sheet with a time column; Mixed In a crossfader that works as a springy two-state toggle. On Mixed In the hop draws gold in the sky and the camera takes it toward Glasshouse. The ratings are the tally (rating-mark.md), not flames.
 - **Request** now types "Satellite" and finds Satellite Hearts, "Path to Satellite Hearts, 3 hops", by Night Ferry and Ferris Wheel.
 - The map's lines step back to 30% while Booth's type is up, and a gold hop settles to a quarter of its light a second after it lands, so no beam is left across the type.
+
+### The fourth pass: steadier, with more drive (2026-11-30, night)
+
+Nick on the third cut's preview: the camera is "not energetic enough. It's a fine line", and should be "less wobbly"; the fader and other UI "happen way too fast to be perceptible as what they're meant to be"; the sky is "missing a little full-height energy and pizazz".
+
+- **Steadier.** The look used to cut between seven holds, each swinging off the travel and back. Now there are four long ones, and the subject glides from star to star inside them. Half a second of smoothing on every axis, and the sign-off's last star tilts the look without turning it, because looking steeply down, a turn spins the frame. Measured: direction reversals in the look went from 8 to 2 (pitch 9 to 3), and the fastest turn from 95°/s (the end's spin) to 22°/s.
+- **More drive.** Lower (0.46 over the disc for the open, was 0.62) and faster where it was slowest: the open, Booth and Request. The path is the arm, rim to core, so speed is a budget. The sign-off gives some back, because the path curls tighter near the core. The bank commits to the arm's turn: up to 14°, was 11°.
+- **Full height.** A sparser, thicker layer of dust (16,000 points, 0.6 deep) that the camera flies inside, so specks pass above it as well as below. And the gas billows up in places, to 2.2 times its depth. Taller gas everywhere, and high veils, were tried and turned the sky to haze.
+- **Readable UI.** Mixed In takes a beat to pull, snaps on the hook, and holds lit for half a second before Up Next rises; the cap springs home after it. Tally strokes draw in 0.26 s (was 0.16).
 
 ### The beat map
 
@@ -232,11 +241,12 @@ Nick on the second cut: "still just... fine". The galaxy "doesn't look like it w
 |---|---|---|
 | 0.00 | 10, beat 4 | The kick. Low over a spiral arm, flying in toward Velvet Static and Dovetail. "Never lose a mix that worked". |
 | 1.43 | 11, beat 3 | Jot a Transition rises; the lens pulls to it and the sky goes to soft discs. |
-| 2.38 to 3.57 | 12 | A flame set on beats 1, 2, 3 and the and of 3. |
+| 2.38 to 3.57 | 12 | A tally stroke drawn on beats 1, 2, 3 and the and of 3. |
 | 3.81 | 12, beat 4 | Save. |
 | 4.29 | 13 | The drop. The sheet goes as the camera flies through it, the gold hop draws Velvet Static to Dovetail and the camera takes it, then climbs as the map's lines trace out. "Your transitions, mapped". |
 | 10.00 | 16 | Down over Tidewater and Glasshouse; Booth comes into focus under them. "Your next mix, mid-set". |
-| 11.90 | 17 | The vocal hook: Mixed In. The hop draws gold, the camera takes it, Glasshouse rises into Now. |
+| 11.43 | 16, beat 4 | The thumb pulls Mixed In's fader for a beat, slowing against its detent. |
+| 11.90 | 17 | The vocal hook: it snaps over to Mixed In. The hop draws gold and the camera takes it; Mixed In holds lit, then Glasshouse rises into Now (12.45) and the cap springs home. |
 | 13.81 | 18 | Request: "Satellite", Satellite Hearts, a path of 3 hops. "Find the way to any request". |
 | 15.71, 16.67, 17.62 | 19 to 20 | The route lights hop by hop, the camera chasing the light. |
 | 19.52 | 21 | The button: up over Satellite Hearts, the sky soft; A5's sign-off. |

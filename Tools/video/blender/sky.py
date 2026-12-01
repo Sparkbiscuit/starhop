@@ -260,7 +260,12 @@ def make_nebula():
     arm = n.math("POWER", n.math("ADD", n.math("MULTIPLY", n.math("COSINE", phase), 0.5), 0.5), P("sharp", 2.6))
     arm = n.math("ADD", n.math("MULTIPLY", arm, 1 - P("inter", 0.1)), P("inter", 0.1))
     env = n.math("MULTIPLY", n.ramp(r, R + 1.5, R - 3.0), n.ramp(r, 0.5, 2.6))
-    h = n.math("ADD", P("thick", 0.2), n.math("MULTIPLY", n.ramp(r, 4.0, 0.0), 0.45))
+    h = n.math("ADD", P("thick", 0.23), n.math("MULTIPLY", n.ramp(r, 4.0, 0.0), 0.45))
+    # Towers: in places the gas billows up off the disc, two or three times as tall, so the arm has height as well as
+    # length and the frame is full top to bottom, not a band across the middle (Nick: "full-height energy").
+    tw = n.noise(n.vmath("ADD", wpos, (11.0, 4.0, 0.0)), P("towerscale", 0.3), 2, 0.5).outputs["Fac"]
+    towers = n.math("POWER", n.ramp(tw, P("tower0", 0.46), P("tower1", 0.74)), 1.5)
+    h = n.math("MULTIPLY", h, n.math("ADD", 1.0, n.math("MULTIPLY", towers, P("tower", 1.2))))
     vz = n.math("EXPONENT", n.math("MULTIPLY", n.math("POWER", n.math("DIVIDE", z, h), 2.0), -1.0))
     # Structure: big banks times fine wisps, cut hard so the gas has edges and the voids between are night.
     banks = n.noise(wpos, P("banks", 0.38), 3, 0.5).outputs["Fac"]
@@ -294,7 +299,7 @@ def make_nebula():
     pv.inputs["Absorption Color"].default_value = hexlin("#1A1410")
     dens = n.math("ADD", n.math("ADD", n.math("MULTIPLY", gas, P("density", 0.45)), n.math("MULTIPLY", core, P("coredens", 0.2))),
                   n.math("MULTIPLY", lanes, P("lanedens", 2.2)))
-    glow = n.math("ADD", n.math("MULTIPLY", n.math("MULTIPLY", gas, n.math("ADD", P("glowbase", 0.004), n.math("MULTIPLY", hot, P("glowhot", 0.07)))), 1.0),
+    glow = n.math("ADD", n.math("MULTIPLY", n.math("MULTIPLY", gas, n.math("ADD", P("glowbase", 0.004), n.math("MULTIPLY", hot, P("glowhot", 0.09)))), 1.0),
                   n.math("ADD", n.math("MULTIPLY", core, P("coreglow", 1.8)), n.math("MULTIPLY", halo, P("haloglow", 0.035))))
     n.link(dens, pv.inputs["Density"])
     n.link(glow, pv.inputs["Emission Strength"])
