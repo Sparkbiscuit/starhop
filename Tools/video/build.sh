@@ -35,9 +35,16 @@ mkdir -p build/video/social
 /usr/bin/python3 Tools/video/flight.py
 
 if [[ -z ${COMP_ONLY:-} ]]; then
-  "$blender" -b --factory-startup -P Tools/video/blender/sky.py -- --flight build/video/flight.json --out "$sky" \
-    --engine cycles --res "$res" --samples "$samples" --skip-existing 2>&1 | grep -E "^(SCENE|FRAME|DONE|Error|Traceback)" || true
-  n=$(ls "$sky" | grep -c '\.png$' || true)
+  # A Metal GPU reset (another app's fault) kills Cycles mid-frame ("innocent victim"): Blender is restarted and picks
+  # up at the first missing frame, up to 30 times.
+  mkdir -p "$sky"
+  for ((try = 1; try <= 30; try++)); do
+    "$blender" -b --factory-startup -P Tools/video/blender/sky.py -- --flight build/video/flight.json --out "$sky" \
+      --engine cycles --res "$res" --samples "$samples" --skip-existing 2>&1 | grep -E "^(SCENE|FRAME|DONE|Error|Traceback)" || true
+    n=$(ls "$sky" | grep -c '\.png$' || true)
+    [[ $n -ge 747 ]] && break
+    echo "the sky has $n of 747 frames after try $try: restarting Blender"
+  done
   [[ $n -ge 747 ]] || { echo "the sky has $n of 747 frames: run again to resume"; exit 1; }
 fi
 [[ -n ${SKY_ONLY:-} ]] && exit 0
