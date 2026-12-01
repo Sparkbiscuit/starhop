@@ -1,150 +1,190 @@
-# Starhop handoff
+# Starhop: the lead's handoff
 
-Read this first. It's written so a fresh session can start building without asking anything.
+Written 2026-12-01, evening, by the outgoing lead: the Claude session that built M0 to M3, shipped 1.0 and started 1.0.1. Read this first; it's written so you can start without asking anything. `docs/status.md` (newest at the top) has the detail behind every line here.
 
 ## What Starhop is
 
-A DJ transition map and set planner for iPhone, iPad and Mac. Save the transitions you know work, see where they lead, check whether two songs will work, build sets and chains, and take them to djay, rekordbox or Serato. It's a planning companion, not a DJ app, and never mixes audio. It's paid: a free tier, then Starhop Pro ($4.99 a month, $29.99 a year with a 14-day trial, $79.99 lifetime).
+A planning companion for DJs who prep. It sits beside the DJ app they play in (djay, rekordbox, Serato, Engine) and never touches audio:
+- save the transitions you know work ("Ritual > Saving Up");
+- see the library as a night sky of songs, with those links drawn;
+- get BPM and key on every song;
+- check whether two songs should mix;
+- build sets;
+- on the night, Booth shows the next songs you've proven, and a way to any request.
 
-Owner: Nick (Nicholas Christoforakis), a college sophomore who DJs house, pop and German party rap in djay Pro. He doesn't write code. His time goes to device testing, sign-ins, App Store Connect and decisions. Plan accordingly, and never hand him code to write.
+It's one SwiftUI app for iPhone, iPad and Mac (iOS and macOS 26+), with iCloud sync, free to start, and Starhop Pro as monthly, yearly or lifetime.
 
-## Status on 2026-11-25, morning
+Nick is the developer: a student and a college DJ. He approves what's consequential and comments on TestFlight builds; you run everything else.
 
-- **Build 0.1.0 (758)** is on internal TestFlight (iPhone, iPad, Mac), from cb9e732: build 735 (the overnight sprint) plus a morning pass (speed over big libraries, Paste Notes' Check this one, Booth Request's genre tiebreak, art director batch 9). docs/status.md has both entries: what's in them, what each check caught, the device-only checks and the leftovers.
-- **Next:** Nick's device checks of 758; the art director's top three (docs/design/desk/2026-11-24-first-use-walk.md); the leftovers in docs/status.md (the swapped-halves limit, a pasted list's first line, the name cache past 8,000 songs, the Star Map's first draw at 2,000 songs); previews-300 and the key model's next step. Every cut goes through verify.sh, a Nick pass and a fresh-context code review (docs/release.md).
+## Where things stand (2026-12-01, evening)
 
-## Status on 2026-11-17, evening
+**Live:**
+- **iOS 1.0** is live in 174 regions, released quietly on Nov 30. Store build 1171 from 0cd7091, tagged `v1.0`.
+  - The page: https://apps.apple.com/us/app/starhop-dj-transition-map/id6835251078
+  - The subtitle is "Know what to play next". It has no ratings yet.
+- **Mac 1.0** is in App Review, set to release itself when approved. Until then the store offers Macs the iPad app.
+- **The site,** https://christoforakis.com/starhop/, was redeployed today. It has the new hero sky with the live Star Map (the demo library's own layout, lit around the cursor) and Nick's name in "Made by a DJ". The commit is christoforakis-site eadaf59, from main dcaf0f2.
 
-- **Tonight's sprint** (docs/plans/sprint-2026-11-17.md) answers Nick's notes on build 143: Jot a Transition everywhere (the compose button, ⌘N, the Home Screen quick action, a Siri and Action button shortcut, Apple Music's now playing), Paste Notes, Apple Music search and playlists, the Star Map opening on the sky (Wheel and Constellations, nebulae on the way), Find a Path, energy v2 with corrections on the Song page, the new navigation, and the app dark everywhere. docs/status.md has the details and the test counts; docs/decisions.md has the calls.
-- **The art director is a standing session** in Nick's session list ("Starhop art director (standing session)"), and Nick talks to it directly. It owns docs/design/** (desk notes in docs/design/desk/), the AppIcon set and Tools/icon/**, and the design canvas artifact. It shares the main checkout: never `git pull --rebase` over its files; fetch and fast-forward, and add only your own paths. Send it screenshots by path for a gate; its verdict comes first in its reply.
-- **How the lead works** (Nick asked, 2026-11-17, with the article on folding subagents in): one lead loop does the integration and the UI; builders run in worktrees only for pieces with a clean interface (tonight: the analyzer, Apple Music, the Star Map, the tree, routes), and no separate planner or advisor agents.
-- **Next:** Nick's device checks of the next build; the nebula Wheel if it isn't in; the open items in docs/status.md.
-- **The web prototype** (`web/`) works and is live at https://christoforakis.com/segue (still named Segue there). It is the reference for logic and feel; port its tested logic rather than re-deriving it.
-- **The repo** is https://github.com/Sparkbiscuit/starhop (private), branch main. Commit often, with messages ending in a Co-Authored-By line naming your model, and push to main.
+**On main for 1.0.1, not shipped:**
+- The wordmark (round 5b) in About, under the app icon, and as the iPad sidebar's title.
+- The three-star hop is retired everywhere: the icon tile on Plans and the Map's welcome, section symbols on the empty Library and set, and no mark in the inspector.
+- `asc.py iap-image`. The three purchases' promotional images are uploaded (PREPARE_FOR_SUBMISSION), so they go to review with 1.0.1.
+
+**On branch `release-1.0.1`** (worktree `.claude/worktrees/codex-101`, not merged):
+- **f676d41, the rating star:** one star lit a point at a time replaces the flames everywhere; the Mac's Rating menu says "%lld of 5". Verify passed.
+- **Booth v3.1, uncommitted in that worktree:** the map band, the cue sheet, the note in italics, unlabelled options, and Mixed In as a springy crossfader. Codex built it. Its strings are approved in `Tools/strings/approved.txt`. `Tools/verify.sh --quick` was running on it when this was written; read its log at `.claude/worktrees/codex-101/build/verify/`.
+
+**Decided today, for 1.0.1:**
+- Nick approved Booth v3.1 and the rating star.
+- The art director's seven art pieces: the purchase art, the retention image, store screenshots in Starhop Semibold, the Header and Search Results art, Frame B, the site, and storyboards v3.
+- A Product Page Optimization test of Frame B.
+- The art director ruled both glass-audit calls as no glass.
+
+**Marketing** has gone to a new, separate Claude session that starts from `docs/marketing/brief-for-the-marketing-lead.md`. It researches from public sources first, then forms a strategy, and only then reads the code. You support it: App Store Connect changes, offer codes and site deploys go through you. Nick's accounts are TikTok, Instagram, YouTube and X. He won't use Threads or Bluesky.
+
+## Your first job: ship 1.0.1
+
+The target is App Review around **Thu Dec 10**. Nick said, on Dec 1: "once all that is finished, deploy it, put it on the App Store". Take that as his yes for 1.0.1's store build and submission once the art director has passed everything. Ask him one line before you submit: manual or automatic release. 1.0 used manual.
+
+**Steps, in order:**
+1. **Finish Booth v3.1 on `release-1.0.1`.**
+   - If its verify passed, commit it there.
+   - Run the UI tests on `starhop-phone`: `Tools/uitests/run.sh phone -only-testing:StarhopUITests/BoothTests`, then BoothLiveActivityTests and EditingTests. EditingTests uses the star's identifiers now.
+   - The art director shoots its own gate set from that worktree and rules on Codex's departures from the mocks: a 96 pt fader field, 64 pt Back and Request, and on short landscape screens the band scrolls with the cue sheet.
+   - Make its fixes. When it passes, merge `release-1.0.1` into main and run `Tools/cleanup-worktrees.sh`.
+2. **Upload an internal TestFlight build** of the merged main, for Nick to try the new Booth and star. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
+3. **The art director shoots on that build:**
+   - the App Previews (storyboard v3, music v3), and the Jot Saved capture they still need;
+   - the store screenshots for iPhone, iPad and Mac, recaptured with the star;
+   - Frame B;
+   - the social still and cover.
+4. **App Store Connect, for 1.0.1** (`docs/marketing/app-store/listing.md` has every field):
+   - **The version.** Create 1.0.1 for iOS and macOS. The description's Paste Notes line says "your ratings" (listing.md's "Description update for 1.0.1"). Write What's New in Nick's style.
+   - **Screenshots:** `asc.py screenshots`.
+   - **App Previews:** asc.py has no preview upload. Add one, modelled on `screenshots`, or use the browser.
+   - **The Header and Search Results art:** `docs/marketing/store/promo/header-3840.png` and `search-results-1920.png`, on the version page.
+   - **The retention message:** "Cancel: everything stays", with `promo/retention-3840.png`; the words are in `docs/marketing/store/store-features.md`. It needs Nick signed in to App Store Connect. The built-in browser can't pick a file, so ask him to drop the image in, or use Claude in Chrome with his OK.
+   - **Add the three purchases to the submission by hand.** Their new images ride with them. This was 1.0's lesson in `docs/release.md`: a version's products and their changes don't join the submission by themselves.
+   - **After approval:**
+     - promote Pro Yearly and Pro Lifetime on the product page;
+     - start the PPO test, today's first frame against Frame B, for 30 days;
+     - publish the Mac's accessibility labels (the draft is saved) once the Mac version is out.
+5. **Store build and submit:** `upload-testflight.sh --store`, attach it to both 1.0.1 versions, check the draft, submit. Nick does any sign-in.
+
+## The sessions you work with
+
+- **The art director:** a standing Claude session that owns every visual: frames, video, store art, the site's look, and the gate on every screen a user sees. It works on branch `ad/m3-design` in `.claude/worktrees/ad-m3`, and you merge that branch into main. Nick is replacing it too. Its successor starts from its own handoff, `docs/handoff/art-director-2026-12-01.md` (if the path differs, look in `docs/handoff/`).
+- **The marketing lead:** new; it starts from the brief above.
+- **Codex** (OpenAI's coding agent) for rote and well-specified code. Nick is happy to spend that plan freely.
+  - The CLI is `/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`. Run it as `codex exec -m gpt-6.2-sol -c model_reasoning_effort=xhigh -s workspace-write --add-dir <repo>/.git -C <worktree> -o <report.md> - < <prompt.md>` in the background.
+  - Give it a worktree of its own, a spec file, exact files and house rules, and tell it not to commit.
+  - **Its sandbox can't run `Tools/verify.sh`** (the lock is in the main checkout's build/) and can't build with the default module caches. So it type-checks, and you run verify, review the diff and commit.
+  - Today it built the rating star, Booth v3.1 and the site's map, each in one pass from a spec. Keep taste and review with Claude.
+- **Claude budget:** the weekly limit was at about 80% on Dec 1, resetting **Thu Dec 4 at 9am** Eastern. Pace subagents until then and give code to Codex.
+
+## Branches and worktrees
+
+| Branch | What it is |
+|---|---|
+| `main` | Everything shipped and merged. Tag `v1.0` is 1.0's store build. |
+| `ad/m3-design` | The art director's working branch (worktree `.claude/worktrees/ad-m3`). Merge it often; it's docs, site and Tools only. |
+| `release-1.0.1` | The star and Booth v3.1 (worktree `.claude/worktrees/codex-101`). |
+| `perf-scale` | Two unmerged commits from Nov 28: big-library timing tests (Star Map first draw, Jot and Library search per keystroke). Merge it when you next look at performance. |
+| `analyzer-previews-300-wip` | Unmerged analyzer step 4b: the previews-300 tooling and labelling so far (Nov 18). The analyzer work resumes from it. |
+
+Everything else was merged and deleted on Dec 1, along with old worktrees, old gate shots and pre-1.0 archives (about 5.8 GB). `build/release/1.0-1171` is 1.0's store archive; keep it, since crash reports need its symbols. `shots/` holds the art director's gate shots; the art bar points at them.
+
+## After 1.0.1
+
+- **1.1** (`docs/milestones.md`): Shazam capture, the community knowledge base, screenshot import, sharing, back-to-back listening, learned mix-check weights, and the CNN key model.
+  - **My recommendation: lead with sharing,** a shareable route or set card. Every share is marketing, and the marketing lead will want it for January's campus-club wave.
+- **Accessibility, held back from the labels:**
+  - a VoiceOver walk of the common tasks;
+  - Voice Control: Jot's key button speaks "Into plays in" but shows the key, and the Mac's Play buttons are all "Play";
+  - Larger Text: the Star Map's names stop at 1.25x.
+
+  Fix these, then claim the labels.
+- **Analyzer leftovers:**
+  - a drumless arpeggio preview gets a strong-pulse tempo;
+  - the octave model loses to the rule;
+  - previews-300 isn't finished.
+- **Flaky tests:**
+  - `ImportMatchingScaleTests` (around line 100) failed on a clean HEAD for Codex;
+  - `SprintTests/testFindAPath` is flaky under load.
 
 ## Read in this order
 
-1. [docs/decisions.md](docs/decisions.md): what's settled, with Nick's words.
-2. [docs/milestones.md](docs/milestones.md): M0 to M4 and 1.1. **M0 is your first job.**
-3. [docs/spec/product.md](docs/spec/product.md): features, free versus Pro, flows.
-4. [docs/spec/architecture.md](docs/spec/architecture.md): stack, repo layout, porting table, testing, release.
-5. [docs/spec/data-model.md](docs/spec/data-model.md): songs, transitions, sets, IDs, sync rules, backups.
-6. [docs/spec/design.md](docs/spec/design.md): brand, layouts per device, key screens, copy rules.
-7. When you reach them:
-   - [spec/bpm-key.md](docs/spec/bpm-key.md)
-   - [spec/mix-check.md](docs/spec/mix-check.md)
-   - [spec/sources.md](docs/spec/sources.md)
-   - [spec/monetization.md](docs/spec/monetization.md)
-   - [spec/legal.md](docs/spec/legal.md)
-   - [docs/release.md](docs/release.md)
-8. Only if you need the reasoning: [docs/research/](docs/research/), nine reports from 2026-11-15.
+1. This file, then the top of `docs/status.md`.
+2. `docs/release.md`: archives, uploads, the store export, App Review, and the lessons from 1.0.
+3. `docs/lessons.md` and `docs/decisions.md`.
+4. `docs/spec/`: product, architecture, data model, design and monetization. Read the others when you reach them.
+5. For any screen: `docs/design/` (the art director's specs). For the store: `docs/marketing/app-store/` and `docs/marketing/store/`.
 
 ## Nick's rules
 
-These come from Nick, and from his standing rules on Lagoon Air, which apply here too.
+These are from Nick and are still standing. The project memory, which Claude Code loads here, holds more of his preferences; read it.
 
-**Keys and accounts**
-- Never read, print or commit `~/.appstoreconnect` or `~/.anthropic`. Only the release scripts touch the App Store Connect key.
-- `AuthKey_3X68H7UJ89.p8` in this folder is a temporary MusicKit key for the web version. It's gitignored; never print or commit it. Its only use is minting the web's developer token.
-- Nick does every sign-in himself. Since 2026-11-18, configuring App Store Connect and the developer portal (capabilities, App Groups, iCloud containers, App Services, CloudKit schema steps the plan calls for) is Claude's to do in the browser pane without asking, then report what changed in chat and in docs/status.md ("go for it, don't let me limit that... just keep me informed afterwards"). Never type his passwords, keys or payment details.
-- Claude may archive and upload **internal** TestFlight builds of Starhop ("I allow you to upload internal TestFlight builds for this app", 2026-11-15). External TestFlight, App Review and anything public need his yes first.
-- Claude buys nothing: domains, handles, memberships and trademark filings are his.
-- Never put a tester's email address in the repo, a commit message, a brief or chat.
+**Keys, accounts and money**
+- Never read, print or commit `~/.appstoreconnect` or `~/.anthropic`. Only the release scripts (`Tools/release/`) touch the App Store Connect key.
+- `AuthKey_3X68H7UJ89.p8` in this folder is a temporary MusicKit key for the web prototype. Never print or commit it.
+- Nick does every sign-in. Never type his passwords, keys or payment details. App Store Connect agreements, attestations and contact fields are his to click and type.
+- **Configuring App Store Connect and the developer portal is yours to do without asking.** Tell him afterwards, in chat and in `docs/status.md`.
+- **Internal TestFlight builds:** archive and upload them freely.
+- **Store builds (`--store`)** need his yes per version. He gave it for 1.0, and for 1.0.1 on Dec 1.
+- **His yes first:** external TestFlight, App Review submissions, site deploys, public posts, new accounts and any spending.
+- Claude buys nothing.
+- **Downloads:** a blanket yes, from trusted sources only. Say afterwards what you downloaded and from where.
+- **Never put** a tester's email or Nick's personal details in the repo, a commit, a brief, chat, or a request to any outside service, Codex prompts included.
+- **Don't publish** `DJ notes.segue.json` or `DJ notes.enriched.segue.json`: they're Nick's real library.
 
 **Words**
-- Every word a user sees goes in `Localizable.xcstrings`. New strings no longer wait for Nick's approval (Nick, 2026-11-17: "in the future, you needn't even ask for approval on that"): add the key to `Tools/strings/approved.txt` when you add the string, with no DRAFT step, and list new words in the status note so he sees them.
-- Copy follows Nick's writing style (the `my-writing-style` skill): no em or en dashes, short, contractions, point first. Use the plain register: names and facts, no explaining voice on the screen.
-- Wording, copy rewords and design calls don't wait for him (2026-11-18: "Don't let asking me for approval slow you down, especially not for something as trivial as words"). Decide with the art director, ship, and note notable changes in What to Test or the status note. He approves only the consequential things and what truly needs a human eye; otherwise he comments on the TestFlight build.
+- Every word a user sees goes in `Localizable.xcstrings`. New strings don't wait for Nick: add the key to `Tools/strings/approved.txt` and list the new words in the status note.
+- Nick's writing style (the `my-writing-style` skill): no em or en dashes, short, contractions, point first, plain register.
+- Wording and design calls don't wait for him. Decide with the art director, ship, and note it. He approves the consequential things and comments on TestFlight.
 
 **Quality**
-- The bar is Nick's: "really high quality, not look like slop", "magical and beautiful and ultra-functional".
-- The design bar in four words, Nick's: "beautiful, magical, intentional, functional". When two layouts both work, pick the one that looks intentional (one line over a wrap, a clean edge over a squeeze).
+- The bar: "beautiful, magical, intentional, functional", and never slop or anything that looks AI-made.
+- Run `Tools/verify.sh --quick` before calling anything ready.
+- Audit every surface, including screens Nick hasn't seen.
+- Promo waits for Nick's look before release.
+- Apple's SF and New York fonts: no derived outlines.
 
-**Models and review** (Nick, 2026-11-16; docs/decisions.md)
-- **Sonnet 5.5 at extra-high** for average or low-priority coding subagents (Agent `model: "sonnet"`, `effort: "xhigh"`; a workflow's `agent()` the same).
-- **Haiku 5.5 at max** for rote work: release runs, shot captures, string catalog updates, doc sweeps, counts, lookups, and reviews against a fixed checklist (it builds, the counts match, every shot rendered). Not for judging code or shots: a review that has to find a bug goes to Sonnet, or Opus on important code.
-- **Opus 5.5** for important code (the map and its motion, concurrency, the store and its migrations, sync, anything hard to undo) and for creative and design calls.
-- **Fable 5.2** only for long-horizon planning, really tough plan or code decisions, and once right before each major TestFlight cut. Also when the same gate fails twice.
-- **Workflows** stay small (two to four agents) and on Sonnet or Haiku unless the job is important. Lagoon Air found that wide fan-outs cost more than they found.
-- **The art director**, from M1: a standing Opus 5.5 extra-high session, set up the way Lagoon Air's is (read `/Users/nichris/Desktop/Lagoon Air/build/coord/roles/art-director.md`, read only). It owns a design bar (`docs/design/art-bar.md`, to write: Nick's words, the departures he kept, the shots that passed), keeps a ranked design backlog, writes the look into every brief for something a user sees, passes each visual change from its shots, and walks every screen on all three devices before each TestFlight cut. Taste calls go in docs/decisions.md as "art director's call; Nick may overrule".
-- Test the step that matters, on the real thing, and report exact results: which suites ran, how many cases, what didn't run. Say what only a device or a person can check. Don't oversell.
+**This Mac is shared** with Nick's other apps' agents (Lagoon Air, Meds Ahead, Filuma):
+- **Simulators:** at most two Starhop simulators booted. Reuse them; never create or delete them:
+  - starhop-phone `D4680B39-4477-4588-97E9-897D1DBEFB1C`
+  - starhop-ipad `E241C8FC-F418-4CBD-A082-ACCAB379564B`
+  - starhop-shots `33830452-61E8-4729-A6A1-62A1270442B8`
+  - starhop-shots-max `AC194B37-4419-4F40-B208-4F535EE4882E`
+  - starhop-ipad13 `ECDB0035-11EE-4993-B848-8DCDF8426C0F`
+  - starhop-duo `CFDDDA22-E561-4A10-954A-D4F2ACF4E9EE`
 
-**This Mac is shared with Lagoon Air's agents**
-- At most two Starhop simulators booted. The machine-wide cap is four (two with the lid closed); if four are already booted, wait.
-- They exist (created 2026-11-15 on iOS 26.5); reuse them, never create-and-delete, because Nick cares about SSD wear:
-  - `starhop-phone`, iPhone 17 Pro, `D4680B39-4477-4588-97E9-897D1DBEFB1C`
-  - `starhop-ipad`, iPad Pro 11-inch (M5), `E241C8FC-F418-4CBD-A082-ACCAB379564B`
-- Lagoon Air's foreman shuts down any booted simulator not named for one of its lanes unless a running process names its UDID. So always build and run with `-destination id=<UDID>`, and shut them down when done.
-- Never touch Lagoon Air's, Meds' or Filuma's simulators, worktrees or the `/Users/nichris/Desktop/Lagoon Air` folder (read it, never edit it).
-- Stop only processes you started, by PID. Never `pkill -f`.
-- There's no `timeout` binary. Put a time limit on a command with `Tools/time-limit.sh <seconds> <cmd>`, which stops the command and everything it started. Never use `perl -e 'alarm N; exec @ARGV'` around swiftc, xcodebuild or swift test: it stops only the driver, and on 2026-11-18 the compilers it left behind took 245 GB and froze the Mac until a forced restart (docs/lessons.md).
-- `Tools/compiler-guard.py` stops any Starhop Swift compiler that passes 8 GB or loses its parent, and logs it to `build/compiler-guard.log`. The hook in `.claude/settings.json` starts it before every shell command, in every session and agent here. If a build hangs on one file, stop the build, read that log, and find the line by compiling variants of the file, each under `Tools/time-limit.sh`.
-- Don't keep work in `/private/tmp`; macOS deletes files there after about three days.
-- System settings are Nick's to change. Tell him; don't touch them.
+  Build with `-destination id=<UDID>` and shut them down when done.
+- **Other apps:** never touch their simulators or worktrees. `/Users/nichris/Desktop/Lagoon Air` is read only.
+- **Processes:** stop only processes you started, by PID. Never `pkill -f`. Time-limit commands with `Tools/time-limit.sh <seconds> <cmd>`, never a perl alarm (`docs/lessons.md`).
+- **`Tools/compiler-guard.py`** runs as a watcher, started by the hook in `.claude/settings.json`. Leave it and `build/compiler-guard.pid` alone.
+- **The Mac Debug build shares a container with Nick's TestFlight app:** always pass `-StarhopScratch YES`. `-StarhopDemoStore YES` is also scratch.
+- **Shots of Nick's real library** may be used for a gate in build/. Anything that ships or leaves the machine uses the demo library.
+- **Merges:** never merge into a checkout while verify runs there, and nobody commits to main during an upload, archive or verify. Run `Tools/cleanup-worktrees.sh` after every merge, and check `df` before starting agents.
+- Don't keep work in `/private/tmp`.
 
 ## Environment
 
-- macOS with Xcode 27.2, XcodeGen 2.46, Node 26 (for `web/`) and Google Chrome (for web screenshots via `web/tools/shoot.mjs`).
-- **Account:** team ID 8G2SF9YU87 (Nick's individual membership).
-- **Identifiers:**
-  - bundle ID `com.christoforakis.starhop`
-  - iCloud container `iCloud.com.christoforakis.starhop`
-  - App Store name "Starhop: DJ Transition Map", subtitle "Know what to play next" (was "Plan sets from mixes that work" until 2026-11-29)
-  - App Store Connect Apple ID 6835251078 (SKU `starhop`)
-- **The App Store Connect key** has the App Manager role. Exports sign through the Apple Account Xcode is signed in to, as in Lagoon Air (docs/release.md).
-- **djay Pro is installed,** with its library at `~/Music/djay/djay Media Library.djayMediaLibrary/` (spec/sources.md). Never open the live database; copy it first.
-- **Test data:** `DJ notes.segue.json` here is Nick's real starter library: 32 songs, 14 transitions, 7 ideas, from his four DJ notes. It's gitignored and personal; don't publish it.
-
-## M0 (done 2026-11-16)
-
-docs/milestones.md, M0: scaffold, StarhopCore, StarhopStore and the importer, the first screens, the enriched seed, and internal TestFlight. What's left is Nick's: his device checks and the Mac gate (docs/status.md).
-
-Working tools from M0:
-- `Tools/shots/shoot.sh`: screenshots per route and device, behind a shared lock (`build/shots.lock`). Usage is in its header.
-- `Tools/uitests/run.sh phone|ipad`: the UI tests and accessibility audits (UITests/README.md). The iPad must be in landscape.
-- `Tools/release/`: version, archive, upload and App Store Connect checks (its README).
-- `Tools/strings/check.py`: every string listed in approved.txt (or a DRAFT), no dashes.
-
-### Signing
-
-The App ID and the app record exist (2026-11-15, Apple ID 6835251078), registered by the build session at Nick's go.
-- Day to day, build simulators with `CODE_SIGNING_ALLOWED=NO` and the Mac with `CODE_SIGN_IDENTITY=-` (sign to run locally).
-- Only the release scripts archive, and only they pass `-allowProvisioningUpdates`.
-- `Tools/release/asc.py check` looks the app up by bundle ID (read-only); no record means stop and tell Nick.
-- Never pass `--all-users` to the release scripts unless Nick asks. His App Store Connect team has people who aren't Starhop testers.
+- **Tools:** Xcode 27.2, XcodeGen (run `xcodegen generate` after adding files; the project isn't in git), Node (for `web/`), Python 3.14, and Blender 5.3 from Steam (for the video's sky; `blender-steam` in memory).
+- **Team** 8G2SF9YU87.
+- **IDs:**
+  - bundle ID `com.christoforakis.starhop`;
+  - iCloud container `iCloud.com.christoforakis.starhop`;
+  - App Store Connect Apple ID 6835251078;
+  - the subscription group "Starhop Pro" is 22635809;
+  - products `com.christoforakis.starhop.pro.monthly`, `.yearly` and `.lifetime`.
+- **The site:** `site/`, deployed by `site/deploy.sh` into the christoforakis-site repo's `starhop/` folder; Cloudflare Pages publishes it in about 30 seconds. Its map data is rebuilt by Tools/site's `export-starmap`; the command is in the file's comment.
+- **New debug flags this round:** `-StarhopInspector YES` opens the inspector. `-StarhopDemoEmptySet YES` adds an empty set, "Friday warm-up".
+- **The video:** `Tools/video/` (the film, Blender sky, music in `build/music`, a Windows render kit for Nick's PC). The art director runs it.
 
 ## Reporting back
 
-End each session with a short note in `docs/status.md` (newest at the top) and the same in chat:
-1. First lines: what only Nick can do or decide.
-2. What runs now, and the commit hash.
-3. Exact test counts per package.
+End each stretch of work with a short note at the top of `docs/status.md`, and the same in chat:
+1. What only Nick can do or decide.
+2. What changed, with commit hashes.
+3. What ran and passed, exactly.
 4. What only a device or a person can check.
-
-Keep it plain: names and facts, a recommendation rather than a survey.
-
-## The web prototype
-
-- **Run it:** `cd web && npm install && npm run dev`, then open `http://127.0.0.1:5190/segue/?seed` in a fresh browser profile. That loads Nick's notes, using the gitignored `web/src/dev-seed.json`, regenerated with `node tools/make-seed.mjs`.
-- **Tests:** `npm test` (46 cases).
-- **Deploy:** `tools/deploy.sh "message"`. It runs the type-check, tests and build, rsyncs dist into the christoforakis-site repo's `segue/` folder, keeps its `config.json`, and pushes main; Cloudflare Pages then publishes it in about 30 seconds. Only deploy fixes Nick asks for.
-- **Apple Music on the web.** It uses a developer token minted from the temporary key, locked to christoforakis.com and valid until about 2027-05-14. It lives in the site repo's `segue/config.json`, written from the gitignored `web/deploy.config.json`. When Nick revokes the temporary key, the web's Apple Music stops until he makes a permanent one.
-
-## Open items
-
-**Nick:**
-1. Turn on Push Notifications for the App ID before M2.
-2. Domains and handles if he wants them: starhopapp.com, getstarhop.com, @starhopapp. Claude buys nothing.
-3. About ten DJs for external TestFlight.
-4. Before 1.1: whether the opt-in community BPM/key base is worth changing the privacy label to "Data Linked to You".
-
-Settled 2026-11-15 (docs/decisions.md): the App ID and app record, the subtitle, the student offer. Settled 2026-11-16: testers, the departures from the spec, the importer rules, the copy pass, the Network view in M1, one-line artists, the model routing and the art director.
-
-**Agents, before App Store submission:**
-Done 2026-11-28 (branch m3-presubmit; findings in docs/research/2026-11-28-presubmission.md):
-1. Calibrate djay's key mapping: checked against every offline source; stays provisional until a person reads djay's display for about ten indexes.
-2. Read Algoriddim's EULA: read; reading the user's own library copy, with consent, conflicts with nothing.
-3. GetSongBPM: left out of 1.0 (nothing uses it).
-4. Apple Music playlist creation on Mac: the macOS 27.2 SDK marks it unavailable; the Mac hides the action. The web API route is a 1.1 spike.
-5. rekordbox XML histories: the format has none and nothing says the export carries them; one real export would tell.
-6. The enriched-seed exception: gone since 789b250; `importData` no longer takes a file name.
