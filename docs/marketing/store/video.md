@@ -168,7 +168,8 @@ The edit needs app motion to land on the beat to the frame, and a UI test's taps
 - **Syncing the recording.** Two beats before beat 0, the director flashes one full-screen white frame. The edit finds that frame by luminance and so knows beat 0 to the frame. The flash falls outside every used range.
 - Each script is a list of `beat: action`. Actions call the same model methods the UI calls, so the footage is the app doing what it does; only the timing is scripted.
 - `-StarhopRouteHopSeconds <s>` (new) sets the route's draw-on to one hop per beat (0.4839 at 124 BPM), so the lighting is on the beat, not merely started on it.
-- `-StarhopBoothUpNext <title>` (an extension of the existing flag) makes that song Up Next; today it takes only `YES`, `proven` or `predicted`.
+- `-StarhopBoothUpNext <title>` (an extension of the existing flag) makes that song Up Next, as well as `YES`, `proven` or `predicted`.
+- **Built (2026-12-01)** in `App/Debug/TakeDirector.swift`, with the clock and parser in StarhopCore (`TakeTiming`). Each launch line below also takes the demo store's flags (`-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopAppearance dark`; on the Mac `-StarhopScratch YES` too). Open for the gate: in `booth-mix` the cap starts its 0.26 s spring before beat 8 and Mixed In confirms on beat 8, so check the arc against "2 frames before bar 7".
 
 | Take | Device(s) | Launch arguments (on top of the demo store's) | Script (beat: action) | Used in |
 |---|---|---|---|---|
@@ -178,12 +179,12 @@ The edit needs app motion to land on the beat to the frame, and a UI test's taps
 | `route` | phone, ipad, mac | `-StarhopMapMode links -StarhopRouteHopSeconds 0.4839 -StarhopTake route -StarhopTakeBPM 124` | 0: light the route Tidewater, Glasshouse, Low Orbit, Last Tram Home, Velvet Static; 4: choose Velvet Static (its nameplate) | Preview 8 to 9; trailer 9 to 10 |
 | `song` | phone, ipad, mac | `-StarhopSection library -StarhopSort bpm -StarhopTake song -StarhopTakeBPM 124` | 0: open Glasshouse's Song page; 4: scroll Try Next into view, landing at 8 | Preview 10 to 11; trailer 13 to 14 |
 | `keys` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake keys -StarhopTakeBPM 124` | 0: switch to Keys (the glide) | Preview 12; trailer 15 to 16 |
-| `jot-flames` | phone, ipad, mac | `-StarhopJot "Velvet Static > Dovetail" -StarhopTake jot-flames -StarhopTakeBPM 124` | 0, 1, 2, 3: set the rating to 1, 2, 3, 4 | Preview 13 |
+| `jot-flames` | phone, ipad, mac | `-StarhopJot "Velvet Static|Dovetail" -StarhopTake jot-flames -StarhopTakeBPM 124` (`|` preselects both songs) | 0, 1, 2, 3: set the rating to 1, 2, 3, 4 | Preview 13 |
 | `jot-type` | phone | `-StarhopJot open -StarhopTake jot-type -StarhopTakeBPM 120` | From 0: type "Say It Slower > Cherry Lights" one character per sixteenth note; 16 to 19: rating 1 to 4 | Trailer 3 to 4 |
 | `sky-end` | phone, ipad, mac | `-StarhopMapMode links -StarhopTake sky-end -StarhopTakeBPM 124` | 0: choose Cherry Lights (its line from Say It Slower lights) | Preview 14 |
 | `set-chart` | phone, ipad, mac | `-StarhopSet "Friday at Kiln" -StarhopTake set-chart -StarhopTakeBPM 124` | 0: scroll the flow chart into view, landing at 4; 4 to 8: scroll on through the chain | Trailer 17 to 18 |
 | `paste` | phone | `-StarhopPasteNotes YES -StarhopPasteNotesText "<the five lines from shots.txt 09-paste>" -StarhopTake paste -StarhopTakeBPM 124` | 0 to 4: read one line per beat into a transition | Trailer 21 to 22 |
-| `duo-fold` | duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothTabletop tabletop,2` | The stand-in hinge half opens at 2 s; record straight through | Trailer 20 (screen plate under the 3D fold) |
+| `duo-fold` | duo | `-StarhopBooth "Say It Slower" -StarhopBoothUpNext "Cherry Lights" -StarhopBoothTabletop tabletop,2 -StarhopTake duo-fold -StarhopTakeBPM 124 -StarhopTakeLead 2` | 0: the stand-in hinge half opens (2 s after the first frame, on the take's clock); record straight through | Trailer 20 (screen plate under the 3D fold) |
 
 - **iPhone** takes record on `starhop-shots-max` (1320 × 2868) for the 6.9" preview; **iPad** on `starhop-ipad13` in portrait; the **Mac** at `-StarhopWindowSize 1440x900`; the **Duo** on `starhop-duo`.
 - `xcrun simctl io <device> recordVideo --codec=h264 --force <file>` around each launch, under `build/shots.lock`, released between devices (15 minutes at most).
