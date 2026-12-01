@@ -45,7 +45,7 @@ struct SiteHero: View {
 /// the caption and the screen's top inside the middle 1080 × 1350, which is what a grid shows of a 9:16 cover.
 struct SocialPost: View {
     var tall: Bool
-    var face: CaptionFace = .newYorkBold
+    var face: CaptionFace = .starhop
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height

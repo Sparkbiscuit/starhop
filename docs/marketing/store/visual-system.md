@@ -44,7 +44,7 @@ Every file PNG, sRGB, no alpha (ASC rejects transparency), under 8MB. ASC takes 
 
 ### The caption
 
-- **Type:** New York, the system serif (`.serif` design), Bold, in ink1 `#E8ECF4`. A serif caption over a night sky reads like a star atlas's plate titles, and nothing else on the store looks like it.
+- **Type:** Starhop Semibold, the face drawn for Starhop (`Tools/promo/face`), in ink1 `#E8ECF4`, at 0.952 of the caption size (its x-height evens with New York Bold's, so a caption fills the same space), leading 1.04, no tracking. Nick, 2026-12-01: the promotional titles should use "our font that we created. It makes no sense not to." The same face sets the promo kit's captions (store.swift's `CaptionFace.starhop`, now the default), the social cover and the films. The Pro tag stays in the system face, as the app draws its own. (Until 2026-12-01: New York Bold, the system serif, which read like a star atlas's plate titles.)
 - **Size:** 104px on the 1320 iPhone canvas, 1.08 line height, −0.5% tracking; iPad 128px; the Duo scaled from iPhone by width; Mac 112px.
 - **At most two lines,** centred, balanced (break the line where it reads best, not where it overflows; the pipeline takes a manual break from the caption file with `\n`).
 - **No second line of smaller text,** apart from the Pro tag. The caption has to read at search-result size, where a subline is mush.

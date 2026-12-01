@@ -1,5 +1,5 @@
 // Composes the store screenshots (docs/marketing/store/visual-system.md, The frame): each raw frame from
-// build/storeshots/raw/<device>/ on the night sky, with its caption in New York Bold, the gold hop line that
+// build/storeshots/raw/<device>/ on the night sky, with its caption in Starhop Semibold, the gold hop line that
 // runs through the whole set, and the Pro tag on frames whose caption ends " (Pro)".
 //
 //   compose [--config config.json] [--raw dir] [--out dir] [--device iphone|ipad|mac|duo]... [--mode sets|assets|all]
@@ -114,15 +114,16 @@ func seed(for text: String) -> UInt64 {
 
 // MARK: - Type
 
-/// New York, the system serif, in Bold: the system font's serif design, resolved to its PostScript name.
-func serifBold(_ size: CGFloat) -> CTFont {
-    let base = NSFont.systemFont(ofSize: size, weight: .bold)
-    guard let descriptor = base.fontDescriptor.withDesign(.serif), let font = NSFont(descriptor: descriptor, size: size) else {
-        fatalError("the serif design of the system font didn't resolve")
+/// The captions' face: Starhop Semibold, the face drawn for Starhop (Tools/promo/face). Nick, 2026-12-01: the
+/// titles on the promotional materials should use "our font that we created". Set at 0.952 of the size asked for,
+/// which evens its x-height with New York Bold's, so a caption fills the space it did (store.swift's CaptionFace).
+let captionFaceScale: CGFloat = 0.952
+func captionFace(_ size: CGFloat) -> CTFont {
+    let url = URL(fileURLWithPath: "Tools/promo/face/fonts/Starhop-Semibold.otf")
+    guard let d = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first else {
+        fatalError("Starhop Semibold isn't built: run Tools/promo/face/build.sh --full")
     }
-    // NSFont and CTFont are one object (toll-free bridged). The system faces can't be made by name:
-    // ".NewYork-Bold" falls back to Times.
-    return unsafeBitCast(font, to: CTFont.self)
+    return CTFontCreateWithFontDescriptor(d, size * captionFaceScale, nil)
 }
 
 func systemFont(_ size: CGFloat, weight: NSFont.Weight) -> CTFont {
@@ -151,8 +152,8 @@ func width(of line: CTLine) -> CGFloat {
 func layoutCaption(_ text: String, size: CGFloat, maxWidth: CGFloat, color: CGColor) -> (font: CTFont, lines: [CTLine], strings: [String]) {
     var size = size
     for _ in 0..<40 {
-        let font = serifBold(size)
-        let kern = -0.005 * size
+        let font = captionFace(size)
+        let kern: CGFloat = 0
         func line(_ s: String) -> CTLine { makeLine(s, font: font, color: color, kern: kern) }
         var options: [[String]]
         if text.contains("\n") {
@@ -272,7 +273,7 @@ func compose(device: Device, deviceName: String, index: Int, raw: CGImage, palet
     if isPro { text = String(text.dropLast(" (Pro)".count)) }
     let layout = layoutCaption(text, size: CGFloat(device.captionSize) * w, maxWidth: CGFloat(device.captionWidth) * w, color: palette.ink1)
     let fontSize = CTFontGetSize(layout.font)
-    let lineHeight = fontSize * 1.08
+    let lineHeight = fontSize * 1.04   // the face's own leading (store.swift's CaptionFace)
     let blockHeight = lineHeight * CGFloat(layout.lines.count)
     let areaHeight = CGFloat(device.captionArea) * h
     let blockTop = (areaHeight - blockHeight) / 2
@@ -588,12 +589,11 @@ guard let configData = FileManager.default.contents(atPath: configPath),
 else { fatalError("can't read \(configPath)") }
 let palette = Palette(ink1: hex(config.ink1), night: hex(config.nightNavy), gold: hex(config.starGold), surface3: hex(config.surface3))
 
-// The face must really be New York Bold, not a fallback.
-let check = serifBold(104)
+// The face must really be Starhop Semibold, not a fallback.
+let check = captionFace(104)
 print("caption face: \(describe(check))")
-// The system serif's real names are ".NewYork-Bold" (PostScript) and ".New York Bold" (full): hidden system faces.
-guard (CTFontCopyPostScriptName(check) as String).contains("NewYork-Bold"), (CTFontCopyFullName(check) as String).contains("New York Bold") else {
-    fatalError("the caption face resolved to something other than New York Bold")
+guard (CTFontCopyFamilyName(check) as String).hasPrefix("Starhop") else {
+    fatalError("the caption face resolved to something other than Starhop Semibold")
 }
 print("tag face: \(describe(systemFont(40, weight: .semibold)))")
 
