@@ -255,19 +255,19 @@ Nick on the merged boards: no text on black bars, the picture fills the frame; f
 
 ## Status
 
-Rewritten 2026-12-01: what waits on Nick, then what's settled. Every path is under docs/marketing/store/ unless it says otherwise; `build/nick-review/` holds phone-sized sheets of the pieces that have none.
+Rewritten 2026-12-01: what waits on Nick, what's under way on his yes, what isn't ready for him, and what's settled. Every path is under docs/marketing/store/ unless it says otherwise; `build/nick-review/` holds phone-sized sheets of the pieces that have none.
 
 **Waiting on Nick's yes or no**
 
-| Piece | Newest file | A yes sets going |
-|---|---|---|
-| Purchases (Yearly, Lifetime, Monthly) | `promo/iap-*.png`, the three on one sheet in `build/nick-review/purchases.png` | Upload as the purchases' promotional images in App Store Connect |
-| Retention image | `promo/retention-3840.png` (and `-5244`) | Attach to the Retention Messaging message in App Store Connect |
-| Store screenshots in Starhop Semibold | `build/nick-review/store-iphone.png`, `store-ipad.png`, `store-mac.png` (1.0's captures, new captions) | Recapture on 1.0.1, with the star, and upload with 1.0.1 |
-| Product page Header and Search Results | `promo/header-3840.png` (and `-5244`), `promo/search-results-1920.png` | Upload with 1.0.1's version page |
-| Frame B (first-frame test) | `ppo/frame-b-iphone.png`, re-rendered 2026-12-01 in Starhop Semibold; still 1.0's flames | Recapture on 1.0.1 and run it as a Product Page Optimization treatment |
-| The site: comet header, Starhop Semibold titles, share card, hero sky | `build/nick-review/site-phone.png` (and `site-desktop.png`), `site/og.png`, `promo/site-hero-preview.png` | A site redeploy |
-| Storyboards v3, trailer and App Preview | `storyboard/trailer-v3.pdf`, `storyboard/app-preview-v3.pdf`; the words say the star (2026-12-01), the pictures still show 1.0's flames | The App Preview shot on 1.0.1 (Booth v3.1, the star) and the trailer's production |
+Nothing, since his yes to all seven on 2026-12-01 (below).
+
+**Yes, in progress (2026-12-01)**
+
+| Piece | Where it stands |
+|---|---|
+| Purchases, retention image, Header and Search Results | Nick's yes; the lead uploads them. |
+| Store screenshots, Frame B, storyboards v3 | Nick's yes; recaptured, shot and produced on 1.0.1 (Frame B as the Product Page Optimization test). |
+| The site | Nick's yes, with one change: a less "procedural noise" hero sky with little stars, and a live Star Map over it. The sky is made (`site/img/sky-*`, `Tools/site/make-sky.sh`) and the map specified (docs/design/site-sky.md); the lead's coding agent builds it, I gate it, then it deploys. |
 
 **Not ready for him yet**
 

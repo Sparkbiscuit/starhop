@@ -59,7 +59,7 @@ A thin top bar, not sticky: the app icon at 28px (from `AppIcon.icon`'s iOS rend
 
 ### 2. The hero
 
-- **Behind:** the sky banner, the demo library's Star Map in Links rendered by the app with no chrome, in its **plain** version: no route lit and no nameplate (docs/marketing/store/visual-system.md, The sky banner). The hop line below is the view's one gold, so the Mac screenshot under the words is plain Links too; the lit route belongs to the Find a Path row. It fills the hero's width, anchored to the top. Under it, a solid fade to `--night` over the hero's bottom 35%, so the words read; it's a plain two-stop linear fade, only where words sit on the picture.
+- **Behind:** the sky and, drawn live over it, the demo library's Star Map with the pointer as its light (docs/design/site-sky.md, 2026-12-01, for Nick's "less procedural noise" sky with little stars and an interactive map). The sky is a picture of night, little stars and a quiet Milky Way; the map's stars bring the colour. The hop line below is the view's one gold, so the map lights each star in its own key colour; the lit route belongs to the Find a Path row. The fade to `--night` and where the words start are set in site-sky.md, so the map sits clear above the words.
 - **The words,** centred, over the fade: the app icon at 96px (the iOS dark render) with 24px under it; the headline from web-copy.md; 20px; the lead; 32px; the App Store badge (Apple's official black "Download on the App Store" SVG, 54px tall, as Apple's guidelines size it); 12px; "iPhone, iPad and Mac" in Small.
 - **The screens:** under the words, a Mac screenshot (Star Map in Links, 1100px wide at most) with an iPhone screenshot (One Song) overlapping its bottom-right corner by a fifth, both floating with no device frame, each with its corner radius and a 1px hairline border. A soft shadow under each: `0 30px 60px rgb(0 0 0 / 0.5)`. On phones only the iPhone shot shows, centred, 78% of the width.
 - **The hop:** when the page loads, a single gold line (2px, `--gold`) draws from the icon down to the iPhone shot's top over 900ms, with ease-out, then stays. It's an SVG path with `stroke-dashoffset`. With reduced motion it's drawn from the start. It's the one flourish on the page.
@@ -124,7 +124,7 @@ On `--night` with a hairline above: leading, "© 2026" and the seller name as Ap
 
 From the store render pipeline (`Tools/storeshots/`), never from Nick's library:
 - Raw frames (no caption) at 2x for the screen sizes above, as WebP with PNG fallback in `<picture>`, with `srcset` for 1x and 2x and `width` and `height` set so nothing shifts while loading.
-- The sky banner at 2400px wide (WebP, under 400KB) and 1200px for phones.
+- The sky at 2400px wide (WebP, under 400KB; 211KB) and 1200px for phones (Tools/site/make-sky.sh).
 - Lazy-load everything below the hero (`loading="lazy"`).
 - The whole landing page under 2.5MB on a phone.
 
