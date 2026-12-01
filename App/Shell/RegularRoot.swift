@@ -155,6 +155,14 @@ struct RegularRoot: View {
             #endif
             #if os(iOS)
             .navigationTitle(Text(.appName))
+            // The wordmark in the title's place (StarhopWordmark), through the bar's own title placement, at the
+            // inline title's 12 pt of cap. iPadOS's sidebar shows only the inline title, never a large one. The
+            // navigation title stays beneath it, for VoiceOver and the window's name.
+            .toolbar {
+                ToolbarItem(placement: .title) {
+                    StarhopWordmark(cap: 12)
+                }
+            }
             // The selected row's label: goldText was 4.0:1 on iPadOS's light selection.
             .tint(.sidebarGold)
             // iCloud sync's quiet status at the foot of the sidebar, as Mail keeps its own (App/Sync). The
