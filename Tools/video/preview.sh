@@ -5,7 +5,8 @@
 # The takes: Tools/video/take.sh on the release build records them to its build/video/raw/<device>/; copy them (each
 # .mov with its .yavg.txt) to this checkout's build/video/raw/<device>/, with the stills of the static bars (a plain
 # launch on the same build, demo library: onesong-glasshouse.png). RAW=<dir> reads them from elsewhere.
-# Out: build/video/preview/starhop-preview-<device>.mp4 (H.264 High, 30 fps, AAC 256 kbps, as App Store Connect takes).
+# Out: build/video/preview/starhop-preview-<device>.mp4 (H.264 High 4.0 at 12 Mbps at most, 30 fps, AAC 256 kbps stereo,
+# as App Store Connect takes previews).
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -29,7 +30,7 @@ file="$out/starhop-preview-$device.mp4"
 # BT.709, limited range; 1 dB under the mix so AAC's overshoot stays under -1 dBTP.
 build/video/preview-film "$out/cuts-$device.json" | ffmpeg -v error -y -f rawvideo -pix_fmt bgra -s "$size" -r 30 -i - \
   -i "$out/mix.wav" -af volume=-1dB \
-  -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 14 -profile:v high \
+  -vf "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 14 -profile:v high -level:v 4.0 -maxrate 12M -bufsize 24M \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:a aac -b:a 256k -ar 48000 -ac 2 -t 29.5 -movflags +faststart "$file"
 ls -la "$file"

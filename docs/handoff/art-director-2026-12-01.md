@@ -125,7 +125,8 @@ If the frames don't come, the Mac can render the sky itself: 12½ hours, overnig
 ### 3.4 The App Previews
 
 Storyboard v3 is the plan: `docs/marketing/store/storyboard/app-preview-v3.pdf`, with music v3, for iPhone, iPad and the Mac (30 s at most each).
-- **No pipeline makes them yet.** `Tools/video/build.sh` makes only the social cut.
+- **The edit is `Tools/video/preview.sh phone`** (2026-12-01). It cuts the v3 board from the takes in `build/video/raw/<device>/` (take.sh's .mov and .yavg.txt, copied from the release worktree) and music v3, from bar 7 through the 25-second edit's button, 29.5 s. The cut list is `Tools/video/preview_cuts.py`, the film `Tools/video/preview/main.swift`. A take not yet shot stands in with the store's raw frame. The iPad needs its own cut list (its sky is `ap-sky-ipad.png`); the Mac isn't started.
+- **The take director's scripts were written to the v2 beat map.** v3 needs Jot's Save, the song page's scroll to Mixes Into, and the route lit from Velvet Static; the notes went to the lead on 2026-12-01, with the v3 launch lines, all at 126 BPM.
 - **Shoot them with the take director.** video.md specifies it ("The take director") so that the app's motion lands on the beat to the frame.
   - **The lead's call (2026-12-01):** Codex builds `-StarhopTake` to that spec. It works in its own worktree, branched from release-1.0.1 once Booth v3.1 is committed, and its branch merges into release-1.0.1.
   - If it isn't done when this round ends, it's step 3 in HANDOFF.md for the next lead.
