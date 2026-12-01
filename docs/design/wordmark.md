@@ -181,8 +181,8 @@ Nick on round 5: "That looks great, much better. However, I need you to take the
 - **The fade.** From x 1780 the arm's ink turns to the band's gold by the h. The r's stem and the start of its arm are untouched.
 - **Behind the h.** The stroke passes behind the h, and the trail leaves the h's far side at the same width and gold, solid.
 - **The trail.** It loosens into the icon's stardust as it grows into the star: grain a point or so across at any size, over a soft band.
-- **The star.** On the night it has the icon's warm glow and a white-hot middle. On light it's a gold bead.
-- **The colours.** On the night: white, the icon's pale gold (FFD98A) and its grain. On light: the word's ink (0E1220), GoldText's family (C88A22, E0A63C, 8D5E04).
+- **The star.** The icon's warm glow and a white-hot middle, on the night and on light.
+- **The colours.** On the night: white, the icon's pale gold (FFD98A), its grain, a white-hot star with the icon's warm glow. On light: the word's ink (0E1220), then the night's star as little changed as white allows. It has the same make-up (a near-white middle, a gold rim, a warm light round it, pale grain), each gold a step richer: F0B23C, F7C04A, FFD878, E19A22, glow FFA22E. The first light version was a bead in GoldText's darker golds. Nick: "the dark-text star/trail needs to be more luminous to read as more star, less yellow blob ... the star itself actually shouldn't change much, only to the degree that it needs to to be clearly readable against the white background."
 
 **Small sizes.** Under 20 points of cap height the comet is left off and the word is `comet` (the stem and the narrowing arm) in the word's ink. The r is the same shape at every size; plain A is retired with it.
 

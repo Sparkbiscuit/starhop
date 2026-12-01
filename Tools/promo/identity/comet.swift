@@ -36,9 +36,12 @@ func cometColor(_ hex: UInt32, _ a: Double = 1) -> CGColor {
 /// On the night: the icon's pale gold, its warm glow, a white-hot star.
 let cometNight = CometInk(word: cometColor(0xFFFFFF), body: 0xFFD98A, grain: [0xFFE6B0, 0xFFD27A, 0xFFFFFF],
                           glow: 0xFFB347, glowAlpha: 0.5, core: [0xFFFFFF, 0xFFF1CC, 0xFFD98A])
-/// On light: the same band in the golds that read on white (GoldText's family), a bead of a star, a breath of glow.
-let cometDay = CometInk(word: cometColor(0x0E1220), body: 0xC88A22, grain: [0xC88A22, 0xE0A63C, 0x8D5E04],
-                        glow: 0xF5A623, glowAlpha: 0.16, core: [0xF2BE58, 0xE0A63C, 0xB7771A])
+/// On light: the night's star, as little changed as white allows (Nick: "the dark-text star/trail needs to be more
+/// luminous to read as more star, less yellow blob ... the star itself actually shouldn't change much, only to the
+/// degree that it needs to to be clearly readable against the white background"). The same make-up, a near-white
+/// middle, a gold rim, a warm light round it and pale grain, each gold a step richer so it holds against white.
+let cometDay = CometInk(word: cometColor(0x0E1220), body: 0xF0B23C, grain: [0xF7C04A, 0xFFD878, 0xE19A22],
+                        glow: 0xFFA22E, glowAlpha: 0.34, core: [0xFFF8E6, 0xFFDC80, 0xEFA632])
 
 /// The star's radius, in units: about a sixth of the cap height across, a little under the stem.
 let cometHeadR = 60.0
