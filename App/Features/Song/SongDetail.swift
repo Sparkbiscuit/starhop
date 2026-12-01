@@ -103,7 +103,7 @@ struct SongSectionHeader: View {
 /// leaves a grey box at the cell's edges in light mode, and a list tints its rows' text.
 private struct SongScroll: View {
     #if DEBUG
-    private static let tryNextID = "take.tryNext"
+    private static let mixesIntoID = "take.mixesInto"
     #endif
     let song: Song
     let links: SongLinks
@@ -155,6 +155,9 @@ private struct SongScroll: View {
                         }
                     )
                     .padding(.top, 28)
+                    #if DEBUG
+                    .id(Self.mixesIntoID)
+                    #endif
                     group(
                         links.from, direction: .from, title: .songSectionComesFrom,
                         add: SongAddRow(title: .commandAddBefore, identifier: "song.add.before") {
@@ -163,9 +166,6 @@ private struct SongScroll: View {
                     )
                     .padding(.top, 24)
                     SongTryNext(song: song, linked: Set(links.into.map(\.other.id)))
-                        #if DEBUG
-                        .id(Self.tryNextID)
-                        #endif
                     notes
                 }
                 .padding(.horizontal, margin)
@@ -186,10 +186,10 @@ private struct SongScroll: View {
                 scrolled = offset
             }
             #if DEBUG
-            .onChange(of: TakeDirector.selected?.tryNextScrollSeconds) { _, seconds in
+            .onChange(of: TakeDirector.selected?.mixesIntoScrollSeconds) { _, seconds in
                 guard song.id == "demo:glasshouse", let seconds else { return }
                 withAnimation(.easeInOut(duration: seconds)) {
-                    proxy.scrollTo(Self.tryNextID, anchor: .top)
+                    proxy.scrollTo(Self.mixesIntoID, anchor: .top)
                 }
             }
             .task {
