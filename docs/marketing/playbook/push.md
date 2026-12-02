@@ -6,7 +6,7 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 
 ## Where things stand (Dec 2)
 
-- **App Store:** 1.0 live since Nov 30. 1.0.1 was rejected Dec 2 and pulled; everything ships as **1.1**: the share card, share links, the pair card, Read Screenshots, the sample sky, the week card, the custom product pages and DJFRIEND in the app. Review Dec 4 (the 1.1 plan says "Thursday Dec 4", but Dec 4 is a Friday; the lead is checking), live around **Dec 5 or 6** (automatic release); the lead says when. **0 ratings.** Through Dec 1 (App Analytics lags about two days): 1 first-time download, 11 impressions, 4 product page views; sources and codes are under Apple's privacy threshold.
+- **App Store:** 1.0 live since Nov 30. 1.0.1 was rejected Dec 2 and pulled; everything ships as **1.1**: the share card, share links, the pair card, Read Screenshots, the sample sky, the week card, the custom product pages and DJFRIEND in the app. Review Thursday Dec 3 (Friday Dec 4 at the latest), live around **Dec 4 or 5** (automatic release); the lead says when. **0 ratings.** Through Dec 1 (App Analytics lags about two days): 1 first-time download, 11 impressions, 4 product page views; sources and codes are under Apple's privacy threshold.
 - **Search:** indexed since about Dec 2. The rank check (below) has Starhop at #1 for "starhop" and "dj transition map", #3 for "dj transitions", #7 for "transition map", and outside the top 50 for "dj set planner", "harmonic mixing", "setlist" and the rest. Ratings are what move those.
 - **Posts:** the social cut on X (pinned), YouTube Shorts, TikTok (93 views) and Instagram (log.md).
 - **Accounts in Nick's Chrome (Claude in Chrome):**
@@ -23,7 +23,7 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 4. **Ratings now.** Nick texts the two or three DJs he knows to try it and rate it honestly (draft in content/posts.md). Ten real ratings is the single biggest lever on search and conversion. Never ask for five stars, never trade a code for a rating.
 5. **Creator gifting starts now, not after launch week.** The list of 15 to 20 small DJ creators is built this week; gift codes come from the lead; Nick approves the message once, then agents send.
 6. **The web works for us.** Two Codex jobs (below): a free "Will these mix?" checker on the site, and a press kit page. Both are evergreen and need no Nick time.
-7. **Posts that show the share card or the pair card wait for 1.1 to be live** (around Dec 5 or 6). Everything else goes now.
+7. **Posts that show the share card or the pair card wait for 1.1 to be live** (around Dec 4 or 5). Everything else goes now.
 8. **Press and campus pitches go out before ratings.** 9to5Mac's Indie App Spotlight, The Middlebury Campus, and Middlebury's own news office (a student-built app is their kind of story). Drafts in the first batch; Nick says yes to each text.
 
 ## Who does what
