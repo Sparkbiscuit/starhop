@@ -162,22 +162,37 @@ private struct TryNextMedium: View {
     }
 
     /// Keep as many leading clauses as the widget's line holds. A legacy reason is one indivisible line.
+    ///
+    /// No `ForEach` in the `ViewThatFits` (docs/lessons.md; `MixCheckReason` has the story): SwiftUI's async renderer can
+    /// run a `ForEach`'s main-actor closure off the main thread while it lays out a `ViewThatFits`. Every candidate is
+    /// made here in `body`, longest first and the band alone last, and chained into nested two-child `ViewThatFits`
+    /// (`firstThatFits`), which take the first that fits as one over them all did.
     private var reasonLine: some View {
         let clauses = pair.reasonClauses ?? (pair.reason.isEmpty ? [] : [pair.reason])
-        return ViewThatFits(in: .horizontal) {
-            ForEach(clauses.indices.reversed(), id: \.self) { index in
-                let detail = clauses.prefix(through: index).joined(separator: ", ")
+        let candidates = clauses.indices.reversed().map { index -> AnyView in
+            let detail = clauses.prefix(through: index).joined(separator: ", ")
+            return AnyView(
                 HStack(spacing: 0) {
-                    BandWord(pair: pair)
+                    BandWord.text(pair)
                     Text(verbatim: " \u{00B7} " + detail.prefix(1).uppercased() + detail.dropFirst())
                         .font(TryNextType.line)
                         .foregroundStyle(Color.ink2)
                 }
                 .fixedSize()
-            }
-            BandWord(pair: pair)
-                .fixedSize()
-        }
+            )
+        } + [AnyView(BandWord.text(pair).fixedSize())]
+        return Self.firstThatFits(candidates[...])
+    }
+
+    /// The first candidate, with the rest behind it: a `ViewThatFits` of two takes the first where it fits and otherwise
+    /// the second, so nested they take the first that fits and the last when none does.
+    private static func firstThatFits(_ candidates: ArraySlice<AnyView>) -> AnyView {
+        guard let first = candidates.first else { return AnyView(EmptyView()) }
+        guard candidates.count > 1 else { return first }
+        return AnyView(ViewThatFits(in: .horizontal) {
+            first
+            firstThatFits(candidates.dropFirst())
+        })
     }
 }
 
@@ -268,8 +283,12 @@ private struct BandWord: View {
     var short = false
 
     var body: some View {
-        let word = short ? Self.band(pair.band) : pair.bandWord
-        Text(verbatim: word)
+        Self.text(pair, short: short)
+    }
+
+    /// The word itself, for a line that's built whole in its caller's `body` (`TryNextMedium.reasonLine`).
+    static func text(_ pair: TryNextSnapshot.Pair, short: Bool = false) -> some View {
+        Text(verbatim: short ? band(pair.band) : pair.bandWord)
             .font(TryNextType.line.weight(.semibold))
             .foregroundStyle(pair.band == .shouldWork ? Color.bandGood : Color.bandTrick)
             .widgetAccentable()

@@ -17,6 +17,7 @@ struct BoothScreen: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.self) private var environment
     @ScaledMetric(relativeTo: .title) private var typeScale: CGFloat = 100
     #if os(iOS)
@@ -37,6 +38,8 @@ struct BoothScreen: View {
     /// The option the Mac's arrow keys are on.
     @State private var keyedOption: String?
     @FocusState private var isFocused: Bool
+    /// VoiceOver on Up Next after a pick (`choose`).
+    @AccessibilityFocusState private var isUpNextFocused: Bool
     #if os(iOS)
     /// The window's model: Jot (an Action button press, Control Center, a quick action, ⌘N) comes up inside
     /// the cover, which a sheet from the window's root can't (`JotHost`). The Mac's Booth window is its own
@@ -383,7 +386,7 @@ struct BoothScreen: View {
 
     /// One of the probe's three: Now and Up Next leaving off `dropping` blocks, reporting its height.
     private func narrowPlayingProbe(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int) -> some View {
-        playing(plan: plan, metrics: metrics, gap: gap, dropping: dropping)
+        playing(plan: plan, metrics: metrics, gap: gap, dropping: dropping, isProbe: true)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 if narrowPlayingHeights[dropping] != height { narrowPlayingHeights[dropping] = height }
@@ -918,9 +921,11 @@ struct BoothScreen: View {
 
     // MARK: - Now, Up Next, Mixed In
 
-    /// Now, then Up Next, with as much of the technique and note as the column can show.
+    /// Now, then Up Next, with as much of the technique and note as the column can show. `isProbe`: one of the
+    /// narrow layout's measuring copies (`narrowPlayingProbe`).
     private func playing(
-        plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0, scrollsDetails: Bool = false
+        plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0, scrollsDetails: Bool = false,
+        isProbe: Bool = false
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
@@ -928,7 +933,7 @@ struct BoothScreen: View {
                     .id(booth.night?.now)
                     .transition(nowTransition)
             }
-            upNext(plan: plan, metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails)
+            upNext(plan: plan, metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails, isProbe: isProbe)
                 .padding(.top, gap)
         }
         .animation(nowMove, value: booth.night?.now)
@@ -1028,7 +1033,9 @@ struct BoothScreen: View {
 
     /// Up Next, or with nothing picked one line, "Pick what's next" (28pt, `boothInk2`), and the options rise.
     @ViewBuilder
-    private func upNext(plan: BoothPlan, metrics: BoothMetrics, dropping: Int, scrollsDetails: Bool) -> some View {
+    private func upNext(
+        plan: BoothPlan, metrics: BoothMetrics, dropping: Int, scrollsDetails: Bool, isProbe: Bool = false
+    ) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
             BoothUpNextBlock(
@@ -1037,6 +1044,9 @@ struct BoothScreen: View {
                 isOnRoute: next.source == .route && booth.night?.request != nil,
                 metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails, isNoteExpanded: $isNoteExpanded
             )
+            // Not on the narrow layout's measuring copies: bound there too, Up Next at AX3 left nothing off and its
+            // note ran into the fade (BoothTests.testUpNextEndsAboveTheFadeAtAccessibilitySizes, 3 of 3).
+            .modifier(UpNextFocus(isFocused: isProbe ? nil : $isUpNextFocused))
             .id(next.songID)
             .transition(upNextTransition)
         } else {
@@ -1104,7 +1114,7 @@ struct BoothScreen: View {
                         if isPick {
                             openPick(next.link)
                         } else {
-                            booth.choose(next.songID, slotID: next.item.itemID, source: .set)
+                            choose(next.songID, slotID: next.item.itemID, source: .set, keepsPick: pick != nil)
                         }
                     }
                     .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.set")
@@ -1120,7 +1130,7 @@ struct BoothScreen: View {
                                 if isPick {
                                     openPick(link)
                                 } else {
-                                    booth.choose(link.songID, source: .proven)
+                                    choose(link.songID, source: .proven, keepsPick: pick != nil)
                                 }
                             }
                             .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.proven")
@@ -1139,7 +1149,7 @@ struct BoothScreen: View {
                                 if isPick {
                                     openPick(nil)
                                 } else {
-                                    booth.choose(prediction.songID, source: .predicted)
+                                    choose(prediction.songID, source: .predicted, keepsPick: pick != nil)
                                 }
                             }
                             .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.predicted")
@@ -1156,6 +1166,20 @@ struct BoothScreen: View {
         // Where the options share a scroll view with Now and Up Next (accessibility sizes), they wait to move up too.
         .animation(listMove ?? (reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25)), value: booth.night?.nowID)
         .animation(pickListMove ?? (reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85)), value: booth.night?.upNext)
+    }
+
+    /// An option tapped: it's Up Next. Outside the tabletop the options are a new list after a pick (`listKey`), so the
+    /// row VoiceOver was on goes with the old one and its focus with it (the 1.1 code review): VoiceOver moves to Up
+    /// Next once it has shown, after the old words fade out (`mixedInOut`) and its own fade in, with the motion as it
+    /// was. On the tabletop the pick keeps its row, and VoiceOver stays on it.
+    private func choose(_ songID: String, slotID: String? = nil, source: BoothNight.Source, keepsPick: Bool) {
+        let before = booth.night?.upNext
+        booth.choose(songID, slotID: slotID, source: source)
+        guard voiceOver, !keepsPick, booth.night?.upNext != before else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.mixedInOut + 0.2))
+            isUpNextFocused = true
+        }
     }
 
     /// Up Next tapped where it stands among the tabletop's options: what a tap on Up Next does, its whole
@@ -1365,5 +1389,18 @@ private struct BoothFoot: ViewModifier {
             .accessibilityElement(children: .contain)
             .accessibilitySortPriority(10)
             .accessibilityIdentifier("booth.foot")
+    }
+}
+
+/// VoiceOver's focus on Up Next after a pick (`BoothScreen.choose`), on the Up Next that's drawn and on no copy of it.
+private struct UpNextFocus: ViewModifier {
+    let isFocused: AccessibilityFocusState<Bool>.Binding?
+
+    func body(content: Content) -> some View {
+        if let isFocused {
+            content.accessibilityFocused(isFocused)
+        } else {
+            content
+        }
     }
 }

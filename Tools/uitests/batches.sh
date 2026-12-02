@@ -28,7 +28,7 @@ AuditTests                 100   200
 BoothLiveActivityTests     165    10
 BoothTests                 130   200
 DynamicTypeTests           100   120
-EditingTests               225   420
+EditingTests               290   420
 EverySongTests              30    60
 FeatureAuditTests           335   460
 FileImportTests            170   250
@@ -45,14 +45,14 @@ LibraryProgressTests        30    60
 ListenTests                165   330
 MapFocusTests                60    60
 MapInspectorTests             5    60
-MixCheckUITests            110   160
+MixCheckUITests            170   260
 OnboardingTests            240   300
 PlansScreenTests           240   300
 PairCardTests               45    90
 PlaybackTests              100   200
 ReviewShotsTests            40     5
 ProGateTests               120   240
-SampleSkyTests             120   300
+SampleSkyTests             210   400
 SetEditRowTests              60    30
 ShareCardTests               45    90
 ShareLinkTests               50   100

@@ -21,7 +21,8 @@ import SwiftUI
 ///   Mac); over a library with songs it goes again at once, as their own songs make it go. While it shows, the flags
 ///   that open or show something (`-StarhopFocus`, `-StarhopSong`, `-StarhopSet`, `-StarhopTransition`, `-StarhopRoute`,
 ///   `-StarhopPicker`, `-StarhopFits`, ...) find their titles in the sample, once its songs are in; the flags that
-///   add or import write to the person's library, as Jot does.
+///   add or import write to the person's library, as Jot does. `-StarhopSampleGivesWay goToSong|starMap|sampleSky|
+///   inspector`: the Star Map's bar gives way at least that far in its order, whatever its room (read by `MapScreen`).
 /// - `-StarhopReanalyze YES`: estimate BPM, key and energy again from every song's preview, whatever the
 ///   analyzer version that made them (read by `PreviewAnalysisQueue`). The source ladder still holds, so
 ///   values from djay, tags or the user stay.

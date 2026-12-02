@@ -23,8 +23,9 @@ import UIKit
 /// Go to Song's magnifier then More trailing; no Back, since on the map's root there's none. On iPad and the
 /// Mac, Back and Forward through One Song's songs (One Song only), the view control, then More, and Add, Go
 /// to Song and the inspector. More holds Find a Path, then how the view is shown: Show Unlinked Songs, Fit
-/// Map and Tidy Up in the sky; Before and After and Fit Map in One Song. In the sample sky on a narrow iPad bar,
-/// Go to Song and then the view control move into More, so the title and "Sample sky" stay (`sampleGivesWay`).
+/// Map and Tidy Up in the sky; Before and After and Fit Map in One Song. In the sample sky, where the bar is short of
+/// room, Go to Song, "Star Map", "Sample sky" and then (iPad) the inspector give way in that order, each whole; the
+/// view control, Use My Songs, Jot and More never do (`sampleGivesWay`).
 struct MapScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
@@ -543,10 +544,10 @@ struct MapScreen: View {
     /// portrait read as a mistake.
     private var shownTitle: (title: Bool, subtitle: String?) {
         #if os(iOS)
-        // iPad in the sample sky: the title and "Sample sky" always, since they're what marks the sample. Upright
-        // beside the sidebar the estimate left them out (art director's gate, 2026-12-02) though the bar had room;
-        // where it hasn't, Go to Song and then the view control give way first (`givesWay`).
-        if isSampleSky, !app.isCompact { return (true, subtitle) }
+        // The sample sky, on iPhone and iPad: the title and "Sample sky" until the bar's room says otherwise, in the
+        // order `sampleGivesWay` keeps. Once "Star Map" leaves, "Sample sky" alone is an item of its own
+        // (`sampleSkyLine`), since the bar's subtitle goes with its title.
+        if isSampleSky { return sampleGivesWay < .starMap ? (true, subtitle) : (false, nil) }
         #endif
         guard !app.isCompact, !viewport.isEmpty else { return (true, subtitle) }
         let room = MapToolbarRoom.starMapTitleRoom(
@@ -558,36 +559,64 @@ struct MapScreen: View {
         return (true, subtitle.flatMap { MapToolbarRoom.fits($0, in: room) ? $0 : nil })
     }
 
-    /// In the sample sky on iPad, what leaves the bar so it keeps its title and "Sample sky", which mark the
-    /// sample: Go to Song first, then the view control (art director's rule, 2026-12-02). iOS 26 leaves the
-    /// title out before any item, so they go by the bar's room (`MapToolbarRoom.sampleGivesWay`); on iOS 27
-    /// `visibilityPriority` sends them to the bar's overflow menu in the same order, should that misjudge
-    /// (`givesWay`). Outside the sample, on iPhone and on the Mac, nothing.
+    /// In the sample sky, what has left the bar for room, on iPhone and iPad alike (docs/design/sample-sky.md, the bar
+    /// when it's short of room): Go to Song, then "Star Map", then "Sample sky", then on iPad the inspector, each
+    /// whole. The view control, Use My Songs, Jot and More never leave, and nothing is cut with "…" (N4, N8, N15).
+    /// iOS 26 leaves the title out before any item, or cuts it on iPhone, so the app decides by the bar's room
+    /// (`MapToolbarRoom`); on iOS 27 `visibilityPriority` sends Go to Song and the inspector to the bar's overflow
+    /// menu in the same order, should that misjudge (`givesWay`). Outside the sample, and on the Mac, nothing.
     private var sampleGivesWay: MapToolbarRoom.SampleGivesWay {
         #if os(iOS)
-        guard isSampleSky, !app.isCompact, !viewport.isEmpty else { return .nothing }
-        // The bar runs from the sidebar's edge (or the window's, with Show Sidebar, while the sidebar is away) to
-        // the window's trailing edge, over the inspector too: 920 on the 11-inch in landscape beside the sidebar
-        // and the inspector, where `toolbarWidth` counts only the map's 560.
-        let leading = max(0, safeFrame.minX)
-        let barWidth = app.windowWidth > leading ? app.windowWidth - leading : toolbarWidth
-        return MapToolbarRoom.sampleGivesWay(
-            barWidth: barWidth, showsSidebarButton: leading < 1, hasHistory: mode == .tree && showsHistoryButtons,
-            viewTitles: MapViewKind.allCases.map { String(localized: $0.title) },
-            trailingWord: String(localized: .sampleUseMine), title: navigationTitle,
-            subtitle: String(localized: .sampleSubtitle)
-        )
+        guard isSampleSky else { return .nothing }
+        let measured: MapToolbarRoom.SampleGivesWay
+        let word = String(localized: .sampleUseMine)
+        let textScale = MapToolbarRoom.barTextScale(dynamicTypeSize)
+        if app.isCompact {
+            guard app.windowWidth > 0 else { return .nothing }
+            measured = MapToolbarRoom.samplePhoneGivesWay(
+                barWidth: app.windowWidth, trailingWord: word, textScale: textScale, title: navigationTitle,
+                subtitle: String(localized: .sampleSubtitle)
+            )
+        } else {
+            guard !viewport.isEmpty else { return .nothing }
+            // The bar runs from the sidebar's edge (or the window's, with Show Sidebar, while the sidebar is away) to
+            // the window's trailing edge, over the inspector too: 920 on the 11-inch in landscape beside the sidebar
+            // and the inspector, where `toolbarWidth` counts only the map's 560.
+            let leading = max(0, safeFrame.minX)
+            let barWidth = app.windowWidth > leading ? app.windowWidth - leading : toolbarWidth
+            measured = MapToolbarRoom.sampleGivesWay(
+                barWidth: barWidth, showsSidebarButton: leading < 1, hasHistory: mode == .tree && showsHistoryButtons,
+                viewTitles: MapViewKind.allCases.map { String(localized: $0.title) }, trailingWord: word,
+                textScale: textScale, title: navigationTitle, subtitle: String(localized: .sampleSubtitle)
+            )
+        }
+        #if DEBUG
+        // `-StarhopSampleGivesWay goToSong|starMap|sampleSky|inspector`: at least that far, for the gate's shots of
+        // the steps a simulator's bar doesn't reach by itself.
+        if let least = Self.debugSampleGivesWay, least > measured {
+            return app.isCompact && least == .inspector ? .sampleSky : least
+        }
+        #endif
+        return measured
         #else
         return .nothing
         #endif
     }
 
-    /// Go to Song in the bar: everywhere but the sample sky's narrow iPad bar, where More holds it.
-    private var barHoldsGoToSong: Bool { sampleGivesWay == .nothing }
+    #if DEBUG
+    private static let debugSampleGivesWay: MapToolbarRoom.SampleGivesWay? = DebugFlags.string("StarhopSampleGivesWay")
+        .flatMap { name in MapToolbarRoom.SampleGivesWay.allCases.first { "\($0)".lowercased() == name.lowercased() } }
+    #endif
 
-    /// The view control in the bar: everywhere but the sample sky's narrowest iPad bar; the View menu's
-    /// ⌥⌘1 to ⌥⌘3, ⌘↑ and ⌘↓ still switch, and More holds the three.
-    private var barHoldsViewControl: Bool { sampleGivesWay != .goToSongAndViewControl }
+    /// Go to Song in the bar: everywhere but a sample sky's bar short of room, where More holds it.
+    private var barHoldsGoToSong: Bool { sampleGivesWay < .goToSong }
+
+    /// "Sample sky" alone, where "Star Map" has left the sample sky's bar and it hasn't yet.
+    private var barHoldsSampleSkyAlone: Bool { sampleGivesWay == .starMap }
+
+    /// The inspector button in the bar: everywhere but the sample sky's iPad bar at its shortest, where More holds
+    /// it as Show Inspector or Hide Inspector.
+    private var barHoldsInspector: Bool { sampleGivesWay < .inspector }
 
     /// The toolbar's width on iPad and the Mac: the detail column's, and the inspector's too while it's open
     /// beside the canvas (the canvas is then narrower than the window), since the bar runs on over it. In iPad
@@ -711,6 +740,12 @@ struct MapScreen: View {
                 AddButton()
                     .goldToolbarTint()
             }
+            // In the sample sky, "Sample sky" alone where "Star Map" has left the title for room.
+            #if os(iOS)
+            if barHoldsSampleSkyAlone {
+                sampleSkyLine(placement: .navigation)
+            }
+            #endif
             // In the sample sky, its one gold word first.
             if isSampleSky {
                 ToolbarItem(placement: .primaryAction) {
@@ -718,12 +753,15 @@ struct MapScreen: View {
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
-            // Trailing: Go to Song, then More. The title, "Star Map", is the bar's own.
+            // Trailing: Go to Song, then More. The title, "Star Map", is the bar's own. In a sample sky's bar short
+            // of room, Go to Song is More's first item (`sampleGivesWay`).
             // Each item takes the tint itself: on the grouped capsule a tint on the group drew both glyphs
             // white, unlike every other bar (audit 2026-11-18 night).
             ToolbarItemGroup(placement: .primaryAction) {
-                goToSongButton
-                    .goldToolbarTint()
+                if barHoldsGoToSong {
+                    goToSongButton
+                        .goldToolbarTint()
+                }
                 moreMenu
                     .goldToolbarTint()
             }
@@ -738,18 +776,23 @@ struct MapScreen: View {
                     .goldToolbarTint()
                 }
             }
+            // In the sample sky, "Sample sky" alone where "Star Map" has left the title for room, at the title's place.
+            #if os(iOS)
+            if barHoldsSampleSkyAlone {
+                sampleSkyLine(placement: .topBarLeading)
+            }
+            #endif
             // The view control in the middle of the bar. On the Mac that's the principal place; on iPad the
             // editor role puts a principal item where the title goes (it took the title's place, and pushed
             // Back and Forward to the trailing side), and puts secondary actions in the middle.
             // The control brings its own glass, a capsule round a capsule (`StarMapViewControl`), so the bar's
             // shared glass stays off: around it, the two shapes didn't line up (Nick, 2026-11-29).
-            if barHoldsViewControl {
-                ToolbarItem(placement: Self.viewControlPlacement) {
-                    StarMapViewControl(view: viewBinding, inToolbar: true)
-                }
-                .sharedBackgroundVisibility(.hidden)
-                .givesWay(isSampleSky ? .second : .automatic)
+            // It never leaves the bar (N15). In the sample sky on iOS 27, Go to Song and the inspector overflow before
+            // it (`givesWay`); a `.high` priority here and on Use My Songs left the 13-inch's app never idle on 27.2.
+            ToolbarItem(placement: Self.viewControlPlacement) {
+                StarMapViewControl(view: viewBinding, inToolbar: true)
             }
+            .sharedBackgroundVisibility(.hidden)
             // In the sample sky, its one gold word before the glyphs.
             if isSampleSky {
                 ToolbarItem(placement: .primaryAction) {
@@ -770,10 +813,9 @@ struct MapScreen: View {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             #if os(iOS)
             if isSampleSky {
-                // In the sample sky the bar keeps its title, which says "Sample sky" (`shownTitle`), so here Go to Song
-                // is an item of its own, the first to give way, then the view control: by the bar's room
-                // (`sampleGivesWay`, into More), and on iOS 27 to the bar's overflow menu too. The three still
-                // share one capsule (art director's gate, 2026-12-02).
+                // In the sample sky Go to Song and the inspector are items of their own, so each can give way: Go to
+                // Song first, the inspector last, by the bar's room (`sampleGivesWay`, into More), and on iOS 27 to the
+                // bar's overflow menu too. The three still share one capsule (art director's gate, 2026-12-02).
                 ToolbarItem(placement: .primaryAction) {
                     AddButton()
                         .goldToolbarTint()
@@ -785,9 +827,12 @@ struct MapScreen: View {
                     }
                     .givesWay(.first)
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    InspectorToolbarButton()
-                        .goldToolbarTint()
+                if barHoldsInspector {
+                    ToolbarItem(placement: .primaryAction) {
+                        InspectorToolbarButton()
+                            .goldToolbarTint()
+                    }
+                    .givesWay(.second)
                 }
             } else {
                 trailingGroup
@@ -809,6 +854,25 @@ struct MapScreen: View {
             .goldToolbarTint()
         }
     }
+
+    #if os(iOS)
+    /// "Sample sky" as the bar's one line, where "Star Map" has left the sample sky's title for room: at the title's
+    /// place (on iPhone after Jot, which `.topBarLeading` put it before; on iPad after Back and Forward), in the bar's
+    /// subtitle style (`ink2`, and 12 pt, which keeps its size as the bar's subtitle does: on iOS
+    /// 26.5 the bar draws "Sample sky" 62 pt wide, where 12 pt measures 64.6 and 13 pt about 70).
+    private func sampleSkyLine(placement: ToolbarItemPlacement) -> some ToolbarContent {
+        ToolbarItem(placement: placement) {
+            Text(.sampleSubtitle)
+                .font(.system(size: 12))
+                .foregroundStyle(Color.ink2)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("sample.barLine")
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+    #endif
 
     /// Go to Song on iPad and the Mac, with its popover.
     private var regularGoToSongButton: some View {
@@ -902,16 +966,29 @@ struct MapScreen: View {
     /// (Links, with stars placed by hand); in One Song, Before and After and Fit Map.
     @ViewBuilder
     private var moreItems: some View {
-        // Go to Song, here while the sample sky's narrow iPad bar has put its button away (`sampleGivesWay`).
-        // As a menu item it opens a search, so it reads as the command does, "Go to Song…" (the popover keeps its
-        // title).
-        if !app.isCompact, !barHoldsGoToSong {
+        // Go to Song, here while a sample sky's bar short of room has put its button away (`sampleGivesWay`), on
+        // iPhone and iPad. As a menu item it opens a search, so it reads as the command does, "Go to Song…" (the
+        // popover keeps its title).
+        if !barHoldsGoToSong {
             Button {
                 app.isGoToSongPresented = true
             } label: {
                 Label { Text(.commandGoToSong) } icon: { Image(systemName: "magnifyingglass") }
             }
             .accessibilityIdentifier("map.goToSong")
+        }
+        // The inspector's button, here while the sample sky's iPad bar at its shortest has put it away.
+        if !barHoldsInspector {
+            Button {
+                app.toggleInspector()
+            } label: {
+                Label {
+                    Text(app.isInspectorPresented ? .commandHideInspector : .commandShowInspector)
+                } icon: {
+                    Image(systemName: "sidebar.trailing")
+                }
+            }
+            .accessibilityIdentifier("map.inspector")
         }
         Button {
             app.findPath(from: mode == .network ? network.selection : app.focusID)
@@ -920,19 +997,6 @@ struct MapScreen: View {
         }
         .disabled(library.isEmpty)
         Divider()
-        // Keys, Links and One Song, here while the sample sky's narrowest iPad bar has put the view control away.
-        if !app.isCompact, !barHoldsViewControl {
-            Picker(selection: viewBinding) {
-                ForEach(MapViewKind.allCases) { kind in
-                    Text(kind.title)
-                        .tag(kind)
-                }
-            } label: {
-                Text(.starMapView)
-            }
-            .pickerStyle(.inline)
-            Divider()
-        }
         if mode == .network {
             Toggle(isOn: showsUnlinked) {
                 Text(.starMapShowUnlinked)
@@ -1089,7 +1153,8 @@ private extension ToolbarGiveWay {
 /// The song's artists or the Network's counts under the title on iPad and the Mac (empty where they don't
 /// fit), and the title left out of the bar where there's no room for it whole; it stays the window's name.
 /// The same views whatever fits, so the map under them is never made again when the room changes. iPhone
-/// has neither: its bar shows the plain title, "Star Map".
+/// has neither: its bar shows the plain title, "Star Map", and in the sample sky "Sample sky" under it, both left
+/// out where the bar is short of room (`sampleGivesWay`).
 private struct MapTitle: ViewModifier {
     let isCompact: Bool
     /// The sample sky: its subtitle in ink2, on iPhone too.
@@ -1099,8 +1164,14 @@ private struct MapTitle: ViewModifier {
 
     func body(content: Content) -> some View {
         if isCompact {
-            content
-                .sampleSkySubtitle(isSample)
+            if isSample {
+                // While the sample shows, the same views whatever fits, as on iPad.
+                content
+                    .navigationSubtitle(subtitle != nil ? Text(.sampleSubtitle).foregroundStyle(Color.ink2) : Text(verbatim: ""))
+                    .toolbar(removing: hidesTitle ? .title : nil)
+            } else {
+                content
+            }
         } else {
             content
                 .navigationSubtitle(isSample && subtitle != nil ? Text(.sampleSubtitle).foregroundStyle(Color.ink2) : Text(verbatim: subtitle ?? ""))
