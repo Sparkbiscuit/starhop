@@ -7,10 +7,13 @@ Starhop isn't in the first 50), and the top result. The API is a close stand-in 
 not the same ranking, so read trends, not single days.
 
 Usage: python3 Tools/marketing/rankcheck.py [--print]
+Set RANKS_OUT to write somewhere else (the daily scheduled task writes build/marketing/ranks.csv, which git
+ignores, so the main checkout stays clean; copy rows into docs/marketing/ranks.csv for the Monday note).
 """
 import csv
 import datetime
 import json
+import os
 import pathlib
 import sys
 import time
@@ -23,7 +26,7 @@ TERMS = [
     "harmonic mixing", "dj notes", "setlist", "tracklist", "key finder", "bpm key", "dj requests",
     "camelot wheel", "transition map",
 ]
-OUT = pathlib.Path(__file__).resolve().parents[2] / "docs" / "marketing" / "ranks.csv"
+OUT = pathlib.Path(os.environ.get("RANKS_OUT") or pathlib.Path(__file__).resolve().parents[2] / "docs" / "marketing" / "ranks.csv")
 
 
 def rank(term):
@@ -46,6 +49,7 @@ def main():
             pos, top = None, f"error: {e}"
         rows.append([today, term, "" if pos is None else pos, top])
         time.sleep(1)  # Apple rate-limits this API at roughly 20 calls a minute
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     new = not OUT.exists()
     with OUT.open("a", newline="") as f:
         w = csv.writer(f)
