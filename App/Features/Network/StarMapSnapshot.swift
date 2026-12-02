@@ -35,14 +35,9 @@ enum StarMapSnapshot {
         return model.isPlaced && !Task.isCancelled
     }
 
-    static func light(_ ids: [String], on model: NetworkModel, in band: CGRect? = nil, showNames: Bool = true) async {
-        if let band {
-            model.setStillRoute(ids, in: band, showNames: showNames)
-            await model.prepareStillNebulae()
-        } else {
-            model.setRoute(ids)
-            // The banner lets the hops draw on and its camera come to rest.
-            try? await Task.sleep(for: .seconds(4))
-        }
+    static func light(_ ids: [String], on model: NetworkModel) async {
+        model.setRoute(ids)
+        // The banner lets the hops draw on and its camera come to rest.
+        try? await Task.sleep(for: .seconds(4))
     }
 }

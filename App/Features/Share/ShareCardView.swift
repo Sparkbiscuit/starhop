@@ -68,16 +68,21 @@ struct ShareCardView: View {
     let layout: ShareCardLayout
     let model: NetworkModel
     let notation: KeyNotation
+    let skyScale: CGFloat
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.nightNavy
-            StarMapSky(model: model)
-            StarMapChart(model: model, layer: .atmosphere)
-            StarMapChart(model: model, layer: .chart)
+                .overlay(alignment: .topLeading) {
+                    StarMapSky(model: model)
+                        .environment(\.displayScale, ShareCard.scale * skyScale)
+                        .scaleEffect(skyScale, anchor: .topLeading)
+                }
+            StarMapChart(model: model, layer: .atmosphere, outputScale: skyScale)
+            StarMapChart(model: model, layer: .chart, outputScale: skyScale)
                 .mask(chartMask)
             if card.isPath {
-                StarMapChart(model: model, layer: .labels, labelSongIDs: Set(card.songIDs))
+                StarMapChart(model: model, layer: .labels, labelSongIDs: Set(card.songIDs), outputScale: skyScale)
             }
             type
         }
@@ -88,8 +93,8 @@ struct ShareCardView: View {
     private var chartMask: some View {
         let height = ShareCard.size.height
         return LinearGradient(stops: [
-            .init(color: .white.opacity(0.4), location: layout.band.minY / height),
-            .init(color: .white, location: (layout.band.minY + 20) / height),
+            .init(color: .white.opacity(0.4), location: (layout.band.minY - 20) / height),
+            .init(color: .white, location: layout.band.minY / height),
             .init(color: .white, location: layout.band.maxY / height),
             .init(color: .white.opacity(0.18), location: (layout.band.maxY + 20) / height),
         ], startPoint: .top, endPoint: .bottom)
@@ -118,7 +123,7 @@ struct ShareCardView: View {
             if details.remainingCount > 0 {
                 Text(.shareCardMore(details.remainingCount))
                     .font(.system(size: layout.rowSize, weight: .semibold))
-                    .foregroundStyle(Color.ink3)
+                    .foregroundStyle(Color.ink2)
                     .padding(.leading, titleInset)
                     .onCardBaseline(layout.firstRowBaseline + CGFloat(details.listedCount) * layout.rowPitch)
             }
@@ -131,7 +136,7 @@ struct ShareCardView: View {
             .onCardBaseline(ShareCardLayout.footerBaseline)
             Text(.shareCardStore)
                 .font(.system(size: 13))
-                .foregroundStyle(Color.ink3)
+                .foregroundStyle(Color.ink2)
                 .onCardBaseline(554)
         }
         .lineLimit(1)
@@ -143,7 +148,7 @@ struct ShareCardView: View {
             if card.numbered {
                 Text(verbatim: String(format: "%02d", number))
                     .font(.system(size: 11.5).monospacedDigit())
-                    .foregroundStyle(Color.ink3)
+                    .foregroundStyle(Color.ink2)
                     .frame(width: keyInset, alignment: .leading)
             }
             Group {

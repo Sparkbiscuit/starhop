@@ -360,7 +360,7 @@ struct StarMapSky: View {
 
     var body: some View {
         StarField(
-            seed: Self.starSeed, size: model.viewport.size, origin: model.origin, world: .zero, zoom: CGFloat(model.zoom)
+            seed: Self.starSeed, size: model.viewport.size, origin: model.origin, world: .zero, zoom: CGFloat(model.projectionZoom)
         )
         .opacity(0.5)
     }
@@ -375,6 +375,8 @@ struct StarMapChart: View {
     var layer: Layer = .live
     /// Nil keeps every label that the chart placed; an empty set keeps none.
     var labelSongIDs: Set<String>?
+    /// The share card draws its virtual viewport directly into its output-sized canvas.
+    var outputScale: CGFloat = 1
 
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
@@ -384,6 +386,7 @@ struct StarMapChart: View {
     var body: some View {
         let scene = sceneForLayer
         Canvas(opaque: false, rendersAsynchronously: false) { context, _ in
+            if outputScale != 1 { context.scaleBy(x: outputScale, y: outputScale) }
             switch layer {
             case .live: StarMapRenderer.draw(scene, in: &context)
             case .atmosphere: StarMapRenderer.drawNebulae(scene, in: &context)
@@ -432,7 +435,7 @@ struct StarMapChart: View {
                     .tag(StarMapSymbol.badge)
             }
         }
-        .frame(width: scene.size.width, height: scene.size.height)
+        .frame(width: scene.size.width * outputScale, height: scene.size.height * outputScale)
         .drawingGroup()
         .allowsHitTesting(false)
         .accessibilityHidden(true)

@@ -416,14 +416,18 @@ final class NetworkModel {
 
     // MARK: - Geometry
 
+    /// The share card's virtual viewport uses the route's usual Fit as its unit of distance.
+    @ObservationIgnored private var stillBaseZoom = 1.0
+    var projectionZoom: Double { zoom * stillBaseZoom }
+
     /// Where layout point (0, 0) lands on screen.
     var origin: CGPoint {
-        CGPoint(x: viewport.safeCenter.x - center.x * zoom, y: viewport.safeCenter.y - center.y * zoom)
+        CGPoint(x: viewport.safeCenter.x - center.x * projectionZoom, y: viewport.safeCenter.y - center.y * projectionZoom)
     }
 
     func screen(_ p: MapPoint) -> CGPoint {
         let o = origin
-        return CGPoint(x: o.x + p.x * zoom, y: o.y + p.y * zoom)
+        return CGPoint(x: o.x + p.x * projectionZoom, y: o.y + p.y * projectionZoom)
     }
 
     /// A star's centre in the full-bleed canvas's own coordinates (the frame MapScreen measures as
@@ -436,7 +440,7 @@ final class NetworkModel {
 
     func layoutPoint(_ s: CGPoint) -> MapPoint {
         let o = origin
-        return MapPoint(x: (s.x - o.x) / zoom, y: (s.y - o.y) / zoom)
+        return MapPoint(x: (s.x - o.x) / projectionZoom, y: (s.y - o.y) / projectionZoom)
     }
 
     var starScale: Double { NetworkMetrics.starScale(zoom: zoom) }
@@ -1126,23 +1130,28 @@ final class NetworkModel {
         }
     }
 
-    /// The export waits for exactly the two fields it draws, with the lane already at full strength.
+    /// The card waits for its fields, with the lane fully visible at three times the map's strength.
     func prepareStillNebulae() async {
+        guard !Task.isCancelled else { return }
         let skyRecipe = constellationNebulaRecipe()
-        let laneRecipe = routeNebulaRecipe()
+        let laneRecipe = routeNebulaRecipe().map { base in
+            var recipe = base
+            for i in recipe.blobs.indices { recipe.blobs[i].peak *= 3 }
+            return recipe
+        }
         let cachedSky = skyRecipe.flatMap { NebulaCache.field(for: $0) }
         let cachedLane = laneRecipe.flatMap { NebulaCache.field(for: $0) }
-        let fields = await Task.detached(priority: .userInitiated) {
-            let sky = cachedSky ?? skyRecipe.flatMap(NebulaRenderer.render)
-            let lane = cachedLane ?? laneRecipe.flatMap(NebulaRenderer.render)
-            return (sky, lane)
-        }.value
-        if let skyRecipe, let sky = fields.0, cachedSky == nil { NebulaCache.store(sky, for: skyRecipe) }
-        if let laneRecipe, let lane = fields.1 {
+        var sky = cachedSky
+        var lane = cachedLane
+        if sky == nil, let skyRecipe { sky = await NebulaRenderer.renderStill(skyRecipe) }
+        if lane == nil, let laneRecipe, !Task.isCancelled { lane = await NebulaRenderer.renderStill(laneRecipe) }
+        guard !Task.isCancelled else { return }
+        if let skyRecipe, let sky, cachedSky == nil { NebulaCache.store(sky, for: skyRecipe) }
+        constellationField = sky
+        if let laneRecipe, let lane {
             if cachedLane == nil { NebulaCache.store(lane, for: laneRecipe) }
             laneFields = [LaneField(field: lane, recipe: laneRecipe, arrangement: .constellations, alpha: 1, target: 1)]
         }
-        constellationField = fields.0
     }
 
     /// At rest, the arrangement's own clouds show and the other's don't.
@@ -1788,28 +1797,37 @@ final class NetworkModel {
     // MARK: - A route
 
     /// The card fits star centres into its band. Its zoom limits are relative to the chart's usual
-    /// fit for these stops in the full portrait viewport, where the text and its band don't limit it.
-    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool) {
+    /// fit for these stops in the full portrait viewport. The camera draws at 1× in a virtual viewport
+    /// and the caller scales the picture into the card, taking line widths, glints and labels with it.
+    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, numbered: Bool) -> CGFloat {
         route = ids
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = Double(max(0, routeIndices.count - 1))
-        guard !routeIndices.isEmpty else { return }
+        guard !routeIndices.isEmpty else {
+            zoom = 1
+            return 1
+        }
         let box = Self.bounds(of: routeIndices.map { positions[$0] })
+        let cardSize = viewport.size
         let usual = NetworkCamera.fit(
-            box, visible: MapSize(width: viewport.size.width, height: viewport.size.height), margin: fitMargin,
+            box, visible: MapSize(width: cardSize.width, height: cardSize.height), margin: fitMargin,
             maximumZoom: fitMaximumZoom
         ).zoom
-        let room = band.insetBy(dx: 30, dy: 30)
-        let maximum = usual * 1.2
-        let horizontal = box.width > 0 ? room.width / box.width : maximum
-        let vertical = box.height > 0 ? room.height / box.height : maximum
-        zoom = min(maximum, max(usual * 0.65, min(horizontal, vertical)))
+        let room = band.insetBy(dx: 30, dy: 0)
+        let horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
+        let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
+        let scale = min(1.2, max(numbered ? 0 : 0.65, min(horizontal, vertical)))
+        viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
+        displayScale *= scale
+        stillBaseZoom = usual
+        zoom = 1
         center = MapPoint(
-            x: box.midX - (band.midX - viewport.safeCenter.x) / zoom,
-            y: box.midY - (band.midY - viewport.safeCenter.y) / zoom
+            x: box.midX - (band.midX / scale - viewport.safeCenter.x) / usual,
+            y: box.midY - (band.midY / scale - viewport.safeCenter.y) / usual
         )
         updateEmphasis(immediately: true)
         if showNames { relabel(immediately: true, routeOnly: true) }
+        return scale
     }
 
     /// Shows a route (song IDs in order), or clears it with nil or an empty list.
@@ -2091,7 +2109,8 @@ final class NetworkModel {
         }
         let n = looks.count
         let o = origin
-        let cores = positions.map { MapPoint(x: o.x + $0.x * zoom, y: o.y + $0.y * zoom) }
+        let projectedZoom = projectionZoom
+        let cores = positions.map { MapPoint(x: o.x + $0.x * projectedZoom, y: o.y + $0.y * projectedZoom) }
         let radii = (0..<n).map { looks[$0].magnitude.coreDiameter / 2 * starScale }
         // A ringed star's label clears its ring (core + 6) by 4pt, not just its core
         // (docs/design/desk/2026-11-17-nebula-build.md, 5).
@@ -3131,7 +3150,7 @@ final class NetworkModel {
         s.size = size
         s.visible = CGRect(origin: .zero, size: size)
         s.origin = origin
-        s.zoom = zoom
+        s.zoom = projectionZoom
         s.starScale = starScale
         s.chartAlpha = chartAlpha
         guard isPlaced, positions.count == looks.count, starAlpha.count == looks.count else { return s }

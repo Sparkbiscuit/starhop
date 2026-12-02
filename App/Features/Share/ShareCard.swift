@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The running order and words for one image, shared by the menu and the Debug export.
 struct ShareCard: Hashable {
-    /// The lead fills this from App Store Connect (docs/marketing/playbook/operations.md).
-    static let providerToken = ""
+    /// App Store Connect's provider token for the campaign link (Analytics, Campaigns; docs/marketing/playbook/operations.md).
+    static let providerToken = "129157358"
     static let storeLink = ShareCardDetails.storeLink(providerToken: providerToken)
     static let size = CGSize(width: 360, height: 640)
     static let scale: CGFloat = 3

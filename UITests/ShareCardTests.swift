@@ -19,12 +19,13 @@ final class ShareCardTests: StarhopUITestCase {
         let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Mix check")).firstMatch
         waitFor(title, "the set's title menu")
         title.tap()
-        let share = byID(app, "set.share")
-        waitFor(share, "the set's Share menu", settle: 0)
+        // A menu inside the title menu is a UIKit menu: SwiftUI's identifiers don't reach it, so find it by its words.
+        let share = app.buttons["Share"].firstMatch
+        waitFor(share, "the set's Share menu", settle: 0.4, timeout: 5)
         share.tap()
 
-        let image = byID(app, "set.share.starMap")
-        waitFor(image, "the Star Map image export", settle: 0)
+        let image = app.buttons["Star Map (Image)"].firstMatch
+        waitFor(image, "the Star Map image export", settle: 0.4, timeout: 5)
         XCTAssertTrue(image.isEnabled)
         let sheet = app.buttons["Set Sheet (Text)"].firstMatch
         waitFor(sheet, "the text set sheet export", settle: 0)
