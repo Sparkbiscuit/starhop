@@ -6,16 +6,16 @@ Real names: Nick, Dec 2, "I wouldn't put real artist names in app review stuff, 
 
 ## Why it works for us
 
-- It's real app output, so it fits Nick's rule: app footage and real DJ footage only, never AI art or stock.
+- It's the social cut's own galaxy, rendered in Blender from the set's real data, so it fits Nick's rule: no AI art, no stock. Nick on the first test from the app's 2D map export (Dec 2): "I wish it looked more like the sky map in the promo video... This one is a bit too simplified and cartoony." So skies are rendered like the promo, not exported from the app.
 - DJs recognise the set, argue about the transitions, and ask "what app is that". That question is the funnel.
 - People search for artist names on X, Instagram and Reddit, so a set by a known DJ gets found.
 - It needs no time from Nick on camera, and an agent can make one a day.
 
 ## The post
 
-- **The image:** the crate's sky from the Star Map with the famous set lit as the route (Links or Keys view, whichever reads better), 4:5 for Instagram and X, plus the set's share card when the route is the story. No logo on the sky itself; the share card already carries "Made with Starhop".
+- **The image:** the art director's Blender galaxy (Tools/promo/sets/set_sky.py, reusing Tools/video/flight.py and blender/sky.py): the crate's songs as stars round the disc by key (minor keys on an arm's inner band, major on its outer), keyless songs as white stars in the core's haze, every crate transition a dim tube, and the famous set's route lit in its keys' colours. A still, 2160×2700 cut to 4:5, the camera low along the disc looking down the route; names drawn after the render (the first and last songs, then stops in clear sky; never overlapping or cut); no logo. An EEVEE preview goes to Nick first, then a Cycles still (8 to 12 minutes on his Mac). A 10 to 15 second flight along the route can follow for Reels and TikTok.
 - **The caption is the facts, plainly:** "[DJ] at [event or venue], [year], lit through [n] tracks from [m] of their [year] sets." One line of observation can follow if it's true and interesting ("Nine of the first ten stay within one step of 8A"). No pitch in the caption, no "AI", no exclamation marks.
-- **Every post's first reply or comment** (X, Instagram) or the post body (Reddit) says what it is: "Made with Starhop, the app I'm building. Keys and BPMs from Spotify's analysis." plus the short link.
+- **Every post's first reply or comment** (X, Instagram) or the post body (Reddit) says what it is, honestly, since the image is our render of the set and not an app screen: "[DJ]'s [set] as a Starhop sky. Keys from Spotify's analysis." plus the short link. Never "made in the app".
 - **Accuracy:** each key and BPM comes from a named source, noted in the CSV. Research on Dec 2 used SongBPM (Spotify's analysis; Tunebat, Beatport, Musicstax and 1001tracklists all block automated reading), checked against AcousticBrainz where it had the song, with disagreements marked DISPUTED. Leave a song keyless rather than guess. Never claim the DJ used Starhop or endorses it. No album art (the sky has none).
 
 ## Where and how often
@@ -33,7 +33,7 @@ Nick approves the format once, on the first sky. After that, skies ride in the b
 
 1. **Research:** the famous set and 2 to 4 other sets by the same DJ from the same year or tour, each with nearly every track identified and each song's key (as 1A to 12B) and BPM with its source. Saved as `build/marketing/sets/<slug>.csv` and `<slug>-crate-<n>.csv` (git-ignored); header comment: the set's name, event, date and tracklist source. Sets that share tracks with the famous one connect the web best.
 2. **Library:** `python3 Tools/promo/sets/make_set.py build/marketing/sets/<slug>.csv build/marketing/sets/<slug>-crate-*.csv` writes `build/marketing/sets/<slug>/Starhop Demo.segue.json` (every track once, a transition for each step of each set, each set in order) and `route.txt` (the famous set's titles for the route flag). The route flag finds a stop by the first song, in ID order, whose title contains the text, so the tool numbers shorter titles first and checks every stop by that same rule (`route-check.txt`). A stop it can't find, like two same-titled songs both on the route, writes `route-FLAGGED.txt` instead and exits with an error: that set goes back to research before it reaches the art director.
-3. **Render (the art director):** launch the app's debug build in the simulator with `-StarhopDemoStore YES -StarhopDemoStoreDir build/marketing/sets/<slug>` and `-StarhopSkyBanner <png> -StarhopSkyBannerRoute "$(cat build/marketing/sets/<slug>/route.txt)"` for the sky with the set lit, or `-StarhopShareCard <png>` with the set flags for the card (App/Debug/DebugLaunch.swift lists both). The art director gates every image at phone size.
+3. **Render (the art director):** set_sky.py reads `build/marketing/sets/<slug>/Starhop Demo.segue.json` and the route, lays the galaxy out with flight.py and renders with sky.py: EEVEE preview, then Cycles after Nick's yes on the format. The art director gates every image at phone size. (The app's own export, `-StarhopSkyBanner` with `-StarhopSkyBannerRoute`, still works for quick checks, but it isn't the series' look.)
 4. **Post and log:** agents post approved skies and log each one in log.md with its short link (`x`, `ig`, or a Reddit code from site/links.txt).
 
 ## The first sets
