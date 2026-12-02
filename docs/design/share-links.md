@@ -15,6 +15,7 @@ A shared share card (share-card.md) carries a link. Tapped by someone with Starh
 {
   "k": "set",                 // "set" or "path" (a chain is a set; a path is Find a Path's route)
   "n": "Friday at Kiln",      // the name: a set's or chain's own; a path's route.chainName ("Velvet Static to Tidewater")
+  "r": 0.5625,                // the map band's height over its width, so `p` frames at its true shape (0.5625 if absent)
   "s": [                      // the songs, in order
     { "t": "Lemonade Lido", "a": "Pablo Serrat", "k": "7B", "b": 115, "am": "1599999999", "p": [0.18, 0.12] }
   ],
@@ -67,8 +68,8 @@ Opening the link (or tapping it in Messages with Starhop installed) opens a shee
 
 **Desktop (wider than 700 px):**
 - The sky full bleed, as the hero's.
-- **The map,** left 58% of a 1200 px column: starmap.js draws the shared stars at their `p` places with the path lit, in a box 4:3, the stars framed with 6% at every side. starmap.js gains `StarMap.draw(canvas, chart)`, taking a chart object in its own shape (stars with place and colour, links), so the page builds the chart from the payload and the hero keeps fetching starmap.json. The pointer light works as on the hero.
-- **The words,** right 42%, top-aligned with the map: the name 40 px semibold, the summary 18 px at 70% white, then the rows as the card's (key in its colour, title, BPM), 16 px, 28 px apart, 12 at most with "and 9 more" after. Each title links to its song on Apple Music (`music.apple.com/song/<am>`) when the link carries an ID; no underline until hover, and on touch the whole row is the link.
+- **The map,** left 58% of the site's 1120 px column (`.wrap`, so the map starts under the logo and the rows end under the nav): starmap.js draws the shared stars at their `p` places with the path lit, in a box 4:3, the stars framed with 6% at every side. starmap.js gains `StarMap.draw(canvas, chart)`, taking a chart object in its own shape (stars with place and colour, links), so the page builds the chart from the payload and the hero keeps fetching starmap.json. The pointer light works as on the hero.
+- **The words,** right 42%, top-aligned with the map: the name 40 px semibold, the summary 18 px at 70% white, then the rows as the card's (key in its colour, title, BPM), 16 px, 28 px apart, 12 at most with "and 9 more" after. A long title wraps under itself, never cut with an ellipsis. Each title links to its song on Apple Music (`music.apple.com/song/<am>`) when the link carries an ID; no underline until hover, and on touch the whole row is the link.
 - **Under the rows,** 32 px down: "Open this in Starhop to add it to your library." 16 px, and under it Apple's "Download on the App Store" badge (site/img/app-store-badge.svg, unaltered, 40 px tall) linking to the store with `pt=129157358&ct=sharelink&mt=8`.
 
 **Phone (700 px and under):** one column, 20 px margins: the name, the summary, the map 4:3 full width, the rows, the line and the badge. The badge sits above the fold at 390 × 844 only if the set is short; it isn't pinned.
@@ -102,3 +103,18 @@ The page's words are the site's (site/s/index.html), not the app's catalog.
 - A round trip in a unit test: a set to a link and back, every field, 1, 12, 100 and 101 songs; notes and ratings never in the JSON.
 - The sheet shot on the phone, the iPad and the Mac with the demo store: a set all new, a set all in the library, a mix of new, in library and not in Apple Music, a path, Free over its set limit, a broken link.
 - Open a link from Messages on a device with Starhop and without.
+
+## The page's gate (2026-12-01, night)
+
+The live page (christoforakis-site 2098de3), checked at 1440, 1024 and 390, with these cases:
+- a 12-song set and a 5-song path;
+- 101 songs ("101 songs", 12 rows, "and 89 more");
+- a long name and title, a missing key ("–", spoken "Key unknown") and a missing BPM;
+- broken, newer and no script.
+
+The head (`noindex`, "A set on Starhop", og.png) and the association file (`/starhop/s` and `/starhop/s/*`) are right. It passes with two fixes, in site/styles.css:
+- **The column.** The grid was 1200 px, so at 1440 the map started 40 px left of the logo and the BPMs ended 40 px past the nav. It now takes `.wrap`'s 1120.
+- **Long titles.** They were cut with an ellipsis; now they wrap.
+
+"r" is the builder's addition, agreed with the lead.
+

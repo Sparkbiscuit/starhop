@@ -669,8 +669,8 @@ h2.feature-title,
 
 /* ---------- the shared page: s/ (docs/design/share-links.md) ---------- */
 
-/* The hero's sky behind everything, the map on the left 58% of a 1200px column and the words on the right, top
-   aligned. On a phone, one column: the name, the summary, the map, the rows, the line and the badge. share.js sets
+/* The hero's sky behind everything, the map on the left 58% of the site's column (.wrap's 1120px, so the map starts
+   under the logo and the rows end under the nav) and the words on the right, top aligned. On a phone, one column: the name, the summary, the map, the rows, the line and the badge. share.js sets
    data-state: shared, broken or newer. Without script it stays noscript; until the link is read it's loading. */
 .share {
   position: relative;
@@ -697,7 +697,7 @@ h2.feature-title,
   column-gap: 40px;
   align-items: start;
   width: 100%;
-  max-width: calc(1200px + var(--gutter) * 2);
+  max-width: calc(1120px + var(--gutter) * 2);
   margin: 0 auto;
   padding: 40px var(--gutter) 0;
 }
@@ -763,11 +763,10 @@ h2.feature-title,
 }
 .share-key { font-weight: 600; }
 .share-key--unknown { color: var(--ink-3); }
+/* A long title wraps under itself; it's never cut with an ellipsis (a name reads whole or isn't drawn). */
 .share-title {
-  overflow: hidden;
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .share-bpm { color: var(--ink-2); text-align: right; }
 .share-more { padding-left: calc(2.25em + 12px); color: var(--ink-2); }

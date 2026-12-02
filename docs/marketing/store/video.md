@@ -188,7 +188,7 @@ Two motion passes in the compositor (`Tools/video/film`), on Nick's "flex the mo
 - **Through the glass on the drop.** The camera flies on through the Jot sheet and the first caption. Each grows about the sheet's middle as 1 over a distance that closes at a constant rate from just before the beat, so it leaves on the beat and only speeds up, reaching 10× in 0.3 s. It's summed over a 180° shutter in 12 samples (`focusZoom`), so it streaks outward as it passes the lens, and the caption is thrown off the top. Before this, the sheet blurred to 1.35× and the caption stayed sharp across the drop.
 - **Captions a word at a time.** Each word comes into focus a 32nd note after the last (60 ms at 126 BPM) and rises a sixth of its size as it sharpens, as the App Previews' captions do. Each caption still goes out of focus as one. The words sit where the whole line would set them.
 
-The files, held for Nick, not in git:
+Nick said yes to posting it ("Yes, go for it", 2026-12-01, night), and it went to the marketing session. The files aren't in git; copies are in the main checkout's `build/video/social/final/`:
 - `build/video/social/starhop-social.mp4`: the master, CRF 16, 27.8 MB.
 - `starhop-social-phone.mp4`: CRF 21, 14.7 MB, for sending.
 
