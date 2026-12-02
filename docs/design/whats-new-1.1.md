@@ -17,12 +17,14 @@ For the lead to paste at submission. Plain, no emoji, the app's own words:
 >
 > Will these mix? Share any two songs as a picture, with Starhop's answer and why.
 >
-> Read Screenshots: turn a screenshot of a playlist or tracklist into songs, read on your device.
+> Read Screenshots: turn a screenshot of a playlist, a tracklist or the mixes in your notes into songs and transitions, read on your device.
 >
 > Explore a Sample Sky: 44 made-up songs, to try everything before you bring your own.
 >
+> Share your week: the mixes you saved, lit on your sky.
+>
 > Give a friend two weeks of Starhop Pro, from About.
 >
-> And Booth's options now run beside the fader on a sideways iPhone.
+> The Star Map's names now grow with Larger Text, and Booth's options run beside the fader on a sideways iPhone.
 
-Cut any line whose feature doesn't ship in 1.1. If the week card ships, add: "Share your week: the mixes you saved, lit on your sky."
+Cut any line whose feature doesn't ship in 1.1. (The lead, 2026-12-02 early: the week card ships, so its line is in; Read Screenshots now reads notes' mixes as transitions; the Larger Text line joins Booth's. For the art director to pass.)
