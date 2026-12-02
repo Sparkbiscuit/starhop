@@ -107,10 +107,16 @@ enum BoothDebugLaunch {
         app.isBoothPresented = true
         for _ in 0..<3 {
             try? await Task.sleep(for: .milliseconds(1000))
-            guard !booth.isShowing else { return }
+            guard !booth.isShowing else { break }
             app.isBoothPresented = false
             try? await Task.sleep(for: .milliseconds(300))
             app.isBoothPresented = true
+        }
+        // `-StarhopBoothPickAfter <seconds>`: the first option picked that long after Booth shows, so a pick can be
+        // recorded frame by frame (art-gaps 17's order, for a pick).
+        if let delay = Double(DebugFlags.string("StarhopBoothPickAfter") ?? ""), booth.isShowing {
+            try? await Task.sleep(for: .seconds(delay))
+            _ = chooseFirst(booth)
         }
     }
 
