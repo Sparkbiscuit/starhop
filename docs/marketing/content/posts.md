@@ -74,7 +74,7 @@ Updated Dec 2 for the push. Nick pastes it (agents can't open Reddit). Link toke
 >
 > Students: the code STUDENT gives you two weeks free, then $14.99 for your first year. A Mac version is in App Review.
 >
-> https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=reddit-iosapps&mt=8
+> https://christoforakis.com/starhop/ios
 >
 > Happy to answer anything.
 
@@ -107,7 +107,7 @@ Updated Dec 2 for the push. Nick pastes it. Link token `reddit-sideproject`.
 > 2. Free should be useful on its own: 20 transitions, the whole map and every Apple Music feature, no account.
 > 3. My own data beat my guesses. The first version called any tempo jump past 10% a no, then my own saved transitions jumped 11 to 13%, so the rules changed.
 >
-> https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=reddit-sideproject&mt=8
+> https://christoforakis.com/starhop/sp
 >
 > I'd love feedback on the first five minutes, especially from anyone who DJs.
 
@@ -131,7 +131,7 @@ Nick sends these himself, as separate texts. No code in the same message: nothin
 > It's called Starhop, it remembers which transitions worked and maps your songs by key
 > Lmk what's confusing, I want the honest version
 > And if you end up using it, an honest rating on the App Store would lowkey help a ton
-> https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=friends&mt=8
+> https://christoforakis.com/starhop/hey
 
 ## Discord
 
