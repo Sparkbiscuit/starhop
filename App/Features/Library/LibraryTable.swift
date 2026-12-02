@@ -554,8 +554,10 @@ struct LibraryTable: View {
 
         #if os(iOS)
         if LibraryPreviewAction.usesRowAction {
+            // One element that reads title first, still a button: a tap on the row opens the song.
             cell
                 .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
                 .accessibilityActions { LibraryPreviewAction(song: song, player: player) }
         } else {
             cell
