@@ -32,6 +32,26 @@ final class KeyboardTests: StarhopUITestCase {
     /// Go to Song: "spring" lists Spring first, above The Offspring's "Pretty Fly", and highlights it (the
     /// row Return takes reads as selected); Down and Up move the highlight; Return goes to the highlighted
     /// song (Mac gate: Return landed on Pretty Fly, with nothing to show it would).
+    /// Go to Song with the on-screen keyboard (art-gaps 3): the popover gives way above the keyboard, so the
+    /// field stays under the title and at least three whole results stay in view. No hardware keyboard here.
+    @MainActor
+    func testGoToSongWithTheOnScreenKeyboard() throws {
+        let app = try launchOnPad("-StarhopFocus", "Wasted", "-StarhopGoToSong", "YES")
+        let field = app.searchFields["Title, artist, key or BPM"].firstMatch
+        waitFor(field, "Go to Song", settle: 0.5)
+        field.tap()
+        field.typeText("s")
+        pause(1.5)
+        let keyboard = app.keyboards.firstMatch
+        try XCTSkipUnless(keyboard.exists, "a hardware keyboard is connected, so no on-screen keyboard")
+        attachShot("ipad-go-to-song-keyboard", settle: 0.3)
+        XCTAssertTrue(field.isHittable, "the field in view")
+        let whole = app.cells.allElementsBoundByIndex.filter {
+            $0.frame.minY >= field.frame.maxY && $0.frame.maxY <= keyboard.frame.minY && !$0.frame.isEmpty
+        }
+        XCTAssertGreaterThanOrEqual(whole.count, 3, "three whole results above the keyboard")
+    }
+
     @MainActor
     func testGoToSongHighlightMovesWithArrowsAndReturnPicksIt() throws {
         let app = try launchOnPad("-StarhopFocus", "Wasted")

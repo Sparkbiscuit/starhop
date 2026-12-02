@@ -39,10 +39,26 @@ final class AccessibilityEvidenceTests: StarhopUITestCase {
     @MainActor func testSetEditMode() throws {
         try run("set-edit", ["-StarhopDemoSet", "YES", "-StarhopSet", "Longest"]) { app in
             self.waitFor(self.setRows(app).firstMatch, "the set page's first song", settle: 2)
-            let edit = self.byID(app, "set.edit")
-            XCTAssertTrue(edit.waitForExistence(timeout: 10), "Edit")
-            edit.tap()
+            // Booth holds the bar at every size, its glyph alone at accessibility sizes (art-gaps 20).
+            let booth = app.navigationBars.buttons["set.booth"]
+            XCTAssertTrue(booth.waitForExistence(timeout: 5), "Booth in the bar")
+            XCTAssertEqual(booth.label, "Booth", "Booth named for VoiceOver and Voice Control")
+            let edit = app.navigationBars.buttons["set.edit"]
+            if edit.waitForExistence(timeout: 3) {
+                edit.tap()
+            } else {
+                // Above the default size Edit is in the title's menu, beside Rename (art-gaps 20), and reached there.
+                let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Longest chain")).firstMatch
+                XCTAssertTrue(title.waitForExistence(timeout: 5), "Edit, or the title's menu holding it")
+                title.tap()
+                let item = app.buttons.matching(NSPredicate(format: "identifier == 'set.edit.menu' OR label == 'Edit'")).firstMatch
+                XCTAssertTrue(item.waitForExistence(timeout: 5), "Edit in the title's menu")
+                item.tap()
+            }
             self.pause(1.5)
+            // Done is never in More (the 2026-11-24 finding, art-gaps 20).
+            let done = app.navigationBars.buttons["set.edit"]
+            XCTAssertTrue(done.waitForExistence(timeout: 5) && done.label == "Done", "Done in the bar")
         }
     }
 
