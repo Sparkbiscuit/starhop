@@ -163,6 +163,9 @@ struct StarMapScene: Sendable {
     var visitors: Set<Int> = []
     /// Where "No key yet" sits on screen, over the cluster below the Wheel's 6 o'clock, while there is one.
     var noKeyCaption: CGPoint?
+    /// Where no line is drawn, on screen: Booth's band knocks its lines out round a name that had no spot clear of
+    /// them, as the Wheel's lines are round its codes (`BoothMapBand`).
+    var lineKnockouts: [CGRect] = []
 }
 
 /// The tags of the canvas's resolved text.
@@ -198,6 +201,7 @@ enum StarMapRenderer {
             for rect in codeRects { clip.addRect(rect.insetBy(dx: -3, dy: -3)) }
             lineContext.clip(to: clip, style: FillStyle(eoFill: true))
         }
+        knockOut(s.lineKnockouts, in: &lineContext, visible: s.visible)
         drawLines(s, points: points, cores: cores, cull: cull, in: &lineContext)
         if s.route.count > 1 { drawRoute(s, points: points, cores: cores, in: &lineContext) }
         for hop in s.litHops {
@@ -205,6 +209,15 @@ enum StarMapRenderer {
         }
         drawStars(s, points: points, cores: cores, cull: cull, in: &context)
         drawLabels(s, points: points, in: &context)
+    }
+
+    /// Clips `rects` out of `context`, one at a time, so where two overlap nothing comes back.
+    static func knockOut(_ rects: [CGRect], in context: inout GraphicsContext, visible: CGRect) {
+        for rect in rects {
+            var clip = Path(visible.insetBy(dx: -200, dy: -200))
+            clip.addRect(rect)
+            context.clip(to: clip, style: FillStyle(eoFill: true))
+        }
     }
 
     // MARK: - The dial
