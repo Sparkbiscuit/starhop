@@ -866,6 +866,7 @@ tapTempo.useTempo
 library.unread.subtitle
 library.unread.showAll
 about.plan.free
+about.plan.freeOver
 about.plan.renews
 about.plan.ends
 about.plan.lifetime

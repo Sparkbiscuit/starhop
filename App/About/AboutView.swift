@@ -212,6 +212,10 @@ enum AboutPlan {
     static func line(pro: ProStore, transitions: Int) -> (words: String, seesPlans: Bool) {
         switch pro.status {
         case .free:
+            // Over the limit (a lapsed subscriber, or a library brought in on Free), "53 of 20" reads oddly.
+            if transitions > FreePlan.transitionLimit {
+                return (String(localized: .aboutPlanFreeOver(transitions, FreePlan.transitionLimit)), true)
+            }
             return (String(localized: .aboutPlanFree(transitions, FreePlan.transitionLimit)), true)
         case .pro(.lifetime):
             return (String(localized: .aboutPlanLifetime), false)

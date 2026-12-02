@@ -133,6 +133,18 @@
         }
       }
     },
+    "about.plan.freeOver" : {
+      "comment" : "About, under the version, on the free plan with more transitions saved than it allows (a lapsed subscriber): the count, then the free plan's limit (\"Free plan, 53 transitions (free saves up to 20).\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free plan, %1$lld transitions (free saves up to %2$lld)."
+          }
+        }
+      }
+    },
     "about.plan.lapsed" : {
       "comment" : "About, under the version: Starhop Pro ended on that day, and nothing was taken away (\"Pro ended Nov 20. Everything you made stays.\"). See Plans follows it.",
       "extractionState" : "manual",
