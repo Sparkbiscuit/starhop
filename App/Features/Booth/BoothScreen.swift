@@ -367,19 +367,27 @@ struct BoothScreen: View {
 
     /// Now and Up Next as they'd stand leaving off nothing, the note, and the note and the technique, drawn
     /// nowhere: their heights choose `narrowDropping` without the block it chooses for measuring itself.
+    /// The three spelled out, not a `ForEach`: this sits inside the narrow layout's `ViewThatFits`, whose children SwiftUI's
+    /// async renderer resolves off the main thread, and a `ForEach` there runs its main-actor closure from that thread
+    /// (it stopped Jot, 2026-12-02; WholeCredit has the story).
     private func narrowPlayingProbe(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat) -> some View {
         ZStack(alignment: .top) {
-            ForEach(0..<3, id: \.self) { dropping in
-                playing(plan: plan, metrics: metrics, gap: gap, dropping: dropping)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                        if narrowPlayingHeights[dropping] != height { narrowPlayingHeights[dropping] = height }
-                    }
-            }
+            narrowPlayingProbe(plan: plan, metrics: metrics, gap: gap, dropping: 0)
+            narrowPlayingProbe(plan: plan, metrics: metrics, gap: gap, dropping: 1)
+            narrowPlayingProbe(plan: plan, metrics: metrics, gap: gap, dropping: 2)
         }
         .hidden()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// One of the probe's three: Now and Up Next leaving off `dropping` blocks, reporting its height.
+    private func narrowPlayingProbe(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int) -> some View {
+        playing(plan: plan, metrics: metrics, gap: gap, dropping: dropping)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                if narrowPlayingHeights[dropping] != height { narrowPlayingHeights[dropping] = height }
+            }
     }
 
     /// Two columns with one chart across the top. In short landscape the chart gives up its height

@@ -682,18 +682,16 @@ private struct RouteBetweenLine: View {
             .accessibilityHidden(true)
     }
 
+    /// The five words spelled out, not a `ForEach`: they sit inside this row's `ViewThatFits`, whose children SwiftUI's
+    /// async renderer resolves off the main thread, and a `ForEach` there runs its main-actor closure from that thread
+    /// (it stopped Jot, 2026-12-02; WholeCredit has the story).
     private var words: some View {
         HStack(spacing: 0) {
-            ForEach(0...4, id: \.self) { value in
-                Button {
-                    guard between != value else { return }
-                    withAnimation(Motion.standard.current) { between = value }
-                    Haptics.selection()
-                } label: {
-                    word(value)
-                }
-                .buttonStyle(.plain)
-            }
+            wordButton(0)
+            wordButton(1)
+            wordButton(2)
+            wordButton(3)
+            wordButton(4)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(.routeBetween))
@@ -711,6 +709,17 @@ private struct RouteBetweenLine: View {
         .accessibilityIdentifier("route.between")
         // The first word's glyphs, not its target, start where the line does.
         .padding(.leading, -Self.wordInset)
+    }
+
+    private func wordButton(_ value: Int) -> some View {
+        Button {
+            guard between != value else { return }
+            withAnimation(Motion.standard.current) { between = value }
+            Haptics.selection()
+        } label: {
+            word(value)
+        }
+        .buttonStyle(.plain)
     }
 
     /// Each word's target reaches this far past its glyphs on either side.
