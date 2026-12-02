@@ -247,6 +247,10 @@ final class NetworkModel {
     @ObservationIgnored private var hubAlphaTarget = 0.0
     /// The key the hub names (the selected star's, kept while it fades out).
     @ObservationIgnored private(set) var hubStar: Int?
+    /// A showcase sky's words (`setWordsShown`): the stars' names, the Wheel's codes and its hub, 1 shown and 0
+    /// gone, stepping evenly over 0.6s (0.2s with Reduce Motion); the scene eases it in and out.
+    @ObservationIgnored private(set) var wordsAlpha = 1.0
+    @ObservationIgnored private var wordsShown = true
     /// Placed labels by star, and how far each has faded in.
     @ObservationIgnored private(set) var labelSpots: [Int: LabelSpot] = [:]
     @ObservationIgnored private(set) var labelAlpha: [Int: Double] = [:]
@@ -380,6 +384,11 @@ final class NetworkModel {
     @ObservationIgnored var routeLabelsSlide = false
     /// Fit's closest zoom: 1.5 for a library, more for the 18-song sample so it fills its part of the window.
     @ObservationIgnored var fitMaximumZoom = NetworkCamera.fitMaximumZoom
+    /// Where Fit frames the chart, as insets from the visible area (negative reaches past it): onboarding's page 4
+    /// frames its sky above the words (docs/design/onboarding.md, Page 4 with six ways in), stars and lines alone
+    /// (`framedFit`). The viewport stays as it is, so setting them moves only the camera, and `fit(animated:)` eases
+    /// it there. Zero everywhere else, where Fit is as it was.
+    @ObservationIgnored var fitInsets = EdgeInsets()
     /// The first look's arrival (`playIntro`): each star's fade-in start, and each line's draw-on.
     @ObservationIgnored private var intro: Intro?
     /// How far each line has drawn on, 0 to 1, while the intro runs; empty once every line is whole.
@@ -1548,8 +1557,9 @@ final class NetworkModel {
     }
 
     /// The visible area changed (the bars, the inspector, the sidebar, a rotation). Constellations turn for
-    /// a tall canvas, the Wheel resizes to the screen, and the camera fits again if it hadn't been moved.
-    func viewportChanged(ring: String? = nil) {
+    /// a tall canvas, the Wheel resizes to the screen, and the camera fits again if it hadn't been moved: at
+    /// once, or with `easing` as Fit eases (onboarding's sky, whose insets change as its page turns).
+    func viewportChanged(ring: String? = nil, easing: Bool = false) {
         guard isActive, let computed else { return }
         guard isPlaced else {
             placeWhenReady()
@@ -1566,7 +1576,9 @@ final class NetworkModel {
             cancelArrival()
             positions = targets(for: arrangement)
         }
-        if isFitted {
+        if isFitted, easing {
+            fit(animated: true)
+        } else if isFitted {
             let camera = fitCamera(for: arrangement)
             zoom = camera.zoom
             center = camera.center
@@ -1583,6 +1595,7 @@ final class NetworkModel {
 
     /// The fitted camera for an arrangement.
     func fitCamera(for arrangement: NetworkArrangement) -> StarMapCamera {
+        guard fitInsets == EdgeInsets() else { return framedFit(for: arrangement) }
         let safe = viewport.safeSize
         switch arrangement {
         case .constellations:
@@ -1628,6 +1641,37 @@ final class NetworkModel {
     /// with a two-line artist and Path From Here at the default text size. The Wheel's Fit keeps room for it
     /// above a tall "No key yet" cluster; it only grows, so a selection never moves the camera.
     @ObservationIgnored var nameplateHeight: CGFloat = 130
+
+    /// Fit inside `fitInsets` (onboarding's page 4, whose names and codes have gone): the stars and lines alone,
+    /// the Wheel by its rim, as large as fits the framed part less the margin all round, and centred in it. With
+    /// no names under the stars and no codes outside the rim, nothing else needs room.
+    private func framedFit(for arrangement: NetworkArrangement) -> StarMapCamera {
+        let i = fitInsets, v = visibleRect
+        let area = CGRect(
+            x: v.minX + i.leading, y: v.minY + i.top,
+            width: max(1, v.width - i.leading - i.trailing), height: max(1, v.height - i.top - i.bottom)
+        )
+        let bounds: MapRect
+        let margin: Double
+        switch arrangement {
+        case .constellations:
+            bounds = Self.bounds(of: constellation)
+            margin = fitMargin
+        case .wheel:
+            let rim = (wheel?.radius ?? 200) * WheelLayout.rimRadius
+            let bottom = wheel?.cluster.map { max(rim, $0.maxY + 16) } ?? rim
+            bounds = MapRect(x: -rim, y: -rim, width: 2 * rim, height: rim + bottom)
+            margin = device.margin
+        }
+        let room = (width: max(1, Double(area.width) - 2 * margin), height: max(1, Double(area.height) - 2 * margin))
+        let fitted = min(room.width / max(bounds.width, 1), room.height / max(bounds.height, 1))
+        let zoom = min(max(fitted, NetworkCamera.zoomRange.lowerBound), fitMaximumZoom)
+        let middle = viewport.safeCenter
+        return StarMapCamera(zoom: zoom, center: MapPoint(
+            x: bounds.midX - Double(area.midX - middle.x) / zoom,
+            y: bounds.midY - Double(area.midY - middle.y) / zoom
+        ))
+    }
 
     /// The Wheel's `bounds` as large as fits `area` (at most life size), centred in it.
     private func wheelFit(_ bounds: MapRect, in area: CGRect) -> StarMapCamera {
@@ -1684,6 +1728,20 @@ final class NetworkModel {
         let target = fitCamera(for: arrangement)
         isFitted = true
         moveCamera(to: target, spring: animated && !Motion.systemReduceMotion ? .init(duration: 0.5, bounce: 0.12) : nil)
+    }
+
+    /// A showcase sky's words (onboarding's page 4 lets them go): the stars' names, the Wheel's codes and its hub
+    /// fade out together, or back in, over 0.6s (0.2s with Reduce Motion), and only stars and lines stay.
+    func setWordsShown(_ shown: Bool, animated: Bool) {
+        wordsShown = shown
+        let target = shown ? 1.0 : 0.0
+        guard wordsAlpha != target else { return }
+        if animated {
+            kick()
+        } else {
+            wordsAlpha = target
+            bump()
+        }
     }
 
     /// ⌘+ and ⌘−: about the middle of the visible area.
@@ -3501,6 +3559,8 @@ final class NetworkModel {
         s.zoom = projectionZoom
         s.starScale = starScale
         s.chartAlpha = chartAlpha
+        // Eased in and out, as the sky's own fade to 25% is.
+        s.wordsAlpha = wordsAlpha * wordsAlpha * (3 - 2 * wordsAlpha)
         guard isPlaced, positions.count == looks.count, starAlpha.count == looks.count else { return s }
         s.positions = positions
         s.looks = looks
@@ -3877,6 +3937,13 @@ final class NetworkModel {
         ease(&cellAlpha, cellAlphaTarget)
         let hd = hubAlphaTarget - hubAlpha
         if abs(hd) < 0.002 { hubAlpha = hubAlphaTarget } else { hubAlpha += hd * k; moving = true }
+        // A showcase sky's words step evenly; the scene eases them (`setWordsShown`).
+        let wordsTarget = wordsShown ? 1.0 : 0.0
+        if wordsAlpha != wordsTarget {
+            let wordsStep = dt / (reduceMotion ? 0.2 : 0.6)
+            wordsAlpha = wordsTarget > wordsAlpha ? min(wordsTarget, wordsAlpha + wordsStep) : max(wordsTarget, wordsAlpha - wordsStep)
+            moving = true
+        }
         if hubAlpha == 0, hubAlphaTarget == 0 { hubStar = selection.flatMap { indexByID[$0] } }
         for (i, target) in labelTarget {
             let value = labelAlpha[i] ?? 0

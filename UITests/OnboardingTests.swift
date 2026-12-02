@@ -69,6 +69,8 @@ final class OnboardingTests: StarhopUITestCase {
         skip.tap()
         let bring = app.staticTexts.matching(identifier: "onboarding.title").matching(NSPredicate(format: "label == %@", "Bring your songs.")).firstMatch
         waitFor(bring, "page 4 after Skip", settle: 1)
+        // Skip leaves the sky on Links: framed above the words, its names gone (Page 4 with six ways in).
+        attachShot("onboarding-4-skipped", settle: 0.3)
         byID(app, "onboarding.row.pasteNotes").tap()
         XCTAssertTrue(byID(app, "onboarding").waitForNonExistence(timeout: 5), "picking a way in closes onboarding")
         waitFor(byID(app, "pasteNotes.text"), "Paste Notes, opened from page 4", settle: 0.5)

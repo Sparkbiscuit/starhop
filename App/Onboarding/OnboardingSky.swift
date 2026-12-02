@@ -74,6 +74,11 @@ final class OnboardingSkyModel {
     private(set) var isReady = false
     /// Page 4's fade: the stars fall to 25% behind the choices.
     var isFaded: Bool { page == .bring }
+    /// Page 4's band holds the sky: where it's too short, at the largest text sizes short of the accessibility
+    /// ones, the sky goes altogether rather than sit behind the status bar.
+    private(set) var bandHoldsSky = true
+    /// The sky's opacity: whole, 25% behind page 4's choices, or gone where page 4's band can't hold it.
+    var opacity: Double { isFaded ? (bandHoldsSky ? 0.25 : 0) : 1 }
 
     /// Opens at its page's settled state rather than playing the first page's arrival (a debug flag, a shot).
     @ObservationIgnored private let opensSettled: Bool
@@ -126,14 +131,45 @@ final class OnboardingSkyModel {
         network.viewport = next
         if hasEntered {
             network.viewportChanged()
-            // Page 4's camera stays eased out after a resize.
-            if page == .bring, !Motion.systemReduceMotion { network.zoom(by: Self.easeOut) }
+            // Page 4's camera stays eased out after a resize, where it isn't framed above the words.
+            if page == .bring, band == nil, !Motion.systemReduceMotion { network.zoom(by: Self.easeOut) }
         } else {
             enterIfReady()
         }
     }
 
     @ObservationIgnored private var baseInsets = EdgeInsets()
+
+    /// Where page 4's words begin under a stacked sky, as the band the camera frames the sky in there: from the
+    /// status bar's foot to 16pt above the heading's cap top, in the sky's own coordinates. Nil where the words
+    /// sit beside the sky or under it (OnboardingView passes it from the Stacked layout only).
+    @ObservationIgnored private var band: OnboardingSkyBand?
+
+    /// Page 4's words moved (they arrived, the text size changed, the window turned): its camera follows.
+    func bandChanged(_ band: OnboardingSkyBand?) {
+        guard band != self.band else { return }
+        self.band = band
+        let holds = band.map { $0.bottom - $0.top >= Self.shortestBand } ?? true
+        if holds != bandHoldsSky { bandHoldsSky = holds }
+        guard page == .bring else { return }
+        network.fitInsets = framing(viewport.insets, size: viewport.size)
+        guard isReady else { return }
+        network.fit(animated: true)
+        if band == nil, !Motion.systemReduceMotion { network.zoom(by: Self.easeOut) }
+    }
+
+    /// The shortest band page 4's sky is drawn in: below it, the Wheel would come out under half the size it has
+    /// at the default text size (about 0.35x of page 3's), a speck rather than a sky.
+    private static let shortestBand: CGFloat = 110
+
+    /// Page 4 frames the sky in its band, above the words, however far out that takes the camera; the other pages
+    /// frame it in the whole sky (docs/design/onboarding.md, Page 4 with six ways in).
+    private func framing(_ insets: EdgeInsets, size: CGSize) -> EdgeInsets {
+        guard page == .bring, let band, band.bottom - band.top >= 1 else { return EdgeInsets() }
+        // Words that start below the sky leave it whole.
+        let bottom = max(size.height - band.bottom, insets.bottom)
+        return EdgeInsets(top: band.top - insets.top, leading: 0, bottom: bottom - insets.bottom, trailing: 0)
+    }
 
     /// The insets plus what this page keeps for its nameplates (narrow skies only).
     private func reserved(_ insets: EdgeInsets, size: CGSize) -> EdgeInsets {
@@ -148,16 +184,17 @@ final class OnboardingSkyModel {
         out.top += reserve.top
         out.bottom += reserve.bottom
         network.showcaseReserve = reserve
+        network.fitInsets = framing(out, size: size)
         return out
     }
 
-    /// The page turned: the camera frames inside its own reserve.
+    /// The page turned: the camera frames inside its own reserve, easing there as the page's own steps do.
     private func applyReserve() {
         let next = MapViewport(size: viewport.size, insets: reserved(baseInsets, size: viewport.size))
         guard next != viewport else { return }
         viewport = next
         network.viewport = next
-        if hasEntered { network.viewportChanged() }
+        if hasEntered { network.viewportChanged(easing: true) }
     }
 
     /// The sky opens once it has its songs and its size: on Links for the first two pages, on Keys after.
@@ -201,6 +238,9 @@ final class OnboardingSkyModel {
         network.finishIntro()
         applyReserve()
         let animated = old != nil
+        // Page 4's sky is texture, not content: its names and the Wheel's codes fade as its stars fall to 25%,
+        // and only stars and lines stay (docs/design/onboarding.md, Page 4 with six ways in).
+        network.setWordsShown(page != .bring, animated: animated)
         switch page {
         case .map:
             network.featured = []
@@ -248,19 +288,26 @@ final class OnboardingSkyModel {
             network.featured = []
             network.select(nil)
             network.setRoute(nil)
+            if band != nil {
+                // Stacked: the camera eases out as the stars fade, to frame the sky above the words (`framing`);
+                // Skip from the first pages leaves it as it is, Links. With Reduce Motion it cuts there.
+                if !animated { _ = await waitUntilStill() }
+                network.fit(animated: animated)
+                return
+            }
             if old == nil || old == .map || old == .path, network.arrangement == .constellations {
                 // Skip from the first pages: the sky leaves as it is, Links.
                 network.fit(animated: false)
             }
             if !Motion.systemReduceMotion {
-                // The sample leaves room: the camera eases out 15% as the stars fade.
+                // Beside or over the words: the sample leaves room, the camera easing out 15% as the stars fade.
                 if !animated { _ = await waitUntilStill() }
                 network.zoom(by: Self.easeOut)
             }
         }
     }
 
-    /// Page 4's camera: 15% further out.
+    /// Page 4's camera where its sky isn't framed above the words: 15% further out.
     private static let easeOut = 0.85
 
     private func run(_ work: @escaping @MainActor () async -> Void) {
@@ -288,12 +335,22 @@ final class OnboardingSkyModel {
     }
 }
 
+/// Page 4's band over a stacked sky (`OnboardingSkyModel.bandChanged`): the camera frames the sky between two
+/// lines, the status bar's foot and 16pt above the heading's cap top.
+struct OnboardingSkyBand: Equatable {
+    var top: CGFloat
+    var bottom: CGFloat
+}
+
 /// The sky as a view: the canvas, the route's two labels on page 2, and page 4's fade. It takes no touches,
 /// and VoiceOver reads it as one element with a line per page.
 struct OnboardingSky: View {
     let sky: OnboardingSkyModel
     /// The edges the camera frames inside of: the status bar and Skip over a stacked sky.
     var insets = EdgeInsets()
+    /// Page 4's band in `OnboardingView.space` (the window's safe area, its top the status bar's foot), over a
+    /// stacked sky; nil elsewhere.
+    var band: OnboardingSkyBand?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -311,14 +368,18 @@ struct OnboardingSky: View {
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             // The canvas's own stars and nameplates aren't stops: the sky is one element (below).
             .accessibilityHidden(true)
-            .opacity(sky.isFaded ? 0.25 : 1)
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.6), value: sky.isFaded)
+            .opacity(sky.opacity)
+            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.6), value: sky.opacity)
             .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: sky.page)
             .onChange(of: proxy.size, initial: true) { _, size in
                 sky.viewportChanged(size: size, insets: insets, regularWidth: size.width >= 500)
             }
             .onChange(of: insets) { _, insets in
                 sky.viewportChanged(size: proxy.size, insets: insets, regularWidth: proxy.size.width >= 500)
+            }
+            // The band, from the window's space into the sky's own.
+            .onChange(of: local(band, top: proxy.frame(in: .named(OnboardingView.space)).minY), initial: true) { _, band in
+                sky.bandChanged(band)
             }
         }
         .onChange(of: sky.library.revision, initial: true) {
@@ -335,6 +396,10 @@ struct OnboardingSky: View {
         .accessibilityLabel(Text(spoken))
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("onboarding.sky")
+    }
+
+    private func local(_ band: OnboardingSkyBand?, top: CGFloat) -> OnboardingSkyBand? {
+        band.map { OnboardingSkyBand(top: $0.top - top, bottom: $0.bottom - top) }
     }
 
     private var spoken: LocalizedStringResource {

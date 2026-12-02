@@ -96,6 +96,9 @@ struct StarMapScene: Sendable {
     var zoom: Double = 1
     var starScale: Double = 1
     var chartAlpha: Double = 1
+    /// A showcase sky's words, the names, the Wheel's codes and its hub: 0 lets them go and leaves the stars and
+    /// lines (onboarding's page 4, `NetworkModel.setWordsShown`).
+    var wordsAlpha: Double = 1
     var positions: [MapPoint] = []
     var looks: [StarLook] = []
     var lines: [LineLook] = []
@@ -293,9 +296,11 @@ enum StarMapRenderer {
             }
             context.stroke(ticks, with: .color(.white.opacity(0.18 * rimFade)), lineWidth: 0.75)
         }
-        // The codes, upright: B outside the rim, A inside at 0.40R (iPhone: from zoom 1.2), under the lines.
+        // The codes, upright: B outside the rim, A inside at 0.40R (iPhone: from zoom 1.2), under the lines. They
+        // go with a showcase sky's words, and the lines close over them.
+        let wordsFade = fade * s.wordsAlpha
         var rects: [CGRect] = []
-        if fade > 0.001 {
+        if wordsFade > 0.001 {
             for (k, key) in CamelotKey.all.enumerated() where key.letter == .b || s.showsInnerCodes {
                 guard let symbol = context.resolveSymbol(id: StarMapSymbol.code(k)) else { continue }
                 let a = WheelLayout.angle(of: key.number)
@@ -304,19 +309,19 @@ enum StarMapRenderer {
                     : r * NetworkModel.innerCodeRadius
                 let p = point(c, angle: a, radius: d)
                 var ctx = context
-                ctx.opacity = fade
+                ctx.opacity = wordsFade
                 ctx.draw(symbol, at: p, anchor: .center)
-                if fade > 0.5 {
+                if wordsFade > 0.5 {
                     rects.append(CGRect(x: p.x - symbol.size.width / 2, y: p.y - symbol.size.height / 2, width: symbol.size.width, height: symbol.size.height))
                 }
             }
         }
         // "No key yet", in ink2 over the cluster below 6 o'clock (docs/design/usability-1.md, 2).
-        if let caption = s.noKeyCaption, fade > 0.001, let symbol = context.resolveSymbol(id: StarMapSymbol.noKeyCaption) {
+        if let caption = s.noKeyCaption, wordsFade > 0.001, let symbol = context.resolveSymbol(id: StarMapSymbol.noKeyCaption) {
             var ctx = context
-            ctx.opacity = fade
+            ctx.opacity = wordsFade
             ctx.draw(symbol, at: caption, anchor: .center)
-            if fade > 0.5 {
+            if wordsFade > 0.5 {
                 rects.append(CGRect(
                     x: caption.x - symbol.size.width / 2, y: caption.y - symbol.size.height / 2,
                     width: symbol.size.width, height: symbol.size.height
@@ -324,9 +329,9 @@ enum StarMapRenderer {
             }
         }
         // The hub: the selected star's key, under the lines.
-        if s.hubAlpha > 0.001, fade > 0.001 {
+        if s.hubAlpha > 0.001, wordsFade > 0.001 {
             var ctx = context
-            ctx.opacity = s.hubAlpha * fade
+            ctx.opacity = s.hubAlpha * wordsFade
             if let code = ctx.resolveSymbol(id: StarMapSymbol.hubCode) {
                 ctx.draw(code, at: CGPoint(x: c.x, y: c.y - 8), anchor: .center)
             }
@@ -638,7 +643,7 @@ enum StarMapRenderer {
         for label in s.labels {
             let i = label.index
             guard i < points.count, let symbol = context.resolveSymbol(id: StarMapSymbol.label(i)) else { continue }
-            let alpha = label.alpha * max(s.starAlpha[i], 0.55) * s.appear[i] * s.chartAlpha
+            let alpha = label.alpha * max(s.starAlpha[i], 0.55) * s.appear[i] * s.chartAlpha * s.wordsAlpha
             guard alpha > 0.01 else { continue }
             let p = points[i]
             let rect = CGRect(
