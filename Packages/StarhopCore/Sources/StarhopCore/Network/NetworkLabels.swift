@@ -380,10 +380,15 @@ public enum NetworkLabels {
     /// for a spot clear of the labels, the bounds and the obstacles too, and lets only the other stars' cores go:
     /// a big selected name ran into the Wheel's centre readout ("Glasshouse124"), the docked nameplate and the
     /// view control, which were in its way and not in the stars'.
+    /// `codes` (the Wheel's ring of key codes, as `codeObstacle`s) are obstacles too, and a forced star keeps clear
+    /// of them in the same way at every size: with no spot that fits, it takes its first spot clear of the labels,
+    /// the bounds and the codes before one clear of the labels and the bounds alone (docs/design/map-larger-text.md,
+    /// fix 3; the Nick pass, 2026-12-02: a selected star near the rim read "9BGlasshouse").
     /// Returns, by star index, the spot taken. Everything is in screen points.
     public static func place(
         spots: [[Spot]], cores: [MapPoint], coreRadii: [Double], order: [Int], forced: Set<Int> = [],
-        obstacles: [MapRect] = [], bounds: MapRect? = nil, clearance: Double = padding, forcedKeepsClear: Bool = false
+        obstacles: [MapRect] = [], codes: [MapRect] = [], bounds: MapRect? = nil, clearance: Double = padding,
+        forcedKeepsClear: Bool = false
     ) -> [Int: Spot] {
         var placed: [MapRect] = []
         var result: [Int: Spot] = [:]
@@ -404,15 +409,19 @@ public enum NetworkLabels {
                 // `clearance` is between labels; the stars and the obstacles keep the usual padding.
                 let padded = spot.rect.outset(by: padding)
                 if !inBounds(spot) || !clearOfLabels(spot) { return false }
-                if obstacles.contains(where: { $0.overlaps(padded) }) { return false }
+                if !clearOfObstacles(spot) { return false }
                 for j in cores.indices where j != i {
                     if circle(cores[j], radius: coreRadii[j], overlaps: padded) { return false }
                 }
                 return true
             }
+            func clearOfCodes(_ spot: Spot) -> Bool {
+                let padded = spot.rect.outset(by: padding)
+                return !codes.contains(where: { $0.overlaps(padded) })
+            }
             func clearOfObstacles(_ spot: Spot) -> Bool {
                 let padded = spot.rect.outset(by: padding)
-                return !obstacles.contains(where: { $0.overlaps(padded) })
+                return !obstacles.contains(where: { $0.overlaps(padded) }) && clearOfCodes(spot)
             }
             let spot: Spot
             if let fit = options.first(where: fits) {
@@ -421,7 +430,10 @@ public enum NetworkLabels {
                 let clear = forcedKeepsClear
                     ? options.first { clearOfLabels($0) && inBounds($0) && clearOfObstacles($0) }
                     : nil
-                spot = clear ?? options.first { clearOfLabels($0) && inBounds($0) } ?? options.first(where: clearOfLabels) ?? options[0]
+                spot = clear
+                    ?? options.first { clearOfLabels($0) && inBounds($0) && clearOfCodes($0) }
+                    ?? options.first { clearOfLabels($0) && inBounds($0) }
+                    ?? options.first(where: clearOfLabels) ?? options[0]
             } else {
                 continue
             }

@@ -327,8 +327,9 @@ struct MixCheckReason: View {
     }
 }
 
-/// Offers the candidates the height of the hidden line sample, and reports the chosen candidate's height.
-private struct MixCheckReasonHeight: Layout {
+/// Offers the candidates the height of the hidden line sample, and reports the chosen candidate's height. A set's saved
+/// line gives its technique and note two lines with it at accessibility sizes (`SavedLineEnd`).
+struct MixCheckReasonHeight: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews[0].sizeThatFits(offer(width: proposal.width, subviews: subviews))
     }

@@ -6,8 +6,9 @@ import SwiftUI
 /// `arrow.down` in `ink2`, then words, 13pt, on the night. No rail, no chips, no button shape.
 ///
 /// - **A saved pair** says how the two relate in words ("Key +1, +0.9%"), a gold star if it's starred, its
-///   rating (or its status when it has none), then its technique and the note's first words, one line ending
-///   in an ellipsis: "Key +1, +0.9%" beside the rating star, then "Blend, warm-up into the first peak". A tap opens the
+///   rating (or its status when it has none), then its technique and the note's first words, on one line:
+///   "Key +1, +0.9%" beside the rating star, then "Blend, warm-up into the first peak". Those two give way whole
+///   from the end: the note to its last whole word and "…", then out, then the technique (`SavedLineEnd`). A tap opens the
 ///   transition: the sheet on iPhone, the inspector elsewhere, where the line stays selected in `surface3`.
 /// - **An unsaved pair** shows the mix check against the set's energy slope at that spot, on two lines
 ///   always: the band's word ("Should work") with "Save Transition" trailing in `goldText`, a word, and under
@@ -184,12 +185,10 @@ struct SetTransitionRow: View {
                     .layoutPriority(3)
                 if let transition = line.transition {
                     marks(transition)
-                    if let how = Self.how(transition) {
-                        Text(verbatim: how)
+                    if let endings = Self.endings(transition) {
+                        SavedLineEnd(candidates: endings, lines: 1)
                             .font(.footnote)
                             .setSecondaryText()
-                            .lineLimit(1)
-                            .truncationMode(.tail)
                     }
                     Spacer(minLength: 0)
                 } else {
@@ -263,11 +262,10 @@ struct SetTransitionRow: View {
                     }
                 }
                 if let transition = line.transition {
-                    if let how = Self.how(transition) {
-                        Text(verbatim: how)
+                    if let endings = Self.endings(transition) {
+                        SavedLineEnd(candidates: endings, lines: 2)
                             .font(.footnote)
                             .setSecondaryText()
-                            .lineLimit(2)
                     }
                 } else {
                     save
@@ -292,13 +290,15 @@ struct SetTransitionRow: View {
         RelationWords(from: line.from, to: line.to, transition: line.transition, wraps: wraps)
     }
 
-    /// "Blend, warm-up into the first peak": the technique and the note's first line, as one phrase.
-    private static func how(_ transition: StarhopCore.Transition) -> String? {
-        let parts = [
-            transition.technique.map { String(localized: Technique.title($0)) },
-            firstLine(of: transition.notes),
-        ].compactMap(\.self)
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    /// "Blend, warm-up into the first peak": the technique and the note's first line, as one phrase, then what it
+    /// gives way to, longest first (`SavedLineParts`: "Blend, warm-up into…", down to "Blend", then nothing); nil when
+    /// the transition has neither.
+    private static func endings(_ transition: StarhopCore.Transition) -> [String]? {
+        let candidates = SavedLineParts.candidates(
+            fact: transition.technique.map { String(localized: Technique.title($0)) },
+            note: firstLine(of: transition.notes)
+        )
+        return candidates.count > 1 ? candidates : nil
     }
 
     /// The mashup's glyph and word, the star, then the rating or status.
@@ -414,6 +414,49 @@ struct SetTransitionRow: View {
             parts.append(String(localized: .setBetweenNotSaved))
         }
         return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
+    }
+}
+
+/// The technique and the note after a saved line's relation and rating (docs/design/rows.md, The saved line at large
+/// sizes): the first of `candidates` (`SavedLineParts`, longest first, ending in nothing) that fits in `lines` lines at
+/// the width it's offered, so the parts give way whole from the end. At xxxLarge "In G♭" had been cut to "I".
+/// One line takes the first whose whole width fits, keeping the line's baseline; more take the first whose wrapped
+/// height fits (`MixCheckReasonHeight`).
+///
+/// No `ForEach`: every candidate's text is made here and chained into nested two-child `ViewThatFits`, as
+/// `MixCheckReason` does (it has why).
+private struct SavedLineEnd: View {
+    let candidates: [String]
+    let lines: Int
+
+    var body: some View {
+        if lines <= 1 {
+            Self.firstThatFits(candidates[...], in: .horizontal)
+        } else {
+            MixCheckReasonHeight {
+                Self.firstThatFits(candidates[...], in: .vertical)
+                Text(verbatim: Array(repeating: "M", count: lines).joined(separator: "\n"))
+                    .fixedSize()
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            .lineLimit(nil)
+        }
+    }
+
+    /// The first text, with the rest behind it: nested, two-child `ViewThatFits` take the first that fits along `axis`,
+    /// and the last when none does.
+    private static func firstThatFits(_ texts: ArraySlice<String>, in axis: Axis.Set) -> AnyView {
+        guard let first = texts.first else { return AnyView(EmptyView()) }
+        let candidate = axis == .horizontal
+            ? AnyView(Text(verbatim: first).lineLimit(1).fixedSize())
+            : AnyView(Text(verbatim: first).fixedSize(horizontal: false, vertical: true))
+        guard texts.count > 1 else { return candidate }
+        let rest = firstThatFits(texts.dropFirst(), in: axis)
+        return AnyView(ViewThatFits(in: axis) {
+            candidate
+            rest
+        })
     }
 }
 
