@@ -45,7 +45,7 @@ LibraryProgressTests        30    60
 ListenTests                165   330
 MapFocusTests                60    60
 MapInspectorTests             5    60
-MixCheckUITests            110   160
+MixCheckUITests            170   260
 OnboardingTests            240   300
 PlansScreenTests           240   300
 PairCardTests               45    90

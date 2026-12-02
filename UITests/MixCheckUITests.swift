@@ -60,6 +60,44 @@ final class MixCheckUITests: StarhopUITestCase {
         }
     }
 
+    /// A transition row's facts at the largest size (AX5): the key, the BPM and the rating's star under the names,
+    /// read whole on the phone's Song page and in the iPad's 360 pt inspector (the 1.1 code review: on one line there
+    /// the BPM could be cut to "1…"). The long-names library's Low Orbit, then the demo library's Glasshouse (10A into
+    /// Low Orbit, rated 5), when its file is on this Mac. VoiceOver reads the row whole either way, so the shots are
+    /// the check: `<device>-ax5-facts-long-into`, `-long-from`, `-demo`.
+    @MainActor
+    func testTransitionRowFactsAtTheLargestSize() throws {
+        let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopSong", "Low Orbit", largestText: true)
+        waitForSong(app)
+        let into = transitionRow(app, titled: LongNames.glasshouse, artists: LongNames.glasshouseArtists)
+        scrollIntoView(app, into, "Mixes Into's Glasshouse row (AX5)")
+        try assertNamesWhole(app, [LongNames.glasshouse], on: "Mixes Into (AX5)")
+        attachShot("ax5-facts-long-into")
+        let from = transitionRow(app, titled: LongNames.tidewater, artists: LongNames.tidewaterArtists)
+        scrollIntoView(app, from, "Comes From's Tidewater row (AX5)")
+        attachShot("ax5-facts-long-from")
+        app.terminate()
+
+        // The demo library (Tools/storeshots/demo), made by make_demo.py and not checked in.
+        var folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        var demo: String?
+        for _ in 0..<5 where demo == nil {
+            folder = folder.deletingLastPathComponent()
+            let candidate = folder.appending(path: "Tools/storeshots/demo")
+            if FileManager.default.fileExists(atPath: candidate.appending(path: "Starhop Demo.segue.json").path) {
+                demo = candidate.path
+            }
+        }
+        guard let demo else { return }
+        let demoApp = try launch(.empty, "-StarhopDemoStore", "YES", "-StarhopDemoStoreDir", demo, "-StarhopSection", "library",
+                                 "-StarhopSong", "Glasshouse", largestText: true)
+        waitForSong(demoApp)
+        let lowOrbit = demoApp.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT (identifier BEGINSWITH %@)",
+                                                            "Low Orbit, ", "song.tryNext.")).firstMatch
+        scrollIntoView(demoApp, lowOrbit, "Mixes Into's Low Orbit row (AX5, demo)")
+        attachShot("ax5-facts-demo")
+    }
+
     /// The Fits filter: the token over the list, and its button shows every song again.
     @MainActor
     func testLibraryFitsFilter() throws {
