@@ -3,39 +3,39 @@ import SwiftUI
 
 /// The week card's print layout (week-card.md, What it shows), in the share card's coordinates: the title at
 /// 100 pt, the dates 26 pt under it, the map band, the count at 420 pt, what else 26 pt under it, the best new mix
-/// 22 pt under that, and the footer.
+/// 22 pt under that, and the footer. A best new mix that needs more room raises the count and the band's bottom
+/// with it, so it keeps 24 pt clear of the footer (`WeekCardColumn`).
 struct WeekCardLayout {
     static let datesBaseline = ShareCardLayout.titleBaseline + 26
-    static let countBaseline: CGFloat = 420
-    static let detailsBaseline = countBaseline + 26
-    /// The best new mix: 22 pt under what else, and its lines 22 pt apart, the last 24 pt above the footer's
-    /// baseline at most, as a set card's list ends.
-    static let bestGap: CGFloat = 22
-    static let bestPitch: CGFloat = 22
-    static let lastBestBaseline = ShareCardLayout.footerBaseline - 24
+    /// The band's top: 24 pt under the dates' baseline. It never moves.
+    static let bandTop = datesBaseline + 24
     /// The best new mix's type, and the smallest it goes to keep two very long titles whole.
     static let bestSize: CGFloat = 17
     static let bestSmallest: CGFloat = 15
 
-    /// From 24 pt under the dates' baseline to 24 pt above the count's cap top.
-    static let band: CGRect = {
-        let top = datesBaseline + 24
-        let bottom = countBaseline - StarMapFont.systemFont(ofSize: 34, weight: .semibold).capHeight - 24
-        return CGRect(x: 0, y: top, width: ShareCard.size.width, height: bottom - top)
-    }()
-
     /// What else, "5 tried · 8 new songs · 1 set"; nil when every part is zero.
     let details: String?
-    /// The best new mix, broken into lines, and where the first sits: 22 pt under what else, or in its place
-    /// when that's left out.
+    /// The best new mix, broken into lines.
     let best: BestLines?
-    let bestBaseline: CGFloat
+    /// The count, what else and the best new mix on their baselines.
+    let column: WeekCardColumn
+    /// From 24 pt under the dates' baseline to 24 pt above the count's cap top.
+    let band: CGRect
 
     init(_ card: WeekCard, locale: Locale) {
         details = card.details(locale: locale)
-        bestBaseline = details == nil ? Self.detailsBaseline : Self.detailsBaseline + Self.bestGap
-        let lines = Int((Self.lastBestBaseline - bestBaseline) / Self.bestPitch) + 1
-        best = card.best.map { BestLines($0, locale: locale, lines: lines) }
+        let best = card.best.map { BestLines($0, locale: locale, lines: WeekCardColumn.bestLineLimit) }
+        self.best = best
+        let bestFont = StarMapFont.systemFont(ofSize: best?.size ?? Self.bestSize, weight: .semibold)
+        column = WeekCardColumn(
+            hasDetails: details != nil, bestLines: best?.lines.count ?? 0, bestDescent: Double(-bestFont.descender),
+            countCapHeight: Double(StarMapFont.systemFont(ofSize: 34, weight: .semibold).capHeight),
+            footerBaseline: Double(ShareCardLayout.footerBaseline),
+            footerCapHeight: Double(StarMapFont.systemFont(ofSize: 14, weight: .regular).capHeight)
+        )
+        band = CGRect(
+            x: 0, y: Self.bandTop, width: ShareCard.size.width, height: CGFloat(column.bandBottom) - Self.bandTop
+        )
     }
 
     /// "Best new mix: Glasshouse into Low Orbit" and the rating star, broken between words so long titles wrap
@@ -186,6 +186,7 @@ struct WeekCardLayout {
 /// the count, what else, and the best new mix with its rating star, the card's one gold thing.
 struct WeekCardView: View {
     let card: WeekCard
+    let layout: WeekCardLayout
     let model: NetworkModel
     let skyScale: CGFloat
     let locale: Locale
@@ -195,7 +196,7 @@ struct WeekCardView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             CardSky(
-                model: model, band: WeekCardLayout.band, skyScale: skyScale,
+                model: model, band: layout.band, skyScale: skyScale,
                 names: card.best.map { Set([$0.fromID, $0.toID]) }
             )
             type
@@ -205,7 +206,7 @@ struct WeekCardView: View {
     }
 
     private var type: some View {
-        let layout = WeekCardLayout(card, locale: locale)
+        let column = layout.column
         let days = WeekCard.days(endingAt: card.now, locale: locale)
         return CardBaselineLayout {
             Text(.weekCardTitle)
@@ -222,18 +223,18 @@ struct WeekCardView: View {
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(Color.ink1)
                 .minimumScaleFactor(0.6)
-                .onCardBaseline(WeekCardLayout.countBaseline)
+                .onCardBaseline(CGFloat(column.countBaseline))
             if let details = layout.details {
                 Text(verbatim: details)
                     .font(.system(size: 17))
                     .foregroundStyle(Color.ink2)
                     .minimumScaleFactor(0.8)
-                    .onCardBaseline(WeekCardLayout.detailsBaseline)
+                    .onCardBaseline(CGFloat(column.detailsBaseline))
             }
             if let best = layout.best, let rating = card.best?.rating {
                 ForEach(best.lines.indices, id: \.self) { index in
                     bestLine(best, index, rating: rating)
-                        .onCardBaseline(layout.bestBaseline + CGFloat(index) * WeekCardLayout.bestPitch)
+                        .onCardBaseline(CGFloat(column.bestBaseline + Double(index) * WeekCardColumn.bestPitch))
                 }
             }
             CardFooter()

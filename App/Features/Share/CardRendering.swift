@@ -71,7 +71,10 @@ enum CardRenderer {
         guard let image = renderer.cgImage else { return nil }
         #if DEBUG
         if DebugFlags.string(flag) != nil {
-            NSLog("%@: ImageRenderer %@, sky scale %.4f", flag, String(describing: ContinuousClock.now - start), skyScale)
+            NSLog(
+                "%@: ImageRenderer %@, sky scale %.4f, the picture's zoom %.4f", flag,
+                String(describing: ContinuousClock.now - start), skyScale, model.projectionZoom * skyScale
+            )
         }
         #endif
         guard let png = await encode(image), !Task.isCancelled else { return nil }
