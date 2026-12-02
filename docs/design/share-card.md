@@ -121,6 +121,10 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
 | shareCard.message | Made with Starhop. Free on the App Store: | The text sent with the image; the store link follows. |
 | share.starMap | Star Map (Image) | The set Share menu's item for the card. |
 
+## In the store's pictures
+
+**Not in 1.0.1's screenshots or App Previews** (art director's call, 2026-12-01; Nick may overrule). They sell what Starhop does for a DJ, the Frame B test needs a stable set, and a frame of the card is a picture of a picture. Revisit once real shares exist: a share made by a DJ would make a better frame than a mock.
+
 ## Checking it
 
 - **A Debug flag writes the card:** `-StarhopShareCard <png>` with `-StarhopShareCardRoute "<title>|<title>|..."` or `-StarhopShareCardSet "<set name>"`, through the demo store, then quits, as SkyBanner does. The art director checks the build's cards against the mocks with it.

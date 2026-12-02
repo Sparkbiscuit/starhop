@@ -26,7 +26,7 @@ The board is `storyboard/app-preview-v3.pdf` (Nick said yes, 2026-12-01). The cu
 | 19 to 20 | Friday at Kiln; a push in on its rows across 20 |
 | 21 | The Star Map again, pulling back under the lockup; the frame and the music fade out together |
 
-**Canvases.** iPhone 6.9", 886 × 1920, from `starhop-shots-max` (1320 × 2868). iPad 13", 1200 × 1600, from `starhop-ipad13` in portrait (2064 × 2752). The screen floats on the app's own nebula, and the top and bottom bars fade into the sky behind the map at the end, so the lockup sits in clear sky. Touches are drawn circles; Mixed In is a drag along the fader. The Duo has no preview slot and uses the iPhone's. The Mac has none yet: the iPhone and iPad previews carry the store, and whether the Mac listing gets one is open.
+**Canvases.** iPhone 6.9", 886 × 1920, from `starhop-shots-max` (1320 × 2868). iPad 13", 1200 × 1600, from `starhop-ipad13` in portrait (2064 × 2752). The screen floats on the app's own nebula, and the top and bottom bars fade into the sky behind the map at the end, so the lockup sits in clear sky. Touches are drawn circles; Mixed In is a drag along the fader. The Duo has no preview slot and uses the iPhone's. **The Mac gets no preview for 1.0.1** (art director's call, 2026-12-01; Nick may overrule): its capture needs his Mac awake and unlocked through a whole shoot, its canvas is a new cut, and the iPhone and iPad previews carry the store. Revisit after 1.0.1.
 
 ### The takes
 
