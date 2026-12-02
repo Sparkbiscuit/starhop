@@ -63,6 +63,13 @@ def key_of(wheel):
     return {"tonic": (WHEEL_A if letter == "A" else WHEEL_B)[n], "mode": "minor" if letter == "A" else "major"}
 
 
+def set_name(header):
+    """The set's name from the CSV's header comment: "DJ | Event | date | source" (or commas) to "DJ, Event, year"."""
+    parts = [p.strip() for p in (header.split("|") if "|" in header else header.split(","))]
+    year = re.search(r"\b(19|20)\d\d\b", " ".join(parts[2:3])) if len(parts) > 2 else None
+    return ", ".join(parts[:2] + ([year.group(0)] if year else []))
+
+
 def read(path):
     lines = pathlib.Path(path).read_text(encoding="utf-8").splitlines()
     title = next((l.lstrip("# ").strip() for l in lines if l.startswith("#")), pathlib.Path(path).stem)
@@ -78,12 +85,12 @@ def build(sets):
     for s_index, (title, rows) in enumerate(sets):
         order = []
         for r in rows:
+            # A star is a song: its title as released, without the version column (researchers note remixes and
+            # performance details there, like "acapella" or "vocal over Technologic"), so a remix and its original
+            # share a star and no note lands on the sky. The same song by the same main artist is one star.
             name = norm(r.get("title"))
-            version = norm(r.get("version"))
-            if version and version.lower() not in name.lower():
-                name = f"{name} ({version})"
             artist = norm(r.get("artist"))
-            ident = (artist.lower(), name.lower())
+            ident = (re.split(r"\s+(?:feat\.?|ft\.?|featuring)\s+", artist.lower())[0], name.lower())
             bpm, key = norm(r.get("bpm")), key_of(r.get("wheel"))
             if ident not in ids:
                 tid = f"demo:{len(ids) + 1:04d}-{slug(name)}"
@@ -93,23 +100,34 @@ def build(sets):
                     analysis["bpm"], analysis["bpmConfidence"] = round(float(bpm), 1), 0.95
                 if key:
                     analysis["key"], analysis["keyConfidence"] = key, 0.95
-                if not bpm or not key:
-                    notes.append(f"missing a key or BPM: {artist} - {name}")
                 info[ident] = (name, key, bpm)
                 tracks.append({"id": tid, "title": name, "artist": artist, "analysis": analysis, "tags": [],
                                "origin": {"kind": "manual"}, "addedAt": STAMP, "updatedAt": STAMP})
-            elif key and info[ident][1] and key != info[ident][1]:
-                notes.append(f"key differs between sets, kept the first: {artist} - {name}")
+            else:
+                # A later row fills what an earlier one lacked (a remix row often has no key; its original does).
+                track = next(t for t in tracks if t["id"] == ids[ident])
+                a = track["analysis"]
+                if bpm and "bpm" not in a:
+                    a["bpm"], a["bpmConfidence"] = round(float(bpm), 1), 0.95
+                if key and "key" not in a:
+                    a["key"], a["keyConfidence"] = key, 0.95
+                    info[ident] = (info[ident][0], key, info[ident][2])
+                elif key and key != a.get("key"):
+                    notes.append(f"key differs between sets, kept the first: {artist} - {name}")
             order.append(ids[ident])
         for a, b in zip(order, order[1:]):
             if a != b and (a, b) not in seen_links:
                 seen_links.add((a, b))
                 links.append({"id": f"ln:set{len(links)}", "from": a, "to": b, "kind": "transition", "rating": 4,
                               "status": "played", "createdAt": STAMP, "updatedAt": STAMP})
-        out_sets.append({"id": f"set:{s_index}", "name": title.split(",")[0].strip(), "notes": title,  # whole: the share card wraps names at words
+        out_sets.append({"id": f"set:{s_index}", "name": set_name(title), "notes": title,  # whole: the share card wraps names at words
                          "createdAt": STAMP, "updatedAt": STAMP,
                          "items": [{"id": f"item:{s_index}-{i}", "trackId": t} for i, t in enumerate(order)]})
         orders.append(order)
+    for t in tracks:
+        if "key" not in t["analysis"] or "bpm" not in t["analysis"]:
+            notes.append(f"missing a key or BPM: {t['artist']} - {t['title']}")
+    notes = sorted(set(notes), key=notes.index)
     # Renumber: shortest title first, route stops first among equal titles, then first appearance (see the top).
     route_ids = set(orders[0])
     appearance = {t["id"]: i for i, t in enumerate(tracks)}
