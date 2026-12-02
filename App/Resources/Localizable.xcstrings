@@ -6510,7 +6510,7 @@
       }
     },
     "pairCard.titleWithoutNames" : {
-      "comment" : "The pair card's question when the song titles won't fit in three lines.",
+      "comment" : "The pair card's question when the titles won't fit in three lines; the names are on the map.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
