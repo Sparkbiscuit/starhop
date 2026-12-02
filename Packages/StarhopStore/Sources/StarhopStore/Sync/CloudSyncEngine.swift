@@ -84,6 +84,8 @@ public final class CloudSyncEngine: SyncEngineDriver, CKSyncEngineDelegate {
     /// Starts syncing: the engine from its saved state, the coordinator attached, local changes watched,
     /// and a first fetch and send (`SyncScheduler`, which fetches and sends from here).
     public func start() async throws {
+        // The sample sky never reaches iCloud: refused before anything of CloudKit's is made.
+        guard !database.isSampleSky else { throw SampleSkyRefusal.sync }
         let state = try await coordinator.savedEngineState().flatMap(Self.decodeState)
         // The coordinator knows its engine before the engine exists, so an event it sends at once lands.
         await coordinator.connect(self)
