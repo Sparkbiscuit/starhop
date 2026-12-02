@@ -337,12 +337,16 @@ final class SampleSkyTests: StarhopUITestCase {
         let gone = order.filter { !$0.1 }.map(\.0)
         XCTAssertEqual(gone, Array(order.map(\.0).prefix(gone.count)), "what left the bar \(place) went in the order: \(gone)",
                        file: file, line: line)
-        // Whole: as wide as its words in the bar's fonts, less a point or two.
-        for (element, words, font) in [(title, "Star Map", UIFont.systemFont(ofSize: 17, weight: .semibold)),
-                                       (sample, "Sample sky", UIFont.systemFont(ofSize: 12))] {
+        // Whole: as wide as its words in the bar's fonts, less a few points. On iOS 26.5 the bar draws "Star Map" 72
+        // wide, as measured here, and the cut "Star M…" was 67, so the title's check is the one that catches a cut. The
+        // subtitle "Sample sky" is drawn 62 wide (64.6 at 12 pt here) and sits under the title, which is wider, so it's
+        // only cut if the title is; and "Sample s…" would be about as wide as "Sample sky". Alone, it's an item of its
+        // own at its whole size (`sampleSkyLine`), so its check only catches a gross cut.
+        for (element, words, font, slack) in [(title, "Star Map", UIFont.systemFont(ofSize: 17, weight: .semibold), 3.0),
+                                              (sample, "Sample sky", UIFont.systemFont(ofSize: 12), 6.0)] {
             guard let element else { continue }
             let needs = (words as NSString).size(withAttributes: [.font: font]).width
-            XCTAssertGreaterThanOrEqual(element.frame.width, needs - 2, "\(words) whole in the bar \(place), not cut: \(element.frame)",
+            XCTAssertGreaterThanOrEqual(element.frame.width, needs - slack, "\(words) whole in the bar \(place), not cut: \(element.frame)",
                                         file: file, line: line)
             XCTAssertFalse(element.frame.intersects(useMine.frame), "\(words) clear of Use My Songs \(place)", file: file, line: line)
         }

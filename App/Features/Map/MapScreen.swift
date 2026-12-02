@@ -858,11 +858,12 @@ struct MapScreen: View {
 
     #if os(iOS)
     /// "Sample sky" as the bar's one line, where "Star Map" has left the sample sky's title for room: at the title's
-    /// place, in the bar's subtitle style (13 pt, `ink2`), which keeps its size as the bar's subtitle does.
+    /// place, in the bar's subtitle style (`ink2`, and 12 pt, which keeps its size as the bar's subtitle does: on iOS
+    /// 26.5 the bar draws "Sample sky" 62 pt wide, where 12 pt measures 64.6 and 13 pt about 70).
     private var sampleSkyLine: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Text(.sampleSubtitle)
-                .font(.system(size: 13))
+                .font(.system(size: 12))
                 .foregroundStyle(Color.ink2)
                 .lineLimit(1)
                 .fixedSize()
