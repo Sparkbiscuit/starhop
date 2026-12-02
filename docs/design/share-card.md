@@ -32,13 +32,13 @@ The mocks are the app's own Star Map, rendered from the demo store by SkyBanner 
 3. **The lane:** Find a Path's cloud along the lit path (nebula-moments.md, 2; `routeNebulaRecipe`), at **three times the Star Map's strength**, on the card only. The mocks were made at 3 (`"lane": 3` in their card JSON); at the Star Map's own strength the rainbow reads dim at a share's size. Draw it after the lane's 0.6 s fade-in, or with that fade at 1.
 4. **The chart:** `StarMapChart` with the path lit, in the **constellations** arrangement whatever the person's sky is on. Masked top to bottom, so the stars fall back behind the type:
    - **40%** over the title and subtitle,
-   - rising to **100%** over 20 pt from the top of the map band,
+   - rising to **100%** across the 20 pt above the map band, so every star inside the band is at full strength (Codex's reading, kept at the gate),
    - **100%** through the map band,
    - falling to **18%** over 20 pt below it, and 18% under the list and the footer.
 5. **The names:** `StarNameplateLayer`, filtered (below).
 6. **The type.**
 
-**The map band** runs from 24 pt under the subtitle's baseline to 24 pt above the list's first cap top. The camera frames the lit stars (not their names) into it with 30 pt at each side, as `setRoute` frames a path, between 0.65× and 1.2× the Star Map's usual zoom. A short path stops at 1.2× instead of filling the band; a long set zooms out as far as it needs. In the mocks the path draws at about 1.15× and the set at 0.7×.
+**The map band** runs from 24 pt under the subtitle's baseline to 24 pt above the list's first cap top. The camera frames the lit stars (not their names) into it with 30 pt at the sides and 24 pt at the top and bottom, so a name above or below its star stays inside the band (the gate, 2026-12-01: with no inset a tall path's lowest name sat 3 pt above the list), as `setRoute` frames a path, between 0.65× and 1.2× the Star Map's usual zoom. A short path stops at 1.2× instead of filling the band; a long set zooms out as far as it needs. In the mocks the path draws at about 1.15× and the set at 0.7×.
 
 **Everything the chart draws scales with that zoom,** as SkyBanner's render does: the star discs, their halos and glints, the line widths, the nameplates and the lane. Placing the stars at the zoom while drawing them at 1× makes a zoomed-out set read as soft discs (bokeh) and a zoomed-in path look thin. The check: the same path through SkyBanner and through the card's band, at the same zoom, gives the same picture apart from the mask.
 
@@ -66,7 +66,7 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
 **The title.**
 - A path is named as Find a Path names it (`route.chainName`): "Velvet Static to Tidewater".
 - A set or a chain uses its own name.
-- It takes two lines at most, broken at words, never inside one. Past two lines the end is cut with an ellipsis.
+- It takes two lines at most, broken at words, never inside one. A path breaks after " to ", so the destination reads whole ("Lemonade Lido to / Last Tram Home"), when each half fits its line. Past two lines the end is cut with an ellipsis.
 - A second line moves the subtitle down 28 pt, and the map band gives up that room.
 
 **The subtitle.**
@@ -136,6 +136,10 @@ SF Pro throughout, as the app. Margins 22 pt at both sides. No line of type is `
   - A title that takes two lines.
   - A song with no key and no BPM.
   - The phone, the iPad and the Mac each producing the same 1080 × 1920 picture.
+
+## The gate (2026-12-01, late night)
+
+**Passes, with two fixes** (the band's 24 pt top and bottom, the path title's break; both above). Shot through the flag on 08fa667's build, demo store, in the art director's worktree `build/gate-101/share/out/` (routes `build/gate-101/share/cards.txt`, `cards-edge.txt` with `DEMO_JSON`): the route and Friday at Kiln on the phone and the iPad, the same picture (SSIM 1.000); a 7-song path; a 20-song set with a two-line name; a path with a song that has no key or BPM. The route and the set match the mocks; the template test passes; 4x crops are sharp at k 1.20 and 0.645. The Mac's card is the same renderer and wasn't shot (the Mac was Nick's).
 
 ## Later (1.1)
 
