@@ -69,6 +69,8 @@ Apple: nearly 65% of downloads happen right after a search. The page is the only
 Nick, Dec 1: "Literally nobody does clubs for this sort of thing. It's individuals and maybe a couple friends, across the board." So no club emails, club codes or club battles. The channel is the one-to-one send:
 - Every caption asks for a send to "the friend you DJ with" (Instagram weighs sends most for reaching strangers; 70% of college students have sent a product to a friend or group chat).
 - The share card (a route or set as an image, "Made with Starhop") ships in 1.0.1, so the send is one tap.
+- `DJFRIEND` (live Dec 1) gives the friend two weeks of Pro free, then $4.99 a month. Send-asking captions can carry it; an in-app share for it comes with 1.1.
+- Share links (1.1): a shared route opens in the friend's Starhop, or a web page with the store badge (`ct=sharelink`).
 - TikTok Campus Hub at Middlebury puts episodes in a feed of verified students: individuals, not clubs.
 - Mobile and wedding DJs still get attention in January and February, when they're off and prepping, through podcasts and Rekwest, not groups.
 
