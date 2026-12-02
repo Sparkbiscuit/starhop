@@ -2,6 +2,14 @@
 
 Newest at the top.
 
+## 2026-12-01, 22:37: iOS 1.0.1 is submitted
+
+- **iOS 1.0.1 (1345) is Waiting for Review** (read back): five items in one submission, the version, Pro Yearly, Pro Monthly, Pro Lifetime (their new promotional images) and the retention message "Cancel: everything stays". Release: automatically after approval. Tag `v1.0.1` marks bb3d460.
+- Build 1345 is VALID on iOS and macOS and in Internal TestFlight with What to Test.
+- **The site is live** (christoforakis-site 2098de3, from main 3a47b18): the share page at /starhop/s/, the privacy sentence, STUDENT on the landing page. A test link drew the shared path on the live page.
+- **1.1 landed on main tonight:** screenshot import (5880860; 113 of 114 fixture rows exact, 1 near), the gift share (4268a11), the iPad row label with the button trait (128e487). Done on branches, merging next: share links (share-links), the pair card (pair-card), the sample sky (sample-sky). The Claude limit cleared after a short block; every agent finished.
+- **The Mac:** macOS 1.0 is still In Review, so its 1.0.1 waits (steps below).
+
 ## 2026-12-01, night: 1.0.1's store build is uploading; 1.1 is under way for Dec 4
 
 **For Nick:** nothing waits on you. Your yeses tonight (all recorded in decisions.md): automatic release, the store frames, the share-link deploy, the sample sky's Pro call, and the DJFRIEND gift code.
