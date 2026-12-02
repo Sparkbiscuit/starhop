@@ -10,6 +10,8 @@ One row per lesson, in the format on line one. Anyone appends to Inbox (at most 
 
 ## Inbox
 
+2026-12-02 | Onboarding's Dynamic Type audit failed on every 1.1 build from the Read Screenshots merge on (phone and iPad), though onboarding's code hadn't changed: at AX1 it swapped every layout for a separate `stackedAccessible` view, so the elements the audit held from the default size stopped updating (title 25…34, 38, then 38 to AX5). Whether SwiftUI put them back before the audit's last read decided pass or fail; one more row in the empty map's welcome under the cover tipped the timing. Five bisect runs and two wrong guesses (the photo picker, the simulator) before the row count pinned it | Don't swap a screen's views on `isAccessibilitySize`; keep the same views and change the layout inside them (drop a sky, stack, scroll). When an audit fails on an unchanged screen, bisect with the smallest pieces of the suspect merge, and test the timing story before the code story | anyone building a screen that adapts to text size; the lead bisecting | words; OnboardingTests' audit
+
 2026-11-15 | A bogus audio-ssl.itunes.apple.com preview path returns HTTP 400, not 403 or 404 (seed-enrich) | Retry a preview on any non-200, as web/tools/analyzer-eval/fetch.ts does | anyone fetching previews | words
 2026-11-15 | The seed is written as JSON.stringify(b, null, 1) plus a newline (make-seed.mjs), not the web backup's compact JSON (seed-enrich) | Match the file's own layout when rewriting a seed, so diffs stay readable | tools that write bundles | words
 2026-11-15 | Node 26 imports web/src/lib/state.ts directly; db.ts only touches IndexedDB when called (seed-enrich) | Reuse web constants (DEFAULT_SETTINGS) in tools rather than copying them | web tools | words
