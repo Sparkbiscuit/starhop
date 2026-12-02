@@ -91,6 +91,30 @@ DEVICES = {
                  songInspector=[1338, 2064], songPush=2.2),
 }
 
+# The full-screen cut (the default since 2026-12-02): each shot's caption and where its centre sits, as a share of the
+# frame's height, in the part of that screen with room for it; None runs the shot without one. The lockup's centre
+# sits in the map's clear sky under its bar.
+FULL = {
+    "phone": dict(captionSize=0.062, lockup=0.185, captions={
+        # Gone a beat after Save (on 9), before the sheet closes onto the map's names.
+        "jot-flames": ("Never lose a mix that worked", 0.66, dict(until=(9, 1))),
+        "sky-arrive": ("Your transitions, mapped", 0.185),
+        "route": ("Find the way to any request (Pro)", 0.81),
+        # Booth's band is the top of the screen: the caption waits half a beat past Mixed In (on 18), when the band
+        # has moved on and its top is clear, so it never sits on Up Next's name.
+        "booth-mix": ("Your next mix, mid-set (Pro)", 0.075, dict(at=(18, 0.5))),
+    }),
+    # The iPad's Star Map at Fit has names nearly everywhere, so the drop runs without a caption; Jot's sits on the
+    # sheet's empty foot, centred on the sheet; the route's waits until the map has framed the route (from 16's
+    # downbeat), when the foot of the map is clear.
+    "ipad": dict(captionSize=0.046, lockup=0.15, captions={
+        "jot-flames": ("Never lose a mix that worked", 0.64, dict(x=0.412, width=0.4, until=(9, 1))),
+        "onesong-glasshouse": ("See where every song leads", 0.22),
+        "route": ("Find the way to any request (Pro)", 0.85, dict(at=(16, 0.5))),
+        "booth-mix": ("Your next mix, mid-set (Pro)", 0.76),
+    }),
+}
+
 # The store's raw frames stand in for takes not shot yet: (file, crop, taps in its pixels by shot).
 PROMO_RAW = os.environ.get("PROMO_RAW", "build/storeshots/raw")
 STANDIN = {
@@ -202,8 +226,45 @@ def main(device, raw, out):
         name = os.path.splitext(os.path.basename(s.get("movie") or s.get("still") or ""))[0]
         if s["place"] == "sky" and name in washes:
             s.update(washes[name])
+    lockup = dict(at=bar(21), **d["lockup"])
+    caption = d["caption"]
+    full = os.environ.get("FRAMED") != "1"
+    if full:
+        # Full screen (App Review 2.3.4, the 1.0.1 rejection of 2026-12-02: "framing around the video screen capture").
+        # Every shot is the whole take filling the frame: no floated screen, no sky round it, no feathered bars. A
+        # caption sits only where its screen has room, so it never covers what the app is doing; a screen with no
+        # room runs without one. "(Pro)" stays on every Pro feature's shot (Guideline 2.3.2).
+        f = FULL[device]
+        k = max(W / rw, H / rh)
+        oy = (H - rh * k) / 2
+        for s in shots:
+            name = os.path.splitext(os.path.basename(s.get("movie") or s.get("still") or ""))[0]
+            if s is shots[-1]:
+                name = "ringout"
+            s["crop"] = whole
+            s["place"] = "bleed"
+            for key in ("wash", "washAt", "swell", "mask"):
+                s.pop(key, None)
+            words, y, *more = f["captions"].get(name, (None, None))
+            opts = more[0] if more else {}
+            s["caption"] = words
+            if y is not None:
+                s["captionY"] = y
+            if "at" in opts:
+                s["captionAt"] = bar(*opts["at"])
+            if "until" in opts:
+                s["captionEnd"] = bar(*opts["until"])
+            for key in ("x", "width"):
+                if key in opts:
+                    s["caption" + key.capitalize()] = opts[key]
+            if name in ("jot-flames", "song"):
+                s.pop("move", None)    # the iPad's pushes were onto a floated screen; full screen holds the device's view
+            if name == "set-kiln":
+                s["move"] = dict(a=bar(20), b=bar(21), **{"from": 1.0}, to=1.1, x=W / 2, y=oy + rows_y * k, ease="inout")
+        lockup["y"] = f["lockup"]
+        caption = dict(caption, size=f["captionSize"])
     cuts = dict(size=d["size"], fps=30, duration=DURATION, sky=d["sky"], touch=d["touchRadius"], screen=d["screen"],
-                caption=d["caption"], shots=shots, lockup=dict(at=bar(21), **d["lockup"]), fadeOut=[DURATION - 0.9, DURATION])
+                caption=caption, shots=shots, lockup=lockup, fadeOut=[DURATION - 0.9, DURATION], full=full)
     with open(out, "w") as f:
         json.dump(cuts, f, indent=1)
     print(f"{len(shots)} shots, {DURATION} s: {out}")

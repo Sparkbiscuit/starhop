@@ -5,6 +5,8 @@
 # The takes: Tools/video/take.sh on the release build records them to its build/video/raw/<device>/; copy them (each
 # .mov with its .yavg.txt) to this checkout's build/video/raw/<device>/, with the stills of the static bars (a plain
 # launch on the same build, demo library: onesong-glasshouse.png). RAW=<dir> reads them from elsewhere.
+# Full screen (App Review 2.3.4): every shot is the whole capture, with captions only where the screen has room
+# (preview_cuts.py, FULL). FRAMED=1 cuts the floated version, which App Review rejects.
 # Out: build/video/preview/starhop-preview-<device>.mp4 (H.264 High 4.0 at 12 Mbps at most, 30 fps, AAC 256 kbps stereo,
 # as App Store Connect takes previews).
 set -euo pipefail

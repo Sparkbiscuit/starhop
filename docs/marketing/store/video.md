@@ -40,6 +40,15 @@ Nick on the first cuts: "They could be a little bit more polished ... a little m
 
 **Passed 2026-12-01, late night,** and filed as `video/app-preview-iphone-69.mp4` (886 × 1920, 12 MB) and `video/app-preview-ipad-13.mp4` (1200 × 1600, 16 MB), 29.5 s each. Nick's go was for the polished cut ("flex ... and then go for it"). Two app-side items the frames show go to art-gaps.md for after 1.0.1: 16, the fader's cap over the key code, and 17, Booth's rows over the reason line on Mixed In for four frames. The takes keep the demo's old long titles (the library's four were shortened after, 5de3b91); none is cut in any frame.
 
+**Full screen for 1.1 (2026-12-02).** App Review rejected 1.0.1 under Guideline 2.3.4: the preview "includes framing around the video screen capture of the app". Previews must be the capture itself, full screen, with text overlays allowed. The same takes are now cut full screen (`preview_cuts.py`, `FULL`; `FRAMED=1` still cuts the floated version, for the site or social only):
+- Every shot is the whole capture filling the frame. There's no floated screen, no nebula round it and no feathered bars at the end.
+- A cut is a zoom through on the beat: the old shot pushes in 5% over its last 0.12 s, and the new one settles from 105% over 0.3 s, with a shutter. Both always fill the frame.
+- Captions sit straight on the screen, only where it has room, with the same faint shadow. A screen with no room runs without one: on the iPhone the song page, One Song and the set; on the iPad the song page, the map's drop (names nearly everywhere at Fit) and the set. "(Pro)" stays on Find a Path and Booth (Guideline 2.3.2).
+- Booth's caption on the iPhone waits half a beat past Mixed In, so it never sits on Up Next's name on the band. The iPad's route caption waits until the map has framed the route. Jot's leaves a beat after Save, before the sheet closes onto the map.
+- The lockup sits in the map's clear sky under its bar, over the 45% dim.
+- The poster frame stays at 12 s: the Star Map, captioned on the iPhone.
+
+
 ### The takes
 
 Each take is recorded by `Tools/video/take.sh [--no-build] <phone|ipad> <take> -- <flags>` on the demo store, which adds `-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopAppearance dark`, takes the shots lock, makes a throwaway launch, records, and reports the sync flash, beat 0 and the longest gap. Copy each take to `build/video/raw/<device>/` in the art director's worktree. Check the iPad is in portrait first: take.sh records whatever orientation it was left in.

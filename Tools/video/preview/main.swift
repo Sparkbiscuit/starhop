@@ -1,6 +1,9 @@
 // The App Preview's film (docs/marketing/store/storyboard/app-preview-v3.pdf): the takes the take director recorded,
-// each screen floating on the app's own nebula at 82% with its caption on the sky above it, the Star Map full bleed,
-// then the ring-out: the map pulls back under the lockup and the frame fades with the music.
+// each the whole screen filling the frame, a cut a zoom through on the beat, the captions straight on the screen where
+// it has room for them; then the ring-out: the map pulls back under the lockup and the frame fades with the music.
+// Full screen since 2026-12-02: App Review rejected 1.0.1 under 2.3.4 for "framing around the video screen capture",
+// which was the floated screen on the nebula. FRAMED=1 in preview_cuts.py still cuts that version, which only
+// the site or social may use.
 //
 //   build/video/preview-film <cuts.json>  |  ffmpeg -f rawvideo -pix_fmt bgra -s WxH -r 30 -i - ...
 //
@@ -24,6 +27,8 @@ struct Cuts: Decodable {
     let fadeOut: [Double]
     /// A touch's radius, a share of the frame's width: a fingertip at the screen's scale (0.036 on the phone).
     let touch: Double?
+    /// Full screen (App Review 2.3.4): every shot fills the frame, and a cut is a zoom through from one to the next.
+    let full: Bool?
 }
 /// Where a floated screen sits: `width` of the frame, its top at `top` of the frame's height; the corner a share of
 /// its width.
@@ -62,6 +67,18 @@ struct Shot: Decodable {
     let washAt: [Double]?
     /// Times the sky swells with the shot's colour (Mixed In).
     let swell: [Double]?
+    /// Where the caption's centre sits, a share of the frame's height (the full-screen cut: the part of its screen with
+    /// room for it).
+    let captionY: Double?
+    /// When the caption arrives, if not at the shot's start (Booth on the phone: once Mixed In has moved the band on,
+    /// so the caption never sits on Up Next's name).
+    let captionAt: Double?
+    /// The caption's centre across the frame and its widest line, shares of the frame's width, when it sits on a part
+    /// of the screen and not the whole (the iPad's Jot: on the sheet's empty foot).
+    let captionX: Double?
+    let captionWidth: Double?
+    /// When the caption is gone, if before the shot's end (Jot: before its sheet closes onto the map's names).
+    let captionEnd: Double?
 }
 struct Lockup: Decodable { let at, y, cap: Double }
 
@@ -312,12 +329,36 @@ func drawBleed(_ s: Shot, _ img: CGImage?, _ t: Double, k: Double, a: Double) {
     ctx.endTransparencyLayer(); ctx.restoreGState()
 }
 
+/// Full screen, a cut is a zoom through (the social cut's move, on the app's own capture): the old shot pushes in
+/// 5% over its last 0.12 s and the new one settles from 105% over 0.3 s, crossing in 80 ms on the beat, with a
+/// shutter while they move. Both always fill the frame, so nothing but the app is ever on screen.
+func drawThrough(_ os: Shot, _ oImg: CGImage?, _ ns: Shot, _ nImg: CGImage?, _ t: Double, _ b: Double) {
+    let kOut = { (u: Double) in 1 + 0.05 * easeIn(ramp(u, b - 0.12, b)) }
+    let kIn = { (u: Double) in 1.05 - 0.05 * easeOutQuint(ramp(u, b, b + 0.3)) }
+    let x = smooth(ramp(t, b - 0.03, b + 0.05))
+    if x < 0.999 { drawBleedShutter(os, oImg, t, k: kOut, a: 1, moving: t > b - 0.12) }
+    if x > 0.001 { drawBleedShutter(ns, nImg, max(t, ns.start), k: kIn, a: x, moving: t < b + 0.3) }
+}
+func drawBleedShutter(_ s: Shot, _ img: CGImage?, _ t: Double, k: (Double) -> Double, a: Double, moving: Bool) {
+    let n = moving ? blurN : 1
+    ctx.saveGState(); ctx.setAlpha(a); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+    for i in 0..<n {
+        let ti = n == 1 ? t : t + (Double(i) / Double(n - 1) - 0.5) * shutter
+        ctx.saveGState(); ctx.setAlpha(1 / Double(i + 1)); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        drawBleed(s, img, t, k: k(ti), a: 1)
+        ctx.endTransparencyLayer(); ctx.restoreGState()
+    }
+    ctx.endTransparencyLayer(); ctx.restoreGState()
+}
+
 /// The caption a word at a time from `t0`: each word rises a third of its size into place over 0.42 s, 45 ms after the
 /// one before, then holds; `out` fades the whole caption.
-func caption(_ ctx: CGContext, _ s: String, centreY: Double, t0: Double, t: Double, out: Double) {
+func caption(_ ctx: CGContext, _ s: String, centreX: Double? = nil, maxWidth: Double? = nil, centreY: Double, t0: Double,
+             t: Double, out: Double) {
     guard out > 0.001 else { return }
     let size = fw * cuts.caption.size, f = face(size), lh = size * cuts.caption.lineHeight
-    let ls = captionLines(s, f, fw * cuts.caption.maxWidth)
+    let cx = centreX ?? fw / 2
+    let ls = captionLines(s, f, maxWidth ?? fw * cuts.caption.maxWidth)
     var y = centreY - Double(ls.count) * lh / 2 + lh / 2 + CTFontGetCapHeight(f) / 2
     let space = width(" ", f)
     var w = 0
@@ -325,7 +366,7 @@ func caption(_ ctx: CGContext, _ s: String, centreY: Double, t0: Double, t: Doub
     ctx.setShadow(offset: CGSize(width: 0, height: -size * 0.04), blur: size * 0.14, color: CGColor(gray: 0, alpha: 0.4))
     for l in ls {
         let words = l.split(separator: " ").map(String.init)
-        var x = fw / 2 - width(l, f) / 2
+        var x = cx - width(l, f) / 2
         for word in words {
             let p = easeOutQuint(ramp(t, t0 + Double(w) * 0.045, t0 + Double(w) * 0.045 + 0.42))
             let a = smooth(ramp(t, t0 + Double(w) * 0.045, t0 + Double(w) * 0.045 + 0.22)) * out
@@ -408,7 +449,8 @@ for n in span {
             if q <= 0 { drawScreenShot(ns, nImg, t, pose: { _ in Pose() }, moving: false) }
             else { morph(screen: ns, nImg, screenAt: max(t, ns.start), bleed: os, oImg, bleedAt: t, q: q) }
         case (false, false):
-            drawBleed(t < b ? os : ns, t < b ? oImg : nImg, t, k: 1, a: 1)
+            if cuts.full == true { drawThrough(os, oImg, ns, nImg, t, b) }
+            else { drawBleed(t < b ? os : ns, t < b ? oImg : nImg, t, k: 1, a: 1) }
         }
     } else {
         let img = await shotImage(s, t)
@@ -440,15 +482,16 @@ for n in span {
     // Captions: the one leaving fades in the 0.12 s before its cut; the next arrives a word at a time from the beat.
     for (j, sh) in shots.enumerated() {
         guard let cap = sh.caption, !cap.isEmpty, t >= sh.start - 0.01 else { continue }
-        let end = j + 1 < shots.count ? shots[j + 1].start : cuts.duration
+        let end = sh.captionEnd ?? (j + 1 < shots.count ? shots[j + 1].start : cuts.duration)
         guard t < end else { continue }
         // Into a morph the caption leaves before the window starts to grow, so it never sits on the app's own title;
         // out of one it waits until the window has pulled back clear of it.
         let intoBleed = j + 1 < shots.count && !isSky[j + 1] && isSky[j]
         let fromBleed = j > 0 && !isSky[j - 1] && isSky[j]
         let leave = intoBleed ? 1 - smooth(ramp(t, end - 0.30, end - 0.18)) : 1 - smooth(ramp(t, end - 0.14, end - 0.02))
-        caption(ctx, cap, centreY: fh * (sh.place == "bleed" ? cuts.caption.bleed : cuts.caption.sky),
-                t0: sh.start + (fromBleed ? 0.24 : 0), t: t, out: leave)
+        caption(ctx, cap, centreX: sh.captionX.map { fw * $0 }, maxWidth: sh.captionWidth.map { fw * $0 },
+                centreY: fh * (sh.captionY ?? (sh.place == "bleed" ? cuts.caption.bleed : cuts.caption.sky)),
+                t0: sh.captionAt ?? (sh.start + (fromBleed ? 0.24 : 0)), t: t, out: leave)
     }
     if t >= cuts.lockup.at {
         let a = smooth(ramp(t, cuts.lockup.at, cuts.lockup.at + 0.45))
