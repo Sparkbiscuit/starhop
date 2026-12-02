@@ -27,7 +27,7 @@ A shared share card (share-card.md) carries a link. Tapped by someone with Starh
 - **Never in the link:** notes, ratings, play counts, dates, file names, anything about the sender. Links carry the technique only, since it's the shape of the mix, not an opinion of it.
 - **Size:** a 12-song set is about 900 bytes of fragment; 100 songs about 6 KB. Past 100 songs the link carries the first 100 and `"m": <how many more>`.
 
-**The message** with the card becomes `shareCard.message` "Made with Starhop: " and the link. Stories and TikTok drop the text, as before; Messages, AirDrop and Mail keep it. The campaign link (pt=129157358) moves to the web page's badge, with `ct=sharepage`.
+**The message** with the card becomes `shareCard.message` "Made with Starhop: " and the link. Stories and TikTok drop the text, as before; Messages, AirDrop and Mail keep it. The campaign link (pt=129157358) moves to the web page's badge, with `ct=sharelink`.
 
 **Universal link:** christoforakis.com's `apple-app-site-association` claims `/starhop/s` (and anything under it) for the app; the lead's part, with the site deploy.
 
@@ -69,7 +69,7 @@ Opening the link (or tapping it in Messages with Starhop installed) opens a shee
 - The sky full bleed, as the hero's.
 - **The map,** left 58% of a 1200 px column: starmap.js draws the shared stars at their `p` places with the path lit, in a box 4:3, the stars framed with 6% at every side. starmap.js gains `StarMap.draw(canvas, chart)`, taking a chart object in its own shape (stars with place and colour, links), so the page builds the chart from the payload and the hero keeps fetching starmap.json. The pointer light works as on the hero.
 - **The words,** right 42%, top-aligned with the map: the name 40 px semibold, the summary 18 px at 70% white, then the rows as the card's (key in its colour, title, BPM), 16 px, 28 px apart, 12 at most with "and 9 more" after. Each title links to its song on Apple Music (`music.apple.com/song/<am>`) when the link carries an ID; no underline until hover, and on touch the whole row is the link.
-- **Under the rows,** 32 px down: "Open this in Starhop to add it to your library." 16 px, and under it Apple's "Download on the App Store" badge (site/img/app-store-badge.svg, unaltered, 40 px tall) linking to the store with `pt=129157358&ct=sharepage&mt=8`.
+- **Under the rows,** 32 px down: "Open this in Starhop to add it to your library." 16 px, and under it Apple's "Download on the App Store" badge (site/img/app-store-badge.svg, unaltered, 40 px tall) linking to the store with `pt=129157358&ct=sharelink&mt=8`.
 
 **Phone (700 px and under):** one column, 20 px margins: the name, the summary, the map 4:3 full width, the rows, the line and the badge. The badge sits above the fold at 390 × 844 only if the set is short; it isn't pinned.
 
