@@ -35,7 +35,8 @@ final class SampleSkyTests: StarhopUITestCase {
             XCTAssertTrue(byID(app, "sample.useMine").exists, "Use My Songs in \(title)'s toolbar")
             attachShot("sample-\(tab.lowercased())", settle: 0.3)
         }
-        place(app, "Star Map").tap()
+        // iPad: ⌘1. On iPadOS 27.2 the sidebar's rows carry no label of their own (their words are a text inside).
+        if isPad { app.typeKey("1", modifierFlags: .command) } else { place(app, "Star Map").tap() }
         waitFor(byID(app, "map.more"), "the Star Map's More", settle: 1)
 
         // Leave the Sample: at once, no question, back to the welcome.
@@ -57,12 +58,15 @@ final class SampleSkyTests: StarhopUITestCase {
     /// item on it: on the page, further down it, or in its More menu (iPhone).
     @MainActor
     func testSongPageHasNoPlayOrShare() throws {
-        let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopSong", "Glasshouse")
+        // From the Library, as the other Song launches are: over the Star Map on iPad the inspector follows the
+        // map's own song, and the map's view coming in a moment later took it back from Glasshouse.
+        let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopSection", "library", "-StarhopSong", "Glasshouse")
         let showOnMap = app.buttons["Show in Star Map"].firstMatch
         waitFor(showOnMap, "Glasshouse's Song, with Show in Star Map", settle: 2)
-        let title = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Glasshouse")).firstMatch
-        XCTAssertTrue(title.exists, "Song is on Glasshouse")
         let window = app.windows.firstMatch.frame
+        let titles = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Glasshouse"))
+            .allElementsBoundByIndex
+        XCTAssertTrue(titles.contains { !isPad || $0.frame.minX > window.midX }, "Song is on Glasshouse")
         if isPad {
             XCTAssertGreaterThan(showOnMap.frame.minX, window.midX, "Song in the inspector, at the window's trailing edge")
         } else {
@@ -131,6 +135,78 @@ final class SampleSkyTests: StarhopUITestCase {
         waitFor(save, "a path from the map's song to \(target)", settle: 1)
         XCTAssertTrue(to.label.contains(target), "To is \(target): \(to.label)")
         XCTAssertFalse(byID(app, "plans.close").exists, "no plans sheet once the path shows")
+    }
+
+    /// iPad: a transition of the sample in the inspector. `-StarhopTransition` finds it in the sample once its songs
+    /// are in (it had looked in the person's empty library and opened nothing). Opened from the Star Map, there's
+    /// no song to go back to and nothing shares from a sample, so the inspector's top row isn't drawn at all, not
+    /// left as an empty band: the editor starts right under the bar.
+    @MainActor
+    func testTransitionInTheInspector() throws {
+        try XCTSkipUnless(isPad, "the inspector is iPad's; iPhone opens a transition as a sheet")
+        let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopTransition", "Glasshouse|Low Orbit")
+        let editor = byID(app, "transition.editor")
+        waitFor(editor, "Glasshouse into Low Orbit in the inspector", settle: 1.5)
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(editor.frame.minX, window.midX, "the editor in the inspector, at the window's trailing edge")
+        let from = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Glasshouse")).allElementsBoundByIndex
+            .first { $0.frame.minX >= editor.frame.minX - 1 }
+        let fromFrame = try XCTUnwrap(from?.frame, "Glasshouse at the top of the inspector's editor")
+        XCTAssertFalse(byID(app, "inspector.backToSong").exists, "no way back: it was opened from the Star Map")
+        XCTAssertFalse(byID(app, "transition.share").exists, "no Share in the sample")
+        // The bar over the inspector: the lowest navigation bar across its column.
+        let barBottom = app.navigationBars.allElementsBoundByIndex
+            .filter { $0.frame.maxX > editor.frame.minX && $0.frame.minX < editor.frame.maxX }
+            .map(\.frame.maxY).max() ?? window.minY
+        print("SAMPLE INSPECTOR: bar bottom \(barBottom), editor \(editor.frame), Glasshouse \(fromFrame)")
+        // Glasshouse's name sits under its cover, 111 pt under the bar with no row over the editor (starhop-ipad13,
+        // 2026-12-02); an empty 44 pt row would push it to about 155.
+        XCTAssertLessThan(fromFrame.minY - barBottom, 135, "no empty row over the editor (Glasshouse at \(fromFrame.minY), the bar ends at \(barBottom))")
+        // The bar over the One Song map, beside the sidebar and the inspector, still says it's the sample.
+        expectSampleInTheBar(app, "beside the sidebar and the inspector")
+        attachShot("sample-transition", settle: 0.3)
+    }
+
+    /// iPad upright with the sidebar open, where the Star Map's bar had left its title out for room (the art
+    /// director's gate, 2026-12-02, starhop-ipad13): every root's bar still says "Sample sky", the Star Map's from
+    /// its own title items, with Go to Song and then the view control giving way to the bar's overflow menu first.
+    @MainActor
+    func testEveryRootIsMarkedUprightBesideTheSidebar() throws {
+        try XCTSkipUnless(isPad, "the sidebar beside the roots is iPad's")
+        let app = try launch(.empty, "-StarhopSample", "YES", "-StarhopMapMode", "keys", portrait: true)
+        // Asked of the buttons: a query over every element of the sky timed out once on the 13-inch iPad upright.
+        waitFor(app.buttons["sample.useMine"].firstMatch, "Use My Songs on the Star Map", settle: 2.5, timeout: 40)
+        // A first launch upright opens with the sidebar showing (SidebarTests); bring it in if it didn't.
+        if sidebarEnd(app) < 40 {
+            app.buttons["Show Sidebar"].firstMatch.tap()
+            pause(1.5)
+        }
+        XCTAssertGreaterThan(sidebarEnd(app), 200, "the sidebar is open beside the roots")
+        expectSampleInTheBar(app, "on the Star Map")
+        attachShot("sample-upright-map", settle: 0.3)
+        connectKeyboard(app)
+        for (key, name) in [("2", "library"), ("5", "sets")] {
+            app.typeKey(key, modifierFlags: .command)
+            pause(1.5)
+            expectSampleInTheBar(app, "on \(name)")
+            attachShot("sample-upright-\(name)", settle: 0.3)
+        }
+    }
+
+    /// "Sample sky" in the detail's bar (not the sidebar's), on screen.
+    @MainActor
+    private func expectSampleInTheBar(_ app: XCUIApplication, _ place: String, file: StaticString = #filePath, line: UInt = #line) {
+        let start = sidebarEnd(app)
+        let marks = app.staticTexts.matching(NSPredicate(format: "label == %@", "Sample sky")).allElementsBoundByIndex
+        let inBar = marks.filter { $0.frame.minX >= start && $0.frame.maxY < 120 && $0.isHittable }
+        XCTAssertFalse(inBar.isEmpty, "Sample sky in the bar \(place): \(marks.map(\.frame))", file: file, line: line)
+    }
+
+    /// Where the sidebar ends, or 0 with it away.
+    @MainActor
+    private func sidebarEnd(_ app: XCUIApplication) -> CGFloat {
+        let sidebar = app.collectionViews["Sidebar"].firstMatch
+        return sidebar.exists ? max(0, sidebar.frame.maxX) : 0
     }
 
     /// Nothing that plays and nothing that shares, anywhere on screen: a play button ("Play Preview", "Preview",
