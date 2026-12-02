@@ -219,8 +219,9 @@ final class VoiceControlTests: StarhopUITestCase {
 
     @MainActor
     func testPlansAndAbout() throws {
-        let app = try walkLaunch(.nicks, "-StarhopPro", "free", "-StarhopPlans", "upgrade")
-        // It opens once the library is in, which under a loaded machine took more than 20 seconds.
+        let app = try walkLaunch(.madeUp, "-StarhopPro", "free", "-StarhopPlans", "upgrade")
+        // It opens once the library is in: the made-up library, as PlansScreenTests have it (Nick's, on the free
+        // plan, now and then never showed it within 45 seconds).
         waitFor(byID(app, "plans.title"), "the plans screen", settle: 1, timeout: 45)
         var ax = try axElements(app, "vc-plans")
         XCTAssertTrue(try element(ax, label: "Restore Purchases").isButton)

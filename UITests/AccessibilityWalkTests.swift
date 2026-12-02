@@ -117,7 +117,7 @@ final class AccessibilityWalkTests: StarhopUITestCase {
     }
 
     @MainActor func testWalkPlansAndAbout() throws {
-        let app = try walkLaunch(.nicks, "-StarhopPro", "free", "-StarhopPlans", "upgrade")
+        let app = try walkLaunch(.madeUp, "-StarhopPro", "free", "-StarhopPlans", "upgrade")
         waitFor(byID(app, "plans.title"), "the plans screen", settle: 1, timeout: 45)
         waitForPrices(app)
         try walk(app, "plans")
