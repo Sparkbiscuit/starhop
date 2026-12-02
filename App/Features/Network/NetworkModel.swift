@@ -1813,7 +1813,9 @@ final class NetworkModel {
             box, visible: MapSize(width: cardSize.width, height: cardSize.height), margin: fitMargin,
             maximumZoom: fitMaximumZoom
         ).zoom
-        let room = band.insetBy(dx: 30, dy: 0)
+        // The lit stars sit 30 pt in from the sides and 24 pt from the band's top and bottom, so a name under the
+        // lowest star clears the list (the art director's gate, 2026-12-01).
+        let room = band.insetBy(dx: 30, dy: 24)
         let horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
         let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
         let scale = min(1.2, max(numbered ? 0 : 0.65, min(horizontal, vertical)))
