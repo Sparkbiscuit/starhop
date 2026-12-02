@@ -26,10 +26,13 @@ No streaks, goals, levels or totals since the start. It's a week of work, said p
 
 All type has the captions' faint shadow, as on the share card.
 
+**Room above the footer** (the gate, 2026-12-02): the best new mix keeps at least 24 pt between the bottom of its last line and "Made with"'s cap top. When it needs more room (three lines under what else, the long-title demo), the count, what else and the best new mix rise together and the map band's bottom rises with them, still 24 pt above the count's cap top. The title, the dates, the band's top and the footer never move. The best new mix takes at most three lines, stepping down to 15 pt before a fourth (`WeekCardColumn`).
+
 **The map band** is the share card's layers (StarMapSnapshot), framed on the whole library at Fit:
 - **Every star and line,** dimmed to 25%.
 - **This week's new stars and transitions** at full strength: stars in their key colours, transitions lit as a path in their keys' colours with the lane at 3×.
-- **Names:** the best new mix's two stars only.
+- **Names:** the best new mix's two stars only, whole on one line or broken onto two, never cut with "…"; a name that won't go in two isn't drawn (map-larger-text.md, on every card's still sky). Never smaller than at 1×, as on the pair card: the whole library frames at about 0.6×, where they measured 7 pt (the gate, 2026-12-02), so the camera zooms out until they fit between the margins at 11 pt (`CardCamera`'s `namesKeepSize`).
+- **The night and the sky** are the share card's own layers (`CardSky`). The whole library zooms far out (the picture at about 0.17× against a path card's 0.5×), so the night's dust keeps a path card's size and spacing there, not shrunk with the chart (the gate, 2026-12-02: at the chart's zoom it went under a pixel and the card sat on flat black). A long set's card gets the same.
 
 A first week, where everything is new, is all lit, and that's the point.
 

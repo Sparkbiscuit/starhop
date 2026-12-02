@@ -974,7 +974,7 @@
       }
     },
     "booth.bars" : {
-      "comment" : "Booth, Up Next's how line: the transition's length in bars.",
+      "comment" : "Booth, Up Next's how line: the transition's length in bars. A no-break space joins the number and the word, so a line never breaks between them.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -983,13 +983,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld bar"
+                  "value" : "%lld bar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld bars"
+                  "value" : "%lld bars"
                 }
               }
             }

@@ -3,8 +3,15 @@ import SwiftUI
 
 /// A card's sky, back to front (share-card.md, Layers): the night; the nebula and the dust, unmasked; the
 /// lane, at three times the Star Map's strength; the chart with the path lit, masked so the stars fall back
-/// behind the type; and the names of `names`' stars, or none.
+/// behind the type; and the names of `names`' stars, or none. Every card draws these, the week card too: its
+/// whole library zooms far out, so the night's dust keeps a path card's size and spacing there (`dustZoom`).
 struct CardSky: View {
+    /// The least zoom the night's dust is drawn at on a card: about where a path card draws its sky (Velvet Static to
+    /// Tidewater's picture is at 0.49), so its stars are 0.5 to 1.2 pt across, one to each 1,000 pt². A card
+    /// zoomed out further, the week card's whole library at 0.17 or a long set at 0.14, keeps that dust rather than
+    /// shrinking it under a pixel to a flat black ground (the art director's gate on the week card, 2026-12-02).
+    static let dustZoom: CGFloat = 0.5
+
     let model: NetworkModel
     /// The map band: the chart is at full strength inside it.
     let band: CGRect
@@ -16,9 +23,7 @@ struct CardSky: View {
         ZStack(alignment: .topLeading) {
             Color.nightNavy
                 .overlay(alignment: .topLeading) {
-                    StarMapSky(model: model)
-                        .environment(\.displayScale, ShareCard.scale * skyScale)
-                        .scaleEffect(skyScale, anchor: .topLeading)
+                    StarMapSky(model: model, outputScale: skyScale, minimumZoom: Self.dustZoom)
                 }
             StarMapChart(model: model, layer: .atmosphere, outputScale: skyScale)
             StarMapChart(model: model, layer: .chart, outputScale: skyScale)

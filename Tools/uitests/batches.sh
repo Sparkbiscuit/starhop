@@ -25,7 +25,7 @@ TABLE='
 AccessibilityEvidenceTests 400   600
 AuditTests                 100   200
 BoothLiveActivityTests     165    10
-BoothTests                 100   200
+BoothTests                 130   200
 DynamicTypeTests            60   120
 EditingTests               190   380
 EverySongTests              30    60
@@ -61,6 +61,7 @@ SmokeTests                  90   180
 SprintTests                100   200
 StarhopLinkTests             5     5
 VoiceOverTests              40    80
+WeekCardTests               40    80
 WholeFileTests              25    50
 '
 SKIP='StarhopUITestCase'     # the base class: it has no tests of its own
