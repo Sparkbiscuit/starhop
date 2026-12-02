@@ -46,14 +46,15 @@ struct TransitionRow: View {
                     .frame(width: 44, height: 44)
                 Group {
                     if stacked {
-                        self.stacked
+                        column(accessibilitySize: true)
                     } else {
                         // As it's always been while the names fit beside the key, BPM and rating; else the
-                        // facts go under names that wrap (docs/design/whole-names.md).
-                        WholeNamesFit {
-                            regular
+                        // facts go under names that wrap (docs/design/whole-names.md). A credit left out under
+                        // the names is left out beside them too, and doesn't count against them.
+                        WholeNamesFit(credits: [WholeCreditCheck(text: other.display.artists, font: .system(size: artistSize))]) { leftOut in
+                            regular(leavingOutArtists: leftOut.contains(0))
                         } stacked: {
-                            factsBelow
+                            column(accessibilitySize: false)
                         }
                     }
                 }
@@ -113,17 +114,16 @@ struct TransitionRow: View {
     }
 
     /// The names and the words, then the key, BPM and rating trailing.
-    private var regular: some View {
+    private func regular(leavingOutArtists: Bool) -> some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: other.display.title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                Text(verbatim: other.display.artists)
-                    .font(.system(size: artistSize))
+                WholeCredit(other.display.artists, font: .system(size: artistSize))
                     .foregroundStyle(.ink2)
-                    .lineLimit(1)
+                    .wholeIdealWidth(ignored: leavingOutArtists)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     marks
                     words(wrapping: false)
@@ -138,48 +138,38 @@ struct TransitionRow: View {
         }
     }
 
-    /// A name too long to sit beside the facts: the title whole over the artists (two lines, else left out),
-    /// the marks and the words in whole clauses, then the key, BPM and rating on a line of their own.
-    private var factsBelow: some View {
-        VStack(alignment: .leading, spacing: 2) {
+    /// One column, in the order every row reads (the gate, 2026-12-02): the title whole, the artists in two lines
+    /// or none, the key, BPM and rating as a line of words, then the marks and the words in whole clauses. At
+    /// accessibility sizes the words wrap rather than cut, so nothing pushes the inspector past its edges (the
+    /// 360pt inspector at AX5).
+    private func column(accessibilitySize: Bool) -> some View {
+        VStack(alignment: .leading, spacing: accessibilitySize ? 6 : 2) {
             WholeTitle(other.display.title, weight: .semibold)
                 .foregroundStyle(.primary)
             WholeCredit(other.display.artists, font: .system(size: artistSize))
                 .foregroundStyle(.ink2)
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                marks
-                words(wrapping: false, wholeClauses: true)
-            }
-            HStack(spacing: 8) {
-                SongRowFacts(song: other)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                SongFactsLine(song: other)
                 starAndRating
             }
-            .padding(.top, 4)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// Accessibility sizes: everything in one column, wrapping rather than cut, so nothing pushes the
-    /// inspector past its edges (the 360pt inspector at AX5).
-    private var stacked: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            WholeTitle(other.display.title, weight: .semibold)
-                .foregroundStyle(.primary)
-            Text(verbatim: other.display.artists)
-                .font(.system(size: artistSize))
-                .foregroundStyle(.ink2)
-            SongRowFacts(song: other)
-            ViewThatFits(in: .horizontal) {
+            .padding(.top, accessibilitySize ? 0 : 2)
+            if accessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        marks
+                        words(wrapping: true)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        marks
+                        words(wrapping: true)
+                    }
+                }
+            } else {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     marks
-                    words(wrapping: true)
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    marks
-                    words(wrapping: true)
+                    words(wrapping: false, wholeClauses: true)
                 }
             }
-            starAndRating
         }
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -161,12 +161,20 @@ final class JotAnywhereTests: StarhopUITestCase {
     func testJotKeepsNamesWhole() throws {
         let typedTitle = "Tidewater (Extended Night Version) Live at Kiln"
         let typedArtist = "Juno Ardell & Sable Coast"
-        for size in [TextSize.standard, .ax1] {
-            let name = size == .standard ? "default" : "ax1"
+        for size in wholeNamesSizes {
+            let name = size.shotName
             let chips = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "Glasshouse|Tidewater", textSize: size)
             waitFor(byID(chips, "jot.save"), "Jot's Save, with both songs in (\(name))", settle: 2)
             try assertNamesWhole(chips, [LongNames.glasshouse, LongNames.glasshouseArtists, LongNames.tidewater, LongNames.tidewaterArtists],
                                  on: "Jot's chips (\(name))")
+            // Mashup's word never breaks ("Mashu / p" at AX1): one line, as tall as Into's key beside it.
+            let mashup = byID(chips, "jot.mashup")
+            let key = byID(chips, "jot.key")
+            if mashup.exists, key.exists {
+                XCTAssertLessThanOrEqual(mashup.frame.height, key.frame.height + 1,
+                                         "Mashup on one line (\(name)): \(mashup.frame) beside the key's \(key.frame)")
+                XCTAssertTrue(chips.windows.firstMatch.frame.contains(mashup.frame), "Mashup whole on screen (\(name)): \(mashup.frame)")
+            }
             attachShot("whole-names-jot-chips-\(name)")
             chips.terminate()
 

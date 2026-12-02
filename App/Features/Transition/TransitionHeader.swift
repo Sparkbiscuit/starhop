@@ -42,39 +42,44 @@ struct TransitionHeader: View {
 
     var body: some View {
         if wraps {
-            stacked(creditLines: nil)
+            stacked
         } else {
-            WholeNamesFit {
+            // A credit left out in the stacked header doesn't count against the side-by-side one.
+            WholeNamesFit(credits: [
+                WholeCreditCheck(text: from.display.artists, font: .caption),
+                WholeCreditCheck(text: to.display.artists, font: .caption),
+            ]) { leftOut in
                 SideBySide(seam: Self.seam) {
-                    side(from, layout: .beside)
-                    side(to, layout: .beside)
+                    side(from, layout: .beside(leavingOutArtists: leftOut.contains(0)))
+                    side(to, layout: .beside(leavingOutArtists: leftOut.contains(1)))
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
                 .overlay(alignment: .top) { hop }
                 // Just under the line, between the two arts.
                 .overlay(alignment: .top) { star.offset(y: artSize / 2) }
             } stacked: {
-                stacked(creditLines: 2)
+                stacked
             }
         }
     }
 
     /// From over To, the hop running down between them.
-    private func stacked(creditLines: Int?) -> some View {
+    private var stacked: some View {
         VStack(spacing: 0) {
-            side(from, layout: .stacked(creditLines: creditLines))
+            side(from, layout: .stacked)
             stackedHop
-            side(to, layout: .stacked(creditLines: creditLines))
+            side(to, layout: .stacked)
         }
     }
 
     // MARK: - A song
 
     private enum SideLayout {
-        /// Half the header: the title and the artists two lines each at most, as `SideBySide` measures them.
-        case beside
-        /// The header's width: the title whole, the artists in `creditLines` (nil: every line they need).
-        case stacked(creditLines: Int?)
+        /// Half the header: the title and the artists two lines each at most, as `SideBySide` measures them; the
+        /// artists not measured where they're left out anyway.
+        case beside(leavingOutArtists: Bool)
+        /// The header's width: the title whole, the artists in two lines or none.
+        case stacked
     }
 
     private func side(_ song: Song, layout: SideLayout) -> some View {
@@ -85,15 +90,16 @@ struct TransitionHeader: View {
             } label: {
                 VStack(spacing: 2) {
                     switch layout {
-                    case .beside:
+                    case let .beside(leavingOutArtists):
                         WholeTitle(song.display.title, style: .subheadline, weight: .semibold, idealLines: 2)
                             .foregroundStyle(Color.primary)
                         WholeCredit(song.display.artists, font: .caption, idealLines: 2)
                             .foregroundStyle(Color.ink2)
-                    case let .stacked(creditLines):
+                            .wholeIdealWidth(ignored: leavingOutArtists)
+                    case .stacked:
                         WholeTitle(song.display.title, style: .subheadline, weight: .semibold)
                             .foregroundStyle(Color.primary)
-                        WholeCredit(song.display.artists, font: .caption, lines: creditLines)
+                        WholeCredit(song.display.artists, font: .caption)
                             .foregroundStyle(Color.ink2)
                     }
                     ViewThatFits(in: .horizontal) {
@@ -120,7 +126,8 @@ struct TransitionHeader: View {
 
     @ViewBuilder
     private func facts(_ song: Song) -> some View {
-        KeyBadge(song.effectiveKey, size: .small, songID: song.id)
+        // A line of words, not a column: the code at its own width, so the pair sits centred.
+        KeyBadge(song.effectiveKey, size: .small, songID: song.id, inLine: true)
         BPMText(song.effectiveBPM)
             .font(.caption.monospacedDigit())
     }

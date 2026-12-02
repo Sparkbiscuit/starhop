@@ -36,8 +36,8 @@ final class EditingTests: StarhopUITestCase {
     /// over Into. Shots: `<device>-whole-names-transition-<size>`.
     @MainActor
     func testTransitionHeaderKeepsNamesWhole() throws {
-        for size in [TextSize.standard, .ax1] {
-            let name = size == .standard ? "default" : "ax1"
+        for size in wholeNamesSizes {
+            let name = size.shotName
             let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopTransition", "Tidewater|Glasshouse",
                                  textSize: size)
             waitForTransitionEditor(app)

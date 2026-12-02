@@ -33,3 +33,16 @@ struct SongRowFacts: View {
         }
     }
 }
+
+/// The same facts as a line of words under a row's names (docs/design/whole-names.md, the gate): the key code at
+/// its own width from the names' leading edge, then the BPM, with no columns kept. A row's rating follows it there.
+struct SongFactsLine: View {
+    let song: Song
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            KeyBadge(song.effectiveKey, songID: song.id, inLine: true)
+            BPMText(song.effectiveBPM, style: .row)
+        }
+    }
+}

@@ -270,7 +270,14 @@ struct MixCheckSummary: View {
     }
 }
 
-/// Lays out complete candidates at the offered width. A reason beside a band includes the band in its budget.
+/// Lays out complete candidates at the offered width: the first, in `ReasonClauseSelection`'s order, that fits in
+/// `lines` lines, else the last. A reason beside a band includes the band in its budget.
+///
+/// No `ForEach`: SwiftUI's async renderer resolves a `ViewThatFits`'s children during layout, off the main thread, and
+/// a `ForEach` there runs its main-actor content closure from that thread, which stopped the app (Jot's Into list,
+/// 2026-12-02; WholeCredit has the story). Every candidate's text is made here in `body`, on the main actor, and
+/// chained into nested two-child `ViewThatFits` (`firstThatFits`), so the renderer only ever meets `Text`, `AnyView`
+/// and `ViewThatFits`, with no closure of ours left to call.
 struct MixCheckReason: View {
     let clauses: MixCheckText.Clauses
     let lines: Int
@@ -279,14 +286,9 @@ struct MixCheckReason: View {
     var reasonColor: Color? = nil
 
     var body: some View {
-        let candidates = ReasonClauseSelection.candidates(reasons: clauses.reasons, basis: clauses.basis)
+        let texts = ReasonClauseSelection.candidates(reasons: clauses.reasons, basis: clauses.basis).map(text)
         MixCheckReasonHeight {
-            ViewThatFits(in: .vertical) {
-                ForEach(candidates.indices, id: \.self) { index in
-                    Text(text(candidates[index]))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            Self.firstThatFits(texts[...])
             Text(verbatim: Array(repeating: "M", count: max(1, lines)).joined(separator: "\n"))
                 .fixedSize()
                 .hidden()
@@ -294,6 +296,21 @@ struct MixCheckReason: View {
         }
         .font(font)
         .lineLimit(nil)
+    }
+
+    /// The first text, with the rest behind it: a `ViewThatFits` of two takes the first where it fits in the height
+    /// it's offered and otherwise the second, so nested they take the first that fits and the last when none does,
+    /// as one `ViewThatFits` over them all would.
+    private static func firstThatFits(_ texts: ArraySlice<AttributedString>) -> AnyView {
+        guard let first = texts.first else { return AnyView(EmptyView()) }
+        let candidate = Text(first)
+            .fixedSize(horizontal: false, vertical: true)
+        guard texts.count > 1 else { return AnyView(candidate) }
+        let rest = firstThatFits(texts.dropFirst())
+        return AnyView(ViewThatFits(in: .vertical) {
+            candidate
+            rest
+        })
     }
 
     private func text(_ clauses: [String]) -> AttributedString {
