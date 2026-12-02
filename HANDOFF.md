@@ -94,9 +94,10 @@ Nick, Dec 1 at night: "I'd like to fold it into 1.0.1, and ship it ASAP." So 1.0
      - It measured 18 ms for the render and about 0.6 s cold, from loading to PNG. Time tap-to-sheet on a real phone.
      - First look, mock beside build (`build/codex/cmp-route.png`, `cmp-set.png`): the type matches closely. The path draws smaller than the mock, with two names under their stars. The set's lit path is much dimmer than the mock's rainbow, so the lane or the route's glow may not be drawing at full strength. That's for the art director's gate.
    - **Your part:** review the diff against the spec, then verify, Release builds for iOS and the Mac, and the UI tests (the new share test, plus SetTests or wherever the set menu is driven). Commit on `share-card`, merge it into `release-1.0.1`, and hand the art director its gate (its handoff, 3.2).
+   - **Simplified (new lead, Dec 1):** nothing ships without all three pieces, so once the card's diff is verified, `share-card` goes straight into main (release-1.0.1 is its ancestor) and the gate and the shoot run on main. Gate fixes land on main. One branch, not three.
    - **The campaign link's provider token isn't known yet.** It's one constant, `ShareCard.providerToken` (or what Codex named it). While it's empty the card's message carries the plain store link, so a build without it still works. Fill it from App Store Connect: App Analytics, Campaigns, the link generator's `pt=`. That needs Nick signed in to App Store Connect in the browser.
    - It doesn't have to appear in the previews or screenshots. The art director decides whether a screenshot earns it.
-2. **Upload an internal TestFlight build** of the merged main for Nick to try: the new Booth and star as soon as they pass, then again with the card. You may do this without asking: run `Tools/release/upload-testflight.sh`, which runs the default verify gate first, and put the What to Test in `Tools/release/whats-to-test.txt`.
+2. **One store build, not three.** A `--store` build also lands in the Internal TestFlight group (1171 did), so it's both Nick's TestFlight build and the one App Review gets. Skip the interim internal-only uploads: once the code is final, run `upload-testflight.sh --store` from a detached `build/release-wt`, with What to Test in `Tools/release/whats-to-test.txt`. A fix after that is another `--store` build with a higher number. Screenshots and previews are metadata, so the binary doesn't wait for the shoot.
 3. **The take director is built** and on release-1.0.1, on App Preview v3's beat map at 126 BPM (`docs/marketing/store/video.md`, "The take director", has the launch lines and v3's bars). It's a DEBUG-only `-StarhopTake` that makes the app perform each preview take on the beat, with a 50 ms white flash two beats before beat 0 for the edit to sync on. `Tools/video/take.sh` records one take.
    - If the art director wants the booth-mix cap timed differently, it's `faderTravel` in `BoothCrossfader`'s `.takeDirector` call (0.15 s now).
 
@@ -127,7 +128,7 @@ Nick, Dec 1 at night: "I'd like to fold it into 1.0.1, and ship it ASAP." So 1.0
   - Give it a worktree of its own, a spec file, exact files and house rules, and tell it not to commit.
   - **Its sandbox can't run `Tools/verify.sh`** (the lock is in the main checkout's build/) and can't build with the default module caches. So it type-checks, and you run verify, review the diff and commit.
   - Today it built the rating star, Booth v3.1 and the site's map, each in one pass from a spec. Keep taste and review with Claude.
-- **Claude budget:** not a constraint for this sprint. Nick has a limit reset to use (Dec 1). Still give rote code to Codex: it runs in parallel and keeps your context for review and taste.
+- **Claude budget:** not a constraint for this sprint. Nick has a limit reset to use (Dec 1). Still give rote code to Codex: it runs in parallel and keeps your context for review and taste. The Nov 16 model routing (Sonnet and Haiku subagents to save usage) and the usage-pacing memory are off for this sprint; pick the model that fits the job, Opus or Fable for reviews and taste.
 
 ## Branches and worktrees
 
@@ -213,7 +214,7 @@ These are from Nick and are still standing. The project memory, which Claude Cod
 - **`Tools/compiler-guard.py`** runs as a watcher, started by the hook in `.claude/settings.json`. Leave it and `build/compiler-guard.pid` alone.
 - **The Mac Debug build shares a container with Nick's TestFlight app:** always pass `-StarhopScratch YES`. `-StarhopDemoStore YES` is also scratch.
 - **Shots of Nick's real library** may be used for a gate in build/. Anything that ships or leaves the machine uses the demo library.
-- **Merges:** never merge into a checkout while verify runs there, and nobody commits to main during an upload, archive or verify. Run `Tools/cleanup-worktrees.sh` after every merge, and check `df` before starting agents.
+- **Merges:** never merge into a checkout while verify runs there. Uploads run from a detached worktree (`git worktree add --detach build/release-wt origin/main`, then `upload-testflight.sh` there), so commits to main in the main checkout don't touch a running upload; only that worktree must stay still. Run `Tools/cleanup-worktrees.sh` after every merge, and check `df` before starting agents.
 - Don't keep work in `/private/tmp`.
 
 ## Environment

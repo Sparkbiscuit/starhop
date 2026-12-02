@@ -1,18 +1,6 @@
 # Release
 
-Adapt Lagoon Air's scripts:
-- `/Users/nichris/Desktop/Lagoon Air/Tools/release/`: `archive.sh`, `upload-testflight.sh`, `asc.py`, `common.sh`, `version.sh`, `privacy-uses.json`
-- `/Users/nichris/Desktop/Lagoon Air/docs/release.md`
-
-Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Game Center parts. Don't edit anything in the Lagoon Air folder.
-
-**Drop** `check-variant.py`, `scan-bundle.sh`, `adhoc.sh`, `install-ipad.sh`, `catalog-report.py` and the Game Center code in `asc.py`, and remove `archive.sh`'s calls to them.
-
-**Settings to change:**
-- `common.sh` and `asc.py` keep sourcing `~/.appstoreconnect/lagoonair.env`: it's the same team key. Don't open, print or copy it.
-- Set `BUNDLE_ID=com.christoforakis.starhop`, `SCHEME=Starhop` and `PROJECT=Starhop.xcodeproj`.
-- `APP_ID`: Lagoon Air hard-codes its own (6822121420). Starhop's comes from a new read-only `asc.py check`, which looks the app up by bundle ID once Nick has created the record.
-- **Build number:** the plain commit count, with no variant digit.
+The scripts in `Tools/release/` came from Lagoon Air's (Nov 15) and are Starhop's own now; `Tools/release/README.md` has their options. Build number: the commit count. App ID: `asc.py check` looks it up by bundle ID.
 
 ## What the scripts do
 
@@ -40,9 +28,11 @@ Copy them into `Tools/release/` here and strip the variants, tvOS, ad hoc and Ga
 | Step | Who |
 |---|---|
 | App ID, iCloud container, app record | Done 2026-11-15 by Claude at Nick's go (Apple ID 6835251078) |
-| Capabilities, subscription products, App Store metadata, submitting for review | Nick, or Claude when he asks in chat |
+| Capabilities, products, App Store metadata, every App Store Connect and portal setting | Claude, without asking; tell Nick afterwards (his rule, 2026-11-18) |
 | Archive, validate, upload internal TestFlight builds, set What to Test | Claude (Nick's yes, 2026-11-15) |
-| External TestFlight, App Review | Claude prepares; Nick says yes first |
+| A `--store` build | Claude, once Nick has said yes for that version (1.0: Nov 29; 1.0.1: Dec 1). It lands in Internal TestFlight too |
+| External TestFlight, App Review submission | Claude prepares; Nick says yes first (1.0.1's is given; ask manual or automatic release) |
+| Sign-ins, agreements, attestations, contact fields | Nick |
 
 **Submitting a version with new in-app products.** A version's own Add for Review puts only the version in the draft. The first subscription, its subscription group and the first non-consumable have to go in the same submission: open each one's page (Subscriptions, the group, In-App Purchases) and use its Add for Review into that version's draft. Before Submit for Review, open the draft and check it lists the version and every product. For 1.0 that was five items: the version, Pro Yearly, Pro Monthly, the Starhop Pro group and Pro Lifetime.
 

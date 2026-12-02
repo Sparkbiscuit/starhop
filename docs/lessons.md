@@ -2,7 +2,7 @@ date | what happened, with the numbers | the rule that follows | who it binds | 
 
 # Lessons
 
-One row per lesson, in the format on line one. Anyone appends to Inbox (at most three lines per job). The session that runs the day moves up to three Inbox lines to Live with their rung, retires one, and drops the rest with a reason. A lesson broken twice moves up a rung.
+One row per lesson, in the format on line one. Anyone appends to Inbox (at most three lines per job). Inbox is the working list: nobody has to curate it into Live, and the Live/Inbox split is kept only for history. A lesson broken twice gets enforced by a script or a test, not more words.
 
 ## Live
 
