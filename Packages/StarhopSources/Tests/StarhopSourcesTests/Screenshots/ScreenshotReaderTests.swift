@@ -285,6 +285,27 @@ struct ScreenshotLineTests {
         ScreenshotRows.rows(in: page).map { PasteLine.song(title: $0.title, artist: $0.artist) }
     }
 
+    @Test("Numbered tracks with a duration keep the artist below the title as its own field")
+    func numberedTitleOverArtist() {
+        let tracks: [(cells: [(String, CGFloat)], contrast: Double)] = [
+            ([("1", 60), ("Kalimba Rain", 130), ("3:41", 940)], 1),
+            ([("Tunde Akin", 130)], 0.6),
+            ([("2. Night Bus Home", 60), ("5:48", 940)], 1),
+            ([("Odd Harbour", 130)], 0.6),
+            ([("03 Copper Skyline", 60), ("4:05", 940)], 1),
+            ([("2 Many DJs", 130)], 0.6),
+        ]
+        let rows = ScreenshotRows.rows(in: page(tracks, step: 56))
+        let songs = ScreenshotSongs(pages: [rows])
+        let expected = [
+            "Kalimba Rain - Tunde Akin", "Night Bus Home - Odd Harbour", "Copper Skyline - 2 Many DJs",
+        ]
+        #expect(songs.songs.map(\.line) == expected)
+        #expect(songs.parsedNotes(linkInOrder: false).refs.map(\.raw) == expected)
+        #expect(rows.allSatisfy { !$0.mayBeReversed })
+        #expect(lines(page(Array(tracks.prefix(2)), step: 56)) == ["Kalimba Rain - Tunde Akin"])
+    }
+
     @Test("A line with no artist is a song only when its row shows a track: a number, a length, a key or BPM")
     func aloneIsNotASong() {
         let menu = ["Give a Friend Two Weeks of Pro", "Support", "Privacy Policy", "Terms of Use", "Restore Purchases", "Redeem Code"]

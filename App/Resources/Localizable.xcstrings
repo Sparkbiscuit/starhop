@@ -6509,6 +6509,18 @@
         }
       }
     },
+    "pairCard.titleWithoutNames" : {
+      "comment" : "The pair card's question when the song titles won't fit in three lines.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will these mix?"
+          }
+        }
+      }
+    },
     "pasteNotes.done.ideas" : {
       "comment" : "Paste Notes: under the headline, lines saved to Ideas.",
       "extractionState" : "manual",

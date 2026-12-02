@@ -230,7 +230,7 @@ struct MixBandWord: View {
             let wraps = dynamicTypeSize.isAccessibilitySize
             Text(title)
                 .font(font.weight(.semibold))
-                .lineLimit(wraps ? nil : 1)
+                .lineLimit(nil)
                 .fixedSize(horizontal: !wraps, vertical: true)
                 .foregroundStyle(MixCheckText.color(result.band))
         }
@@ -238,24 +238,19 @@ struct MixBandWord: View {
 }
 
 /// The band line, as Booth draws it (docs/design/booth.md; rows.md, 2 and 3): the band's word semibold in its
-/// colour, ": ", then the reason in `ink2`, "Should work: 125 to 126 BPM (+0.8%), 10A to 10A". Up to `lines`
-/// lines (at least three at accessibility sizes), ending in an ellipsis past that, and asking for its full
-/// height, so a row that proposes one line's height can't clip it (desk 2026-11-18-mixcheck). Read by
-/// VoiceOver as one element: "Should work. 125 to 126 BPM …".
+/// colour, ": ", then the reason in `ink2`, "Should work: 125 to 126 BPM (+0.8%), 10A to 10A". The row
+/// takes the full height of the reason at its available width. VoiceOver reads both as one element.
 struct MixCheckSummary: View {
     let result: MixCheckResult
     let from: Song
     let to: Song
-    var lines = 2
     var font: Font = .footnote
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.self) private var environment
 
     var body: some View {
         Text(Self.text(result, from: from, to: to, font: font, in: environment))
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? max(3, lines) : lines)
-            .truncationMode(.tail)
+            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))
@@ -297,7 +292,6 @@ struct LibraryFitMark: View {
                 Text(verbatim: MapText.status(transition))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Color.ink2)
-                    .lineLimit(1)
                     .fixedSize()
             }
         } else {

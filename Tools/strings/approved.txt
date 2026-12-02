@@ -932,6 +932,7 @@ pairCard.name
 pairCard.proven
 pairCard.share
 pairCard.title
+pairCard.titleWithoutNames
 
 # The sample sky (docs/design/sample-sky.md, Words), the art director's words, 2026-12-01.
 sample.explore

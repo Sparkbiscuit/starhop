@@ -331,17 +331,15 @@ private struct SongTryNext: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
-                            // Two lines for the title beside the key and BPM: in the iPad's inspector one line
-                            // was predicted cut at the larger sizes ("Glass Elevator", the audit, 2026-11-28).
                             Text(verbatim: other.display.title)
                                 .font(.body.weight(.semibold))
                                 .foregroundStyle(Color.primary)
-                                .lineLimit(stacked ? nil : 2)
                             Text(verbatim: other.display.artists)
                                 .font(.system(size: artistSize))
                                 .foregroundStyle(Color.ink2)
-                                .lineLimit(stacked ? nil : 1)
                         }
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if !stacked {
                             SongRowFacts(song: other)
@@ -351,12 +349,7 @@ private struct SongTryNext: View {
                     if stacked {
                         SongRowFacts(song: other)
                     }
-                    // The whole reason at accessibility sizes, where three lines cut it in the inspector's narrow
-                    // column (the bookmarks agent's audit, 2026-11-18).
-                    MixCheckSummary(
-                        result: suggestion.result, from: song, to: other,
-                        lines: stacked ? 8 : 2
-                    )
+                    MixCheckSummary(result: suggestion.result, from: song, to: other)
                         .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

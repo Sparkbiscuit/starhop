@@ -325,11 +325,14 @@ enum OneLineReading {
         var maxY: CGFloat
         /// The line has a length, a BPM or a key on it besides its words (`ScreenshotRows.showsTrack`).
         var showsTrack: Bool
+        /// The title's left edge on a numbered row with a duration at the right.
+        var artistEdge: CGFloat?
+        var artist: Cell?
     }
 
     static func rows(lines: [Line], tolerance: CGFloat) -> [ScreenshotRow]? {
         // Each line's text: its cells that are words, joined; and whether the rest of the line shows a track.
-        let candidates: [(cell: Cell, showsTrack: Bool)] = lines.compactMap { line in
+        let candidates: [(cell: Cell, showsTrack: Bool, artistEdge: CGFloat?, explicitNumber: Bool)] = lines.compactMap { line in
             let words = line.cells.filter { $0.kind == .text || $0.kind == .number }
             guard let first = words.first else { return nil }
             var cell = first
@@ -340,16 +343,23 @@ enum OneLineReading {
                 cell.confidence = words.map(\.confidence).min() ?? first.confidence
                 cell.isTruncated = words.last?.isTruncated ?? false
             }
-            return (cell, ScreenshotRows.showsTrack(on: line, title: first))
+            // A number at the left and a length past the words are tracklist columns. The text under
+            // this title can be an artist, even when Vision read the title and number as one cell.
+            let separatedNumber = first.kind == .number && words.count > 1
+            let explicitNumber = separatedNumber || first.text.firstMatch(of: /^\d{1,3}[.)]/) != nil
+            let hasDuration = line.cells.contains { $0.kind == .duration && $0.minX >= cell.maxX }
+            let titleEdge = separatedNumber ? words[1].minX : first.minX
+            let artistEdge = hasDuration && ScreenshotText.listNumber(cell.text) != nil ? titleEdge : nil
+            return (cell, ScreenshotRows.showsTrack(on: line, title: first), artistEdge, explicitNumber)
         }
-        guard candidates.count >= 3 else { return nil }
         let bodyHeight = median(candidates.map(\.cell.height))
         // Titles of the page (a note's title) are taller than its lines.
         let body = candidates.filter { $0.cell.height <= bodyHeight * 1.5 }
         let numbered = body.map(\.cell).filter { ScreenshotText.listNumber($0.text) != nil }
         let dashed = body.map(\.cell).filter { ScreenshotText.dashSplit(ScreenshotText.listNumber($0.text)?.rest ?? $0.text) != nil }
-        let isNumbered = Double(numbered.count) >= Double(body.count) * 0.5 && numbered.count >= 3
-            && increasingShare(numbered.compactMap { ScreenshotText.listNumber($0.text)?.number }) >= 0.6
+        let isNumbered = body.contains { $0.explicitNumber && $0.artistEdge != nil }
+            || (Double(numbered.count) >= Double(body.count) * 0.5 && numbered.count >= 3
+                && increasingShare(numbered.compactMap { ScreenshotText.listNumber($0.text)?.number }) >= 0.6)
         let isDashed = Double(dashed.count) >= Double(body.count) * 0.5 && dashed.count >= 3
         guard isNumbered || isDashed else { return nil }
 
@@ -357,15 +367,23 @@ enum OneLineReading {
         let widest = body.map(\.cell.maxX).max() ?? 0
         var entries: [Entry] = []
         var previous: Cell?
-        for (cell, showsTrack) in body {
+        for (cell, showsTrack, artistEdge, _) in body {
             defer { previous = cell }
             let parts = ScreenshotText.listNumber(cell.text)
             let gap = previous.map { cell.minY - $0.maxY } ?? .infinity
             let follows = gap < bodyHeight * 0.6
+            if isNumbered, let last = entries.last, let edge = last.artistEdge, last.artist == nil, artistEdge == nil,
+               previous?.frame == last.cell.frame, gap > -last.cell.height * 0.3, gap < last.cell.height * 0.75,
+               cell.minX >= edge - tolerance, cell.minX <= edge + last.cell.height * 2.6, cell.kind == .text,
+               !ScreenshotText.isSentence(cell.text), !ScreenshotText.endsList(cell.text) {
+                entries[entries.count - 1].artist = cell
+                entries[entries.count - 1].maxY = cell.maxY
+                continue
+            }
             if isNumbered, parts == nil {
                 // Unnumbered in a numbered list: a wrapped line (indented past the numbers, right under its
                 // line) carries on the entry; anything else is a header.
-                if follows, cell.minX > numberedX + tolerance, !entries.isEmpty {
+                if follows, cell.minX > numberedX + tolerance, let last = entries.last, last.artist == nil {
                     entries[entries.count - 1].append(cell)
                 }
                 continue
@@ -379,13 +397,19 @@ enum OneLineReading {
             if cell.kind == .chrome { continue }
             entries.append(Entry(
                 text: parts?.rest ?? cell.text, cell: cell, number: parts?.number, confidence: cell.confidence,
-                isTruncated: cell.isTruncated, maxX: cell.maxX, maxY: cell.maxY, showsTrack: showsTrack
+                isTruncated: cell.isTruncated, maxX: cell.maxX, maxY: cell.maxY, showsTrack: showsTrack,
+                artistEdge: artistEdge
             ))
         }
         var rows: [ScreenshotRow] = []
         for (index, entry) in entries.enumerated() {
             if ScreenshotText.endsList(entry.text) { break }
-            if let split = ScreenshotText.dashSplit(entry.text) {
+            if let artist = entry.artist {
+                rows.append(ScreenshotRow(
+                    title: entry.text, artist: ScreenshotText.artistOnly(artist.text), isTruncated: entry.isTruncated,
+                    textConfidence: min(entry.confidence, artist.confidence)
+                ))
+            } else if let split = ScreenshotText.dashSplit(entry.text) {
                 rows.append(ScreenshotRow(
                     title: split.0, artist: split.1, mayBeReversed: true, isTruncated: entry.isTruncated,
                     textConfidence: entry.confidence

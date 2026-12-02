@@ -24,15 +24,16 @@ struct PairCardLayout {
         reasonLines = Self.reason(card.reasons, basis: card.basis, font: StarMapFont.systemFont(ofSize: 17, weight: .regular))
         verdictCap = StarMapFont.systemFont(ofSize: 34, weight: .semibold).capHeight
         // From 24 pt under the question's last baseline to 24 pt above the verdict's cap top.
-        let top = ShareCardLayout.titleBaseline + CGFloat(questionLines.count - 1) * ShareCardLayout.titlePitch + 24
+        let top = ShareCardLayout.titleBaseline + CGFloat(max(0, questionLines.count - 1)) * ShareCardLayout.titlePitch + 24
         let bottom = Self.verdictBaseline - verdictCap - 24
         band = CGRect(x: 0, y: top, width: ShareCard.size.width, height: bottom - top)
     }
 
-    /// The question on one line if it fits; else broken after the first song, so the second reads whole on the
-    /// second line ("Will Glasshouse" over "mix into Low Orbit?"). A song too long even so is cut at its end with
-    /// an ellipsis, and the rest of its line, the question mark too, stays.
+    /// The question on one line if it fits, otherwise broken after the first song in the localized question.
+    /// Either part can take the third line. If the names need more room, use the question without names.
     private static func question(from a: String, to b: String) -> [String] {
+        let a = a.split(whereSeparator: \.isNewline).joined(separator: " ")
+        let b = b.split(whereSeparator: \.isNewline).joined(separator: " ")
         let font = StarMapFont.systemFont(ofSize: 24, weight: .bold)
         let whole = String(localized: .pairCardTitle(a, b))
         if CardText.fits(whole, font: font) { return [whole] }
@@ -40,15 +41,24 @@ struct PairCardLayout {
         let markA = "\u{E000}"
         let markB = "\u{E001}"
         let template = String(localized: .pairCardTitle(markA, markB))
-        guard let rangeA = template.range(of: markA), let rangeB = template.range(of: markB) else { return [whole] }
-        let aFirst = rangeA.lowerBound < rangeB.lowerBound
-        let split = aFirst ? rangeA.upperBound : rangeB.upperBound
-        let head = template[..<split].trimmingCharacters(in: .whitespaces)
-        let tail = template[split...].trimmingCharacters(in: .whitespaces)
-        return [
-            fitted(head, mark: aFirst ? markA : markB, name: aFirst ? a : b, font: font),
-            fitted(tail, mark: aFirst ? markB : markA, name: aFirst ? b : a, font: font),
-        ]
+        if let rangeA = template.range(of: markA), let rangeB = template.range(of: markB) {
+            let aFirst = rangeA.lowerBound < rangeB.lowerBound
+            let split = aFirst ? rangeA.upperBound : rangeB.upperBound
+            let head = template[..<split].trimmingCharacters(in: .whitespaces)
+                .replacingOccurrences(of: aFirst ? markA : markB, with: aFirst ? a : b)
+            let tail = template[split...].trimmingCharacters(in: .whitespaces)
+                .replacingOccurrences(of: aFirst ? markB : markA, with: aFirst ? b : a)
+            if let first = questionPart(head, font: font), let second = questionPart(tail, font: font),
+               first.count + second.count <= 3 {
+                return first + second
+            }
+        }
+        return CardText.wrapped(String(localized: .pairCardTitleWithoutNames), font: font, limit: 3) ?? []
+    }
+
+    private static func questionPart(_ text: String, font: Any) -> [String]? {
+        if CardText.fits(text, font: font) { return [text] }
+        return CardText.wrapped(text, font: font, limit: 2)
     }
 
     /// The reason in up to three lines, built from its clauses (pair-card.md, The verdict and the reason): the
@@ -83,19 +93,6 @@ struct PairCardLayout {
         }
         return lines
     }
-
-    /// `line` with `name` in place of `mark`, the name cut at its end with an ellipsis until the line fits.
-    private static func fitted(_ line: String, mark: String, name: String, font: Any) -> String {
-        let full = line.replacingOccurrences(of: mark, with: name)
-        if CardText.fits(full, font: font) { return full }
-        var cut = name
-        while !cut.isEmpty {
-            cut.removeLast()
-            let candidate = line.replacingOccurrences(of: mark, with: cut.trimmingCharacters(in: .whitespaces) + "…")
-            if CardText.fits(candidate, font: font) { return candidate }
-        }
-        return line.replacingOccurrences(of: mark, with: "…")
-    }
 }
 
 /// The pair card (pair-card.md): the share card's sky, type and footer, for two songs and the mix check's
@@ -123,6 +120,8 @@ struct PairCardView: View {
                 Text(verbatim: layout.questionLines[index])
                     .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(Color.ink1)
+                    .lineLimit(nil)
+                    .fixedSize()
                     .onCardBaseline(ShareCardLayout.titleBaseline + CGFloat(index) * ShareCardLayout.titlePitch)
             }
             verdict

@@ -123,10 +123,13 @@ final class TryNextWriter {
         case .worthATry: band = .worthATry
         default: return nil
         }
-        guard let word = MixCheckText.band(pick.result) else { return nil }
+        guard let word = MixCheckText.bandWord(pick.result) else { return nil }
+        let clauses = MixCheckText.reasonClauses(pick.result, from: pick.from, to: pick.into).all
+        let reason = clauses.joined(separator: ", ")
         return TryNextSnapshot.Pair(
             from: song(pick.from), into: song(pick.into), band: band,
-            bandWord: String(localized: word), reason: MixCheckText.line(pick.result, from: pick.from, to: pick.into)
+            bandWord: String(localized: word), reason: reason.prefix(1).uppercased() + reason.dropFirst(),
+            reasonClauses: clauses
         )
     }
 

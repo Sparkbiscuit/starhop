@@ -156,19 +156,28 @@ private struct TryNextMedium: View {
                     .layoutPriority(1)
             }
             Spacer(minLength: 6)
-            // The band, with its trick as Jot's badge writes it, then " · " and the reason, cut at its tail
-            // (the Lock Screen's how line has the same separator). VoiceOver reads the widget's own label.
-            HStack(spacing: 0) {
-                BandWord(pair: pair)
-                    .fixedSize()
-                Text(verbatim: " \u{00B7} " + pair.reason)
-                    .font(TryNextType.line)
-                    .foregroundStyle(Color.ink2)
-                    .truncationMode(.tail)
-            }
-            .lineLimit(1)
+            reasonLine
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// Keep as many leading clauses as the widget's line holds. A legacy reason is one indivisible line.
+    private var reasonLine: some View {
+        let clauses = pair.reasonClauses ?? (pair.reason.isEmpty ? [] : [pair.reason])
+        return ViewThatFits(in: .horizontal) {
+            ForEach(clauses.indices.reversed(), id: \.self) { index in
+                let detail = clauses.prefix(through: index).joined(separator: ", ")
+                HStack(spacing: 0) {
+                    BandWord(pair: pair)
+                    Text(verbatim: " \u{00B7} " + detail.prefix(1).uppercased() + detail.dropFirst())
+                        .font(TryNextType.line)
+                        .foregroundStyle(Color.ink2)
+                }
+                .fixedSize()
+            }
+            BandWord(pair: pair)
+                .fixedSize()
+        }
     }
 }
 

@@ -47,7 +47,7 @@ struct CardCameraTests {
         "Tidewater into Night Ferry", usual: 1.328215, (355.994804, 27.359330, 55), (193.370538, 182.826336, 62)
     )
 
-    private static func frame(_ pair: Pair, pairCard: Bool = true) -> CardCamera.Framing {
+    private static func frame(_ pair: Pair, band: MapRect = Self.band, pairCard: Bool = true) -> CardCamera.Framing {
         CardCamera.frame(
             box: pair.box, usual: pair.usual, names: pair.names, band: band, margin: margin,
             zoomsOutFreely: pairCard, namesKeepSize: pairCard
@@ -56,7 +56,7 @@ struct CardCameraTests {
 
     /// Whether, at `framing`, the stars sit 30 pt in from the band's sides and 24 pt from its top and bottom, and
     /// the names, as drawn (`nameScale` times the card's zoom), between the card's margins.
-    private static func fits(_ pair: Pair, _ framing: CardCamera.Framing) -> Bool {
+    private static func fits(_ pair: Pair, _ framing: CardCamera.Framing, band: MapRect = Self.band) -> Bool {
         let slack = 1e-9
         return pair.names.allSatisfy { name in
             let x = band.midX + framing.scale * pair.usual * (name.star.x - framing.center.x)
@@ -107,6 +107,22 @@ struct CardCameraTests {
         #expect(framing.nameScale == 1)
         #expect(framing == Self.frame(pair, pairCard: false))
         #expect(Self.fits(pair, framing))
+    }
+
+    @Test("A far pair fits the band below the last baseline of each question")
+    func differentQuestionHeights() {
+        let pair = Self.farPairs[0]
+        // The last baselines for one, two and three lines sit at 100, 128 and 156 pt. The verdict sets a common foot.
+        let bands = [124.0, 152.0, 180.0].map { top in
+            MapRect(x: 0, y: top, width: Self.band.width, height: Self.band.maxY - top)
+        }
+        let frames = bands.map { Self.frame(pair, band: $0) }
+        for (band, frame) in zip(bands, frames) {
+            #expect(Self.fits(pair, frame, band: band))
+            #expect(abs(frame.scale * frame.nameScale - 1) < 1e-12)
+        }
+        #expect(frames[0].scale > frames[1].scale)
+        #expect(frames[1].scale > frames[2].scale)
     }
 
     @Test("A pair its stars hold between 0.65x and 1x keeps its zoom; only its names come up to 1x")

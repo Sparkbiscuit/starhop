@@ -196,12 +196,8 @@ struct SetTransitionRow: View {
         }
     }
 
-    /// An unsaved pair the mix check has words for, two lines always, so every unsaved pair reads as one kind
-    /// (rows.md, the rows gate's fix 1). First the band's word, semibold in its colour with no colon, and Save
-    /// Transition trailing on its baseline; under it, from the band word's leading edge to the trailing
-    /// margin, the reason in `ink2`, up to two lines (three at accessibility sizes), cut at a word. Where the
-    /// band word and Save Transition don't share a line (the largest sizes), Save Transition goes under the
-    /// word.
+    /// The band's word and Save Transition lead the row, with the full reason in `ink2` below them.
+    /// Save Transition goes under the band word when the two no longer fit side by side.
     private func unsaved(_ result: MixCheckResult, line: Line) -> some View {
         let large = dynamicTypeSize.isAccessibilitySize
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -220,8 +216,11 @@ struct SetTransitionRow: View {
                 }
                 let reason = Self.sentence(MixCheckText.reason(result, from: line.from, to: line.to))
                 if !reason.isEmpty {
-                    WordCutText(text: reason, lines: large ? 3 : 2, font: .footnote)
+                    Text(verbatim: reason)
+                        .font(.footnote)
                         .setSecondaryText()
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -237,7 +236,7 @@ struct SetTransitionRow: View {
             Text(word)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(MixCheckText.color(result.band))
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .lineLimit(nil)
                 .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
         }
     }
@@ -416,68 +415,6 @@ struct SetTransitionRow: View {
             parts.append(String(localized: .setBetweenNotSaved))
         }
         return parts.map { $0.hasSuffix(".") ? $0 : $0 + "." }.joined(separator: " ")
-    }
-}
-
-/// Words that end at a word, never inside one: all of them when they fit in `lines` lines at the width
-/// offered, else as many whole words as fit, then an ellipsis ("Should work: 112 to 1…" was cut mid-number;
-/// rows.md, the rows gate's fix 1). As tall as the lines it takes.
-private struct WordCutText: View {
-    let text: String
-    let lines: Int
-    let font: Font
-
-    var body: some View {
-        LinesHigh {
-            // The longest that fits in the height offered, which is `lines` lines.
-            ViewThatFits(in: .vertical) {
-                ForEach(Self.cuts(of: text), id: \.self) { cut in
-                    Text(verbatim: cut)
-                        .font(font)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            // The height `lines` lines take in this type; drawn nowhere.
-            Text(verbatim: Array(repeating: "M", count: max(1, lines)).joined(separator: "\n"))
-                .font(font)
-                .hidden()
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// The whole text, then each shorter run of whole words with an ellipsis, down to the first word. A cut
-    /// drops the comma or colon it would end on.
-    static func cuts(of text: String) -> [String] {
-        let words = text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
-        guard words.count > 1 else { return [text] }
-        var cuts = [text]
-        for count in stride(from: words.count - 1, through: 1, by: -1) {
-            var cut = words.prefix(count).joined(separator: " ")
-            while let last = cut.last, ",;:".contains(last) { cut.removeLast() }
-            cuts.append(cut + "\u{2026}")
-        }
-        return cuts
-    }
-}
-
-/// Offers its first subview the height of its second (which is hidden), at the width it's offered, and takes
-/// the first's size: how `WordCutText` asks its `ViewThatFits` for a number of lines.
-private struct LinesHigh: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard subviews.count == 2 else { return .zero }
-        return subviews[0].sizeThatFits(offer(width: proposal.width, subviews))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 2 else { return }
-        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: offer(width: bounds.width, subviews))
-        subviews[1].place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: nil))
-    }
-
-    private func offer(width: CGFloat?, _ subviews: Subviews) -> ProposedViewSize {
-        let limit = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        // A point's grace, so lines that fit exactly aren't refused for a rounding.
-        return ProposedViewSize(width: width, height: limit + 1)
     }
 }
 
