@@ -923,6 +923,11 @@ private struct BoothWordWrap: Layout {
 /// A guess's band and reason, on Could Work's rows and an untried Up Next: one line ending at a whole clause
 /// ("ride the pitch, 126 to 130 BPM (+3.2%)"), not mid-word ("…(+3.2%), 2…"); the first clause alone
 /// truncates if it must. Two lines at accessibility sizes.
+///
+/// No `ForEach`: SwiftUI's async renderer resolves a `ViewThatFits`'s children during layout, off the main thread, and
+/// a `ForEach` there runs its main-actor content closure from that thread, which stopped the app (Jot's Into list,
+/// 2026-12-02; WholeCredit has the story). Each line is made here in `body`, on the main actor, and chained into nested
+/// two-child `ViewThatFits` (`firstThatFits`), as MixCheckReason does.
 struct BoothReasonLine: View {
     let prediction: BoothPrediction
     let size: CGFloat
@@ -936,21 +941,34 @@ struct BoothReasonLine: View {
                 .lineLimit(2)
                 .truncationMode(.tail)
         } else {
+            // Every clause, then one fewer, down to the first alone, which truncates if it must.
             let count = BoothBandLine.clauseCount(prediction)
-            ViewThatFits(in: .horizontal) {
-                ForEach((1...count).reversed(), id: \.self) { clauses in
-                    if clauses > 1 {
-                        text(clauses: clauses)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                    } else {
-                        text(clauses: 1)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                    }
+            let lines: [AnyView] = (1...count).reversed().map { clauses in
+                if clauses > 1 {
+                    AnyView(text(clauses: clauses)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false))
+                } else {
+                    AnyView(text(clauses: 1)
+                        .lineLimit(1)
+                        .truncationMode(.tail))
                 }
             }
+            Self.firstThatFits(lines[...])
         }
+    }
+
+    /// The first line, with the rest behind it: a `ViewThatFits` of two takes the first where it fits the width and
+    /// otherwise the second, so nested they take the first that fits and the last when none does, as one
+    /// `ViewThatFits` over them all would.
+    private static func firstThatFits(_ lines: ArraySlice<AnyView>) -> AnyView {
+        guard let first = lines.first else { return AnyView(EmptyView()) }
+        guard lines.count > 1 else { return first }
+        let rest = firstThatFits(lines.dropFirst())
+        return AnyView(ViewThatFits(in: .horizontal) {
+            first
+            rest
+        })
     }
 
     private func text(clauses: Int?) -> some View {
