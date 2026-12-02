@@ -76,6 +76,15 @@ struct BoothCrossfader: View {
                 #if os(iOS)
                 BoothFaderAccessibility(enabled: pick != nil && commit == nil, action: activate)
                     .accessibilitySortPriority(10)
+                    .background {
+                        // A hardware keyboard's Command-Return, as in 1.0 (VoiceOver uses the element above).
+                        Button(action: activate) { Color.clear }
+                            .buttonStyle(.plain)
+                            .allowsHitTesting(false)
+                            .disabled(pick == nil || commit != nil)
+                            .keyboardShortcut(.return, modifiers: .command)
+                            .accessibilityHidden(true)
+                    }
                 #else
                 Button(action: activate) { Color.clear }
                     .buttonStyle(.plain)

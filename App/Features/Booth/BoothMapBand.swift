@@ -73,7 +73,7 @@ struct BoothMapBand: View {
                 }
             }
         } symbols: {
-            ForEach(chart.scene.labels, id: \.index) { label in
+            ForEach(chart.scene.labels, id: \.symbolID) { label in
                 Text(verbatim: chart.titles[label.index] ?? "")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color.boothInk2)
@@ -82,7 +82,7 @@ struct BoothMapBand: View {
                     .shadow(color: .nightNavy, radius: 2)
                     .tag(StarMapSymbol.label(label.index))
             }
-            ForEach(chart.requestStops, id: \.self) { index in
+            ForEach(chart.requestStops, id: \.requestSymbolID) { index in
                 Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
                     .font(.booth(10, weight: .semibold))
                     .foregroundStyle(Color.boothInk2)
@@ -266,4 +266,9 @@ private struct MixedInHop: View, Animatable {
             StarMapRenderer.drawMixedInHop(curve, drawn: progress, highContrast: highContrast, in: &context)
         }
     }
+}
+
+private extension Int {
+    /// Unique across the band's Canvas symbols, whose labels use "label-<index>".
+    var requestSymbolID: String { "request-\(self)" }
 }

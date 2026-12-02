@@ -29,6 +29,7 @@ struct RatingStar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(.commandRating))
             .accessibilityValue(rating > 0 ? Text(.ratingSpoken(rating)) : Text(.transitionRatingNone))
+            .accessibilityAction { set(rating >= 5 ? 0 : rating + 1) }
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: set(min(rating + 1, 5))
@@ -44,7 +45,8 @@ struct RatingStar: View {
     private func tap(at location: CGPoint) {
         let dx = location.x - Self.targetRadius
         let dy = location.y - Self.targetRadius
-        guard hypot(dx, dy) <= Self.targetRadius else { return }
+        // The centre belongs to no point: a tap there (or an activation at the element's centre) does nothing.
+        guard hypot(dx, dy) <= Self.targetRadius, hypot(dx, dy) >= 4 else { return }
         let sector = RatingStarGeometry.sector
         let angle = atan2(dy, dx) + .pi / 2 + sector / 2
         let clockwise = (angle + 2 * .pi).truncatingRemainder(dividingBy: 2 * .pi)
