@@ -35,7 +35,12 @@ final class PairCardTests: StarhopUITestCase {
         waitFor(share, "Share as Image in the row's context menu", settle: 0.4, timeout: 5)
         XCTAssertTrue(share.isEnabled, "Share as Image is on, free")
         // The menu's items, top to bottom: Share as Image is the first.
-        let items = app.collectionViews.buttons.allElementsBoundByIndex.filter { $0.exists && $0.frame.height > 0 }
+        // Only the menu's own items: the buttons in Share as Image's column (on iPad the list behind is a collection
+        // view too, and its rows aren't the menu's).
+        let column = share.frame
+        let items = app.collectionViews.buttons.allElementsBoundByIndex.filter {
+            $0.exists && $0.frame.height > 0 && abs($0.frame.minX - column.minX) < 2 && abs($0.frame.width - column.width) < 2
+        }
         if let first = items.min(by: { $0.frame.minY < $1.frame.minY }) {
             XCTAssertEqual(first.label, "Share as Image", "Share as Image heads the menu")
         }

@@ -27,8 +27,10 @@ final class SampleSkyTests: StarhopUITestCase {
         attachShot("sample-map", settle: 0.5)
 
         // The Library and Sets say so too.
+        if isPad { connectKeyboard(app) }
         for (tab, title) in [("Library", "the Library"), ("Sets", "Sets")] {
-            place(app, tab).tap()
+            // iPhone: its tab. iPad: ⌘2 and ⌘5 (AppSection.sidebar's order), as KeyboardTests moves between places.
+            if isPad { app.typeKey(tab == "Library" ? "2" : "5", modifierFlags: .command) } else { place(app, tab).tap() }
             waitFor(app.staticTexts["Sample sky"].firstMatch, "\(title)'s subtitle, Sample sky", settle: 1)
             XCTAssertTrue(byID(app, "sample.useMine").exists, "Use My Songs in \(title)'s toolbar")
             attachShot("sample-\(tab.lowercased())", settle: 0.3)
