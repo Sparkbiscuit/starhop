@@ -1,6 +1,8 @@
 # Famous sets as skies
 
-A series Nick said yes to on Dec 2, 2026 ("the famous sets idea is so good... let's get right on that"). Each post is one famous DJ set's tracklist drawn as a Starhop sky: every song a star coloured by its key, every transition a line. It came from looking at @textrnr on X: a daily image account whose audience came for the look, so its app announcement landed. Ours uses the app's own output instead of generated art.
+A series Nick said yes to on Dec 2, 2026 ("the famous sets idea is so good... let's get right on that"). Each post is one famous DJ set lit as a route through that DJ's crate: every track from several of their documented sets around the same time, each a star coloured by its key, every transition they played a line. A set alone draws as a single line (Nick, Dec 2: "a typical artist's set is only what we hear, so we would only have one line... there obviously was picking going on"), so the crate shows what they were picking from, using only tracks and transitions they actually played. Never pad the crate with other artists' tracks or made-up transitions: that would be a claim about a real DJ we can't back.
+
+Real names: Nick, Dec 2, "I wouldn't put real artist names in app review stuff, but anywhere else is fine." So real artists and titles in social posts, never in the app, the store or anything for App Review. It came from looking at @textrnr on X: a daily image account whose audience came for the look, so its app announcement landed. Ours uses the app's own output instead of generated art.
 
 ## Why it works for us
 
@@ -11,8 +13,8 @@ A series Nick said yes to on Dec 2, 2026 ("the famous sets idea is so good... le
 
 ## The post
 
-- **The image:** the set's sky from the Star Map (Links or Keys view, whichever reads better for that set), 4:5 for Instagram and X, plus the set's share card when the route is the story. No logo on the sky itself; the share card already carries "Made with Starhop".
-- **The caption is the facts, plainly:** "[DJ] at [event or venue], [year]. [n] songs." One line of observation can follow if it's true and interesting ("Nine of the first ten stay within one step of 8A"). No pitch in the caption, no "AI", no exclamation marks.
+- **The image:** the crate's sky from the Star Map with the famous set lit as the route (Links or Keys view, whichever reads better), 4:5 for Instagram and X, plus the set's share card when the route is the story. No logo on the sky itself; the share card already carries "Made with Starhop".
+- **The caption is the facts, plainly:** "[DJ] at [event or venue], [year], lit through [n] tracks from [m] of their [year] sets." One line of observation can follow if it's true and interesting ("Nine of the first ten stay within one step of 8A"). No pitch in the caption, no "AI", no exclamation marks.
 - **Every post's first reply or comment** (X, Instagram) or the post body (Reddit) says what it is: "Made with Starhop, the app I'm building. Keys from Beatport." plus the short link.
 - **Accuracy:** each key and BPM comes from a named source (Beatport, Tunebat or similar), noted in the CSV. Leave a song keyless rather than guess. Never claim the DJ used Starhop or endorses it. No album art (the sky has none).
 
@@ -29,9 +31,9 @@ Nick approves the format once, on the first sky. After that, skies ride in the b
 
 ## How one is made
 
-1. **Research:** a tracklist with nearly every track identified, each song's key (as 1A to 12B) and BPM with its source, saved as `build/marketing/sets/<slug>.csv` (git-ignored). Header comment: the set's name, event, date and tracklist source.
-2. **Library:** `python3 Tools/promo/sets/make_set.py build/marketing/sets/<slug>.csv` writes `build/marketing/sets/<slug>/Starhop Demo.segue.json`: the songs, a transition for each step of the set, and the set itself in order.
-3. **Render (the art director):** launch the app's debug build in the simulator with `-StarhopDemoStore YES -StarhopDemoStoreDir build/marketing/sets/<slug>` and `-StarhopSkyBanner <png>` for the sky, or `-StarhopShareCard <png>` with the set flags for the card (App/Debug/DebugLaunch.swift lists both). The art director gates every image at phone size.
+1. **Research:** the famous set and 2 to 4 other sets by the same DJ from the same year or tour, each with nearly every track identified and each song's key (as 1A to 12B) and BPM with its source. Saved as `build/marketing/sets/<slug>.csv` and `<slug>-crate-<n>.csv` (git-ignored); header comment: the set's name, event, date and tracklist source. Sets that share tracks with the famous one connect the web best.
+2. **Library:** `python3 Tools/promo/sets/make_set.py build/marketing/sets/<slug>.csv build/marketing/sets/<slug>-crate-*.csv` writes `build/marketing/sets/<slug>/Starhop Demo.segue.json` (every track once, a transition for each step of each set, each set in order) and `route.txt` (the famous set's titles for the route flag).
+3. **Render (the art director):** launch the app's debug build in the simulator with `-StarhopDemoStore YES -StarhopDemoStoreDir build/marketing/sets/<slug>` and `-StarhopSkyBanner <png> -StarhopSkyBannerRoute "$(cat build/marketing/sets/<slug>/route.txt)"` for the sky with the set lit, or `-StarhopShareCard <png>` with the set flags for the card (App/Debug/DebugLaunch.swift lists both). The art director gates every image at phone size.
 4. **Post and log:** agents post approved skies and log each one in log.md with its short link (`x`, `ig`, or a Reddit code from site/links.txt).
 
 ## The first sets
