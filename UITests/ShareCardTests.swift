@@ -18,6 +18,9 @@ final class ShareCardTests: StarhopUITestCase {
         waitFor(byID(app, "set.flow.locked"), "the free plan's second set")
         let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Mix check")).firstMatch
         waitFor(title, "the set's title menu")
+        // The card renders ahead from when the page opens (after a 400 ms settle); give it time before the menu,
+        // whose items don't refresh while it's open.
+        Thread.sleep(forTimeInterval: 3)
         title.tap()
         // A menu inside the title menu is a UIKit menu: SwiftUI's identifiers don't reach it, so find it by its words.
         let share = app.buttons["Share"].firstMatch
@@ -26,7 +29,8 @@ final class ShareCardTests: StarhopUITestCase {
 
         let image = app.buttons["Star Map (Image)"].firstMatch
         waitFor(image, "the Star Map image export", settle: 0.4, timeout: 5)
-        XCTAssertTrue(image.isEnabled)
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: image)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, "the Star Map image is ready to share")
         let sheet = app.buttons["Set Sheet (Text)"].firstMatch
         waitFor(sheet, "the text set sheet export", settle: 0)
         XCTAssertLessThan(image.frame.minY, sheet.frame.minY, "the image is above the existing exports")

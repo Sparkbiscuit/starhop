@@ -1799,7 +1799,7 @@ final class NetworkModel {
     /// The card fits star centres into its band. Its zoom limits are relative to the chart's usual
     /// fit for these stops in the full portrait viewport. The camera draws at 1× in a virtual viewport
     /// and the caller scales the picture into the card, taking line widths, glints and labels with it.
-    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, numbered: Bool) -> CGFloat {
+    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, zoomsOutFreely: Bool) -> CGFloat {
         route = ids
         routeIndices = ids.compactMap { indexByID[$0] }
         routeProgress = Double(max(0, routeIndices.count - 1))
@@ -1818,7 +1818,7 @@ final class NetworkModel {
         let room = band.insetBy(dx: 30, dy: 24)
         let horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
         let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
-        let scale = min(1.2, max(numbered ? 0 : 0.65, min(horizontal, vertical)))
+        let scale = min(1.2, max(zoomsOutFreely ? 0 : 0.65, min(horizontal, vertical)))
         viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
         displayScale *= scale
         stillBaseZoom = usual
