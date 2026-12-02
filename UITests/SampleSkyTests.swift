@@ -191,6 +191,7 @@ final class SampleSkyTests: StarhopUITestCase {
         XCTAssertGreaterThan(sidebarEnd(app), 200, "the sidebar is open beside the roots")
         expectSampleInTheBar(app, "on the Star Map")
         attachShot("sample-upright-map", settle: 0.3)
+        goToSongStillOpens(app)
         connectKeyboard(app)
         for (key, name) in [("2", "library"), ("5", "sets")] {
             app.typeKey(key, modifierFlags: .command)
@@ -198,6 +199,45 @@ final class SampleSkyTests: StarhopUITestCase {
             expectSampleInTheBar(app, "on \(name)")
             attachShot("sample-upright-\(name)", settle: 0.3)
         }
+    }
+
+    /// Go to Song, from the bar where it has room, else from More, where it goes first when the bar is short of
+    /// room for the title (iOS 26 drops the title before any item): either way its search opens over the map, and
+    /// a tap outside puts it away.
+    @MainActor
+    private func goToSongStillOpens(_ app: XCUIApplication) {
+        let start = sidebarEnd(app)
+        let inBar = app.buttons.matching(identifier: "map.goToSong").allElementsBoundByIndex
+            .first { $0.frame.minX >= start && $0.frame.maxY < 120 && $0.isHittable }
+        print("SAMPLE GO TO SONG: \(inBar == nil ? "in More" : "in the bar")")
+        if let inBar {
+            inBar.tap()
+        } else {
+            byID(app, "map.more").tap()
+            let item = app.buttons["map.goToSong"].firstMatch
+            waitFor(item, "Go to Song in More, the bar short of room", settle: 0.5)
+            attachShot("sample-upright-more", settle: 0.2)
+            item.tap()
+        }
+        let field = app.searchFields["Title, artist, key or BPM"].firstMatch
+        waitFor(field, "Go to Song's search over the map", settle: 0.5)
+        attachShot("sample-upright-gotosong", settle: 0.2)
+        // A tap outside puts it away: on the popover's dismiss region where XCUITest offers one, else on the empty
+        // sky just under the bar, left of the popover and clear of the keyboard. On iPadOS 27.2, with the
+        // on-screen keyboard up, the first tap can take only the keyboard away, so a second if it's still there.
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<2 where field.exists {
+            let region = app.otherElements["PopoverDismissRegion"].firstMatch
+            if region.exists {
+                region.tap()
+            } else {
+                app.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: start + 40, dy: window.minY + 150)).tap()
+            }
+            _ = field.waitForNonExistence(timeout: 3)
+        }
+        XCTAssertFalse(field.exists, "Go to Song put away")
+        XCTAssertGreaterThan(sidebarEnd(app), 200, "the sidebar still open beside the roots")
     }
 
     /// "Sample sky" in the detail's bar (not the sidebar's), on screen.

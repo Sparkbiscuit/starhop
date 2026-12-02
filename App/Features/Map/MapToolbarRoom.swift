@@ -84,6 +84,51 @@ enum MapToolbarRoom {
         return min(centred, pushed)
     }
 
+    /// What leaves the sample sky's iPad bar so its title and "Sample sky" stay (docs/design/sample-sky.md, the art
+    /// director's rule): Go to Song first, then the view control.
+    enum SampleGivesWay: Equatable {
+        case nothing
+        case goToSong
+        case goToSongAndViewControl
+    }
+
+    #if os(iOS)
+    /// The sample sky's iPad bar: [Show Sidebar] [Back Forward] title … [view control] [Use My Songs] [More] [Add
+    /// Search Inspector]. iOS 26 leaves the title out before any item, so what doesn't leave it room gives way here, in
+    /// the art director's order. Nothing gives way where everything fits: the 13-inch iPad upright beside the
+    /// sidebar (752 across) keeps it all.
+    static func sampleGivesWay(
+        barWidth: CGFloat, showsSidebarButton: Bool, hasHistory: Bool, viewTitles: [String], trailingWord: String,
+        title: String, subtitle: String
+    ) -> SampleGivesWay {
+        let titleColumn = max(width(title, font: titleFont), width(subtitle, font: barSubtitleFont))
+        let leadingItems = (showsSidebarButton ? sidebarButton : 0) + (hasHistory ? backForward + gap : 0)
+        let word = width(trailingWord, font: itemFont) + Sample.wordGap
+        let control = viewTitles.reduce(0) { $0 + width($1, font: itemFont) + segmentPadding }
+            + Sample.controlChrome + Sample.controlGap
+        let withoutControl = Sample.titleLead + leadingItems + titleColumn + Sample.titleGap + word + trailingItems
+        if withoutControl + control <= barWidth { return .nothing }
+        if withoutControl + control - Sample.capsuleButton <= barWidth { return .goToSong }
+        return .goToSongAndViewControl
+    }
+
+    /// The sample sky's bar as measured on the 11-inch iPad on iPadOS 26.5 and the 13-inch on 27.2 (2026-12-02):
+    /// the title 11 to 21 in from the sidebar; the view control 256 wide for 153 of words, then 14 to 22 to Use My
+    /// Songs, 14 to 17 from it to More; each of the capsule's buttons 55.
+    private enum Sample {
+        static let titleLead: CGFloat = 16
+        /// The least room between the title and the view control counted on before iOS 26 leaves the title
+        /// out: the 13-inch kept its title with 33 on 27.2.
+        static let titleGap: CGFloat = 24
+        static let controlChrome: CGFloat = 8
+        static let controlGap: CGFloat = 18
+        static let wordGap: CGFloat = 16
+        static let capsuleButton: CGFloat = 55
+    }
+    /// The subtitle's font as the bar draws it.
+    private static let barSubtitleFont = UIFont.systemFont(ofSize: 13)
+    #endif
+
     /// Whether `subtitle` fits on one line in `room`. The title takes what it needs on its own line above.
     static func fits(_ subtitle: String, in room: CGFloat) -> Bool {
         room > 0 && width(subtitle, font: subtitleFont) <= room
