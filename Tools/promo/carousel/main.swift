@@ -10,6 +10,9 @@
 // -StarhopNoTips YES -StarhopSkyBanner car-wheel.png -StarhopSkyBannerSize 3200x3200 -StarhopSkyBannerScale 4.6
 // -StarhopSkyBannerView keys -StarhopSkyBannerInsets 0.08,0.08,0.08,0.08`; its centre and rings measured on it.
 //
+// Carousel #2, "DJ basics: what the letters and numbers mean" (SET=basics): the same kit, with the second image a song
+// page (the store's raw 03-song, Glasshouse: 9A, E minor, 124 BPM) in place of Try Next.
+//
 //   swiftc -O -o build/promo/carousel Tools/promo/carousel/main.swift
 //   WHEEL_CX=1600 WHEEL_CY=1600 WHEEL_RA=442 WHEEL_RB=1206 build/promo/carousel build/storeshots/raw/banner/car-wheel.png \
 //     build/storeshots/pages/raw/phonemax/13-trynext.png docs/design/wordmark/final/starhop-wordmark-night-64pt@3x.png \
@@ -209,8 +212,8 @@ let wholeDst = CGRect(x: Wd / 2 - 505, y: 320, width: 1010, height: 1010)
 // Close on the 8 sector (lower left): centred `r` out along 8's angle, `w` of the render's pixels wide, so the app's own
 // key codes read at a phone's size.
 let closeDst = CGRect(x: 0, y: 300, width: Wd, height: Hd - 300)
-func corner(r: Double, w: Double) -> CGRect {
-    let a = angle(8)
+func corner(r: Double, w: Double, n: Int = 8) -> CGRect {
+    let a = angle(n)
     let cx = geo.cx + cos(a) * r, cy = geo.cy + sin(a) * r
     let h = w * closeDst.height / closeDst.width
     return CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h)
@@ -232,6 +235,109 @@ func closeFeather(_ c: CGContext) {
     c.drawLinearGradient(side, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 180, y: 0), options: [])
     c.drawLinearGradient(side, start: CGPoint(x: Wd, y: 0), end: CGPoint(x: Wd - 180, y: 0), options: [])
     feather(c, top: 300, height: 150, up: true)
+}
+
+/// The lockup: the icon and the night wordmark, centred, its top at `top`. Returns the icon's height.
+@discardableResult
+func lockup(_ c: CGContext, top ly: Double, ih: Double = 150) -> Double {
+    let ww = ih * Double(wordmark.width) / Double(wordmark.height) * 0.62
+    let wh = ww * Double(wordmark.height) / Double(wordmark.width), gap = ih * 34 / 150
+    let total = ih + gap + ww, x0 = Wd / 2 - total / 2
+    draw(c, icon, src: CGRect(x: 0, y: 0, width: icon.width, height: icon.height), dst: CGRect(x: x0, y: ly, width: ih, height: ih))
+    draw(c, wordmark, src: CGRect(x: 0, y: 0, width: wordmark.width, height: wordmark.height),
+         dst: CGRect(x: x0 + ih + gap, y: ly + ih / 2 - wh / 2, width: ww, height: wh))
+    return ih
+}
+let ink2 = CGColor(srgbRed: 165 / 255, green: 171 / 255, blue: 184 / 255, alpha: 1)
+
+if ProcessInfo.processInfo.environment["SET"] == "basics" {
+    // Glasshouse's song page (the 6.9" iPhone's raw frame, 1320 wide, 3 px a point): its stat strip's four columns
+    // and the rows round it, in the frame's pixels. Measured on 03-song.
+    let song = tryNext
+    let stripTop = 1560.0, stripBottom = 1800.0
+    let col = [(0.0, 355.0), (355.0, 660.0), (660.0, 965.0), (965.0, 1320.0)]   // key, BPM, energy, length
+    /// The song page's `src` drawn into `dst`, with every stat column but `keep` dimmed to the night.
+    func page(_ c: CGContext, src: CGRect, dst: CGRect, keep: Set<Int>) {
+        draw(c, song, src: src, dst: dst)
+        let k = dst.width / src.width
+        for (i, (x0, x1)) in col.enumerated() where !keep.contains(i) {
+            let r = CGRect(x: dst.minX + (x0 - src.minX) * k, y: dst.minY + (stripTop - src.minY) * k,
+                           width: (x1 - x0) * k, height: (stripBottom - stripTop) * k).intersection(dst)
+            c.saveGState(); c.setFillColor(night.copy(alpha: 0.78)!); c.fill(r); c.restoreGState()
+        }
+    }
+    do { // 1: the song, its key and BPM picked out.
+        let c = canvas()
+        // From the title to under the stat strip's labels, stopping above "All estimates…".
+        let src = CGRect(x: 60, y: 1100, width: 1200, height: 700)
+        let dst = CGRect(x: 0, y: 440, width: Wd, height: 700 * Wd / 1200)
+        page(c, src: src, dst: dst, keep: [0, 1])
+        feather(c, top: dst.minY, height: 40, up: true); feather(c, top: dst.maxY - 60, height: 60, up: false)
+        caption(c, "What do 9A and 124 mean? DJ basics, for beginners.", size: capSize, y: capTop)
+        save(c, "1-what.png")
+    }
+    do { // 2: BPM, close.
+        let c = canvas()
+        // The key and BPM columns only, so nothing is cut at the edge.
+        let src = CGRect(x: 20, y: 1560, width: 660, height: 230)
+        let dst = CGRect(x: 0, y: 600, width: Wd, height: 230 * Wd / 660)
+        page(c, src: src, dst: dst, keep: [1])
+        feather(c, top: dst.minY, height: 30, up: true); feather(c, top: dst.maxY - 30, height: 30, up: false)
+        caption(c, "124 is the BPM: beats per minute. How fast the song is.", size: capSize, y: capTop)
+        save(c, "2-bpm.png")
+    }
+    /// The close-ups' sides and foot to the night, wider than #1's: a name near an edge fades out whole.
+    func edges(_ c: CGContext) {
+        // Top and foot fade a name evenly, so they can be deep; a side fade would slice a name, so the framing keeps
+        // the sides clear (BASICS_R, BASICS_W) and the sides only soften the picture's own edge.
+        let g = CGGradient(colorsSpace: sRGB, colors: [night, night, night.copy(alpha: 0)!] as CFArray, locations: [0, 0.4, 1])!
+        c.drawLinearGradient(g, start: CGPoint(x: 0, y: Hd), end: CGPoint(x: 0, y: Hd - 280), options: [])
+        c.drawLinearGradient(g, start: CGPoint(x: 0, y: 300), end: CGPoint(x: 0, y: 560), options: [])
+        let side = CGGradient(colorsSpace: sRGB, colors: [night, night.copy(alpha: 0)!] as CFArray, locations: [0, 1])!
+        c.drawLinearGradient(side, start: CGPoint(x: 0, y: 0), end: CGPoint(x: 90, y: 0), options: [])
+        c.drawLinearGradient(side, start: CGPoint(x: Wd, y: 0), end: CGPoint(x: Wd - 90, y: 0), options: [])
+    }
+    let env = ProcessInfo.processInfo.environment
+    let nineBoth = corner(r: (geo.rA + geo.rB) / 2 * (Double(env["BASICS_R"] ?? "") ?? 0.9), w: geo.rB * (Double(env["BASICS_W"] ?? "") ?? 1.3), n: 9)
+    do { // 3
+        let c = canvas()
+        drawWheel(c, src: nineBoth, dst: closeDst, lit: [Key(n: 9, b: false)])
+        closeFeather(c); edges(c)
+        caption(c, "9A is the key, as a spot on the key wheel.", size: capSize, y: capTop)
+        save(c, "3-key.png")
+    }
+    do { // 4
+        let c = canvas()
+        drawWheel(c, src: wholeSrc, dst: wholeDst, lit: [])
+        feather(c, top: 320, height: 90, up: true)
+        caption(c, "The number is where it sits, 1 to 12, like hours on a clock.", size: capSize, y: capTop)
+        save(c, "4-number.png")
+    }
+    do { // 5
+        let c = canvas()
+        drawWheel(c, src: nineBoth, dst: closeDst, lit: [Key(n: 9, b: false), Key(n: 9, b: true)])
+        closeFeather(c); edges(c)
+        caption(c, "The letter: A is minor, usually darker. B is major, usually brighter.", size: capSize, y: capTop)
+        save(c, "5-letter.png")
+    }
+    do { // 6: next door, and the lockup.
+        let c = canvas()
+        let src = corner(r: (geo.rA + geo.rB) / 2 * 0.9, w: geo.rB * 1.3, n: 9)
+        let dst = CGRect(x: 90, y: 330, width: Wd - 180, height: (Wd - 180) * src.height / src.width * 0.72)
+        let s2 = CGRect(x: src.minX, y: src.minY + src.height * 0.14, width: src.width, height: src.height * 0.72)
+        drawWheel(c, src: s2, dst: dst, lit: [Key(n: 8, b: false), Key(n: 9, b: false), Key(n: 10, b: false), Key(n: 9, b: true)])
+        // Round its edges to the night, as the close-ups are.
+        let g = CGGradient(colorsSpace: sRGB, colors: [night.copy(alpha: 0)!, night] as CFArray, locations: [0, 1])!
+        let ctr = CGPoint(x: dst.midX, y: dst.midY)
+        c.saveGState(); c.clip(to: dst.insetBy(dx: -2, dy: -2))
+        c.drawRadialGradient(g, startCenter: ctr, startRadius: dst.width * 0.30, endCenter: ctr, endRadius: dst.width * 0.56, options: [.drawsAfterEndLocation])
+        c.restoreGState()
+        caption(c, "Next door on the wheel usually mixes: 9A into 8A, 10A or 9B.", size: capSize, y: capTop)
+        let ly = 1010.0, ih = lockup(c, top: ly, ih: 130)
+        caption(c, "Every song's key and BPM. Free on iPhone and iPad.", size: 40, y: ly + ih + 80, colour: ink2)
+        save(c, "6-next-door.png")
+    }
+    exit(0)
 }
 
 do { // 1
@@ -290,13 +396,7 @@ do { // 6: Try Next with its header, and the lockup.
     let bottom = tnRows(y0, y1, top: 470, c: c)
     feather(c, top: 470, height: 34, up: true); feather(c, top: bottom - 34, height: 34, up: false)
     caption(c, "Starhop's Try Next checks both and says why.", size: capSize, y: capTop)
-    // The lockup: the icon and the night wordmark, centred, then the line.
-    let ih = 150.0, ww = 150.0 * Double(wordmark.width) / Double(wordmark.height) * 0.62
-    let wh = ww * Double(wordmark.height) / Double(wordmark.width), gap = 34.0
-    let total = ih + gap + ww, x0 = Wd / 2 - total / 2, ly = 1020.0
-    draw(c, icon, src: CGRect(x: 0, y: 0, width: icon.width, height: icon.height), dst: CGRect(x: x0, y: ly, width: ih, height: ih))
-    draw(c, wordmark, src: CGRect(x: 0, y: 0, width: wordmark.width, height: wordmark.height),
-         dst: CGRect(x: x0 + ih + gap, y: ly + ih / 2 - wh / 2, width: ww, height: wh))
+    let ly = 1020.0, ih = lockup(c, top: ly)
     // FREE_LINE and SLIDE6 make the version for before the Mac is live ("Free on iPhone and iPad.").
     let free = ProcessInfo.processInfo.environment["FREE_LINE"] ?? "Free on iPhone, iPad and Mac."
     caption(c, free, size: 44, y: ly + ih + 92, colour: CGColor(srgbRed: 165 / 255, green: 171 / 255, blue: 184 / 255, alpha: 1))
