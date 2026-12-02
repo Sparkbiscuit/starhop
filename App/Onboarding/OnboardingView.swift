@@ -24,10 +24,12 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
 
     /// The ways their songs come in on this platform: djay is the Mac's.
     static var available: [OnboardingWayIn] {
+        // Read Screenshots follows Paste Notes (docs/design/screenshot-import.md). It was dropped once when this
+        // list stopped being allCases (the sample sky's merge); keep every way their songs come in here.
         #if os(macOS)
-        [.jot, .appleMusic, .pasteNotes, .file, .djay]
+        [.jot, .appleMusic, .pasteNotes, .screenshots, .file, .djay]
         #else
-        [.jot, .appleMusic, .pasteNotes, .file]
+        [.jot, .appleMusic, .pasteNotes, .screenshots, .file]
         #endif
     }
 
