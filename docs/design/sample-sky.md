@@ -91,3 +91,9 @@ Nothing is ever cut with "…".
 - iPhone 17 Pro at the default size, xLarge and AX1: the title whole or left out, never "Star M…".
 - The 11-inch iPad on 26.5, upright beside the sidebar: Keys, Links and One Song in view with Use My Songs.
 - The 13-inch on 27.2 upright, and landscape: unchanged, the whole bar.
+
+**The gate (2026-12-02, nickfix-a): passes.**
+- **iPhone 17 Pro:** at the default size, xLarge and AX1, the bar reads Jot, "Star Map / Sample sky" whole, Use My Songs, More. Go to Song is More's first item, "Go to Song…". No "Star M…".
+- **The 11-inch upright beside the sidebar:** Keys, Links and One Song stay in view (N15), with Use My Songs, More and Jot. Go to Song, both title lines and the inspector are in More, in this spec's order. Use My Songs marks the sample there.
+- **The 13-inch on 27.2, and landscape:** the whole bar.
+- Step 2 ("Sample sky" alone), forced with `-StarhopSampleGivesWay`, reads right on both devices.
