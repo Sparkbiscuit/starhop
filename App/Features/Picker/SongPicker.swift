@@ -439,7 +439,7 @@ private struct PickerRow: View {
 
     var body: some View {
         HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
-            PreviewButton(song: song, style: .artwork, artSize: 44)
+            PreviewButton(song: song, style: .artwork, artSize: 44, isListRow: true)
             Button(action: onPick) {
                 ViewThatFits(in: .horizontal) {
                     columns

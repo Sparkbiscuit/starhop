@@ -53,7 +53,7 @@ struct CatalogSongRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            PreviewButton(song: Song(candidate: candidate), style: .artwork, artSize: 44)
+            PreviewButton(song: Song(candidate: candidate), style: .artwork, artSize: 44, isListRow: true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: candidate.title)
                     .font(.body)

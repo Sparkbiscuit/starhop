@@ -6,8 +6,10 @@ import Testing
 struct SetSheetTests {
     typealias Fixture = ExportFixture
 
-    @Test("The sheet, exactly: title and date, numbered songs with key and BPM, a line for each transition")
+    @Test("The sheet, exactly: title and date, numbered songs with key and BPM, transitions and a footer")
     func golden() {
+        let link = ShareCardDetails.storeLink(providerToken: "129157358", campaign: "setsheet")
+        let footer = "Made with Starhop: " + link.absoluteString
         let expected = """
         Friday · 2026-11-20
 
@@ -17,8 +19,10 @@ struct SetSheetTests {
             ↳ Echo out
         03  Warehouse Edit
 
+        Made with Starhop: https://apps.apple.com/app/apple-store/id6835251078?pt=129157358&ct=setsheet&mt=8
+
         """
-        #expect(SetSheet.text(Fixture.friday()) == expected)
+        #expect(SetSheet.text(Fixture.friday(), footer: footer) == expected)
     }
 
     @Test("Start times go after the number when asked for")

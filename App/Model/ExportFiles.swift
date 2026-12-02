@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 // a value that becomes a file when the system asks for it, with the right type and a name made from the set's.
 // The text of each format is StarhopCore's (`SetSheet`, `SetCSV`, `SetM3U8`, `RekordboxXML`) and the backup is
 // StarhopStore's (`BackupExporter`); these only write it out. No screens and no words: the app passes the
-// untitled name and the backup's name stem from its string catalog.
+// untitled name, set sheet footer and backup's name stem from its string catalog.
 //
 //     ShareLink(item: SetCSVFile(set: exportedSet), preview: SharePreview(...))
 //     .draggable(RekordboxXMLFile(set: exportedSet))
@@ -69,7 +69,9 @@ struct SetSheetFile: SetExportFile {
     static var format: ExportFormat { .setSheet }
 
     func contents() -> String {
-        SetSheet.text(set, options: options)
+        let link = ShareCardDetails.storeLink(providerToken: ShareCard.providerToken, campaign: "setsheet")
+        let footer = String(localized: .exportSetSheetMadeWith) + " " + link.absoluteString
+        return SetSheet.text(set, options: options, footer: footer)
     }
 
     static var transferRepresentation: some TransferRepresentation {

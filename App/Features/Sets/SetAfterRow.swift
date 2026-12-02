@@ -77,7 +77,7 @@ struct SetAfterRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
+            PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt, isListRow: true)
             VStack(alignment: .leading, spacing: 2) {
                 // One line each; at accessibility sizes the names wrap and the row grows with them.
                 Text(verbatim: song.display.title)

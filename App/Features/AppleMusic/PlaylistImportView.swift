@@ -703,7 +703,7 @@ private struct SongImportRow: View {
 
     var body: some View {
         HStack(alignment: stacksMark ? .top : .center, spacing: 12) {
-            PreviewButton(song: row.song, style: .artwork, artSize: 44)
+            PreviewButton(song: row.song, style: .artwork, artSize: 44, isListRow: true)
             if row.isInLibrary {
                 content
                     .accessibilityElement(children: .combine)

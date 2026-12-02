@@ -64,7 +64,7 @@ struct TransitionRow: View {
         .accessibilityAction(named: Text(.commandShowOnMap)) { app.showOnMap(other.id) }
         .contextMenu { menu }
         .overlay(alignment: stacked ? .topLeading : .leading) {
-            PreviewButton(song: other, style: .artwork, artSize: 44)
+            PreviewButton(song: other, style: .artwork, artSize: 44, isListRow: true)
                 .padding(.top, stacked ? 9 : 0)
         }
     }

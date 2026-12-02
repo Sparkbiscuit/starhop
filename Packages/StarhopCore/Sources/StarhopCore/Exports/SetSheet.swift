@@ -15,7 +15,7 @@ import Foundation
 /// with its key and BPM in brackets. A saved transition into the next song gets a line of its own under the
 /// song: its technique, its notes after a dot, then one flame for each rating star. A song's values are its
 /// effective ones (the DJ's own, then the resolved value), and a missing one is left out, never written as
-/// zero. The file ends with a line break.
+/// zero. An optional footer follows a blank line. The file ends with a line break.
 public enum SetSheet {
     public struct Options: Sendable, Hashable {
         /// A song's key in brackets after its title.
@@ -52,7 +52,7 @@ public enum SetSheet {
     /// em or en dashes).
     static let titleSeparator = " - "
 
-    public static func text(_ set: ExportedSet, options: Options = Options()) -> String {
+    public static func text(_ set: ExportedSet, options: Options = Options(), footer: String? = nil) -> String {
         var lines = [header(set, options)]
         if !set.rows.isEmpty { lines.append("") }
         for row in set.rows {
@@ -60,6 +60,10 @@ public enum SetSheet {
             if options.includesTransitions, let transition = row.transition, let line = transitionLine(transition, options) {
                 lines.append(line)
             }
+        }
+        if let footer {
+            lines.append("")
+            lines.append(footer)
         }
         return lines.joined(separator: "\n") + "\n"
     }

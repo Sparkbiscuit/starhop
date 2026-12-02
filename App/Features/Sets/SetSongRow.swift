@@ -104,7 +104,7 @@ struct SetSongRow: View {
                 position
             }
             HStack(alignment: dynamicTypeSize.isAccessibilitySize ? .top : .center, spacing: SetLayout.artGap) {
-                PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt)
+                PreviewButton(song: song, style: .artwork, artSize: SetLayout.songArt, isListRow: true)
                 songButton
             }
         }

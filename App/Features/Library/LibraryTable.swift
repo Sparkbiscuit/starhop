@@ -481,12 +481,16 @@ struct LibraryTable: View {
         }
     }
 
+    @ViewBuilder
     private func titleCell(_ song: Song) -> some View {
-        HStack(spacing: 10) {
-            PreviewButton(song: song, style: .artwork, artSize: artSize)
+        let cell = HStack(spacing: 10) {
+            PreviewButton(song: song, style: .artwork, artSize: artSize, isListRow: true)
                 // Handed down directly: a table can rebuild its cells (the Mac does when the inspector
                 // opens) where the scene's models aren't in the environment.
                 .environment(player)
+                #if os(iOS)
+                .accessibilityHidden(true, isEnabled: LibraryPreviewAction.usesRowAction)
+                #endif
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: song.display.title)
                     .font(.body)
@@ -546,6 +550,18 @@ struct LibraryTable: View {
         .onDisappear { app.libraryRow(song.id, isShown: false, compact: false) }
         #else
         .frame(minHeight: rowHeight - 8)
+        #endif
+
+        #if os(iOS)
+        if LibraryPreviewAction.usesRowAction {
+            cell
+                .accessibilityElement(children: .combine)
+                .accessibilityActions { LibraryPreviewAction(song: song, player: player) }
+        } else {
+            cell
+        }
+        #else
+        cell
         #endif
     }
 
