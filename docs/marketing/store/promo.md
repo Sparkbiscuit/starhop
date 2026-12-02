@@ -268,7 +268,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 | Piece | Where it stands |
 |---|---|
 | Purchases, retention image, Header and Search Results | Nick's yes; the lead uploads them. |
-| Store screenshots, Frame B, storyboards v3 | Recaptured on 1.0.1 and passed the gate (2026-12-01, late night); the new set is with Nick for his yes before upload. Frame B is `ppo/`. |
+| Store screenshots, Frame B, storyboards v3 | Nick's yes (2026-12-01, late night); 1.0.1's iOS sets uploaded and processed, the Mac's waits for macOS 1.0.1. Frame B is `ppo/`, for the Product Page Optimization test. |
 | App Previews (iPhone, iPad) | Done: Nick asked for more motion design, then go; the motion pass passed the gate and is filed in `video/`. The lead uploads them. |
 | The share card | Spec and mocks done (docs/design/share-card.md); Codex built it; the gate runs on the real build once it's on main. |
 
@@ -276,7 +276,7 @@ Nothing, since his yes to all seven on 2026-12-01 (below).
 
 | Piece | What's owed |
 |---|---|
-| Social still and cover | Redrawn and passed (e1a7358): the Star Map's own render, the route lit with only its names, the caption in clear night above, no phone screen. With Nick for his yes. |
+| Social still and cover | Nick's yes (2026-12-01, late night): the Star Map's own render, the route lit with only its names, the caption in clear night above, no phone screen. |
 | Social cut (9:16, 24.9 s) | The final render runs on the PC tonight (video.md, The PC render); then it goes to him. |
 
 **Settled**
