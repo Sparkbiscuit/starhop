@@ -47,7 +47,9 @@ struct SetEntryRow: View {
                     .clipped()
                     .opacity(isEditing ? 0 : 1)
                     .allowsHitTesting(!isEditing)
-                    .accessibilityHidden(isEditing)
+                    // Only while editing: an outer `accessibilityHidden(false)` undid the line's own hiding of its
+                    // drawn parts, which VoiceOver then read after the line's button (the 1.1 walk).
+                    .accessibilityHidden(true, isEnabled: isEditing)
             }
         }
         .animation(Motion.standard.animation(reduceMotion: reduceMotion), value: isEditing)
