@@ -50,6 +50,7 @@ final class SampleSkyTests: StarhopUITestCase {
     }
 
     /// A place: its tab on iPhone, its sidebar row on iPad (whose label carries its count, "Library, 44").
+    @MainActor
     private func place(_ app: XCUIApplication, _ name: String) -> XCUIElement {
         if !isPad { return app.tabBars.buttons[name].firstMatch }
         let types = [XCUIElement.ElementType.cell, .button].map(\.rawValue)
