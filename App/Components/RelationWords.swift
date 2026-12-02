@@ -23,6 +23,17 @@ struct RelationWords: View {
     var fromKey: MusicalKey?
     var toKey: MusicalKey?
     var font: Font
+    /// Which of the words to draw (`Part`).
+    var part: Part = .all
+
+    /// All the words; or, for a line that keeps a mark after the relation's last clause (a set's saved line at
+    /// accessibility sizes, where the rating star stays with it as Booth's stays with its last word), the played key
+    /// and the clauses before the last ("Key +1,"), or the last clause alone ("≈+0.9%").
+    enum Part {
+        case all
+        case leading
+        case last
+    }
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -43,26 +54,33 @@ struct RelationWords: View {
     /// The pair as a saved transition plays it.
     init(
         from: Song, to: Song, transition: StarhopCore.Transition?, wraps: Bool = false, wholeClauses: Bool = false,
-        font: Font = .footnote
+        font: Font = .footnote, part: Part = .all
     ) {
         self.init(
             from: from, to: to, wraps: wraps, wholeClauses: wholeClauses, fromKey: transition?.fromKey,
             toKey: transition?.toKey, font: font
         )
+        self.part = part
     }
 
     var body: some View {
         let key = Camelot.keyRelation(fromKey ?? from.effectiveKey, toKey ?? to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
-        let clauses = Self.clauses(key: key, tempo: tempo, estimate: tempoIsEstimate)
-        let words = clauses.joined(separator: ", ")
+        let all = Self.clauses(key: key, tempo: tempo, estimate: tempoIsEstimate)
+        let clauses = switch part {
+        case .all: all
+        case .leading: Array(all.dropLast())
+        case .last: Array(all.suffix(1))
+        }
+        // The clauses before the last end in the comma that joined them to it.
+        let words = clauses.joined(separator: ", ") + (part == .leading && !clauses.isEmpty ? "," : "")
         // At accessibility sizes "⑂ 2B" takes its own line above the words, which would otherwise wrap a
         // word to a line beside it (the set page at AX5).
         let layout = dynamicTypeSize.isAccessibilitySize && wraps
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
         layout {
-            if let played = playedKey {
+            if let played = playedKey, part != .last {
                 // "⑂ 2B": Into is played in another key for this hop, in that key's colour; the tuning fork
                 // means "played in" everywhere (desk 2026-11-17-keys).
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
@@ -160,10 +178,15 @@ struct RelationWords: View {
 
     /// The words for a pair as the songs are, for measuring (the map's line labels).
     static func words(from: Song, to: Song, transition: StarhopCore.Transition?) -> String {
+        clauses(from: from, to: to, transition: transition).joined(separator: ", ")
+    }
+
+    /// The words' clauses for a pair as the songs are: "Key +1" and "≈+0.9%".
+    static func clauses(from: Song, to: Song, transition: StarhopCore.Transition?) -> [String] {
         let key = Camelot.keyRelation(transition?.fromKey ?? from.effectiveKey, transition?.toKey ?? to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
         let estimate = [from, to].contains { $0.bpmOverride == nil && $0.bpm?.source == .previewEstimate }
-        return words(key: key, tempo: tempo, estimate: estimate)
+        return clauses(key: key, tempo: tempo, estimate: estimate)
     }
 
     static func band(_ score: Double) -> Color {

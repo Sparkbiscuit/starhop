@@ -8,8 +8,9 @@ import SwiftUI
 /// - **A saved pair** says how the two relate in words ("Key +1, +0.9%"), a gold star if it's starred, its
 ///   rating (or its status when it has none), then its technique and the note's first words, on one line:
 ///   "Key +1, +0.9%" beside the rating star, then "Blend, warm-up into the first peak". Those two give way whole
-///   from the end: the note to its last whole word and "…", then out, then the technique (`SavedLineEnd`). A tap opens the
-///   transition: the sheet on iPhone, the inspector elsewhere, where the line stays selected in `surface3`.
+///   from the end: the note to a whole word and "…" while two words are left, then out, then the technique
+///   (`SavedLineEnd`). A tap opens the transition: the sheet on iPhone, the inspector elsewhere, where the line
+///   stays selected in `surface3`.
 /// - **An unsaved pair** shows the mix check against the set's energy slope at that spot, on two lines
 ///   always: the band's word ("Should work") with "Save Transition" trailing in `goldText`, a word, and under
 ///   them the reason in `ink2`, up to two lines, cut at a word ("126 to 128 BPM (+1.6%), 8A to 9A"). With no
@@ -247,14 +248,31 @@ struct SetTransitionRow: View {
     /// Accessibility sizes: the relation and rating, then the technique and note, or Save Transition, on a
     /// line of their own. Whatever doesn't fit wraps rather than run past the screen's edge (the M1 gate: at
     /// AX5 a chip ran off the edge and the list centred the too-wide row).
+    ///
+    /// The rating star stays with the relation's last clause, as Booth's stays with its last word (rows.md, the gate
+    /// after nickfix-c; it had sat on the first line, beside the played key: "⑂ 2B ★" over "Clash, ≈+1.6%"). So the
+    /// marks follow the relation's last line, the first of these that fits:
+    /// - the relation on one line, then the marks ("Clash, ≈+1.6% ★", under "⑂ 2B" when it's played in another key);
+    /// - the clauses before the last on a line ("Key +1,"), then the last clause and the marks ("≈+1.6% ★");
+    /// - last, where even the last clause and the star won't share a line (AX5's narrow column), the marks under the
+    ///   relation, as before; never a clause broken inside itself to keep them.
     private func stackedContent(_ line: Line) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             arrow
             VStack(alignment: .leading, spacing: 4) {
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .lastTextBaseline, spacing: 8) {
                         words(line, wraps: true)
                         if let transition = line.transition { marks(transition) }
+                    }
+                    if RelationWords.clauses(from: line.from, to: line.to, transition: line.transition).count > 1 {
+                        VStack(alignment: .leading, spacing: 2) {
+                            words(line, wraps: true, part: .leading)
+                            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                                words(line, wraps: true, part: .last)
+                                if let transition = line.transition { marks(transition) }
+                            }
+                        }
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         words(line, wraps: true)
@@ -286,8 +304,8 @@ struct SetTransitionRow: View {
             .foregroundStyle(Color.ink2)
     }
 
-    private func words(_ line: Line, wraps: Bool = false) -> some View {
-        RelationWords(from: line.from, to: line.to, transition: line.transition, wraps: wraps)
+    private func words(_ line: Line, wraps: Bool = false, part: RelationWords.Part = .all) -> some View {
+        RelationWords(from: line.from, to: line.to, transition: line.transition, wraps: wraps, part: part)
     }
 
     /// "Blend, warm-up into the first peak": the technique and the note's first line, as one phrase, then what it
