@@ -8,7 +8,9 @@ import StarhopCore
 /// - `-StarhopWeekCardWeek typical|first|quiet|demo`: the week, a made-up spread of the demo library's dates round
 ///   today, never anyone's library. `typical` (the default): 12 saved, 5 tried, 8 new songs, a set and the best
 ///   mix at 4 points (Tidewater into Glasshouse, whose long title in the edge demo wraps). `first`: everything new.
-///   `quiet`: one idea saved and nothing else. `demo`: the demo's own dates (October and November 2026).
+///   `quiet`: one idea saved and nothing else. `demo`: the demo's own dates (October and November 2026), moved
+///   forward by whole days, when today is past them, so its last save falls on today: its newest transition is
+///   from Nov 19, so a week to Dec 1 held nothing, and the flag quit with no card (the art director's gate).
 ///
 /// The spread is made in memory for the count only: the sky is the demo store's, as the app draws it.
 @MainActor
@@ -85,7 +87,6 @@ enum WeekCardDebug {
 
         func apply(songs: [Song], transitions: [StarhopCore.Transition], setlists: [Setlist], now: Date) -> Library {
             var made = Library(songs: songs, transitions: transitions, setlists: setlists)
-            guard self != .demo else { return made }
             let hour: TimeInterval = 3600
             // In the week: the k-th thing on the evening k days back (19:00 to 23:00), so the week reads as one.
             func inWeek(_ k: Int) -> Date { now.addingTimeInterval(-Double(k % 7) * 24 * hour - Double(1 + k % 5) * hour) }
@@ -124,7 +125,17 @@ enum WeekCardDebug {
                     made.setlists[k].createdAt = k == set ? inWeek(2) : before(k)
                 }
             case .demo:
-                break
+                // The demo's own spacing, its last save on today's day when today is past it.
+                guard let last = made.transitions.map(\.createdAt).max() else { break }
+                let calendar = Calendar.current
+                let days = calendar.dateComponents(
+                    [.day], from: calendar.startOfDay(for: last), to: calendar.startOfDay(for: now)
+                ).day ?? 0
+                guard days > 0 else { break }
+                func moved(_ date: Date) -> Date { calendar.date(byAdding: .day, value: days, to: date) ?? date }
+                for k in made.songs.indices { made.songs[k].addedAt = moved(made.songs[k].addedAt) }
+                for k in made.transitions.indices { made.transitions[k].createdAt = moved(made.transitions[k].createdAt) }
+                for k in made.setlists.indices { made.setlists[k].createdAt = moved(made.setlists[k].createdAt) }
             }
             return made
         }

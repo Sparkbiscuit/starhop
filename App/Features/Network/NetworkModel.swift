@@ -2705,8 +2705,10 @@ final class NetworkModel {
 
     /// A title's label on screen, at the widest a name is drawn now (`labelMaximumWidth`). At the default size:
     /// as wide as it's drawn (at most 120pt, or 96 in the Wheel; a longer one is cut by its `Text`) and one line
-    /// tall, as always. Grown: whole on one line, or broken between words onto two, never cut; nil when it
-    /// won't go in two, and the star goes unnamed (docs/design/map-larger-text.md, Two lines before none).
+    /// tall, as always. Grown, or on a card's still sky at any size: whole on one line, or broken between words
+    /// onto two, never cut; nil when it won't go in two, and the star goes unnamed (docs/design/map-larger-text.md,
+    /// Two lines before none). A card is a picture for other people, with no nameplate to finish a cut name: the
+    /// week card's sky read "Tidewater (Extende…" (the art director's gate, 2026-12-02).
     func labelText(_ title: String) -> LabelText? {
         let maximum = labelMaximumWidth
         let key = LabelTextKey(title: title, maximum: maximum)
@@ -2724,7 +2726,7 @@ final class NetworkModel {
         }
         let lineHeight = ceil(StarMapFont.lineHeight(font))
         let text: LabelText?
-        if Double(labelFontSize) <= NetworkLabels.defaultFontSize {
+        if Double(labelFontSize) <= NetworkLabels.defaultFontSize, !isStill {
             text = LabelText(
                 size: CGSize(width: min(measure(title), maximum), height: lineHeight), text: nil, isTwoLines: false
             )
