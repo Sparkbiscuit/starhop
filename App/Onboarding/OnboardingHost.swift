@@ -149,6 +149,7 @@ struct OnboardingHost: ViewModifier {
         case .jot: app.jot()
         case .appleMusic: app.isPlaylistImportPresented = true
         case .pasteNotes: app.isPasteNotesPresented = true
+        case .screenshots: app.isScreenshotPickerPresented = true
         case .file: importer.presentImporter()
         case .djay:
             #if os(macOS)
@@ -178,6 +179,7 @@ struct OnboardingHost: ViewModifier {
             && library.phase == .ready && app.section == .map && app.mapPath.isEmpty
             && !importer.isSheetPresented && importer.review == nil && !importer.isImporterPresented && !importer.isBusy
             && app.jotRequest == nil && !app.isPasteNotesPresented && !app.isPlaylistImportPresented
+            && !app.isScreenshotPickerPresented
             && !app.isBoothPresented && app.pickerIntent == nil && app.plans.request == nil && app.routeRequest == nil
     }
 

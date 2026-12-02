@@ -51,5 +51,11 @@ struct JotHost: ViewModifier {
             }
             .playlistImportSheet(isPresented: $app.isPlaylistImportPresented)
             .pasteNotesSheet(isPresented: $app.isPasteNotesPresented)
+            // Read Screenshots' picker, on a view of its own: what's picked is read in Paste Notes' sheet.
+            .background {
+                Color.clear.screenshotPicker(isPresented: $app.isScreenshotPickerPresented) { images in
+                    app.readScreenshots(images)
+                }
+            }
     }
 }

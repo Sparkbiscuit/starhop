@@ -275,6 +275,7 @@ struct AddChoices: View {
         case .jot: app.jot()
         case .appleMusic: app.isPlaylistImportPresented = true
         case .pasteNotes: app.isPasteNotesPresented = true
+        case .screenshots: app.isScreenshotPickerPresented = true
         case .file: importer.presentImporter()
         case .djay:
             #if os(macOS)

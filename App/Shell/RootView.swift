@@ -144,7 +144,11 @@ struct RootView: View {
             }
         }
         .dropDestination(for: URL.self) { urls, _ in
-            importer.importDropped(urls)
+            // Images are screenshots to read (docs/design/screenshot-import.md); anything else is Import's.
+            let images = ScreenshotFiles.images(in: urls)
+            let others = urls.filter { !images.contains($0) }
+            if !images.isEmpty { app.readScreenshots(ScreenshotFiles.data(images)) }
+            return others.isEmpty ? !images.isEmpty : importer.importDropped(others)
         } isTargeted: { targeted in
             withAnimation(Motion.standard.current) { app.isDropTargeted = targeted || debugDropOverlay }
         }
