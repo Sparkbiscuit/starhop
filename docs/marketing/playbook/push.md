@@ -44,6 +44,7 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 | 12 | Film session 1 (episodes 1, 2, 4 and extra hooks) | Nick | Files in ~/Desktop/Starhop Footage/Session 1 | Dec 5 or 6 |
 | 13 | First batch email (Dec 6), Monday note (Dec 8) | Marketing lead | Sent | |
 | 14 | Daily rank check | Marketing lead (Tools/marketing/rankcheck.py, appends docs/marketing/ranks.csv) | A row per term per day | Baseline Dec 2 |
+| 15 | Famous sets as skies (skies.md): research, make_set.py, the art director's render, daily posts on X, Instagram and TikTok; Reddit twice a week at most, Nick pastes | Marketing lead, art director | First sky to Nick for his yes on the format | Nick's yes to the idea Dec 2; research running |
 
 ## Duet and Codex
 
