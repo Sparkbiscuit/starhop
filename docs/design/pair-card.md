@@ -52,3 +52,10 @@ The verdict and reason words are the mix check's own (`mixcheck.band.*`, `mixche
 ## Checking it
 
 A Debug flag as the share card's: `-StarhopPairCard <png> -StarhopPairCardSongs "<title>|<title>"`, through the demo store. Cases: Glasshouse into Low Orbit (Proven, 5 points); a Should work, a Needs a trick (a key shift), a Worth a try, a Hard and an Unlikely pair from the demo; a pair with a tempo missing (the basis line); two long titles (the break, then the ellipsis); the same picture from the phone, the iPad and the Mac. The art director gates them against the share card: the same sky, the same type, one gold thing at most.
+
+## The gate (2026-12-01, night): not yet
+
+At main b5748e6 (ad-m3/build/gate-11/n/pc-*):
+- **Near pairs pass:** Glasshouse into Low Orbit (Proven, the star, "Blend"), and two Should works. The phone, the iPad and the Mac draw the same picture. The faint chart under the verdict is the family's 18% mask, so it stays.
+- **Far pairs overflow the band.** The card kept the share card's 0.65× zoom floor (`zoomsOutFreely: false`), so the hop and both names ran through the question and the verdict. The fix: no floor on the pair card, so the band always holds both stars and both names, still at most 1.2×. The two names are never drawn smaller than their size at 1×.
+- **The reason ends in "…"** when it's long. The three lines are built from the reason's clauses instead: the opening clause first, the basis last, the ones between in order while they fit, and a clause that doesn't fit is left out whole.

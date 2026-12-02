@@ -52,3 +52,12 @@ Everywhere the sample shows, it says so, in Starhop's own parts (no banner, chip
 
 - Shots on the phone, the iPad and the Mac: page 4 and the empty welcome with the new row; the Star Map, the Library, Sets and a Song page in the sample (the subtitle, Use My Songs, no play or share); Booth and Find a Path on it as a free person; Leave the Sample, as a recording (the crossfade); and their first Apple Music song arriving, as a recording, the sample gone and their star shown.
 - Unit tests: the sample never writes to the person's database; nothing in it reaches iCloud, the backfill or the analyzer; their first song replaces it.
+
+## The gate (2026-12-01, night): passes
+
+At main b5748e6, on Free (ad-m3/build/gate-11/n/ss-*, mac-ss-*):
+- **The marks:** "Sample sky" and the gold Use My Songs on every root, on the iPhone, the iPad and the Mac.
+- **Booth** opens free on the sample.
+- **The welcome** offers Explore a Sample Sky last; Add Songs doesn't.
+- **One fix:** Sets' "+" takes `ink1` while the sample shows, so Use My Songs is its one gold action (the Jot pencil keeps its gold everywhere).
+- **Still to see:** the Song page and Find a Path on the sample, in the lead's UI test.
