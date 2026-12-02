@@ -38,5 +38,5 @@ Timed for New Year's Eve, the biggest DJ night of the year, and a new semester f
 **Helpful details (500), 387 characters:**
 
 ```text
-Starhop is a one-person project by a Middlebury College student learning to DJ. 1.1 should be live around Dec 5, 2026. The window is set for New Year's Eve prep and the start of the spring semester. Free to start, every Apple Music feature is free, and if Pro ends nothing is locked away. Accessibility: VoiceOver, Voice Control and Larger Text cover the common tasks on iPhone and iPad.
+Starhop is a one-person project by a Middlebury College student learning to DJ. 1.1 should be live around Dec 4, 2026. The window is set for New Year's Eve prep and the start of the spring semester. Free to start, every Apple Music feature is free, and if Pro ends nothing is locked away. Accessibility: VoiceOver, Voice Control and Larger Text cover the common tasks on iPhone and iPad.
 ```
