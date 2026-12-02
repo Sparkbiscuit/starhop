@@ -373,6 +373,18 @@
         }
       }
     },
+    "add.readScreenshots" : {
+      "comment" : "Add Songs row and the Add and File menus: pick screenshots of a playlist or tracklist to read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Screenshots…"
+          }
+        }
+      }
+    },
     "app.name" : {
       "comment" : "The app's name, over the iPad sidebar and above Jot a Transition in the Lock Screen widget's rectangle, and the medium Home Screen widget's name in the widget gallery.",
       "extractionState" : "manual",
@@ -6185,6 +6197,18 @@
         }
       }
     },
+    "onboarding.bring.screenshots" : {
+      "comment" : "Under Read Screenshots on Add Songs and onboarding's page 4.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A playlist or tracklist, read on this device."
+          }
+        }
+      }
+    },
     "onboarding.bring.title" : {
       "comment" : "Onboarding, page 4's title: where the DJ's songs come from.",
       "extractionState" : "manual",
@@ -7859,6 +7883,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To"
+          }
+        }
+      }
+    },
+    "screenshots.chooseOther" : {
+      "comment" : "The empty state's way back to the picker.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Other Screenshots…"
+          }
+        }
+      }
+    },
+    "screenshots.empty.line" : {
+      "comment" : "Under the empty title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a screenshot that shows the song titles, like a playlist or a history."
+          }
+        }
+      }
+    },
+    "screenshots.empty.title" : {
+      "comment" : "When no screenshot had songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starhop couldn't find songs in that"
+          }
+        }
+      }
+    },
+    "screenshots.linkInOrder" : {
+      "comment" : "The review's switch: link the read songs one to the next, as ideas.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link Them in Order"
+          }
+        }
+      }
+    },
+    "screenshots.reading" : {
+      "comment" : "Under the thumbnails while each is read (\"Reading 2 of 3\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "screenshots.title" : {
+      "comment" : "The Paste Notes sheet's title while screenshots are read.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read Screenshots"
+          }
+        }
+      }
+    },
+    "screenshots.unread.spoken" : {
+      "comment" : "VoiceOver on a thumbnail that read nothing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No songs found in this screenshot"
           }
         }
       }
