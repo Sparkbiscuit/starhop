@@ -74,7 +74,8 @@ final class SidebarTests: StarhopUITestCase {
         var app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "Wasted", portrait: true)
         waitForLibraryBar(app)
         XCTAssertTrue(placesShowing(app), "the first launch upright opens with the sidebar's places showing")
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wasted, Tiësto, Matthew Koma")).firstMatch
+        // iPadOS 27.2 folds the row's Play Preview into its label ("Play Preview, Wasted, ..."); 26.5 doesn't.
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Wasted, Tiësto, Matthew Koma")).firstMatch
         waitFor(row, "Wasted's row in the Library", settle: 0.5)
         row.tap()
         waitForSong(app)
