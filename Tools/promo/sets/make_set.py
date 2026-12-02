@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Famous sets as skies (docs/marketing/playbook/push.md): a real DJ set's tracklist drawn as a Starhop sky.
+"""Famous sets as skies (docs/marketing/playbook/skies.md): a real DJ set lit as a route through that DJ's crate.
 
-Turns a researched tracklist CSV into a folder the app's demo store can load, so the art director can render the
-set's sky with the app's own debug flags (App/Debug/DebugLaunch.swift):
+A set alone draws as one line. So the sky is the DJ's crate: every track from several of their documented sets
+around the same time, with the real transitions from each, and the famous set lit as the route through it.
+Nothing is invented: every star is a track they played, every line a transition they played.
+
+Turns researched tracklist CSVs into a folder the app's demo store can load, for the art director to render with
+the app's own debug flags (App/Debug/DebugLaunch.swift, App/Debug/SkyBanner.swift):
 
   xcrun simctl launch <device> com.christoforakis.starhop -StarhopDemoStore YES \\
-      -StarhopDemoStoreDir <folder> -StarhopSkyBanner <out.png>      # the sky, no chrome
-  ... -StarhopShareCard <out.png> (with ShareCardDebug's set flags)  # the set as a share card
+      -StarhopDemoStoreDir <folder> -StarhopSkyBanner <out.png> \\
+      -StarhopSkyBannerRoute "$(cat <folder>/route.txt)"
 
-The CSV (build/marketing/sets/<slug>.csv, git-ignored) has one comment line naming the set, then the header
+Each CSV (build/marketing/sets/*.csv, git-ignored) has one comment line naming the set, then the header
 position,artist,title,version,key,wheel,bpm,source_url,notes
 with `wheel` the key on the wheel (1A to 12B) and `bpm` a number; either may be blank when no source had it.
 
-Writes <out>/Starhop Demo.segue.json (the name DemoStore looks for): every track with its key and BPM, a
-transition from each track to the next in set order (a song played twice links from where it was), and one set
-holding the tracklist in order, named after the set. Real artists and titles, so nothing here goes public
-without the art director's gate and Nick's yes on the format; no covers (the sky shows none).
+Writes into <out>:
+- `Starhop Demo.segue.json` (the name DemoStore looks for): every track once, with its key and BPM; a transition
+  for each step of each set (a song played twice links from where it was); each set in order, named after it.
+- `route.txt`: the featured set's titles joined with "|", for -StarhopSkyBannerRoute.
 
-Run: python3 Tools/promo/sets/make_set.py build/marketing/sets/<slug>.csv [--out build/marketing/sets/<slug>]
+Real artists and titles: fine in social posts, never in the app, the store or App Review material (Nick, Dec 2).
+
+Run: python3 Tools/promo/sets/make_set.py <featured.csv> [<crate.csv> ...] [--out <folder>]
+     (default folder: the featured CSV's path without .csv)
 """
 import csv
 import json
@@ -29,11 +36,15 @@ from datetime import datetime, timezone
 # Wheel number to pitch class: A is minor, B is major (as Tools/storeshots/demo/make_demo.py).
 WHEEL_A = {1: 8, 2: 3, 3: 10, 4: 5, 5: 0, 6: 7, 7: 2, 8: 9, 9: 4, 10: 11, 11: 6, 12: 1}
 WHEEL_B = {1: 11, 2: 6, 3: 1, 4: 8, 5: 3, 6: 10, 7: 5, 8: 0, 9: 7, 10: 2, 11: 9, 12: 4}
-STAMP = 1796256000000  # 2026-12-03, a fixed time so the file is the same every run
+STAMP = 1796256000000  # 2026-12-03, fixed so the file is the same every run
 
 
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:48] or "track"
+
+
+def norm(text):
+    return re.sub(r"\s+", " ", text or "").strip()
 
 
 def key_of(wheel):
@@ -54,55 +65,70 @@ def read(path):
     return title, rows
 
 
-def build(title, rows):
-    tracks, ids, order, links, missing = [], {}, [], [], []
-    for r in rows:
-        name = (r.get("title") or "").strip()
-        version = (r.get("version") or "").strip()
-        if version and version.lower() not in name.lower():
-            name = f"{name} ({version})"
-        artist = (r.get("artist") or "").strip()
-        ident = (artist.lower(), name.lower())
-        if ident not in ids:  # a song played twice is one star
-            tid = f"demo:{len(ids) + 1:02d}-{slug(name)}"
-            ids[ident] = tid
-            analysis = {"version": 1, "duration": 30}
-            bpm = (r.get("bpm") or "").strip()
-            if bpm:
-                analysis["bpm"], analysis["bpmConfidence"] = round(float(bpm), 1), 0.95
-            key = key_of(r.get("wheel"))
-            if key:
-                analysis["key"], analysis["keyConfidence"] = key, 0.95
-            if not bpm or not key:
-                missing.append(f"{artist} - {name}")
-            tracks.append({"id": tid, "title": name, "artist": artist, "analysis": analysis, "tags": [],
-                           "origin": {"kind": "manual"}, "addedAt": STAMP, "updatedAt": STAMP})
-        order.append(ids[ident])
-    seen = set()
-    for a, b in zip(order, order[1:]):
-        if a == b or (a, b) in seen:
-            continue
-        seen.add((a, b))
-        links.append({"id": f"ln:set{len(links)}", "from": a, "to": b, "kind": "transition", "rating": 4,
-                      "status": "played", "createdAt": STAMP, "updatedAt": STAMP})
-    name = title.split(",")[0].strip()[:60]
-    the_set = {"id": "set:famous", "name": name, "notes": title, "createdAt": STAMP, "updatedAt": STAMP,
-               "items": [{"id": f"item:{i}", "trackId": t} for i, t in enumerate(order)]}
+def build(sets):
+    tracks, ids, info, links, seen_links, out_sets, orders, notes = [], {}, {}, [], set(), [], [], []
+    for s_index, (title, rows) in enumerate(sets):
+        order = []
+        for r in rows:
+            name = norm(r.get("title"))
+            version = norm(r.get("version"))
+            if version and version.lower() not in name.lower():
+                name = f"{name} ({version})"
+            artist = norm(r.get("artist"))
+            ident = (artist.lower(), name.lower())
+            bpm, key = norm(r.get("bpm")), key_of(r.get("wheel"))
+            if ident not in ids:
+                tid = f"demo:{len(ids) + 1:03d}-{slug(name)}"
+                ids[ident] = tid
+                analysis = {"version": 1, "duration": 30}
+                if bpm:
+                    analysis["bpm"], analysis["bpmConfidence"] = round(float(bpm), 1), 0.95
+                if key:
+                    analysis["key"], analysis["keyConfidence"] = key, 0.95
+                if not bpm or not key:
+                    notes.append(f"missing a key or BPM: {artist} - {name}")
+                info[ident] = (name, key, bpm)
+                tracks.append({"id": tid, "title": name, "artist": artist, "analysis": analysis, "tags": [],
+                               "origin": {"kind": "manual"}, "addedAt": STAMP, "updatedAt": STAMP})
+            elif key and info[ident][1] and key != info[ident][1]:
+                notes.append(f"key differs between sets, kept the first: {artist} - {name}")
+            order.append(ids[ident])
+        for a, b in zip(order, order[1:]):
+            if a != b and (a, b) not in seen_links:
+                seen_links.add((a, b))
+                links.append({"id": f"ln:set{len(links)}", "from": a, "to": b, "kind": "transition", "rating": 4,
+                              "status": "played", "createdAt": STAMP, "updatedAt": STAMP})
+        out_sets.append({"id": f"set:{s_index}", "name": title.split(",")[0].strip()[:60], "notes": title,
+                         "createdAt": STAMP, "updatedAt": STAMP,
+                         "items": [{"id": f"item:{s_index}-{i}", "trackId": t} for i, t in enumerate(order)]})
+        orders.append(order)
     library = {"app": "segue", "version": 1,
                "exportedAt": datetime.fromtimestamp(STAMP / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-               "tracks": tracks, "links": links, "sets": [the_set], "ideas": []}
-    return library, missing
+               "tracks": tracks, "links": links, "sets": out_sets, "ideas": []}
+    # The route: the featured set's titles in order, a song played twice in a row once.
+    title_of = {t["id"]: t["title"] for t in tracks}
+    route = [title_of[t] for i, t in enumerate(orders[0]) if i == 0 or t != orders[0][i - 1]]
+    clashes = sorted({t["title"] for t in tracks if sum(x["title"] == t["title"] for x in tracks) > 1})
+    if clashes:
+        notes.append("titles shared by two songs (the route flag matches by title): " + "; ".join(clashes))
+    shared = len(set(orders[0]) & set(t for o in orders[1:] for t in o))
+    return library, route, shared, notes
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    args = [a for a in sys.argv[1:]]
+    out = None
+    if "--out" in args:
+        i = args.index("--out"); out = pathlib.Path(args[i + 1]); del args[i:i + 2]
+    if not args:
         sys.exit(__doc__)
-    src = pathlib.Path(sys.argv[1])
-    out = pathlib.Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else src.with_suffix("")
-    title, rows = read(src)
-    library, missing = build(title, rows)
+    out = out or pathlib.Path(args[0]).with_suffix("")
+    sets = [read(p) for p in args]
+    library, route, shared, notes = build(sets)
     out.mkdir(parents=True, exist_ok=True)
     (out / "Starhop Demo.segue.json").write_text(json.dumps(library, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{title}: {len(library['tracks'])} songs, {len(library['links'])} transitions -> {out}/Starhop Demo.segue.json")
-    if missing:
-        print(f"missing a key or BPM ({len(missing)}): " + "; ".join(missing))
+    (out / "route.txt").write_text("|".join(route) + "\n", encoding="utf-8")
+    print(f"{sets[0][0]}: {len(library['tracks'])} songs and {len(library['links'])} transitions from {len(sets)} set(s); "
+          f"the route has {len(route)} stops, {shared} of its songs also in the crate -> {out}")
+    for n in notes:
+        print(" - " + n)
