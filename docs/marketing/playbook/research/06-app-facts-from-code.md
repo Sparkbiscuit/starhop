@@ -1,6 +1,6 @@
 # What the shipped app actually does (for marketing claims)
 
-Read from the main branch's code on 2026-12-01 (1.0 plus what's merged for 1.0.1). Use this table before claiming anything in public. If the code changes, re-check.
+Read from the main branch's code on 2026-12-01 (1.0 plus what's merged for 1.0.1; 1.0.1 was pulled Dec 2 and that work ships in 1.1). Use this table before claiming anything in public. If the code changes, re-check.
 
 ## Free and Pro
 

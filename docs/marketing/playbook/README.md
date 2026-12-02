@@ -27,7 +27,7 @@ Research 01 to 04 was done before anyone read the Starhop folder, on purpose, so
 - He'll be on camera, face and voice, framed as a beginner learning in public (his girlfriend's suggestion). He has played one pregame and is learning key mixing first.
 - Agents may post approved items from his signed-in Chrome, Reddit included: "the less work I have to do the better."
 - The weekly batch is an email to him from the mirror Gmail, not his Nick OS brief.
-- The share card ships now, not in 1.1: "can ship literally tomorrow if we want it to, and there's no reason not to." Nick then folded it into 1.0.1 ("fold it into 1.0.1, and ship it ASAP"), which ships as soon as everything passes; there's no Dec 10 date anymore (docs/milestones.md).
+- The share card ships now, not in 1.1: "can ship literally tomorrow if we want it to, and there's no reason not to." Nick then folded it into 1.0.1 ("fold it into 1.0.1, and ship it ASAP"), and when 1.0.1 was rejected on Dec 2 he pulled it, so the share card ships in 1.1 (review Dec 4, live around Dec 5 or 6).
 - No clubs: "Literally nobody does clubs for this sort of thing. It's individuals and maybe a couple friends, across the board." The channel is the one-to-one send.
 
 His standing words, from the decisions log and project memory: about $150 to spend, wisely; "traditional ads are dead"; his DJ circle is himself and two or three others; agents should do most of it, since it would be a huge timesink for him; approvals only for the consequential; promo must look professional and never AI-made.

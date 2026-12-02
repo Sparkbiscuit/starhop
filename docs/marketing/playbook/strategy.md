@@ -8,7 +8,7 @@ A beginner college DJ learning in public on @starhopapp, face and voice, posting
 
 ## 2. The situation (2026-12-01)
 
-- iOS 1.0 live since Nov 30 (quiet release), 0 ratings. Mac 1.0 in App Review. 1.0.1 (Booth v3.1, one-star rating mark, the share card, App Previews, new store art) ships as soon as everything passes; no fixed date. Featuring nomination in for Dec 8 to 15.
+- iOS 1.0 live since Nov 30 (quiet release), 0 ratings. Mac 1.0 in App Review. 1.0.1 was rejected on Dec 2 (an App Preview framed the screen capture) and pulled at Nick's word; its work (Booth v3.1, the one-star rating mark, the share card, new store art) ships in 1.1 with share links, the pair card, Read Screenshots, the sample sky and the week card. 1.1 goes to review Dec 4 and should be live around Dec 5 or 6 (automatic release). Featuring nomination in for Dec 8 to 15 (the 1.0 launch).
 - Not indexed for its own name on Dec 1 (research/05). Link straight to the app until it is.
 - Rivals: about a dozen small DJ planner apps, 0 to 6 ratings each. Prediction ("what mixes well") is crowded: rekordbox Radar, Mixed In Key, KeyMatch, Mixgraph, DJ.Studio, now djay Pro 6's TrackSense. Memory of the DJ's own working transitions is nearly empty: only Wezeejay (0 US ratings). Nobody markets privacy, or a route to a request through the DJ's own mixes (research/04).
 - Demand: a djay forum request (May 2026) for a button to save pairs that work; Digital DJ Tips teaches "mini playlists" of pairs that mix. Beginners' most repeated fear is blanking on what's next (research/03).
@@ -47,13 +47,13 @@ Claims must match research/06-app-facts-from-code.md. Pro features say Pro on sc
 Apple: nearly 65% of downloads happen right after a search. The page is the only thing every channel shares.
 
 - **Keywords** (iOS, 98 of 100): `bpm,key,harmonic,setlist,planner,mixing,tracklist,mashup,tempo,song,finder,notes,gig,cue,set,wheel`. Keep for now. After two weeks of data, drop any keyword with impressions and no downloads; candidates to test: `mix`, `playlist`, `camelot` (dropped over a trademark worry; revisit only if the lead judges the review risk low). Never other apps' names.
-- **Screenshot captions** for 1.0.1 carry search words ("Plan a DJ set", "Know what to play next", "BPM and key on every song", "Find the way to any request"). Whether Apple indexes caption text is unproven; it costs nothing.
+- **Screenshot captions** for 1.1 (Thursday's reshoot) carry search words ("Plan a DJ set", "Know what to play next", "BPM and key on every song", "Find the way to any request"). Whether Apple indexes caption text is unproven; it costs nothing.
 - **Custom product pages** (up to 70; keywords can be assigned per page): three, with 1.1 (docs/plans/1.1.md): Requests for The Route (`ct=series-route`), Notes for Notes to Night Sky (`ct=series-notes`), Beginners for Will These Mix? and Learning in Public (`ct=series-mix`). Each series links to its page with its token and page ID (links in operations.md). They go to review with 1.1; until then the links show the default page.
-- **Product Page Optimization:** the Frame B test Nick approved starts with 1.0.1, 30 days.
+- **Product Page Optimization:** the Frame B test Nick approved was to start with 1.0.1, which was pulled; ask the lead whether it starts with 1.1. 30 days.
 - **Promotional text** rotates (app-store/listing.md has launch, New Year's Eve and semester versions).
 - **Ratings:** the in-app prompt already waits for a good moment (research/06). Nick personally asks the first real users, his DJ friends included, to rate honestly, with nothing in return. Target: 10 ratings averaging 4.5+ in 30 days.
 - **Student offer:** the public `STUDENT` code, live since Dec 1: "Two weeks free, then $14.99 for your first year" (Pro Yearly, about half price). In bios, captions and on the site (live Dec 1), instead of emailing support. Redeem link and terms: operations.md.
-- **Featuring:** after Dec 8 to 15, nominate the 1.0.1 update (or the January update) two or more weeks ahead, with the student-developer angle, the Star Map, iPad and Mac, and accessibility.
+- **Featuring:** the 1.0 launch nomination covers Dec 8 to 15. A 1.1 app-enhancement nomination (the student-developer angle, the Star Map, iPad and Mac, accessibility, New Year's Eve prep) is drafted in app-store/featuring-1.1.md for Nick's yes; the lead submits it.
 
 ### 5.2 Nick's short videos (rank 2; $0; about 15 minutes of his time a week, an hour if on camera)
 
@@ -68,7 +68,7 @@ Apple: nearly 65% of downloads happen right after a search. The page is the only
 
 Nick, Dec 1: "Literally nobody does clubs for this sort of thing. It's individuals and maybe a couple friends, across the board." So no club emails, club codes or club battles. The channel is the one-to-one send:
 - Every caption asks for a send to "the friend you DJ with" (Instagram weighs sends most for reaching strangers; 70% of college students have sent a product to a friend or group chat).
-- The share card (a route or set as an image, "Made with Starhop") ships in 1.0.1, so the send is one tap.
+- The share card (a route or set as an image, "Made with Starhop") ships in 1.1 (live around Dec 5 or 6), so the send is one tap.
 - `DJFRIEND` (live Dec 1) gives the friend two weeks of Pro free, then $4.99 a month. Send-asking captions can carry it; an in-app share for it comes with 1.1.
 - Share links (1.1): a shared route opens in the friend's Starhop, or a web page with the store badge (`ct=sharelink`).
 - TikTok Campus Hub at Middlebury puts episodes in a feed of verified students: individuals, not clubs.
@@ -111,8 +111,8 @@ Free tools only (native schedulers or Buffer free, F5Bot, Google Alerts, PullPus
 
 | Phase | Dates | What happens |
 |---|---|---|
-| Set up | Dec 1 to 6 | X and YouTube profiles done; TikTok's photo and bio from Nick's phone (Instagram parked); STUDENT code (live Dec 1); 1.0.1 captions; Nick films episodes 1, 2 and 4 on Dec 5 or 6 (kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy); agents record episode 3 in the simulator; moderator notes for launch-week subreddits in the first Sunday email |
-| Launch week | Dec 7 to 13 | An episode every other day; the share card once 1.0.1 is out; Campus Hub; launch posts where moderators said yes; review replies; featuring window Dec 8 to 15; 1.0.1 ships when it passes |
+| Set up | Dec 1 to 6 | X and YouTube profiles done; TikTok's photo and bio from Nick's phone (Instagram parked); STUDENT code (live Dec 1); 1.1 captions and store reshoot (Dec 4); Nick films episodes 1, 2 and 4 on Dec 5 or 6 (kit: https://claude.ai/artifact/W5sgkHJUKTkT7VkNnQSLDy); agents record episode 3 in the simulator; moderator notes for launch-week subreddits in the first Sunday email |
+| Launch week | Dec 7 to 13 | An episode every other day; the share card and pair card once 1.1 is live (around Dec 5 or 6); Campus Hub; launch posts where moderators said yes; review replies; featuring window Dec 8 to 15 |
 | Finals | Dec 14 to 18 | Nick's load drops to the Sunday email; queued episodes keep posting; creator gifting |
 | Winter break | Dec 19 to Jan 10 | Nick's main filming window: key mixing, New Year's Eve, the road to his first party; press pitches once ratings exist; the Apple Ads credit test |
 | Back to campus | Jan 11 to Feb 14 | Campus Hub at Middlebury; the paid YouTube segment and the small TikTok creator; mobile DJ off-season push; r/Beatmatch and r/DJs posts with moderators' yes; aim for Nick's first real set |
@@ -142,7 +142,7 @@ For scale: the median subscription app converts 2.6% of App Store downloads to p
 
 ## 9. Product asks (to the lead)
 
-1. **A share card** (route or set as an image, "Made with Starhop"): in 1.0.1, which ships as soon as everything passes (Nick, Dec 1, night: "fold it into 1.0.1, and ship it ASAP"). Spec: docs/milestones.md. Sends are the strongest distribution signal on Instagram and the way college students pass things on (70% have sent a product to a friend or group chat).
+1. **A share card** (route or set as an image, "Made with Starhop"): in 1.1, live around Dec 5 or 6 (Nick, Dec 1, night: "fold it into 1.0.1, and ship it ASAP"; 1.0.1 was then rejected and pulled on Dec 2, and everything ships as 1.1). Spec: docs/milestones.md. Sends are the strongest distribution signal on Instagram and the way college students pass things on (70% have sent a product to a friend or group chat).
 2. **Universal links** so a shared route or set opens the app or the store.
 3. "Made with Starhop" in set sheet and CSV exports.
 4. A student path without email (the STUDENT code covers it for now).
@@ -156,7 +156,7 @@ For scale: the median subscription app converts 2.6% of App Store downloads to p
 5. Money: $0 for 30 days, then $150 behind checkpoints.
 6. Apple's $100 ad credit: yes if free; capped at the credit; he creates the account.
 7. Public STUDENT code: yes.
-8. Share card: ship it now, not in 1.1 ("can ship literally tomorrow... no reason not to"). Then: "fold it into 1.0.1, and ship it ASAP." 1.0.1 has no fixed date; it ships when everything passes.
+8. Share card: ship it now, not in 1.1 ("can ship literally tomorrow... no reason not to"). Then: "fold it into 1.0.1, and ship it ASAP." On Dec 2 App Review rejected 1.0.1 and Nick pulled it: the share card ships in 1.1 (review Dec 4).
 9. The Sunday batch: an email from the mirror Gmail to his own address.
 
 Also from Nick: FLX4, mostly house and EDM; one pregame played, learning key mixing first; no parties before finals, which end Dec 18; Middlebury can be named; in no DJ communities yet; Reddit account six years old with plenty of karma; someone can film him.
