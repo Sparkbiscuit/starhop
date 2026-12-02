@@ -71,3 +71,12 @@ A Debug flag like the share card's: `-StarhopWeekCard <png>`, with `-StarhopWeek
 - the same picture from the phone, the iPad and the Mac.
 
 The art director gates it against the share card: the same sky, the same type, one gold thing.
+
+## The gate (2026-12-01, night): not yet
+
+At main a53e960 (ad-m3/build/gate-11/m/wk-*). The layout passes: title, dates, the count, what else, the best mix with its star, the quiet and first weeks. Five fixes:
+1. **The sky:** draw the share card's sky layers behind the band; the card was on flat black.
+2. **Names on the sky:** two lines, never "…".
+3. **The best mix's names:** never smaller than at 1×.
+4. **A long best mix:** at least 24 pt above "Made with"; the band gives up the room, the footer and the title never move.
+5. **The demo flag:** `-StarhopWeekCardWeek demo` wrote nothing.

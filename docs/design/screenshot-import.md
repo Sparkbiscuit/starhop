@@ -29,7 +29,13 @@ The chosen screenshots go into **Paste Notes' sheet**, titled `screenshots.title
 
 - **No songs found in any screenshot:** the sheet keeps the thumbnails, and under them a 22 pt bold `screenshots.empty.title` "Starhop couldn't find songs in that" with 15 pt `ink2` `screenshots.empty.line` "Try a screenshot that shows the song titles, like a playlist or a history." Under it, Paste Notes' text button style, `screenshots.chooseOther` "Choose Other Screenshots…".
 - **Some screenshots read nothing, others did:** the review carries on with what was found, and the empty ones' thumbnails stay dimmed with a small `exclamationmark.circle` in `ink2` on their corner; VoiceOver "No songs found in this screenshot".
-- **Text that isn't songs** (a chat, a menu): it reads as lines, Paste Notes' matcher finds no songs, and it's the empty state above.
+- **Text that isn't songs** (a chat, a menu, a settings page) is dropped while reading, before the matcher sees it:
+  - **A line with no artist** (no title over an artist, no "title, artist", no "artist – title") counts only when its row shows a tracklist: a track number, a length or a key or BPM.
+  - **An artist must sit close under its title,** nearer than 0.75 of the title's height, so a footer doesn't pair as one.
+  - **A full sentence is never an artist.**
+  - A screenshot that leaves nothing gets the mark above; when every screenshot leaves nothing, it's the empty state.
+  - **What it costs:** a row half under the mini player, its artist hidden, is dropped. The next screenshot has it.
+  - **Known to still read as songs** (the review's Skip handles them): chat lines with a spaced hyphen, settings pages with a value column, and a lone number from 60 to 200, which is taken as a BPM.
 
 ## Words (new)
 
