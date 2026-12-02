@@ -6,7 +6,7 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 
 ## Where things stand (Dec 2)
 
-- **App Store:** 1.0 live since Nov 30. 1.0.1 (the share card) is in review; 1.1 (share links, custom product pages, DJFRIEND in the app) goes to review about Dec 4. **0 ratings.**
+- **App Store:** 1.0 live since Nov 30. 1.0.1 was rejected Dec 2 and pulled; everything ships as **1.1**: the share card, share links, the pair card, Read Screenshots, the sample sky, the week card, the custom product pages and DJFRIEND in the app. Review Dec 4 (the 1.1 plan says "Thursday Dec 4", but Dec 4 is a Friday; the lead is checking), live around **Dec 5 or 6** (automatic release); the lead says when. **0 ratings.** Through Dec 1 (App Analytics lags about two days): 1 first-time download, 11 impressions, 4 product page views; sources and codes are under Apple's privacy threshold.
 - **Search:** indexed since about Dec 2. The rank check (below) has Starhop at #1 for "starhop" and "dj transition map", #3 for "dj transitions", #7 for "transition map", and outside the top 50 for "dj set planner", "harmonic mixing", "setlist" and the rest. Ratings are what move those.
 - **Posts:** the social cut on X (pinned), YouTube Shorts, TikTok (93 views) and Instagram (log.md).
 - **Accounts in Nick's Chrome (Claude in Chrome):**
@@ -23,7 +23,8 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 4. **Ratings now.** Nick texts the two or three DJs he knows to try it and rate it honestly (draft in content/posts.md). Ten real ratings is the single biggest lever on search and conversion. Never ask for five stars, never trade a code for a rating.
 5. **Creator gifting starts now, not after launch week.** The list of 15 to 20 small DJ creators is built this week; gift codes come from the lead; Nick approves the message once, then agents send.
 6. **The web works for us.** Two Codex jobs (below): a free "Will these mix?" checker on the site, and a press kit page. Both are evergreen and need no Nick time.
-7. **Press and campus pitches go out before ratings.** 9to5Mac's Indie App Spotlight, The Middlebury Campus, and Middlebury's own news office (a student-built app is their kind of story). Drafts in the first batch; Nick says yes to each text.
+7. **Posts that show the share card or the pair card wait for 1.1 to be live** (around Dec 5 or 6). Everything else goes now.
+8. **Press and campus pitches go out before ratings.** 9to5Mac's Indie App Spotlight, The Middlebury Campus, and Middlebury's own news office (a student-built app is their kind of story). Drafts in the first batch; Nick says yes to each text.
 
 ## Who does what
 
@@ -31,10 +32,10 @@ This page is the plan from Dec 2 to Dec 20: what changes from strategy.md's cale
 |---|---|---|---|---|
 | 1 | Phone, 10 minutes: Instagram link in bio (`ct=instagram`) and pin the Reel; TikTok pin, and Campus (verify Middlebury in TikTok's Campus) | Nick | Link live, both pinned | Asked |
 | 2 | Text 2 or 3 DJ friends: try it, rate honestly | Nick | Sent | Draft ready |
-| 3 | Notes to Night Sky ep 3, The Route sample, carousel #1 | Art director | Files gated and sent to Nick for his yes on each format | Asked Dec 2, due Dec 4 |
+| 3 | Notes to Night Sky ep 3, The Route sample, carousel #1 | Art director | Files gated and sent to Nick for his yes on each format | Yes (Dec 2): carousel tonight; the two simulator episodes Thursday, after the 1.1 store reshoot |
 | 4 | Daily posting from Dec 3 (approved items only), log every post | Marketing lead | One post a day per platform | Starts with the first approved format |
 | 5 | Reddit drafts: r/SideProject, r/iosapps launch posts; one r/Beatmatch question a week | Marketing lead drafts, Nick posts | Posted, logged with `ct=reddit-[sub]` | Drafts in content/posts.md |
-| 6 | Gift codes (50 one-time codes, a free year of Pro), featuring nomination for 1.1, first numbers | The lead | Codes stored privately; nomination in; numbers to marketing | Asked Dec 2 |
+| 6 | Gift codes (50 one-time codes, a free year of Pro), featuring nomination for 1.1, first numbers | The lead | Codes stored privately; nomination in; numbers to marketing | Codes wait on Nick's yes (the lead asked him). Featuring: the 1.0 launch nomination covers Dec 8 to 15; the 1.1 one is drafted (app-store/featuring-1.1.md) for Nick's yes. First numbers in. |
 | 7 | Creator list (15 to 20, 5K to 100K followers, transition or beginner content, women and nonbinary DJs on purpose), message draft | Marketing lead | List and draft in the batch | This week |
 | 8 | Press and campus pitches (9to5Mac Indie App Spotlight, The Middlebury Campus, Middlebury news office) | Marketing lead drafts, Nick approves, agents send from the mirror Gmail | Sent and logged | This week |
 | 9 | "Will these mix?" checker at christoforakis.com/starhop/mix/ | Codex (brief: docs/marketing/briefs/codex-01-mix-checker.md) | Branch ready; art director gate; Nick's yes; the lead deploys | Brief written |
