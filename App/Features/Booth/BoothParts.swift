@@ -492,9 +492,14 @@ struct BoothUpNextBlock: View {
                     // director's gate, 2026-12-02).
                     BoothWordFlow(space: BoothWordFlow.space(fontSize: metrics.note)) {
                         let text = BoothText.list(words).split(separator: " ").map(String.init)
-                        ForEach(Array(text.dropLast().enumerated()), id: \.offset) { _, word in
-                            howText([word])
-                        }
+                        // The words before the last, each from `howWord`, which isn't on the main actor: this sits
+                        // in a `ViewThatFits`, whose children SwiftUI's async renderer resolves off the main thread,
+                        // and a `ForEach` there runs its content from that thread. A main-actor closure stopped Jot
+                        // on it (2026-12-02; WholeCredit has the story); this one takes everything it needs.
+                        ForEach(
+                            text.dropLast().enumerated().map { HowWord(id: $0.offset, text: $0.element, size: metrics.note) },
+                            content: Self.howWord
+                        )
                         HStack(alignment: .firstTextBaseline, spacing: metrics.space(11)) {
                             if let last = text.last {
                                 howText([last])
@@ -553,6 +558,22 @@ struct BoothUpNextBlock: View {
     private func howText(_ words: [String]) -> some View {
         Text(verbatim: BoothText.list(words))
             .font(.booth(metrics.note))
+            .foregroundStyle(Color.boothInk.opacity(0.92))
+    }
+
+    /// One of the technique's and bars' words where they flow past a line: its place among them, the word, and the
+    /// type's size.
+    struct HowWord: Identifiable, Hashable, Sendable {
+        let id: Int
+        let text: String
+        let size: CGFloat
+    }
+
+    /// A word as `howText` sets it, made from the word alone and off the main actor, so the async renderer can call
+    /// it from its own thread.
+    nonisolated private static func howWord(_ word: HowWord) -> some View {
+        Text(verbatim: BoothText.list([word.text]))
+            .font(.booth(word.size))
             .foregroundStyle(Color.boothInk.opacity(0.92))
     }
 
