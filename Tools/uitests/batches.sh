@@ -52,7 +52,7 @@ PairCardTests               45    90
 PlaybackTests              100   200
 ReviewShotsTests            40     5
 ProGateTests               120   240
-SampleSkyTests             120   300
+SampleSkyTests             210   400
 SetEditRowTests              60    30
 ShareCardTests               45    90
 ShareLinkTests               50   100

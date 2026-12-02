@@ -32,6 +32,8 @@ enum TestLibrary {
 enum TextSize: String {
     /// The default, Large.
     case standard = "UICTContentSizeCategoryL"
+    /// xLarge, a size up.
+    case xLarge = "UICTContentSizeCategoryXL"
     /// AX1, the first accessibility size.
     case ax1 = "UICTContentSizeCategoryAccessibilityM"
     /// AX3.
@@ -41,6 +43,7 @@ enum TextSize: String {
     var shotName: String {
         switch self {
         case .standard: "default"
+        case .xLarge: "xlarge"
         case .ax1: "ax1"
         case .ax3: "ax3"
         }
