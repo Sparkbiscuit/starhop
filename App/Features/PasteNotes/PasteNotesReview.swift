@@ -160,10 +160,11 @@ private struct NoteReviewRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // The person's own line: two lines, and it may end there; its match below reads whole.
             Text(verbatim: reference.raw)
                 .font(.caption)
                 .foregroundStyle(.ink2)
-                .lineLimit(wraps ? nil : 1)
+                .lineLimit(wraps ? nil : 2)
             if let row {
                 Menu {
                     menu(for: row)
@@ -188,15 +189,17 @@ private struct NoteReviewRow: View {
     private func match(_ row: NoteRow) -> some View {
         HStack(spacing: 12) {
             NoteCover(choice: row.choice, size: 44)
+            // The title whole, the artists in two lines or not at all (docs/design/whole-names.md).
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: row.title)
-                    .font(.body)
+                WholeTitle(row.title)
                     .foregroundStyle(.primary)
-                    .lineLimit(wraps ? nil : 1)
-                Text(verbatim: row.artists.isEmpty ? " " : row.artists)
-                    .font(.subheadline)
-                    .foregroundStyle(.ink2)
-                    .lineLimit(wraps ? nil : 1)
+                if row.artists.isEmpty {
+                    Text(verbatim: " ")
+                        .font(.subheadline)
+                } else {
+                    WholeCredit(row.artists, font: .subheadline, lines: wraps ? nil : 2)
+                        .foregroundStyle(.ink2)
+                }
                 status(row)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,7 +342,9 @@ struct NoteCover: View {
 // MARK: - A transition
 
 /// One transition the notes make: from, an arrow (a cross for a mashup), into, and its rating; under it the
-/// notes, or why it isn't a transition (an end that isn't a song is kept as an idea).
+/// notes, or why it isn't a transition (an end that isn't a song is kept as an idea). Where From → Into won't
+/// fit on one line, and at the accessibility sizes, it stacks: From with the rating at its line's trailing
+/// edge, then → Into under it, each title wrapping whole (docs/design/whole-names.md).
 private struct NoteLinkRow: View {
     struct End {
         let title: String
@@ -353,6 +358,8 @@ private struct NoteLinkRow: View {
     let into: End
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The room the rating keeps at the end of From's line when the row stacks.
+    @ScaledMetric(relativeTo: .body) private var ratingRoom: CGFloat = RatingStarMark.listWidth + 8
 
     private enum Outcome {
         case transition
@@ -388,30 +395,24 @@ private struct NoteLinkRow: View {
     var body: some View {
         let isKept = outcome == .transition || outcome == .pending
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: from.title)
-                            Image(systemName: link.kind == .mashup ? "multiply" : "arrow.down")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.ink2)
-                            Text(verbatim: into.title)
-                        }
-                    } else {
+            if dynamicTypeSize.isAccessibilitySize {
+                stacked(isKept: isKept)
+            } else {
+                WholeNamesFit {
+                    HStack(spacing: 8) {
                         HStack(spacing: 8) {
                             Text(verbatim: from.title).lineLimit(1)
-                            Image(systemName: link.kind == .mashup ? "multiply" : "arrow.right")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.ink2)
+                            arrow
                             Text(verbatim: into.title).lineLimit(1)
                         }
+                        .font(.body)
+                        .foregroundStyle(isKept ? Color.primary : Color.ink2)
+                        Spacer(minLength: 8)
+                        RatingStarMark(link.rating)
                     }
+                } stacked: {
+                    stacked(isKept: isKept)
                 }
-                .font(.body)
-                .foregroundStyle(isKept ? Color.primary : Color.ink2)
-                Spacer(minLength: 8)
-                RatingStarMark(link.rating)
             }
             if let caption {
                 Text(caption)
@@ -427,6 +428,32 @@ private struct NoteLinkRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    /// → between the titles, or × for a mashup.
+    private var arrow: some View {
+        Image(systemName: link.kind == .mashup ? "multiply" : "arrow.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.ink2)
+    }
+
+    /// From, then → Into under it, each title whole; the rating on From's first line, at its trailing edge. The
+    /// rating is drawn over the lines, so VoiceOver still reads From, the arrow, Into, then the rating.
+    private func stacked(isKept: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            WholeTitle(from.title)
+                .padding(.trailing, ratingRoom)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                arrow
+                WholeTitle(into.title)
+            }
+        }
+        .foregroundStyle(isKept ? Color.primary : Color.ink2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: Alignment(horizontal: .trailing, vertical: .firstTextBaseline)) {
+            RatingStarMark(link.rating)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+        }
     }
 }
 

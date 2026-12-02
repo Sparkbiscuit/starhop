@@ -315,6 +315,52 @@ extension StarhopUITestCase {
         return nil
     }
 
+    // MARK: - Whole names
+
+    /// The long-names library's titles and credits (UITests/Fixtures/long-names-library.json): the audit's two long
+    /// titles, 37 and 34 characters, and long credits of three artists joined with " & ".
+    enum LongNames {
+        static let glasshouse = "Glasshouse Summer Anthem (Club Edit)"
+        static let glasshouseArtists = "Wren & Mica & The Harbour Lights Collective"
+        static let tidewater = "Tidewater (Extended Night Version)"
+        static let tidewaterArtists = "Juno Ardell & Sable Coast & Marlowe Rey"
+        /// Velvet Static's credit, three lines in a phone's row at the default size, so it's left out there.
+        static let crowd = "Pier Nine, Glass Harbor, Wren & Mica, Juno Ardell, Sable Coast, Marlowe Rey & The Harbour Lights Collective"
+    }
+
+    /// Each name whole on screen (docs/design/whole-names.md): an element of the app's own reads it in full, in its
+    /// label or its value, and lies inside the window; and none reads it cut, a start of it followed by "…". A name
+    /// the app draws cut short can still read whole to VoiceOver, so the shots are the look and this is the floor.
+    func assertNamesWhole(_ app: XCUIApplication, _ names: [String], on what: String,
+                          file: StaticString = #filePath, line: UInt = #line) throws {
+        let screen = try screen(app)
+        let window = screen.window.insetBy(dx: -0.5, dy: -0.5)
+        let own = screen.elements.filter { !$0.isSystemChrome }
+        for name in names {
+            let holders = own.filter { $0.label.contains(name) || $0.value.contains(name) }
+            XCTAssertFalse(holders.isEmpty, "\(what): nothing reads “\(name)” whole", file: file, line: line)
+            XCTAssertTrue(holders.contains { window.contains($0.frame) },
+                          "\(what): “\(name)” isn't inside the window \(screen.window): \(holders.map(\.frame))", file: file, line: line)
+            let cuts = (4..<name.count).map { String(name.prefix($0)) + "…" }
+            let cut = own.filter { element in cuts.contains { element.label.contains($0) || element.value.contains($0) } }
+            XCTAssertTrue(cut.isEmpty, "\(what): “\(name)” reads cut: \(cut.map(\.label))", file: file, line: line)
+        }
+    }
+
+    /// Drags the page up (on iPad, in the element's own column) until `element` is whole on screen.
+    func scrollIntoView(_ app: XCUIApplication, _ element: XCUIElement, _ what: String,
+                        file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(what) never showed", file: file, line: line)
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<8 where !(element.isHittable && window.contains(element.frame) && element.frame.maxY < window.maxY - 90) {
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: element.frame.midX, dy: window.height * 0.7))
+            start.press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: element.frame.midX, dy: window.height * 0.4)))
+            pause(0.6)
+        }
+        XCTAssertTrue(element.isHittable, "\(what) on screen", file: file, line: line)
+    }
+
     // MARK: - Shots
 
     /// Attaches the whole screen, upright, as "<device>-<name>" (XCTAttachment, kept always), after a moment

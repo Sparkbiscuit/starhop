@@ -150,4 +150,69 @@ final class JotAnywhereTests: StarhopUITestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Warehouse Edit")).firstMatch.exists,
                       "Warehouse Edit's page, from its item in the index")
     }
+
+    /// Whole names in Jot (docs/design/whole-names.md, 1.1), at the default size and AX1, on the long-names library.
+    /// The picked From and Into chips read their titles and artists whole; typed into From, the results do too, and
+    /// the "Add …" row shows what was typed whole, its credit read even where it gives way. From Low Orbit, Into's
+    /// list says how each song mixes after it, in whole clauses; Velvet Static's credit, too long for two lines,
+    /// is left out of sight at the default size and still read. Shots: `<device>-whole-names-jot-chips-<size>`,
+    /// `-jot-results-<size>`, `-jot-into-<size>`.
+    @MainActor
+    func testJotKeepsNamesWhole() throws {
+        let typedTitle = "Tidewater (Extended Night Version) Live at Kiln"
+        let typedArtist = "Juno Ardell & Sable Coast"
+        for size in [TextSize.standard, .ax1] {
+            let name = size == .standard ? "default" : "ax1"
+            let chips = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "Glasshouse|Tidewater", textSize: size)
+            waitFor(byID(chips, "jot.save"), "Jot's Save, with both songs in (\(name))", settle: 2)
+            try assertNamesWhole(chips, [LongNames.glasshouse, LongNames.glasshouseArtists, LongNames.tidewater, LongNames.tidewaterArtists],
+                                 on: "Jot's chips (\(name))")
+            attachShot("whole-names-jot-chips-\(name)")
+            chips.terminate()
+
+            let results = try launch(.longNames, "-StarhopSection", "library", "-StarhopJot", "\(typedTitle) - \(typedArtist)",
+                                     textSize: size)
+            let typed = results.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.typed.")).firstMatch
+            waitFor(typed, "Jot's Add row (\(name))", settle: 2)
+            try assertNamesWhole(results, ["“\(typedTitle)”", typedArtist], on: "Jot's results (\(name))")
+            XCTAssertTrue(typed.label.contains(typedArtist), "the Add row reads its credit: \(typed.label)")
+            attachShot("whole-names-jot-results-\(name)")
+            // Up the list, so the Add row shows above the keyboard too.
+            let first = results.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.song.")).firstMatch
+            if first.exists, !typed.isHittable {
+                let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -min(first.frame.minY - 80, 320))))
+                attachShot("whole-names-jot-results-\(name)-add")
+            }
+            results.terminate()
+
+            let into = try launch(.longNames, "-StarhopFocus", "Low Orbit", "-StarhopJot", "open", textSize: size)
+            let rows = into.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "jot.row.song."))
+            waitFor(rows.firstMatch, "Into's list after Low Orbit (\(name))", settle: 2)
+            attachShot("whole-names-jot-into-\(name)")
+            // Each long name's row, up the list as far as it takes: at AX1 two rows show above the keyboard.
+            for text in [LongNames.tidewater, LongNames.glasshouse, LongNames.crowd] {
+                let row = rows.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+                // Missing, or still under the keyboard.
+                func below() -> Bool {
+                    let keyboard = into.keyboards.firstMatch
+                    let bottom = keyboard.exists ? keyboard.frame.minY : into.windows.firstMatch.frame.height * 0.8
+                    return !row.exists || row.frame.minY > bottom - 20
+                }
+                for _ in 0..<14 where below() {
+                    let keyboard = into.keyboards.firstMatch
+                    let bottom = keyboard.exists ? keyboard.frame.minY : into.windows.firstMatch.frame.height * 0.8
+                    let origin = into.coordinate(withNormalizedOffset: .zero)
+                    let start = origin.withOffset(CGVector(dx: into.frame.width / 2, dy: bottom - 30))
+                    start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -110)))
+                    pause(0.6)
+                }
+                XCTAssertTrue(row.exists, "a row reading “\(text)” in Into's list (\(name))")
+                try assertNamesWhole(into, [text], on: "Jot's Into list (\(name))")
+            }
+            let velvet = rows.matching(identifier: "jot.row.song.local:velvet-static").firstMatch
+            XCTAssertTrue(velvet.label.contains(LongNames.crowd), "Velvet Static's credit is read, shown or not: \(velvet.label)")
+            into.terminate()
+        }
+    }
 }

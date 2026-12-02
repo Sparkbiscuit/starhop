@@ -1,0 +1,70 @@
+{
+  "app": "segue",
+  "version": 1,
+  "exportedAt": "2026-12-02T09:00:00.000Z",
+  "tracks": [
+    {
+      "id": "local:low-orbit",
+      "title": "Low Orbit",
+      "artist": "Pier Nine",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 9, "mode": "minor" }, "energy": 6 },
+      "addedAt": 1796202000000
+    },
+    {
+      "id": "local:glasshouse-club",
+      "title": "Glasshouse Summer Anthem (Club Edit)",
+      "artist": "Wren & Mica & The Harbour Lights Collective",
+      "analysis": { "version": 1, "bpm": 125, "key": { "tonic": 4, "mode": "minor" }, "energy": 7 },
+      "addedAt": 1796202001000
+    },
+    {
+      "id": "local:tidewater-extended",
+      "title": "Tidewater (Extended Night Version)",
+      "artist": "Juno Ardell & Sable Coast & Marlowe Rey",
+      "analysis": { "version": 1, "bpm": 123, "key": { "tonic": 0, "mode": "major" }, "energy": 6 },
+      "addedAt": 1796202002000
+    },
+    {
+      "id": "local:night-ferry",
+      "title": "Night Ferry",
+      "artist": "Glass Harbor",
+      "analysis": { "version": 1, "bpm": 124, "key": { "tonic": 2, "mode": "minor" }, "energy": 6 },
+      "addedAt": 1796202003000
+    },
+    {
+      "id": "local:velvet-static",
+      "title": "Velvet Static",
+      "artist": "Pier Nine, Glass Harbor, Wren & Mica, Juno Ardell, Sable Coast, Marlowe Rey & The Harbour Lights Collective",
+      "analysis": { "version": 1, "bpm": 126, "key": { "tonic": 7, "mode": "major" }, "energy": 7 },
+      "addedAt": 1796202004000
+    }
+  ],
+  "links": [
+    {
+      "id": "ln:1",
+      "from": "local:low-orbit",
+      "to": "local:glasshouse-club",
+      "kind": "transition",
+      "rating": 4,
+      "status": "tested",
+      "createdAt": 1796202010000
+    },
+    {
+      "id": "ln:2",
+      "from": "local:tidewater-extended",
+      "to": "local:low-orbit",
+      "kind": "transition",
+      "status": "idea",
+      "createdAt": 1796202011000
+    },
+    {
+      "id": "ln:3",
+      "from": "local:tidewater-extended",
+      "to": "local:glasshouse-club",
+      "kind": "transition",
+      "rating": 5,
+      "status": "played",
+      "createdAt": 1796202012000
+    }
+  ]
+}

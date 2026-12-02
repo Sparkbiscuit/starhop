@@ -30,6 +30,29 @@ final class EditingTests: StarhopUITestCase {
         addRateStarAndDeleteCops(app)
     }
 
+    /// Whole names in the transition's header (docs/design/whole-names.md, 1.1), at the default size and AX1:
+    /// Tidewater (Extended Night Version) into Glasshouse Summer Anthem (Club Edit), each with a long credit. Each
+    /// side reads its title and artists whole inside the window, side by side in two lines each or stacked, From
+    /// over Into. Shots: `<device>-whole-names-transition-<size>`.
+    @MainActor
+    func testTransitionHeaderKeepsNamesWhole() throws {
+        for size in [TextSize.standard, .ax1] {
+            let name = size == .standard ? "default" : "ax1"
+            let app = try launch(.longNames, "-StarhopSection", "library", "-StarhopTransition", "Tidewater|Glasshouse",
+                                 textSize: size)
+            waitForTransitionEditor(app)
+            let names = [LongNames.tidewater, LongNames.tidewaterArtists, LongNames.glasshouse, LongNames.glasshouseArtists]
+            try assertNamesWhole(app, names, on: "the transition's header (\(name))")
+            let from = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.tidewater + ", ")).firstMatch
+            let into = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", LongNames.glasshouse + ", ")).firstMatch
+            XCTAssertTrue(from.exists && into.exists, "both ends of the header")
+            let window = app.windows.firstMatch.frame
+            XCTAssertTrue(window.contains(from.frame) && window.contains(into.frame), "both ends whole on screen: \(from.frame), \(into.frame)")
+            attachShot("whole-names-transition-\(name)")
+            app.terminate()
+        }
+    }
+
     /// The same, then ⌘Z: the transition is back on Saving Up's page with its rating of 3 and its star.
     @MainActor
     func testUndoPutsADeletedTransitionBack() throws {

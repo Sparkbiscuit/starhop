@@ -8,12 +8,16 @@ import SwiftUI
 /// Into in another key, "⑂ 2B" leads, in that key's colour.
 ///
 /// 13pt (`.footnote`) by default, one line ending in an ellipsis; `wraps` lets it take more lines (a
-/// narrow inspector at accessibility sizes). VoiceOver reads one element, "Clash, up 2.7 percent".
+/// narrow inspector at accessibility sizes), and `wholeClauses` keeps one line of whole clauses instead
+/// ("Key +1", then nothing: docs/design/whole-names.md, rule 3). VoiceOver reads one element, "Clash, up 2.7
+/// percent".
 struct RelationWords: View {
     let from: Song
     let to: Song
     /// Where one line would cut the words short (accessibility sizes), they wrap.
     var wraps: Bool
+    /// One line of whole clauses, never "…": the key move and the tempo, then the key move alone, then nothing.
+    var wholeClauses = false
     /// The keys the songs are played in for this hop, when a transition plays one in another key
     /// (`Transition.fromKey`, `toKey`): the words compare those, and say the key Into is played in.
     var fromKey: MusicalKey?
@@ -24,26 +28,34 @@ struct RelationWords: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
-        from: Song, to: Song, wraps: Bool = false, fromKey: MusicalKey? = nil, toKey: MusicalKey? = nil,
-        font: Font = .footnote
+        from: Song, to: Song, wraps: Bool = false, wholeClauses: Bool = false, fromKey: MusicalKey? = nil,
+        toKey: MusicalKey? = nil, font: Font = .footnote
     ) {
         self.from = from
         self.to = to
         self.wraps = wraps
+        self.wholeClauses = wholeClauses
         self.fromKey = fromKey
         self.toKey = toKey
         self.font = font
     }
 
     /// The pair as a saved transition plays it.
-    init(from: Song, to: Song, transition: StarhopCore.Transition?, wraps: Bool = false, font: Font = .footnote) {
-        self.init(from: from, to: to, wraps: wraps, fromKey: transition?.fromKey, toKey: transition?.toKey, font: font)
+    init(
+        from: Song, to: Song, transition: StarhopCore.Transition?, wraps: Bool = false, wholeClauses: Bool = false,
+        font: Font = .footnote
+    ) {
+        self.init(
+            from: from, to: to, wraps: wraps, wholeClauses: wholeClauses, fromKey: transition?.fromKey,
+            toKey: transition?.toKey, font: font
+        )
     }
 
     var body: some View {
         let key = Camelot.keyRelation(fromKey ?? from.effectiveKey, toKey ?? to.effectiveKey)
         let tempo = Camelot.tempoRelation(from.effectiveBPM, to.effectiveBPM)
-        let words = Self.words(key: key, tempo: tempo, estimate: tempoIsEstimate)
+        let clauses = Self.clauses(key: key, tempo: tempo, estimate: tempoIsEstimate)
+        let words = clauses.joined(separator: ", ")
         // At accessibility sizes "⑂ 2B" takes its own line above the words, which would otherwise wrap a
         // word to a line beside it (the set page at AX5).
         let layout = dynamicTypeSize.isAccessibilitySize && wraps
@@ -64,11 +76,28 @@ struct RelationWords: View {
                 .fixedSize()
             }
             if !words.isEmpty {
-                Text(verbatim: words)
+                if wholeClauses && !wraps {
+                    // Every clause, then the first alone, then nothing. No `ForEach`: the async renderer counts
+                    // one inside `ViewThatFits` off the main thread (WholeCredit has the story).
+                    let fits = Self.wholeCandidates(clauses)
+                    ViewThatFits(in: .horizontal) {
+                        if let longest = fits.first {
+                            oneLine(longest)
+                        }
+                        if fits.count > 1 {
+                            oneLine(fits[1])
+                        }
+                        Color.clear
+                            .frame(width: 0, height: 0)
+                    }
                     .foregroundStyle(Color.ink2)
-                    .lineLimit(wraps ? nil : 1)
-                    .truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: wraps)
+                } else {
+                    Text(verbatim: words)
+                        .foregroundStyle(Color.ink2)
+                        .lineLimit(wraps ? nil : 1)
+                        .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: wraps)
+                }
             }
         }
         .font(font.monospacedDigit())
@@ -76,6 +105,12 @@ struct RelationWords: View {
         .accessibilityLabel(Text(verbatim: spokenLabel(key: key, tempo: tempo)))
         // Words to read, not a control.
         .accessibilityAddTraits(.isStaticText)
+    }
+
+    private func oneLine(_ words: String) -> some View {
+        Text(verbatim: words)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     /// The key Into is played in for this hop, when it isn't its own.
@@ -104,10 +139,23 @@ struct RelationWords: View {
 
     /// "Key +1, ≈+0.9%": the key move, then the tempo, each left out when it isn't known.
     static func words(key: KeyRelation, tempo: TempoRelation?, estimate: Bool) -> String {
+        clauses(key: key, tempo: tempo, estimate: estimate).joined(separator: ", ")
+    }
+
+    /// The words' clauses, "Key +1" and "≈+0.9%".
+    static func clauses(key: KeyRelation, tempo: TempoRelation?, estimate: Bool) -> [String] {
         var parts: [String] = []
         if key.kind != .unknown { parts.append(chipKeyLabel(key)) }
         if let tempo { parts.append((estimate ? "≈" : "") + tempoWords(tempo)) }
-        return parts.joined(separator: ", ")
+        return parts
+    }
+
+    /// What one line may keep, longest first, as Try Next's reasons keep theirs (ReasonClauseSelection): every
+    /// clause, then the first alone (two at most, as there are two clauses). Nothing is the caller's last resort.
+    static func wholeCandidates(_ clauses: [String]) -> [String] {
+        ReasonClauseSelection.candidates(reasons: clauses, basis: [])
+            .map { $0.joined(separator: ", ") }
+            .filter { !$0.isEmpty }
     }
 
     /// The words for a pair as the songs are, for measuring (the map's line labels).
