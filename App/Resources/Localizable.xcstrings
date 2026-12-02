@@ -2474,13 +2474,13 @@
       }
     },
     "command.star" : {
-      "comment" : "Transition menu item: star the transition.",
+      "comment" : "Transition menu item and the transition header's heart: make the transition a favorite.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Star"
+            "value" : "Favorite"
           }
         }
       }
@@ -2630,13 +2630,13 @@
       }
     },
     "command.unstar" : {
-      "comment" : "Transition menu item while the transition is starred.",
+      "comment" : "Transition menu item while the transition is a favorite.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unstar"
+            "value" : "Unfavorite"
           }
         }
       }
@@ -10042,13 +10042,13 @@
       }
     },
     "transition.starred" : {
-      "comment" : "VoiceOver on a Song page transition row that's starred.",
+      "comment" : "VoiceOver on a Song page transition row that's a favorite.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starred"
+            "value" : "Favorite"
           }
         }
       }

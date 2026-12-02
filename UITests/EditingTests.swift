@@ -43,7 +43,7 @@ final class EditingTests: StarhopUITestCase {
         let back = copsRow(app)
         XCTAssertTrue(back.waitForExistence(timeout: 5), "⌘Z didn't bring the transition back")
         XCTAssertTrue(back.label.contains("Rated 3 of 5"), "the restored transition lost its rating: \(back.label)")
-        XCTAssertTrue(back.label.contains("Starred"), "the restored transition lost its star: \(back.label)")
+        XCTAssertTrue(back.label.contains("Favorite"), "the restored transition lost its favourite: \(back.label)")
     }
 
     // MARK: - A set
