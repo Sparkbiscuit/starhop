@@ -63,3 +63,9 @@ At main a53e960, iPhone 17 Pro from L to AX5, iPad at AX3 (ad-m3/build/gate-11/m
 5. **At AX sizes** the view control and the tab bar are obstacles for labels.
 
 The share card's set framed about 70% of its 1.0.1 size at the default size, so the new measurement mustn't move it.
+- **The re-gate at main 328f8ad: passes on the map.**
+  - The nameplate stacks at accessibility sizes and docks where it covers less.
+  - The Wheel's readout is an obstacle; names stay above the view control.
+  - The share card's set is back to its gated size: a nameless card keeps no room for names.
+  - Booth still to fix: "8 bars" never breaks between the number and its unit, and at accessibility sizes Up Next gives up its last line whole rather than drawing it half inside the fade above the fader.
+
