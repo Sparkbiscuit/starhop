@@ -128,3 +128,7 @@ At xxxLarge on the iPhone, a set's saved line read "Same key, ≈−11% ★ I": 
 - the person's own note may end in "…" at a word, but only if at least one whole word fits before it; otherwise it's left out.
 
 **Gate:** the set page at xxxLarge and AX1 on the iPhone 17 Pro, with a technique and a note on the same pair.
+
+**The gate (2026-12-02, at main after nickfix-c): passes, with two small changes.** At xxxLarge, Nick's own line reads "⑂ 2B Same key, ≈−11% ★", with "In G♭" left out whole. The technique goes whole, and at AX1 the note wraps to its own lines and ends "…" after a whole word.
+- **A shortened note keeps at least two words** before "…". Otherwise it's left out whole: "In…" (Low Tide's "In G♭" at xxxLarge) reads as noise.
+- **The rating star stays with the relation's last clause**, as Booth's does with its last word. At AX1 it sat alone at the end of the first line ("↓ ⑂ 2B ★", then "Clash, ≈+1.6%" under it).
