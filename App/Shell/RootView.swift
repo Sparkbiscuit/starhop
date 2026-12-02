@@ -18,6 +18,14 @@ struct RootView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.scenePhase) private var scenePhase
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
+    /// The sample sky, shown in place of the person's library while it's up (App/Sample/SampleSky.swift).
+    @Environment(SampleSky.self) private var sampleSky
+    /// The person's Booth, behind the sample's.
+    @Environment(BoothModel.self) private var booth
+    /// The window's part of the sample: its own edits and map.
+    @State private var sampleWindows = SampleSkyWindows()
+    /// For the sample's plan (`ProGate` over the sample's library), on the window's plans sheet.
+    private let pro: ProStore
     @State private var app: AppModel
     /// The window's Star Map, kept here so it survives the roots swapping (`WindowMap`).
     @State private var map = WindowMap()
@@ -37,11 +45,10 @@ struct RootView: View {
     #if DEBUG && os(macOS)
     /// For `-StarhopOpenSettings` (App/Debug/DebugLaunch.swift).
     @Environment(\.openSettings) private var openSettings
-    /// For `-StarhopAboutPanel`.
-    @Environment(ProStore.self) private var pro
     #endif
 
     init(library: LibraryModel, pro: ProStore) {
+        self.pro = pro
         let app = AppModel()
         // The window's gate: the free plan for the menus, links and models, presenting on the window's own
         // plans sheet (App/Pro/PlansPresentation.swift). Views read the same through `proGate`.
@@ -74,7 +81,36 @@ struct RootView: View {
     }
     #endif
 
+    /// The window's part of the sample while it shows.
+    private var sampleWindow: SampleSkyWindows.Window? {
+        sampleSky.session.map { sampleWindows.window(for: $0) }
+    }
+
+    /// The library the window's screens show: the sample's while it's up, else the person's.
+    private var shownLibrary: LibraryModel {
+        sampleSky.session?.library ?? library
+    }
+
+    /// The window's plan over `library`, presenting on its plans sheet.
+    private func gate(over library: LibraryModel) -> ProGate {
+        ProGate(pro: pro, library: library, present: PresentPlansAction { [plans = app.plans] reason, onPro in
+            plans.topmost.present(reason, onPro: onPro)
+        })
+    }
+
     var body: some View {
+        let sampleWindow = sampleWindow
+        let shownLibrary = shownLibrary
+        // The edits the menus and the keyboard make: to the sample's songs while it's up.
+        let shownActions: LibraryActions = sampleWindow?.actions ?? actions
+        let shown = SampleSkyShown(
+            window: sampleWindow, home: SampleSkyHome(library: library, actions: actions), homeMap: map, homeBooth: booth,
+            gate: sampleWindow.map { gate(over: $0.session.library) }
+        )
+        let following = SampleSkyFollowing(
+            app: app, home: library, shownLibrary: shownLibrary, sampleSky: sampleSky, sampleWindows: sampleWindows,
+            sampleWindow: sampleWindow, undoManager: undoManager, gate: gate(over:)
+        )
         // One view the window's modifiers hang on, not a `Group`: a group hands each modifier to the root
         // inside it, so a root swapped for the other (an iPhone Duo folding or opening out) would take the
         // window's sheets and tasks with it. Jot's sheet, an import's review and the launch task stay put.
@@ -92,15 +128,18 @@ struct RootView: View {
         #if os(macOS)
         // Edit > Delete and ⌫ in a focused list: the selected set song or idea, or the Library's song (which
         // asks). The Mac's own Delete item does it, so the Edit menu doesn't list two.
-        .onDeleteCommand(perform: actions.deletableSelection(in: app) == nil ? nil : { actions.deleteSelection(in: app) })
+        .onDeleteCommand(perform: shownActions.deletableSelection(in: app) == nil ? nil : { shownActions.deleteSelection(in: app) })
         #endif
         .modifier(PickerHost())
         #if DEBUG
         .modifier(DebugSurfaceHost())
         #endif
-        .modifier(JotHost())
         .modifier(RouteHost())
         .modifier(BoothHost())
+        // The screens and the hosts above show the sample while it's up; Jot and everything below keep the
+        // person's library, so what they bring in is theirs (App/Sample/SampleSky.swift).
+        .modifier(shown)
+        .modifier(JotHost())
         // The plans sheet, outside the hosts above so their sheets inherit `presentPlans` (App/Pro).
         .modifier(PlansHost())
         // The first run, once per install, and the plans screen once after it (App/Onboarding).
@@ -117,9 +156,9 @@ struct RootView: View {
         .background {
             MenuCommandTargetView(
                 openBackup: { importer.presentImporter() },
-                find: { if !library.isEmpty { app.find() } },
-                canDelete: { actions.deletableSelection(in: app) != nil },
-                delete: { actions.deleteSelection(in: app) }
+                find: { if !shownLibrary.isEmpty { app.find() } },
+                canDelete: { shownActions.deletableSelection(in: app) != nil },
+                delete: { shownActions.deleteSelection(in: app) }
             )
             .accessibilityHidden(true)
         }
@@ -191,7 +230,8 @@ struct RootView: View {
         }
         #endif
         .focusedSceneValue(app)
-        .focusedSceneValue(actions)
+        // The menus edit what the window shows: the sample's songs while it's up.
+        .focusedSceneValue(shownActions)
         .focusedSceneValue(importer)
         // Starhop is dark everywhere, always (Nick, 2026-11-17: the light and dark clash; he prefers dark). One
         // appearance, the night the Star Map lives in (docs/design/navigation.md, Dark).
@@ -212,10 +252,9 @@ struct RootView: View {
         .onChange(of: scenePhase) { takeRequestsFromOutside() }
         .onChange(of: undoManager, initial: true) { _, manager in
             actions.undoManager = manager
+            sampleWindow?.actions.undoManager = manager
         }
-        .onChange(of: library.revision) {
-            app.ensureFocus(in: library)
-        }
+        .modifier(following)
         #if DEBUG
         .takeDirector(.library, ready: app.section == .library && app.sort.key == .bpm && !library.songs.isEmpty) { action, _ in
             switch action {
@@ -230,7 +269,8 @@ struct RootView: View {
         #endif
         .task {
             await library.open()
-            app.ensureFocus(in: library)
+            app.ensureFocus(in: shownLibrary)
+            sampleSky.homeChanged()
             #if DEBUG
             await DebugLaunch.run(app: app, library: library, importer: importer, player: player, files: fileReading)
             #if os(macOS)
@@ -319,7 +359,18 @@ struct SectionContent: View {
     let section: AppSection
     @Environment(LibraryModel.self) private var library
 
+    /// Keyed by the library it shows, so the sample sky coming or going crossfades the page (0.6s, `Motion.wash`,
+    /// in `SampleSky`'s transaction) rather than turning one library's page into the other's.
     var body: some View {
+        ZStack {
+            content
+                .id(ObjectIdentifier(library))
+                .transition(.opacity)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch library.phase {
         case .loading:
             DelayedProgressView()
@@ -352,5 +403,58 @@ private extension View {
         } else {
             self
         }
+    }
+}
+
+/// The library a window shows and how far it's changed, for following it across the sample sky coming or going
+/// (two libraries can be at the same revision).
+private struct ShownLibrary: Equatable {
+    let id: ObjectIdentifier
+    let revision: Int
+
+    @MainActor
+    init(_ library: LibraryModel) {
+        id = ObjectIdentifier(library)
+        revision = library.revision
+    }
+}
+
+/// A window following the sample sky (App/Sample/SampleSky.swift): its focus on whichever library it shows, its
+/// plan over that library, the sample ending when their own first song lands, and what the window held of the
+/// sample going with it.
+private struct SampleSkyFollowing: ViewModifier {
+    let app: AppModel
+    /// The person's library.
+    let home: LibraryModel
+    let shownLibrary: LibraryModel
+    let sampleSky: SampleSky
+    let sampleWindows: SampleSkyWindows
+    let sampleWindow: SampleSkyWindows.Window?
+    let undoManager: UndoManager?
+    let gate: @MainActor (LibraryModel) -> ProGate
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: ShownLibrary(shownLibrary)) {
+                app.ensureFocus(in: shownLibrary)
+            }
+            // Their own first song, by any way in, ends the sample.
+            .onChange(of: home.revision) {
+                sampleSky.homeChanged()
+            }
+            // The sample came or went: the window's plan follows it, and its edits take the window's undo.
+            .onChange(of: sampleSky.session?.id, initial: true) {
+                app.proGate = gate(shownLibrary)
+                sampleWindow?.actions.undoManager = undoManager
+            }
+            // It went: what the window held of it goes (its undo steps too), and the map shows the empty welcome,
+            // or their first song as Show in Star Map does.
+            .onChange(of: sampleSky.ending?.id) {
+                sampleWindows.close(undoManager: undoManager)
+                app.sampleWent()
+                if let first = sampleSky.ending?.firstSongID {
+                    app.showOnMap(first)
+                }
+            }
     }
 }

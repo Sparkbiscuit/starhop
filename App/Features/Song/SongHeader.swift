@@ -121,6 +121,7 @@ struct SongActions: View {
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isSampleSky) private var isSampleSky
 
     var body: some View {
         let stacked = dynamicTypeSize.isAccessibilitySize
@@ -152,10 +153,12 @@ struct SongActions: View {
     /// preview nor an Apple Music link, and no store picture shows Apple Music
     /// (docs/marketing/store/visual-system.md), so Debug builds with `-StarhopDemoStore YES` leave both out.
     private var showsCatalogActions: Bool {
+        // The sample sky's songs have neither either (docs/design/sample-sky.md, Nothing plays).
+        if isSampleSky { return false }
         #if DEBUG
-        !DebugFlags.isDemoStore
+        return !DebugFlags.isDemoStore
         #else
-        true
+        return true
         #endif
     }
 

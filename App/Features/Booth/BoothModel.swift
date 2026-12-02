@@ -13,7 +13,7 @@ import StarhopStore
 final class BoothModel {
     /// The open night, or nil once ended (or before the first).
     private(set) var night: BoothNight? {
-        didSet { if night != oldValue { BoothStore.saveOpen(night) } }
+        didSet { if night != oldValue { keeper.saveOpen(night) } }
     }
 
     /// What Back's own words name for five seconds after Mixed In ("Back to brand new chanel$"). Once a
@@ -66,16 +66,20 @@ final class BoothModel {
     @ObservationIgnored let library: LibraryModel
     @ObservationIgnored private var routeTask: Task<Void, Never>?
     @ObservationIgnored private var pillTask: Task<Void, Never>?
+    /// Where the nights are kept: the app's defaults, or only in memory for the sample sky's own Booth, so a
+    /// sample night never touches the person's open night or Recent Nights.
+    @ObservationIgnored private let keeper: BoothKeeper
 
     init(library: LibraryModel) {
         self.library = library
+        keeper = BoothKeeper(defaults: library.isSample ? nil : .standard)
         #if DEBUG
         // A reset launch starts with no night open and none ended, as it does with no library.
-        if DebugFlags.bool("StarhopReset") { BoothStore.clear() }
+        if DebugFlags.bool("StarhopReset"), !library.isSample { BoothStore.clear() }
         #endif
-        night = BoothStore.loadOpen()
-        BoothStore.pruneHistory(now: Date())
-        recentNights = BoothStore.recent()
+        night = keeper.loadOpen()
+        keeper.pruneHistory(now: Date())
+        recentNights = keeper.recent()
     }
 
     // MARK: - Reading
@@ -176,7 +180,7 @@ final class BoothModel {
         // device) moved their transitions to new IDs, and the history shouldn't keep the old ones.
         let kept = followed(night)
         guard kept.hasMixedIn else { return }
-        BoothStore.archive(kept, endedAt: date)
+        keeper.archive(kept, endedAt: date)
         let ids = kept.transitionIDsGoneThrough(in: library.graph)
         if !ids.isEmpty, let editor = library.database?.editor {
             do {
@@ -185,7 +189,7 @@ final class BoothModel {
                 Self.log.error("Couldn't mark a night's transitions Played: \(String(describing: error), privacy: .public)")
             }
         }
-        recentNights = BoothStore.recent()
+        recentNights = keeper.recent()
     }
 
     /// Whether `start` is the night that's open: that song already Now, or that set with that slot (or any
@@ -419,8 +423,8 @@ final class BoothModel {
     func resume(_ ended: BoothStore.Ended) {
         let now = Date()
         if let night, night.hasMixedIn { archive(night, at: now) }
-        BoothStore.remove(nightID: ended.id)
-        recentNights = BoothStore.recent()
+        keeper.remove(nightID: ended.id)
+        recentNights = keeper.recent()
         cancelRoute()
         backPill = nil
         lastMove = .forward
@@ -449,8 +453,8 @@ final class BoothModel {
         if let night, night.hasMixedIn {
             archive(night, at: Date())
             // A night that went somewhere is a moment to ask for a rating after (ReviewPrompt): the songs
-            // mixed in after the first are its transitions.
-            ReviewPrompt.shared.nightEnded(transitionsPlayed: night.played.count - 1)
+            // mixed in after the first are its transitions. Not a night on the sample sky: it wasn't theirs.
+            if !library.isSample { ReviewPrompt.shared.nightEnded(transitionsPlayed: night.played.count - 1) }
         }
         cancelRoute()
         dismissBackPill()
@@ -467,9 +471,9 @@ final class BoothModel {
     /// so Recent Nights and the end sheet's list have something in them.
     func debugSeedHistory(_ nights: [BoothStore.Ended]) {
         for ended in nights.sorted(by: { $0.endedAt < $1.endedAt }) {
-            BoothStore.archive(ended.night, endedAt: ended.endedAt)
+            keeper.archive(ended.night, endedAt: ended.endedAt)
         }
-        recentNights = BoothStore.recent()
+        recentNights = keeper.recent()
     }
     #endif
 }
@@ -491,6 +495,48 @@ struct BoothPrediction: Identifiable, Hashable, Sendable {
         case good
         case trick
         case hard
+    }
+}
+
+/// One Booth's nights: in the app's defaults (`BoothStore`), or with none, only in memory (the sample sky's
+/// Booth, whose nights go with it).
+@MainActor
+final class BoothKeeper {
+    private let defaults: UserDefaults?
+    private var open: BoothNight?
+    private var ended: [BoothStore.Ended] = []
+
+    init(defaults: UserDefaults?) {
+        self.defaults = defaults
+    }
+
+    func loadOpen() -> BoothNight? {
+        defaults.map { BoothStore.loadOpen($0) } ?? open
+    }
+
+    func saveOpen(_ night: BoothNight?) {
+        if let defaults { BoothStore.saveOpen(night, defaults) } else { open = night }
+    }
+
+    func recent() -> [BoothStore.Ended] {
+        defaults.map { BoothStore.recent($0) } ?? ended.filter { $0.night.hasMixedIn }.sorted { $0.endedAt > $1.endedAt }
+    }
+
+    func archive(_ night: BoothNight, endedAt: Date) {
+        if let defaults {
+            BoothStore.archive(night, endedAt: endedAt, defaults)
+        } else {
+            ended.removeAll { $0.night.id == night.id }
+            ended.append(BoothStore.Ended(night: night, endedAt: endedAt))
+        }
+    }
+
+    func remove(nightID: String) {
+        if let defaults { BoothStore.remove(nightID: nightID, defaults) } else { ended.removeAll { $0.night.id == nightID } }
+    }
+
+    func pruneHistory(now: Date) {
+        if let defaults { BoothStore.pruneHistory(now: now, defaults) }
     }
 }
 

@@ -25,6 +25,7 @@ struct OnboardingHost: ViewModifier {
     @Environment(LibraryModel.self) private var library
     @Environment(ImportModel.self) private var importer
     @Environment(ProStore.self) private var pro
+    @Environment(SampleSky.self) private var sampleSky: SampleSky?
     @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage(OnboardingState.doneKey) private var isDone = false
@@ -154,6 +155,10 @@ struct OnboardingHost: ViewModifier {
             #if os(macOS)
             importer.importFromDjay()
             #endif
+        case .sample:
+            // The sample comes in over the empty map; the plans wait for their own first songs, as after any way in
+            // (`waitsForSongs`): the sample isn't theirs.
+            sampleSky?.explore()
         }
     }
 

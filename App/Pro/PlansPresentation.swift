@@ -113,15 +113,25 @@ struct ProGate: Sendable {
         pro?.isPro ?? true
     }
 
-    /// The free plan applied to the library as it is now.
+    /// The free plan applied to the library as it is now. In the sample sky, its own counts count against
+    /// nothing (`SampleSky.allowance`).
     @MainActor var allowance: PlanAllowance {
         guard let pro, let library else { return PlanAllowance(isPro: true, transitionCount: 0, setCount: 0) }
+        if library.isSample { return SampleSky.allowance(isPro: pro.isPro) }
         return PlanAllowance(isPro: pro.isPro, transitionCount: library.transitions.count, setCount: library.setlists.count)
     }
 
     /// True when the free plan allows `use`. Otherwise the plans sheet comes up with the reason, `onPro`
-    /// runs if it closes with Pro on, and it's false.
+    /// runs if it closes with Pro on, and it's false. In the sample sky, `SampleSkyGate` decides first: Booth
+    /// and Find a Path for everyone (`SampleSky.unlocksProFeatures`), no limits, and never an export or sync.
     @MainActor func callAsFunction(_ use: PlanUse, onPro: PlansContinuation? = nil) -> Bool {
+        if library?.isSample == true {
+            switch SampleSkyGate.of(use, unlocksProFeatures: SampleSky.unlocksProFeatures) {
+            case .allowed: return true
+            case .notInSample: return false
+            case .freePlan: break
+            }
+        }
         guard let reason = allowance.check(use) else { return true }
         present(reason, onPro: onPro)
         return false

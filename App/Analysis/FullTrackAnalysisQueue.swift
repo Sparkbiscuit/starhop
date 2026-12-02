@@ -76,7 +76,8 @@ final class FullTrackLaunch {
 
     /// Later calls do nothing.
     func start(library: LibraryModel) async {
-        guard !started else { return }
+        // Never the sample sky's library (App/Sample/SampleSky.swift): only the person's is ever given here.
+        guard !started, !library.isSample else { return }
         started = true
         await library.open()
         guard let database = library.database else { return }

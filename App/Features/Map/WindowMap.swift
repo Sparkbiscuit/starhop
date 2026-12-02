@@ -13,4 +13,10 @@ import StarhopCore
 final class WindowMap {
     let tree = MapModel(device: .window(regularWidth: true))
     let sky = NetworkModel(device: .window(regularWidth: true))
+
+    /// - Parameter isSample: the sample sky's map (App/Sample/SampleSky.swift): the stars dragged in Links are kept
+    ///   only in memory and go with the sample, never among the person's own pins.
+    init(isSample: Bool = false) {
+        if isSample { sky.keepsPins = false }
+    }
 }

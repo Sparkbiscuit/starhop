@@ -23,6 +23,8 @@ struct IdeasScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryModel.self) private var library
     @Environment(LibraryActions.self) private var actions
+    /// The sample sky: on iPad and the Mac, where Ideas is a root, "Sample sky" under the title and Use My Songs.
+    @Environment(\.isSampleSky) private var isSampleSky
 
     /// New Idea's row, until it's saved or dropped.
     @State private var draft: Draft?
@@ -65,12 +67,18 @@ struct IdeasScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.nightNavy)
         .navigationTitle(Text(.sectionIdeas))
-        .modifier(IdeasSubtitle(count: ideas.count))
+        .modifier(IdeasSubtitle(count: ideas.count, isSample: isSampleSky && !app.isCompact))
         #if os(iOS)
         // iPad keeps the title in the bar, inline; iPhone's is large, as the Library's.
         .navigationBarTitleDisplayMode(app.isCompact ? .large : .inline)
         #endif
         .toolbar {
+            if isSampleSky, !app.isCompact {
+                ToolbarItem(placement: .primaryAction) {
+                    SampleUseMineButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             ToolbarItem(placement: .primaryAction) {
                 newIdeaButton
             }
@@ -621,9 +629,13 @@ private struct IdeasListStyle: ViewModifier {
 /// "7 ideas" under the title, left out while there are none.
 private struct IdeasSubtitle: ViewModifier {
     let count: Int
+    /// A root showing the sample sky: "Sample sky" in place of the count.
+    var isSample = false
 
     func body(content: Content) -> some View {
-        if count > 0 {
+        if isSample {
+            content.sampleSkySubtitle(true)
+        } else if count > 0 {
             content.navigationSubtitle(Text(.ideasCount(count)))
         } else {
             content

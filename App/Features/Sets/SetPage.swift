@@ -114,6 +114,8 @@ private struct SetPageContent: View {
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.proGate) private var proGate
     @Environment(\.locale) private var locale
+    /// The sample sky: no Share menu, no share card and no exports (a sample is never sent anywhere as someone's own).
+    @Environment(\.isSampleSky) private var isSampleSky
     @State private var isRenaming = false
     @State private var draftName = ""
     @State private var nameSelection: TextSelection?
@@ -163,7 +165,7 @@ private struct SetPageContent: View {
     var body: some View {
         let entries = entries
         let songs = entries.map(\.song)
-        let share = ShareCard(setlist: setlist, songs: songs).map {
+        let share = isSampleSky ? nil : ShareCard(setlist: setlist, songs: songs).map {
             ShareCardRequest(card: $0, libraryRevision: library.revision, locale: locale)
         }
         #if DEBUG
@@ -196,8 +198,10 @@ private struct SetPageContent: View {
                 } label: {
                     SetLabel(.commandDuplicate, "plus.square.on.square")
                 }
-                SetShareMenu(setlist: setlist, hasStarMap: share != nil, starMap: preparedShareCard?.matching(share)) {
-                    appleMusicExport = $0
+                if !isSampleSky {
+                    SetShareMenu(setlist: setlist, hasStarMap: share != nil, starMap: preparedShareCard?.matching(share)) {
+                        appleMusicExport = $0
+                    }
                 }
                 Button(role: .destructive) {
                     app.requestDeleteSet(setlist.id)

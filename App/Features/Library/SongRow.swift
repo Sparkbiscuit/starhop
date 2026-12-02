@@ -216,17 +216,21 @@ struct SongMenuItems: View {
                 Image.symbol(AppSection.map.systemImage)
             }
         }
-        Button {
-            player.toggle(song)
-        } label: {
-            let playing = player.isPlaying(song.id)
-            Label {
-                Text(player.toggleLabel(for: song, playing: playing))
-            } icon: {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
+        // Not drawn for a song that can't play in the sample sky (its songs have no previews). The library's
+        // own word, since the Mac builds a table's menu outside the window's environment.
+        if !library.isSample || player.canPlay(song) {
+            Button {
+                player.toggle(song)
+            } label: {
+                let playing = player.isPlaying(song.id)
+                Label {
+                    Text(player.toggleLabel(for: song, playing: playing))
+                } icon: {
+                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                }
             }
+            .disabled(!player.canPlay(song))
         }
-        .disabled(!player.canPlay(song))
         Button {
             app.requestPicker(.next(from: song.id))
         } label: {

@@ -7851,6 +7851,66 @@
         }
       }
     },
+    "sample.explore" : {
+      "comment" : "Onboarding's page 4 and the empty Star Map's welcome: open a sample library to try Starhop first.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore a Sample Sky"
+          }
+        }
+      }
+    },
+    "sample.explore.line" : {
+      "comment" : "Under Explore a Sample Sky.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "44 made-up songs, to try everything first."
+          }
+        }
+      }
+    },
+    "sample.leave" : {
+      "comment" : "The roots' … menu and the Mac's File menu: back to the empty Star Map.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave the Sample"
+          }
+        }
+      }
+    },
+    "sample.subtitle" : {
+      "comment" : "Every root's subtitle while the sample shows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample sky"
+          }
+        }
+      }
+    },
+    "sample.useMine" : {
+      "comment" : "The roots' toolbar while the sample shows: opens Add Songs.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use My Songs"
+          }
+        }
+      }
+    },
     "section.addSongs" : {
       "comment" : "The place for every way songs come in: a sidebar row on iPad and the Mac, a Library row on iPhone, and its page title. Also what the Try Next widget's empty state opens (starhop://import).",
       "extractionState" : "manual",

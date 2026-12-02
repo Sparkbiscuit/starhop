@@ -39,6 +39,8 @@ struct StarhopCommands: Commands {
     let fileReading: FullTrackQueue
     /// Starhop Pro, for View ▸ Booth when no main window is key (`openBooth`).
     let pro: ProStore
+    /// The sample sky: File ▸ Leave the Sample while it shows, and no Back Up Library (nothing shares from it).
+    let sampleSky: SampleSky
 
     @FocusedValue(AppModel.self) private var app
     @FocusedValue(LibraryActions.self) private var actions
@@ -222,12 +224,24 @@ struct StarhopCommands: Commands {
             }
             .keyboardShortcut("n", modifiers: [.command, .shift, .option])
             .disabled(!canEdit)
+            // Leave the Sample (docs/design/sample-sky.md, How it goes): at once, back to the empty Star Map.
+            if sampleSky.isShowing {
+                Divider()
+                Button {
+                    sampleSky.leave()
+                } label: {
+                    Text(.sampleLeave)
+                }
+            }
         }
         #if os(macOS)
         CommandGroup(after: .newItem) {
-            Divider()
-            BackupShareLink()
-                .environment(library) // menus don't inherit the window's environment
+            // Not while the sample shows: a sample is never sent anywhere as someone's own.
+            if !sampleSky.isShowing {
+                Divider()
+                BackupShareLink()
+                    .environment(library) // menus don't inherit the window's environment
+            }
         }
         #endif
 

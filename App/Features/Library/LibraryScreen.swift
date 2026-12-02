@@ -40,6 +40,10 @@ struct LibraryScreen: View {
     @Environment(CatalogBackfillQueue.self) private var backfill
     @Environment(PreviewAnalysisQueue.self) private var analysis
     @Environment(FullTrackQueue.self) private var fileReading: FullTrackQueue?
+    /// The sample sky: "Sample sky" under the title, Use My Songs in the bar.
+    @Environment(\.isSampleSky) private var isSampleSky
+    /// While the sample shows, the person's library: an Apple Music song added from the search is theirs.
+    @Environment(\.sampleSkyHome) private var sampleSkyHome
     @FocusState private var isSearchFocused: Bool
     @State private var catalog = LibraryCatalogSearch()
 
@@ -135,7 +139,7 @@ struct LibraryScreen: View {
         // Delete Song asks here, from a row's swipe or menu, the table's menu, or ⌫ on the table.
         .modifier(DeleteSongDialog())
         .navigationTitle(Text(.sectionLibrary))
-        .navigationSubtitle(subtitle(
+        .navigationSubtitle(isSampleSky ? Text(.sampleSubtitle).foregroundStyle(Color.ink2) : subtitle(
             showing: songs.count, searching: !query.isEmpty || fits != nil, unread: showsUnread ? unread.songs.count : nil,
             work: work
         ))
@@ -159,6 +163,13 @@ struct LibraryScreen: View {
         .navigationBarTitleDisplayMode(app.isCompact ? .large : .inline)
         #endif
         .toolbar {
+            // In the sample sky, its one gold word, trailing, before the other glyphs.
+            if isSampleSky {
+                ToolbarItem(placement: .primaryAction) {
+                    SampleUseMineButton()
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             // The Couldn't Read list's way out: a word, not a token.
             if showsUnread {
                 ToolbarItem(placement: .primaryAction) {
@@ -220,7 +231,8 @@ struct LibraryScreen: View {
     /// Add: the song goes in with its art, from Apple Music, as a search would have found it.
     private func add(_ candidate: CatalogCandidate) {
         let song = Song(candidate: candidate, origin: SongOrigin(kind: .search, raw: catalog.query))
-        if actions.addSongs([song]) != nil { Haptics.lightImpact() }
+        // In the sample sky the song is theirs, so it goes into their library, and the sample goes.
+        if (sampleSkyHome?.actions ?? actions).addSongs([song]) != nil { Haptics.lightImpact() }
     }
 
     /// "4 couldn't be read" in the Couldn't Read list (`unread` is how many), "2 of 4 songs" with a search in it.

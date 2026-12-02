@@ -9,21 +9,30 @@ enum OnboardingExit: Equatable, Sendable {
     case bring(OnboardingWayIn)
 }
 
-/// Page 4's ways in, in the house order (Jot, Apple Music, Paste Notes, a file, djay).
+/// Page 4's ways in, in the house order (Jot, Apple Music, Paste Notes, a file, djay), and last on page 4 and the
+/// empty Star Map's welcome, the sample sky (docs/design/sample-sky.md, Where it's offered).
 enum OnboardingWayIn: String, CaseIterable, Sendable {
     case jot
     case appleMusic
     case pasteNotes
     case file
     case djay
+    /// Explore a Sample Sky: not a way their songs come in, so never in Add Songs (`available`); onboarding's page 4
+    /// and the empty Star Map's welcome add it last (`withSample`).
+    case sample
 
-    /// The ways in this platform has: djay is the Mac's.
+    /// The ways their songs come in on this platform: djay is the Mac's.
     static var available: [OnboardingWayIn] {
         #if os(macOS)
-        allCases
+        [.jot, .appleMusic, .pasteNotes, .file, .djay]
         #else
-        allCases.filter { $0 != .djay }
+        [.jot, .appleMusic, .pasteNotes, .file]
         #endif
+    }
+
+    /// The ways in, then Explore a Sample Sky last.
+    static var withSample: [OnboardingWayIn] {
+        available + [.sample]
     }
 
     var title: LocalizedStringResource {
@@ -33,6 +42,7 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
         case .pasteNotes: .addPasteNotes
         case .file: .addImportFile
         case .djay: .addFromDjay
+        case .sample: .sampleExplore
         }
     }
 
@@ -43,6 +53,7 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
         case .pasteNotes: .onboardingBringPasteNotes
         case .file: .onboardingBringFile
         case .djay: .onboardingBringDjay
+        case .sample: .sampleExploreLine
         }
     }
 
@@ -53,6 +64,8 @@ enum OnboardingWayIn: String, CaseIterable, Sendable {
         case .pasteNotes: "note.text"
         case .file: "doc"
         case .djay: "dial.medium"
+        // The Star Map's own tab glyph, the hop: it opens the map.
+        case .sample: AppSection.map.systemImage
         }
     }
 }
@@ -621,7 +634,7 @@ struct OnboardingBring<NotNow: View>: View {
 
     private var choices: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(OnboardingWayIn.available, id: \.self) { way in
+            ForEach(OnboardingWayIn.withSample, id: \.self) { way in
                 WayInRow(way: way, identifier: "onboarding.row.\(way.rawValue)", footnote: way == .djay ? .importHomeDjayNotAffiliated : nil) {
                     onPick(way)
                 }
