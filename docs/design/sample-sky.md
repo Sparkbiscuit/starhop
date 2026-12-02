@@ -68,3 +68,7 @@ At main b5748e6, on Free (ad-m3/build/gate-11/n/ss-*, mac-ss-*):
   - One wording fix: while the sample shows, a song's value-source captions ("From your backup", "All estimates from the preview") are left out; a made-up song has neither.
 - **The wording fix, verified at main 7202dde:** a sample song's stat strip carries no source captions.
 
+
+**The 11-inch iPad's bar (2026-12-02, at main f0fa36b6): passes, with one word.** On iPadOS 26.5, upright beside the sidebar, the bar keeps Star Map with "Sample sky", Use My Songs, More and the capsule; Go to Song and the view control give way into More, in the order this spec set. The 13-inch on 27.2 and every landscape keep the whole bar.
+- **Accepted:** the views stay one tap away with their checkmark, and on ⌥⌘1 to ⌥⌘3. Knowing you're in the sample matters more on a first-run screen than seeing the views at a glance. Use My Songs stays in the bar, since it's the way out.
+- **The word:** More's first item reads "Go to Song…" (`command.goToSong`, the menu command's own string), not "Go to Song". It opens a search, as "Find a Path…" under it opens a sheet, and an item that asks for more gets the ellipsis. No new string.
