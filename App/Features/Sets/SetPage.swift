@@ -113,6 +113,7 @@ private struct SetPageContent: View {
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.proGate) private var proGate
+    @Environment(\.locale) private var locale
     @State private var isRenaming = false
     @State private var draftName = ""
     @State private var nameSelection: TextSelection?
@@ -121,6 +122,7 @@ private struct SetPageContent: View {
     @State private var afterMemo = AfterMemo()
     /// The set on its way to Apple Music as a playlist (the title menu's Share), until it's saved.
     @State private var appleMusicExport: ExportedSet?
+    @State private var preparedShareCard: PreparedShareCard?
     #if os(macOS)
     @FocusState private var listFocused: Bool
     #else
@@ -161,7 +163,15 @@ private struct SetPageContent: View {
     var body: some View {
         let entries = entries
         let songs = entries.map(\.song)
-        list(entries: entries, songs: songs)
+        let share = ShareCard(setlist: setlist, songs: songs).map {
+            ShareCardRequest(card: $0, libraryRevision: library.revision, locale: locale)
+        }
+        #if DEBUG
+        let pageList = takeList(entries: entries, songs: songs)
+        #else
+        let pageList = list(entries: entries, songs: songs)
+        #endif
+        pageList
             .onChange(of: setlist.items.map(\.itemID)) { _, itemIDs in
                 pruneRemoving(keeping: itemIDs)
             }
@@ -186,7 +196,9 @@ private struct SetPageContent: View {
                 } label: {
                     SetLabel(.commandDuplicate, "plus.square.on.square")
                 }
-                SetShareMenu(setlist: setlist) { appleMusicExport = $0 }
+                SetShareMenu(setlist: setlist, hasStarMap: share != nil, starMap: preparedShareCard?.matching(share)) {
+                    appleMusicExport = $0
+                }
                 Button(role: .destructive) {
                     app.requestDeleteSet(setlist.id)
                 } label: {
@@ -195,6 +207,7 @@ private struct SetPageContent: View {
             }
             .renameAction { beginRename() }
             .modifier(AppleMusicPlaylistExport(request: $appleMusicExport))
+            .prepareShareCard(share, in: library, result: $preparedShareCard)
             #if os(iOS)
             // The title is a menu there, so it stays inline.
             .navigationBarTitleDisplayMode(.inline)
@@ -285,6 +298,34 @@ private struct SetPageContent: View {
 
     // MARK: - The list
 
+    #if DEBUG
+    private static let flowChartID = "take.flowChart"
+
+    /// Gives the capture (video.md) room to scroll the chart up, then follows the list through the set.
+    @ViewBuilder
+    private func takeList(entries: [SetEntry], songs: [Song]) -> some View {
+        if TakeDirector.selected?.name == .setChart {
+            ScrollViewReader { proxy in
+                list(entries: entries, songs: songs)
+                    .takeDirector(.set, ready: SetFlow(songs: songs).isChartable) { action, timing in
+                        withAnimation(.easeInOut(duration: 4 * timing.secondsPerBeat)) {
+                            switch action {
+                            case .command(.flowChart):
+                                proxy.scrollTo(Self.flowChartID, anchor: .top)
+                            case .command(.setChain):
+                                if let last = entries.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                            default:
+                                break
+                            }
+                        }
+                    }
+            }
+        } else {
+            list(entries: entries, songs: songs)
+        }
+    }
+    #endif
+
     @ViewBuilder
     private func list(entries: [SetEntry], songs: [Song]) -> some View {
         #if os(macOS)
@@ -328,6 +369,16 @@ private struct SetPageContent: View {
             renameRow
                 .transition(.opacity)
         }
+        #if DEBUG
+        if TakeDirector.selected?.name == .setChart {
+            Color.clear
+                .frame(height: 160)
+                .setRowInsets(margin: 0, top: 0, bottom: 0)
+                .listRowSeparator(.hidden)
+                .setClearRowBackground()
+                .accessibilityHidden(true)
+        }
+        #endif
         if SetFlow(songs: songs).isChartable {
             // The free plan's flow chart is its one set's, the first made; on the rest it's locked, and
             // draws in place once Pro comes on.
@@ -336,6 +387,9 @@ private struct SetPageContent: View {
                 onSeePlans: proGate.allowance.showsFlowChart(for: setlist.id, among: library.setlists)
                     ? nil : { proGate.present(.upgrade) }
             )
+            #if DEBUG
+            .id(Self.flowChartID)
+            #endif
             .setRowInsets(margin: margin, top: 4, bottom: 14)
             .listRowSeparator(.hidden)
             .setClearRowBackground()

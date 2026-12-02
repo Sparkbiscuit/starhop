@@ -8,11 +8,11 @@ import Testing
 /// label, however many labels are placed at once.
 @Suite("MapLayout: transition labels")
 struct MapLineLabelTests {
-    /// What the app's pill is about, at the default text size (`MapEdgeLabel` measures the real ones).
+    /// The default-size pill for a rated mashup with a long relation line, measured by MapEdgeLabelSizing.
     static func sizes(_ scale: Double = 1) -> MapLabelSizes {
         .fixed(
-            full: MapSize(width: 190, height: 30), compact: MapSize(width: 76, height: 22),
-            mark: MapSize(width: 30, height: 18), scale: scale
+            full: MapSize(width: 175, height: 30), compact: MapSize(width: 47, height: 23),
+            mark: MapSize(width: 27, height: 19), scale: scale
         )
     }
 
@@ -175,8 +175,8 @@ struct MapLineLabelTests {
             return layout.lineLabels(sizes: Self.sizes()).map(\.style)
         }
         #expect(styles(.none) == [.mark, .mark, .mark])
-        // The gap alone doesn't open the fan, where its lines are close; the first column spread too does.
-        #expect(styles(MapSpread(along: 1.8)) == [.mark, .mark, .mark])
+        // Spreading along the tree opens enough room for the compact pills.
+        #expect(styles(MapSpread(along: 1.8)) == [.compact, .compact, .compact])
         #expect(styles(MapSpread(along: 1.8, across: 4)) == [.compact, .compact, .compact], "\(styles(MapSpread(along: 1.8, across: 4)))")
         // A map that runs top to bottom has the width but only a 40pt band: the pill's full size sits between
         // the rows for the two outer lines of a fan of three; the straight one between them has no spot.

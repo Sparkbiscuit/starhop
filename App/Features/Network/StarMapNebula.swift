@@ -125,11 +125,16 @@ enum NebulaRenderer {
     /// The inverse of the texture's average, so clouds keep their peak on average.
     static let noiseCompensation = 1.6
 
+    @concurrent
+    static func renderStill(_ recipe: NebulaRecipe) async -> NebulaField? {
+        render(recipe, isCancelled: { Task.isCancelled })
+    }
+
     /// Renders the field: every blob a radial Gaussian (three σ out), added together (`plusLighter`), then
     /// multiplied by the shared noise texture (alpha × (0.45 + 0.55 × noise)) so the blobs break into wisps
     /// and dark lanes. Pure; safe off the main actor.
-    static func render(_ recipe: NebulaRecipe) -> NebulaField? {
-        guard recipe.width > 0, recipe.height > 0, !recipe.blobs.isEmpty else { return nil }
+    static func render(_ recipe: NebulaRecipe, isCancelled: () -> Bool = { false }) -> NebulaField? {
+        guard !isCancelled(), recipe.width > 0, recipe.height > 0, !recipe.blobs.isEmpty else { return nil }
         let scale = min(recipe.scale, maximumSide / max(recipe.width, recipe.height))
         let w = max(1, Int((recipe.width * scale).rounded(.up)))
         let h = max(1, Int((recipe.height * scale).rounded(.up)))
@@ -153,6 +158,7 @@ enum NebulaRenderer {
         }
         context.setBlendMode(.plusLighter)
         for blob in recipe.blobs where blob.peak > 0.0005 && blob.sigma > 0 {
+            guard !isCancelled() else { return nil }
             // The texture averages about 0.62 (0.45 + 0.55 × noise, then the second tiling at half
             // strength): lifting the peak by its inverse keeps a cloud's average where the spec puts it.
             let peak = min(1, blob.peak * noiseCompensation)
@@ -173,7 +179,7 @@ enum NebulaRenderer {
                 context.drawRadialGradient(gradient, startCenter: .zero, startRadius: 0, endCenter: .zero, endRadius: quiet * 1.4, options: [])
             }
         }
-        guard let image = context.makeImage() else { return nil }
+        guard !isCancelled(), let image = context.makeImage() else { return nil }
         return NebulaField(image: image, minX: recipe.minX, minY: recipe.minY, width: recipe.width, height: recipe.height)
     }
 

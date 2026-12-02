@@ -113,6 +113,8 @@ final class NetworkModel {
     @ObservationIgnored var onShowInTree: ((String) -> Void)?
     /// Reduce Motion and Increase Contrast, from the canvas's environment.
     @ObservationIgnored var reduceMotion = false
+    /// A card has a fixed camera and never participates in the window's animations or persisted pins.
+    private let isStill: Bool
     var highContrast = false {
         didSet { if highContrast != oldValue { updateEmphasis() } }
     }
@@ -392,8 +394,13 @@ final class NetworkModel {
     @ObservationIgnored private var labelSizes: [String: CGSize] = [:]
     @ObservationIgnored private var codeSize = CGSize(width: 28, height: 16)
 
-    init(device: MapDevice) {
+    init(device: MapDevice, isStill: Bool = false) {
         self.device = device
+        self.isStill = isStill
+        if isStill {
+            reduceMotion = true
+            return
+        }
         clock.onTick = { [weak self] now in self?.step(now) }
         NebulaCache.watchMemory()
         memoryObserver = NotificationCenter.default.addObserver(
@@ -409,14 +416,18 @@ final class NetworkModel {
 
     // MARK: - Geometry
 
+    /// The share card's virtual viewport uses the route's usual Fit as its unit of distance.
+    @ObservationIgnored private var stillBaseZoom = 1.0
+    var projectionZoom: Double { zoom * stillBaseZoom }
+
     /// Where layout point (0, 0) lands on screen.
     var origin: CGPoint {
-        CGPoint(x: viewport.safeCenter.x - center.x * zoom, y: viewport.safeCenter.y - center.y * zoom)
+        CGPoint(x: viewport.safeCenter.x - center.x * projectionZoom, y: viewport.safeCenter.y - center.y * projectionZoom)
     }
 
     func screen(_ p: MapPoint) -> CGPoint {
         let o = origin
-        return CGPoint(x: o.x + p.x * zoom, y: o.y + p.y * zoom)
+        return CGPoint(x: o.x + p.x * projectionZoom, y: o.y + p.y * projectionZoom)
     }
 
     /// A star's centre in the full-bleed canvas's own coordinates (the frame MapScreen measures as
@@ -429,7 +440,7 @@ final class NetworkModel {
 
     func layoutPoint(_ s: CGPoint) -> MapPoint {
         let o = origin
-        return MapPoint(x: (s.x - o.x) / zoom, y: (s.y - o.y) / zoom)
+        return MapPoint(x: (s.x - o.x) / projectionZoom, y: (s.y - o.y) / projectionZoom)
     }
 
     var starScale: Double { NetworkMetrics.starScale(zoom: zoom) }
@@ -1031,6 +1042,7 @@ final class NetworkModel {
     @ObservationIgnored private var wheelMemo = WheelLayout.Memo()
 
     private func computeWheel() {
+        guard !isStill else { return }
         let wheel = wheelMemo.layout(wheelEntries(), radius: wheelRadius, unlinkedOutside: layout?.show == .all)
         self.wheel = wheel
         wheelTargets = looks.map { wheel.positions[$0.id] ?? MapPoint(x: 0, y: 0) }
@@ -1042,7 +1054,7 @@ final class NetworkModel {
     /// Renders the Wheel's and the Constellations' fields for the chart as it stands (from where the stars
     /// rest, not where a drag has them), off the main actor, from the cache when it has them.
     private func requestNebulae() {
-        guard isActive, !viewport.isEmpty, !looks.isEmpty else { return }
+        guard !isStill, isActive, !viewport.isEmpty, !looks.isEmpty else { return }
         let wheelRecipe = wheelNebulaRecipe()
         if wheelRecipe != wantedWheelRecipe {
             wantedWheelRecipe = wheelRecipe
@@ -1115,6 +1127,30 @@ final class NetworkModel {
             if let field { NebulaCache.store(field, for: recipe) }
             assign(field)
             self?.bump()
+        }
+    }
+
+    /// The card waits for its fields, with the lane fully visible at three times the map's strength.
+    func prepareStillNebulae() async {
+        guard !Task.isCancelled else { return }
+        let skyRecipe = constellationNebulaRecipe()
+        let laneRecipe = routeNebulaRecipe().map { base in
+            var recipe = base
+            for i in recipe.blobs.indices { recipe.blobs[i].peak *= 3 }
+            return recipe
+        }
+        let cachedSky = skyRecipe.flatMap { NebulaCache.field(for: $0) }
+        let cachedLane = laneRecipe.flatMap { NebulaCache.field(for: $0) }
+        var sky = cachedSky
+        var lane = cachedLane
+        if sky == nil, let skyRecipe { sky = await NebulaRenderer.renderStill(skyRecipe) }
+        if lane == nil, let laneRecipe, !Task.isCancelled { lane = await NebulaRenderer.renderStill(laneRecipe) }
+        guard !Task.isCancelled else { return }
+        if let skyRecipe, let sky, cachedSky == nil { NebulaCache.store(sky, for: skyRecipe) }
+        constellationField = sky
+        if let laneRecipe, let lane {
+            if cachedLane == nil { NebulaCache.store(lane, for: laneRecipe) }
+            laneFields = [LaneField(field: lane, recipe: laneRecipe, arrangement: .constellations, alpha: 1, target: 1)]
         }
     }
 
@@ -1416,6 +1452,9 @@ final class NetworkModel {
         if routeIndices.count > 1 {
             routeNeedsFraming = false
             routeStart = CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.35)
+            #if DEBUG
+            if Self.takeHopSeconds != nil { routeStart = CACurrentMediaTime() }
+            #endif
             routeProgress = 0
             frameRoute()
         }
@@ -1757,6 +1796,40 @@ final class NetworkModel {
 
     // MARK: - A route
 
+    /// The card fits star centres into its band. Its zoom limits are relative to the chart's usual
+    /// fit for these stops in the full portrait viewport. The camera draws at 1× in a virtual viewport
+    /// and the caller scales the picture into the card, taking line widths, glints and labels with it.
+    func setStillRoute(_ ids: [String], in band: CGRect, showNames: Bool, numbered: Bool) -> CGFloat {
+        route = ids
+        routeIndices = ids.compactMap { indexByID[$0] }
+        routeProgress = Double(max(0, routeIndices.count - 1))
+        guard !routeIndices.isEmpty else {
+            zoom = 1
+            return 1
+        }
+        let box = Self.bounds(of: routeIndices.map { positions[$0] })
+        let cardSize = viewport.size
+        let usual = NetworkCamera.fit(
+            box, visible: MapSize(width: cardSize.width, height: cardSize.height), margin: fitMargin,
+            maximumZoom: fitMaximumZoom
+        ).zoom
+        let room = band.insetBy(dx: 30, dy: 0)
+        let horizontal = box.width > 0 ? room.width / (box.width * usual) : 1.2
+        let vertical = box.height > 0 ? room.height / (box.height * usual) : 1.2
+        let scale = min(1.2, max(numbered ? 0 : 0.65, min(horizontal, vertical)))
+        viewport = MapViewport(size: CGSize(width: cardSize.width / scale, height: cardSize.height / scale))
+        displayScale *= scale
+        stillBaseZoom = usual
+        zoom = 1
+        center = MapPoint(
+            x: box.midX - (band.midX / scale - viewport.safeCenter.x) / usual,
+            y: box.midY - (band.midY / scale - viewport.safeCenter.y) / usual
+        )
+        updateEmphasis(immediately: true)
+        if showNames { relabel(immediately: true, routeOnly: true) }
+        return scale
+    }
+
     /// Shows a route (song IDs in order), or clears it with nil or an empty list.
     /// Under Linked Songs, a route's unlinked stops join the chart as visitors while it shows (they glide in,
     /// and out again when it clears). Any selection clears, so no nameplate sits over the path.
@@ -1781,6 +1854,9 @@ final class NetworkModel {
         requestLaneNebula()
         routeProgress = 0
         routeStart = routeIndices.count > 1 ? CACurrentMediaTime() + (Motion.systemReduceMotion ? 0 : 0.2) : nil
+        #if DEBUG
+        if routeStart != nil, Self.takeHopSeconds != nil { routeStart = CACurrentMediaTime() }
+        #endif
         updateEmphasis()
         relabel()
         if routeNeedsFraming, routeIndices.count > 1, isPlaced, computedKey == wantedKey {
@@ -1841,7 +1917,11 @@ final class NetworkModel {
             routeStart = nil
             return false
         }
+        #if DEBUG
+        let t = max(0, now - start) / (Self.takeHopSeconds ?? 0.22)
+        #else
         let t = max(0, now - start) / 0.22
+        #endif
         routeProgress = min(hops, t)
         if routeProgress >= hops {
             routeStart = nil
@@ -1849,6 +1929,14 @@ final class NetworkModel {
         }
         return true
     }
+
+    #if DEBUG
+    /// For the route take (video.md), the first hop starts on cue and every hop gets one beat.
+    private static let takeHopSeconds: Double? = {
+        guard let seconds = DebugFlags.double("StarhopRouteHopSeconds"), seconds.isFinite, seconds > 0 else { return nil }
+        return seconds
+    }()
+    #endif
 
     // MARK: - Pins
 
@@ -1891,6 +1979,7 @@ final class NetworkModel {
     /// other windows saved since (a window's own are saved as it drops them). True if the pins changed.
     @discardableResult
     private func refreshPins(takingOthers: Bool) -> Bool {
+        guard !isStill else { return false }
         var latest = takingOthers ? Self.loadPins() : pins
         for (id, point) in latest where songs[id] == nil {
             let moved = aliases.resolve(id)
@@ -2011,7 +2100,8 @@ final class NetworkModel {
     /// the most linked; each only where it fits, inside the visible area. In Constellations a label goes
     /// under its star or over it; in the Wheel outward along its radius first, clear of the codes.
     /// Changed labels fade. Waits while anything moves; the rest step calls it again.
-    func relabel(immediately: Bool = false) {
+    func relabel(immediately: Bool = false, routeOnly: Bool = false) {
+        guard !isStill || routeOnly else { return }
         guard isPlaced, !looks.isEmpty else { return }
         if !immediately, isRelocating {
             needsRest = true
@@ -2019,7 +2109,8 @@ final class NetworkModel {
         }
         let n = looks.count
         let o = origin
-        let cores = positions.map { MapPoint(x: o.x + $0.x * zoom, y: o.y + $0.y * zoom) }
+        let projectedZoom = projectionZoom
+        let cores = positions.map { MapPoint(x: o.x + $0.x * projectedZoom, y: o.y + $0.y * projectedZoom) }
         let radii = (0..<n).map { looks[$0].magnitude.coreDiameter / 2 * starScale }
         // A ringed star's label clears its ring (core + 6) by 4pt, not just its core
         // (docs/design/desk/2026-11-17-nebula-build.md, 5).
@@ -2105,6 +2196,7 @@ final class NetworkModel {
                 if hops.contains(min(line.from, line.to) * n + max(line.from, line.to)) { routeCurves.append(points) }
             }
             spots = (0..<n).map { i in
+                if routeOnly, !forced.contains(i) { return [] }
                 // Unlinked stars (All Songs) are named from zoom 1 up, unless forced.
                 if looks[i].links == 0, zoom < NetworkLabels.unlinkedMinimumZoom, !forced.contains(i) { return [] }
                 return NetworkLabels.constellationSpots(center: cores[i], coreRadius: labelRadii[i], size: size(i), curves: curves[i])
@@ -2176,12 +2268,14 @@ final class NetworkModel {
                 obstacles.append(MapRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height).outset(by: 4))
             }
         }
-        let rest = NetworkLabels.place(
-            spots: spots.enumerated().map { routeSet.contains($0.offset) || platedFirst.contains($0.offset) ? [] : $0.element },
-            cores: cores, coreRadii: radii, order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet),
-            obstacles: obstacles, bounds: bounds, clearance: labelClearance
-        )
-        placed.merge(rest) { first, _ in first }
+        if !routeOnly {
+            let rest = NetworkLabels.place(
+                spots: spots.enumerated().map { routeSet.contains($0.offset) || platedFirst.contains($0.offset) ? [] : $0.element },
+                cores: cores, coreRadii: radii, order: order.filter { !routeSet.contains($0) }, forced: forced.subtracting(routeSet),
+                obstacles: obstacles, bounds: bounds, clearance: labelClearance
+            )
+            placed.merge(rest) { first, _ in first }
+        }
         if plateReach == nil {
             let platedIndices = Set(plated.compactMap { indexByID[$0] })
             let labelRects = placed.filter { !platedIndices.contains($0.key) }.map { $0.value.rect }
@@ -2466,6 +2560,7 @@ final class NetworkModel {
 
     /// The stars for VoiceOver, where they sit on screen now, in reading order.
     private func refreshAccessibility() {
+        guard !isStill else { return }
         guard isPlaced else {
             if !accessibleStars.isEmpty { accessibleStars = [] }
             return
@@ -2991,7 +3086,7 @@ final class NetworkModel {
 
     /// Starts the display link if it isn't running.
     func kick() {
-        guard isActive else { return }
+        guard isActive, !isStill else { return }
         if !clock.isRunning {
             lastStep = CACurrentMediaTime()
             isEasing = true
@@ -3055,7 +3150,7 @@ final class NetworkModel {
         s.size = size
         s.visible = CGRect(origin: .zero, size: size)
         s.origin = origin
-        s.zoom = zoom
+        s.zoom = projectionZoom
         s.starScale = starScale
         s.chartAlpha = chartAlpha
         guard isPlaced, positions.count == looks.count, starAlpha.count == looks.count else { return s }
@@ -3117,9 +3212,13 @@ final class NetworkModel {
 
     /// The first charted song whose title holds `text` (any case), for the debug flags.
     func songID(matching text: String) -> String? {
+        Self.songID(matching: text, sortedIDs: songIDs, titles: titles)
+    }
+
+    static func songID(matching text: String, sortedIDs: [String], titles: [String: String]) -> String? {
         let needle = text.lowercased()
         // Any song, charted or not: a route's stops may be unlinked visitors.
-        return songIDs.first { (titles[$0] ?? "").lowercased().contains(needle) }
+        return sortedIDs.first { (titles[$0] ?? "").lowercased().contains(needle) }
     }
 
     #if DEBUG
@@ -3555,6 +3654,13 @@ extension NetworkModel {
         for (step, l) in lineOrder.enumerated() { lineDelays[l] = starsIn + Double(step) * Intro.lineStagger }
         appear = Array(repeating: 0, count: looks.count)
         lineDraw = Array(repeating: 0, count: lines.count)
+        #if DEBUG
+        if TakeDirector.selected?.name == .skyArrive {
+            intro = Intro(start: CACurrentMediaTime(), starDelays: starDelays, lineDelays: lineDelays)
+            kick()
+            return
+        }
+        #endif
         intro = Intro(start: CACurrentMediaTime() + 0.1, starDelays: starDelays, lineDelays: lineDelays)
         kick()
     }
@@ -3570,7 +3676,15 @@ extension NetworkModel {
 
     fileprivate func stepIntro(_ now: CFTimeInterval) -> Bool {
         guard let intro else { return false }
+        #if DEBUG
+        // Keep the first look's ordering and ease when the larger demo sky has to fit eight beats (video.md).
+        let speed = if let take = TakeDirector.selected, take.name == .skyArrive {
+            max(1, intro.duration / (8 * take.timing.secondsPerBeat))
+        } else { 1.0 }
+        let t = (now - intro.start) * speed
+        #else
         let t = now - intro.start
+        #endif
         for i in 0..<min(appear.count, intro.starDelays.count) {
             let u = min(1, max(0, (t - intro.starDelays[i]) / Intro.starFade))
             appear[i] = u * u * (3 - 2 * u)

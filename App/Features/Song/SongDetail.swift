@@ -102,6 +102,9 @@ struct SongSectionHeader: View {
 /// view. It draws the inset grouped look itself rather than using `List`: Liquid Glass inside a list cell
 /// leaves a grey box at the cell's edges in light mode, and a list tints its rows' text.
 private struct SongScroll: View {
+    #if DEBUG
+    private static let mixesIntoID = "take.mixesInto"
+    #endif
     let song: Song
     let links: SongLinks
     let layout: SongDetail.Layout
@@ -152,6 +155,9 @@ private struct SongScroll: View {
                         }
                     )
                     .padding(.top, 28)
+                    #if DEBUG
+                    .id(Self.mixesIntoID)
+                    #endif
                     group(
                         links.from, direction: .from, title: .songSectionComesFrom,
                         add: SongAddRow(title: .commandAddBefore, identifier: "song.add.before") {
@@ -180,6 +186,12 @@ private struct SongScroll: View {
                 scrolled = offset
             }
             #if DEBUG
+            .onChange(of: TakeDirector.selected?.mixesIntoScrollSeconds) { _, seconds in
+                guard song.id == "demo:glasshouse", let seconds else { return }
+                withAnimation(.easeInOut(duration: seconds)) {
+                    proxy.scrollTo(Self.mixesIntoID, anchor: .top)
+                }
+            }
             .task {
                 guard DebugLaunch.songScrollsToSections else { return }
                 try? await Task.sleep(for: .milliseconds(700))
@@ -303,7 +315,7 @@ private struct SongTryNext: View {
         }
     }
 
-    /// The Mixes Into row, with the band line where its relation and flames would be (rows.md, 4): the art,
+    /// The Mixes Into row, with the band line where its relation and rating would be (rows.md, 4): the art,
     /// the names, "Should work: 115 to 128 BPM …"; trailing, the key's code and BPM. On the night, no card.
     private func row(_ suggestion: MixSuggestion) -> some View {
         let other = suggestion.song

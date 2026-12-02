@@ -360,7 +360,7 @@ struct StarMapSky: View {
 
     var body: some View {
         StarField(
-            seed: Self.starSeed, size: model.viewport.size, origin: model.origin, world: .zero, zoom: CGFloat(model.zoom)
+            seed: Self.starSeed, size: model.viewport.size, origin: model.origin, world: .zero, zoom: CGFloat(model.projectionZoom)
         )
         .opacity(0.5)
     }
@@ -370,6 +370,13 @@ struct StarMapSky: View {
 /// labels, the dial's codes, the hub and the playing badge).
 struct StarMapChart: View {
     let model: NetworkModel
+    /// An image can fade the chart independently of its atmosphere and names.
+    enum Layer { case live, atmosphere, chart, labels }
+    var layer: Layer = .live
+    /// Nil keeps every label that the chart placed; an empty set keeps none.
+    var labelSongIDs: Set<String>?
+    /// The share card draws its virtual viewport directly into its output-sized canvas.
+    var outputScale: CGFloat = 1
 
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
@@ -377,9 +384,15 @@ struct StarMapChart: View {
     private var highContrast: Bool { contrast == .increased }
 
     var body: some View {
-        let scene = model.scene(size: model.viewport.size)
+        let scene = sceneForLayer
         Canvas(opaque: false, rendersAsynchronously: false) { context, _ in
-            StarMapRenderer.draw(scene, in: &context)
+            if outputScale != 1 { context.scaleBy(x: outputScale, y: outputScale) }
+            switch layer {
+            case .live: StarMapRenderer.draw(scene, in: &context)
+            case .atmosphere: StarMapRenderer.drawNebulae(scene, in: &context)
+            case .chart: StarMapRenderer.draw(scene, in: &context, includesNebulae: false)
+            case .labels: StarMapRenderer.drawLabels(scene, in: &context)
+            }
         } symbols: {
             // Canvas symbols need IDs unique across all of them: the labels and the codes once both used
             // plain Ints, and Canvas trapped ("child view IDs must be unique") on every launch into the sky.
@@ -422,10 +435,20 @@ struct StarMapChart: View {
                     .tag(StarMapSymbol.badge)
             }
         }
-        .frame(width: scene.size.width, height: scene.size.height)
+        .frame(width: scene.size.width * outputScale, height: scene.size.height * outputScale)
         .drawingGroup()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private var sceneForLayer: StarMapScene {
+        var scene = model.scene(size: model.viewport.size)
+        if layer == .chart || layer == .atmosphere {
+            scene.labels = []
+        } else if let labelSongIDs {
+            scene.labels = scene.labels.filter { labelSongIDs.contains(scene.looks[$0.index].id) }
+        }
+        return scene
     }
 
     private func labelText(_ label: StarMapScene.Label) -> some View {

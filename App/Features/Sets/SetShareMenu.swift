@@ -1,8 +1,8 @@
 import StarhopCore
 import SwiftUI
 
-/// Share a set (docs/milestones.md, M1 step 10): the set sheet as text, CSV, an M3U8 playlist, or rekordbox
-/// XML, each through the system's share sheet. The words of each format are StarhopCore's (Exports).
+/// Share a set as a Star Map image, a text set sheet, CSV, an M3U8 playlist or rekordbox XML, through the
+/// system share sheet. The image is free and comes first. The words of the file formats are StarhopCore's.
 ///
 /// On iPhone and iPad it also saves the set as a playlist in the person's Apple Music library (M1 step 2,
 /// `AppleMusicPlaylistExport`), when the page passes `onSaveToAppleMusic` and the set has a song from the
@@ -13,6 +13,8 @@ import SwiftUI
 /// The Apple Music playlist is always free (App Review 4.5.2), and so is Back Up Library (`BackupShareLink`).
 struct SetShareMenu: View {
     let setlist: Setlist
+    let hasStarMap: Bool
+    let starMap: ShareCardImage?
     /// Saves the set as an Apple Music playlist; nil leaves the item out.
     var onSaveToAppleMusic: ((ExportedSet) -> Void)?
 
@@ -30,6 +32,10 @@ struct SetShareMenu: View {
     var body: some View {
         let set = exported
         Menu {
+            if hasStarMap {
+                starMapItem
+                Divider()
+            }
             export(SetSheetFile(set: set), .shareSetSheet, "doc.plaintext")
             export(SetCSVFile(set: set), .shareCsv, "tablecells")
             export(SetM3U8File(set: set), .sharePlaylist, "music.note.list")
@@ -46,7 +52,26 @@ struct SetShareMenu: View {
         } label: {
             Label { Text(.shareSet) } icon: { Image(systemName: "square.and.arrow.up") }
         }
+        .menuOrder(hasStarMap ? .fixed : .automatic)
         .accessibilityIdentifier("set.share")
+    }
+
+    private var starMapItem: some View {
+        Group {
+            if let starMap {
+                ShareLink(item: starMap, message: starMap.message, preview: starMap.preview) {
+                    starMapLabel
+                }
+            } else {
+                Button {} label: { starMapLabel }
+                    .disabled(true)
+            }
+        }
+        .accessibilityIdentifier("set.share.starMap")
+    }
+
+    private var starMapLabel: some View {
+        Label { Text(.shareStarMap) } icon: { Image(systemName: "photo") }
     }
 
     /// A file export: the share sheet on Pro; on the free plan the same item, opening the plans sheet.

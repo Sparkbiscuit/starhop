@@ -83,7 +83,7 @@ final class GateShots: StarhopUITestCase {
         waitForTransitionEditor(app)
         attachShot("transition-unrated")
 
-        tapFlame(3, in: app)
+        tapRatingPoint(3, in: app)
         XCTAssertEqual(ratingValue(app), "Rated 3 of 5")
         byID(app, "transition.star").tap()
         pause(0.6)

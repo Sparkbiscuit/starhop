@@ -8,6 +8,14 @@ Every App Store Connect field for Starhop 1.0, ready to paste. Counts are exact 
 
 Where a field is shared or per platform: the name, subtitle, categories, age rating, privacy and in-app purchases are set once for the app. The promotional text, description, keywords, What's New, screenshots, URLs and App Review notes are set per platform version (iOS, then macOS).
 
+## Description update for 1.0.1
+
+Use this Paste Notes line in both the iOS and macOS 1.0.1 descriptions.
+
+```text
+• Paste Notes: paste the transitions from your notes app. Starhop finds the songs, the links and your ratings.
+```
+
 ## App information (shared by iPhone, iPad and Mac)
 
 ### Name (30)

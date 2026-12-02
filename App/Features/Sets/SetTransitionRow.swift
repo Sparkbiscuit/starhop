@@ -6,8 +6,8 @@ import SwiftUI
 /// `arrow.down` in `ink2`, then words, 13pt, on the night. No rail, no chips, no button shape.
 ///
 /// - **A saved pair** says how the two relate in words ("Key +1, +0.9%"), a gold star if it's starred, its
-///   flames (or its status when it has none), then its technique and the note's first words, one line ending
-///   in an ellipsis: "Key +1, +0.9%  🔥🔥🔥🔥  Blend, warm-up into the first peak". A tap opens the
+///   rating (or its status when it has none), then its technique and the note's first words, one line ending
+///   in an ellipsis: "Key +1, +0.9%" beside the rating star, then "Blend, warm-up into the first peak". A tap opens the
 ///   transition: the sheet on iPhone, the inspector elsewhere, where the line stays selected in `surface3`.
 /// - **An unsaved pair** shows the mix check against the set's energy slope at that spot, on two lines
 ///   always: the band's word ("Should work") with "Save Transition" trailing in `goldText`, a word, and under
@@ -16,7 +16,7 @@ import SwiftUI
 ///   as an idea, with a light impact, then opens it.
 /// - **When the pair changes** (a song moved above or below it) the old line fades out, then the new one
 ///   fades in, so no frame shows two lines in one place. A change to the same pair (a rating) shows at once.
-/// - At accessibility sizes a saved pair takes two lines: the relation and flames, then the rest; an unsaved
+/// - At accessibility sizes a saved pair takes two lines: the relation and rating, then the rest; an unsaved
 ///   pair's reason may take three.
 ///
 /// A saved pair's line is 26pt tall. On touch the button is at least 44pt tall, reaching over the song lines
@@ -247,7 +247,7 @@ struct SetTransitionRow: View {
         words.prefix(1).uppercased() + words.dropFirst()
     }
 
-    /// Accessibility sizes: the relation and flames, then the technique and note, or Save Transition, on a
+    /// Accessibility sizes: the relation and rating, then the technique and note, or Save Transition, on a
     /// line of their own. Whatever doesn't fit wraps rather than run past the screen's edge (the M1 gate: at
     /// AX5 a chip ran off the edge and the list centred the too-wide row).
     private func stackedContent(_ line: Line) -> some View {
@@ -303,7 +303,7 @@ struct SetTransitionRow: View {
         return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
-    /// The mashup's glyph and word, the star, then flames, or the status when there are none.
+    /// The mashup's glyph and word, the star, then the rating or status.
     @ViewBuilder
     private func marks(_ transition: StarhopCore.Transition) -> some View {
         if transition.kind == .mashup {
@@ -326,7 +326,7 @@ struct SetTransitionRow: View {
                 .layoutPriority(3)
         }
         if transition.rating.value > 0 {
-            Flames(transition.rating.value)
+            RatingStarMark(transition.rating.value)
                 .fixedSize()
                 .layoutPriority(3)
         } else {
@@ -335,7 +335,7 @@ struct SetTransitionRow: View {
         }
     }
 
-    /// The status's glyph and word, for a transition with no flames: a bulb for an idea, an ear for one heard
+    /// The status's glyph and word, for an unrated transition: a bulb for an idea, an ear for one heard
     /// out, the word alone for the rest.
     private func status(_ transition: StarhopCore.Transition) -> some View {
         HStack(spacing: 3) {

@@ -21,7 +21,7 @@ final class EditingTests: StarhopUITestCase {
 
     /// Saving Up has Ritual leading into it and nothing after it. Add Next… from its page opens the picker,
     /// Cops & Robbers (no transitions yet) is picked, and the editor opens on the new pair (pushed in the
-    /// picker's sheet on iPhone, in the inspector on iPad). Three flames and a star later the pair is Tested,
+    /// picker's sheet on iPhone, in the inspector on iPad). After rating it 3 and starring it, the pair is Tested,
     /// rated and starred; Delete Transition (asked once) removes it from Saving Up's page.
     @MainActor
     func testAddRateStarAndDeleteATransition() throws {
@@ -30,7 +30,7 @@ final class EditingTests: StarhopUITestCase {
         addRateStarAndDeleteCops(app)
     }
 
-    /// The same, then ⌘Z: the transition is back on Saving Up's page with its three flames and its star.
+    /// The same, then ⌘Z: the transition is back on Saving Up's page with its rating of 3 and its star.
     @MainActor
     func testUndoPutsADeletedTransitionBack() throws {
         try XCTSkipUnless(isPad, "⌘Z is a hardware keyboard shortcut; the iPhone's undo is a shake or a three-finger swipe")
@@ -42,7 +42,7 @@ final class EditingTests: StarhopUITestCase {
         undoWithKeyboard(app)
         let back = copsRow(app)
         XCTAssertTrue(back.waitForExistence(timeout: 5), "⌘Z didn't bring the transition back")
-        XCTAssertTrue(back.label.contains("Rated 3 of 5"), "the restored transition lost its flames: \(back.label)")
+        XCTAssertTrue(back.label.contains("Rated 3 of 5"), "the restored transition lost its rating: \(back.label)")
         XCTAssertTrue(back.label.contains("Starred"), "the restored transition lost its star: \(back.label)")
     }
 
@@ -140,9 +140,11 @@ final class EditingTests: StarhopUITestCase {
         waitFor(app.buttons["Pause Preview"].firstMatch, "Wasted's preview playing", settle: 0.5, timeout: 15)
         XCTAssertEqual(ratingValue(app), "Not rated", "Wasted to Ritual starts unrated")
 
-        tapFlame(4, in: app)
-        XCTAssertEqual(ratingValue(app), "Rated 4 of 5", "after tapping the fourth flame")
-        tapFlame(2, in: app)
+        tapRatingPoint(4, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 4 of 5", "after tapping the fourth point")
+        tapRatingPoint(4, in: app)
+        XCTAssertEqual(ratingValue(app), "Not rated", "after tapping the current point again")
+        tapRatingPoint(2, in: app)
         XCTAssertEqual(ratingValue(app), "Rated 2 of 5", "after tapping the second")
 
         XCTAssertNil(appAnswers(app), "the app after rating beside a playing preview")
@@ -166,8 +168,8 @@ final class EditingTests: StarhopUITestCase {
         waitFor(row, "Wasted's Mixes Into row for Ritual", settle: 0.5)
         row.tap()
         waitForTransitionEditor(app)
-        tapFlame(2, in: app)
-        XCTAssertEqual(ratingValue(app), "Rated 2 of 5", "after tapping the second flame")
+        tapRatingPoint(2, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 2 of 5", "after tapping the second point")
         app.buttons["Done"].firstMatch.tap()
         waitForSong(app)
         XCTAssertFalse(byID(app, "transition.editor").exists, "the sheet should have closed on Done")
@@ -197,12 +199,12 @@ final class EditingTests: StarhopUITestCase {
         // The field capitalises the first letter of a sentence, so the first n arrives as N.
         XCTAssertEqual((notes.value as? String)?.lowercased(), "n 125 0 n", "what the notes field holds after typing n, Space, 1 2 5, Space, 0, Space, N")
         XCTAssertFalse(isPickerUp(app), "N opened the Song Picker instead of typing")
-        // The flames are out of the tree while the form is scrolled to the notes: drag it back to them, and
+        // The rating star is out of the tree while the form is scrolled to the notes: drag it back to them, and
         // stop once they're there. (Five drags in a row went past the top and pulled the sheet down, closing
-        // the editor before the flames could be read.)
-        let flames = byID(app, "transition.flames")
+        // the editor before the rating could be read.)
+        let ratingStar = byID(app, "transition.ratingStar")
         let window = app.windows.firstMatch
-        for _ in 0..<5 where !(flames.exists && flames.isHittable) {
+        for _ in 0..<5 where !(ratingStar.exists && ratingStar.isHittable) {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.35))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.7)))
             pause(0.6)
@@ -219,7 +221,7 @@ private extension EditingTests {
         transitionRow(app, titled: "Cops & Robbers", artists: "Sammy Virji & Skepta")
     }
 
-    /// From Saving Up's page: Add Next…, Cops & Robbers from the picker, three flames and a star on the new
+    /// From Saving Up's page: Add Next…, Cops & Robbers from the picker, a rating of 3 and a star on the new
     /// transition, then Delete Transition, which asks once. Checks each step on screen and ends on Saving
     /// Up's page with the row gone.
     func addRateStarAndDeleteCops(_ app: XCUIApplication) {
@@ -236,8 +238,8 @@ private extension EditingTests {
         XCTAssertEqual(ratingValue(app), "Not rated", "a new transition is unrated")
         XCTAssertEqual(statusSelected(app), "Idea", "a new transition is an Idea")
 
-        tapFlame(3, in: app)
-        XCTAssertEqual(ratingValue(app), "Rated 3 of 5", "after tapping the third flame")
+        tapRatingPoint(3, in: app)
+        XCTAssertEqual(ratingValue(app), "Rated 3 of 5", "after tapping the third point")
         XCTAssertEqual(statusSelected(app), "Tested", "rating an idea makes it Tested")
         XCTAssertFalse(isStarOn(app), "the star before it's tapped")
         byID(app, "transition.star").tap()

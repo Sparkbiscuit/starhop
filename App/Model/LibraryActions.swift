@@ -10,7 +10,7 @@ import StarhopStore
 /// `UndoManager`: ⌘Z and the Edit menu on iPad and the Mac, shake and the three-finger gestures on iPhone.
 /// No toasts or banners.
 ///
-/// - **One step per committed change,** named for the Edit menu ("Undo Delete Transition"): a flame tap, a
+/// - **One step per committed change,** named for the Edit menu ("Undo Delete Transition"): a rating tap, a
 ///   picker choice, a menu item, leaving a text field. Text fields keep typing out of the undo stack: they
 ///   save drafts with `saveDraft(_:in:)` as they go and `commit(_:in:)` once when they're left, and the
 ///   whole run undoes as one step.
@@ -70,8 +70,8 @@ final class LibraryActions {
         }
     }
 
-    /// Sets the flames, 0 to 5 (0 clears them). Rating an idea makes it Tested, since flames mean you tried
-    /// it (call 6), in the same undo step; the status never moves back by itself.
+    /// Sets the rating, 0 to 5 (0 clears it). Rating an idea makes it Tested in the same undo step
+    /// (call 6). Clearing the rating keeps its status.
     func setRating(_ rating: Int, for transitionID: String) {
         editTransition(transitionID) { transition in
             transition.rating = Rating(rating)
@@ -273,7 +273,7 @@ final class LibraryActions {
     }
 
     /// Jot (docs/plans/sprint-2026-11-17.md): saves `from` into `to` in one go, adding either song first when
-    /// it's new, with the flames and a note if there are any. Flames mean it's been tried, so a rated jot is
+    /// it's new, with the rating and note if there are any. A rating means it's been tried, so a rated jot is
     /// Tested; otherwise it's an Idea. A pair heard with Listen passes `status: .heard` and `source: .shazam`
     /// (docs/design/listen.md, Saving). One undo step takes back the transition and any songs it added.
     /// - Returns: the transition as stored, or nil if it couldn't be saved (the same song twice, say).

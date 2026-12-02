@@ -31,6 +31,14 @@ enum StarMapGeometry {
                 return MapPoint(x: p.x, y: p.y)
             }
         }
+
+        func prefix(_ progress: Double) -> Curve {
+            Curve(
+                start: start,
+                control: CGPoint(x: start.x + (control.x - start.x) * progress, y: start.y + (control.y - start.y) * progress),
+                end: point(at: progress)
+            )
+        }
     }
 
     /// Off each core's rim, where a line starts and ends.
@@ -100,6 +108,8 @@ struct StarMapScene: Sendable {
     var appear: [Double] = []
     var wheelness: [Double] = []
     var lineAlpha: [Double] = []
+    /// Screen-point widths for a chart that gives its lines a different emphasis.
+    var lineWidths: [Double] = []
     /// How far each line has drawn on (onboarding's intro, `NetworkModel.playIntro`); empty: every line whole.
     var lineDraw: [Double] = []
     var labels: [Label] = []
@@ -114,6 +124,8 @@ struct StarMapScene: Sendable {
     /// A route's stars in order, and how many of its hops have drawn on.
     var route: [Int] = []
     var routeProgress: Double = 0
+    /// Hops drawn dashed when the route records an untried mix.
+    var routeDashedHops: Set<Int> = []
 
     /// A selection's nebula overlay and how far it has faded in.
     struct Lit: @unchecked Sendable {
@@ -154,10 +166,10 @@ enum StarMapSymbol: Hashable {
 /// the dial, the hub, the lines, the blooms, the cores, the spikes and rings, then the labels, culled to
 /// the visible area.
 enum StarMapRenderer {
-    static func draw(_ s: StarMapScene, in context: inout GraphicsContext) {
+    static func draw(_ s: StarMapScene, in context: inout GraphicsContext, includesNebulae: Bool = true) {
         guard !s.looks.isEmpty, s.positions.count == s.looks.count else { return }
         let cull = s.visible.insetBy(dx: -60, dy: -60)
-        drawNebulae(s, in: &context)
+        if includesNebulae { drawNebulae(s, in: &context) }
         var codeRects: [CGRect] = []
         if let r = s.wheelRadius, s.dialFade > 0.001 || s.dialTrim > 0.001 {
             codeRects = drawDial(s, radius: r * s.zoom, in: &context)
@@ -195,7 +207,7 @@ enum StarMapRenderer {
 
     /// The nebulae (docs/design/desk/2026-11-17-nebula.md): pre-rendered images through the camera, added
     /// together, under everything else. Off under Increase Contrast, half strength with Reduce Transparency.
-    private static func drawNebulae(_ s: StarMapScene, in context: inout GraphicsContext) {
+    static func drawNebulae(_ s: StarMapScene, in context: inout GraphicsContext) {
         guard s.nebulaStrength > 0 else { return }
         func draw(_ field: NebulaField?, _ alpha: Double) {
             guard let field, alpha > 0.003 else { return }
@@ -313,15 +325,12 @@ enum StarMapRenderer {
             // Drawing on (the intro): the part drawn so far, de Casteljau at `drawn`, as a route's hop draws.
             let drawn = l < s.lineDraw.count ? s.lineDraw[l] : 1
             guard drawn > 0.001 else { continue }
-            let curve = drawn >= 1 ? whole : StarMapGeometry.Curve(
-                start: whole.start,
-                control: CGPoint(x: whole.start.x + (whole.control.x - whole.start.x) * drawn, y: whole.start.y + (whole.control.y - whole.start.y) * drawn),
-                end: whole.point(at: drawn)
-            )
+            let curve = drawn >= 1 ? whole : whole.prefix(drawn)
             let alpha = (l < s.lineAlpha.count ? s.lineAlpha[l] : line.restOpacity)
                 * min(s.appear[line.from], s.appear[line.to]) * s.chartAlpha
             guard alpha > 0.003 else { continue }
-            let width = s.highContrast ? max(1.5, line.width) : line.width
+            let baseWidth = l < s.lineWidths.count ? s.lineWidths[l] : line.width
+            let width = s.highContrast ? max(1.5, baseWidth) : baseWidth
             let gradient = GraphicsContext.Shading.linearGradient(
                 Gradient(colors: [line.fromColor.opacity(alpha), line.toColor.opacity(alpha)]),
                 startPoint: curve.start, endPoint: curve.end
@@ -365,16 +374,20 @@ enum StarMapRenderer {
                 fromKey: s.looks[i].camelot, toKey: s.looks[j].camelot
             ) else { continue }
             // The part drawn so far (de Casteljau at `shown`).
-            let curve = StarMapGeometry.Curve(
-                start: full.start,
-                control: CGPoint(x: full.start.x + (full.control.x - full.start.x) * shown, y: full.start.y + (full.control.y - full.start.y) * shown),
-                end: full.point(at: shown)
-            )
+            let curve = full.prefix(shown)
             let from = s.looks[i].key == nil ? Color.white : s.looks[i].base
             let to = s.looks[j].key == nil ? Color.white : s.looks[j].base
             var path = Path()
             path.move(to: curve.start)
             path.addQuadCurve(to: curve.end, control: curve.control)
+            if s.routeDashedHops.contains(k) {
+                context.stroke(
+                    path, with: .linearGradient(Gradient(colors: [from.opacity(0.95), to.opacity(0.95)]),
+                                                startPoint: full.start, endPoint: full.end),
+                    style: StrokeStyle(lineWidth: 2, dash: [4, 4])
+                )
+                continue
+            }
             if !s.highContrast {
                 // A soft halo of light, added (never a dark casing under the core): three widening strokes,
                 // fainter as they widen.
@@ -402,6 +415,22 @@ enum StarMapRenderer {
                 )
             }
         }
+    }
+
+    /// Booth's gold hop uses the map's taper and a halo, in a canvas independent of the chart.
+    static func drawMixedInHop(_ full: StarMapGeometry.Curve, drawn: Double, highContrast: Bool, in context: inout GraphicsContext) {
+        let curve = full.prefix(drawn)
+        if !highContrast {
+            var path = Path()
+            path.move(to: curve.start)
+            path.addQuadCurve(to: curve.end, control: curve.control)
+            var glow = context
+            glow.blendMode = .plusLighter
+            for (width, alpha) in [(16.0, 0.08), (10.0, 0.14), (5.0, 0.22)] {
+                glow.stroke(path, with: .color(.starGold.opacity(alpha)), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            }
+        }
+        context.fill(taper(curve, width: highContrast ? 4 : 3.2), with: .color(.starGold))
     }
 
     /// Direction as a taper: half the width at the from-star, the full width at the to-star, as one filled
@@ -560,6 +589,11 @@ enum StarMapRenderer {
     }
 
     // MARK: - Labels
+
+    static func drawLabels(_ s: StarMapScene, in context: inout GraphicsContext) {
+        let points = s.positions.map { CGPoint(x: s.origin.x + $0.x * s.zoom, y: s.origin.y + $0.y * s.zoom) }
+        drawLabels(s, points: points, in: &context)
+    }
 
     private static func drawLabels(_ s: StarMapScene, points: [CGPoint], in context: inout GraphicsContext) {
         for label in s.labels {

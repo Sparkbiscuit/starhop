@@ -43,8 +43,12 @@ import SwiftUI
 ///   and put the cursor in the note, `-StarhopPasteNotesText "line|line|..."` fills Paste Notes (`-StarhopPasteNotesRead
 ///   YES` then reads it, `-StarhopPasteNotesScroll transitions` scrolls its review to the transitions, `song:<n>` to rest on that song's row), and with
 ///   the demo store the Song page leaves out its Preview and Apple Music tiles.
+/// - `-StarhopTake <name>`, `-StarhopTakeBPM <bpm>`, `-StarhopTakeLead <seconds>`: perform and mark a capture
+///   on the beat, in the demo store (see `TakeDirector` and docs/marketing/store/video.md).
+///   `-StarhopRouteHopSeconds <seconds>` sets the Star Map's route to that many seconds per hop.
 /// - `-StarhopSkyBanner <png>` (with the demo store): renders the sky with no chrome to that file and quits, for the
 ///   store's Header art, the site and the Open Graph card (`SkyBanner` lists its size, view, scale, insets and route flags).
+/// - `-StarhopShareCard <png>` (with the demo store): writes a share-card PNG and quits (`ShareCardDebug` lists the route and set flags).
 /// - `-StarhopImport <path, or a file name in the app's tmp folder>`: import at launch, no sheet...
 /// - `-StarhopShowImportSheet YES`: ...unless this asks for the done sheet.
 /// - `-StarhopImportAgain YES`: then import the same file a second time, with the sheet ("Already in your
@@ -194,7 +198,7 @@ import SwiftUI
 /// - Booth (read by `BoothDebugLaunch`, once the library is in): `-StarhopBooth <text>` opens Booth on the
 ///   first set whose name contains it (from its first song), else the first song whose title does, and
 ///   `empty` opens the empty state. Then `-StarhopBoothMixed <n>` mixes in the first option n times,
-///   `-StarhopBoothUpNext YES` makes the first option Up Next, `-StarhopBoothRequest <title text>` requests
+///   `-StarhopBoothUpNext YES|proven|predicted|<song title>` picks Up Next, `-StarhopBoothRequest <title text>` requests
 ///   that song, and `-StarhopBoothSheet end|night|request` opens that sheet (read by `BoothScreen`).
 ///   `-StarhopBoothTabletop tabletop|book[,<seconds>]` turns the iPhone Duo's half-open Booth on and stands in for the
 ///   hinge: half open at 110° with the fold across the middle of the window (or down it), on any device;
@@ -289,6 +293,9 @@ enum DebugLaunch {
         for flag in windowFlags {
             guard let value = DebugFlags.string(flag) else { continue }
             await apply(flag, value: value, app: app, library: library, importer: importer, player: player)
+        }
+        if ShareCardDebug.isRequested {
+            await ShareCardDebug.run(library: library)
         }
         // The sky banner: renders the Star Map with no chrome to a PNG and quits (App/Debug/SkyBanner.swift).
         if SkyBanner.isRequested {
@@ -535,7 +542,9 @@ enum DebugLaunch {
             await waitForLibrary(library, songs: 1)
             try? await Task.sleep(for: .milliseconds(500))
             let titles = value.split(separator: "|").map(String.init)
-            if titles.count == 2, let from = library.song(titleContaining: titles[0]), let into = library.song(titleContaining: titles[1]) {
+            if value == "open", TakeDirector.selected?.name == .jotType {
+                app.jotRequest = AppModel.JotRequest(fromSongID: nil)
+            } else if titles.count == 2, let from = library.song(titleContaining: titles[0]), let into = library.song(titleContaining: titles[1]) {
                 app.jotRequest = AppModel.JotRequest(fromSongID: from.id, toSongID: into.id)
             } else {
                 app.jotRequest = AppModel.JotRequest(fromSongID: app.jotStartSongID, text: value == "open" ? nil : value)

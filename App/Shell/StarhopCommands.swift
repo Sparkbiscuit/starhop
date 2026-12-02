@@ -472,7 +472,7 @@ struct StarhopCommands: Commands {
                     get: { transition?.rating.value == value },
                     set: { isOn in if isOn, let id { actions?.setRating(value, for: id) } }
                 )) {
-                    if value == 0 { Text(.commandRatingNone) } else { Text(.commandRatingFlames(value)) }
+                    if value == 0 { Text(.commandRatingNone) } else { Text(.commandRatingOfFive(value)) }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(value))), modifiers: [])
                 .disabled(!canChange || !plainKeysAllowed)

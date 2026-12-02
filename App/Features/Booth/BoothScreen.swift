@@ -4,21 +4,9 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Booth (docs/design/booth.md): the screen beside the controller on the night. A star chart's page, not a
-/// dashboard: type on black, grouped by space, each song led by its star in the gutter. Now (its star
-/// ringed), Up Next (the song picked to mix into, with how), and the options: In the Set, Proven, Could
-/// Work. Back and Request are words with their glyphs; Mixed In is the hop itself, Now's star to Up Next's
-/// on a gold arc. End is top leading, and the night so far draws a constellation across the top beside the
-/// clock. No card, border, rail, chip, capsule, divider or surface anywhere (art-bar.md, rule 16).
-///
-/// iPhone portrait is one column with Now and Up Next pinned and the options scrolling under them; iPhone
-/// and iPad landscape, and a Mac window wider than 900pt, are two columns, Now and Up Next leading with
-/// Mixed In at that column's foot, the options trailing with Request at theirs. iPad portrait is the iPhone
-/// layout at 1.25 times. At accessibility text sizes everything scrolls together, so nothing in Now or Up
-/// Next is cut. An iPhone Duo half open is the tabletop (Now and Up Next standing, the options and Mixed In
-/// flat under the hands) or the book (the two columns split at the fold), behind `BoothTabletop.isEnabled`.
-///
-/// Booth never makes sound: it stops any preview as it appears, and has no play buttons.
+/// Booth (docs/design/booth.md) is the cue sheet beside the controller. The Star Map frames Now and
+/// Up Next above the songs and their clocks. Mixed In logs the hop while Back and Request stay within reach.
+/// On a Duo half open, the standing half keeps the night's constellation and the hands use the flat half.
 struct BoothScreen: View {
     /// Closes Booth: the cover on iOS, the window on the Mac.
     let onClose: () -> Void
@@ -39,12 +27,9 @@ struct BoothScreen: View {
     @State private var isEnding = false
     @State private var isNightListShown = false
     @State private var isNoteExpanded = false
-    /// The constellation's newest hop line, drawing in after Mixed In.
+    /// The tabletop strip's newest line, drawing in after Mixed In.
     @State private var reveal = 1.0
-    /// How far Mixed In's arc has drawn: at rest it's whole, and Mixed In draws it again, star to star.
-    @State private var hopDrawn = 1.0
-    /// Mixed In's arc is drawing; Up Next moves into Now when it's done.
-    @State private var isHopping = false
+    @State private var faderMotion = BoothFaderMotion()
     /// The option the Mac's arrow keys are on.
     @State private var keyedOption: String?
     @FocusState private var isFocused: Bool
@@ -95,7 +80,7 @@ struct BoothScreen: View {
                     wide(plan: plan, metrics: metrics, width: proxy.size.width, edges: edges)
                         .transition(.opacity)
                 } else {
-                    narrow(plan: plan, metrics: metrics, edges: edges)
+                    narrow(plan: plan, metrics: metrics, width: proxy.size.width, edges: edges)
                         .transition(.opacity)
                 }
             }
@@ -114,6 +99,7 @@ struct BoothScreen: View {
             .task(id: read) { await settle(read) }
             #if DEBUG
             .task {
+                guard TakeDirector.selected?.name != .duoFold else { return }
                 guard let delay = BoothTabletop.forcedDelay, !isForcedHingeOpen else { return }
                 try? await Task.sleep(for: .seconds(delay))
                 isForcedHingeOpen = true
@@ -199,6 +185,11 @@ struct BoothScreen: View {
             }
             #endif
         }
+        #if DEBUG
+        .takeDirector(.booth, ready: booth.night?.upNext != nil) { action, _ in
+            if case .command(.fold) = action { isForcedHingeOpen = true }
+        }
+        #endif
         .onDisappear { booth.isShowing = false }
         .onChange(of: booth.night?.upNext) { isNoteExpanded = false }
         // A song deleted on another device leaves the night; the songs showing are always ones the library has.
@@ -266,8 +257,10 @@ struct BoothScreen: View {
     private struct Edges {
         let top: CGFloat
         let bottom: CGFloat
+        let safeTop: CGFloat
 
         init(safeArea: EdgeInsets, metrics: BoothMetrics) {
+            safeTop = safeArea.top
             #if os(macOS)
             top = max(0, 40 - safeArea.top)
             #else
@@ -289,119 +282,178 @@ struct BoothScreen: View {
         dynamicTypeSize.isAccessibilitySize
     }
 
-    /// At accessibility sizes Back and Request are their glyphs, named for VoiceOver, so the hop keeps the
-    /// middle of the row.
+    /// At accessibility sizes Back and Request are their glyphs, named for VoiceOver.
     private var barGlyphsOnly: Bool {
         dynamicTypeSize.isAccessibilitySize
     }
 
-    /// One column: the top, Now and Up Next pinned, the options scrolling under them and fading into black
-    /// over 40pt above the bottom row (Back, Mixed In, Request).
-    private func narrow(plan: BoothPlan, metrics: BoothMetrics, edges: Edges) -> some View {
-        VStack(spacing: 0) {
-            topBar(metrics)
+    /// On a phone the map ends behind the start of the cue sheet. The options scroll under the clocks,
+    /// or the whole sheet scrolls at accessibility sizes.
+    private func narrow(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges) -> some View {
+        let height: CGFloat = metrics.size == .phone ? 270 : 220
+        let gap = metrics.space(26)
+        return VStack(spacing: 0) {
+            mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: height)
+                .padding(.bottom, -30)
             routeLine(metrics)
-            if scrollsTogether {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        playing(plan: plan, metrics: metrics, gap: metrics.space(30))
-                        options(plan: plan, metrics: metrics, firstTop: metrics.space(30))
+                .padding(.horizontal, metrics.margin)
+            ViewThatFits(in: .vertical) {
+                if !scrollsTogether {
+                    VStack(spacing: 0) {
+                        playing(plan: plan, metrics: metrics, gap: gap)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ScrollView {
+                            options(plan: plan, metrics: metrics, firstTop: gap)
+                                .padding(.bottom, 36)
+                        }
+                        .frame(minHeight: 44)
+                        .scrollIndicators(.hidden)
+                        .overlay(alignment: .bottom) { fade(36) }
                     }
-                    .padding(.top, metrics.space(8))
-                    .padding(.bottom, metrics.space(40))
-                    .padding(.horizontal, metrics.margin)
                 }
-                .scrollIndicators(.hidden)
-                .overlay(alignment: .bottom) { fade(metrics.space(40)) }
-                // Now's ring reaches past the gutter's star column into the margin: the scroll view runs
-                // to the window's edges, so it doesn't clip the ring, and the words stay where they were.
-                .padding(.horizontal, -metrics.margin)
-            } else {
-                // Pinned at its full height: the options' scroll view takes what's left, and never squeezes
-                // the note to one line.
-                playing(plan: plan, metrics: metrics, gap: metrics.space(30))
-                    .padding(.top, metrics.space(8))
-                    .fixedSize(horizontal: false, vertical: true)
                 ScrollView {
-                    options(plan: plan, metrics: metrics, firstTop: metrics.space(30))
-                        .padding(.bottom, metrics.space(40))
+                    VStack(spacing: 0) {
+                        playing(plan: plan, metrics: metrics, gap: gap)
+                        options(plan: plan, metrics: metrics, firstTop: gap)
+                    }
+                    .padding(.bottom, 36)
                 }
                 .scrollIndicators(.hidden)
-                .overlay(alignment: .bottom) { fade(metrics.space(40)) }
+                .overlay(alignment: .bottom) { fade(36) }
             }
-            HStack(spacing: 0) {
-                backButton(metrics)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                hop(plan: plan, metrics: metrics, span: hopSpan(metrics, wide: false))
-                requestButton(metrics)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.horizontal, metrics.margin)
+            VStack(spacing: 0) {
+                crossfader(plan: plan, metrics: metrics)
+                    .padding(.horizontal, 8)
+                HStack(spacing: 16) {
+                    backButton(metrics)
+                    Spacer(minLength: 0)
+                    requestButton(metrics)
+                }
+                .padding(.horizontal, metrics.margin)
             }
             .modifier(BoothFoot())
             .padding(.bottom, edges.bottom)
         }
-        .padding(.horizontal, metrics.margin)
-        .padding(.top, edges.top)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    /// Two columns: Now and Up Next leading (half on iPhone, 55% on iPad and the Mac) with Mixed In at that
-    /// column's foot and Back leading it, never over Up Next; the options trailing with Request at their
-    /// foot. The night's strip and the path line run across the top, over both. On a Duo half open as a
-    /// book, the columns split at the fold with nothing across it.
+    /// Two columns with one chart across the top. In short landscape the chart gives up its height
+    /// first so the cue sheet and controls stay within reach (docs/design/booth.md, v3.1 gate).
     private func wide(plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, fold: MapRect? = nil) -> some View {
         let inner = width - 2 * metrics.margin
         let gap = max(metrics.space(40), fold.map { CGFloat($0.width) + 24 } ?? 0)
         let split: CGFloat = metrics.size == .phoneLandscape ? 0.5 : 0.55
-        let leading = fold.map {
+        let leading = max(0, fold.map {
             CGFloat(BoothFold.bookColumns(window: MapSize(width: Double(width), height: 0), fold: $0).leading)
                 - metrics.margin - gap / 2
-        } ?? (inner * split - gap / 2)
+        } ?? (inner * split - gap / 2))
         return VStack(alignment: .leading, spacing: 0) {
-            topBar(metrics)
-            routeLine(metrics)
-            HStack(alignment: .top, spacing: gap) {
-                wideLeading(plan: plan, metrics: metrics)
-                    // Into the leading margin, as one column does, so Now's ring isn't clipped.
-                    .frame(width: max(0, leading) + metrics.margin)
-                    .padding(.leading, -metrics.margin)
-                ScrollView {
-                    // The first label as far under the top as Now's, so the two column heads share a
-                    // baseline (rule 3).
-                    options(plan: plan, metrics: metrics, firstTop: metrics.space(8))
-                        .padding(.bottom, metrics.space(36))
+            if metrics.size == .phoneLandscape {
+                shortWide(plan: plan, metrics: metrics, width: width, edges: edges, leading: leading, gap: gap, fold: fold)
+            } else {
+                mapHeader(plan: plan, metrics: metrics, edges: edges, width: width, height: 220, fold: fold)
+                routeLine(metrics)
+                    .frame(maxWidth: fold == nil ? .infinity : leading, alignment: .leading)
+                    .padding(.horizontal, metrics.margin)
+                HStack(alignment: .top, spacing: gap) {
+                    wideLeading(plan: plan, metrics: metrics)
+                        .frame(width: leading)
+                    ScrollView {
+                        options(plan: plan, metrics: metrics, firstTop: metrics.space(8))
+                            .padding(.bottom, metrics.space(36))
+                    }
+                    .scrollIndicators(.hidden)
+                    .overlay(alignment: .bottom) { fade(metrics.space(36)) }
                 }
-                .scrollIndicators(.hidden)
-                .overlay(alignment: .bottom) { fade(metrics.space(36)) }
+                .padding(.horizontal, metrics.margin)
             }
-            .frame(maxHeight: .infinity, alignment: .top)
-            HStack(spacing: gap) {
-                HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                crossfader(plan: plan, metrics: metrics)
+                    .padding(.horizontal, 8)
+                    .frame(width: leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: gap) {
                     backButton(metrics)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    hop(plan: plan, metrics: metrics, span: hopSpan(metrics, wide: true))
-                    // Back's width again, so the hop sits in the middle of its column.
-                    Color.clear
-                        .frame(maxWidth: .infinity, maxHeight: 1)
-                        .accessibilityHidden(true)
+                        .frame(width: leading, alignment: .leading)
+                    requestButton(metrics)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                .frame(width: max(0, leading))
-                requestButton(metrics)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            .padding(.horizontal, metrics.margin)
             .modifier(BoothFoot())
             .padding(.bottom, edges.bottom)
         }
-        .padding(.horizontal, metrics.margin)
-        .padding(.top, edges.top)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 
-    /// The two columns' leading one: Now and Up Next. A line shows whole or not at all (the reshoot gate's
-    /// send-back 1): where the column is too short for all of Up Next (iPhone landscape with Now on two
-    /// lines), Up Next leaves whole lines off its bottom, the note first, then the technique and flames, and
-    /// a tap on it brings them back with the column scrolling. The title and the cues never go. The column
-    /// ends `space(8)` above the bottom row, so the last line clears Mixed In's arc by more than 12pt. At
-    /// accessibility sizes, and once Up Next is opened up, the column scrolls (`scrollingPlaying`).
+    /// The cue rows set the columns' height. The options scroll beside them and a tap on Up Next
+    /// opens its details below the cues. If the rows run out of room at large text sizes, scroll the
+    /// leading column while End, the options and the bottom controls keep their places.
+    private func shortWide(
+        plan: BoothPlan, metrics: BoothMetrics, width: CGFloat, edges: Edges, leading: CGFloat, gap: CGFloat, fold: MapRect?
+    ) -> some View {
+        let trailing = max(0, width - 2 * metrics.margin - leading - gap)
+        return ViewThatFits(in: .vertical) {
+            VStack(spacing: 0) {
+                GeometryReader { proxy in
+                    mapHeader(
+                        plan: plan, metrics: metrics, edges: edges, width: width, height: proxy.size.height,
+                        fold: fold, inSafeArea: true
+                    )
+                }
+                .frame(minHeight: metrics.shortMapMinimum)
+                routeLine(metrics)
+                    .frame(maxWidth: fold == nil ? .infinity : leading, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, metrics.margin)
+                playing(plan: plan, metrics: metrics, gap: metrics.space(18), scrollsDetails: true)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .topTrailing) {
+                        shortOptions(plan: plan, metrics: metrics)
+                            .frame(width: trailing)
+                    }
+                    .padding(.horizontal, metrics.margin)
+            }
+            VStack(spacing: 0) {
+                mapHeader(
+                    plan: plan, metrics: metrics, edges: edges, width: width, height: metrics.shortMapMinimum,
+                    fold: fold, inSafeArea: true
+                )
+                HStack(alignment: .top, spacing: gap) {
+                    ScrollView {
+                        routeLine(metrics)
+                        widePlaying(plan: plan, metrics: metrics, dropping: 0)
+                            .padding(.bottom, metrics.space(24))
+                    }
+                    .scrollIndicators(.hidden)
+                    .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
+                    .frame(width: leading)
+                    shortOptions(plan: plan, metrics: metrics)
+                        .frame(width: trailing)
+                }
+                .padding(.horizontal, metrics.margin)
+                .padding(.bottom, metrics.space(12))
+            }
+        }
+        .padding(.bottom, metrics.shortCueClearance)
+    }
+
+    private func shortOptions(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+        ScrollView {
+            options(plan: plan, metrics: metrics, firstTop: 0)
+                .padding(.bottom, metrics.space(24))
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
+        .overlay(alignment: .bottom) { fade(metrics.space(24)) }
+    }
+
+    /// In a tall two-column window, leave off the whole note and then the technique and rating if
+    /// necessary to clear the fader (docs/design/booth.md, the long-title gate). Tapping Up Next
+    /// opens the full cue sheet in the scrolling column, which also serves accessibility sizes.
     @ViewBuilder
     private func wideLeading(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         if scrollsTogether || isNoteExpanded {
@@ -417,11 +469,7 @@ struct BoothScreen: View {
         }
     }
 
-    /// The leading column, scrolling. It ends 12pt above Mixed In's arc (the stroke's top, as Plans' fades end
-    /// at their controls), and its fade reaches nothing a little above that edge, so no line meets the arc
-    /// half-drawn: at AX5 on the iPad "Echo Out, 8 bars" had shown at a third, cut flat on the arc's top
-    /// (Booth round 3's gate, 1). The fade is the tabletop's 24pt: at 36 it dimmed the cues above it. The
-    /// content runs on past the fade, so its last line scrolls clear of it.
+    /// The cue sheet scrolls clear of the controls when its full text needs more height.
     private func scrollingPlaying(plan: BoothPlan, metrics: BoothMetrics) -> some View {
         ScrollView {
             widePlaying(plan: plan, metrics: metrics, dropping: 0)
@@ -430,22 +478,14 @@ struct BoothScreen: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .overlay(alignment: .bottom) { fade(metrics.space(24), solid: 0.35) }
-        .padding(.bottom, 12 + metrics.arcWidth / 2)
+        .padding(.bottom, 12)
     }
 
     private func widePlaying(plan: BoothPlan, metrics: BoothMetrics, dropping: Int) -> some View {
         playing(plan: plan, metrics: metrics, gap: metrics.space(18), dropping: dropping)
             .padding(.top, metrics.space(8))
             .padding(.bottom, metrics.space(8))
-            .padding(.leading, metrics.margin)
             .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Mixed In's arc, star to star: 112pt in one column and 130 in two on iPhone, at 1.25 on iPad and the
-    /// Mac.
-    private func hopSpan(_ metrics: BoothMetrics, wide: Bool) -> CGFloat {
-        let base: CGFloat = wide ? 130 : 112
-        return metrics.size == .large || metrics.size == .padPortrait ? base * 1.25 : base
     }
 
     /// The options fade into black over the bottom of their scroll view.
@@ -506,7 +546,7 @@ struct BoothScreen: View {
         let parts = BoothFold.Tabletop(window: MapSize(width: size.width, height: size.height), fold: fold)
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
-                topBar(metrics)
+                topBar(metrics, showsStrip: true)
                     .padding(.horizontal, metrics.margin)
                 // Fits whole, or shrinks its titles; at the largest text sizes it scrolls rather than cut.
                 ViewThatFits(in: .vertical) {
@@ -532,10 +572,9 @@ struct BoothScreen: View {
                     routeLine(metrics)
                         .padding(.leading, metrics.margin)
                     ScrollView {
-                        // The standing half carries Up Next, so this half starts at In the Set, with the pick in
-                        // its place in its group (booth.md, Booth round 2's gate, 1).
+                        // The standing half carries Up Next. The pick below keeps its place in the list.
                         options(
-                            plan: booth.planBeforePick, metrics: metrics, firstTop: 0, oneLine: true,
+                            plan: booth.planBeforePick, metrics: metrics, firstTop: 0,
                             pick: booth.night?.upNext?.songID
                         )
                         .padding(.leading, metrics.margin)
@@ -557,7 +596,7 @@ struct BoothScreen: View {
             .clipped()
         }
         .frame(width: size.width, height: size.height, alignment: .top)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.nowID)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.now)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
@@ -578,8 +617,8 @@ struct BoothScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Group {
                     if let nowID = plan.nowID, let now = library.song(nowID) {
-                        BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
-                            .id(nowID)
+                        BoothNowBlock(song: now, metrics: metrics)
+                            .id(booth.night?.now)
                             .transition(nowTransition)
                     }
                 }
@@ -620,8 +659,7 @@ struct BoothScreen: View {
         .allowsHitTesting(false)
     }
 
-    /// The flat half's trailing 38%: Mixed In, the hop (the arc at the column's width less 24pt, the field
-    /// 96pt tall), with Back and Request under it as words with their glyphs, all at the edge nearest the
+    /// The flat half's trailing 38%: the fader above Back and Request, all at the edge nearest the
     /// DJ, away from the hinge. Narrower than 220pt, Back and Request are their glyphs.
     private func tabletopControls(plan: BoothPlan, metrics: BoothMetrics, width: Double) -> some View {
         let glyphsOnly = barGlyphsOnly || width < 220
@@ -639,7 +677,8 @@ struct BoothScreen: View {
     private func tabletopControlStack(plan: BoothPlan, metrics: BoothMetrics, width: Double, glyphsOnly: Bool) -> some View {
         VStack(spacing: 8) {
             Spacer(minLength: 0)
-            hop(plan: plan, metrics: metrics, span: max(80, CGFloat(width) - 24 - 16), fieldWidth: CGFloat(width) - 24)
+            crossfader(plan: plan, metrics: metrics)
+                .frame(width: max(1, width - 24))
             HStack(spacing: 0) {
                 backButton(metrics, glyphsOnly: glyphsOnly, wordAlone: true)
                 // At least 16pt between Back and Request.
@@ -652,14 +691,45 @@ struct BoothScreen: View {
         .padding(.vertical, 12)
     }
 
-    // MARK: - The top: End, the constellation, the clock
+    // MARK: - The map, End and the clock
 
-    private func topBar(_ metrics: BoothMetrics) -> some View {
-        let night = BoothConstellation.make(night: booth.night, library: library)
-        return HStack(spacing: 12) {
+    private func mapHeader(
+        plan: BoothPlan, metrics: BoothMetrics, edges: Edges, width: CGFloat, height: CGFloat,
+        fold: MapRect? = nil, inSafeArea: Bool = false
+    ) -> some View {
+        ZStack(alignment: .top) {
+            if let night = booth.night {
+                nightListButton(count: night.played.count) {
+                    BoothMapBand(night: night, plan: plan, motion: faderMotion, size: CGSize(width: width, height: height))
+                }
+            }
+            topBar(metrics)
+                .padding(.horizontal, metrics.margin)
+                .padding(.top, mapControlsTop(edges, inSafeArea: inSafeArea))
+            if let fold {
+                Color.boothBlack
+                    .frame(width: fold.width, height: height)
+                    .position(x: fold.midX, y: height / 2)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: width, height: height)
+        .padding(.top, inSafeArea ? 0 : -edges.safeTop)
+    }
+
+    private func mapControlsTop(_ edges: Edges, inSafeArea: Bool) -> CGFloat {
+        #if os(macOS)
+        return edges.top + edges.safeTop
+        #else
+        return inSafeArea ? 0 : max(2, edges.top)
+        #endif
+    }
+
+    private func topBar(_ metrics: BoothMetrics, showsStrip: Bool = false) -> some View {
+        HStack(spacing: 12) {
             Button {
-                // With nothing played there's nothing to save: End just closes.
-                if night.stars.isEmpty { endNight() } else { isEnding = true }
+                if booth.night?.played.isEmpty == false { isEnding = true } else { endNight() }
             } label: {
                 Text(.boothEnd)
                     .font(.booth(metrics.small))
@@ -670,28 +740,41 @@ struct BoothScreen: View {
             .buttonStyle(.plain)
             .keyboardShortcut(".", modifiers: .command)
             .accessibilityIdentifier("booth.end")
-            Button {
-                isNightListShown = true
-            } label: {
-                ScrollView(.horizontal) {
-                    BoothConstellation(
-                        stars: night.stars, lines: night.lines, spacing: metrics.space(28),
-                        starSize: metrics.space(6), nowSize: metrics.space(10), height: 44, reveal: reveal
-                    )
+            if showsStrip {
+                let night = BoothConstellation.make(night: booth.night, library: library)
+                nightListButton(count: night.stars.count) {
+                    ScrollView(.horizontal) {
+                        BoothConstellation(
+                            stars: night.stars, lines: night.lines, spacing: metrics.space(28),
+                            starSize: metrics.space(6), nowSize: metrics.space(10), height: 44, reveal: reveal
+                        )
+                    }
+                    .scrollIndicators(.hidden)
+                    .defaultScrollAnchor(.trailing)
+                    .scrollDisabled(true)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .scrollIndicators(.hidden)
-                .defaultScrollAnchor(.trailing)
-                .scrollDisabled(true)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+            } else {
+                Spacer(minLength: 12)
             }
-            .buttonStyle(.plain)
-            .disabled(night.stars.isEmpty)
-            .accessibilityLabel(Text(.boothSpokenConstellation(String(localized: .boothEndSongs(night.stars.count)))))
-            .accessibilityIdentifier("booth.constellation")
             clock(metrics)
         }
         .frame(minHeight: 44)
+    }
+
+    /// Tap the map or tabletop strip for the whole night, where Back can go further.
+    private func nightListButton<Label: View>(count: Int, @ViewBuilder label: () -> Label) -> some View {
+        Button {
+            isNightListShown = true
+        } label: {
+            label()
+                .background(Color.boothBlack)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(count == 0)
+        .accessibilityLabel(Text(.boothSpokenConstellation(String(localized: .boothEndSongs(count)))))
+        .accessibilityIdentifier("booth.constellation")
     }
 
     /// The time, in place of the hidden status bar.
@@ -767,18 +850,20 @@ struct BoothScreen: View {
 
     // MARK: - Now, Up Next, Mixed In
 
-    /// Now, then Up Next `gap` under it (30pt on iPhone), with `dropping` of Up Next's lines left off.
-    private func playing(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0) -> some View {
+    /// Now, then Up Next, with as much of the technique and note as the column can show.
+    private func playing(
+        plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat, dropping: Int = 0, scrollsDetails: Bool = false
+    ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let nowID = plan.nowID, let now = library.song(nowID) {
-                BoothNowBlock(song: now, metrics: metrics, upNextOut: plan.upNextLink?.cueOut)
-                    .id(nowID)
+                BoothNowBlock(song: now, metrics: metrics)
+                    .id(booth.night?.now)
                     .transition(nowTransition)
             }
-            upNext(plan: plan, metrics: metrics, dropping: dropping)
+            upNext(plan: plan, metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails)
                 .padding(.top, gap)
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.nowID)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.4, dampingFraction: 0.85), value: booth.night?.now)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
     }
 
@@ -802,14 +887,14 @@ struct BoothScreen: View {
 
     /// Up Next, or with nothing picked one line, "Pick what's next" (28pt, `boothInk2`), and the options rise.
     @ViewBuilder
-    private func upNext(plan: BoothPlan, metrics: BoothMetrics, dropping: Int = 0) -> some View {
+    private func upNext(plan: BoothPlan, metrics: BoothMetrics, dropping: Int, scrollsDetails: Bool) -> some View {
         if let next = booth.night?.upNext, let song = library.song(next.songID), let nowID = plan.nowID {
             let link = plan.upNextLink
             BoothUpNextBlock(
                 song: song, link: link,
                 untried: link == nil ? booth.untriedCheck(from: nowID, to: song.id, plan: plan) : nil,
                 isOnRoute: next.source == .route && booth.night?.request != nil,
-                metrics: metrics, dropping: dropping, isNoteExpanded: $isNoteExpanded
+                metrics: metrics, dropping: dropping, scrollsDetails: scrollsDetails, isNoteExpanded: $isNoteExpanded
             )
             .id(next.songID)
             .transition(upNextTransition)
@@ -819,7 +904,7 @@ struct BoothScreen: View {
                 .foregroundStyle(Color.boothInk2)
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                 .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
-                .padding(.leading, metrics.gutter)
+                .padding(.leading, metrics.timeColumn)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("booth.pickNext")
                 .transition(.opacity)
@@ -835,80 +920,42 @@ struct BoothScreen: View {
         ).post()
     }
 
-    /// Mixed In, the hop: Now's star to Up Next's on the gold arc, "Mixed In" under it, and the whole field
-    /// the target (at least 136 by 84). Disabled with no Up Next: the trailing star a hollow ring, the arc
-    /// and words at 40%.
-    private func hop(plan: BoothPlan, metrics: BoothMetrics, span: CGFloat, fieldWidth: CGFloat? = nil) -> some View {
-        let next = booth.night?.upNext.flatMap { library.song($0.songID) }
+    private func crossfader(plan: BoothPlan, metrics: BoothMetrics) -> some View {
+        let night = booth.night
+        let next = night?.upNext.flatMap { library.song($0.songID) }
         let link = plan.upNextLink
-        let nowKey = link?.nowKey ?? booth.nowPlayedKey ?? plan.nowID.flatMap { library.song($0) }?.effectiveKey
-        return Button {
-            mixIn()
-        } label: {
-            BoothHop(
-                from: nowKey, to: link?.nextKey ?? next?.effectiveKey, hasUpNext: next != nil,
-                untried: link == nil, span: span, fieldWidth: fieldWidth, metrics: metrics, drawn: hopDrawn
-            )
+        let nowKey = booth.nowPlayedKey ?? plan.nowID.flatMap { library.song($0) }?.effectiveKey
+        let pick = night.flatMap { night in
+            night.upNext.map { BoothCrossfader.Pick(nightID: night.id, now: night.now, next: $0) }
         }
-        .buttonStyle(BoothHopButtonStyle())
-        // The bottom row's room goes to the hop first; Back and Request keep their least targets.
-        .layoutPriority(1)
-        .disabled(next == nil)
-        .keyboardShortcut(.return, modifiers: .command)
-        .accessibilityLabel(Text(.boothMixedIn))
-        // First in the rotor: it's what you reach for mid-mix.
-        .accessibilitySortPriority(10)
-        .accessibilityIdentifier("booth.mixedIn")
-    }
-
-    /// Mixed In: the arc draws gold from Now's star to Up Next's (0.3s), then Up Next moves up into Now and
-    /// the strip gains its star. Under Reduce Motion there's no drawing, and Now and Up Next crossfade.
-    private func mixIn() {
-        guard !isHopping, booth.night?.upNext != nil else { return }
-        guard !reduceMotion else {
+        return BoothCrossfader(
+            from: nowKey, to: link?.nextKey ?? next?.effectiveKey, pick: next == nil ? nil : pick,
+            metrics: metrics, motion: faderMotion
+        ) { pick in
+            // The Live Activity, Back or a new pick may have changed the night while the cap was moving.
+            guard let night = booth.night, night.id == pick.nightID, night.now == pick.now,
+                  night.upNext == pick.next, library.song(pick.next.songID) != nil else { return }
             booth.mixIn()
             announceNow()
-            return
-        }
-        isHopping = true
-        var still = Transaction()
-        still.disablesAnimations = true
-        withTransaction(still) { hopDrawn = 0 }
-        Task { @MainActor in
-            // A frame with the arc gone, so the draw starts from Now's star.
-            try? await Task.sleep(for: .milliseconds(16))
-            withAnimation(.easeOut(duration: 0.3)) { hopDrawn = 1 }
-            try? await Task.sleep(for: .milliseconds(300))
-            booth.mixIn()
-            announceNow()
-            isHopping = false
         }
     }
 
     // MARK: - Options
 
-    /// In the Set, Proven and Could Work: each label 14pt under the group before it (on iPhone), and the
-    /// rows under it with no dividers. Every row's flames column is as wide as the most flames in the list, so
-    /// the key and BPM keep one edge (rows.md, the rows send-back's reshoot, 4).
-    /// - Parameter firstTop: the space over the first label.
-    /// - Parameter oneLine: the tabletop's flat half: no reasons, a guess's band word alone under its title.
+    /// The set's next song, then proven mixes and guesses, in one list (docs/design/booth.md, v3.1).
+    /// - Parameter firstTop: the space over the first option.
     /// - Parameter pick: Up Next, kept in its place in its group and marked (the tabletop's flat half, with
     ///   `booth.planBeforePick`); a tap on it does what a tap on Up Next does (`openPick`).
     private func options(
-        plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, oneLine: Bool = false, pick: String? = nil
+        plan: BoothPlan, metrics: BoothMetrics, firstTop: CGFloat, pick: String? = nil
     ) -> some View {
         let couldWork = Array(booth.couldWork(plan).prefix(BoothPlan.couldWorkLimit))
-        let hasSetNext = plan.setNext.flatMap { library.song($0.songID) } != nil
-        let between = metrics.space(14)
-        let rated = (plan.setNext?.link.map { [$0] } ?? []) + plan.proven
-        let flameSlots = min(5, rated.map(\.rating.value).max() ?? 0)
         return VStack(alignment: .leading, spacing: 0) {
             if let next = plan.setNext, let song = library.song(next.songID) {
                 let isPick = next.songID == pick
-                optionLabel(.boothLabelInTheSet, metrics, top: firstTop)
                 BoothOptionRow(
                     song: song, link: next.link, prediction: nil, metrics: metrics, isKeyed: keyedOption == next.songID,
-                    oneLine: oneLine, flameSlots: flameSlots, isPick: isPick
+                    isSet: true, isPick: isPick
                 ) {
                     if isPick {
                         openPick(next.link)
@@ -919,13 +966,12 @@ struct BoothScreen: View {
                 .accessibilityIdentifier(isPick ? "booth.option.upNext" : "booth.option.set")
             }
             if !plan.proven.isEmpty {
-                optionLabel(.boothLabelProven, metrics, top: hasSetNext ? between : firstTop)
                 ForEach(plan.proven) { link in
                     if let song = library.song(link.songID) {
                         let isPick = link.songID == pick
                         BoothOptionRow(
                             song: song, link: link, prediction: nil, metrics: metrics, isKeyed: keyedOption == link.songID,
-                            oneLine: oneLine, flameSlots: flameSlots, isPick: isPick
+                            isPick: isPick
                         ) {
                             if isPick {
                                 openPick(link)
@@ -938,13 +984,12 @@ struct BoothScreen: View {
                 }
             }
             if !couldWork.isEmpty {
-                optionLabel(.boothLabelCouldWork, metrics, top: hasSetNext || !plan.proven.isEmpty ? between : firstTop)
                 ForEach(couldWork) { prediction in
                     if let song = library.song(prediction.songID) {
                         let isPick = prediction.songID == pick
                         BoothOptionRow(
                             song: song, link: nil, prediction: prediction, metrics: metrics,
-                            isKeyed: keyedOption == prediction.songID, oneLine: oneLine, flameSlots: flameSlots,
+                            isKeyed: keyedOption == prediction.songID,
                             isPick: isPick
                         ) {
                             if isPick {
@@ -958,6 +1003,7 @@ struct BoothScreen: View {
                 }
             }
         }
+        .padding(.top, firstTop)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .easeInOut(duration: 0.25), value: booth.night?.nowID)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.35, dampingFraction: 0.85), value: booth.night?.upNext)
@@ -968,13 +1014,6 @@ struct BoothScreen: View {
     private func openPick(_ link: BoothPlan.Link?) {
         guard let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty else { return }
         withAnimation(Motion.standard.animation(reduceMotion: reduceMotion)) { isNoteExpanded.toggle() }
-    }
-
-    private func optionLabel(_ text: LocalizedStringResource, _ metrics: BoothMetrics, top: CGFloat) -> some View {
-        BoothLabel(text, metrics)
-            .padding(.leading, metrics.gutter)
-            .padding(.top, top)
-            .padding(.bottom, metrics.space(2))
     }
 
     // MARK: - Back and Request
@@ -1017,8 +1056,9 @@ struct BoothScreen: View {
                     }
                 }
             }
-            .font(.booth(metrics.barText, weight: .medium))
+            .font(.booth(metrics.controlsText, weight: .medium))
             .foregroundStyle(canGoBack ? Color.boothInk2 : Color.ink3)
+            .offset(y: metrics.size == .phone ? 6 : 0)
             .frame(minWidth: metrics.barTarget.width, minHeight: metrics.barTarget.height, alignment: .leading)
             .contentShape(Rectangle())
             .animation(.easeInOut(duration: 0.3), value: booth.backPill)
@@ -1053,8 +1093,9 @@ struct BoothScreen: View {
                 Image(systemName: "magnifyingglass")
                     .accessibilityHidden(true)
             }
-            .font(.booth(metrics.barText, weight: .medium))
+            .font(.booth(metrics.controlsText, weight: .medium))
             .foregroundStyle(Color.boothInk)
+            .offset(y: metrics.size == .phone ? 6 : 0)
             .frame(minWidth: metrics.barTarget.width, minHeight: metrics.barTarget.height, alignment: .trailing)
             .contentShape(Rectangle())
         }
@@ -1153,12 +1194,13 @@ private extension VerticalAlignment {
     static let boothStanding = VerticalAlignment(BoothStanding.self)
 }
 
-/// Booth's bottom row, Back, Mixed In and Request: a container VoiceOver walks into, named so the UI tests
+/// Booth's controls, Mixed In, Back and Request: a container VoiceOver walks into, named so the UI tests
 /// know it. Nothing behind it but the night.
 private struct BoothFoot: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: .contain)
+            .accessibilitySortPriority(10)
             .accessibilityIdentifier("booth.foot")
     }
 }

@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import XCTest
 
 /// What the M1 screens' tests share (SmokeTests, EditingTests, GateShots): finding things by the accessibility
-/// identifiers the app sets, the picker and the flames, the hardware keyboard on iPad, whole-map checks, and
+/// identifiers the app sets, the picker and the rating star, the hardware keyboard on iPad, whole-map checks, and
 /// attaching a full-screen shot. Identifiers are listed in UITests/README.md.
 @MainActor
 extension StarhopUITestCase {
@@ -94,29 +94,26 @@ extension StarhopUITestCase {
 
     // MARK: - The transition editor
 
-    /// The flames control's value: "Rated 3 of 5" or "Not rated".
+    /// The rating star's value: "Rated 3 of 5" or "Not rated".
     func ratingValue(_ app: XCUIApplication) -> String? {
-        byID(app, "transition.flames").value as? String
+        byID(app, "transition.ratingStar").value as? String
     }
 
-    /// Taps flame `number` (1 to 5). The five flames are one VoiceOver element ("Rating", adjustable), so each
-    /// is tapped where it sits: the five 44pt buttons that lie inside the flames' frame, left to right.
-    func tapFlame(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let flames = byID(app, "transition.flames")
-        // At accessibility sizes the flames are below the fold, where the form doesn't list them.
-        if !(flames.exists && flames.isHittable) { scrollEditor(app, to: "transition.flames", file: file, line: line) }
-        XCTAssertTrue(flames.waitForExistence(timeout: 10), "the flames never showed", file: file, line: line)
-        guard let screen = try? screen(app), let row = screen.elements.first(where: { $0.identifier == "transition.flames" }) else {
-            return XCTFail("couldn't read the flames' place", file: file, line: line)
+    /// Taps a sector of the rating star, clockwise from the top. In a Form row the star is the row's
+    /// only accessibility element, so the element reports the whole row's frame, not the star's 88 pt
+    /// target. Either way the star's centre sits about 45 pt in from the frame's leading edge (the
+    /// row's 20 pt inset plus half the 50 pt star) and level with its middle, so the tap aims from
+    /// there, 28 pt out: past the point's tip and inside the target.
+    func tapRatingPoint(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let star = byID(app, "transition.ratingStar")
+        if !(star.exists && star.isHittable) {
+            scrollEditor(app, to: "transition.ratingStar", file: file, line: line)
         }
-        let each = screen.elements
-            .filter { $0.type == .button && row.frame.insetBy(dx: -1, dy: -1).contains($0.frame) && $0.frame.width >= 40 }
-            .sorted { $0.frame.minX < $1.frame.minX }
-        guard each.count == 5 else {
-            return XCTFail("expected five flames, found \(each.count)", file: file, line: line)
-        }
-        let target = each[number - 1].frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: target.midX, dy: target.midY)).tap()
+        XCTAssertTrue(star.waitForExistence(timeout: 10), "the rating star never showed", file: file, line: line)
+        let angle = -Double.pi / 2 + Double(number - 1) * 2 * .pi / 5
+        let centre = star.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: 45, dy: 0))
+        centre.withOffset(CGVector(dx: 28 * cos(angle), dy: 28 * sin(angle))).tap()
         pause(0.8)
     }
 
@@ -158,12 +155,12 @@ extension StarhopUITestCase {
         }
     }
 
-    /// Three flames, the star, and Blend from the technique menu: the state the gate's editor shots have.
+    /// A rating of 3, the favorite star, and Blend from the technique menu: the state the gate's editor shots have.
     func rateStarAndBlend(_ app: XCUIApplication) {
         byID(app, "transition.star").tap()
         pause(0.6)
         XCTAssertTrue(isStarOn(app), "the star")
-        tapFlame(3, in: app)
+        tapRatingPoint(3, in: app)
         XCTAssertEqual(ratingValue(app), "Rated 3 of 5")
         scrollEditor(app, to: "transition.technique").tap()
         let blend = app.buttons["Blend"].firstMatch

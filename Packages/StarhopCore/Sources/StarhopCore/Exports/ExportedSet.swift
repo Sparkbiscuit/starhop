@@ -40,8 +40,7 @@ public struct ExportedSet: Sendable, Hashable {
     ///   - untitledName: The words for a set with no name ("Untitled"): a package never writes user-facing
     ///     text, so the app passes its own.
     public init(setlist: Setlist, songs: [Song], transitions: [Transition], untitledName: String) {
-        let trimmed = setlist.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        name = trimmed.isEmpty ? untitledName : setlist.name
+        name = Self.displayName(for: setlist, untitledName: untitledName)
         self.untitledName = untitledName
         kind = setlist.kind
         date = setlist.date
@@ -80,6 +79,11 @@ public struct ExportedSet: Sendable, Hashable {
     /// The songs in order.
     public var songs: [Song] {
         rows.map(\.song)
+    }
+
+    /// Also used by the image export, whose rows don't need the transition or duration calculations.
+    public static func displayName(for setlist: Setlist, untitledName: String) -> String {
+        setlist.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? untitledName : setlist.name
     }
 
     private struct Pair: Hashable {

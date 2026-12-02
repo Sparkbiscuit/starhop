@@ -16,7 +16,7 @@ import UIKit
 ///    or "New song" as typed. Library songs come first, so lines naming songs he has don't wait on Apple
 ///    Music; the rest are matched three at a time ("Matching 3 of 12"). A line's menu changes it: the other
 ///    matches, Search…, Keep as Typed, Keep as an Idea, Skip. Under the lines, the transitions the notes
-///    make (from, into, flames, notes) and the lines skipped as a title. Import saves it all as one undo
+///    make (from, into, rating, notes) and the lines skipped as a title. Import saves it all as one undo
 ///    step.
 /// 3. **The summary.** What came in, with Show on Star Map and Done. No toast: the sheet says it.
 ///
@@ -62,12 +62,21 @@ struct PasteNotesSheet: View {
         }
         .background(Color.nightNavy)
         #if DEBUG
+        .takeDirector(.paste, ready: !library.songs.isEmpty && Self.takeLines.count == 5) { action, _ in
+            guard case .pasteLine(let count) = action else { return }
+            model.text = Self.takeLines.prefix(count).joined(separator: "\n")
+            if pages.isEmpty {
+                readNotes()
+            } else {
+                model.read(music: music, library: library)
+            }
+        }
         // For the store screenshots: `-StarhopPasteNotesText "line|line|..."` fills the notes (`|` is a new
         // line) and `-StarhopPasteNotesRead YES` then taps Read Notes.
         .task {
             guard let text = DebugFlags.string("StarhopPasteNotesText") else { return }
             model.text = text.replacingOccurrences(of: "|", with: "\n")
-            guard DebugFlags.bool("StarhopPasteNotesRead") else { return }
+            guard TakeDirector.selected?.name != .paste, DebugFlags.bool("StarhopPasteNotesRead") else { return }
             try? await Task.sleep(for: .milliseconds(600))
             if model.read(music: music, library: library) { pages = [.review] }
         }
@@ -319,6 +328,11 @@ struct PasteNotesSheet: View {
     private var hasText: Bool {
         !model.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
+
+    #if DEBUG
+    /// Each cue reads the paste up through the next line, retaining the previous line's context (video.md).
+    private static let takeLines = DebugFlags.string("StarhopPasteNotesText")?.split(separator: "|") ?? []
+    #endif
 
     /// Read Notes, the confirm word: `goldText` semibold, as Jot's Save. In the bar on iPhone and iPad (the
     /// sheet's gold tint), and beside Cancel at the Mac's foot, as a word with no capsule. Waits dimmed until

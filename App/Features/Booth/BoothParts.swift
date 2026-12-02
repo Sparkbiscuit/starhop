@@ -1,16 +1,11 @@
 import StarhopCore
 import SwiftUI
 
-/// Now: its star, ringed, in the gutter; the title (40pt bold, 56 on iPad and the Mac); the artists; the
-/// key's code and the BPM; and the position estimate ("≈ 2:58 / 3:41"), read by VoiceOver as one element.
-/// The estimate is Now's in cue plus the time since Mixed In, so it's hidden for the night's first song;
-/// it changes once a second, and that's all that moves here. Type on black: no box round anything.
+/// Now in Booth (docs/design/booth.md, v3.1), with its running clock and time left in the leading column.
+/// On the tabletop monitor it keeps its larger standing layout.
 struct BoothNowBlock: View {
     let song: Song
     let metrics: BoothMetrics
-    /// Up Next's out cue, which the estimate counts down to.
-    let upNextOut: Double?
-
     @Environment(BoothModel.self) private var booth
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -20,51 +15,12 @@ struct BoothNowBlock: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let position = shown(booth.position(at: context.date))
             let played = booth.nowPlayedKey
-            VStack(alignment: .leading, spacing: metrics.space(4)) {
-                BoothLabel(.boothLabelNow, metrics)
-                    .padding(.leading, metrics.gutter)
-                BoothGutterRow(
-                    star: BoothStar(key: played ?? song.effectiveKey, diameter: metrics.star(11), ringed: true),
-                    gutter: metrics.gutter, lineSize: metrics.now
-                ) {
-                    // Shrinks to 85%, then takes a second line, and cuts only after two (three on the
-                    // tabletop's standing half, which has the height; at accessibility sizes it's at full size
-                    // on up to two lines).
-                    if metrics.size == .tabletop || !dynamicTypeSize.isAccessibilitySize {
-                        BoothFittedTitle(text: song.display.title, size: metrics.now, lines: metrics.size == .tabletop ? 3 : 2)
-                            .foregroundStyle(Color.boothInk)
-                    } else {
-                        Text(verbatim: song.display.title)
-                            .font(.booth(metrics.now, weight: .bold))
-                            .foregroundStyle(Color.boothInk)
-                            .lineLimit(lineLimit)
-                            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
-                    }
+            Group {
+                if metrics.size == .tabletop {
+                    standing(position, played: played)
+                } else {
+                    cueSheet(position, played: played)
                 }
-                Group {
-                    Text(verbatim: song.display.artists)
-                        .font(.booth(metrics.secondary))
-                        .foregroundStyle(Color.boothInk2)
-                        .lineLimit(lineLimit)
-                    // The key, the BPM and the estimate on one line; at accessibility sizes the estimate goes
-                    // under them, since on one line it ran Booth past the screen's right edge (audit
-                    // 2026-11-18 night). On the tabletop's standing half it goes under them whenever the line
-                    // won't fit.
-                    Group {
-                        if dynamicTypeSize.isAccessibilitySize {
-                            facts(position, played: played, stacked: true)
-                        } else if metrics.size == .tabletop {
-                            ViewThatFits(in: .horizontal) {
-                                facts(position, played: played, stacked: false)
-                                facts(position, played: played, stacked: true)
-                            }
-                        } else {
-                            facts(position, played: played, stacked: false)
-                        }
-                    }
-                    .padding(.top, metrics.space(2))
-                }
-                .padding(.leading, metrics.gutter)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
@@ -73,15 +29,90 @@ struct BoothNowBlock: View {
         }
     }
 
+    private func cueSheet(_ position: TimeInterval?, played: MusicalKey?) -> some View {
+        VStack(alignment: .leading, spacing: metrics.space(2)) {
+            BoothCueRow(width: metrics.timeColumn) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    BoothStar(
+                        key: played ?? song.effectiveKey, diameter: metrics.star(6), ringed: true, ringDiameter: metrics.star(13)
+                    )
+                        .frame(width: metrics.star(15), height: metrics.star(15))
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
+                    if let position {
+                        Text(verbatim: CueTime.format(position))
+                            .font(.booth(metrics.cuePosition, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(Color.boothInk2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                    }
+                }
+            } content: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    BoothFittedTitle(text: song.display.title, size: metrics.now)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !dynamicTypeSize.isAccessibilitySize { keyAndBPM(played) }
+                }
+            }
+            BoothCueRow(width: metrics.timeColumn) {
+                if let position, let length {
+                    Text(verbatim: "−\(CueTime.format(max(0, length - position)))")
+                        .font(.booth(metrics.cueRemaining).monospacedDigit())
+                        .foregroundStyle(metrics.labelColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
+                }
+            } content: {
+                Text(verbatim: song.display.artists)
+                    .font(.booth(metrics.nowArtist))
+                    .foregroundStyle(Color.boothInk2)
+                    .lineLimit(lineLimit)
+            }
+            if dynamicTypeSize.isAccessibilitySize {
+                keyAndBPM(played)
+                    .padding(.leading, metrics.timeColumn)
+            }
+        }
+    }
+
+    private func standing(_ position: TimeInterval?, played: MusicalKey?) -> some View {
+        VStack(alignment: .leading, spacing: metrics.space(4)) {
+            BoothLabel(.boothLabelNow, metrics)
+                .padding(.leading, metrics.gutter)
+            BoothGutterRow(
+                star: BoothStar(key: played ?? song.effectiveKey, diameter: metrics.star(11), ringed: true),
+                gutter: metrics.gutter, lineSize: metrics.now
+            ) {
+                BoothFittedTitle(text: song.display.title, size: metrics.now, lines: 3)
+                    .foregroundStyle(Color.boothInk)
+            }
+            Group {
+                Text(verbatim: song.display.artists)
+                    .font(.booth(metrics.secondary))
+                    .foregroundStyle(Color.boothInk2)
+                    .lineLimit(lineLimit)
+                ViewThatFits(in: .horizontal) {
+                    facts(position, played: played, stacked: false)
+                    facts(position, played: played, stacked: true)
+                }
+                .padding(.top, metrics.space(2))
+            }
+            .padding(.leading, metrics.gutter)
+        }
+    }
+
+    private func keyAndBPM(_ played: MusicalKey?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
+            BoothKeyCode(key: played ?? song.effectiveKey, size: metrics.headFacts, played: played != nil, songID: song.id)
+            BoothBPM(bpm: song.effectiveBPM, size: metrics.headFacts)
+        }
+        .fixedSize()
+    }
+
     private func facts(_ position: TimeInterval?, played: MusicalKey?, stacked: Bool) -> some View {
         (stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))) {
-            HStack(alignment: .firstTextBaseline, spacing: metrics.space(14)) {
-                // The key it's playing in: shifted by the transition it came in by (`⑂ 2B`), else its own.
-                BoothKeyCode(key: played ?? song.effectiveKey, size: metrics.headFacts, played: played != nil, songID: song.id)
-                BoothBPM(bpm: song.effectiveBPM, size: metrics.headFacts)
-            }
+            keyAndBPM(played)
             if !stacked {
                 Spacer(minLength: 8)
             }
@@ -130,19 +161,23 @@ struct BoothFittedTitle: View {
     var lines = 2
 
     var body: some View {
-        let small = (size * 0.85).rounded()
+        let small = size * 0.85
         if let split = BoothText.parentheticalSplit(text) {
             ViewThatFits(in: .horizontal) {
                 title(text, size)
                     .lineLimit(1)
+                    .fixedSize()
                 title(text, small)
                     .lineLimit(1)
+                    .fixedSize()
                 // Each line whole on its own, so the break falls before the "(".
                 VStack(alignment: .leading, spacing: 0) {
                     title(split.head, small)
                         .lineLimit(1)
+                        .fixedSize()
                     title(split.parenthetical, small)
                         .lineLimit(1)
+                        .fixedSize()
                 }
                 wrapped(small)
             }
@@ -150,8 +185,10 @@ struct BoothFittedTitle: View {
             ViewThatFits(in: .horizontal) {
                 title(text, size)
                     .lineLimit(1)
+                    .fixedSize()
                 title(text, small)
                     .lineLimit(1)
+                    .fixedSize()
                 wrapped(small)
             }
         }
@@ -169,11 +206,8 @@ struct BoothFittedTitle: View {
     }
 }
 
-/// Up Next: the song picked, and how to mix into it, largest first, as type on black (no card). Its label
-/// with the key it plays in and the BPM on the right; its star in the gutter (filled for a saved
-/// transition, hollow for a guess) and the title (32pt bold); the cues ("Out 3:12 → In 0:32", a missing one
-/// left out, and the line with neither); the how (technique, bars, flames); the note in quotes, two lines
-/// and the rest a tap away. An untried pick has the band and its reason in place of the flames and note.
+/// Up Next in Booth's cue sheet (docs/design/booth.md, v3.1): when to mix, the song, and how to mix it.
+/// The tabletop keeps its standing layout so it can be read from across the desk.
 struct BoothUpNextBlock: View {
     let song: Song
     let link: BoothPlan.Link?
@@ -184,10 +218,12 @@ struct BoothUpNextBlock: View {
     /// On the tabletop's standing half: the note on one line, nothing to tap. The pick's row on the flat
     /// half opens the rest of the note here (`isNoteExpanded`).
     var isStanding = false
-    /// Whole lines left off the bottom where the column is too short for all of them (iPhone landscape with a
-    /// long Now): 1 leaves off the note, 2 the technique and flames as well. The title and the cues always
+    /// Whole lines left off the bottom where the column is too short for all of them: 1 leaves off the
+    /// note, 2 the technique and rating as well. The title and the cues always
     /// show, and a tap on the block brings back what's left off (`isNoteExpanded`).
     var dropping = 0
+    /// Short landscape opens the optional lines in their own scroll view under the pinned cues.
+    var scrollsDetails = false
     @Binding var isNoteExpanded: Bool
 
     @Environment(BoothModel.self) private var booth
@@ -200,15 +236,135 @@ struct BoothUpNextBlock: View {
     }
 
     var body: some View {
-        if dropping > 0 {
-            block
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    withAnimation(Motion.standard.current) { isNoteExpanded = true }
-                }
-        } else {
-            block
+        Group {
+            if scrollsDetails && hasDetails {
+                content
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
+                    }
+            } else if dropping > 0 {
+                content
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation(Motion.standard.current) { isNoteExpanded = true }
+                    }
+            } else {
+                content
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: spoken))
+        .accessibilityIdentifier("booth.upNext")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if isStanding {
+            block
+        } else if let out = link?.cueOut {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                cueSheet(out: out, nearing: isNearing(out, at: context.date))
+            }
+        } else {
+            cueSheet(out: nil, nearing: false)
+        }
+    }
+
+    private func cueSheet(out: Double?, nearing: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            BoothCueRow(width: metrics.timeColumn) {
+                if let out {
+                    Text(verbatim: CueTime.format(out))
+                        .font(.booth(metrics.cueOut, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(nearing ? Color.starGold : Color.boothInk)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            } content: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        Text(verbatim: song.display.title)
+                            .font(.booth(metrics.cueUpNext, weight: .bold))
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        BoothFittedTitle(text: song.display.title, size: metrics.cueUpNext)
+                    }
+                    if isOnRoute {
+                        Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                            .font(.booth(metrics.headFacts, weight: .semibold))
+                            .foregroundStyle(Color.boothInk2)
+                    }
+                }
+                .foregroundStyle(Color.boothInk)
+            }
+            BoothCueRow(width: metrics.timeColumn) {
+                if out != nil, let into = link?.cueIn {
+                    Text(.boothCueSheetIn(CueTime.format(into)))
+                        .font(.booth(metrics.cueIn, weight: .medium).monospacedDigit())
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            } content: {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: song.display.artists)
+                        .font(.booth(metrics.nextArtist))
+                        .foregroundStyle(Color.boothInk2)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    Spacer(minLength: 0)
+                    if !dynamicTypeSize.isAccessibilitySize { headerFacts }
+                }
+            }
+            .padding(.top, metrics.space(2))
+            VStack(alignment: .leading, spacing: 0) {
+                if dynamicTypeSize.isAccessibilitySize { headerFacts }
+                if scrollsDetails {
+                    if isNoteExpanded, hasDetails {
+                        scrollingDetails
+                            .padding(.top, metrics.space(6))
+                    }
+                } else {
+                    if dropping < 2 {
+                        how.padding(.top, metrics.space(12))
+                    }
+                    if dropping < 1 {
+                        note.padding(.top, metrics.space(6))
+                    }
+                }
+            }
+            .padding(.leading, metrics.timeColumn)
+        }
+    }
+
+    private var hasDetails: Bool {
+        guard let link else { return true }
+        return link.technique != nil || (link.bars ?? 0) > 0 || link.rating.value > 0
+            || !link.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// The technique and note move inside the leading column. Draw only whole lines at its edges so
+    /// nothing is cut against the fader (docs/design/booth.md, the long-title and v3.1 gates).
+    private var scrollingDetails: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: metrics.space(6)) {
+                how
+                    .visualEffect { content, proxy in
+                        let visible = proxy.boothVisibleLines
+                        let fits = visible.map { $0.lowerBound <= 0 && $0.upperBound >= proxy.size.height }
+                        return content.opacity(fits == false ? 0 : 1)
+                    }
+                if let note = link?.notes, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    BoothScrollingNote(text: noteText(note))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: metrics.shortDetailsHeight)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     private var block: some View {
@@ -223,16 +379,8 @@ struct BoothUpNextBlock: View {
                 gutter: metrics.gutter, lineSize: metrics.upNext
             ) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    if isStanding || !dynamicTypeSize.isAccessibilitySize {
-                        BoothFittedTitle(text: song.display.title, size: metrics.upNext)
-                            .foregroundStyle(Color.boothInk)
-                    } else {
-                        Text(verbatim: song.display.title)
-                            .font(.booth(metrics.upNext, weight: .bold))
-                            .foregroundStyle(Color.boothInk)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize || metrics.isTwoColumns ? 2 : 1)
-                            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
-                    }
+                    BoothFittedTitle(text: song.display.title, size: metrics.upNext)
+                        .foregroundStyle(Color.boothInk)
                     if isOnRoute {
                         Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
                             .font(.booth(metrics.headFacts, weight: .semibold))
@@ -243,7 +391,7 @@ struct BoothUpNextBlock: View {
             Group {
                 if let link, link.cueOut != nil || link.cueIn != nil {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        cues(link, nearing: isNearing(link, at: context.date))
+                        cues(link, nearing: link.cueOut.map { isNearing($0, at: context.date) } ?? false)
                     }
                 }
                 if dropping < 2 {
@@ -255,34 +403,14 @@ struct BoothUpNextBlock: View {
             }
             .padding(.leading, metrics.gutter)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: spoken))
-        .accessibilityIdentifier("booth.upNext")
     }
 
-    /// "Up Next" with the key it plays in and the BPM on the right. Up Next never breaks: in a column too
-    /// narrow for the line, the key and BPM go under it. On the tabletop's standing half it's always the one
-    /// line, so its label shares Now's baseline (rule 3).
-    @ViewBuilder
     private var head: some View {
-        let line = HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             BoothLabel(.boothLabelUpNext, metrics)
                 .fixedSize()
             Spacer(minLength: 8)
             headerFacts
-        }
-        if isStanding {
-            line
-        } else {
-            ViewThatFits(in: .horizontal) {
-                line
-                VStack(alignment: .leading, spacing: 6) {
-                    BoothLabel(.boothLabelUpNext, metrics)
-                        .fixedSize()
-                    headerFacts
-                }
-            }
         }
     }
 
@@ -300,8 +428,8 @@ struct BoothUpNextBlock: View {
 
     /// Within 30 seconds of the out cue (by the position estimate), the out cue turns gold: the hop is
     /// coming. With no out cue, or no estimate, nothing does.
-    private func isNearing(_ link: BoothPlan.Link, at date: Date) -> Bool {
-        guard let out = link.cueOut, let position = booth.position(at: date) else { return false }
+    private func isNearing(_ out: Double, at date: Date) -> Bool {
+        guard let position = booth.position(at: date) else { return false }
         return position >= out - 30
     }
 
@@ -341,28 +469,32 @@ struct BoothUpNextBlock: View {
             .foregroundStyle(gold ? Color.starGold : Color.boothInk)
     }
 
-    /// The technique and bars, then the flames, on one line ("Echo out, 8 bars"), each left out when empty.
+    /// The technique and bars, then the rating, on one line ("Echo out, 8 bars"), each left out when empty.
     /// An untried pick has the Mix check's band and reason instead, as Could Work's rows say it.
     @ViewBuilder
     private var how: some View {
         if let link {
             let words = howWords(link)
             if !words.isEmpty || link.rating.value > 0 {
-                // One line while it fits; at the largest sizes the flames go under the words, which wrap.
+                // One line while it fits; at the largest sizes the rating goes under the words, which wrap.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .firstTextBaseline, spacing: metrics.space(10)) {
+                    HStack(alignment: .firstTextBaseline, spacing: metrics.space(11)) {
                         if !words.isEmpty {
                             howText(words)
                                 .fixedSize()
                         }
-                        BoothFlames(rating: link.rating.value, size: metrics.note * 0.9)
+                        BoothRatingMark(
+                            rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
+                        )
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         if !words.isEmpty {
                             howText(words)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        BoothFlames(rating: link.rating.value, size: metrics.note * 0.9)
+                        BoothRatingMark(
+                            rating: link.rating.value, width: metrics.upNextRatingWidth, lineSize: metrics.note
+                        )
                     }
                 }
             }
@@ -377,13 +509,14 @@ struct BoothUpNextBlock: View {
 
     @ViewBuilder
     private var note: some View {
-        if let note = link?.notes.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty {
+        if let note = link?.notes, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if isStanding {
                 // One line; a tap on Up Next's row on the flat half shows the rest here, where the note shows
                 // once (booth.md, Booth round 2's gate, 1).
                 noteText(note)
                     .lineLimit(isNoteExpanded ? nil : 1)
                     .fixedSize(horizontal: false, vertical: isNoteExpanded)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 Button {
                     withAnimation(Motion.standard.current) { isNoteExpanded.toggle() }
@@ -391,6 +524,7 @@ struct BoothUpNextBlock: View {
                     noteText(note)
                         .lineLimit(isNoteExpanded ? nil : noteLines)
                         .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         // A one-line note is a 44pt target too: the button reaches 12pt above and below
                         // the words, and the layout doesn't move for it.
                         .padding(.vertical, 12)
@@ -402,17 +536,16 @@ struct BoothUpNextBlock: View {
         }
     }
 
-    private func noteText(_ note: String) -> some View {
-        Text(verbatim: "\u{201C}\(note)\u{201D}")
-            .font(.booth(metrics.note))
+    private func noteText(_ note: String) -> Text {
+        Text(verbatim: note)
+            .font(.booth(metrics.noteItalic).italic())
             .foregroundStyle(Color.boothInk2)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func howText(_ words: [String]) -> some View {
         Text(verbatim: BoothText.list(words))
             .font(.booth(metrics.note))
-            .foregroundStyle(Color.boothInk2)
+            .foregroundStyle(Color.boothInk.opacity(0.92))
     }
 
     private func howWords(_ link: BoothPlan.Link) -> [String] {
@@ -422,10 +555,10 @@ struct BoothUpNextBlock: View {
         return words
     }
 
-    /// "Up next, Wasted, played in 2B, out at 3 minutes 12 seconds, in at 32 seconds, Echo Out, 8 bars, 4
-    /// flames, note: ...".
+    /// "Up next, Wasted, played in 2B, out at 3 minutes 12 seconds, in at 32 seconds, Echo Out, 8 bars,
+    /// Rated 4 of 5, note: ...".
     private var spoken: String {
-        var parts = [String(localized: .boothSpokenUpNext(song.display.title))]
+        var parts = [String(localized: .boothSpokenUpNext(song.display.title)), song.display.artists]
         if isOnRoute { parts.append(String(localized: .boothRouteMark)) }
         if link?.nextKey == nil { parts.append(KeyName.accessibilityLabel(song.effectiveKey)) }
         if let bpm = song.effectiveBPM { parts.append(BPMText.accessibilityLabel(bpm)) }
@@ -445,6 +578,45 @@ struct BoothUpNextBlock: View {
     }
 }
 
+private extension GeometryProxy {
+    /// The scroll window's vertical bounds in the row's own coordinates.
+    var boothVisibleLines: ClosedRange<CGFloat>? {
+        let scroll = NamedCoordinateSpace.scrollView(axis: .vertical)
+        guard let bounds = bounds(of: scroll) else { return nil }
+        let top = -frame(in: scroll).minY
+        return top...(top + bounds.height)
+    }
+}
+
+/// The full note is readable in short landscape without drawing a partial line at the scroll edge.
+private struct BoothScrollingNote: View {
+    let text: Text
+    @State private var visible: ClosedRange<CGFloat>?
+
+    var body: some View {
+        text
+            .textRenderer(WholeLines(visible: visible))
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: ClosedRange<CGFloat>?.self, of: { $0.boothVisibleLines }) {
+                visible = $0
+            }
+    }
+
+    private struct WholeLines: TextRenderer {
+        let visible: ClosedRange<CGFloat>?
+
+        func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+            guard let visible else { return }
+            for line in layout {
+                let bounds = line.typographicBounds.rect
+                if visible.contains(bounds.minY), visible.contains(bounds.maxY) {
+                    context.draw(line)
+                }
+            }
+        }
+    }
+}
+
 /// The room a full Up Next takes on the tabletop's standing half, drawn nowhere: its head, a one-line title,
 /// the cues, the how and a one-line note, at the current text size. The standing half keeps this much height
 /// whether or not there's an Up Next, so Now stays where it is as Up Next comes and goes (booth.md, the
@@ -460,10 +632,9 @@ struct BoothUpNextRoom: View {
             }
             line(metrics.upNext, .bold)
             line(metrics.cues, .semibold)
-            // The how's flames stand a little taller than its words.
-            HStack(alignment: .firstTextBaseline, spacing: metrics.space(10)) {
+            HStack(alignment: .firstTextBaseline, spacing: metrics.space(11)) {
                 line(metrics.note)
-                BoothFlames(rating: 1, size: metrics.note * 0.9)
+                BoothRatingMark(rating: 1, width: metrics.upNextRatingWidth, lineSize: metrics.note)
             }
             line(metrics.note)
         }
@@ -479,13 +650,8 @@ struct BoothUpNextRoom: View {
     }
 }
 
-/// An option: In the Set, Proven or Could Work, as one line of type led by its star (docs/design/booth.md,
-/// The look). The title, then the key's code, the BPM and the flames in fixed trailing columns (40, 36 and
-/// at least 52pt on iPhone). The flames' column is as wide as the most flames in the list (`flameSlots`), so
-/// the key and BPM keep one edge down the list and four flames take their room from the title, which cuts
-/// first (rows.md, the rows send-back's reshoot, 4). Mix check's guesses are quieter: a hollow star, a title
-/// two smaller at 85%, no flames, and a second line led by the band's word ("Needs a trick: ride the pitch,
-/// 126 to 130 BPM"). No card, no rule, no divider: rows are 56pt and grouped by space. Tap and it's Up Next.
+/// An option in Booth's cue sheet (docs/design/booth.md, v3.1). The set's song carries a tag, a proven mix
+/// carries its rating, and a guess carries its band under the title. Tap a row to choose Up Next.
 ///
 /// On the tabletop's flat half Up Next stays in its place in its group (`isPick`): its star wears a ring in
 /// its key colour and "Up Next" is its reason line, in `boothInk2` (booth.md, Booth round 2's gate, 1).
@@ -496,17 +662,14 @@ struct BoothOptionRow: View {
     let metrics: BoothMetrics
     /// The Mac's arrow keys are on it: its star wears the selection ring.
     let isKeyed: Bool
-    /// One line (the tabletop's flat half): title, key, BPM and flames; a guess's band word, with no reason,
-    /// under its title.
-    var oneLine = false
-    /// The most flames any row in this list shows: the flames' column is that wide on every row.
-    var flameSlots = 0
+    /// The set's next slot carries "set" in the time column.
+    var isSet = false
     /// It's Up Next, kept in its place among the tabletop's options.
     var isPick = false
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.self) private var environment
+    @Environment(\.locale) private var locale
 
     /// The key the song is played in for this link, else its own.
     private var key: MusicalKey? {
@@ -519,64 +682,35 @@ struct BoothOptionRow: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: metrics.space(3)) {
-                BoothGutterRow(
-                    star: BoothStar(
-                        key: key, diameter: metrics.star(7), hollow: prediction != nil, ringed: isKeyed && !isPick,
-                        keyRing: isPick, stroke: metrics.hollowStroke
-                    ),
-                    gutter: metrics.gutter, lineSize: titleSize
-                ) {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        // At accessibility sizes the facts go under the title, so the title has the row: "Saving
-                        // Up" had cut to "S…" beside its key, BPM and flames (usability-2 gate, 2).
-                        VStack(alignment: .leading, spacing: 6) {
-                            title
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
-                                BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                                flames
-                            }
-                        }
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
-                            Group {
-                                if metrics.isTwoColumns {
-                                    wrappingTitle
-                                } else {
-                                    title.lineLimit(1)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .layoutPriority(-1)
-                            columns
+            Group {
+                if hasCompactLeading {
+                    // In two columns the options don't share an edge with the cue sheet, so their leading
+                    // column is only as wide as "set" plus 8pt, and the title keeps the width (booth.md,
+                    // v3.1's fixes, the recheck). Every row reserves it, so the rows share one left edge.
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text(.boothCueSheetSet)
+                            .font(.booth(metrics.cueIn, weight: .medium))
+                            .hidden()
+                            .overlay(alignment: .leading) { timeMark }
+                            .padding(.trailing, 8)
+                        VStack(alignment: .leading, spacing: metrics.space(3)) {
+                            rowContent
+                            secondLine(inset: 0)
                         }
                     }
-                }
-                if isPick {
-                    // Where a guess's reason goes: picking changes a mark, not the list. The standing half
-                    // carries the pick's band and reason.
-                    Text(.boothLabelUpNext)
-                        .font(.booth(metrics.reason))
-                        .foregroundStyle(Color.boothInk2)
-                        .padding(.leading, metrics.gutter)
-                } else if let prediction {
-                    if oneLine {
-                        // The tabletop's narrow half: the band's word alone, always under the title, so the half
-                        // has one row shape at every text size and the key keeps its edge (Booth round 3's
-                        // gate). In the flames' column it had pushed its row's key and BPM about 25pt left.
-                        bandWord(prediction)
-                            .padding(.leading, metrics.gutter)
-                    } else {
-                        BoothReasonLine(prediction: prediction, size: metrics.reason)
-                            .padding(.leading, metrics.gutter)
+                } else {
+                    VStack(alignment: .leading, spacing: metrics.space(3)) {
+                        BoothCueRow(width: optionInset, reservesEmptyTime: metrics.size != .tabletop) {
+                            timeMark
+                        } content: {
+                            rowContent
+                        }
+                        secondLine(inset: optionInset)
                     }
                 }
             }
-            .padding(.vertical, metrics.space(prediction == nil && !isPick ? 8 : 7))
-            .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight, alignment: .leading)
+            .padding(.vertical, metrics.space(4))
+            .frame(maxWidth: .infinity, minHeight: metrics.optionMinHeight(guess: prediction != nil), alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
@@ -588,24 +722,109 @@ struct BoothOptionRow: View {
         .accessibilityAction { action() }
     }
 
+    private var hasCompactLeading: Bool { metrics.isTwoColumns && metrics.size != .tabletop }
+
+    /// The time column's mark: the star of the keyed row or the tabletop's pick, else "set" on the set's slot.
+    @ViewBuilder
+    private var timeMark: some View {
+        if isKeyed || isPick {
+            // The pick stays in its place on the tabletop. Keyboard focus uses the same
+            // clear mark without adding a star to every option.
+            BoothStar(key: key, diameter: metrics.star(7), ringed: isKeyed && !isPick, keyRing: isPick)
+        } else if isSet {
+            Text(.boothCueSheetSet)
+                .font(.booth(metrics.cueIn, weight: .medium))
+                .foregroundStyle(metrics.labelColor)
+        }
+    }
+
+    @ViewBuilder
+    private var rowContent: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            // At accessibility sizes the facts go under the title, so the title has the row: "Saving
+            // Up" had cut to "S…" beside its key, BPM and rating (usability-2 gate, 2).
+            VStack(alignment: .leading, spacing: 6) {
+                title
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
+                    BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
+                    ratingMark
+                }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Group {
+                    if metrics.isTwoColumns {
+                        wrappingTitle
+                    } else {
+                        oneLineTitle
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(-1)
+                Spacer(minLength: metrics.space(10))
+                columns
+            }
+        }
+    }
+
+    /// Under the title: the pick's "Up Next" on the tabletop, else a guess's band word.
+    @ViewBuilder
+    private func secondLine(inset: CGFloat) -> some View {
+        if isPick {
+            // Where a guess's reason goes: picking changes a mark, not the list. The standing half
+            // carries the pick's band and reason.
+            Text(.boothLabelUpNext)
+                .font(.booth(metrics.reason))
+                .foregroundStyle(Color.boothInk2)
+                .padding(.leading, inset)
+        } else if let prediction {
+            bandWord(prediction)
+                .padding(.leading, inset)
+        }
+    }
+
+    private var optionInset: CGFloat {
+        metrics.size == .tabletop ? metrics.gutter : metrics.timeColumn
+    }
+
     private var title: some View {
         titleText(scale: 1)
     }
 
     private func titleText(scale: CGFloat) -> some View {
         Text(verbatim: song.display.title)
-            .font(.booth((titleSize * scale).rounded(), weight: .semibold))
-            .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.85))
+            .font(.booth(titleSize * scale, weight: .semibold))
+            .foregroundStyle(Color.boothInk.opacity(prediction == nil ? 1 : 0.7))
     }
 
-    /// In two columns a title wraps to a second line before it's cut (booth.md, rulings), and only between its
-    /// words: where its widest word doesn't fit the column (open flat landscape's "Lemonad / e Lido"), it
-    /// shrinks to 85% first. Narrower still, it breaks where it must.
+    /// One column (iPhone portrait): one line at full size, then at 85%, then the cut, so the rows stay one
+    /// line and the list scans (booth.md, v3.1's fixes, the recheck).
+    private var oneLineTitle: some View {
+        ViewThatFits(in: .horizontal) {
+            titleText(scale: 1).lineLimit(1).fixedSize()
+            titleText(scale: 0.85).lineLimit(1).fixedSize()
+            titleText(scale: 0.85).lineLimit(1)
+        }
+    }
+
+    /// Two columns: one line at full size, then at 85%, then two lines at 85% broken at words. A title never
+    /// breaks inside a word: where its widest word doesn't fit at 85%, it scales down to 70% instead (booth.md,
+    /// v3.1's fixes, the recheck). The tabletop keeps its word-wrapping layout first.
     private var wrappingTitle: some View {
         ViewThatFits(in: .horizontal) {
-            wordWrapped(scale: 1)
+            if metrics.size == .tabletop {
+                wordWrapped(scale: 1)
+            } else {
+                titleText(scale: 1).lineLimit(1).fixedSize()
+                titleText(scale: 0.85).lineLimit(1).fixedSize()
+            }
             wordWrapped(scale: 0.85)
-            titleText(scale: 0.85)
+            wordWrapped(scale: 0.78)
+            wordWrapped(scale: 0.7)
+            titleText(scale: 0.7)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -615,7 +834,7 @@ struct BoothOptionRow: View {
         BoothWordWrap {
             // One word a line: as wide as the widest word.
             Text(verbatim: song.display.title.replacingOccurrences(of: " ", with: "\n"))
-                .font(.booth((titleSize * scale).rounded(), weight: .semibold))
+                .font(.booth(titleSize * scale, weight: .semibold))
                 .fixedSize()
                 .hidden()
                 .accessibilityHidden(true)
@@ -624,47 +843,34 @@ struct BoothOptionRow: View {
         }
     }
 
-    /// The key, the BPM and the flames in their fixed columns, so they line up down the list. A guess's
-    /// flames column stays empty, keeping its width. The flames' column holds the list's most flames
-    /// (`flameSlots`, drawn nowhere), at least 52pt: four flames had pushed their row's key and BPM about 13pt
-    /// left of the rest.
+    /// The key, BPM and rating in their fixed columns, so they line up down the list. Every row
+    /// reserves the rating column's width.
     private var columns: some View {
-        HStack(alignment: .firstTextBaseline, spacing: metrics.space(12)) {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
             BoothKeyCode(key: key, size: metrics.facts, played: link?.nextKey != nil, songID: song.id)
                 .frame(minWidth: metrics.length(40), alignment: .trailing)
                 .accessibilityIdentifier("booth.option.fact")
             BoothBPM(bpm: song.effectiveBPM, size: metrics.facts)
-                .frame(minWidth: metrics.length(36), alignment: .trailing)
+                .frame(minWidth: metrics.length(40), alignment: .trailing)
                 .accessibilityIdentifier("booth.option.fact")
-            ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
-                if flameSlots > 0 {
-                    BoothFlames(rating: flameSlots, size: metrics.facts * 0.85)
-                        .hidden()
-                        .accessibilityHidden(true)
-                }
-                flames
-            }
-            .frame(minWidth: metrics.length(52), alignment: .leading)
+            ratingMark
+                .frame(minWidth: metrics.length(metrics.size == .tabletop ? 30 : 52), alignment: .trailing)
         }
         .fixedSize()
     }
 
-    /// The link's flames; nothing for a guess.
+    /// The link's rating star.
     @ViewBuilder
-    private var flames: some View {
-        if prediction != nil {
-            Color.clear.frame(width: 1, height: 1)
-        } else {
-            BoothFlames(rating: link?.rating.value ?? 0, size: metrics.facts * 0.85)
-        }
+    private var ratingMark: some View {
+        BoothRatingMark(rating: link?.rating.value ?? 0, width: metrics.optionRatingWidth, lineSize: metrics.facts)
     }
 
-    /// A guess's band as its word alone, on the tabletop's flat half: "Needs a trick", semibold in its colour.
+    /// The band on the second line. Picking the guess moves its reason to Up Next.
     private func bandWord(_ prediction: BoothPrediction) -> some View {
-        Text(verbatim: prediction.band)
-            .font(.booth(metrics.reason, weight: .semibold))
+        Text(verbatim: prediction.band.lowercased(with: locale))
+            .font(.booth(metrics.cueIn, weight: .semibold))
             .foregroundStyle(prediction.bandColor.color)
-            .fixedSize()
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
     }
 
     private var spoken: String {
@@ -672,10 +878,11 @@ struct BoothOptionRow: View {
         if let played = link?.nextKey { parts.append(String(localized: .mapSpokenPlayedIn(KeyName.code(played)))) }
         if let bpm = song.effectiveBPM { parts.append(BPMText.accessibilityLabel(bpm)) }
         if let prediction {
-            parts += [prediction.band, prediction.reason]
+            parts.append(prediction.band)
         } else if let link, link.rating.value > 0 {
             parts.append(String(localized: .ratingSpoken(link.rating.value)))
         }
+        if isSet { parts.append(String(localized: .boothCueSheetSet)) }
         if isPick { parts.append(String(localized: .boothLabelUpNext)) }
         return parts.joined(separator: ", ")
     }
@@ -771,94 +978,6 @@ enum BoothBandLine {
 
     static func clauseCount(_ prediction: BoothPrediction) -> Int {
         max(1, clauses(prediction).count)
-    }
-}
-
-/// Mixed In, the hop (docs/design/booth.md, Mixed In): Now's star on the leading end and Up Next's on the
-/// trailing end, joined by a gold arc, with "Mixed In" in gold under it. No fill, no border, no shape
-/// behind it; the whole field round it is the target. With no Up Next the trailing star is a hollow ring
-/// and the arc and words are at 40%. `drawn` is how far the arc has drawn, 0 to 1: Mixed In draws it again
-/// from Now's star to Up Next's before Up Next moves into Now.
-struct BoothHop: View {
-    let from: MusicalKey?
-    let to: MusicalKey?
-    let hasUpNext: Bool
-    /// Up Next is a guess: its star is hollow, as everywhere.
-    let untried: Bool
-    /// From star to star, on iPhone 112pt in portrait and 130 in landscape.
-    let span: CGFloat
-    /// The field's least width where the layout wants it wider than the least (the tabletop's column less 24).
-    var fieldWidth: CGFloat?
-    let metrics: BoothMetrics
-    var drawn: Double = 1
-
-    var body: some View {
-        let d = metrics.star(9)
-        let rise = (22 * metrics.factor).rounded()
-        VStack(spacing: metrics.space(8)) {
-            ZStack(alignment: .bottom) {
-                HopArc()
-                    .trim(from: 0, to: drawn)
-                    .stroke(Color.starGold, style: StrokeStyle(lineWidth: metrics.arcWidth, lineCap: .round))
-                    .frame(width: span - 2 * d, height: rise)
-                    .padding(.bottom, d)
-                    .opacity(hasUpNext ? 1 : 0.4)
-                HStack(spacing: 0) {
-                    BoothStar(key: from, diameter: d)
-                    Spacer(minLength: 0)
-                    if hasUpNext {
-                        BoothStar(key: to, diameter: d, hollow: untried, stroke: metrics.hollowStroke)
-                    } else {
-                        Circle()
-                            .strokeBorder(Color.boothInk2, lineWidth: metrics.hollowStroke)
-                            .frame(width: d, height: d)
-                            .frame(width: d * 2, height: d * 2)
-                    }
-                }
-                .frame(width: span)
-            }
-            .accessibilityHidden(true)
-            Text(.boothMixedIn)
-                .font(.booth(metrics.hopText, weight: .semibold))
-                .foregroundStyle(Color.starGold)
-                .opacity(hasUpNext ? 1 : 0.4)
-                .lineLimit(1)
-                // At the largest text sizes the word shrinks to the room between Back and Request.
-                .minimumScaleFactor(0.6)
-        }
-        .frame(minWidth: max(metrics.hopField.width, fieldWidth ?? 0), minHeight: metrics.hopField.height)
-        .contentShape(Rectangle())
-    }
-}
-
-/// The hop's arc: from the leading bottom corner to the trailing one, rising to the top between them.
-struct HopArc: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-        path.addQuadCurve(
-            to: CGPoint(x: rect.maxX, y: rect.maxY),
-            control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.9)
-        )
-        return path
-    }
-}
-
-/// Mixed In's press: the field lifts to `surface1` for the press only, at 97%. At rest there's nothing
-/// behind the hop.
-struct BoothHopButtonStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background {
-                if configuration.isPressed {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color.surface1)
-                }
-            }
-            .scaleEffect(configuration.isPressed && !reduceMotion ? Motion.pressScale : 1)
-            .animation(Motion.press.animation(reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 

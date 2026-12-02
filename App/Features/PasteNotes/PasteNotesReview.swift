@@ -18,6 +18,10 @@ struct NotesReview: View {
         // stops short of the top, mid-row; pick one the list can reach.)
         ScrollViewReader { proxy in
             list
+                .task(id: parsed.links.last?.id) {
+                    guard TakeDirector.selected?.name == .paste, let last = parsed.links.last else { return }
+                    withAnimation(Motion.standard.current) { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
                 .task {
                     guard let value = DebugFlags.string("StarhopPasteNotesScroll") else { return }
                     try? await Task.sleep(for: .milliseconds(1500))
@@ -307,7 +311,7 @@ struct NoteCover: View {
 
 // MARK: - A transition
 
-/// One transition the notes make: from, an arrow (a cross for a mashup), into, and its flames; under it the
+/// One transition the notes make: from, an arrow (a cross for a mashup), into, and its rating; under it the
 /// notes, or why it isn't a transition (an end that isn't a song is kept as an idea).
 private struct NoteLinkRow: View {
     struct End {
@@ -380,7 +384,7 @@ private struct NoteLinkRow: View {
                 .font(.body)
                 .foregroundStyle(isKept ? Color.primary : Color.ink2)
                 Spacer(minLength: 8)
-                Flames(link.rating)
+                RatingStarMark(link.rating)
             }
             if let caption {
                 Text(caption)

@@ -176,8 +176,8 @@ command.moveUp
 command.newChain
 command.newSet
 command.rating
-command.rating.flames
 command.rating.none
+command.rating.ofFive
 command.removeFromChain
 command.removeFromSet
 command.rename
@@ -424,9 +424,6 @@ booth.title
 booth.startHere
 booth.label.now
 booth.label.upNext
-booth.label.inTheSet
-booth.label.proven
-booth.label.couldWork
 booth.mixedIn
 booth.pickNext
 booth.back
@@ -456,6 +453,8 @@ booth.setName
 booth.empty
 booth.cue.out
 booth.cue.in
+booth.cueSheet.in
+booth.cueSheet.set
 booth.bars
 booth.spoken.now
 booth.spoken.upNext
@@ -882,3 +881,16 @@ ideas.footer.click
 command.deleteSong
 library.deleteSong.message
 library.deleteSong.messageTransitions
+
+# Share cards
+share.starMap
+shareCard.madeWith
+shareCard.message
+shareCard.more
+shareCard.pathMixes
+shareCard.pathSummary
+shareCard.setSongs
+shareCard.setSummary
+shareCard.setSummaryOne
+shareCard.shareHelp
+shareCard.store

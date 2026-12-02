@@ -74,7 +74,8 @@ final class SidebarTests: StarhopUITestCase {
         var app = try launch(.nicks, "-StarhopSection", "library", "-StarhopSearch", "Wasted", portrait: true)
         waitForLibraryBar(app)
         XCTAssertTrue(placesShowing(app), "the first launch upright opens with the sidebar's places showing")
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Wasted, Tiësto, Matthew Koma")).firstMatch
+        // iPadOS 27.2 folds the row's Play Preview into its label ("Play Preview, Wasted, ..."); 26.5 doesn't.
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Wasted, Tiësto, Matthew Koma")).firstMatch
         waitFor(row, "Wasted's row in the Library", settle: 0.5)
         row.tap()
         waitForSong(app)
@@ -261,6 +262,9 @@ final class SidebarTests: StarhopUITestCase {
                                      "\(root.name), \(orientation): Show Sidebar at the bar's leading edge (\(show.frame), bar \(bar))")
             XCTAssertEqual(buttons.first?.label, "Show Sidebar",
                            "\(root.name), \(orientation): Show Sidebar first in the bar, before \(buttons.map(\.label))")
+            // One, never two: iPadOS 27.2 draws its own on the roots, and ours doubled it (the App Preview's iPad takes).
+            XCTAssertEqual(buttons.filter { $0.label == "Show Sidebar" }.count, 1,
+                           "\(root.name), \(orientation): one Show Sidebar in the bar, among \(buttons.map(\.label))")
             if root.flag == "library" { attachShot("sidebar-root-library-\(orientation)") }
             if root.mode == "onesong" { attachShot("sidebar-root-onesong-\(orientation)") }
 

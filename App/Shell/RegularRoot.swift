@@ -515,11 +515,28 @@ private struct SidebarRow: View {
 /// .sidebarToggle)`) drew nothing on the Star Map either. So the roots have this one: the system's glyph and
 /// name, white as the system draws it. While the sidebar shows, its own bar has the system's Hide Sidebar,
 /// so this one goes.
+///
+/// iPadOS 27.2 draws the system's button on the roots too, so there this one would double it (two Show
+/// Sidebar side by side in the App Preview's iPad takes, 2026-12-01). It stays only where the system's is
+/// missing: checked on iPadOS 26.5 (missing) and 27.2 (drawn). 27.0 and 27.1 weren't checked, and a
+/// missing button costs more than a doubled one, so they keep this one.
 private struct RootSidebarButton: ViewModifier {
     @Binding var columns: NavigationSplitViewVisibility
 
     func body(content: Content) -> some View {
         #if os(iOS)
+        if #available(iOS 27.2, *) {
+            content
+        } else {
+            ownButton(content)
+        }
+        #else
+        content
+        #endif
+    }
+
+    #if os(iOS)
+    private func ownButton(_ content: Content) -> some View {
         content
             .toolbar {
                 if columns == .detailOnly {
@@ -537,10 +554,8 @@ private struct RootSidebarButton: ViewModifier {
                     ToolbarSpacer(.fixed, placement: .topBarLeading)
                 }
             }
-        #else
-        content
-        #endif
     }
+    #endif
 }
 
 /// The inspector on a page pushed onto the detail stack (a set's page): the stack's own inspector shows

@@ -1009,6 +1009,30 @@
         }
       }
     },
+    "booth.cueSheet.in" : {
+      "comment" : "DRAFT: In cue below the fixed out cue in Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "in %@"
+          }
+        }
+      }
+    },
+    "booth.cueSheet.set" : {
+      "comment" : "DRAFT: Time-column tag for the next song from the set in Booth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "set"
+          }
+        }
+      }
+    },
     "booth.empty" : {
       "comment" : "Booth with no song on: above the search field. The spec's draft.",
       "extractionState" : "manual",
@@ -1141,30 +1165,6 @@
         }
       }
     },
-    "booth.label.couldWork" : {
-      "comment" : "Booth, section label over Mix check's predictions. Shown in capitals.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could Work"
-          }
-        }
-      }
-    },
-    "booth.label.inTheSet" : {
-      "comment" : "Booth, section label over the set's next song. Shown in capitals.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In the Set"
-          }
-        }
-      }
-    },
     "booth.label.now" : {
       "comment" : "Booth, section label over the song that's playing. Shown in capitals.",
       "extractionState" : "manual",
@@ -1173,18 +1173,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Now"
-          }
-        }
-      }
-    },
-    "booth.label.proven" : {
-      "comment" : "Booth, section label over saved transitions from the song that's playing. Shown in capitals.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Proven"
           }
         }
       }
@@ -1790,13 +1778,13 @@
       }
     },
     "booth.spoken.now" : {
-      "comment" : "VoiceOver, Booth's Now. The arguments are the title and the artists; the key, tempo and position follow.",
+      "comment" : "DRAFT: VoiceOver, Booth's Now. The arguments are the title and the artists; the key, tempo and position follow.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Now, %1$@ by %2$@"
+            "state" : "needs_review",
+            "value" : "Now playing, %1$@ by %2$@"
           }
         }
       }
@@ -2354,7 +2342,7 @@
       }
     },
     "command.rating" : {
-      "comment" : "Transition menu submenu: the flames.",
+      "comment" : "Transition menu submenu for the rating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2365,38 +2353,26 @@
         }
       }
     },
-    "command.rating.flames" : {
-      "comment" : "Transition menu, Rating submenu, keys 1 to 5 (\"3 Flames\").",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Flame"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Flames"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "command.rating.none" : {
-      "comment" : "Transition menu, Rating submenu, key 0: clears the flames.",
+      "comment" : "Transition menu, Rating submenu, key 0 clears the rating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No Rating"
+          }
+        }
+      }
+    },
+    "command.rating.ofFive" : {
+      "comment" : "Transition menu, Rating submenu, keys 1 to 5 (\"3 of 5\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of 5"
           }
         }
       }
@@ -7566,7 +7542,7 @@
       }
     },
     "rating.spoken" : {
-      "comment" : "VoiceOver for a transition's flames.",
+      "comment" : "VoiceOver for a transition's rating.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8423,6 +8399,240 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Set Sheet (Text)"
+          }
+        }
+      }
+    },
+    "share.starMap" : {
+      "comment" : "The set Share menu's item for the card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star Map (Image)"
+          }
+        }
+      }
+    },
+    "shareCard.madeWith" : {
+      "comment" : "Before the Starhop wordmark at the card's foot. The wordmark follows on the same line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with"
+          }
+        }
+      }
+    },
+    "shareCard.message" : {
+      "comment" : "The text sent with the image; the store link follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with Starhop. Free on the App Store:"
+          }
+        }
+      }
+    },
+    "shareCard.more" : {
+      "comment" : "Plural. The last row of a long set's list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.pathMixes" : {
+      "comment" : "Plural. When a tempo is unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mix"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mixes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.pathSummary" : {
+      "comment" : "Plural on the mixes. The first song's BPM, then the last's.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@mixes@, %2$@ to %3$@ BPM"
+          },
+          "substitutions" : {
+            "mixes" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mix"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg mixes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.setSongs" : {
+      "comment" : "Plural. When tempos are unknown.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld song"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld songs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.setSummary" : {
+      "comment" : "Plural on the songs. Lowest BPM, then highest.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@songs@, %2$@ to %3$@ BPM"
+          },
+          "substitutions" : {
+            "songs" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg songs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.setSummaryOne" : {
+      "comment" : "Plural. Every song at one tempo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@songs@, %2$@ BPM"
+          },
+          "substitutions" : {
+            "songs" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg song"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%arg songs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shareCard.shareHelp" : {
+      "comment" : "Help and tooltip on Find a Path's Share button; it shares the path as a picture.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share as an image"
+          }
+        }
+      }
+    },
+    "shareCard.store" : {
+      "comment" : "Under \"Made with Starhop\" on the shared image.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free on the App Store"
           }
         }
       }
@@ -9784,7 +9994,7 @@
       }
     },
     "transition.rating.none" : {
-      "comment" : "VoiceOver for the flames when a transition has none, said where \"Rated 3 of 5\" would be.",
+      "comment" : "VoiceOver for an unrated transition, said where \"Rated 3 of 5\" would be.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9808,7 +10018,7 @@
       }
     },
     "transition.section.howItWent" : {
-      "comment" : "Transition editor: the section holding the flames, the status and the technique.",
+      "comment" : "Transition editor: the section holding the rating, status and technique.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

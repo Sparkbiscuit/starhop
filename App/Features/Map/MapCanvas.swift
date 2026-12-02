@@ -22,6 +22,7 @@ struct MapCanvas: View {
     @Environment(AppModel.self) private var app
     @Environment(LibraryActions.self) private var actions
     @Environment(PreviewPlayer.self) private var player
+    @ScaledMetric(relativeTo: .body) private var ratingWidth = RatingStarMark.listWidth
     @FocusState private var keyboardFocused: Bool
     /// The song VoiceOver's "Add to Set" action was used on: its sets are listed in a dialog, since an
     /// action can't open the context menu's submenu.
@@ -147,11 +148,13 @@ struct MapCanvas: View {
         if let id = model.hoveredEdge, let edge = layout.edges.first(where: { $0.id == id }),
            let from = library.song(edge.fromSongID), let to = library.song(edge.toSongID),
            let label = layout.lineLabel(
-               for: id, sizes: MapEdgeLabelSizing.sizes(transition: edge.transition, from: from, to: to)
+               for: id, sizes: MapEdgeLabelSizing.sizes(
+                   transition: edge.transition, from: from, to: to, ratingWidth: ratingWidth
+               )
            ) {
             MapEdgePill(
                 transition: edge.transition, from: from, to: to, style: label.style,
-                size: CGSize(width: label.frame.width, height: label.frame.height)
+                size: CGSize(width: label.frame.width, height: label.frame.height), ratingWidth: ratingWidth
             )
             .position(x: label.frame.midX + content.origin.x, y: label.frame.midY + content.origin.y)
             .transition(.opacity)

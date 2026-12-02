@@ -6,13 +6,11 @@ import XCTest
 /// step attaches a shot ("<device>-booth-...") for the gate: on the iPad these are the two columns, in
 /// landscape.
 final class BoothTests: StarhopUITestCase {
-    /// From the set page's toolbar: Booth opens on the set's first song with In the Set leading the
-    /// options, and Mixed In (the hop) there but disabled. An option becomes Up Next and Mixed In wakes, a
-    /// field at least 136 by 84 that never covers Up Next; Mixed In makes it Now and Back's own words read
-    /// "Back to" the song it left; Back takes it back, and End Night closes Booth.
+    /// From a set, its next song leads the options. Picking it enables Mixed In, whose accessibility action
+    /// advances the night. Back takes it back, and End Night closes Booth.
     @MainActor
     func testBoothFromASet() throws {
-        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest chain")
+        let app = try launch(.nicks, "-StarhopDemoSet", "YES", "-StarhopSet", "Longest chain", "-StarhopBoothTestAccessibility", "YES")
         let booth = byID(app, "set.booth")
         waitFor(booth, "the set page's Booth button")
         XCTAssertTrue(booth.isHittable, "Booth in the set page's toolbar, not folded away")
@@ -21,9 +19,9 @@ final class BoothTests: StarhopUITestCase {
         let now = byID(app, "booth.now")
         waitFor(now, "Booth's Now", settle: 1)
         let option = byID(app, "booth.option.set")
-        waitFor(option, "In the Set's row")
+        waitFor(option, "the set's next song")
         let mixedIn = byID(app, "booth.mixedIn")
-        XCTAssertTrue(mixedIn.exists, "Mixed In, the hop, is in the bottom row before anything's picked")
+        XCTAssertTrue(mixedIn.exists, "Mixed In is present before anything's picked")
         XCTAssertFalse(mixedIn.isEnabled, "Mixed In is disabled with no Up Next")
         attachShot("booth-set")
         try audit(app, "Booth, from a set", known: [.boothType, .boothTruncation])
@@ -33,15 +31,14 @@ final class BoothTests: StarhopUITestCase {
         waitFor(upNext, "Up Next, once an option is picked", settle: 0.8)
         XCTAssertTrue(mixedIn.isEnabled, "Mixed In, once there's an Up Next")
         XCTAssertGreaterThanOrEqual(mixedIn.frame.width, 136, "Mixed In's field is at least 136pt wide")
-        XCTAssertGreaterThanOrEqual(mixedIn.frame.height, 84, "Mixed In's field is at least 84pt tall")
+        XCTAssertGreaterThanOrEqual(mixedIn.frame.height, 96, "Mixed In's field is at least 96pt tall")
         XCTAssertFalse(mixedIn.frame.intersects(upNext.frame), "Mixed In never covers Up Next: \(mixedIn.frame) over \(upNext.frame)")
         attachShot("booth-upnext")
         try audit(app, "Booth, with Up Next", known: [.boothType, .boothTruncation, .boothBandLine])
         try assertHitTargets(app, "Booth, with Up Next")
 
-        // "Now, Wasted by Kiiara, …": the title runs to " by ".
-        let left = now.label.dropFirst("Now, ".count).components(separatedBy: " by ").first ?? ""
-        mixedIn.tap()
+        let left = now.label.dropFirst("Now playing, ".count).components(separatedBy: " by ").first ?? ""
+        activateBoothMixedIn(app)
         let back = byID(app, "booth.back")
         let backTo = app.buttons.matching(NSPredicate(format: "identifier == 'booth.back' AND label BEGINSWITH 'Back to'")).firstMatch
         waitFor(backTo, "Back's words reading \"Back to …\" after Mixed In", settle: 0.5)
@@ -117,7 +114,7 @@ final class BoothTests: StarhopUITestCase {
 }
 
 extension KnownIssue {
-    /// Booth's type. docs/design/booth.md sets every size in points (Now 40, the bar 20, the clock 17) and
+    /// Booth's type. docs/design/booth.md sets every size in points (Now 24, the bar 20, the clock 17) and
     /// scales each with Dynamic Type through one `@ScaledMetric` relative to `.title`, so it grows at every
     /// text size (AX3 in the gate's shots: Now and Up Next wrap rather than cut). The audit reads text that
     /// scales that way as partial Dynamic Type, as it read Find a Path's chips before they moved to text
@@ -126,24 +123,29 @@ extension KnownIssue {
         KnownIssue(name: "Booth's point sizes, scaled by @ScaledMetric", types: .dynamicType, place: .anywhere)
     }
 
-    /// Booth's two truncations by design (docs/design/booth.md): Could Work's line of reasons is one line
-    /// that ends in an ellipsis, and Up Next's note shows two lines with the rest a tap away. VoiceOver
-    /// reads both whole, in the card's label.
+    /// Up Next's note and an untried pick's reason are shortened on screen (docs/design/booth.md).
+    /// VoiceOver reads the full text.
     static var boothTruncation: KnownIssue {
-        KnownIssue(name: "Could Work's reason line and Up Next's note, cut by design", types: .textClipped, place: .anywhere)
+        KnownIssue(name: "Up Next's reason and note, shortened by design", types: .textClipped, place: .anywhere)
     }
 
-    /// Could Work's second line is two colours, the band's word then the reason (usability-2, 8, addendum).
-    /// The audit can't name its node and fails its contrast, though both runs carry resolved colours: on
-    /// Booth's black the band's word is about 9:1 (bandTrick #FF9044) and the reason 13:1 (boothInk2). It
-    /// appeared with the two-colour line (2026-11-18) and only on the rows it's on. The redesign (booth.md,
-    /// 2026-11-28) added two more lines of two colours, read the same way: an untried Up Next's band and
-    /// reason, and the path line ("Path to" in boothInk2 at 13:1, the song in boothInk). With a request,
-    /// both show, and the audit fails two nodes it hadn't before. The exception is scoped by identifier to
-    /// those three (`booth.option.predicted`, `booth.upNext`, `booth.route.line`), never the whole screen. The audit sometimes hands back no element at all for these
-    /// (a nil element, which no identifier can place), and those are let through with them.
+    /// The audit can misread contrast on two-colour lines: an untried Up Next's band and reason, and the
+    /// path line. Both runs have explicit colours. The options now show a single-colour band word.
     static var boothBandLine: KnownIssue {
-        KnownIssue(name: "The two-colour lines (Could Work's rows, an untried Up Next, the path line), by identifier", types: .contrast,
-                   place: .identifiersOrUnnamed(#"^booth\.(option\.predicted|upNext(\.flat)?|route\.line)$"#))
+        KnownIssue(name: "Up Next's reason and the two-colour path line, by identifier", types: .contrast,
+                   place: .identifiersOrUnnamed(#"^booth\.(upNext|route\.line)$"#))
+    }
+}
+
+extension StarhopUITestCase {
+    /// XCUITest has no custom-action API. The debug target forwards this touch on the legend to the
+    /// same UIKit accessibility activation that dispatches the named Mixed In action.
+    @MainActor
+    func activateBoothMixedIn(_ app: XCUIApplication) {
+        let mixedIn = byID(app, "booth.mixedIn")
+        waitFor(mixedIn, "the Mixed In accessibility action")
+        XCTAssertEqual(mixedIn.label, "Mixed In")
+        XCTAssertTrue(mixedIn.isEnabled)
+        mixedIn.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
     }
 }

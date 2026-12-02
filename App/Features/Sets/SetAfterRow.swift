@@ -44,7 +44,7 @@ enum SetAfterSuggestions {
 
 /// One row of the After list, on the night like the song lines above it, its art in their art column: the
 /// art (one tap plays the preview), the title and artists, and either how the last song relates to it in
-/// words with its flames (a saved transition) or the mix check's band line (a suggestion).
+/// words with its rating (a saved transition) or the mix check's band line (a suggestion).
 /// Trailing a 44pt gold plus that adds it to the end of the set, with a light impact.
 struct SetAfterRow: View {
     let candidate: SetAfterCandidate
@@ -71,7 +71,7 @@ struct SetAfterRow: View {
     private var saved: some View {
         RelationWords(from: last, to: song, transition: candidate.transition, wraps: dynamicTypeSize.isAccessibilitySize)
         if let transition = candidate.transition {
-            Flames(transition.rating.value)
+            RatingStarMark(transition.rating.value)
         }
     }
 

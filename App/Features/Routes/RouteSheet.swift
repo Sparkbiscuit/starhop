@@ -27,6 +27,7 @@ struct RouteSheet: View {
     @Environment(\.proGate) private var proGate
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.locale) private var locale
 
     @State private var fromID: String?
     @State private var toID: String?
@@ -39,6 +40,7 @@ struct RouteSheet: View {
     /// The path on show. It's found again when the ends, Songs Between or the seed change, not when the
     /// library's transitions do, so jotting a link leaves the path (and its words) where they are.
     @State private var shown: ShownPath?
+    @State private var preparedShareCard: PreparedShareCard?
     /// The links jotted from this sheet: their Jot reads "Jotted".
     @State private var jotted: Set<RoutePair> = []
     /// A search is under way: the gap says nothing yet.
@@ -82,6 +84,7 @@ struct RouteSheet: View {
     }
 
     var body: some View {
+        let share = shareRequest
         Group {
             #if os(iOS)
             NavigationStack {
@@ -92,7 +95,8 @@ struct RouteSheet: View {
                         ToolbarItem(placement: .cancellationAction) {
                             Button(role: .close) { dismiss() }
                         }
-                        ToolbarItem(placement: .primaryAction) {
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            sharePath(share)
                             showInStarMap
                         }
                     }
@@ -115,6 +119,8 @@ struct RouteSheet: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
+                    sharePath(share)
+                        .buttonStyle(.glass)
                     // The system's glass button (2026-11-29; a bare glyph until then).
                     showInStarMap
                         .buttonStyle(.glass)
@@ -132,6 +138,7 @@ struct RouteSheet: View {
         .background(Color.nightNavy)
         .onAppear(perform: start)
         .task(id: query) { await findPath(query) }
+        .prepareShareCard(share, in: library, result: $preparedShareCard)
         .sheet(item: $picking) { end in
             GoToSongView(style: .sheet) { id in
                 if end == .from { fromID = id } else { toID = id }
@@ -323,8 +330,8 @@ struct RouteSheet: View {
         guard let saved = hop.savedStatus else { return .new(check) }
         let transition = library.graph.outgoing[hop.from]?.first(where: { $0.to == hop.to })?.transition
         return saved.status == .idea
-            ? .idea(flames: saved.flames, transition: transition)
-            : .proven(flames: saved.flames, transition: transition)
+            ? .idea(rating: saved.rating, transition: transition)
+            : .proven(rating: saved.rating, transition: transition)
     }
 
     // MARK: - The gutter's line
@@ -363,6 +370,27 @@ struct RouteSheet: View {
         if let shown { seen.append(shown.route.songIDs) }
         seed &+= 1
         Haptics.selection()
+    }
+
+    private var shareRequest: ShareCardRequest? {
+        guard let ids = shown?.route.songIDs, let card = ShareCard(path: ids.compactMap({ library.song($0) })) else { return nil }
+        return ShareCardRequest(card: card, libraryRevision: library.revision, locale: locale)
+    }
+
+    private func sharePath(_ request: ShareCardRequest?) -> some View {
+        Group {
+            if let image = preparedShareCard?.matching(request) {
+                ShareLink(item: image, message: image.message, preview: image.preview) {
+                    Image(systemName: "square.and.arrow.up")
+                }
+            } else {
+                Button {} label: { Image(systemName: "square.and.arrow.up") }
+                    .disabled(true)
+            }
+        }
+        .accessibilityLabel(Text(.shareSet))
+        .help(Text(.shareCardShareHelp))
+        .accessibilityIdentifier("route.share")
     }
 
     /// The toolbar's hop glyph: draws the path on the sky (the app says "Star Map" everywhere, usability-2, 7).
@@ -521,10 +549,10 @@ private struct RoutePair: Hashable {
 }
 
 extension Route.Hop {
-    /// The saved transition's status and flames, when this hop is one.
-    fileprivate var savedStatus: (status: TransitionStatus, flames: Int)? {
+    /// The saved transition's status and rating, when this hop is one.
+    fileprivate var savedStatus: (status: TransitionStatus, rating: Int)? {
         for reason in reasons {
-            if case let .savedTransition(_, flames, status, _) = reason { return (status, flames) }
+            if case let .savedTransition(_, rating, status, _) = reason { return (status, rating) }
         }
         return nil
     }
@@ -972,14 +1000,13 @@ private struct RouteGapLine: View {
 
 // MARK: - Between two songs
 
-/// The hop between two songs, under the title column. A proven link reads its relation in words and its
-/// flames ("Key +1, +1.6%" 🔥🔥🔥); a new one the mix check's word in its band colour, then the relation
-/// ("Should work, key +1, +0.8%"), with Jot trailing in gold; an idea reads like a proven link without the
-/// solid line. No chips.
+/// The hop between two songs, under the title column. A proven link shows its relation in words
+/// ("Key +1, +1.6%") beside its rating star. A new one leads with the mix check's word in its band colour,
+/// then the relation ("Should work, key +1, +0.8%"), with Jot trailing in gold. An idea uses a dashed line.
 private struct RouteHopLine: View {
     enum Link {
-        case proven(flames: Int, transition: StarhopCore.Transition?)
-        case idea(flames: Int, transition: StarhopCore.Transition?)
+        case proven(rating: Int, transition: StarhopCore.Transition?)
+        case idea(rating: Int, transition: StarhopCore.Transition?)
         case new(MixCheckResult?)
     }
 
@@ -1018,20 +1045,20 @@ private struct RouteHopLine: View {
     private var words: some View {
         if let from, let to {
             switch state {
-            case let .proven(flames, transition):
+            case let .proven(rating, transition):
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     RelationWords(from: from, to: to, transition: transition, wraps: type.wraps, font: .system(size: type.hop))
                         .layoutPriority(1)
-                    Flames(flames)
+                    RatingStarMark(rating)
                 }
-            case let .idea(flames, transition):
+            case let .idea(rating, transition):
                 // An idea says so, as the set page's line and the Song page's rows do: the relation, the bulb
-                // and "Idea" in `ink2`, then its flames. The dashed line alone read as a new link (the gate).
+                // and "Idea" in `ink2`, then its rating. The dashed line alone read as a new link (the gate).
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     RelationWords(from: from, to: to, transition: transition, wraps: type.wraps, font: .system(size: type.hop))
                         .layoutPriority(1)
                     ideaMark
-                    Flames(flames)
+                    RatingStarMark(rating)
                 }
             case let .new(check):
                 if let check, let band = MixCheckText.bandWord(check) {

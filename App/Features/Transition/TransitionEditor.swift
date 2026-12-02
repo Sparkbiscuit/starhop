@@ -11,7 +11,7 @@ import SwiftUI
 ///   back button and brings its own Done.
 ///
 /// Top to bottom: the two songs and the hop between them with the star, the facts strip (as the Song page's),
-/// How It Went (flames, status, technique), Keys, Cue Points, Notes, and Delete Transition, a red word at the
+/// How It Went (rating, status, technique), Keys, Cue Points, Notes, and Delete Transition, a red word at the
 /// foot that asks once with a confirmation dialog. On iPhone and iPad all of it is on the night, with no boxes;
 /// the Mac's rows under the strip are the system's grouped rows. A deleted transition closes its sheet or
 /// inspector (`AppModel.closeTransition`).
@@ -187,10 +187,10 @@ private struct TransitionForm: View {
                 .listRowInsets(EdgeInsets())
                 #endif
 
-                // On the night, no box (desk/2026-11-28-app-audit.md, G): the flames, the status and the technique
+                // On the night, no box (desk/2026-11-28-app-audit.md, G): the rating, the status and the technique
                 // grouped by space under their header, with no lines between them.
                 Section {
-                    FlameRating(rating: rating, onChange: setRating)
+                    RatingStar(rating: rating, onChange: setRating)
                     StatusPicker(status: status, onChange: setStatus)
                     TechniquePicker(technique: technique, onChange: setTechnique)
                 } header: {
@@ -330,7 +330,7 @@ private struct TransitionForm: View {
 
     private func setRating(_ value: Int) {
         rating = value
-        // Flames mean you tried it (call 6): rating an idea makes it Tested, in the same undo step.
+        // Rating an idea makes it Tested, in the same undo step (call 6).
         if value > 0, status == .idea { status = .tested }
         actions.setRating(value, for: id)
     }
