@@ -24,6 +24,9 @@ struct ShareCard: Hashable {
     }
 
     let title: String
+    /// A path's last song, which a two-line title keeps whole on its second line ("Lemonade Lido to" over
+    /// "Last Tram Home"). Nil for sets and chains, whose names wrap at words.
+    let destination: String?
     let fallback: String
     let isPath: Bool
     let rows: [Row]
@@ -35,6 +38,7 @@ struct ShareCard: Hashable {
     init?(path songs: [Song]) {
         guard songs.count >= 2, let first = songs.first, let last = songs.last else { return nil }
         title = String(localized: .routeChainName(first.display.title, last.display.title))
+        destination = last.display.title
         fallback = String(localized: .chainDefaultName)
         isPath = true
         rows = songs.map(Row.init)
@@ -43,6 +47,7 @@ struct ShareCard: Hashable {
     init?(setlist: Setlist, songs: [Song]) {
         guard songs.count >= 2 else { return nil }
         isPath = setlist.kind == .chain
+        destination = nil
         fallback = String(localized: isPath ? .chainDefaultName : .setDefaultName)
         title = ExportedSet.displayName(for: setlist, untitledName: fallback)
         rows = songs.map(Row.init)
