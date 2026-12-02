@@ -537,6 +537,67 @@ struct StarMapLabelTests {
         #expect(NetworkLabels.place(spots: [spots, []], cores: [star, below], coreRadii: [2, 3], order: [0], obstacles: [code, other]).isEmpty)
     }
 
+    /// The sample's Keys view with Glasshouse selected, as the Nick pass shot it (2026-12-02): 9A, at 9 o'clock on the
+    /// inner ring, its name outward across to "9B", and a star just under it and one just over it.
+    private struct Glasshouse {
+        let dial = MapPoint(x: 0, y: 0)
+        let star = MapPoint(x: -87, y: 0)
+        let under = MapPoint(x: -84, y: 18)
+        let over = MapPoint(x: -82, y: -28)
+        /// 9B's code, outside a 154pt rim.
+        let code = NetworkLabels.codeObstacle(
+            center: MapPoint(x: -(154 * WheelLayout.rimRadius + WheelLayout.outerCodeOffset), y: 0),
+            size: MapSize(width: 28, height: 16)
+        )
+        var cores: [MapPoint] { [star, under, over] }
+        let radii = [6.0, 3, 4]
+        /// Its spots as the model makes them: ringed, so its name clears the ring.
+        func spots(_ size: MapSize) -> [[NetworkLabels.Spot]] {
+            [NetworkLabels.wheelSpots(center: star, dialCenter: dial, coreRadius: 11.5, size: size), [], []]
+        }
+    }
+
+    /// docs/design/map-larger-text.md, fix 3: the ring's codes are obstacles a forced name keeps clear of at every size,
+    /// as the readout is at accessibility sizes. With every spot against a star or a code, it takes its next spot.
+    @Test("A selected name that would touch a dial code takes its star's next spot, at every size")
+    func forcedNameKeepsClearOfTheCodes() throws {
+        let g = Glasshouse()
+        let spots = g.spots(size)
+        let bounds = MapRect(x: -201, y: -300, width: 402, height: 600)
+        // Outward, the name runs into 9B; under and over the star, it crosses a neighbour's core.
+        #expect(spots[0][0].alignment == .trailing)
+        #expect(spots[0][0].rect.outset(by: NetworkLabels.padding).overlaps(g.code))
+        // As an ordinary obstacle, the code gave way to the selection at the default size: "9BGlasshouse".
+        let before = NetworkLabels.place(
+            spots: spots, cores: g.cores, coreRadii: g.radii, order: [0], forced: [0], obstacles: [g.code], bounds: bounds
+        )
+        #expect(try #require(before[0]) == spots[0][0])
+        // As a code, it doesn't: the name goes to its next spot, under the star, clear of 9B.
+        for keepsClear in [false, true] {
+            let placed = NetworkLabels.place(
+                spots: spots, cores: g.cores, coreRadii: g.radii, order: [0], forced: [0], codes: [g.code], bounds: bounds,
+                forcedKeepsClear: keepsClear
+            )
+            let spot = try #require(placed[0])
+            #expect(spot == spots[0][1], "under the star")
+            #expect(!spot.rect.outset(by: NetworkLabels.padding).overlaps(g.code), "clear of 9B")
+        }
+    }
+
+    @Test("The codes keep an unforced name off them as any obstacle does, and a forced one with nowhere clear still has a name")
+    func codesAsObstacles() throws {
+        let g = Glasshouse()
+        let spots = g.spots(size)
+        // Not selected, it isn't named: every spot touches a star or the code.
+        #expect(NetworkLabels.place(spots: spots, cores: g.cores, coreRadii: g.radii, order: [0], codes: [g.code]).isEmpty)
+        // Codes all round it: the selection is named where it always was, its first spot.
+        let everywhere = MapRect(x: -300, y: -300, width: 600, height: 600)
+        let placed = NetworkLabels.place(
+            spots: spots, cores: g.cores, coreRadii: g.radii, order: [0], forced: [0], codes: [everywhere]
+        )
+        #expect(try #require(placed[0]) == spots[0][0])
+    }
+
     @Test("Placing: forced labels always show, others only where they fit, never over an obstacle or out of bounds")
     func place() {
         let cores = [MapPoint(x: 0, y: 0), MapPoint(x: 4, y: 0), MapPoint(x: 300, y: 0), MapPoint(x: 600, y: 0)]

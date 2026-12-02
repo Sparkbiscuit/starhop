@@ -53,6 +53,26 @@ final class LargerTextMapTests: StarhopUITestCase {
         }
     }
 
+    // MARK: - The Wheel's codes (docs/design/map-larger-text.md, fix 3; the Nick pass, 2026-12-02)
+
+    /// "9BGlasshouse": in the sample's Keys view, Glasshouse (9A, at 9 o'clock) selected, its name ran outward into 9B.
+    /// The ring's codes are obstacles a selected name keeps clear of at every size, as the readout is: it takes its star's
+    /// next spot. The stars near the rim are WheelCodesGateTests'.
+    @MainActor
+    func testSelectedNameKeepsClearOfTheWheelsCodes() throws {
+        for size in [TextSize.standard, .ax3] {
+            let app = try launch(
+                .empty, "-StarhopSample", "YES", "-StarhopMapMode", "keys", "-StarhopNetworkSelect", "Glasshouse",
+                textSize: size
+            )
+            let star = selectedStar(app, "Glasshouse")
+            waitFor(star, "Glasshouse, selected, at \(size.shotName)", settle: 2)
+            attachShot("keys-glasshouse-\(size.shotName)", settle: 0.4)
+            assertNameKeepsOffTheCodes(app, star, "Glasshouse", at: size)
+            app.terminate()
+        }
+    }
+
     // MARK: - Long names (docs/design/map-larger-text.md, The nameplate; the lead's review, 2026-12-02)
 
     /// UITests/Fixtures/long-names-map-library.json: "Riverbank Strobe (Tide Index Extended Remix)" (44 characters) by a

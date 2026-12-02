@@ -40,7 +40,7 @@ GhostCardTests              25    50
 HitTargetTests              60   120
 JotAnywhereTests           280   420
 KeyboardTests               10   300
-LargerTextMapTests         120    40
+LargerTextMapTests         140    60
 LibraryProgressTests        30    60
 ListenTests                165   330
 MapFocusTests                60    60
@@ -64,6 +64,7 @@ StarhopLinkTests             5     5
 VoiceControlTests          120   240
 VoiceOverTests              40    80
 WeekCardTests               40    80
+WheelCodesGateTests        450    10
 WholeFileTests              25    50
 '
 SKIP='StarhopUITestCase'     # the base class: it has no tests of its own
