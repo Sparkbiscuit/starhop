@@ -2,6 +2,18 @@
 
 Newest at the top.
 
+## 2026-12-01, late evening: the new lead's first stretch on 1.0.1
+
+**For Nick:** two things. (1) Manual or automatic release once 1.0.1 is approved (the lead recommends automatic). (2) Sign in to App Store Connect in the built-in browser pane when convenient: the campaign link's provider token, the retention message, the Header and Search Results art, and adding the three purchases to the submission all need it.
+
+- **The docs audit** (c7d5b19, and memory): one `--store` build per candidate instead of internal-only builds first (a store build lands in Internal TestFlight too); share-card goes straight into main; uploads run from a detached `build/release-wt`, so main stays open during them; the usage-pacing and cheaper-model rules are off this sprint; release.md's "who does what" matches the App Store Connect delegation; stale memory fixed (plain A wordmark, Blender, the sync rule retired).
+- **The share card** is committed on `share-card` (c16ce2a, Codex's build, reviewed; two fixes by the lead). The quick gate passed on it (pkg-core on its serial retry, the known ImportMatchingScaleTests timing miss). Codex is on its second pass: the art director's spec revision (lane x3, no ink3 type, the chart scales with the card's zoom) and three fixes from the review (no churn while the library writes, retry a failed render, a long set zooms out as far as its band needs).
+- **A fresh-context review** (Fable) of v1.0..share-card and v1.0..main found a likely Booth crash: the band's Canvas symbols gave a requested Now star's label and request mark the same Int ID (lessons.md, 2026-11-17). Fixed with ⌘Return for Mixed In on iPad (v3.1 had dropped it) and the rating star's centre activation, which set 2 (d532254). The crash wasn't reproduced; the fix is structural.
+- **Booth v3.1 passes** the art director's recheck, round 3. ad/m3-design merged at 7c48907 (the card spec's revision and mocks, its docs audit, `Tools/promo/review/gate-shots.sh`, which waits for the demo library: the empty first launch was the shooter, not the app).
+- **App Store Connect:** iOS 1.0.1 created (release type MANUAL until Nick answers). Its description says "your ratings"; What's New is in (listing.md, b31e594), each read back. The Mac's 1.0.1 waits until Mac 1.0 leaves review (In Review now).
+- **asc.py** gained `version`, `version-text`, `previews` and `release` (Codex, reviewed; bf11686); 115 release tests pass; the read commands checked live.
+- **Merged:** marketing/social-v3 (0d36bb7, docs only).
+
 ## 2026-12-01, night: the share card is being built, and the handoff is ready
 
 - **The art director finished its round.** Its branch is merged into main at 5637444: the share card's spec and mocks (`docs/design/share-card.md`), the App Preview edit (phone and iPad drafts, held for Nick), the Booth recheck, and its refreshed handoff (`docs/handoff/art-director-2026-12-01.md`).
