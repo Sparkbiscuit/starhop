@@ -230,7 +230,7 @@ struct MixBandWord: View {
             let wraps = dynamicTypeSize.isAccessibilitySize
             Text(title)
                 .font(font.weight(.semibold))
-                .lineLimit(wraps ? nil : 1)
+                .lineLimit(nil)
                 .fixedSize(horizontal: !wraps, vertical: true)
                 .foregroundStyle(MixCheckText.color(result.band))
         }
@@ -238,10 +238,8 @@ struct MixBandWord: View {
 }
 
 /// The band line, as Booth draws it (docs/design/booth.md; rows.md, 2 and 3): the band's word semibold in its
-/// colour, ": ", then the reason in `ink2`, "Should work: 125 to 126 BPM (+0.8%), 10A to 10A". Up to `lines`
-/// lines (at least three at accessibility sizes), ending in an ellipsis past that, and asking for its full
-/// height, so a row that proposes one line's height can't clip it (desk 2026-11-18-mixcheck). Read by
-/// VoiceOver as one element: "Should work. 125 to 126 BPM …".
+/// colour, ": ", then the reason in `ink2`, "Should work: 125 to 126 BPM (+0.8%), 10A to 10A".
+/// The visible reason keeps whole clauses. VoiceOver reads the full summary.
 struct MixCheckSummary: View {
     let result: MixCheckResult
     let from: Song
@@ -253,34 +251,78 @@ struct MixCheckSummary: View {
     @Environment(\.self) private var environment
 
     var body: some View {
-        Text(Self.text(result, from: from, to: to, font: font, in: environment))
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? max(3, lines) : lines)
-            .truncationMode(.tail)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))
+        MixCheckReason(
+            clauses: MixCheckText.reasonClauses(result, from: from, to: to),
+            lines: dynamicTypeSize.isAccessibilitySize ? max(3, lines) : lines,
+            font: font, band: band, reasonColor: Color(Color.ink2.resolve(in: environment))
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: MixCheckText.spoken(result, from: from, to: to)))
     }
 
-    /// The line's two runs. Both carry their colour resolved in the row's own environment: an asset colour
-    /// inside an attributed string read as its light variant to the accessibility audit (Booth's band line
-    /// found it), and a run without one read as the default label colour.
-    static func text(
-        _ result: MixCheckResult, from: Song, to: Song, font: Font, in environment: EnvironmentValues
-    ) -> AttributedString {
-        let reason = MixCheckText.reason(result, from: from, to: to)
-        guard let word = MixCheckText.bandWord(result) else {
-            var plain = AttributedString(MixCheckText.line(result, from: from, to: to))
-            plain.font = font
-            plain.foregroundColor = Color(Color.ink2.resolve(in: environment))
-            return plain
-        }
+    /// Resolve the run colour here so it follows this row's appearance.
+    private var band: AttributedString? {
+        guard let word = MixCheckText.bandWord(result) else { return nil }
         var band = AttributedString(String(localized: word))
         band.font = font.weight(.semibold)
         band.foregroundColor = Color(MixCheckText.color(result.band).resolve(in: environment))
-        var rest = AttributedString(reason.isEmpty ? "" : ": " + reason)
+        return band
+    }
+}
+
+/// Lays out complete candidates at the offered width. A reason beside a band includes the band in its budget.
+struct MixCheckReason: View {
+    let clauses: MixCheckText.Clauses
+    let lines: Int
+    var font: Font = .footnote
+    var band: AttributedString? = nil
+    var reasonColor: Color? = nil
+
+    var body: some View {
+        let candidates = ReasonClauseSelection.candidates(reasons: clauses.reasons, basis: clauses.basis)
+        MixCheckReasonHeight {
+            ViewThatFits(in: .vertical) {
+                ForEach(candidates.indices, id: \.self) { index in
+                    Text(text(candidates[index]))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text(verbatim: Array(repeating: "M", count: max(1, lines)).joined(separator: "\n"))
+                .fixedSize()
+                .hidden()
+                .accessibilityHidden(true)
+        }
+        .font(font)
+        .lineLimit(nil)
+    }
+
+    private func text(_ clauses: [String]) -> AttributedString {
+        let reason = clauses.joined(separator: ", ")
+        let words = if band == nil {
+            reason.prefix(1).uppercased() + reason.dropFirst()
+        } else {
+            reason.isEmpty ? "" : ": " + reason
+        }
+        var rest = AttributedString(words)
         rest.font = font
-        rest.foregroundColor = Color(Color.ink2.resolve(in: environment))
-        return band + rest
+        rest.foregroundColor = reasonColor
+        return (band ?? AttributedString()) + rest
+    }
+}
+
+/// Offers the candidates the height of the hidden line sample, and reports the chosen candidate's height.
+private struct MixCheckReasonHeight: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews[0].sizeThatFits(offer(width: proposal.width, subviews: subviews))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: offer(width: proposal.width, subviews: subviews))
+    }
+
+    private func offer(width: CGFloat?, subviews: Subviews) -> ProposedViewSize {
+        let height = subviews[1].sizeThatFits(.unspecified).height
+        return ProposedViewSize(width: width, height: height + 1)
     }
 }
 
@@ -297,7 +339,6 @@ struct LibraryFitMark: View {
                 Text(verbatim: MapText.status(transition))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Color.ink2)
-                    .lineLimit(1)
                     .fixedSize()
             }
         } else {

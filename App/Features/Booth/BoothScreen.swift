@@ -27,6 +27,10 @@ struct BoothScreen: View {
     @State private var isEnding = false
     @State private var isNightListShown = false
     @State private var isNoteExpanded = false
+    /// On a phone at accessibility sizes, where the whole sheet scrolls: the scroll view's height, and Now and Up
+    /// Next's height leaving off nothing, the note, and the note and the technique (`narrowDropping`).
+    @State private var narrowScrollHeight: CGFloat = 0
+    @State private var narrowPlayingHeights: [CGFloat] = [0, 0, 0]
     /// The tabletop strip's newest line, drawing in after Mixed In.
     @State private var reveal = 1.0
     @State private var faderMotion = BoothFaderMotion()
@@ -315,13 +319,17 @@ struct BoothScreen: View {
                 }
                 ScrollView {
                     VStack(spacing: 0) {
-                        playing(plan: plan, metrics: metrics, gap: gap)
+                        playing(plan: plan, metrics: metrics, gap: gap, dropping: narrowDropping)
+                            .background(alignment: .top) {
+                                if scrollsTogether { narrowPlayingProbe(plan: plan, metrics: metrics, gap: gap) }
+                            }
                         options(plan: plan, metrics: metrics, firstTop: gap)
                     }
                     .padding(.bottom, 36)
                 }
                 .scrollIndicators(.hidden)
                 .overlay(alignment: .bottom) { fade(36) }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { narrowScrollHeight = $0 }
             }
             .padding(.horizontal, metrics.margin)
             VStack(spacing: 0) {
@@ -338,6 +346,34 @@ struct BoothScreen: View {
             .padding(.bottom, edges.bottom)
         }
         .ignoresSafeArea(.container, edges: .bottom)
+    }
+
+    /// Whole lines Up Next leaves off on a phone at accessibility sizes, where the whole sheet scrolls: the fade over
+    /// the scroll view's foot is for the options passing under it, never for Up Next's own words, so where its
+    /// block would end inside the fade it gives up its note, then its technique and rating, a line at a time and
+    /// whole (the art director's gate, 2026-12-02: "bars ★" was cut at mid-height). A tap on the block brings
+    /// them back (`isNoteExpanded`). Nothing is left off at other sizes.
+    private var narrowDropping: Int {
+        guard scrollsTogether, !isNoteExpanded, narrowScrollHeight > 0 else { return 0 }
+        let room = narrowScrollHeight - 36
+        return (0...2).first { narrowPlayingHeights[$0] <= room } ?? 2
+    }
+
+    /// Now and Up Next as they'd stand leaving off nothing, the note, and the note and the technique, drawn
+    /// nowhere: their heights choose `narrowDropping` without the block it chooses for measuring itself.
+    private func narrowPlayingProbe(plan: BoothPlan, metrics: BoothMetrics, gap: CGFloat) -> some View {
+        ZStack(alignment: .top) {
+            ForEach(0..<3, id: \.self) { dropping in
+                playing(plan: plan, metrics: metrics, gap: gap, dropping: dropping)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                        if narrowPlayingHeights[dropping] != height { narrowPlayingHeights[dropping] = height }
+                    }
+            }
+        }
+        .hidden()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// Two columns with one chart across the top. In short landscape the chart gives up its height

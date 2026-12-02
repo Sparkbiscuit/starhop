@@ -351,12 +351,7 @@ private struct SongTryNext: View {
                     if stacked {
                         SongRowFacts(song: other)
                     }
-                    // The whole reason at accessibility sizes, where three lines cut it in the inspector's narrow
-                    // column (the bookmarks agent's audit, 2026-11-18).
-                    MixCheckSummary(
-                        result: suggestion.result, from: song, to: other,
-                        lines: stacked ? 8 : 2
-                    )
+                    MixCheckSummary(result: suggestion.result, from: song, to: other)
                         .padding(.top, 1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -701,7 +701,7 @@ struct JotSheet: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let mixCheck {
-                // Three lines: the sheet has room, and the clause that names the fix comes last.
+                // The sheet has room for up to three lines of reason clauses.
                 MixCheckSummary(result: mixCheck.result, from: mixCheck.from, to: mixCheck.into, lines: 3)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("jot.mixCheck")
