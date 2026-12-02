@@ -20,7 +20,8 @@
 # first (its build/DerivedData). Per device it installs, makes one throwaway launch and waits until the app has
 # read the demo library (the first launch after an install came up as the empty library's welcome on 2026-12-01),
 # then shoots each line with -StarhopDemoStore YES -StarhopNoTips YES -StarhopPro pro -StarhopAppearance dark.
-# PRO=free (or lifetime, lapsed) shoots that plan instead of Pro: a line can't, since the first -StarhopPro wins.
+# PRO=free (or lifetime, lapsed) shoots that plan instead of Pro, and APPEARANCE=light the light appearance: a
+# line can't, since the first of a flag wins.
 # DEMO_JSON=<file> swaps the demo library for another made from it (edge cases: a 20-song set, a song with no key).
 # Never Nick's library: for @seed routes use Tools/shots/shoot.sh, gate only.
 set -uo pipefail
@@ -53,10 +54,10 @@ while IFS= read -r line || [[ -n $line ]]; do
 done < "$routes_file"
 (( ${#lines[@]} )) || { log "no routes"; exit 2; }
 
-common=(-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro "${PRO:-pro}" -StarhopAppearance dark)
+common=(-StarhopDemoStore YES -StarhopNoTips YES -StarhopPro "${PRO:-pro}" -StarhopAppearance "${APPEARANCE:-dark}")
 # NO_DEMO=1 leaves the demo store off, for onboarding (-StarhopOnboarding never shows with it); the app opens on
 # whatever library the simulator holds, so give such lines only flags that don't need songs.
-[[ -n ${NO_DEMO:-} ]] && common=(-StarhopNoTips YES -StarhopPro "${PRO:-pro}" -StarhopAppearance dark)
+[[ -n ${NO_DEMO:-} ]] && common=(-StarhopNoTips YES -StarhopPro "${PRO:-pro}" -StarhopAppearance "${APPEARANCE:-dark}")
 failures=0
 for device in "${devices[@]}"; do
   simname=$(simulator "$device"); udid=$(ss_udid "$simname")

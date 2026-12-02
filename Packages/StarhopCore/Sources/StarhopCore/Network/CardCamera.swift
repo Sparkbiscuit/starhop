@@ -1,0 +1,103 @@
+/// A card's camera (docs/design/share-card.md and pair-card.md, The map band): the zoom that frames a card's lit
+/// stars, and the names it shows, into its map band, and the point that goes in the band's middle. Pure maths:
+/// the stars are in layout units, `usual` is the sky's usual zoom for them (a star at layout x sits at x × usual
+/// in the camera's units at zoom 1), and the band and the names are in card points. The card draws the chart at
+/// the returned scale, so at scale k two stars a layout unit apart sit k × usual points apart on the card.
+public enum CardCamera {
+    /// The closest a card zooms: a near pair or a short path stops here, in the band's middle.
+    public static let maximumScale = 1.2
+    /// The farthest a card zooms out unless it zooms out freely (the share card's path).
+    public static let minimumScale = 0.65
+    /// The lit stars sit this far in from the band's sides,
+    public static let sideInset = 30.0
+    /// and this far from its top and bottom, so a name above or below its star stays inside the band (the art
+    /// director's gate, 2026-12-01: with no inset a tall path's lowest name sat 3 pt above the list).
+    public static let endInset = 24.0
+
+    /// A named star: where it is, and how wide its name is drawn at 1x. A name sits centred under or over its star.
+    public struct Name: Sendable, Hashable {
+        /// The star, in layout units.
+        public var star: MapPoint
+        /// The name's width at 1x, in points.
+        public var width: Double
+
+        public init(star: MapPoint, width: Double) {
+            self.star = star
+            self.width = width
+        }
+    }
+
+    public struct Framing: Sendable, Hashable {
+        /// The picture's scale: the card's zoom over the sky's usual one.
+        public let scale: Double
+        /// The layout point that goes in the band's middle.
+        public let center: MapPoint
+        /// How much larger than the chart's zoom the names are drawn, in the chart's own units: 1, or 1 ÷ `scale`
+        /// for names that keep their 1x size on a card zoomed out past 1x.
+        public let nameScale: Double
+
+        public init(scale: Double, center: MapPoint, nameScale: Double) {
+            self.scale = scale
+            self.center = center
+            self.nameScale = nameScale
+        }
+    }
+
+    /// Frames the stars inside `box` (their bounds, in layout units) into `band`, 30 pt in from its sides and 24 pt
+    /// from its top and bottom, with the `names` between the card's `margin`s and centred there: no closer than
+    /// `maximumScale`, and no farther out than `minimumScale` unless the card `zoomsOutFreely`.
+    ///
+    /// With `namesKeepSize` (the pair card) the names are never drawn smaller than at 1x, whatever the zoom: they're
+    /// the card's subject, and at a far pair's zoom they'd go unreadable. A card that has to zoom out past 1x
+    /// draws them at their 1x size, and zooms out until they fit between the margins at that size. At 1x and
+    /// closer it frames as any card does.
+    public static func frame(
+        box: MapRect, usual: Double, names: [Name], band: MapRect, margin: Double, zoomsOutFreely: Bool,
+        namesKeepSize: Bool = false
+    ) -> Framing {
+        let room = MapSize(width: band.width - 2 * sideInset, height: band.height - 2 * endInset)
+        let lineWidth = band.width - 2 * margin
+        var horizontal = box.width > 0 ? room.width / (box.width * usual) : maximumScale
+        // A path's names sit centred under or over their stars and are always drawn, so the names, not only the
+        // stars, have to fit inside the card's margins: a long name on an end star ran off the card's edge (the
+        // Nick pass, 2026-12-01). Names scale with the card here, so the fit is on the names' extent too, and the
+        // camera centres that extent. In the camera's units at zoom 1: a star at x × usual, its name w wide. Stars
+        // framed without names (the week card's sky) hold their place in the extent too.
+        var midX = box.midX
+        if !names.isEmpty {
+            var extents = names.map { name -> (Double, Double) in
+                let half = name.width / 2
+                return (name.star.x * usual - half, name.star.x * usual + half)
+            }
+            extents.append((box.minX * usual, box.maxX * usual))
+            let left = extents.map(\.0).min() ?? 0
+            let right = extents.map(\.1).max() ?? 0
+            if right > left {
+                horizontal = min(horizontal, lineWidth / (right - left))
+                midX = (left + right) / 2 / usual
+            }
+        }
+        let vertical = box.height > 0 ? room.height / (box.height * usual) : maximumScale
+        let floor = zoomsOutFreely ? 0 : minimumScale
+        let scale = min(maximumScale, max(floor, min(horizontal, vertical)))
+        guard namesKeepSize, scale < 1, !names.isEmpty else {
+            return Framing(scale: scale, center: MapPoint(x: midX, y: box.midY), nameScale: 1)
+        }
+        // Below 1x the names hold their size while the stars close in, so a name no longer scales with the gap
+        // between stars: at scale k a star at p sits at k × p, its name from k × p − w/2 to k × p + w/2.
+        let spans: [(p: Double, half: Double)] = names.map { (p: $0.star.x * usual, half: $0.width / 2) }
+            + [(p: box.minX * usual, half: 0), (p: box.maxX * usual, half: 0)]
+        var k = scale
+        for a in spans {
+            for b in spans where a.p > b.p {
+                k = min(k, (lineWidth - a.half - b.half) / (a.p - b.p))
+            }
+        }
+        k = max(floor, max(0.05, k))
+        let left = spans.map { k * $0.p - $0.half }.min() ?? 0
+        let right = spans.map { k * $0.p + $0.half }.max() ?? 0
+        return Framing(
+            scale: k, center: MapPoint(x: (left + right) / 2 / k / usual, y: box.midY), nameScale: 1 / k
+        )
+    }
+}

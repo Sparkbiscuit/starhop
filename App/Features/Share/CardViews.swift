@@ -67,20 +67,18 @@ enum CardText {
         NSAttributedString(string: text, attributes: [.font: font]).size().width <= width
     }
 
-    /// `text` broken between words into at most `limit` lines. The last line takes what's left, for its `Text`
-    /// to cut at the end; a word wider than a line keeps a line of its own, and the `Text` cuts it.
-    static func lines(_ text: String, font: Any, limit: Int) -> [String] {
-        var words = text.split(whereSeparator: \.isWhitespace)[...]
+    /// `text` broken at its spaces into lines that each fit a card's line, or nil when that takes more than `limit`
+    /// lines or a word is wider than a line: nothing is cut.
+    static func wrapped(_ text: String, font: Any, limit: Int) -> [String]? {
         var lines: [String] = []
-        while !words.isEmpty, lines.count < limit - 1 {
-            var line = String(words.removeFirst())
-            while let word = words.first, fits(line + " " + word, font: font) {
-                line += " " + word
-                words.removeFirst()
+        for word in text.split(separator: " ").map(String.init) {
+            if let last = lines.last, fits(last + " " + word, font: font) {
+                lines[lines.count - 1] = last + " " + word
+            } else {
+                guard lines.count < limit, fits(word, font: font) else { return nil }
+                lines.append(word)
             }
-            lines.append(line)
         }
-        if !words.isEmpty { lines.append(words.joined(separator: " ")) }
         return lines
     }
 }

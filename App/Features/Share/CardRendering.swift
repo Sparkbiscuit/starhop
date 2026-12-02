@@ -17,17 +17,22 @@ struct RenderedCard {
 enum CardRenderer {
     /// Places a sky of its own for the library (never the live Star Map's, which mustn't move), lights `songIDs`
     /// as a path framed into `band` (`NetworkModel.setStillRoute`), and draws `content` over it at 3x. `content`
-    /// gets the sky and the camera's zoom, which everything the chart draws scales with (`outputScale`). Runs
-    /// with the Debug flag `flag` log the renderer's time.
+    /// gets the sky and the camera's zoom, which everything the chart draws scales with (`outputScale`), the
+    /// names too unless they keep their 1x size below it (`namesKeepSize`, the pair card). Runs with the Debug
+    /// flag `flag` log the renderer's time.
     static func render<Content: View>(
-        songIDs: [String], band: CGRect, showNames: Bool, zoomsOutFreely: Bool,
+        songIDs: [String], band: CGRect, showNames: Bool, zoomsOutFreely: Bool, namesKeepSize: Bool = false,
         in library: LibraryModel, locale: Locale, flag: String,
         onPlaced: (NetworkModel, CGFloat) -> Void = { _, _ in },
         @ViewBuilder content: (NetworkModel, CGFloat) -> Content
     ) async -> RenderedCard? {
         await render(
             in: library, locale: locale, flag: flag,
-            frame: { $0.setStillRoute(songIDs, in: band, showNames: showNames, zoomsOutFreely: zoomsOutFreely) },
+            frame: {
+                $0.setStillRoute(
+                    songIDs, in: band, showNames: showNames, zoomsOutFreely: zoomsOutFreely, namesKeepSize: namesKeepSize
+                )
+            },
             onPlaced: onPlaced, content: content
         )
     }

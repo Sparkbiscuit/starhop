@@ -2,6 +2,27 @@
 
 Newest at the top.
 
+## 2026-12-01 to 02, overnight: 1.1, the night's state (for Nick's morning and the next context)
+
+**For Nick:** nothing waits on you. iOS 1.0.1 is Waiting for Review (automatic release). Mac 1.0 is still In Review, so Mac 1.0.1 waits.
+
+**1.1 on main (all building on iOS and the Mac):** share links (v1 codec, universal links, the shared sheet, the live page at christoforakis.com/starhop/s), the pair card, the sample sky, Read Screenshots, the gift share (DJFRIEND), the week card, Star Map names at Larger Text, the landscape welcome, Booth polish, Voice Control names, the iPad row label, perf-scale's timing tests, the plan line "Free plan, 53 transitions (Free holds 20)." No in-app What's New sheet (whats-new-1.1.md has the App Store text). Version 1.1 in project.yml.
+
+**The art director's gates (shots in ad-m3/build/gate-11/n/):**
+- PASS: the gift share, Booth polish, the share page (two CSS fixes, deployed), art-gaps 19 (landscape welcome), the shared sheet, the sample sky (one nit, in flight).
+- NOT YET: the pair card (far pairs overflow the band; the reason ends in "…"): a builder on `pair-card-fixes` (worktree pair-fix). Read Screenshots: the junk rule landed at 9798052 (About and chat screenshots read zero rows); re-gate from main.
+- TO GATE: the week card (a43b0a8), map-larger-text (a53e960), the Continue Free rulings and `-StarhopOpenShareAdd` (d91a339).
+
+**In flight:** `pair-card-fixes` (pair-fix), `sample-sky-fixes` (sample-fix: Sets' "+" in ink1 in the sample, Song and Find a Path tests in the sample, `-StarhopPasteNotesScroll transitions`). Keep worktrees until their gate passes (a builder can't be resumed without its worktree).
+
+**Tests:** the 1.1 UI classes pass on the phone except two since fixed in the tests (36e4bec, 1f72431). One real regression found: OnboardingTests.testContinueThroughToTheMap fails the Dynamic Type audit on onboarding pages 1 and 3 (Skip, Continue, the title and line "can't change font size") on phone and iPad at abe3b87, and passes on 1.0.1 (bb3d460) under the same load. Onboarding's own diff is trivial; a run at ed7b6e4 (before the sample sky) and 85d6c90 (after) is pinning it (logs: test-101's build/onb-*.log). The iPad UI batch hit run.sh's 14-minute cap, so ShareLinkTests and SmokeTests didn't run there yet.
+
+**Fresh code review of 1.1** (Fable, read-only): all findings fixed (link caps for m, links and text bytes; the pair card hidden in the sample; the transition page's Share renders on tap; Continue Free only by its own control). The live share page applies the same caps.
+
+**Left before the Dec 4 submission:** the gates above; the onboarding regression; a `verify.sh --full` on the candidate; a Nick pass and a fresh review on v1.0.1..candidate; the 1.1 store frames and the three custom product pages' frames (the art director); the store build; What's New from whats-new-1.1.md; submit (Nick's yes for 1.1 is his "ship 1.1 within three days"; ask him manual or automatic, as for 1.0.1, or reuse automatic).
+
+**Usage:** the 5-hour window was 72% at 23:46 (resets 03:10). Codex is back from 00:28: hand it rote work then.
+
 ## 2026-12-01, 22:37: iOS 1.0.1 is submitted
 
 - **iOS 1.0.1 (1345) is Waiting for Review** (read back): five items in one submission, the version, Pro Yearly, Pro Monthly, Pro Lifetime (their new promotional images) and the retention message "Cancel: everything stays". Release: automatically after approval. Tag `v1.0.1` marks bb3d460.
