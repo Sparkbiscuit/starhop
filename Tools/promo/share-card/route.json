@@ -1,0 +1,82 @@
+{
+ "sky": "build/share-card/route-lab.png",
+ "crop": [
+  291,
+  933,
+  1540,
+  2738
+ ],
+ "title": "Velvet Static to Tidewater",
+ "subtitle": "4 mixes, 127 to 124 BPM",
+ "numbered": false,
+ "rows": [
+  {
+   "key": "12A",
+   "bpm": 127,
+   "title": "Velvet Static"
+  },
+  {
+   "key": "11A",
+   "bpm": 126,
+   "title": "Last Tram Home"
+  },
+  {
+   "key": "10A",
+   "bpm": 125,
+   "title": "Low Orbit"
+  },
+  {
+   "key": "9A",
+   "bpm": 124,
+   "title": "Glasshouse"
+  },
+  {
+   "key": "8A",
+   "bpm": 124,
+   "title": "Tidewater"
+  }
+ ],
+ "titleY": 300,
+ "listY": 1164,
+ "rowPitch": 84,
+ "rowSize": 51,
+ "footerY": 1608,
+ "band": [
+  390,
+  480,
+  960,
+  1080
+ ],
+ "dim": [
+  0.6,
+  0.82
+ ],
+ "stops": [
+  {
+   "x": 193,
+   "y": 846,
+   "key": "12A"
+  },
+  {
+   "x": 382,
+   "y": 729,
+   "key": "11A"
+  },
+  {
+   "x": 577,
+   "y": 693,
+   "key": "10A"
+  },
+  {
+   "x": 762,
+   "y": 679,
+   "key": "9A"
+  },
+  {
+   "x": 913,
+   "y": 601,
+   "key": "8A"
+  }
+ ],
+ "lane": 3
+}

@@ -326,6 +326,50 @@ Written 2026-11-28 from track B's proposal. A Duo half open on the booth's table
 
 **Shots that prove it** (`starhop-duo`, half open at 110°, landscape): Booth with an Up Next and three options; with no Up Next; at AX3; and book posture. The gate: nothing on or across the fold, Now readable at 3× the shot's scale from across a desk (44pt holds), Mixed In the only gold and the largest target on the flat half, no box or rail anywhere, and the swap clean in a screen recording of the fold opening from 180° to 110°.
 
+### v3.1's fixes, the recheck (2026-12-01, evening)
+
+Shots in the art director's worktree, `build/gate-101/shots-fix/`, from release-1.0.1 at 58e67a6 (4556f7a) on the demo library: iPhone 17 Pro portrait (Up Next, a long title, AX5) and landscape (Up Next, none, a long title), the 17 Pro Max, the iPad, and the Duo flat and tabletop. **Verdict: fixes 1 to 3 pass; fix 4 fails on the Duo flat, and fix 2 cost the options their width. Two small fixes.**
+
+**Passes:**
+- **iPhone landscape (fix 1):** nothing scrolls. Now, Up Next's title, artist, out cue and in cue all show with the band above them, the long titles too ("Gold on Your Collar" on one line at full size). The options scroll in their column and fade at its foot.
+- **One left edge (fix 2):** Up Next with no out cue ("Pick what's next"), the cue sheet and every option start on the content column, on the phone in both orientations and on the iPad. The in cue sits only under the out cue.
+- **Now's and Up Next's titles (fix 3):** one line at full size where it fits; "Gold on / Your Collar" at 85% on two lines in portrait.
+- **AX5:** the leading column scrolls and fades out above the fader; Back and Request go to glyphs.
+
+**Fixes, most severe first:**
+1. **The Duo flat breaks option titles inside words** ("Tidewate / r", "Lemonad / e Lido", `duo-flat.png`). Before 4556f7a they wrapped at words and "Tidewater" fit on one line (`shots-duo/duo-flat.png`). The time column fix 2 added (about 90pt) now sits in the options column, so a 28pt title gets about 115pt, and neither 85% nor the word wrap fits, so the last fallback breaks the word. The fix:
+   - In two columns, the options column's leading column is only as wide as its widest label ("set") plus 8pt, about 40pt. Its rows still share one left edge; they don't need to line up with the cue sheet in the other column. On the phone, where the options sit under the cue sheet, the 70pt column stays.
+   - A title never breaks inside a word. The order stays one line at full size, one at 85%, then two lines at 85% broken at words. If a single word is still wider than the column at 85%, that line scales down to fit (to 70%) rather than break.
+   - The check: on the Duo flat, "Night Ferry" and "Tidewater" on one line, "Lemonade / Lido" broken at the space, and no word split anywhere.
+2. **iPhone portrait cuts option titles at full size** ("Lemonade Li…", "Slow Motion…", "Spätkauf Ro…", `phone-upnext.png`, `phone-long.png`). They lost 70pt to fix 2, and the one-column options still go straight from full size to the cut. They should try one line at 85% before cutting, as Now and Up Next do; the rows stay one line so the list scans. The check: "Lemonade Lido" whole on the 17 Pro.
+
+**Unchanged and still later:** the tabletop's labelled blocks, with "set" tight against "Night Ferry" and the titles that have a mark in the gutter starting 28pt right of those that don't (`duo-tabletop.png`). That's the tabletop's own mock, already in art-gaps.md.
+
+**For the App Preview's Booth take:** `-StarhopBooth "Friday at Kiln" -StarhopBoothMixed 5 -StarhopBoothUpNext "Kalimba Rain" -StarhopBoothClock "11:41 PM"` (`max-try-a.png`). It gives Now Low Orbit at 0:25 with its clock running, Up Next Kalimba Rain with "Should work", the set's next slot, and Back, and nothing advances inside a 20-second take. The store's 04-booth flags (`-StarhopBoothDemo after`) move Now on to the next song in about 15 seconds. `-StarhopBoothUpNext proven` with Mixed 5 finds no proven partner and shows "Pick what's next" (`max-try-c.png`).
+
+### v3.1 and the star's gate (2026-12-01)
+
+Shots in the art director's worktree, `build/gate-101/` (`shots/`, `shots-ipad/`, `shots-duo/`), from release-1.0.1 at d69fdce on the demo library: iPhone 17 Pro portrait and landscape (Up Next, none, a guess, a long title, from a song, a request, empty, AX5, Increase Contrast), the 17 Pro Max, iPad 11" in both orientations, the Duo flat and in its tabletop, and the star in Jot on the phone and the iPad. No Mac (it wasn't awake). **Verdict: send back, with three fixes. The star passes.**
+
+**The departures from the mocks:**
+- **The fader's 96pt field and the 64pt Back and Request pass** in portrait and on the iPad. They're touch area, not ink: on the 17 Pro the track, the "Mixed In" legend and Back's words sit at the mock's exact heights (766, 802 and 857 of 900). In iPhone landscape they take 72pt and 52pt (fix 1).
+- **The band scrolling with the cue sheet on short landscape screens fails.** At a scroll of 0 on the 17 Pro in landscape, Up Next isn't on screen at all: the band, Now's row and then 50pt of black above Back (`shots/phone-land-upnext.png`).
+- **The fader under the leading column in two columns passes** (iPad landscape, the Duo flat): it sits under Now and Up Next, with Back under it and Request at the trailing edge.
+
+**Fixes, most severe first:**
+1. **iPhone landscape: Up Next must show without scrolling.** When the window is under 500pt tall, nothing scrolls at the top level. The band gives way first: it takes the height left after Now's row, Up Next's title, artist and both cues, the fader and the bar, which is about 140pt on a 17 Pro. The fader's field there is 72pt (its track 30pt down, the legend under it), and Back and Request are 52pt. The technique line and the note scroll inside the leading column, and the options inside theirs. The check: Now, and Up Next's title, artist, out cue and in cue, all show on a 17 Pro in landscape, with the long titles too.
+2. **Every title takes the content column.** The 70pt time column is on the leading edge of every row, empty when it has nothing to say, so the cue sheet and the options share one left edge. Today, Up Next with no out cue starts at the margin while its technique line and note are indented (`phone-predicted`, `phone-song`, `phone-request`), and every option except the set's starts at the margin while its reason line is indented (`phone-upnext`, `shots-ipad/ipad-land-upnext`). That reads as a ragged edge: a title hanging left of its own lines.
+3. **Now's title cuts on one line in portrait** ("Bis die Sonne ko…", `phone-long.png`). The rule since 2026-11-28 holds in every layout: shrink to 85%, then take a second line, and cut only after two.
+
+**The star passes.** In Jot it's 50pt where the flames' row was, with four gold points and one dark, and the seams are cut. On Up Next and the options it's small and reads as a rating, not a decoration.
+
+**Later (into art-gaps.md):**
+- The tabletop still has the labelled blocks ("Now", "Up Next", "Out 3:12 → In 0:32", the pick ringed in the options with "Up Next" under it). That's as specified: the standing half keeps its strip until it's mocked (v3, above). But these are the captions Nick called AI, so the tabletop in v3.1's language is the next Booth mock.
+- On the Duo flat, option titles wrap to two lines ("Night / Ferry") in a narrow column. They should shrink to 85% before wrapping, as Now and Up Next do.
+- The band's name under the current star can sit on its own route line and a far star's dot ("Paper Lanterns").
+
+**What the gate couldn't see:** the cap mid-drag (a still can't hold a drag, and the recording missed it), the springs' feel and the haptics, Reduce Motion, VoiceOver, and the Mac. These go on Nick's hand-check list.
+
 ### Booth round 3's recheck (2026-11-29, 11:50)
 
 Shots in `shots/booth-3/fix/`, from main at fba0e6f (9ebb993). **Passes.**

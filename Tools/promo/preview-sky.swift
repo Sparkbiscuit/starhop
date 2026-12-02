@@ -25,4 +25,6 @@ struct PreviewSky: View {
 @MainActor
 func renderPreviewSky(_ which: String, out: URL) {
     render("ap-sky") { writePNG(PreviewSky(), points: CGSize(width: 443, height: 960), scale: 2, to: out.appending(path: "ap-sky.png")) }
+    // The iPad's preview, 1200 x 1600: the same ring of key colours round a 3:4 frame.
+    render("ap-sky-ipad") { writePNG(PreviewSky(), points: CGSize(width: 600, height: 800), scale: 2, to: out.appending(path: "ap-sky-ipad.png")) }
 }

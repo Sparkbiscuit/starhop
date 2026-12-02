@@ -1,0 +1,136 @@
+# The share card
+
+**For 1.0.1 (docs/milestones.md).** A path or a set as one picture in the Star Map's own look: the lit stars on the night with their nebula, the songs in type under them, and "Made with Starhop" at the foot. It goes out through the system share sheet, to Instagram Stories, TikTok, Messages and AirDrop. Free for everyone, since every share is marketing (docs/marketing/playbook/strategy.md, 9).
+
+| A path (Find a Path, or a chain) | A set |
+|---|---|
+| ![The path card](share-card/route.png) | ![The set card](share-card/set.png) |
+
+The mocks are the app's own Star Map, rendered from the demo store by SkyBanner with the path lit, and the type set over it by `Tools/promo/share-card/main.swift`. They are the picture the build matches. One difference: the mock darkens the whole render over the type, sky included; the build fades the chart only, so the nebula carries on behind the words.
+
+## Why it looks like this
+
+- **It is the Star Map, not a poster of it.** The card draws with the app's own views, so it's as good as the sky is, and it changes when the sky does. Nothing is drawn for the card that the app doesn't already draw.
+- **The path keeps its keys' colours.** The milestone said a gold path. Gold is Starhop's colour for actions and ratings; on the sky a lit path is drawn in its songs' key colours, and that rainbow from key to key is the thing a DJ shares. The card shows it as the app does.
+- **Type on the night, nothing behind it** (art-bar.md; Nick on captions, twice). No plates, cards, rails or pills. The chart fades back under the words instead.
+- **No album art and no artist names.** Clear of Apple Music's artwork rules, and the titles are enough at this size. The set sheet export still carries the artists.
+- **The link travels in the message, not on the image.** No QR code. Stories and TikTok drop the text; Messages and AirDrop keep it.
+
+## Format
+
+- **360 × 640 pt, drawn at 3x: a 1080 × 1920 PNG.** The Stories and TikTok frame. The same card on every device and the Mac.
+- **Always the night.** It never follows the app's appearance or text size; it's a picture for other people.
+- **Safe zones.** Stories cover about the top and bottom 83 pt with their own controls. The title's cap top sits at 83 pt and the footer's last baseline at 554 pt, so both stay clear.
+- **File name:** the card's title, `Velvet Static to Tidewater.png`.
+
+## Layers, back to front
+
+1. **The night:** `Color.nightNavy`.
+2. **The sky:** `StarMapSky`, the nebula and the dust, as the Star Map draws them. Not masked.
+3. **The lane:** Find a Path's cloud along the lit path (nebula-moments.md, 2; `routeNebulaRecipe`), at its full strength, so the card is drawn after the lane's 0.6 s fade-in, or with that fade at 1.
+4. **The chart:** `StarMapChart` with the path lit, in the **constellations** arrangement whatever the person's sky is on. Masked top to bottom, so the stars fall back behind the type:
+   - **40%** over the title and subtitle,
+   - rising to **100%** over 20 pt from the top of the map band,
+   - **100%** through the map band,
+   - falling to **18%** over 20 pt below it, and 18% under the list and the footer.
+5. **The names:** `StarNameplateLayer`, filtered (below).
+6. **The type.**
+
+**The map band** runs from 24 pt under the subtitle's baseline to 24 pt above the list's first cap top. The camera frames the lit stars (not their names) into it with 30 pt at each side, as `setRoute` frames a path, between 0.65× and 1.2× the Star Map's usual zoom. A short path stops at 1.2× instead of filling the band; a long set zooms out as far as it needs. In the mocks the path draws at about 1.15× and the set at 0.7×.
+
+**The names on the map.**
+- A path card shows the nameplates of the path's own stars and no others. The grey names of the stars around it are noise at this size.
+- A set card shows none. Twelve names collide, and the numbered list names them.
+
+The chart's label pass takes a filter for this; the card passes the path's songs, or none.
+
+**Its own sky.** The card renders from its own `NetworkModel` and never touches the live Star Map, which mustn't move or lose its selection. It loads the library, places the stars, lights the path and waits for them to rest, as `SkyBanner` does (App/Debug/SkyBanner.swift). Lift the shared part of SkyBanner into the release target; SkyBanner stays Debug and calls it.
+
+## The type
+
+SF Pro throughout, as the app. Margins 22 pt at both sides. Every line of type carries the captions' faint shadow: black at 55%, radius 2.5 pt, 1 pt down.
+
+| Line | Type | Ink | Where |
+|---|---|---|---|
+| Title | 24 pt bold | ink1 | baseline 100 pt |
+| Subtitle | 15 pt regular | ink2 | 22 pt under the title's last baseline |
+| A path's rows (up to 6 songs) | 17 pt semibold; the BPM regular, monospaced digits | key colour, ink1, ink2 | 28 pt apart; the last baseline 36 pt above the footer's |
+| A set's rows (and a path of 7 or more) | 14 pt semibold; the number and BPM monospaced digits | ink3, key colour, ink1, ink2 | 15 pt apart; the last baseline 24 pt above the footer's |
+| "Made with" and the wordmark | 14 pt regular; `StarhopWordmark` at cap 11 pt | ink2; the wordmark's night ink | baseline 536 pt |
+| "Free on the App Store" | 13 pt regular | ink3 | baseline 554 pt |
+
+**The title.**
+- A path is named as Find a Path names it (`route.chainName`): "Velvet Static to Tidewater".
+- A set or a chain uses its own name.
+- It takes two lines at most, broken at words, never inside one. Past two lines the end is cut with an ellipsis.
+- A second line moves the subtitle down 28 pt, and the map band gives up that room.
+
+**The subtitle.**
+- A path: "4 mixes, 127 to 124 BPM", the first song's tempo to the last's.
+- A set: "12 songs, 115 to 130 BPM", lowest to highest. "12 songs, 124 BPM" when they're all the same.
+- With a tempo unknown, the BPM part is left out: "4 mixes".
+
+**A row.**
+- **The key:** `Camelot.formatKey` in the notation the person chose ("8A", "1m" or "B♭m"; the column fits the widest), in the key's colour as the app sets key text on the night (StarhopCore's palette, `darkA` for A keys and `darkB` for B). An unknown key shows the app's unknown-key mark in ink3.
+- **The title:** the song's display title. One line, cut at the end with an ellipsis.
+- **The BPM:** a whole number at the trailing margin, or nothing when it's unknown.
+
+**The columns.**
+- **Path rows:** the key at the margin and the title 42 pt in.
+- **Set rows:** the slot number first ("01", ink3, 11.5 pt), the key 22 pt in and the title 56 pt in.
+
+**Long sets.** A set of up to 12 songs lists them all. Past 12, the card lists the first 11, and the 12th row reads "and 9 more" in ink3, in the title's column with no number.
+
+**The footer.** "Made with" and the wordmark share one baseline, with 4.5 pt between them. The wordmark is the app's own vector (`StarhopWordmark(cap: 11)`), with its comet, in its night ink.
+
+## Sharing it
+
+**Two ways in, both free, never behind Pro.**
+1. **Find a Path.**
+   - A Share button (`square.and.arrow.up`) in the toolbar's primary group, before the hop glyph. On the Mac it goes in the header row, before Show in Star Map, in the same glass.
+   - It's off until a path shows, as the hop glyph is.
+   - VoiceOver: "Share". Help: "Share as an image".
+2. **A set's Share menu** (`SetShareMenu`), for sets and chains.
+   - A first item, **Star Map (Image)**, with the `photo` glyph, then a divider, then the exports as they are. The name follows the menu's pattern, "Set Sheet (Text)" and the rest.
+   - A chain gets the path card; a set gets the set card.
+   - A set with fewer than two songs leaves the item out.
+
+**The share sheet.**
+- `ShareLink` with the card as a PNG (`Transferable`, 1080 × 1920).
+- `SharePreview` with the card's title and the card.
+- A message: "Made with Starhop. Free on the App Store: " and the campaign link, `https://apps.apple.com/app/apple-store/id6835251078?pt=[PROVIDER_TOKEN]&ct=sharecard&mt=8`. The lead fills the provider token from App Store Connect (playbook/operations.md).
+
+**Speed.** The share sheet opens within half a second of the tap. Render ahead (when a path shows, or the set page opens) or lazily through the `Transferable`, whichever holds that on an older phone.
+
+## Words (new)
+
+| Key | English | Comment |
+|---|---|---|
+| shareCard.madeWith | Made with | Before the Starhop wordmark at the card's foot. The wordmark follows on the same line. |
+| shareCard.store | Free on the App Store | Under "Made with Starhop" on the shared image. |
+| shareCard.pathSummary | %lld mixes, %2$@ to %3$@ BPM | Plural on the mixes. The first song's BPM, then the last's. |
+| shareCard.pathMixes | %lld mixes | Plural. When a tempo is unknown. |
+| shareCard.setSummary | %lld songs, %2$@ to %3$@ BPM | Plural on the songs. Lowest BPM, then highest. |
+| shareCard.setSummaryOne | %lld songs, %2$@ BPM | Plural. Every song at one tempo. |
+| shareCard.setSongs | %lld songs | Plural. When tempos are unknown. |
+| shareCard.more | and %lld more | Plural. The last row of a long set's list. |
+| shareCard.message | Made with Starhop. Free on the App Store: | The text sent with the image; the store link follows. |
+| share.starMap | Star Map (Image) | The set Share menu's item for the card. |
+
+## Checking it
+
+- **A Debug flag writes the card:** `-StarhopShareCard <png>` with `-StarhopShareCardRoute "<title>|<title>|..."` or `-StarhopShareCardSet "<set name>"`, through the demo store, then quits, as SkyBanner does. The art director checks the build's cards against the mocks with it.
+- **Cases to shoot:**
+  - The demo path (Velvet Static to Tidewater).
+  - Friday at Kiln.
+  - A path of 7 songs.
+  - A set of 20.
+  - A title that takes two lines.
+  - A song with no key and no BPM.
+  - The phone, the iPad and the Mac each producing the same 1080 × 1920 picture.
+
+## Later (1.1)
+
+- Universal links, so a shared path opens in Starhop or the App Store.
+- A share from the Star Map's own lit path.
+- The Wheel arrangement as a choice.
