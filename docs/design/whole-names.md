@@ -24,3 +24,22 @@ Four screens. Each change stays inside its rows, and each screen is gated on the
 ## In 1.2, with a density pass
 
 The Library rows on iPhone, the iPad and Mac Library table, the song picker, set rows, the live Star Map's names at the default size (120 pt in Constellations, 96 in the Wheel), and Booth's Could Work and options. These set the density of the whole app and Booth's four layouts. Each needs its own spec for how many rows a screen shows, and a measured pass on every device. The live map takes map-larger-text.md's "two lines before none" at the default size too.
+
+## The gate (2026-12-02, morning): not yet
+
+At main 6c1d23bb, from the builder's shots (whole-names worktree, build/whole-names/: the phone at default and AX1, the iPad's inspector, the long-names fixture). The core passes: on all four screens, every title and artist reads whole or is left out whole, with no "…". Paste Notes' Link Them in Order stacks well, and the transition header and its stacked form read whole on both devices. (The iPad Library table still cuts at the default size; that's the 1.2 pass.) Two rulings and five fixes:
+
+**Rulings (the lead's questions):**
+- **Artist credits are two lines or none at every size,** accessibility sizes included, as rule 3 and the nameplate say. At the default size Velvet Static's seven-artist credit is left out, and at AX1 it runs four lines on the phone and five in the iPad's Try Next. A bigger text size shouldn't show more than the default does. The whole credit is on the song's own page, and VoiceOver reads it everywhere.
+- **The facts line aligns with the names.** Under the names it's a line of words, not a column. The key code starts at the names' leading edge, at its own width (KeyBadge's fixed minimum width and trailing alignment are for trailing columns only), then the BPM. Today it starts 18 pt in at the default size and 27 pt at AX1. The accessibility-size rows that already do this get the same fix.
+
+**Fixes:**
+1. **One order in every row, at every size:** the title, the artists, the facts line (key, BPM, then the flames or rating star), then the relation or the reason. Try Next and Jot's chips already read this way. On the Song page, Mixes Into and Comes From put the relation before the facts at the default size, and at AX1 put the facts first and the star on a line of its own. Jot's Best Matches put the relation before the facts.
+2. **Jot's Best Matches: the relation always takes its own line.** Night Ferry's "Key −1, ≈0.0%" runs on after its artist, and at AX1 it reads as one name, "Glass Harbor Key −1".
+3. **The facts move below only when what's drawn doesn't fit.** Velvet Static's credit is left out and its title is short, yet its facts sit below (Try Next and Jot, default size). Measure the row without the left-out credit.
+4. **Paste Notes' idea row:** with no artist, the status ("Idea") sits right under the title. Today an empty line holds the artist's place, at both sizes.
+5. **Jot at accessibility sizes:** "Into" sits tight under the relation line (the chips) and under the arrow (the results). Leave 12 pt above it.
+
+Already in hand: "Mashu / p" at AX1 (the builder).
+
+**The re-gate:** I shoot it myself from main, on the phone at the default size, AX1 and AX3, and the iPad's inspector at AX1, with the long-names fixture.
