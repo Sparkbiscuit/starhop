@@ -28,7 +28,7 @@ AuditTests                 100   200
 BoothLiveActivityTests     165    10
 BoothTests                 130   200
 DynamicTypeTests            60   120
-EditingTests               225   420
+EditingTests               290   420
 EverySongTests              30    60
 FeatureAuditTests           335   460
 FileImportTests            170   250

@@ -36,13 +36,19 @@ enum TextSize: String {
     case ax1 = "UICTContentSizeCategoryAccessibilityM"
     /// AX3.
     case ax3 = "UICTContentSizeCategoryAccessibilityXL"
+    /// xLarge, the first size past the default.
+    case xLarge = "UICTContentSizeCategoryXL"
+    /// AX5, the largest.
+    case ax5 = "UICTContentSizeCategoryAccessibilityXXXL"
 
-    /// "default", "ax1", "ax3": in a shot's name.
+    /// "default", "ax1", "ax3", "xlarge", "ax5": in a shot's name.
     var shotName: String {
         switch self {
         case .standard: "default"
         case .ax1: "ax1"
         case .ax3: "ax3"
+        case .xLarge: "xlarge"
+        case .ax5: "ax5"
         }
     }
 }
